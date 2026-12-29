@@ -14,9 +14,7 @@
 //   (Lobby::CMemoryBlock 0x600e00) between them, +0x100 (0x5de570,
 //   WCValOrderedVector<CImageDescription> 0x65d240); the vtable 0x65d238;
 //   then 0x5dadf0 on it. EAX = this. Unwinding (0x64b667, states 0..7):
-//   the members built, newest first (kUnwind). Known difference: the
-//   strings' allocator bytes (ours 0; docs/reimplementation_notes.md (b));
-//   the test leaves them out.
+//   the members built, newest first (kUnwind).
 // CGroup(id, unk28, const string& name, const string& text, unk2c, const
 //   CGroupEntry& entry, data, size) (0x005da8a0, was CGroup_5da8a0) ret
 //   0x20: id; the name and text made empty (_Tidy(false); allocator byte:
@@ -30,7 +28,7 @@
 //   (CMemoryBlock::AppendBytes 0x6011c0). Unwinding as CGroup() (states
 //   0..7, 0x64b6e7). EAX = this.
 // CGroup(const CGroup& other) (0x005daa50, was CGroup_5daa50) ret 4: id;
-//   the strings made empty (allocator byte: the low byte of `other`) and
+//   the strings made empty and
 //   assigned (0x401d60); unk28, unk2c; the entry copied as above;
 //   +0x78..+0x80 and the six dwords at +0x84 copied; each vector built by
 //   its WCVectorBase constructor (0, 0) and assigned from the other's
@@ -98,8 +96,7 @@
 //   not written; operator new failing: filled = capacity = 0 and the library's
 //   empty error hook 0x59f200, left out). No result.
 // GetName (0x005db130, was Lobby_sub_5db130) and GetText (0x005db260, was
-//   Lobby_sub_5db260) (string* result) ret 4: result made empty (allocator
-//   byte: the low byte of `result`) and assigned the name (+8) / text
+//   Lobby_sub_5db260) (string* result) ret 4: result made empty and assigned the name (+8) / text
 //   (+0x18) (inlined assign(x, 0, npos)). EAX = result.
 // CLobbyClient::GetGroups (0x005dd3d0) (vector* result) ret 4: with a
 //   session (+4): its group vector (0x5c6150); result's bare base
@@ -117,7 +114,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -185,13 +181,8 @@ using watcom::VectorBase;
 
 namespace {
 
-constexpr std::uint32_t kImageBytes = 0x18;             // Lobby::CImageDescription
-constexpr std::uint32_t kImageText = 0x08;              // its string
-constexpr std::uint32_t kEntrySinZero = 0x3c;           // the entry's sockaddr_in's sin_zero (8 bytes)
 constexpr std::uint32_t kFlagAppendBlock = 0x40000;  // unk2c: the full constructor fills the memory block (a flag; raw-ok)
 
-constexpr std::uint32_t kPlayerBytes = 0x54;
-constexpr std::uint32_t kEntryHost = 0x44;  // the entry record's host name (+0x30 + 0x14)
 constexpr std::uint32_t kFindModeIndex = 1;
 
 // The unwinding of the constructor (0x64b667, states 0..7) and of the
@@ -280,10 +271,8 @@ IdList* TextIdsOf(Group* group) { return watcom::VectorOf<IdList>(&group->text_i
 
 void BuildGroup(Group* group, volatile std::int32_t* state) {
     group->id = 0;
-    group->name.allocator = 0;  // an uninitialized byte in the original
     group->name.Tidy(0);
     *state = 0;
-    group->description.allocator = 0;
     group->description.Tidy(0);
     *state = 1;
     group->joined = 0;
@@ -474,7 +463,6 @@ namespace {
 
 msvc6::String* CopyString(const String* from, msvc6::String* result) {
     String* const out = result;
-    out->allocator = msvc6::AllocatorByteFrom(result);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -505,8 +493,7 @@ namespace {
 
 void AssignString(String* s, const String* from) { s->AssignSubstr(from, 0, msvc6::detail::Npos()); }
 
-void MakeEmptyString(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmptyString(String* s) {
     s->Tidy(0);
 }
 
@@ -527,11 +514,10 @@ void CopyEntry(Group* group, const GroupRecord* entry) {
 
 void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, const String* name, const String* text,
                     std::uint32_t unk2c, const GroupRecord* entry, volatile std::int32_t* state) {
-    const auto allocator = static_cast<std::uint8_t>(unk28);
     group->id = id;
-    MakeEmptyString(&group->name, allocator);
+    MakeEmptyString(&group->name);
     AssignString(&group->name, name);
-    MakeEmptyString(&group->description, allocator);
+    MakeEmptyString(&group->description);
     *state = 0;
     AssignString(&group->description, text);
     *state = 1;
@@ -566,11 +552,10 @@ void CopyVectorMember(Vector* vector, const VectorBase* other, AssignVector assi
 }
 
 void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
-    const auto allocator = msvc6::AllocatorByteFrom(other);
     group->id = other->id;
-    MakeEmptyString(&group->name, allocator);
+    MakeEmptyString(&group->name);
     AssignString(&group->name, &other->name);
-    MakeEmptyString(&group->description, allocator);
+    MakeEmptyString(&group->description);
     *state = 0;
     AssignString(&group->description, &other->description);
     group->joined = other->joined;
@@ -711,7 +696,7 @@ void AssignGroup(Group* group, const Group* other) {
 // A string assigned from a local string(""): the local built, assigned
 // from and freed (_Tidy(true) 0x401d20 if the assign throws).
 void AssignFromEmptyLocal(String* target) {
-    String local{};  // allocator: an uninitialized byte in the original (the local is freed)
+    String local{};
     local.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
     local.AssignChars(empty, msvc6::detail::Length(empty));

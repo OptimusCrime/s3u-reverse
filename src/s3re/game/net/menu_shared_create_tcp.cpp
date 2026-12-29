@@ -9,9 +9,7 @@
 //   -1) 0x401d60; the argument assign(second, 0, npos) 0x401d60; the second
 //   _Tidy(true); the first destroyed inline (the reference count byte before
 //   its characters: 0 or 0xff -> operator delete 0x61e4ef of the block, else
-//   decremented; then ptr, len, res 0). All three strings take their
-//   allocator byte from the low byte of playerName (the compiler reads an
-//   uninitialized allocator from that stack slot).
+//   decremented; then ptr, len, res 0).
 //   Then a local CTCPConnectionShortcut constructed from that string (ctor
 //   0x5bacb0, the string by value, ret 0x10), the shared data's current
 //   shortcut +0x7c assigned from the ctor's EAX (operator= 0x5ba9c0), the
@@ -21,7 +19,7 @@
 // Known difference (uninitialized stack data, docs/reimplementation_notes.md):
 // the by-value string's first dword holds the allocator byte plus three
 // uninitialized stack bytes in the original; ours are 0. The constructor
-// never reads them (the allocator is empty). The test masks them.
+// never reads them. The test masks them.
 
 #include "game/framework/running_session.h"
 #include "game/call.h"
@@ -31,7 +29,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -48,17 +45,14 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kCurrentShortcut = 0x7c;  // CMenuSharedData: the current connection shortcut
-constexpr std::uint32_t kShortcutBytes = 0x40;    // a CConnectionShortcut (local)
 constexpr std::uint8_t kSharedRefMax = 0xff;      // reference count byte: shared for ever
 
 using Member0 = std::uint32_t (*)(std::uint32_t);
 using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 // An empty string object as the compiler lays it out before _Tidy.
-msvc6::String NewString(std::uint8_t allocator) {
+msvc6::String NewString() {
     msvc6::String s{};
-    s.allocator = allocator;
     return s;
 }
 
@@ -83,18 +77,17 @@ S3RE_METHOD(0x00467c80, MenuSharedData::RequestCreateSessionTCP);
 
 namespace {
 
-std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String* gameName, const msvc6::String* playerName,
-                                      std::uint8_t allocator) {
+std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String* gameName, const msvc6::String* playerName) {
     (self)->Lock();
     // 0x467ca2: string(""), built into the by-value argument.
-    msvc6::String name = NewString(allocator);
+    msvc6::String name = NewString();
     name.Tidy(0);
-    msvc6::String chars = NewString(allocator);
+    msvc6::String chars = NewString();
     chars.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
     (&chars)
         ->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
-    msvc6::String copy = NewString(allocator);
+    msvc6::String copy = NewString();
     copy.Tidy(0);
     (&copy)
         ->AssignSubstr(&chars, 0, 0xffffffffu);
@@ -120,10 +113,7 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
 // session as for the other connection types.
 std::uint32_t MenuSharedData::RequestCreateSessionTCP(const s3re::msvc6::String* gameName,
                                                       const s3re::msvc6::String* playerName) {
-    // The shortcut's string allocator byte: the low byte of playerName's
-    // address (a leftover register value in the original).
-    return RequestCreateSessionTcp(this, gameName, playerName,
-                                   msvc6::AllocatorByteFrom(playerName));
+    return RequestCreateSessionTcp(this, gameName, playerName);
 }
 
 }  // namespace s3re::game

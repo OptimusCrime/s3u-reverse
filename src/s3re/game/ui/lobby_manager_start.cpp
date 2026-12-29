@@ -19,11 +19,6 @@
 //                group destroyed (0x5dac50), the text erased (inlined
 //                erase(0, npos): _Split 0x4020a0, memmove, _Grow(n, 0)) and
 //                freed. Unwind states 0..5 (0x6379c2). EAX: no caller uses it.
-//
-// The local text's allocator byte comes from an uninitialized byte of the
-// original's frame ([esp+13h]); the string is freed before the function
-// returns and the byte is never read, so ours uses 0
-// (docs/reimplementation_notes.md, allocator bytes (b)).
 
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
@@ -48,7 +43,6 @@ using namespace ui;
 namespace {
 
 namespace start {
-constexpr std::int32_t kPlayerName = 0x10;   // std::string
 constexpr std::uint32_t kStateLobby = 1;     // state 1: the lobby (its group +0x20)
 
 }  // namespace start
@@ -70,7 +64,6 @@ s3re::game::CLobbyManager* CLobbyManager::Start(const msvc6::String* playerName,
     }
     // 0x450f59..0x451022: an empty text (from "" through two empty temporaries).
     msvc6::String text;
-    text.allocator = 0;  // the original's is an uninitialized frame byte (see the header)
     text.Tidy(0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
     msvc6::ObjectBytes<lobby::Group> group;

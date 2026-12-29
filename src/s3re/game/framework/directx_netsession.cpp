@@ -11,17 +11,15 @@
 //     0, the vtable. EAX = this.
 //   scalar deleting destructor 0x5ba360 (flags) ret 4. EAX = this.
 //   CConnectionShortcut(const GUID* provider, data, size, const DPNAME* name,
-//     flags) 0x5ba380 ret 0x14: size; connection = 0; shortName (allocator
-//     byte: the low byte of `name`) = name's short name when not null,
-//     longName (allocator byte: the low byte of &longName) = the long name
+//     flags) 0x5ba380 ret 0x14: size; connection = 0; shortName = name's short name when not null,
+//     longName = the long name
 //     when not null (both through two temporary strings, which leave the
 //     same single buffer); flags; the vtable; the GUID; connection = new
 //     (size) (null: ThrowOutOfMemory("lpConnection", netsession.cpp, 57)),
 //     a copy of data. The frame destroys longName and shortName (0x401b60)
 //     when the throw unwinds it. EAX = this.
 //   CConnectionShortcut(const CConnectionShortcut&) 0x5ba5f0 ret 4: the
-//     GUID, connection = 0, the size, the two strings (allocator bytes: the
-//     low byte of the other's address) assigned from the other's (pos 0, n
+//     GUID, connection = 0, the size, the two strings assigned from the other's (pos 0, n
 //     0xFFFFFFFF), flags, vtable; when the other has connection data, a new
 //     block of the size (ThrowOutOfMemory line 72) with a copy. Unwinding as
 //     above. EAX = this.
@@ -43,12 +41,12 @@
 // DirectX::CRunningSession (the SessionDesc of framework_layout.h: a
 // DPSESSIONDESC2 and the session name):
 //   CRunningSession(const GUID* instance) 0x5bb060 ret 4: the name empty
-//     (allocator byte: the low byte of `instance`), the description zeroed,
+//    , the description zeroed,
 //     dwSize = 0x50, guidInstance = *instance. EAX = this.
 //   GetInstance 0x5bb200: EAX = &GUID_NULL (0x65c0b8) when dwSize is 0,
 //     else &guidInstance.
 //   GetName 0x5bb210 (std::string* out) ret 4: out constructed as a copy of
-//     the name (allocator byte: the low byte of `out`). EAX = out.
+//     the name. EAX = out.
 //   operator== 0x5bb340 (other) ret 4: AL = both empty (dwSize 0), or both
 //     not and the same guidApplication and guidInstance.
 //   operator< 0x5bb3a0 (other) ret 4: AL = the name compares below the
@@ -69,7 +67,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -106,12 +103,7 @@ constexpr std::uint32_t kLineCopy = 72;
 constexpr std::uint32_t kLineAssign = 116;
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
-CRunningSession* AsSession(framework::CRunningSession* self) { return self; }
-
-// A string member as its constructor leaves it: the allocator byte, no
-// buffer.
-void InitString(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void InitString(String* s) {
     s->ptr = nullptr;
     s->len = 0;
     s->res = 0;
@@ -162,13 +154,11 @@ void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }
 // ---------------------------------------------------------------------------
 
 framework::CConnectionShortcut::CConnectionShortcut() {
-    // The allocator bytes: the compiler reads byte 3 of the pushed ECX.
-    const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
     std::memcpy(&serviceProvider, &g_guidNull, sizeof(Guid));
     connection = nullptr;
     connectionSize = 0;
-    InitString(&shortName, allocator);
-    InitString(&longName, allocator);
+    InitString(&shortName);
+    InitString(&longName);
     flags = 0;
 }
 
@@ -190,11 +180,11 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
                                                     const DirectPlayName* name, std::uint32_t connectionFlags) {
     connectionSize = size;
     connection = nullptr;
-    InitString(&shortName, msvc6::AllocatorByteFrom(name));
+    InitString(&shortName);
     if (name->shortName != nullptr) {
         AssignText(&shortName, name->shortName);
     }
-    InitString(&longName, msvc6::AllocatorByteFrom(&longName));
+    InitString(&longName);
     if (name->longName != nullptr) {
         AssignText(&longName, name->longName);
     }
@@ -216,9 +206,9 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
     serviceProvider = other.serviceProvider;
     connection = nullptr;
     connectionSize = other.connectionSize;
-    InitString(&shortName, msvc6::AllocatorByteFrom(&other));
+    InitString(&shortName);
     shortName.String::AssignSubstr(&other.shortName, 0, kWholeString);
-    InitString(&longName, msvc6::AllocatorByteFrom(&other));
+    InitString(&longName);
     longName.String::AssignSubstr(&other.longName, 0, kWholeString);
     flags = other.flags;
     if (other.connection != nullptr) {
@@ -306,7 +296,7 @@ S3RE_METHOD(0x005bac80, framework::CConnectionShortcut::GetServiceProvider);
 // Purpose: an empty session record for a session instance GUID.
 void* framework::CRunningSession::Construct(const Guid* instance) {
     CRunningSession* const session = this;
-    InitString(&session->name, msvc6::AllocatorByteFrom(instance));
+    InitString(&session->name);
     session->desc = {};
     session->desc.size = sizeof(session->desc);
     session->desc.instance = *instance;
@@ -324,7 +314,7 @@ const void* framework::CRunningSession::GetInstance() {
 
 // Purpose: a copy of the session's name.
 String* framework::CRunningSession::GetName(String* out) {
-    InitString(out, msvc6::AllocatorByteFrom(out));
+    InitString(out);
     out->String::AssignSubstr(&name, 0, kWholeString);
     return out;
 }

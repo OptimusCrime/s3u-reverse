@@ -4,8 +4,7 @@
 //
 // GameSettings::GameSettings (0x00431780): () -> this. The critical section
 //   (Win32::CCriticalSection 0x60d650), the strings +0x18 and +0x2c empty
-//   (their allocator bytes are an uninitialized byte of the original's
-//   frame), the team vector +0x3c (WCBareVectorBase<CTeam>(10) 0x437c90,
+//  , the team vector +0x3c (WCBareVectorBase<CTeam>(10) 0x437c90,
 //   length 0, grow 5, vtable WCValSortedVector<CTeam>), the player vector
 //   +0x58 (0x4377a0(10), the same, WCValOrderedVector<CPlayer>), map file
 //   +0x84 = 0, the net-id vector +0x90 (0x437730(10), WCValOrderedVector
@@ -85,15 +84,12 @@ namespace {
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
-// The allocator byte the original takes from an uninitialized byte of its
-// frame (the spec ignores these bytes).
-constexpr std::uint8_t kFrameAllocator = 0;
 
 // target = std::string(text) through a temporary (the compiler's inlined
 // constructor: _Tidy(false), assign(text, n)), then assign(temp, 0, npos).
 void AssignText(msvc6::String* target, const char* text) {
     msvc6::String temp;
-    framework::MakeEmpty(&temp, kFrameAllocator);
+    framework::MakeEmpty(&temp);
     temp.AssignChars(text, msvc6::detail::Length(text));
     target->String::AssignSubstr(&temp, 0, msvc6::detail::Npos());
     temp.Tidy(1);
@@ -142,8 +138,7 @@ void GameSettings::Reset() {
 // Purpose: Builds the global game settings object at program start.
 GameSettings* GameSettings::Construct() {
     this->lock.Construct();
-    framework::MakeEmpty(&string18, kFrameAllocator);
-    map_name.allocator = kFrameAllocator;
+    framework::MakeEmpty(&string18);
     msvc6::detail::Clear(&map_name);
     ::new (teams.get()) TeamVector();
     ::new (player_setups.get()) PlayerSetupVector();

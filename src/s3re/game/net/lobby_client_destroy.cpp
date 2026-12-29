@@ -29,12 +29,6 @@ namespace s3re::game {
 
 using msvc6::String;
 
-namespace {
-
-constexpr std::uint32_t kDeletingDestructorSlot = 1;
-
-}  // namespace
-
 S3RE_METHOD(0x005dca40, lobby::LobbyClient::Destroy);
 
 lobby::LobbyClient::~LobbyClient() noexcept(false) {

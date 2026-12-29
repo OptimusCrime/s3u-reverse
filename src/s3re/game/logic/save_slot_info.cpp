@@ -98,9 +98,8 @@ void AssignText(String* target, const char* text) {
         target->AssignChars(texts::kEmpty.c_str(), 0);
         return;
     }
-    const std::uint8_t allocator = 0;
     String copy;
-    copy.FromText(text, &allocator);
+    copy.FromText(text);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
 }
@@ -109,15 +108,14 @@ void AssignText(String* target, const char* text) {
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
     const msvc6::Msvc6Tm* const time = msvc6::HostCrt_Localtime(&header->save_time);
     msvc6::Crt_strftime(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
-    const std::uint8_t allocator = 0;
     String text;
-    MakeEmpty(&text, allocator);
-    AssignThroughConstructors(&text, buffer, &allocator);
+    MakeEmpty(&text);
+    AssignThroughConstructors(&text, buffer);
     String forLength;
-    MakeEmpty(&forLength, allocator);
-    AssignThroughConstructors(&forLength, buffer, &allocator);
+    MakeEmpty(&forLength);
+    AssignThroughConstructors(&forLength, buffer);
     String cut;
-    cut.FromSubstr(&text, 0, forLength.len - kSecondsCharacters, &allocator);
+    cut.FromSubstr(&text, 0, forLength.len - kSecondsCharacters);
     date->String::AssignSubstr(&cut, 0, msvc6::detail::Npos());
     CallEraseAndFree(&cut);
     CallEraseAndFree(&forLength);
@@ -164,13 +162,12 @@ S3RE_METHOD(0x0050b670, CLogicThread::ReadSaveSlotInfo);
 std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
                                              std::uint32_t /*unused*/, String* label, String* race,
                                              String* date) {
-    const std::uint8_t allocator = 0;
     // 0x50b68e..0x50b6f7: folder = g_gameFolder + "Save\".
     String folder;
     {
         String withPrefix;
         msvc6::String_ConcatChars(&withPrefix, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-        MakeEmpty(&folder, allocator);
+        MakeEmpty(&folder);
         folder.String::AssignSubstr(&withPrefix, 0, 0xffffffffu);
         CallEraseAndFree(&withPrefix);
     }
@@ -181,11 +178,11 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
     // 0x50b70a..0x50b8b7: the slot's file name; open it.
     char buffer[kTextBuffer];
     String name;
-    MakeEmpty(&name, allocator);
+    MakeEmpty(&name);
     msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
     {
         String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
-        MakeEmpty(&text, allocator);
+        MakeEmpty(&text);
         text.AssignChars(buffer, msvc6::detail::Length(buffer));
         name.String::AssignSubstr(&text, 0, msvc6::detail::Npos());
         text.Tidy(1);

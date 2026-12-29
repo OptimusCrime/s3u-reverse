@@ -44,17 +44,6 @@
 // Unwinding (EH maps 0x688f00, 0x688fb8, 0x689118): the strings by stage,
 // S, the local vector, and the result once its copy finished (the frame's
 // "constructed" flag; GetSortedTexts also while the result is assigned).
-//
-// Allocator bytes: S's comes from an uninitialized byte of the original's
-// frame and is copied into the result's strings by insertAt and the
-// result's copy, whose copies also take bytes from the addresses of S and
-// the local vector. Ours keeps S and the local vector at the original's
-// places in a mirrored frame (S3RE_FRAME_THUNK, lobby_frames.h) and reads
-// S's byte where the original does, so the results are the same. Known
-// difference (docs/reimplementation_notes.md, uninitialized stack data):
-// the assertion strings and the temporaries take 0 as allocator byte
-// (uninitialized frame bytes in the original; only ThrowDataError's copies
-// of the two assertion strings see them).
 
 #include "common/word_size.h"
 #include "game/call.h"
@@ -158,8 +147,7 @@ void AssertPosition(StringRecipe fileRecipe, StringRecipe conditionRecipe, std::
 // destroyed inline (erase + _Tidy(true)).
 void ReadTextThroughTemporary(Cleanups& c, String* s, const char* text) {
     String t{};
-    std::uint8_t allocator = 0;
-    t.Default(&allocator);
+    t.Default();
     c.Push(&msvc6::String::TidyFree, &t);
     if (text != nullptr) {
         AssignThroughTemporaries(c, &t, text, FirstTemp::FromText);
@@ -182,10 +170,7 @@ void ReadTextFromChars(Cleanups& c, String* s, const char* text) {
     u.Destroy();
 }
 
-// The local string S: _Tidy(false) with the allocator byte the original
-// reads from an uninitialized byte of its frame.
-void StartLocalString(Cleanups& c, String* s, const std::uint8_t* allocator) {
-    s->allocator = *allocator;
+void StartLocalString(Cleanups& c, String* s) {
     s->Tidy(0);
     c.Push(&msvc6::String::Destroy, s);
 }
@@ -211,82 +196,26 @@ bool BeyondEnd(s3re::game::framework::CLMGeneric* message, std::uint32_t offset)
 
 }  // namespace
 
-// The bodies behind the frame thunks (lobby_frames.h): the original's frame
-// F = return address slot - 0xbc / 0xec / 0xf0; the local vector and S at
-// their places there (the vector and string copies take allocator bytes
-// from their addresses), S's allocator byte read where the original reads
-// it.
-struct SortedTextsFrame {
-    std::uint8_t unk00[0x13];
-    std::uint8_t textAllocator;  // +0x13
-    std::uint8_t unk14[0x20];
-    String text;                 // +0x34 S
-    std::uint8_t unk44[0x10];
-    VectorBase list;             // +0x54
+struct ListLocals {
+    String text;  // S
+    VectorBase list;
 };
-struct EntryTextsFrame {
-    std::uint8_t unk00[0x15];
-    std::uint8_t textAllocator;  // +0x15
-    std::uint8_t unk16[0x3e];
-    String text;                 // +0x54 S
-    std::uint8_t unk64[0x60];
-    VectorBase list;             // +0xc4
-};
-struct EntryIdsFrame {
-    std::uint8_t unk00[0x17];
-    std::uint8_t textAllocator;  // +0x17
-    std::uint8_t unk18[0x40];
-    String text;                 // +0x58 S
-    std::uint8_t unk68[0x60];
-    VectorBase list;             // +0xc8
-};
-static_assert(sizeof(void*) != 4 || (offsetof(SortedTextsFrame, text) == 0x34 && offsetof(SortedTextsFrame, list) == 0x54));
-static_assert(sizeof(void*) != 4 || (offsetof(EntryTextsFrame, text) == 0x54 && offsetof(EntryTextsFrame, list) == 0xc4));
-static_assert(sizeof(void*) != 4 || (offsetof(EntryIdsFrame, text) == 0x58 && offsetof(EntryIdsFrame, list) == 0xc8));
-
-// The stack argument of each: the hidden result.
-struct ReaderArgs {
-    VectorBase* result;
-};
-
-VectorBase* GetSortedTextsBody(s3re::game::framework::CLMGeneric* message, SortedTextsFrame* frame,
-                               const ReaderArgs* args);
-VectorBase* GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, EntryTextsFrame* frame,
-                              const ReaderArgs* args);
-VectorBase* GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIdsFrame* frame,
-                            const ReaderArgs* args);
-
-VectorBase* Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message,
-                                              VectorBase* result) {
-    return RunInFrame(&GetSortedTextsBody, message, ReaderArgs{result});
-}
-VectorBase* Lobby_CLMMessage18_GetEntryTexts(s3re::game::framework::CLMGeneric* message,
-                                             VectorBase* result) {
-    return RunInFrame(&GetEntryTextsBody, message, ReaderArgs{result});
-}
-VectorBase* Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* message,
-                                           VectorBase* result) {
-    return RunInFrame(&GetEntryIdsBody, message, ReaderArgs{result});
-}
-
-S3RE_FUNCTION(0x005e8640, Lobby_CLMMessage18_GetSortedTexts);
-S3RE_FUNCTION(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts);
-S3RE_FUNCTION(0x005e9220, Lobby_CLMMessage18_GetEntryIds);
 
 // Purpose: reads the first text list of the index server's logon answer,
 // sorted (the session keeps it at +0x84).
-VectorBase* GetSortedTextsBody(s3re::game::framework::CLMGeneric* message, SortedTextsFrame* frame,
-                                       const ReaderArgs* args) {
-    VectorBase* const result = args->result;
-    VectorBase& list = frame->list;
-    String& s = frame->text;
+VectorBase* Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message,
+                                              VectorBase* result) {
+    msvc6::ObjectBytes<ListLocals> storage{};
+    ListLocals* const locals = storage.get();
+    VectorBase& list = locals->list;
+    String& s = locals->text;
     Cleanups c;
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
         c.PushIf(&watcom::StringVectorDestructor_44c980, result, &resultConstructed);
         c.Push(&watcom::StringVectorDestructor_44c980, &list);
-        StartLocalString(c, &s, &frame->textAllocator);
+        StartLocalString(c, &s);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kTidyTemps, kSortedSizeLine);
         }
@@ -313,21 +242,23 @@ VectorBase* GetSortedTextsBody(s3re::game::framework::CLMGeneric* message, Sorte
     });
     return result;
 }
+S3RE_FUNCTION(0x005e8640, Lobby_CLMMessage18_GetSortedTexts);
 
 // Purpose: reads the texts of the entries (text and dword) of the index
 // server's logon answer (the session keeps them at +0xa0).
-VectorBase* GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, EntryTextsFrame* frame,
-                                      const ReaderArgs* args) {
-    VectorBase* const result = args->result;
-    VectorBase& list = frame->list;
-    String& s = frame->text;
+VectorBase* Lobby_CLMMessage18_GetEntryTexts(s3re::game::framework::CLMGeneric* message,
+                                             VectorBase* result) {
+    msvc6::ObjectBytes<ListLocals> storage{};
+    ListLocals* const locals = storage.get();
+    VectorBase& list = locals->list;
+    String& s = locals->text;
     Cleanups c;
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
         c.PushIf(&watcom::StringVectorDestructor_409d50, result, &resultConstructed);
         c.Push(&watcom::StringVectorDestructor_409d50, &list);
-        StartLocalString(c, &s, &frame->textAllocator);
+        StartLocalString(c, &s);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kDefaultTemps, kTextsSizeLine);
         }
@@ -354,21 +285,23 @@ VectorBase* GetEntryTextsBody(s3re::game::framework::CLMGeneric* message, EntryT
     });
     return result;
 }
+S3RE_FUNCTION(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts);
 
 // Purpose: reads the dwords of the entries (text and dword) of the index
 // server's logon answer (the session keeps them at +0xbc).
-VectorBase* GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIdsFrame* frame,
-                                    const ReaderArgs* args) {
-    VectorBase* const result = args->result;
-    VectorBase& list = frame->list;
-    String& s = frame->text;
+VectorBase* Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* message,
+                                           VectorBase* result) {
+    msvc6::ObjectBytes<ListLocals> storage{};
+    ListLocals* const locals = storage.get();
+    VectorBase& list = locals->list;
+    String& s = locals->text;
     Cleanups c;
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&list, kListCapacity, kListGrow);
         c.PushIf(&watcom::VectorDestructor_44caa0, result, &resultConstructed);
         c.Push(&watcom::VectorDestructor_44caa0, &list);
-        StartLocalString(c, &s, &frame->textAllocator);
+        StartLocalString(c, &s);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kDefaultTemps, kIdsSizeLine);
         }
@@ -400,5 +333,6 @@ VectorBase* GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIds
     });
     return result;
 }
+S3RE_FUNCTION(0x005e9220, Lobby_CLMMessage18_GetEntryIds);
 
 }  // namespace s3re::game

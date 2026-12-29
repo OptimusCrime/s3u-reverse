@@ -67,9 +67,7 @@
 //   0x934): +0x3f8 = ascent + descent, +0x3f4 = that + external leading;
 //   ReleaseDC; text rect top +0x400 = top + 4, bottom +0x408 = bottom - 4,
 //   page +0x414 = (bottom - top - 9) / line height (signed); SetRange
-//   (position, range, page); UpdateLayout 0x41f550. The VERIFY messages'
-//   allocator byte is an uninitialized stack byte (ours 0, as
-//   ui_dialog_gdi.h's ThrowVerify).
+//   (position, range, page); UpdateLayout 0x41f550.
 // CDropdown::CDropdown (0x00421c90): (const RECT*, most derived) ret 8:
 //   virtual base on +0x66c (vbtables 0x6566ac / 0x6566a4);
 //   CGroupControl(*rect, 0); listener +0xb4 = 0; the field +0xb8 =
@@ -309,7 +307,7 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
       line_height(0),
       max_lines(kNone),
       word_wrap(static_cast<std::uint8_t>(~flags & 1)) {
-    EmptyString(text, 0);
+    EmptyString(text);
     framework::UndoOnUnwind(
         [&] {
             format = word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
@@ -357,11 +355,11 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     DeviceContext dc = nullptr;
     SurfaceGetDC(Dialog_Surface(), &dc);
     if (UseForDrawing(dc, Font(kListBoxFont)) == nullptr) {
-        ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
+        ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont);
     }
     FontMetrics metrics;
     if (MeasureFont(dc, &metrics) == 0) {
-        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
+        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
     text_height = static_cast<std::uint32_t>(metrics.descent + metrics.ascent);
     line_height = static_cast<std::uint32_t>(metrics.external_leading) + text_height;

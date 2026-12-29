@@ -50,14 +50,14 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    EmptyString(text, 0);
+    EmptyString(text);
     text.String::AssignSubstr(label, 0, msvc6::detail::Npos());
     style = kTextButtonStyle;
 }
 
 ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    EmptyString(text, 0);
+    EmptyString(text);
     style = kTextButtonStyle;
     framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(Element(), textId)); },
                             [&] { text.Destroy(); });  // state 2

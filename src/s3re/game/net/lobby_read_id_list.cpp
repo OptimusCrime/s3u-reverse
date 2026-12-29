@@ -66,16 +66,13 @@ std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
     return value;
 }
 
-// target = string(string(text)) (the allocator bytes are uninitialized
-// stack bytes in the original; 0 here).
+// target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
-    const std::uint8_t allocator = 0;
-    target->allocator = allocator;
     target->Tidy(0);
     String fromText{};
     String copy{};
-    const String* made = fromText.FromText(text, &allocator);
-    made = copy.FromSubstr(made, 0, 0xFFFFFFFFu, &allocator);
+    const String* made = fromText.FromText(text);
+    made = copy.FromSubstr(made, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);

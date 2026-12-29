@@ -245,10 +245,6 @@ S3RE_METHOD(0x00515980, CGameData::ScreenCenterTileY);
 S3RE_METHOD(0x0051b4d0, CGameData::ClampCamera);
 S3RE_METHOD(0x004febe0, CGameData::PushUiFeedback);
 
-namespace {
-
-}  // namespace
-
 S3RE_METHOD(0x00542990, CLogicThread::UpdateGroupMenu);
 
 // Purpose: Chooses which special command menu the game shows for a group of
@@ -310,9 +306,6 @@ CGameData* CLogicThread::UpdateGroupMenu(std::uint32_t group) {
 
 namespace {
 
-constexpr std::size_t kUiWorld = offsetof(CGameData, search_generation);  // the UI block and the map size
-constexpr std::size_t kFeedbackWorld = offsetof(CGameData, ui_feedback_count) + 4;
-constexpr std::size_t kFeedbackBytes = sizeof(CGameData::ui_feedback) + sizeof(CGameData::ui_feedback_count);
 static_assert(offsetof(CGameData, ui_feedback_count) == offsetof(CGameData, ui_feedback) + sizeof(CGameData::ui_feedback));
 
 }  // namespace

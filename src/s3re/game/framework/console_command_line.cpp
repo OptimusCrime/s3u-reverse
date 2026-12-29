@@ -22,8 +22,6 @@
 // The local is destroyed inline (_Split, erase(0, npos), _Tidy(true)).
 // The options are found anywhere in the line ("-play" also matches
 // "-player"). EAX: _Tidy's (the caller, OnStart, ignores it).
-// The allocator bytes of the locals are uninitialized stack bytes in the
-// original (0 in ours); they never leave the function.
 
 #include "game/framework/old_stream.h"
 #include "game/framework/console_thread_layout.h"
@@ -66,8 +64,6 @@ constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
 constexpr std::uint32_t kDetachNever = 1;   //   never
-constexpr std::uint8_t kAllocator = 0;      // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 bool Has(const String* line, const char* option) {
     return line->Find(option, 0u, msvc6::detail::Length(option)) != kNotFound;
@@ -93,12 +89,12 @@ void CConsoleThread::ParseCommandLine() {
     auto* thread = this;
     const char* commandLine = thread->commandLine;
     String line;
-    line.Default(&kAllocatorByte);
+    line.Default();
     if (commandLine != nullptr) {
         String first;
-        first.FromText(commandLine, &kAllocatorByte);
+        first.FromText(commandLine);
         String second;
-        second.FromSubstr(static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+        second.FromSubstr(static_cast<const String*>(&first), 0u, kAll);
         line.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
         second.Tidy(1u);
         first.Tidy(1u);

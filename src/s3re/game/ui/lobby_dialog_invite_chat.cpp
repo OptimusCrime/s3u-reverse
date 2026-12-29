@@ -20,9 +20,7 @@
 // The message box texts are built inline (_Tidy, then a temporary assigned
 // the text with strlen and copied: (x, 0, -1) by assign 0x401d60 for the
 // first, by the copy constructor 0x4078a0 for the second) and destroyed
-// inline (_Split, erase, _Tidy(true)).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635e0b), but
+// inline (_Split, erase, _Tidy(true)). Not mirrored: the unwinding (funcinfo of 0x635e0b), but
 // for ~CLock of the shared data's lock (struct Lock's destructor).
 
 #include "game/framework/framework_layout.h"

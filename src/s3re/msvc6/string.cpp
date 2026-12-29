@@ -12,7 +12,6 @@
 // can even increment.
 
 #include "msvc6/catch_match.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 
@@ -233,7 +232,7 @@ namespace {
 
 std::int32_t CopyBytes(std::uint32_t capacity) {
     const std::int32_t bytes = static_cast<std::int32_t>(capacity + 2);
-    return bytes < 0 ? 0 : bytes;  // the allocator's "negative count" check
+    return bytes < 0 ? 0 : bytes;
 }
 
 // 0x4022f0..: the text moved into `block`, the old buffer released.
@@ -408,9 +407,6 @@ S3RE_METHOD(0x00401a10, String::FromChars);
 // The compiled code builds it through two temporaries: string(s), then
 // string(that, 0, n), then a copy of that.
 String* String::FromChars(const char* s, std::uint32_t n) {
-    // The allocator byte is copied from the low byte of the first argument
-    // (the original's allocator parameter shares that stack slot).
-    allocator = msvc6::AllocatorByteFrom(s);
     Clear(this);
     if (s != nullptr) {
         String text{};
@@ -431,8 +427,7 @@ String* String::FromChars(const char* s, std::uint32_t n) {
 S3RE_METHOD(0x00407880, String::Default);
 
 // Purpose: Standard string constructor: an empty string.
-String* String::Default(const std::uint8_t* allocator) {
-    this->allocator = *allocator;
+String* String::Default() {
     Clear(this);
     return this;
 }
@@ -448,7 +443,6 @@ S3RE_FUNCTION(0x00402380, String_PlusChars);
 // paths built from a base path and a value name.
 String* String_PlusChars(String* result, const String* left, const char* right) {
     String sum{};
-    sum.allocator = left->allocator;
     sum.String::AssignSubstr(left, 0, Npos());
     // append(right)
     const std::uint32_t count = Length(right);
@@ -462,7 +456,6 @@ String* String_PlusChars(String* result, const String* left, const char* right) 
             sum.Eos(total);
         }
     }
-    result->allocator = sum.allocator;
     Clear(result);
     result->String::AssignSubstr(&sum, 0, Npos());
     if (sum.ptr != nullptr) {
@@ -480,14 +473,12 @@ String* String_ConcatChars(String* self, const String* left, const char* right) 
     if (right != nullptr) {
         String sum{};
         String_PlusChars(&sum, left, right);
-        self->allocator = sum.allocator;
         Clear(self);
         self->String::AssignSubstr(&sum, 0, Npos());
         if (sum.ptr != nullptr) {
             Release(sum.ptr);
         }
     } else {
-        self->allocator = 0;  // the low byte of `right`
         Clear(self);
         self->String::AssignSubstr(left, 0, 0xFFFFFFFFu);
     }
@@ -520,7 +511,6 @@ const char* EmptyText() {
 // self = a copy of the temporary, which is then dropped (the pattern every
 // operator+ and helper below ends with).
 void CopyAndDrop(String* self, String* temporary) {
-    self->allocator = temporary->allocator;
     Clear(self);
     self->String::AssignSubstr(temporary, 0, Npos());
     if (temporary->ptr != nullptr) {
@@ -553,8 +543,7 @@ S3RE_METHOD(0x004078a0, String::FromSubstr);
 // Purpose: Standard string constructor from part of another string
 // (string(x, pos, n)).
 String* String::FromSubstr(const String* x, std::uint32_t pos,
-                           std::uint32_t n, const std::uint8_t* allocator) {
-    this->allocator = *allocator;
+                           std::uint32_t n) {
     Clear(this);
     return this->String::AssignSubstr(x, pos, n);
 }
@@ -566,17 +555,14 @@ S3RE_METHOD(0x00408cc0, String::FromSubstrDefault);
 // an assertion message).
 String* String::FromSubstrDefault(const String* x, std::uint32_t pos,
                                   std::uint32_t n) {
-    const auto allocator = msvc6::AllocatorByteFrom(x);
-    return this->FromSubstr(x, pos, n, &allocator);
+    return this->FromSubstr(x, pos, n);
 }
 
 S3RE_METHOD(0x00407a50, String::FromText);
 
 // Purpose: Standard string constructor from C text (string(s)), used wherever
 // the game turns a literal or a buffer into a string.
-String* String::FromText(const char* s,
-                         const std::uint8_t* allocator) {
-    this->allocator = *allocator;
+String* String::FromText(const char* s) {
     Clear(this);
     return AssignChars(s, Length(s));
 }
@@ -600,9 +586,7 @@ String* String::AssignRepeat(std::uint32_t n, std::uint32_t c) {
 S3RE_METHOD(0x005f3bf0, String::FromRepeat);
 
 // Purpose: Standard string constructor: n copies of one character.
-String* String::FromRepeat(std::uint32_t n, std::uint32_t c,
-                           const std::uint8_t* allocator) {
-    this->allocator = *allocator;
+String* String::FromRepeat(std::uint32_t n, std::uint32_t c) {
     Clear(this);
     return AssignRepeat(n, c);
 }
@@ -630,7 +614,6 @@ S3RE_METHOD(0x00413d70, String::AssignTextOrEmpty);
 String* String::AssignTextOrEmpty(const char* s) {
     if (s != nullptr) {
         String text{};
-        text.allocator = msvc6::AllocatorByteFrom(s);
         text.AssignChars(s, Length(s));
         this->String::AssignSubstr(&text, 0, Npos());
         if (text.ptr != nullptr) {
@@ -714,7 +697,6 @@ S3RE_FUNCTION(0x00409e60, String_PlusString);
 // messages built from pieces.
 String* String_PlusString(String* result, const String* left, const String* right) {
     String sum{};
-    sum.allocator = left->allocator;
     sum.String::AssignSubstr(left, 0, Npos());
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
@@ -726,8 +708,6 @@ S3RE_FUNCTION(0x00409f90, String_CharsPlus);
 // Purpose: Standard string concatenation (C text + string).
 String* String_CharsPlus(String* result, const char* left, const String* right) {
     String sum{};
-    // The allocator byte is the low byte of `left` (its stack slot).
-    sum.allocator = msvc6::AllocatorByteFrom(left);
     sum.AssignChars(left, Length(left));
     AppendString(&sum, right);
     CopyAndDrop(result, &sum);
@@ -739,7 +719,6 @@ S3RE_FUNCTION(0x00421aa0, String_PlusChar);
 // Purpose: Standard string concatenation (string + one character).
 String* String_PlusChar(String* result, const String* left, std::uint32_t c) {
     String sum{};
-    sum.allocator = left->allocator;
     sum.String::AssignSubstr(left, 0, Npos());
     // append(1, c); this one compares against a literal npos.
     if (0xFFFFFFFFu - sum.len <= 1) {
@@ -773,7 +752,6 @@ String* ConcatCharsLeft(String* self, const char* left, const String* right) {
         String_CharsPlus(&sum, left, right);
         CopyAndDrop(self, &sum);
     } else {
-        self->allocator = msvc6::AllocatorByteFrom(right);
         Clear(self);
         self->String::AssignSubstr(right, 0, 0xFFFFFFFFu);
     }

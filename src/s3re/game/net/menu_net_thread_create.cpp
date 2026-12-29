@@ -32,15 +32,12 @@
 //   2 : 1) : 0, RandomRaceAmazons) (the GameSettings at 0x7a7a18).
 //   EndNetOperation(0) 0x4682a0; DebugLog "NET: Leave CreateSession with
 //   result %x: %s" (ErrorCodeToString 0x5c0430). The strings destroyed.
-//
-// The local strings' allocator bytes are the top byte of `sessionName` (the
-// original reads the argument's byte). Known differences: the fresh
+// Known differences: the fresh
 // description's words 1..19 (copied into +0x74..+0xbf) are the original's
 // stack leftovers, ours zeros; OpenGame's flag argument has the flag byte
 // in its low byte and register leftovers above (ours zeros); other
 // exceptions than CDirectPlayException* don't unwind.
 
-#include "msvc6/allocator_byte.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/framework/running_session.h"
@@ -112,9 +109,8 @@ using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).
-void MakeString(String* s, std::uint8_t allocator) {
+void MakeString(String* s) {
     *s = String{};
-    s->allocator = allocator;
     s->Tidy(0);
 }
 void Assign(String* target, const msvc6::String* source) {
@@ -218,7 +214,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
 }
 
 // 0x46167a..0x4617fd: the lobby game's map name.
-void LobbyMapName(String* map, std::uint8_t allocator) {
+void LobbyMapName(String* map) {
     if (!IsSet(g_gameSettings->IsSavegame())) {
         String name{};
         Assign(map, g_gameSettings.get().MapName(&name));
@@ -226,14 +222,13 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
         return;
     }
     String prefix;
-    MakeString(&prefix, allocator);
+    MakeString(&prefix);
     String chars;
-    MakeString(&chars, allocator);
+    MakeString(&chars);
     const char* const backslash = texts::kBackslash.c_str();
     chars.AssignChars(backslash, static_cast<std::uint32_t>(std::strlen(backslash)));
     String copy;
-    std::uint8_t allocatorByte = allocator;
-    const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte);
+    const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu);
     Assign(&prefix, made);
     copy.Tidy(1);
     chars.Tidy(1);
@@ -245,13 +240,12 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
 }
 
 // 0x461659..0x461872: the lobby game announced (online host).
-void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid* guid,
-                   std::uint8_t allocator) {
+void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid* guid) {
     if (thread->shared->lobby_manager->GetState() != kHostedLobbyState1 &&
         thread->shared->lobby_manager->GetState() != kHostedLobbyState2) {
         return;
     }
-    LobbyMapName(map, allocator);
+    LobbyMapName(map);
     std::uint32_t mode = 0;
     if (IsSet(g_gameSettings->Option2A())) {
         mode = IsSet(g_gameSettings->ByClan()) ? 2 : 1;
@@ -266,8 +260,7 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid
 }
 
 // 0x4615a8..0x461877: the shared state under the lock.
-void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, const framework::Guid* guid,
-                    std::uint8_t allocator) {
+void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, const framework::Guid* guid) {
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
@@ -287,7 +280,7 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
         thread->LeaveSession(1, 1);
         thread->shared->SetNetError(static_cast<std::uint32_t>(hr));
     } else if (thread->shared->online != 0) {
-        HostLobbyGame(thread, map, guid, allocator);
+        HostLobbyGame(thread, map, guid);
     }
 }
 
@@ -300,11 +293,10 @@ S3RE_METHOD(0x004611e0, menus::CNetThread::CreateSession);
 // and, when playing through the lobby, announces the game there.
 void menus::CNetThread::CreateSession(const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
-    const auto allocator = msvc6::AllocatorByteFrom(sessionName, msvc6::LeftoverByte::High);
     String map;
-    MakeString(&map, allocator);
+    MakeString(&map);
     String lobbyName;
-    MakeString(&lobbyName, allocator);
+    MakeString(&lobbyName);
     std::uint32_t lobbyId = 0;
     GameDebugLog(texts::kNetCreateSessionBegin);
     shared->BeginNetOperation(0);
@@ -317,7 +309,7 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
     Assign(&game_name, sessionName);
     if (shared->online != 0) {
         String text;
-        MakeString(&text, allocator);
+        MakeString(&text);
         const char* const lobbyPassword = texts::kNetLobbyGamePassword.c_str();
         text.AssignChars(lobbyPassword, static_cast<std::uint32_t>(std::strlen(lobbyPassword)));
         Assign(&this->password, &text);
@@ -334,7 +326,7 @@ void menus::CNetThread::CreateSession(const msvc6::String* playerName,
         }
         AddLocalPlayer(this, playerName, lobbyId, &lobbyName, &guid);
     }
-    PublishCreated(this, hr, &map, &guid, allocator);
+    PublishCreated(this, hr, &map, &guid);
     shared->EndNetOperation(0);
 
     String result{};

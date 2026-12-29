@@ -97,7 +97,6 @@ namespace {
 using menus::CDrawThread;
 using msvc6::String;
 
-constexpr std::uint32_t kElementPart = 0x150;   // the thread's CScreenElement (virtual base)
 constexpr std::uint32_t kNoDefaultLine = 5473;  // 0x1561
 constexpr std::uint32_t kNoScreenLine = 5478;   // 0x1566
 
@@ -160,10 +159,6 @@ using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t
 using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
-CDrawThread* Thread(menus::CDrawThread* self) {
-    return self;
-}
-
 ui::CDialog* NewMainMenu(CDrawThread* self) {
     return NewScreen<CMainMenu>(self->graphics, self);
 }
@@ -220,8 +215,7 @@ void AssignChunkText(String* out, const char* text) {
     chunkText.Tidy(0);
     chunkText.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
-    const std::uint8_t allocator = 0;
-    copy.FromSubstr(&chunkText, 0, 0xffffffffu, &allocator);
+    copy.FromSubstr(&chunkText, 0, 0xffffffffu);
     out->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     chunkText.Tidy(1);

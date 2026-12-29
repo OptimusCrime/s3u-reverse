@@ -88,9 +88,6 @@
 namespace s3re::msvc6 {
 
 // Only frames with the original's tables and MSVC 6.0's longjmp need these.
-extern "C" {
-}
-
 // ---------------------------------------------------------------------------
 // The exception classes.
 
@@ -99,8 +96,6 @@ void HostCrt_Free(void* block);                          // msvc6/host_crt_heap.
 void Exception_Destroy(Exception* self);  // msvc6/exception_classes.cpp
 
 namespace {
-
-constexpr std::uint32_t kDeleteSelf = 1;       // the deleting destructors' flag: free the memory too
 
 std::mutex& TypeInfoLock() {
     static std::mutex lock;

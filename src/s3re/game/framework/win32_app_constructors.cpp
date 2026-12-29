@@ -157,9 +157,6 @@ static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 
 // The constructors under their second names: with the
 // hidden last argument, which C++ can't write.
-extern "C" {
-}
-
 CApplication* Win32_CApplication_Construct(CApplication* self, void* instance);
 
 S3RE_METHOD(0x0060f290, framework::CMessagedThread::Construct);

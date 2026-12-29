@@ -16,9 +16,7 @@
 //   LobbyClient::CGroup        0x11c  0x5daa50 (operator= 0x5db590)
 //   LobbyClient::CPrivateChat  0x17c  0x5dc660
 //   LobbyClient::CChatMessage  0x20   inlined: +4, +8 copied, the string at
-//                                     +0xc copy-constructed (allocator byte:
-//                                     the low byte of the function's first
-//                                     argument), +0x1c copied, vtable 0x657184
+//                                     +0xc copy-constructed, +0x1c copied, vtable 0x657184
 //   a 12-byte record           0xc    copied as three dwords (probably
 //                                     LobbyClient::CStatusMessage)
 //   a 0x18-byte record         0x18   two dwords and a string (0x44c7d0)
@@ -79,7 +77,7 @@
 //   pointer's low byte as allocator byte, then assign(x, 0, -1) 0x401d60).
 //   EAX = result.
 // 0x0044c7d0 (const T& other) ret 4: the 0x18-byte record's copy
-//   constructor (allocator byte: the low byte of `other`). EAX = this.
+//   constructor. EAX = this.
 // Equivalence functions (stdcall (a, b) ret 8): 0x0044ca80 *a == *b for
 //   dwords; 0x0044c4c0 CGroup::operator== (0x5db570), 0x0044cc80
 //   CPrivateChat::operator== (0x5dc840), both zero-extended from AL.
@@ -97,7 +95,6 @@
 
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -164,10 +161,7 @@ T* ElementOf(const VectorBase* vector, std::int32_t index) {
     return static_cast<T*>(vector->data) + index;
 }
 
-// The inlined string copy constructor: the allocator byte (the 3 bytes
-// after it untouched), empty fields, then assign(x, 0, npos).
-void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint8_t allocator) {
-    to->allocator = allocator;
+void CopyConstructString(msvc6::String* to, const msvc6::String* from) {
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
@@ -175,17 +169,16 @@ void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint
 }
 
 // The elements' copy constructors, their assignments and their destructors
-// as the vectors use them. `allocator` is the leftover value an inlined
-// string copy takes its allocator byte from.
-void CopyConstruct(Player* to, const Player* from, std::uint8_t /*allocator*/) { to->Copy(from); }
-void CopyConstruct(Group* to, const Group* from, std::uint8_t /*allocator*/) { to->Copy(from); }
-void CopyConstruct(PrivateChat* to, const PrivateChat* from, std::uint8_t /*allocator*/) { to->Copy(from); }
-void CopyConstruct(ChatMessage* to, const ChatMessage* from, std::uint8_t allocator) {
-    ::new (to) ChatMessage(*from, allocator);
+// as the vectors use them.
+void CopyConstruct(Player* to, const Player* from) { to->Copy(from); }
+void CopyConstruct(Group* to, const Group* from) { to->Copy(from); }
+void CopyConstruct(PrivateChat* to, const PrivateChat* from) { to->Copy(from); }
+void CopyConstruct(ChatMessage* to, const ChatMessage* from) {
+    ::new (to) ChatMessage(*from);
 }
-void CopyConstruct(StatusMessage* to, const StatusMessage* from, std::uint8_t /*allocator*/) { *to = *from; }
-void CopyConstruct(GameChunk* to, const GameChunk* from, std::uint8_t /*allocator*/) { *to = *from; }
-void CopyConstruct(ImageDescription* to, const ImageDescription* from, std::uint8_t /*allocator*/) {
+void CopyConstruct(StatusMessage* to, const StatusMessage* from) { *to = *from; }
+void CopyConstruct(GameChunk* to, const GameChunk* from) { *to = *from; }
+void CopyConstruct(ImageDescription* to, const ImageDescription* from) {
     LobbyImageDescription_Copy(to, from);
 }
 
@@ -206,7 +199,7 @@ void DestroyElement(ImageDescription* element) {
 // the old elements destroyed and the old block freed. 0 when operator new
 // fails (nothing changed).
 template <typename T>
-std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint8_t allocator) {
+std::uint32_t BareResize(VectorBase* self, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     T* block = nullptr;
     if (n != 0) {
@@ -215,7 +208,7 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint8_t allocat
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            CopyConstruct(block + i, ElementOf<T>(self, i), allocator);
+            CopyConstruct(block + i, ElementOf<T>(self, i));
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
@@ -261,7 +254,7 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, EmptyCopyResult
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        CopyConstruct(ElementOf<T>(self, i), ElementOf<T>(from, i), msvc6::AllocatorByteFrom(from));
+        CopyConstruct(ElementOf<T>(self, i), ElementOf<T>(from, i));
     }
     return static_cast<std::uint32_t>(self->filled);
 }
@@ -282,7 +275,7 @@ std::uint32_t FixIndexWith(ResizeFn bareResize, VectorBase* self, std::uint32_t 
 // The index fix with the bare resize inlined.
 template <typename T>
 std::uint32_t FixIndexInline(VectorBase* self, std::uint32_t index) {
-    return CheckedIndex(self, static_cast<std::int32_t>(index), [&] { return BareResize<T>(self, 1, 0); });
+    return CheckedIndex(self, static_cast<std::int32_t>(index), [&] { return BareResize<T>(self, 1); });
 }
 
 // Inserts a copy of `value` at an index (clamped); a full vector grows by
@@ -299,7 +292,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (BareResize<T>(self, capacity, 0) == 0) {
+        if (BareResize<T>(self, capacity) == 0) {
             return 0;
         }
         ClampLength(self, capacity);
@@ -308,11 +301,11 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
     T* const end = ElementOf<T>(self, length);
     if (index == length) {
         if (end != nullptr) {
-            CopyConstruct(end, value, 0);
+            CopyConstruct(end, value);
         }
     } else {
         if (end != nullptr) {
-            CopyConstruct(end, end - 1, 0);
+            CopyConstruct(end, end - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             T* const from = ElementOf<T>(self, k);
@@ -332,19 +325,19 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 // Purpose: Resizes the block of a vector of lobby players (WCBareVectorBase<
 // LobbyClient::CPlayer>::resize).
 std::uint32_t LobbyPlayerVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<Player>(self, n, 0);
+    return BareResize<Player>(self, n);
 }
 // Purpose: Resizes the block of a vector of lobby groups (chat rooms).
 std::uint32_t LobbyGroupVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<Group>(self, n, 0);
+    return BareResize<Group>(self, n);
 }
 // Purpose: Resizes the block of a vector of private chats.
 std::uint32_t LobbyPrivateChatVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<PrivateChat>(self, n, 0);
+    return BareResize<PrivateChat>(self, n);
 }
 // Purpose: Resizes the block of a vector of chat messages.
 std::uint32_t LobbyChatMessageVector_BareResize(VectorBase* self, std::uint32_t n) {
-    return BareResize<ChatMessage>(self, n, static_cast<std::uint8_t>(n));  // (n's stack slot)
+    return BareResize<ChatMessage>(self, n);
 }
 
 // --- resizes ----------------------------------------------------------------
@@ -519,7 +512,7 @@ s3re::game::lobby::ImageDescription* LobbyImageDescription_Copy(s3re::game::lobb
     const auto* const from = other;
     to->id = from->id;
     to->second = from->second;
-    CopyConstructString(&to->name, &from->name, msvc6::AllocatorByteFrom(other));
+    CopyConstructString(&to->name, &from->name);
     return self;
 }
 
@@ -530,7 +523,6 @@ ImageDescription* LobbyImageDescriptionVector_Last(VectorBase* self, ImageDescri
     const auto* const element = ElementOf<const ImageDescription>(self, static_cast<std::int32_t>(index));
     result->id = element->id;
     result->second = element->second;
-    result->name.allocator = msvc6::AllocatorByteFrom(result);
     result->name.ptr = nullptr;
     result->name.len = 0;
     result->name.res = 0;

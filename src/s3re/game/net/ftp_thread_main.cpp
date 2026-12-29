@@ -57,12 +57,6 @@
 // Unwinding (funcinfo 0x675320, 57 states): the temporaries as the map
 // gives them (~string 0x401b60, _Tidy_free 0x401d20, the temporary session
 // 0x464de0), mirrored with a state variable; the locals with __finally.
-//
-// Known differences (uninitialized frame bytes): the allocator bytes of
-// folder, file, the location strings and the temporaries built from texts
-// ([ebp-0x11] / [ebp-0x12] in the original) are 0 in ours, and so is the
-// allocator byte of SetString's by-value argument (the original builds it
-// over stack garbage); all are destroyed without being read.
 
 #include "game/framework/win32_internet_layout.h"
 #include "game/call.h"
@@ -144,7 +138,6 @@ constexpr std::uint32_t kLineCreateDirectory = 0x79;
 constexpr std::uint32_t kLineRestoreDirectory = 0x7c;
 constexpr std::size_t kPathBytes = 0x400;
 constexpr std::uint32_t kAll = 0xffffffffu;            // the literal -1 of the copies
-constexpr std::size_t kThreadPart = framework::kThreadPlace<menus::CFTPThread>;  // the CThread part's offset
 
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
@@ -280,12 +273,11 @@ void UnwindBody(Frame& f) {
 // string(string("")) through two temporaries, then ThrowWin32Error.
 [[noreturn]] void VerifyFailed(Frame& f, const GameText& expression, std::uint32_t line, std::uint32_t flag,
                                int first) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-    framework::MakeEmpty(&f.location, allocator);
+    framework::MakeEmpty(&f.location);
     f.state = first;
-    f.fromText.FromText(texts::kEmpty.c_str(), &allocator);
+    f.fromText.FromText(texts::kEmpty.c_str());
     f.state = first + 1;
-    f.copy.FromSubstr(&f.fromText, 0, kAll, &allocator);
+    f.copy.FromSubstr(&f.fromText, 0, kAll);
     f.state = first + 2;
     Assign(&f.location, &f.copy);
     f.state = first + 1;
@@ -427,7 +419,6 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     // place (the callee destroys it).
     const auto text = f.file.CStr();
     String value;
-    value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);
     Win32_CRegistryKey_SetString(f.patch.get(),
                                  &g_ftpFileNameValueName.get(), value, 0);
@@ -479,8 +470,7 @@ void Body(Frame& f) {
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
-            const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-            f.bannerName.FromText(texts::kBannerFileName.c_str(), &allocator);
+            f.bannerName.FromText(texts::kBannerFileName.c_str());
             f.state = 26;
             Assign(&f.file, &f.bannerName);
             f.state = kTryState;
@@ -584,10 +574,9 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
     S3RE_TRY {
         f.patch->Construct();
         S3RE_TRY {
-            const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-            framework::MakeEmpty(&f.folder, allocator);
+            framework::MakeEmpty(&f.folder);
             S3RE_TRY {
-                framework::MakeEmpty(&f.file, allocator);
+                framework::MakeEmpty(&f.file);
                 S3RE_TRY {
                     RunWithLocals(f);
                 } S3RE_FINALLY {

@@ -22,9 +22,7 @@
 //     `group`, id of the own player, &copy, 0) handed to
 //     CLobbySession::AddChatMessage (0x5cbd00) and destroyed (0x5dc350).
 //   The empty string erased and freed, ~CGroup, ~string, ~CLock.
-// Unwinding (EH map 0x683950) by stage. The locals sit at the original's
-// frame offsets (S3RE_FRAME_THUNK); the copies' allocator bytes are its
-// uninitialized frame bytes (+0x09..+0x0b), read from the mirrored frame.
+// Unwinding (EH map 0x683950) by stage.
 
 #include "common/word_size.h"
 #include "game/call.h"
@@ -73,27 +71,21 @@ constexpr std::uint32_t kFindGroupExact = 0;  // the groups' slot 3 mode used he
 constexpr std::uint32_t kSendDirect = 1;      // SendMessage's last argument
 constexpr std::uint32_t kSpaceRun = 5;        // "     " (0x7a1a88)
 
-// The original's frame (F = ESP after its prologue).
-struct SendChatFrame {
-    std::uint8_t unk00[9];
-    std::uint8_t headAllocator;              // +0x09
-    std::uint8_t copyAllocator;              // +0x0a
-    std::uint8_t partAllocator;              // +0x0b
-    String copy;                             // +0x0c
-    framework::CLock lock;                   // +0x1c
-    std::uint32_t index;                     // +0x20
-    String low;                              // +0x24 the first character / the head
-    String high;                             // +0x34 its upper-case copy / the tail
-    String empty;                            // +0x44
-    union {                                  // +0x54 one after the other
+// The locals.
+struct SendChatLocals {
+    String copy;
+    framework::CLock lock;
+    std::uint32_t index;
+    String low;  // the first character / the head
+    String high;  // its upper-case copy / the tail
+    String empty;
+    union {  // one after the other
         String joined;
         msvc6::ObjectBytes<framework::CLMGeneric> message;
         msvc6::ObjectBytes<lobby::ChatMessage> chat;
     };
-    msvc6::ObjectBytes<lobby::Group> group;  // +0x74
+    msvc6::ObjectBytes<lobby::Group> group;
 };
-static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20));
-static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74));
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(&msvc6::String::TidyFree);
@@ -102,10 +94,10 @@ void EraseAndFree(Cleanups& c, String* s) {
     s->Tidy(1);
 }
 
-bool IsCommand(Cleanups& c, SendChatFrame* frame, String* copy) {
-    String* const first = &frame->low;
-    String* const upper = &frame->high;
-    first->FromSubstr(copy, 0, 1, &frame->partAllocator);
+bool IsCommand(Cleanups& c, SendChatLocals* locals, String* copy) {
+    String* const first = &locals->low;
+    String* const upper = &locals->high;
+    first->FromSubstr(copy, 0, 1);
     c.Push(&msvc6::String::Destroy, first);
     const msvc6::String* const made = game::ui::Lobby_ToUpperCopy(first, upper);
     c.Push(&msvc6::String::Destroy, upper);
@@ -117,16 +109,16 @@ bool IsCommand(Cleanups& c, SendChatFrame* frame, String* copy) {
 }
 
 // Every run of five spaces loses one space, until none is left.
-void ShortenSpaceRuns(Cleanups& c, SendChatFrame* frame, String* copy) {
+void ShortenSpaceRuns(Cleanups& c, SendChatLocals* locals, String* copy) {
     const char* const run = texts::kChatSpaceRun.c_str();
-    String* const head = &frame->low;
-    String* const tail = &frame->high;
-    String* const joined = &frame->joined;
+    String* const head = &locals->low;
+    String* const tail = &locals->high;
+    String* const joined = &locals->joined;
     while (copy->Find(run, 0, kSpaceRun) != Npos()) {
         const std::uint32_t at = copy->Find(run, 0, kSpaceRun);
-        tail->FromSubstr(copy, at + 1, Npos(), &frame->partAllocator);
+        tail->FromSubstr(copy, at + 1, Npos());
         c.Push(&msvc6::String::Destroy, tail);
-        head->FromSubstr(copy, 0, at, &frame->headAllocator);
+        head->FromSubstr(copy, 0, at);
         c.Push(&msvc6::String::Destroy, head);
         msvc6::Join(joined, head, tail);
         c.Push(&msvc6::String::Destroy, joined);
@@ -137,9 +129,9 @@ void ShortenSpaceRuns(Cleanups& c, SendChatFrame* frame, String* copy) {
     }
 }
 
-void SendToGroup(Cleanups& c, SendChatFrame* frame, LobbySession* session, const lobby::Group* group, String* copy) {
-    lobby::Group* const local = frame->group.get();
-    framework::CLMGeneric* const message = frame->message.get();
+void SendToGroup(Cleanups& c, SendChatLocals* locals, LobbySession* session, const lobby::Group* group, String* copy) {
+    lobby::Group* const local = locals->group.get();
+    framework::CLMGeneric* const message = locals->message.get();
     watcom::LobbyGroupVector_Find(GroupsOf(session), group, local);
     auto* players =
         local->GetPlayers();
@@ -165,7 +157,7 @@ void SendToGroup(Cleanups& c, SendChatFrame* frame, LobbySession* session, const
         message->Destroy();
     }
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const block = frame->chat.get();  // the same frame bytes, now a chat message
+    lobby::ChatMessage* const block = locals->chat.get();  // the same bytes, now a chat message
     lobby::ChatMessage* const chat = block->ConstructFull(group->GetId(), own, copy, 0);
     c.Push(&lobby::ChatMessage::Destroy, block);
     session->AddChatMessage(chat);
@@ -175,35 +167,23 @@ void SendToGroup(Cleanups& c, SendChatFrame* frame, LobbySession* session, const
 
 }  // namespace
 
-// The stack arguments.
-struct SendChatMessageArgs {
-    const lobby::Group* group;
-    const String* text;
-};
-
-void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
-
-std::uint32_t lobby::LobbySession::SendChatMessage(const lobby::Group* group,
-                                                   const String* text) {
-    RunInFrame(&SendChatMessageBody, this, SendChatMessageArgs{group, text});
-    return 0;  // (left over in the original, no caller reads it)
-}
-
 S3RE_METHOD(0x005c62b0, lobby::LobbySession::SendChatMessage);
 
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
 // it starts with "/".
-void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args) {
-    LobbySession* const session = self;
-    const lobby::Group* const group = args->group;
-    String* const copy = &frame->copy;
-    framework::CLock* const lock = &frame->lock;
+std::uint32_t lobby::LobbySession::SendChatMessage(const lobby::Group* group,
+                                                   const String* text) {
+    msvc6::ObjectBytes<SendChatLocals> storage{};
+    SendChatLocals* const locals = storage.get();
+    LobbySession* const session = this;
+    String* const copy = &locals->copy;
+    framework::CLock* const lock = &locals->lock;
     Cleanups c;
     Guarded(c, [&] {
         lock->Lock(session->lock);
         c.Push(&framework::CLock::Unlock, lock);
-        copy->FromSubstr(args->text, 0, Npos(), &frame->copyAllocator);
+        copy->FromSubstr(text, 0, Npos());
         c.Push(&msvc6::String::Destroy, copy);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
@@ -212,23 +192,22 @@ void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendCha
             lock->Unlock();
             return;
         }
-        lobby::Group* const local = frame->group.get();
+        lobby::Group* const local = locals->group.get();
         local->Construct();
         c.Push(&lobby::Group::Destroy, local);
-        String* const empty = &frame->empty;
-        empty->allocator = frame->copyAllocator;
+        String* const empty = &locals->empty;
         empty->Tidy(0);
         c.Push(&msvc6::String::Destroy, empty);
         VectorBase* const groups = GroupsOf(session);
-        auto* const index = &frame->index;
+        auto* const index = &locals->index;
         *index = 0;
         if (groups->length != 0) {
             if (groups->Find(group, kFindGroupExact, index) != 0) {
-                if (IsCommand(c, frame, copy)) {
+                if (IsCommand(c, locals, copy)) {
                     session->RunChatCommand(group, copy);
                 } else {
-                    ShortenSpaceRuns(c, frame, copy);
-                    SendToGroup(c, frame, session, group, copy);
+                    ShortenSpaceRuns(c, locals, copy);
+                    SendToGroup(c, locals, session, group, copy);
                 }
             }
         }
@@ -240,6 +219,7 @@ void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendCha
         c.Pop();
         lock->Unlock();
     });
+    return 0;  // (left over in the original, no caller reads it)
 }
 
 }  // namespace s3re::game

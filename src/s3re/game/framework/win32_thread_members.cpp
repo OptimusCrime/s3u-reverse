@@ -151,7 +151,6 @@ framework::CGameThread::CGameThread()
       section(nullptr),
       stop_result(0),
       com_count(0) {
-    CWin32Handle* const handlePart = this;
     event = NewSignalEvent();
     if (event == nullptr) {
         Win32_ThrowOutOfMemory(
@@ -182,10 +181,9 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uin
     const auto result = static_cast<std::int32_t>(Win32_DetachModule(
         self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
-        const auto allocator = static_cast<std::uint8_t>(all);
         String message;
-        framework::MakeEmpty(&message, allocator);
-        framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
+        framework::MakeEmpty(&message);
+        framework::AssignThroughAssigns(&message, texts::kEmpty.c_str());
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
         message.Tidy(1);  // (not reached: ThrowHResult never returns)

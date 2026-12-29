@@ -54,7 +54,6 @@ void CTeam_Destroy(CTeam* self);
 
 namespace {
 
-constexpr std::size_t kFindSlot = 3;                      // the vector's find(value*, occurrence, index*)
 constexpr std::int32_t kNoParty = -1;
 
 std::uint32_t Dword09(const SlotInfo& info) {

@@ -52,9 +52,7 @@
 //       build the argument by _Tidy(false) + assign, the last one erases
 //       its temporaries inline;
 //     UpdatePlayerList 0x48fb30;
-//   `message` erased inline and freed (0x402170).
-// The temporaries' allocator bytes are frame garbage in the original
-// (except the status text's); ours 0. Unwinding (funcinfo of 0x63f5dc) is
+//   `message` erased inline and freed (0x402170). Unwinding (funcinfo of 0x63f5dc) is
 // mirrored only for the shared data's lock (~CLock, EH states 1 and 54):
 // the other locals leak when a callee throws (the PulseEvent and start
 // goods failures throw on purpose and end the game).
@@ -191,20 +189,15 @@ void EraseInlineAndFree(String* s) {
     s->Tidy(1u);
 }
 
-// The inlined string(const char*) idiom: `out` emptied with `allocator`,
-// then for a non-null text: string(text) 0x407a50, string(that, 0, npos)
-// 0x4078a0, assign 0x401d60, both temporaries freed.
-void AssignText(String* out, std::uint8_t allocator, const char* text) {
-    out->allocator = allocator;
+void AssignText(String* out, const char* text) {
     out->Tidy(0u);
     if (text == nullptr) {
         return;
     }
-    const std::uint8_t frameByte = 0;
     String whole{};
     String part{};
-    whole.FromText(text, &frameByte);
-    part.FromSubstr(&whole, 0u, kAll, &frameByte);
+    whole.FromText(text);
+    part.FromSubstr(&whole, 0u, kAll);
     out->AssignSubstr(&part, 0u, msvc6::detail::Npos());
     part.Tidy(1u);
     whole.Tidy(1u);
@@ -221,10 +214,8 @@ enum class Build { kSubstrConstructor, kTidyAssign };
 
 void BuildArgument(String* argument, const String* text, Build build) {
     if (build == Build::kSubstrConstructor) {
-        const std::uint8_t frameByte = 0;
-        argument->FromSubstr(text, 0u, kAll, &frameByte);
+        argument->FromSubstr(text, 0u, kAll);
     } else {
-        argument->allocator = 0;
         argument->Tidy(0u);
         argument->AssignSubstr(text, 0u, kAll);
     }
@@ -260,7 +251,7 @@ NetStatus ShowNetStatus(CGameLaunchDialog* self) {
         status.errorCode = static_cast<std::uint32_t>(shared.last_error);
         const char* text = TextOf(self, shared.status_text);
         String argument{};
-        AssignText(&argument, status.errorFlag, text);  // the allocator byte is the flag's frame byte
+        AssignText(&argument, text);
         SetLabel(self->status_text, argument);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
@@ -296,7 +287,7 @@ void ShowBox(CGameLaunchDialog* self, const String* text) {
 void ShowTextMessage(CGameLaunchDialog* self, std::uint32_t id) {
     const char* text = TextOf(self, id);
     String box{};
-    AssignText(&box, 0, text);
+    AssignText(&box, text);
     ShowBox(self, &box);
     EraseAndFree(&box);
 }
@@ -376,7 +367,7 @@ void ShowRandomMapLabel(CGameLaunchDialog* self) {
     msvc6::Sprintf(buffer, texts::kRandomMapLabelFormat.c_str(), title, chars, size, symmetryText);
     EraseAndFree(&map);
     String argument{};
-    AssignText(&argument, 0, buffer);
+    AssignText(&argument, buffer);
     SetLabel(self->map_text, argument);
 }
 
@@ -499,7 +490,6 @@ S3RE_METHOD(0x0048e180, CGameLaunchDialog::OnIdle);
 // goods and objective labels and the player list.
 void CGameLaunchDialog::OnIdle(ui::CScreenElement*) {
     String message{};
-    message.allocator = 0;
     message.Tidy(0u);
     CheckLobbyConnection();
     ShowChild(Settings()->RandomRaceAmazons(), race_button4.Element());

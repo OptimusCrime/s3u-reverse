@@ -11,7 +11,6 @@
 //              caller had it, and callers of destructors see that value
 //              (msvc6/game_heap.h, GameOperatorDelete). A C++ function
 //              can't keep EAX, so this one is a naked thunk
-//             .
 
 #include "common/word_size.h"
 #include "game/call.h"

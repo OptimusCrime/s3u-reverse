@@ -15,9 +15,6 @@
 //   temporary from the C string 0x407a50, a second copied from it 0x4078a0,
 //   assign 0x401d60, both _Tidy(true)), then Lobby::ThrowDataError
 //   (0x5ffcc0, ECX the condition, EDX the file, line 2050). Never returns.
-//   Every string's allocator byte is the sender's low byte, except the two
-//   temporaries of the condition string (uninitialized frame bytes; they
-//   are never copied or compared, so not observable).
 // - The message's id (Lobby::ReadMessageDword 0x5e9b60) compared with the id
 //   asked for (+0x1a4): different -> EAX the id, nothing else.
 // - Equal: the text (CLMMessage21::GetText 0x5e9fc0 into a local string)
@@ -47,7 +44,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
@@ -258,39 +254,30 @@ struct AssertSite {
     bool stringsByDefault = false;  // the two strings default-constructed (0x407880) instead of _Tidy(false)
 };
 
-// The string's start: _Tidy(false) with the allocator byte, or the default
-// constructor (0x407880; the original passes an uninitialized frame byte).
-void StartString(msvc6::String* string, std::uint8_t allocator, bool byDefault) {
+void StartString(msvc6::String* string, bool byDefault) {
     if (byDefault) {
-        string->Default(&allocator);
+        string->Default();
     } else {
-        string->allocator = allocator;
         string->Tidy(0);
     }
 }
 
 // `target` (already _Tidy(false)) = `text` through a temporary made from the
 // C string and a copy of it; the stages of the first and second temporary.
-void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6::String* second, const char* text,
-                              std::uint8_t allocator, bool fromText, int firstStage, int secondStage, int doneStage,
+void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6::String* second, const char* text, bool fromText, int firstStage, int secondStage, int doneStage,
                               volatile int* stage) {
     const std::uint32_t npos = msvc6::detail::Npos();
-    // The temporaries' allocator arguments are uninitialized frame bytes in
-    // the original (never copied anywhere observable).
-    std::uint8_t temporaryAllocator = 0;
     if (fromText) {
         first
-            ->FromText(text, &temporaryAllocator);
+            ->FromText(text);
     } else {
-        first->allocator = allocator;
         first->Tidy(0);
         first
             ->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
     *stage = firstStage;
     second
-        ->FromSubstr(first, 0, npos,
-                     &temporaryAllocator);
+        ->FromSubstr(first, 0, npos);
     *stage = secondStage;
     target->AssignSubstr(second, 0, npos);
     *stage = firstStage;
@@ -299,29 +286,27 @@ void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6
     first->Tidy(1);
 }
 
-void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, std::uint8_t allocator, volatile int* stage) {
-    StartString(&frame->file, allocator, site.stringsByDefault);
+void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, volatile int* stage) {
+    StartString(&frame->file, site.stringsByDefault);
     *stage = kFileBuilt;
     AssignThroughTemporaries(&frame->file, &frame->fileFirst, &frame->fileSecond,
-                             texts::kLobbyClientSourceFile.c_str(), allocator,
+                             texts::kLobbyClientSourceFile.c_str(),
                              site.fileTemp == ConditionTemp::FromText, kFileFirstBuilt,
                              kFileSecondBuilt, kFileBuilt, stage);
     *stage = kFileDone;
-    StartString(&frame->text, allocator, site.stringsByDefault);
+    StartString(&frame->text, site.stringsByDefault);
     *stage = kTextBuilt;
-    AssignThroughTemporaries(&frame->text, &frame->textFirst, &frame->textSecond, site.condition, allocator,
+    AssignThroughTemporaries(&frame->text, &frame->textFirst, &frame->textSecond, site.condition,
                              site.conditionTemp == ConditionTemp::FromText, kTextFirstBuilt, kTextSecondBuilt,
                              kTextBuilt, stage);
 }
 
-// A failed ASSERT: throws (the thrower never returns). `allocator`: the
-// strings' allocator byte (the original's: a frame byte holding the
-// function's first argument).
-void AssertFailed(const AssertSite& site, std::uint8_t allocator) {
+// A failed ASSERT: throws (the thrower never returns).
+void AssertFailed(const AssertSite& site) {
     AssertFrame frame{};
     volatile int stage = kNone;
     S3RE_TRY {
-        BuildAssertStrings(&frame, site, allocator, &stage);
+        BuildAssertStrings(&frame, site, &stage);
         stage = kThrowing;
         Throw(site.thrower, &frame.text, &frame.file, site.line);
     } S3RE_FINALLY {
@@ -332,8 +317,8 @@ void AssertFailed(const AssertSite& site, std::uint8_t allocator) {
 }
 
 // ASSERT(lpFrom == lpServer) of the handler.
-void AssertFromServer(std::uint8_t allocator) {
-    AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kAssertLine}, allocator);
+void AssertFromServer() {
+    AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kAssertLine});
 }
 
 // The received text into the session's text string.
@@ -403,7 +388,7 @@ void LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* 
     auto* const session =
         self->Session();
     if (sender != session->server) {
-        AssertFromServer(msvc6::AllocatorByteFrom(sender));
+        AssertFromServer();
     }
     const std::uint32_t id = message->FirstDword();
     if (id != session->textId) {
@@ -418,7 +403,6 @@ namespace {
 constexpr std::int32_t kNotVisibleLine = 2470;          // ASSERT(! vVisibleGroups.contains (group))'s line
 constexpr std::uint32_t kFindExact = 0;     // the vector's slot 3 mode of contains
 constexpr std::uint32_t kFindInsert = 3;    // the mode giving the insertion position
-constexpr std::uint32_t kFindSlot = 3;      // the vector's slot (+0xc): find (value, mode, &index)
 
 std::uint32_t Find(watcom::VectorBase* vector, const lobby::Group* value, std::uint32_t mode, std::uint32_t* index) {
     return vector->Find(value, mode, index);
@@ -436,8 +420,7 @@ void lobby::Group::AddVisibleGroup(lobby::Group* group) {
     if (groups->length != 0) {
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {
-            AssertFailed({texts::kNotVisibleGroup.c_str(), ConditionTemp::TidyAssign, Thrower::SyncError, kNotVisibleLine},
-                         msvc6::AllocatorByteFrom(group));
+            AssertFailed({texts::kNotVisibleGroup.c_str(), ConditionTemp::TidyAssign, Thrower::SyncError, kNotVisibleLine});
         }
     }
     std::uint32_t position = 0;
@@ -464,7 +447,6 @@ void lobby::Group::AddVisibleGroup(lobby::Group* group) {
 namespace {
 
 constexpr std::int32_t kGroupStatusLine = 2123;  // vf31's ASSERT(lpFrom == lpServer)
-constexpr std::uint32_t kGroupBytes = 0x11c;
 constexpr std::uint32_t kGroupPublishedFlag = 0x80;   // bit 7 of the group's +0x2c (raw-ok: a flag)
 // (The original's frame has 0x14 bytes for it, 4 fewer than the callee writes.)
 constexpr std::uint32_t kStatusBytes = sizeof(lobby::GamePlayerStatus);
@@ -508,8 +490,7 @@ void LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* 
     auto* const session =
         self->Session();
     if (sender != session->server) {
-        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError, kGroupStatusLine},
-                     msvc6::AllocatorByteFrom(sender));
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError, kGroupStatusLine});
     }
     lobby::GroupVector* const groups = &session->groups;
     if (groups->length == 0) {
@@ -555,7 +536,6 @@ namespace {
 constexpr std::int32_t kGroupIdsLine = 2040;     // vf35's ASSERT(lpFrom == lpServer)
 constexpr std::int32_t kGroupFoundLine = 2043;   // vf35's ASSERT(index != -1)
 constexpr std::uint32_t kFindGroupMode = 1;             // the groups' slot 3 mode used to find the group
-constexpr std::uint32_t kEntryHostOffset = 0x14;        // the entry's address host string
 constexpr std::uint32_t kNotFound = 0xFFFFFFFF;         // index -1
 constexpr std::uint32_t kAllChars = 0xFFFFFFFF;         // the -1 string_from_cstr gets as length
 
@@ -636,21 +616,19 @@ enum class GroupIdOf {
 
 void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::int32_t parent,
                     bool firstByTidy, GroupIdOf groupId, std::uint32_t* index, volatile int* stage) {
-    std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
     const char* const empty = texts::kEmpty.c_str();
-    if (firstByTidy) {  // vf21: _Tidy(false) (its allocator byte an uninitialized frame byte)
-        frame->first.allocator = allocator;
+    if (firstByTidy) {  // vf21: _Tidy(false)
         frame->first.Tidy(0);
     } else {
-        frame->first.Default(&allocator);
+        frame->first.Default();
     }
     *stage = kFirstBuilt;
-    AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, 0, true, kFirstABuilt,
+    AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, true, kFirstABuilt,
                              kFirstBBuilt, kFirstBuilt, stage);
     *stage = kFirstDone;
-    frame->second.Default(&allocator);
+    frame->second.Default();
     *stage = kSecondBuilt;
-    AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, 0, true, kSecondABuilt,
+    AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, true, kSecondABuilt,
                              kSecondBBuilt, kSecondBuilt, stage);
     *stage = kSecondDone;
     const lobby::GroupRecord* const entry = frame->entry.ConstructEntry();
@@ -765,8 +743,7 @@ void HandleGroupList(s3re::game::lobby::CLMMessageHandler* self, lobby::SocketAd
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, List::kSenderLine,
-                      ConditionTemp::FromText},
-                     0);
+                      ConditionTemp::FromText});
     }
     const std::uint32_t index = FindGroup(session, message);
     if (index == kNotFound) {
@@ -1026,8 +1003,7 @@ void UpdateVisibleGroups(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, Message::kSenderLine,
-                      ConditionTemp::FromText},
-                     0);
+                      ConditionTemp::FromText});
     }
     lobby::GroupVector* const groups = &session->groups;
     std::uint32_t length = groups->length;
@@ -1092,8 +1068,7 @@ void LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* 
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kGroupSettingsLine,
-                      ConditionTemp::FromText},
-                     0);
+                      ConditionTemp::FromText});
     }
     lobby::GroupVector* const groups = &session->groups;
     if (groups->length == 0) {
@@ -1142,11 +1117,10 @@ void AssertWithCStringCondition(const char* condition, Thrower thrower, std::int
     AssertFrame frame{};
     volatile int stage = kNone;
     S3RE_TRY {
-        std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-        frame.file.Default(&allocator);
+        frame.file.Default();
         stage = kFileBuilt;
         AssignThroughTemporaries(&frame.file, &frame.fileFirst, &frame.fileSecond,
-                                 texts::kLobbyClientSourceFile.c_str(), 0, true, kFileFirstBuilt, kFileSecondBuilt,
+                                 texts::kLobbyClientSourceFile.c_str(), true, kFileFirstBuilt, kFileSecondBuilt,
                                  kFileBuilt, &stage);
         stage = kFileDone;
         frame.text.FromChars(condition, kAllChars);
@@ -1233,7 +1207,7 @@ void LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* 
         AssertSite site{texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kRemoveGroupLine,
                         ConditionTemp::FromText};
         site.stringsByDefault = true;
-        AssertFailed(site, 0);
+        AssertFailed(site);
     }
     const std::uint32_t index = FindGroup(session, message, -1, false, GroupIdOf::RemovedsParent);
     if (index == kNotFound) {
@@ -1298,14 +1272,13 @@ void LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* 
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kServerListLine,
-                      ConditionTemp::FromText},
-                     0);
+                      ConditionTemp::FromText});
     }
     if (session->protocolPending == 0) {
         AssertSite site{texts::kProtocolPending.c_str(), ConditionTemp::FromText, Thrower::DataError,
                         kProtocolPendingLine, ConditionTemp::FromText};
         site.stringsByDefault = true;
-        AssertFailed(site, 0);
+        AssertFailed(site);
     }
     if (session->answerReceived != 0) {
         AssertWithCStringCondition(texts::kNotAnswerReceived.c_str(), Thrower::DataError, kAnswerReceivedLine);
@@ -1433,20 +1406,19 @@ void LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* 
         self->Session();
     if (session->indexServer == 0) {
         AssertFailed({texts::kIndexServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kIndexServerLine,
-                      ConditionTemp::FromText},
-                     0);
+                      ConditionTemp::FromText});
     }
     if (session->server != nullptr) {
         AssertSite site{texts::kNoServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kNoServerLine,
                         ConditionTemp::FromText};
         site.stringsByDefault = true;
-        AssertFailed(site, 0);
+        AssertFailed(site);
     }
     if (session->protocolPending == 0) {
         AssertSite site{texts::kProtocolPending.c_str(), ConditionTemp::FromText, Thrower::DataError,
                         kLogonPendingLine, ConditionTemp::FromText};
         site.stringsByDefault = true;
-        AssertFailed(site, 0);
+        AssertFailed(site);
     }
     if (session->answerReceived != 0) {
         AssertBothCStrings(texts::kNotAnswerReceived.c_str(), Thrower::DataError, kLogonAnsweredLine);
@@ -1572,8 +1544,7 @@ void LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* 
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kChatResponseLine,
-                      ConditionTemp::FromText},
-                     0);
+                      ConditionTemp::FromText});
     }
     for (std::uint32_t i = 0; i < TextsLength(message); ++i) {
         HandOutChat(session, message, i);

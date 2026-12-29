@@ -33,8 +33,7 @@
 //   the check boxes +0x13ac = +0x31e2, +0x115c = !+0x31c4 && !+0x31e2,
 //     +0x11f0 = +0x31c4 && !+0x31c5, +0x1284 = +0x31c5;
 //   +0x3250 cleared, the iterator and the list destroyed (inline; state 60).
-// The temporaries' allocator bytes are unwritten frame bytes (esp+0x12,
-// +0x13); ours 0. Unwinding: funcinfo of 0x63e988 (61 states, below).
+//   Unwinding: funcinfo of 0x63e988 (61 states, below).
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -115,7 +114,6 @@ constexpr std::uint32_t kTextTitle = 0x90048;  // raw-ok: text id
 constexpr std::uint32_t kFrameCell = 0x2000d;
 constexpr std::uint32_t kLineHeight = 0x18;
 constexpr std::uint32_t kAll = 0xffffffffu;
-constexpr std::uint32_t kListCapacity = 10;
 
 using Iter = watcom::SkipListIterBase;
 
@@ -178,7 +176,6 @@ void UnwindFrame(Frame& f, int state) {
 }
 
 void EmptyTidy(String* s) {
-    s->allocator = 0;
     s->Tidy(0);
 }
 
@@ -199,10 +196,9 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
     EmptyTidy(&f.t1c);
     state = s;
     if (text != nullptr) {
-        const std::uint8_t allocator = 0;
-        first->FromText(text, &allocator);
+        first->FromText(text);
         state = s + 1;
-        second->FromSubstr(first, 0, kAll, &allocator);
+        second->FromSubstr(first, 0, kAll);
         state = s + 2;
         f.t1c.String::AssignSubstr(second, 0, msvc6::detail::Npos());
         second->Tidy(1);
@@ -317,8 +313,7 @@ void SetTitle(CGameSetupDialog* self, Frame& f, volatile int& state) {
             f.t2c.AssignChars(text,
                      static_cast<std::uint32_t>(std::strlen(text)));
             state = 58;
-            const std::uint8_t allocator = 0;
-            f.t3c.FromSubstr(&f.t2c, 0, kAll, &allocator);
+            f.t3c.FromSubstr(&f.t2c, 0, kAll);
             state = 59;
             f.argument->String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
             f.t3c.Tidy(1);

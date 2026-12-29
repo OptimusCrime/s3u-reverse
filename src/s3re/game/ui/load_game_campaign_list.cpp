@@ -17,8 +17,6 @@
 //   built inline (inline_message_kit.h BuildMessage: states 0..2), the
 //   row's cell 0 set (0x4245c0 (row, 0, &label); state 3: ~string), the
 //   label erased (state 4: _Tidy_free) and _Tidy(true).
-// The label string's allocator byte is an uninitialized frame byte of the
-// original; ours 0.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -114,11 +112,10 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
             break;
         }
     }
-    const std::uint8_t allocator = 0;
     String text;
-    ui::message::StartEmpty(&text, allocator);
+    ui::message::StartEmpty(&text);
     S3RE_TRY {
-        ui::message::BuildMessage(&text, label, allocator);
+        ui::message::BuildMessage(&text, label);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             ui::message::TidyFree(&text);

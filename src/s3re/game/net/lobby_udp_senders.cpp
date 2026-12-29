@@ -50,7 +50,6 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uint32_t kSocketAddressBytes = sizeof(lobby::SocketAddress);  // 0x24
-constexpr std::uint32_t kSendersAt = 0x2c;
 constexpr std::uint32_t kFindExact = 0;        // AddSender's lookups
 constexpr std::uint32_t kFindInsertPoint = 3;  // the insertion point
 constexpr std::uint32_t kLineAddSender = 2508;

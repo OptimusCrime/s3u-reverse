@@ -90,7 +90,6 @@ constexpr std::int32_t kNoCursor = -1;
 constexpr std::uint32_t kMessageSetCursor = 0x802;    // to the game window: wParam = cursor resource
 constexpr std::uint32_t kMessageSurfacesReleased = 0x803;
 constexpr std::uint32_t kGraphicsLockTimeout = 5000;  // ms, g_graphicsDataLock's Wait
-constexpr std::uint32_t kSlotCreateSurfacesImpl = 12; // CDrawer::InitSurfaces(flag)
 
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
 void DrawCursorImage(gfx::CMouseSurface* mouseSurface, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {

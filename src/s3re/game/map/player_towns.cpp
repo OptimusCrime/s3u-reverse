@@ -97,7 +97,7 @@ using S = SettlerType;
 // TileDistance: stdcall, called with ECX = world. A __fastcall with the
 // world in ECX and the four values on the stack (callee-popped) is the same
 // call.
-std::uint32_t Distance(CGameData* world, std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
+std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
     return TileDistance(x1, y1, x2, y2);
 }
 
@@ -350,8 +350,8 @@ Position AntiDiagonal(CGameData* world, Position at) {
     return {world->map_size - at.y - 1, world->map_size - at.x - 1};
 }
 
-bool FarFromMirror(CGameData* world, Position at, Position mirror) {
-    return Distance(world, at.x, at.y, mirror.x, mirror.y) > kMirrorDistance;
+bool FarFromMirror(Position at, Position mirror) {
+    return Distance(at.x, at.y, mirror.x, mirror.y) > kMirrorDistance;
 }
 
 // Places the players with their positions, each after a second
@@ -384,10 +384,10 @@ bool PlaceAtRandomPosition(CGameData* world, std::uint32_t player, std::int32_t 
         const Position second = symmetry == kSymmetryAntiDiagonal ? AntiDiagonal(world, at) : Swapped(at);
         const Position third = AntiDiagonal(world, at);
         const Position fourth = Swapped(third);
-        if (!FarFromMirror(world, at, second)) {
+        if (!FarFromMirror(at, second)) {
             continue;
         }
-        if (symmetry == kSymmetryFour && !FarFromMirror(world, at, third)) {
+        if (symmetry == kSymmetryFour && !FarFromMirror(at, third)) {
             continue;
         }
         if (!IsGoodStart(world, player, at, attempt)) {
@@ -465,10 +465,10 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
         // Symmetry 2 uses the diagonal mirror here too.
         const Position swapped = Swapped(at);
         const Position third = AntiDiagonal(world, at);
-        if (!FarFromMirror(world, at, swapped)) {
+        if (!FarFromMirror(at, swapped)) {
             continue;
         }
-        if (symmetry == kSymmetryFour && !FarFromMirror(world, at, third)) {
+        if (symmetry == kSymmetryFour && !FarFromMirror(at, third)) {
             continue;
         }
         if (!IsFreeSite(world, player, at)) {

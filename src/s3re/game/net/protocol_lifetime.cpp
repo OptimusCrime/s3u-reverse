@@ -157,7 +157,6 @@ using lobby_protocol::LobbyProtocol;
 
 constexpr std::int32_t kPlayerContainedLine = 2135;
 constexpr std::int32_t kIdleCheckLine = 1536;
-constexpr std::uintptr_t kMessageIds = 0x00603580;               // the message's ids (hidden result vector)
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
 
@@ -168,7 +167,6 @@ constexpr std::uint32_t kDictLevels = 8;
 constexpr std::uint32_t kMemberMark = 0x6f;        // written into the +4 field of the first five members
 constexpr std::uint32_t kDefaultTimeout = 60000;   // ms
 constexpr std::uint32_t kPlayerProtocolSize = sizeof(lobby_protocol::PlayerProtocol);  // 0x2ac
-constexpr std::uint32_t kPlayerIndexSize = sizeof(lobby_protocol::PlayerIndex);  // 12
 constexpr std::uint32_t kIndexMark = 0x7f;         // CLobbyProtocol's +0x24
 constexpr std::int32_t kOpenCheckLine = 1589;      // protocol.cpp
 constexpr std::int32_t kAnswerCheckLine = 1602;

@@ -39,9 +39,7 @@
 //   otherwise ok = 0 and the text 0x9016a in a message box (string(text,
 //   -1) 0x401a10, ~string 0x401b60).
 // EAX above AL is not reproduced (it is whatever the last callee left in
-// the original; the only caller tests AL). The strings' allocator bytes
-// are uninitialized frame bytes in the original (one copy's is the ok
-// byte); they stay in the frame, ours 0.
+// the original; the only caller tests AL).
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -134,7 +132,7 @@ void Show(CGameSetupDialog* self, std::uint32_t textId) {
     msg::MessageForm form;
     form.held = msg::HeldBy::kConstruct;
     form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, 0, form);
+    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, form);
 }
 
 std::int32_t CompareChars(const String& s, const char* text, std::uint32_t count) {

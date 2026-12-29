@@ -109,10 +109,8 @@ watcom::WCValSortedVector<int>* CTeam_PlayerIds(const CTeam* self,
 
 namespace {
 
-constexpr std::uint32_t kGrowBy = 5;
 constexpr std::uint32_t kNoRequest = 0xffffffff;
 constexpr std::uint32_t kOpenSlot = 0;          // a setup of type 0 (human, no player yet)
-constexpr std::uint32_t kTeamBytes = 0x40;      // sizeof(Dirk::CTeam)
 
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uintptr_t a);

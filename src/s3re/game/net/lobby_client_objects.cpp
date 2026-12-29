@@ -17,12 +17,7 @@
 // CPlayer::CPlayer() (0x005d9e20) and CPlayer(id) (0x005d9ec0) ret 4: id
 //   (+4; 0 for the first), +8 = 0, two empty strings (+0xc, +0x1c), the
 //   address record (+0x2c: 0x5ec9f0 (0, 0); the strings are destroyed on
-//   unwind), +0x50 = 0, the vtable 0x65d230. EAX = this. The strings'
-//   allocator bytes: CPlayer(id) takes them from its argument's slot (the
-//   id's low byte, replicated); CPlayer() from an uninitialized local of its
-//   frame (not reproducible: ours are 0, docs/reimplementation_notes.md;
-//   the in-process test and the emulator spec leave out bytes +0xc and
-//   +0x1c).
+//   unwind), +0x50 = 0, the vtable 0x65d230. EAX = this.
 // CGroup::InsertVector9c (0x005db790) (value) ret 4: the index from the
 //   vector at +0x9c's base_find_with_index (vtable slot 3: value, 3, &index)
 //   when it has entries (+0xb0), else 0; then insert-at (0x5e04e0: index,
@@ -86,17 +81,11 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::g
 namespace {
 
 constexpr std::uint32_t kGetLobbyServerListId = 5;
-constexpr std::uint32_t kSlotFindWithIndex = 3;
 constexpr std::uint32_t kFindInsertPoint = 3;                // base_find_with_index's mode (as passed)
-constexpr std::uint32_t kGroupVector9c = 0x9c;
-constexpr std::uint32_t kGroupVector9cCount = 0xb0;
 constexpr std::uint32_t kSessionBytes = sizeof(lobby::LobbySession);  // 0x24c
 constexpr std::uint32_t kNewSessionLine = 2730;
-constexpr std::uint32_t kSlotDeletingDestructor = 1;
-constexpr std::uint32_t kDeleteFlag = 1;
 
-void EmptyString(msvc6::String& s, std::uint8_t allocator) {
-    s.allocator = allocator;
+void EmptyString(msvc6::String& s) {
     s.ptr = nullptr;
     s.len = 0;
     s.res = 0;
@@ -106,11 +95,11 @@ void EmptyString(msvc6::String& s, std::uint8_t allocator) {
 // (strings destroyed when it throws), +0x50. (The original stores the vtable
 // last; the real class's constructor stores it first, docs/
 // virtual_classes_plan.md.)
-void BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
+void BuildPlayer(Player* player, std::uint32_t id) {
     player->id = id;
     player->clan = 0;
-    EmptyString(player->name, allocator);
-    EmptyString(player->text1c, allocator);
+    EmptyString(player->name);
+    EmptyString(player->text1c);
     S3RE_TRY {
         player->address->Construct(0, 0);
     } S3RE_FINALLY {
@@ -183,7 +172,7 @@ s3re::game::lobby::Player* lobby::Player::Construct() {
 }
 
 lobby::Player::Player() {
-    BuildPlayer(this, 0, 0);  // allocator bytes: see the header
+    BuildPlayer(this, 0);
 }
 
 S3RE_METHOD(0x005d9ec0, lobby::Player::ConstructWithId);
@@ -195,7 +184,7 @@ lobby::Player* lobby::Player::ConstructWithId(std::uint32_t id) {
 }
 
 lobby::Player::Player(std::uint32_t id) {
-    BuildPlayer(this, id, static_cast<std::uint8_t>(id));  // allocator bytes: the id's slot
+    BuildPlayer(this, id);
 }
 
 S3RE_METHOD(0x005db790, lobby::Group::InsertVector9c);

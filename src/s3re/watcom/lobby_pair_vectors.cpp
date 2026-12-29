@@ -46,7 +46,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -88,9 +87,7 @@ void CallTidyFree(String* text) {
     text->TidyFree();
 }
 
-// The fields of an unbuilt string emptied inline, with an allocator byte.
-void MakeEmpty(String* text, std::uint8_t allocator) {
-    text->allocator = allocator;
+void MakeEmpty(String* text) {
     text->ptr = nullptr;
     text->len = 0;
     text->res = 0;
@@ -98,9 +95,9 @@ void MakeEmpty(String* text, std::uint8_t allocator) {
 
 // The second string of a pair made in an unbuilt slot; ~string on the first
 // when that throws.
-void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, std::uint32_t npos) {
+void CopySecond(ServerData* to, const ServerData* from, std::uint32_t npos) {
     S3RE_TRY {
-        MakeEmpty(&to->address, allocator);
+        MakeEmpty(&to->address);
         to->address.String::AssignSubstr(&from->address, 0, npos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -111,9 +108,8 @@ void CopySecond(ServerData* to, const ServerData* from, std::uint8_t allocator, 
 
 // A pair copied into an unbuilt slot by the bare resize: the first string by
 // _Tidy(false) and assign (DebugLog if that throws), the second inline.
-void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
+void ResizeCopyPair(ServerData* to, const ServerData* from, const void* logArg) {
     S3RE_TRY {
-        to->name.allocator = allocator;
         to->name.Tidy(0);
         to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
     } S3RE_FINALLY {
@@ -121,21 +117,21 @@ void ResizeCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocat
             CallDebugLog(logArg, to);
         }
     } S3RE_END;
-    CopySecond(to, from, allocator, kLiteralNpos);
+    CopySecond(to, from, kLiteralNpos);
 }
 
 // A pair copied into an unbuilt slot by the base copy: both strings emptied
 // inline and assigned.
-void BaseCopyPair(ServerData* to, const ServerData* from, std::uint8_t allocator, const void* logArg) {
+void BaseCopyPair(ServerData* to, const ServerData* from, const void* logArg) {
     S3RE_TRY {
-        MakeEmpty(&to->name, allocator);
+        MakeEmpty(&to->name);
         to->name.String::AssignSubstr(&from->name, 0, kLiteralNpos);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             CallDebugLog(logArg, to);
         }
     } S3RE_END;
-    CopySecond(to, from, allocator, msvc6::detail::Npos());
+    CopySecond(to, from, msvc6::detail::Npos());
 }
 
 // The second string of an old pair destroyed: erase(0, npos) (_Tidy_free on
@@ -218,8 +214,7 @@ std::uint32_t LobbyPairVector_BareResize(VectorBase* self, std::uint32_t n) {
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             if (block + i != nullptr) {
-                ResizeCopyPair(block + i, ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)),
-                               static_cast<std::uint8_t>(n), self);
+                ResizeCopyPair(block + i, ElementAt<ServerData>(self, static_cast<std::uint32_t>(i)), self);
             }
         }
     }
@@ -253,9 +248,8 @@ std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::Vec
     for (; i < self->filled; ++i) {
         ServerData* const to = ElementAt<ServerData>(self, static_cast<std::uint32_t>(i));
         if (to != nullptr) {
-            // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
-            BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)),
-                         msvc6::AllocatorByteFrom(from), from);
+            //
+            BaseCopyPair(to, ElementAt<const ServerData>(from, static_cast<std::uint32_t>(i)), from);
         }
     }
     return static_cast<std::uint32_t>(i);

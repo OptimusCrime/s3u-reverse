@@ -110,16 +110,12 @@ std::uint32_t WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self
 
 namespace {
 
-constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
-
 using framework::CMessageQueue;
 using framework::CThread;
 using framework::CWin32Handle;
 
 // A WCPtrSList link.
 using Link = watcom::SLink;
-
-constexpr bool kWithQueue = true;
 
 }  // namespace
 
@@ -149,9 +145,6 @@ CGameAppDraw::~CGameAppDraw() noexcept(false) {
 // The destructors under their second names. They get
 // the CThread, whose virtual destructor they override; the original's (and
 // so the hooked functions) its CWin32Handle part.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);
 S3RE_FUNCTION(0x005b7ff0, WCValListBase_CGameThread_DestroyLink);
 

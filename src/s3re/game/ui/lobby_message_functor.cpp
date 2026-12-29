@@ -13,11 +13,6 @@
 //   the local is destroyed inline (_Split, erase(0, npos), release). EAX:
 //   what the inlined release leaves (0, the decremented count over the
 //   buffer address, or operator delete's).
-//   The allocator bytes of the local and the temporaries are uninitialized
-//   stack bytes in the original (0 in ours); they never leave the function
-//   (ShowMessageBox gets the string by reference and does not read the
-//   allocator; docs/reimplementation_notes.md, "Uninitialized stack data in
-//   general").
 
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
@@ -49,12 +44,10 @@ constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphics
 constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;             // the literal -1 the original pushes as n
 constexpr std::uint32_t kShowFlag = 1;                  // ShowMessageBox's second argument
-constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack bytes in the original
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, false);
 }
 

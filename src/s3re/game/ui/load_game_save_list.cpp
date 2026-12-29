@@ -34,8 +34,7 @@
 //   pattern and the folder erased and _Tidy(true).
 // The last campaign's element check is inlined in the original (in range
 // it does nothing; i < length always holds here, the out-of-range path
-// calls 0x499840 instead). The strings' allocator bytes are uninitialized
-// frame bytes of the original; ours 0.
+// calls 0x499840 instead).
 // Unwinding follows the EH map 0x6777c8 (handler 0x63c7f9, 45 states):
 // the folder and the pattern (~string from their construction to their
 // final erase, _Tidy_free during it), the map file, the joined
@@ -146,10 +145,9 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 // nothing to undo when it throws), then target = string(joined, 0, -1)
 // with joined destroyed (~string) on unwinding (EH states 0 and 4).
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
-    const std::uint8_t allocator = 0;
     msvc6::Join(joined, left, right);
     S3RE_TRY {
-        target->FromSubstr(joined, 0, kAllChars, &allocator);
+        target->FromSubstr(joined, 0, kAllChars);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             joined->Destroy();
@@ -173,10 +171,10 @@ void EraseThenTidy(String* s) {
 template <typename Use>
 void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
     String s;
-    msg::StartEmpty(&s, 0);
+    msg::StartEmpty(&s);
     S3RE_TRY {
         if (text != nullptr) {
-            msg::BuildMessage(&s, text, 0, held, copy);
+            msg::BuildMessage(&s, text, held, copy);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {

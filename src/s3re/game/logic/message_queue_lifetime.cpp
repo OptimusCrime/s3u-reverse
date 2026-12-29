@@ -49,7 +49,6 @@ static_assert(sizeof(void*) != 4 || kLockBytes == 0x18);
 constexpr std::uint32_t kLineBuffer = 14;
 constexpr std::uint32_t kLineEvent = 17;
 constexpr std::uint32_t kLineLock = 23;
-constexpr std::ptrdiff_t kHandlePart = 4;  // the CWin32Handle part (the destructor's `this`)
 
 void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
     if (p == nullptr) {
@@ -95,7 +94,6 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
       event(nullptr),
       lock(nullptr),
       peak(0) {
-    CWin32Handle* const handlePart = this;
     buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
     ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
     event = NewObject(kEventBytes, &framework::CEvent::Construct);
@@ -107,7 +105,6 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
 }
 
 MessageQueue::~MessageQueue() noexcept(false) {
-    CWin32Handle* const handlePart = this;
     GameDebugLog(texts::kQueueMaxQueued, peak);
     if (lock != nullptr) {
         lock->Destroy();

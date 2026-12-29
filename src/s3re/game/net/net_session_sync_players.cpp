@@ -85,7 +85,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
-constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kModeAny = 0;
 constexpr auto kModeExact = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kSyncAdd = 1;

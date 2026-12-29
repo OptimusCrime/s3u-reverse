@@ -14,11 +14,9 @@
 //     fresh group of `type`, "").
 // Each lookup uses a fresh CGroup(type, 0, &second, &first, 0,
 // CGroupEntry(), 0, 0) with empty strings: for on != 0 built by
-// string(allocator) and "" through two temporaries, destroyed by erase +
+// string and "" through two temporaries, destroyed by erase +
 // _Tidy(true); for on == 0 by string("", -1) 0x401a10 and ~string.
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes and the CGroupEntry's frame leftovers (ours 0; see
-// lobby_manager_status.cpp). Not mirrored: the unwinding (funcinfo of
+// Not mirrored: the unwinding (funcinfo of
 // 0x638c1f; only out-of-memory can throw).
 
 #include "game/call.h"

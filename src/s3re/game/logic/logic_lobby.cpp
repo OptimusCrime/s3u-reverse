@@ -12,8 +12,6 @@
 // a wide string passed by value to ShowMessage 0x51e440 with the local
 // player's colour (g_playerColourIndex[world +0x2d2d4]), then s erased
 // (0, npos) and freed inline. EAX is not read (ExecuteCommands jumps on).
-// The strings' allocator bytes are uninitialized stack bytes in the
-// original (never read; ours: 0).
 // EH map 0x67e418: s is freed (_Tidy_free 0x401d20) while it is built
 // (states 0..2, with the temporaries freed first, newest first), destroyed
 // (~string 0x401b60) while it is widened and shown (state 3), freed while
@@ -108,13 +106,10 @@
 //   _Tidy(true) 0x402170.
 // The command's bytes 3 and 5..11 are never written by the original (its
 // frame's leftovers: ExecuteCommands 0xf2 reads only the player, byte 4,
-// so they can't change the simulation); ours sends 0 there. The strings' allocator bytes are
-// uninitialized frame bytes in the original (never leave the function;
-// ours: 0).
+// so they can't change the simulation); ours sends 0 there.
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
-#include "msvc6/allocator_byte.h"
 #include "game/framework/exception_strings.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -230,14 +225,14 @@ bool IsLadderGame() {
 // `s = text` as the original builds it (states 0..2 of its EH map: each
 // string built so far freed by _Tidy_free when a callee throws).
 void BuildMessageString(String* s, const char* text) {
-    framework::MakeEmpty(s, 0);
+    framework::MakeEmpty(s);
     S3RE_TRY {
         String fromText;
-        framework::MakeEmpty(&fromText, 0);
+        framework::MakeEmpty(&fromText);
         S3RE_TRY {
             fromText.AssignChars(text, msvc6::detail::Length(text));
             String copy;
-            framework::MakeEmpty(&copy, 0);
+            framework::MakeEmpty(&copy);
             S3RE_TRY {
                 copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
                 s->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
@@ -292,7 +287,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kChatCapacity = 10;
 constexpr std::uint32_t kChatGrow = 5;
-constexpr std::uint32_t kChatMessageBytes = 0x20;
 constexpr std::uint32_t kServerSender = 0;
 
 // The inlined _Tidy(true) of a wide string: a shared buffer's count
@@ -314,7 +308,6 @@ void FreeWide(WString* wide) {
 // The linker folded this copy of a chat message's text with CPlayer::GetName
 // (both strings are at +0x0c).
 String* ChatMessage_GetText(const lobby::ChatMessage* self, String* result) {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
     return result;
@@ -376,7 +369,6 @@ void PollChat(Cleanups& c, CLogicThread* self) {
 
 constexpr std::uint32_t kStatusCapacity = 10;
 constexpr std::uint32_t kStatusGrow = 5;
-constexpr std::uint32_t kPlayerStatusBytes = 0x18;
 constexpr std::uint32_t kFindMode = 3;
 constexpr std::uint32_t kSetupNone = 0xff;   // +0x64 of an unused setup, probably
 constexpr std::uint32_t kStatusFlagNoSetup = 4;
@@ -467,9 +459,8 @@ std::int32_t FindWinner(CGameData* world) {
 
 void ShowInvalidLadderGame(CLogicThread* self) {
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    const std::uint8_t allocator = 0;
     WString text;
-    text.FromWcs(texts::kWideInvalidLadderId.c_str(), &allocator);
+    text.FromWcs(texts::kWideInvalidLadderId.c_str());
     CLogicThread_ShowMessage(self, text, colour);
 }
 
@@ -535,22 +526,18 @@ enum class StatusText { Stored, Invalid, ConnectionLost };
 
 // `s` = `text` through two temporaries, as each place builds it.
 void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how) {
-    std::uint8_t allocator = 0;
-    s->allocator = allocator;
     s->Tidy(0);
     c.Push(&msvc6::String::TidyFree, s);
     String first{};
-    first.allocator = allocator;
     first.Tidy(0);
     first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     c.Push(&msvc6::String::TidyFree, &first);
     String second{};
     if (how == StatusText::ConnectionLost) {
-        second.allocator = allocator;
         second.Tidy(0);
         second.AssignSubstr(&first, 0, kAllWhole);
     } else {
-        second.FromSubstr(&first, 0, kAllWhole, &allocator);
+        second.FromSubstr(&first, 0, kAllWhole);
     }
     c.Push(&msvc6::String::TidyFree, &second);
     s->AssignSubstr(&second, 0, lobby_frames::Npos());

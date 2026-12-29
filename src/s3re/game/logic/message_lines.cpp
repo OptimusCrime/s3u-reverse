@@ -33,7 +33,7 @@
 //   thiscall, ret 4, AL. A character that iswctype (0x61fe44) finds
 //   printable (mask 0x157: alpha, digit, punctuation, blank) and not a
 //   control character (0x20): with fewer than 80 characters in the chat
-//   text, a local wstring (allocator byte = the character's low byte) gets
+//   text, a local wstring gets
 //   assign(1, c) (0x428610), the chat text becomes chat + it (operator+
 //   0x429600, then the inlined assign(sum, 0, npos)), both temporaries are
 //   destroyed (inlined) and the dirty flag set; returns 1 (also when the
@@ -132,7 +132,6 @@ std::uint32_t CLogicThread::ChatInputKey(std::uint32_t key) {
     }
     if (key == kKeyBackspace && chat_text.len > chat_prompt_length) {
         WString shorter{};
-        shorter.allocator = static_cast<std::uint8_t>(key);  // (the key argument's byte, as in the original)
         Assign(&shorter, &chat_text, 0, chat_text.len - 1);
         Assign(&chat_text, &shorter, 0, g_wstringNpos);
         DestroyText(shorter);
@@ -155,7 +154,6 @@ std::uint32_t CLogicThread::ChatInputChar(std::uint32_t character) {
         return 1;
     }
     WString typed{};
-    typed.allocator = static_cast<std::uint8_t>(character);
     typed.AssignRepeat(1, character);
     WString joined;
     const WString* sum = msvc6::WString_Concat(&joined, &chat_text, &typed);

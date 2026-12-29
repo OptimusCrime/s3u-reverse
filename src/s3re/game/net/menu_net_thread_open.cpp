@@ -32,14 +32,7 @@
 //   ".8". EndNetOperation(0) 0x4682a0; DebugLog "NET: Leave OpenSession
 //   with result %x: %s" (ErrorCodeToString 0x5c0430). The strings, the
 //   list and the session argument's name destroyed (the callee owns it).
-//
-// The local strings' allocator bytes are the top byte of the `lobby`
-// argument (the original reads the argument's byte; the caller passes 1).
-// Known differences: a temporary's allocator byte comes from a
-// never-written frame byte (ours 0; no behaviour); other exceptions than
-// CDirectPlayException* don't unwind.
 
-#include "msvc6/allocator_byte.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -118,9 +111,8 @@ bool Superseded(const menus::CNetThread* thread) {
             0xff) != 0;
 }
 
-void MakeString(String* s, std::uint8_t allocator) {
+void MakeString(String* s) {
     *s = String{};
-    s->allocator = allocator;
     s->Tidy(0);
 }
 void Assign(String* target, const msvc6::String* source) {
@@ -132,8 +124,8 @@ void DestroyString(String* s) {
 }
 // A string made from the C string `text` (the inlined string(const char*):
 // _Tidy(false), assign(text, strlen)).
-void MakeFromText(String* s, std::uint8_t allocator, const char* text) {
-    MakeString(s, allocator);
+void MakeFromText(String* s, const char* text) {
+    MakeString(s);
     s->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
 }
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
@@ -202,22 +194,20 @@ std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
 }
 
 // 0x46082d..0x46098a: the session taken over and opened.
-std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session, std::uint8_t allocator,
-                            const std::uint8_t* passwordTopByte) {
+std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
     thread->chosen.desc = session->desc;
     Assign(&thread->chosen.name, &session->name);
     String empty;
-    MakeFromText(&empty, allocator, texts::kEmpty.c_str());
+    MakeFromText(&empty, texts::kEmpty.c_str());
     Assign(&thread->game_name, &empty);
     empty.Tidy(1);
 
     String name;
-    MakeString(&name, allocator);
+    MakeString(&name);
     String text;
-    text.FromText(texts::kEmpty.c_str(), passwordTopByte);
+    text.FromText(texts::kEmpty.c_str());
     String copy;
-    std::uint8_t frameByte = 0;  // the original's is a never-written frame byte
-    const msvc6::String* const made = copy.FromSubstr(&text, 0, 0xffffffffu, &frameByte);
+    const msvc6::String* const made = copy.FromSubstr(&text, 0, 0xffffffffu);
     Assign(&name, made);
     copy.Tidy(1);
     text.Tidy(1);
@@ -260,7 +250,7 @@ std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* play
 }
 
 // 0x460b49..0x460cc7: the shared state under the lock.
-void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allocator) {
+void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
@@ -278,12 +268,11 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
         String text;
-        MakeString(&text, allocator);
+        MakeString(&text);
         String chars;
-        MakeFromText(&chars, allocator, texts::kEmpty.c_str());
+        MakeFromText(&chars, texts::kEmpty.c_str());
         String copy;
-        std::uint8_t allocatorByte = allocator;
-        const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte);
+        const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu);
         Assign(&text, made);
         copy.Tidy(1);
         chars.Tidy(1);
@@ -308,13 +297,11 @@ namespace {
 // local session list is destroyed before the argument is.
 void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::String* playerName,
                  const String* password, std::uint32_t lobby) {
-    const auto allocator = static_cast<std::uint8_t>(lobby >> 24);
-    const std::uint8_t passwordTopByte = msvc6::AllocatorByteFrom(password, msvc6::LeftoverByte::High);
     const bool viaLobby = (lobby & 0xff) != 0;
 
     watcom::WCValSortedVector<framework::CRunningSession> list;  // (never filled)
     String lobbyName;
-    MakeString(&lobbyName, allocator);
+    MakeString(&lobbyName);
     std::int32_t hr = 0;
     GameDebugLog(texts::kNetOpenSessionBegin);
     GameDebugLog(texts::kNetOpenSessionStep1);
@@ -322,7 +309,7 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     GameDebugLog(texts::kNetOpenSessionStep2);
     if (viaLobby) {
         String text;
-        MakeFromText(&text, allocator, texts::kNetLobbyGamePassword.c_str());
+        MakeFromText(&text, texts::kNetLobbyGamePassword.c_str());
         Assign(&self->password, &text);
         text.Tidy(1);
     } else {
@@ -334,7 +321,7 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     }
     GameDebugLog(texts::kNetOpenSessionStep4);
     if (hr >= 0 && !Superseded(self)) {
-        hr = OpenTheSession(self, session, allocator, &passwordTopByte);
+        hr = OpenTheSession(self, session);
     }
     GameDebugLog(texts::kNetOpenSessionStep5);
     if (hr >= 0 && !Superseded(self)) {
@@ -342,7 +329,7 @@ void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::
     }
     GameDebugLog(texts::kNetOpenSessionStep6);
     if (hr >= 0) {
-        PublishJoined(self, hr, allocator);
+        PublishJoined(self, hr);
     } else {
         self->LeaveSession(1, 1);
         self->shared->SetNetError(static_cast<std::uint32_t>(hr));

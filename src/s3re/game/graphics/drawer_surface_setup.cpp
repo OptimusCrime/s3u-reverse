@@ -89,7 +89,6 @@
 
 #include "game/graphics/draw_thread_layout.h"
 #include "msvc6/leftover_register.h"
-#include "msvc6/allocator_byte.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -503,18 +502,17 @@ void CreateLandscapeSurface(Setup& s) {
 
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
-void ReleaseGraphicsLock(const void* textAllocation) {
+void ReleaseGraphicsLock() {
     void* const handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) != 0) {
         return;
     }
-    const std::uint8_t allocator = msvc6::AllocatorByteFrom(textAllocation, msvc6::LeftoverByte::High);
-    String location{allocator, nullptr, 0, 0};
+    String location{};
     {
-        String text{allocator, nullptr, 0, 0};
+        String text{};
         const auto length = static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str()));
         text.AssignChars(texts::kEmpty.c_str(), length);
-        String copy{static_cast<std::uint8_t>(length >> 24), nullptr, 0, 0};
+        String copy{};
         copy.String::AssignSubstr(&text, 0, 0xffffffffu);
         location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
@@ -586,7 +584,7 @@ void BuildSurfaces(Setup& s) {
         ->Create(static_cast<std::uint32_t>(g_displayWidth.get()), static_cast<std::uint32_t>(g_displayHeight.get()));
     self->SetMouseCursor(static_cast<std::uint32_t>(kCursorArrow));
     if (s.reopen) {
-        ReleaseGraphicsLock(textMemory);
+        ReleaseGraphicsLock();
     }
 }
 

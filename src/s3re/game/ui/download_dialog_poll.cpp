@@ -29,9 +29,6 @@
 //   thread), then PostCommand(1, 0).
 // - The lock released; the message destroyed (erase(0, npos) 0x407b10,
 //   _Tidy(true) 0x402170, whose EAX is the function's).
-// The allocator bytes of the locals and the argument are uninitialized
-// stack bytes in the original (0 in ours), never read; the argument's
-// padding bytes are the original's leftover sprintf arguments (never read).
 
 #include "game/globals.h"
 #include "game/net/ftp_thread_layout.h"
@@ -83,8 +80,6 @@ constexpr std::uint32_t kShowFlag = 1;
 constexpr std::uint32_t kDoneCommand = 2;    // PostCommand(2, 0): downloaded
 constexpr std::uint32_t kFailedCommand = 1;  // PostCommand(1, 0): after the error message
 constexpr std::size_t kLineBytes = 0x400;
-constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 // Text ids (CGraphicsData::TextAddress).
 constexpr std::uint32_t kTextProgress = 0x90075;  // raw-ok: text ids
@@ -110,7 +105,6 @@ constexpr std::uint32_t kErrorModNotFound = 0x8007007e;       // ERROR_MOD_NOT_F
 
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, 0);
 }
 const char* Text(CDownloadDialog* dialog, std::uint32_t id) {
@@ -132,10 +126,9 @@ void SetProgressLine(CDownloadDialog* dialog) {
     String argument;
     Empty(&argument);
     String first;
-    first.FromText(static_cast<const char*>(line),
-                      &kAllocatorByte);
+    first.FromText(static_cast<const char*>(line));
     String second;
-    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll);
     argument.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
@@ -154,7 +147,7 @@ void AssignThroughChars(String* message, const char* text) {
 // The text `id` into `message` through a constructed local.
 void AssignThroughConstruct(String* message, const char* text) {
     String local;
-    local.FromText(text, &kAllocatorByte);
+    local.FromText(text);
     message->AssignSubstr(static_cast<const String*>(&local), 0u, msvc6::detail::Npos());
     Tidy(&local, 1);
 }

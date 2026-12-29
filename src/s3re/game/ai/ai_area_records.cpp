@@ -65,7 +65,6 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 
@@ -154,9 +153,6 @@ S3RE_FUNCTION(0x00559240, BuildingTypeBits_Construct);
 // Purpose: Constructs a computer player's (empty) list of area records in
 // the land evaluation object.
 AiAreaNode* AI_AreaList_Construct_List(AiList* self) {
-    // The empty allocator object is a byte the original takes from its own
-    // saved ECX: the high byte of the list's address.
-    self->unk0 = (self->unk0 & 0xffffff00u) | msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     auto* head = static_cast<AiAreaNode*>(msvc6::GameOperatorNew(sizeof(AiAreaNode)));
     head->next = head;
     head->prev = head;

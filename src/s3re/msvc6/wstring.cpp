@@ -1,7 +1,5 @@
 // std::wstring (MSVC 6.0, 16-bit characters) members the UI's edit fields
-// use, and allocator<char>::deallocate. Layout as std::string (string.h):
-// allocator byte, ptr, len, res; the reference count is the byte right
-// before ptr, and the block starts 2 bytes before ptr.
+// use, and allocator<char>::deallocate.
 //
 // WString::Tidy (0x004286d0; std::wstring::_Tidy(bool built)) ret 4: when
 //   built and there is a buffer: a shared one (count not 0 and not frozen
@@ -58,13 +56,11 @@
 //   self-assignment branch can't run for a constructor).
 // WString_ConcatWcsLeft (0x005418a0; operator+(const wchar_t*, const
 //   wstring&), cdecl with the result first, EAX = result; was
-//   std::wstring::concat_wcs_left; wip/logic-r4): a local wstring (allocator
-//   byte = the text pointer's low byte, the compiler's empty allocator
-//   argument) gets the text (wcslen 0x61fe1b, _Grow(n, true), UI_CopyWords
+//   std::wstring::concat_wcs_left; wip/logic-r4): a local wstring
+// gets the text (wcslen 0x61fe1b, _Grow(n, true), UI_CopyWords
 //   0x418fb0, _Eos) and the inlined append(right): _Xlen when the new length
 //   reaches npos, _Grow(len + n, false), the words, length and terminator;
-//   then the result is constructed from it (allocator byte copied,
-//   assign(local, 0, -1) 0x428400) and the local destroyed (inlined).
+//   then the result is constructed from it and the local destroyed (inlined).
 // WString::SubstrConstruct (0x00541410; wstring(const wstring& x, pos, n,
 //   const allocator&) ret 0x10, EAX = this; was std::wstring::wstring_substr;
 //   wip/logic-r4): the allocator byte from the allocator argument, ptr =
@@ -90,7 +86,7 @@
 //   _Copy(n), the words, length and terminator.
 // WString_ConcatWcs (0x00534e50; operator+(const wstring&, const wchar_t*),
 //   cdecl with the result first, EAX = result; wip/logic-r8): a local copy
-//   of the left side (its allocator byte, assign(left, 0, npos)), the
+//   of the left side, the
 //   inlined append(text) (_Xlen when the new length reaches 2^32 - 1,
 //   _Grow(len + n, false), the words), the result assigned from the local
 //   (0x428400) and the local freed (inlined).
@@ -116,7 +112,6 @@
 
 #include "common/word_size.h"
 #include "msvc6/catch_match.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/not_in_64bit.h"
 #include "msvc6/string.h"
@@ -323,7 +318,7 @@ namespace {
 std::uint32_t CopyBytes(std::uint32_t capacity) {
     std::int32_t words = static_cast<std::int32_t>(capacity + 2);
     if (words < 0) {
-        words = 0;  // the allocator's "negative count" check
+        words = 0;
     }
     return static_cast<std::uint32_t>(words) * 2;
 }
@@ -451,7 +446,6 @@ S3RE_METHOD(0x00534d30, WString::CopyConstruct);
 // Purpose: Standard wide string: the copy constructor (shares the other's
 // buffer where it can).
 WString* WString::CopyConstruct(const WString* x) {
-    allocator = x->allocator;
     ptr = nullptr;
     len = 0;
     res = 0;
@@ -465,7 +459,6 @@ S3RE_FUNCTION(0x005418a0, WString_ConcatWcsLeft);
 // prompt in front of the input).
 WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WString* right) {
     WString local{};
-    local.allocator = msvc6::AllocatorByteFrom(text);
     const auto textLength =
         static_cast<std::uint32_t>(Crt_wcslen(text));
     if (CallGrow(&local, textLength, 1)) {
@@ -484,7 +477,6 @@ WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WStr
             local.ptr[length] = 0;
         }
     }
-    result->allocator = local.allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
@@ -504,8 +496,7 @@ S3RE_METHOD(0x00541410, WString::SubstrConstruct);
 // Purpose: Standard wide string: constructs a string from part of another
 // (the tutorial text's lines).
 WString* WString::SubstrConstruct(const WString* x, std::uint32_t pos,
-                                  std::uint32_t n, const std::uint8_t* allocator) {
-    this->allocator = *allocator;
+                                  std::uint32_t n) {
     ptr = nullptr;
     len = 0;
     res = 0;
@@ -648,9 +639,7 @@ S3RE_METHOD(0x0053ba60, WString::FromWcs);
 
 // Purpose: Standard wide string: constructs a string from a zero-terminated
 // wide text (the logic thread's chat and tutorial texts).
-WString* WString::FromWcs(const char16_t* text,
-                          const std::uint8_t* allocator) {
-    this->allocator = *allocator;
+WString* WString::FromWcs(const char16_t* text) {
     ptr = nullptr;
     len = 0;
     res = 0;
@@ -677,7 +666,6 @@ S3RE_FUNCTION(0x00534e50, WString_ConcatWcs);
 // Purpose: Standard wide string: string + text as a new string.
 WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t* text) {
     WString local{};
-    local.allocator = left->allocator;
     local.AssignSubstr(left, 0, game::g_wstringNpos);
     // The inlined append(text).
     const std::uint32_t n = GameWcslen(text);
@@ -692,7 +680,6 @@ WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t*
             local.ptr[length] = 0;
         }
     }
-    result->allocator = local.allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
@@ -781,7 +768,6 @@ S3RE_FUNCTION(0x00429600, WString_Concat);
 WString* WString_Concat(WString* result, const WString* left, const WString* right) {
     const auto copyWords = &game::UI_CopyWords_418fb0;  // UI_CopyWords
     WString local{};
-    local.allocator = left->allocator;
     local.AssignSubstr(left, 0, game::g_wstringNpos);
     // The inlined append(right): n = min(right.len, npos) with the literal -1.
     const std::uint32_t n = right->len;
@@ -796,7 +782,6 @@ WString* WString_Concat(WString* result, const WString* left, const WString* rig
             local.ptr[length] = 0;
         }
     }
-    result->allocator = local.allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;

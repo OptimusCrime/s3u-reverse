@@ -5,7 +5,7 @@
 // derived constructor sets the virtual-base pointer at +4).
 //
 // Layout of Win32::CException (0x18 bytes): +0 vtable, +4 virtual-base
-// pointer, +8 the message as a std::string (allocator byte, ptr, len, res).
+// pointer, +8 the message as a std::string.
 //
 // Win32::CException::CException (0x00611a20): (const string& msg,
 //   mostDerived) ret 8: if mostDerived, +4 = 0x65d898; CObject() (vtable
@@ -79,7 +79,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kDataErrorBytes = 0x18;  // the Lobby::CDataError object
 constexpr std::int32_t kDecimal = 10;            // _itoa's radix
 constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
@@ -100,14 +99,9 @@ s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobb
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 framework::CException::CException(const String* text)
     : CObject() {
-    const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
-    message.FromSubstr(text, 0, Npos(), &allocator);
+    message.FromSubstr(text, 0, Npos());
 }
 
 framework::CRunTimeError::CRunTimeError(const String* text)

@@ -3,19 +3,10 @@
 Decided special cases for writing replacements. Moved out of `CLAUDE.md`
 on 2026-11-24.
 
-- **Allocator bytes of MSVC 6.0 strings** (decided 2026-11-09, batch
-  27). Byte +0 of a `std::string` holds its empty allocator object; it is
-  never read. The compiler fills it from wherever the allocator argument
-  happens to live. (a) A stack slot it shares with an argument (the low
-  byte of `mostDerived`, of a pointer argument, of a count `n`): that is
-  reproducible, so replicate it exactly (0x40a580, 0x408cc0, 0x41c3e0,
-  0x611a20). (b) An uninitialized local of the original's own frame: not
-  reproducible. If that string is freed before the function returns, use 0.
-  If it survives (e.g. a returned string, 0x612e80), the byte is a known,
-  behaviour-irrelevant difference: say so at the function and in its
-  inventory row, leave the byte out of the in-process comparison, and
-  exclude exactly that byte with `Spec.ignore_bytes` plus a self-test
-  pairing.
+- **Allocator bytes of MSVC 6.0 strings**: byte +0 of the original's `std::string` is an empty object nothing
+  reads; the compiler filled it with whatever a register or stack slot held. Until 2026-12-29 ours stored the
+  same byte, because the tests compared the whole memory. With those tests gone the byte is gone too, and so are the
+  frames that imitated the original's for its sake.
 - **Documented exceptions: casts the original's memory forces** (user
   decision 2026-12-19, standalone stage 4, sweep 8). Some casts are not
   unfinished typing: the original's memory holds a value that only exists
@@ -30,33 +21,6 @@ on 2026-11-24.
   C++ nor unfinished work. A helper may only be defined in its home file
   (idiomatic.py fails otherwise), and no other idiom may be routed through
   it. The idioms:
-  - `msvc6::AllocatorByteFrom(leftover, byte)` (`msvc6/allocator_byte.h`,
-    first pass 2026-12-21): **the allocator byte of an MSVC 6.0 container
-    taken from a leftover pointer.** The empty allocator object at +0 of a
-    `std::string` (and of a `std::list`: the AI area list, 0x553e70) is filled
-    by the compiler from the register or stack slot where the allocator
-    argument happens to live (rule (a) of the allocator-byte item above);
-    that slot still holds a pointer: the low byte of an argument's slot
-    (`LeftoverByte::Low`, the default), or the top byte of `this` that a
-    `push ecx` left at [slot+3] (`LeftoverByte::High`), or the low byte of
-    a local of the original's frame at a fixed distance below the return
-    address (`static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - k`,
-    lobby_read_text_list, lobby_server_names, lobby_udp_receive). Taking
-    one byte of a pointer's value needs a pointer-to-integer cast; that is
-    the whole helper (`reinterpret_cast<std::uintptr_t>` and a shift).
-    Machine code: `__forceinline`d, the same as the cast it replaced (a
-    plain `inline` was left out of line in two cold paths). Used 77 times
-    in 56 files (57 functions have no other finding) (msvc6/string.cpp, wstring.cpp, the watcom
-    string vectors and skip lists, the framework's DirectX/registry/config
-    strings, the lobby and menu-net messages, UI texts;
-    `grep -rn AllocatorByteFrom src/s3re` lists them). In a 64-bit build
-    `High` is still byte 3, which is what the 32-bit original stored.
-    Second pass (2026-12-21): the allocator bytes taken from the
-    address of a local of the original's frame (directx_devices,
-    game_config_cd, win32_registry, lobby_client_construct,
-    lobby_message_fields, lobby_message_readers) now use the same form,
-    `AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - k)`,
-    the return slot passed on as a `const char*`, never as a number.
   - `msvc6::ByteOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
     2026-12-21): **a byte result in the low byte of a register that still
     holds a pointer.** MSVC 6.0 returns a bool or byte in AL (or builds a
@@ -263,15 +227,6 @@ on 2026-11-24.
   note says what the original would do with it and why it is
   harmless or unreachable. A difference that can change the simulation
   (world state, commands) is not covered by this rule: reproduce it.
-- **Mirrored frames** (r20-part5): where copies take allocator bytes from
-  the addresses of the original's locals (Watcom vector insertAt/copies of
-  lobby records), a replacement can keep those locals at the original's
-  places: `S3RE_FRAME_THUNK` (`game/net/lobby_frames.h`) is a naked entry
-  that reserves the original's frame below the return address and passes
-  its base to the body; install it with `S3RE_HOOK_NAKED` (a counting
-  thunk would add a frame). The uninitialized bytes the original reads
-  there are then read from the same places; in-process tests zero the
-  stack below first (`test/stack_fill.h`), so both runs see the same bytes.
 - **In-process tests in a Release build (2026-12-25):** the optimizer calls
   the original and ours from different stack depths (it pops several calls'
   arguments at once, inlines a test's helper twice), so anything that

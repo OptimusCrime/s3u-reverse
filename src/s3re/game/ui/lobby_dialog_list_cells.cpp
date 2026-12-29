@@ -10,9 +10,7 @@
 // lock (CMenuSharedData::GetLock 0x4672d0, Win32::CLock 0x60da00 built in
 // the argument slot of `a`):
 // - a string s = string(string(""), 0, -1) built inline: s, the temporary
-//   holding the text and its copy start by _Tidy(false) 0x402170 (their
-//   allocator bytes: the lock's first byte, i.e. the low byte of the
-//   critical section's address); the text 0x7a7868 assigned
+//   holding the text and its copy start by _Tidy(false) 0x402170; the text 0x7a7868 assigned
 //   (assign_cstr_n 0x4021c0, strlen), the copy assign_substr(text, 0, -1)
 //   0x401d60, s assign_substr(copy, 0, npos); both temporaries _Tidy(true);
 // - the index checked as the Watcom library does it inline (out of range:
@@ -42,7 +40,6 @@
 #include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -80,8 +77,7 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlin
 
 void TidyFree(String* s) { s->TidyFree(); }
 
-void StartEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void StartEmpty(String* s) {
     s->Tidy(0);
 }
 
@@ -89,16 +85,16 @@ void StartEmpty(String* s, std::uint8_t allocator) {
 // original's states: the text's temporary is freed from its copy's start
 // on, the copy from s's assignment on (both temporaries' _Tidy(true) run in
 // that last state).
-void BuildEmpty(String* s, std::uint8_t allocator) {
-    StartEmpty(s, allocator);
+void BuildEmpty(String* s) {
+    StartEmpty(s);
     S3RE_TRY {
         const char* text = texts::kEmpty.c_str();
         String held;
-        StartEmpty(&held, allocator);
+        StartEmpty(&held);
         held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
         S3RE_TRY {
             String copy;
-            StartEmpty(&copy, allocator);
+            StartEmpty(&copy);
             copy.String::AssignSubstr(&held, 0, kAllChars);
             S3RE_TRY {
                 s->String::AssignSubstr(&copy, 0, g_stringNpos.get());
@@ -160,10 +156,9 @@ void DestroyInline(String* s) {
     } S3RE_END;
 }
 
-void JoinUnderLock(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index,
-                   std::uint8_t allocator) {
+void JoinUnderLock(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t kind, std::uint32_t index) {
     String s;
-    BuildEmpty(&s, allocator);
+    BuildEmpty(&s);
     S3RE_TRY {
         const std::uint32_t at = CheckedIndex(groups, index);
         self->shared->lobby_manager->JoinStateGroup(kind, groups->Elements() + at, &s);
@@ -179,10 +174,8 @@ void OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t ki
     if (index == kNone) {
         return;
     }
-    WithSharedLock(self->shared, [&](const framework::CLock& lock) {
-        // (the string's allocator byte: the low byte of the lock's section)
-        JoinUnderLock(self, groups, kind, index,
-                      msvc6::AllocatorByteFrom(lock.section));
+    WithSharedLock(self->shared, [&](const framework::CLock&) {
+        JoinUnderLock(self, groups, kind, index);
     });
 }
 

@@ -57,7 +57,6 @@ constexpr std::int32_t kZPartialFlush = 1;
 constexpr std::int32_t kZOk = 0;
 constexpr std::int32_t kZStreamEnd = 1;
 constexpr std::int32_t kWholeRow = 0xff;
-constexpr std::uint8_t kLastPass = 6;
 constexpr std::uint8_t kSparsePasses = 6;  // png_do_read_interlace for passes 0..5
 
 void Error(PngStruct* png, const char* message) {

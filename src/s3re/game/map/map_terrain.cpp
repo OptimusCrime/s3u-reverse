@@ -81,10 +81,6 @@ std::uint32_t Terrain(CGameData* world, std::uint32_t tile) {
     return TileAtOffset(world, tile).terrain;
 }
 
-Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    return TileAtOffset(world, TileOffset(x, y));
-}
-
 }  // namespace
 
 // Purpose: Map generation: turns the placeholder terrain 0xf3 into a real terrain type.

@@ -36,10 +36,7 @@
 //   returns non-zero and the length is set), base_copy 0x40a380 / 0x4732f0,
 //   grow copied, length copied when there is a block, else 0) and *dword =
 //   +0xd8.
-// - The section left (0x60d680). EAX: Leave's with AL the flag.
-// The texts of the throws take their allocator byte from the high byte of
-// `c` (the original reads [ebp+13h]; its temporaries take [ebp+13h] and
-// [ebp+0Fh], they never leave the function). The new error's block pointer
+// - The section left (0x60d680). EAX: Leave's with AL the flag. The new error's block pointer
 // is stored over the argument slots a / b in the original (the EH map frees
 // it from there); the caller never reads them. Unwinding (EH map 0x683550):
 // the error's block freed and its text destroyed (flag bits 1, 2, 4, 8 of
@@ -100,7 +97,6 @@ using lobby::LobbySession;
 using watcom::VectorBase;
 
 constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
-constexpr std::uint32_t kErrorFlag = 1;           // the CLobbyClientError's third argument
 constexpr std::uint32_t kWithPort = 1;            // GetText's argument
 constexpr std::uint32_t kHostNotFound = 11001;    // WSAHOST_NOT_FOUND
 constexpr std::uint32_t kTryAgain = 11002;        // WSATRY_AGAIN
@@ -129,14 +125,12 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 // throw new CLobbyClientError(text, code, 1); `text` lives in the caller
 // (destroyed by the unwinding once built).
-void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, std::uint32_t code,
-                std::uint8_t allocator, volatile std::uint32_t& flags, std::uint32_t built) {
+void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, std::uint32_t code, volatile std::uint32_t& flags, std::uint32_t built) {
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
     c.Push(&FreeBlock, block);
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
-        text->allocator = allocator;
         text->Tidy(0);
         c.Push(&msvc6::String::TidyFree, text);
         AssignThroughTemporaries(c, text, message, how);
@@ -249,7 +243,6 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
                                                  watcom::VectorBase* ids, std::uint32_t* dword) {
     LobbySession* const session = this;
     const std::uint32_t version[3] = {a, b, c};
-    const auto allocator = static_cast<std::uint8_t>(c >> 24);  // [ebp+13h]
     Cleanups cleanups;
     volatile std::uint32_t flags = 0;
     String errorText{};  // [ebp-28h] / [ebp-38h]
@@ -257,8 +250,7 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
     Guarded(cleanups, [&] {
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
-            ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::FromText, kCodeLost,
-                       allocator, flags, kLostTextBuilt);
+            ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::FromText, kCodeLost, flags, kLostTextBuilt);
         }
         session->lock->Enter();
         cleanups.Push(&framework::CCriticalSection::Leave, session->lock);  // catch (...) { Leave; throw; }
@@ -288,10 +280,10 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
                 }
                 if (unresolved) {
                     ThrowError(cleanups, &errorText, texts::kLobbyClientGetPatchInfos.c_str(), FirstTemp::FromText,
-                               kCodeUnresolved, allocator, flags, kUnresolvedTextBuilt);
+                               kCodeUnresolved, flags, kUnresolvedTextBuilt);
                 }
                 ThrowError(cleanups, &errorText, texts::kLobbyClientGetPatchInfos.c_str(), FirstTemp::FromText,
-                           kCodeLost, allocator, flags, kSocketTextBuilt);
+                           kCodeLost, flags, kSocketTextBuilt);
             }
             SendRequests(cleanups, session, version);
         }
@@ -302,7 +294,7 @@ std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
             const std::uint32_t code = session->answerCode;
             if (code != kAnswerOk && code != kAnswerOkToo) {
                 ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::TidyAssign,
-                           kCodeAnswer, allocator, flags, kAnswerTextBuilt);
+                           kCodeAnswer, flags, kAnswerTextBuilt);
             }
             CopyVector(files, session->patchFiles->Plain(), &watcom::StringVector_Resize,
                        &watcom::StringVector_BaseCopy);

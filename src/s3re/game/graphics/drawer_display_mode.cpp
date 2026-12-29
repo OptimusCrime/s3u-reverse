@@ -55,7 +55,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kSlotCreateSurfaces = 11;
 constexpr std::uint32_t kMessageSetDisplayMode = 0x804;  // to the game window: wParam = mode index
 constexpr std::uint32_t kBitsPerPixel = 16;
 constexpr std::int32_t kAnyMode = 250;          // options +0xa0: passes the check

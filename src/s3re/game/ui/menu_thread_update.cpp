@@ -187,7 +187,6 @@ constexpr std::uint32_t kNetStateGameStarts = 6;
 // The thread's members by offset (the CScreen's vbptr) and the shared data
 // (+0xf0, CMenuSharedData; only partly known).
 
-constexpr int kEventDwords = 5;
 using Event = ui::Message;  // a menu event / message (its code: `type`)
 
 // CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
@@ -326,17 +325,14 @@ void PlayIntroVideo(CDrawThread* self) {
     const char* const format =
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), format, code);
-    const std::uint8_t frameByte = 0;  // the original's unwritten frame byte
     String message{};
-    message.allocator = frameByte;
     message.Tidy(0);
     // (string(const char*) inlined; `text` is never null)
     String built{};
-    built.allocator = frameByte;
     built.Tidy(0);
     built.AssignChars(text, msvc6::detail::Length(text));
     String copy{};
-    const auto* copied = copy.FromSubstr(&built, 0, kAll, &frameByte);
+    const auto* copied = copy.FromSubstr(&built, 0, kAll);
     message.String::AssignSubstr(copied, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     built.Tidy(1);

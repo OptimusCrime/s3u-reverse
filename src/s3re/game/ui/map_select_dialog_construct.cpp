@@ -62,8 +62,6 @@
 //   0x655454, the no-op 0x59f200, each entry erase 0x407b10 + _Tidy(true),
 //   operator delete).
 //
-// The strings' allocator bytes are uninitialized stack bytes in the
-// original (ours 0; never read).
 // Unwinding (funcinfo of the handler 0x63d6bb, 86 states): the local strings
 // and the vector, the memory of the map file, the members in reverse order,
 // the CDialog part and (most derived) the element, as the C++ compiler does
@@ -232,10 +230,10 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       cancel_functor(this, ui::On<&CMapSelectDialog::OnCancel>),
       select_functor(this, ui::On<&CMapSelectDialog::OnMapSelected>),
       map_type(0),
-      directory(0),
-      map_name(0),
+      directory(),
+      map_name(),
       unk263c(0),
-      opened_name(0),
+      opened_name(),
       map_file(nullptr),
       map2654(nullptr),
       use_map2654(0) {

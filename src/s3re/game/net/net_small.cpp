@@ -167,7 +167,6 @@ struct CTimer;
 }  // namespace s3re::game::framework
 namespace s3re::msvc6 {
 void JmpThunk_5befd0();  // 0x5befd0
-std::uint32_t StaticInit_7a7a18_470e00();  // 0x470e00 msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 struct VectorBase;
@@ -202,8 +201,6 @@ using net::NetThread;
 constexpr std::int32_t kStatusIntervalMs = 2500;   // NetThread::PostStatus's minimum interval
 constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
 
-constexpr std::uint32_t kHandlePart = 4;           // the CWin32Handle part of the threads
-constexpr std::uint32_t kFtpThreadPart = 0xac;     // CFTPThread's Win32::CThread part
 constexpr std::uint32_t kBounceHeaderExtra = 5;    // CNetBounceThread writes step + 5
 constexpr std::uint32_t kCrcPolynomial = 0xedb88320u;
 constexpr std::uint32_t kLocalPlayerType = 1;      // DirkPlayer +0x5c
@@ -391,8 +388,9 @@ std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, std::uint32_t id) {
 
 // Purpose: The jump to GameSettings::IsHost (0x470e00) as the net thread
 // calls it, with the session in ECX.
+S3RE_FUNCTION(0x00470e00, CNetSession_IsTimeServer);
 std::uint32_t CNetSession_IsTimeServer(net::NetSession*) {
-    return msvc6::StaticInit_7a7a18_470e00();
+    return g_gameSettings->IsHost();
 }
 
 // Purpose: NetPlayerOfId (0x471590) as the net thread calls it, with the

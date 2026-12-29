@@ -131,11 +131,6 @@ U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
     return Low8(self->SaveGameToSlot(multiplayer, slot));
 }
 
-U CallNoArgs(game::CLogicThread* self, std::uintptr_t address) {
-    using Fn = U (*)(game::CLogicThread*);
-    return Low8(reinterpret_cast<Fn>(address)(self));
-}
-
 void LogSlotInfos(game::CLogicThread* self) {
     using Fn = U (*)(game::CLogicThread*, U, U, String*, String*, String*);
     for (U slot = 1; slot <= kSlots; ++slot) {

@@ -96,10 +96,6 @@ constexpr std::uint32_t kTimersPerList = 10;
 
 constexpr std::uint32_t kPileClaimCount = 0x80;
 
-CGameData* Address(CGameData* p) {
-    return p;
-}
-
 std::uint16_t PileClaimsCursor() {
     return g_pileClaimsCursor;
 }

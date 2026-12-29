@@ -18,10 +18,6 @@
 //   _spawnl(P_NOWAIT, viewer, viewer, page, null) 0x620814. The three are
 //   destroyed (~string 0x401b60) viewer, page, folder. EAX: the last
 //   ~string's.
-//   The allocator bytes of the locals are uninitialized stack bytes in the
-//   original (0 in ours); they never leave the function
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in
-//   general").
 
 #include "game/call.h"
 #include "game/globals.h"
@@ -94,13 +90,12 @@ void SetFromFolder(String* to, const char* text) {
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
 void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
-    const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String folder;
-    folder.Default(&allocator);
+    folder.Default();
     String page;
-    page.Default(&allocator);
+    page.Default();
     String viewer;
-    viewer.Default(&allocator);
+    viewer.Default();
     if (sender == ui::ElementOrNull(&help_button)) {
         SetFromFolder(&folder, texts::kManualFolder.c_str());
         SetFromFolder(&page, texts::kManualPage.c_str());

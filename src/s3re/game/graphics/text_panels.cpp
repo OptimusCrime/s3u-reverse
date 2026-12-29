@@ -298,11 +298,10 @@ void AssignThroughTemporaries(String* target, const char* text) {
 // `target` = string(string(text, alloc), 0, npos, alloc) through the
 // out-of-line constructors (InitPanelFonts).
 void AssignThroughConstructors(String* target, const char* text) {
-    const std::uint8_t allocator = 0;  // the original's is an uninitialized stack byte
     String fromText;
     String copy;
-    fromText.FromText(text, &allocator);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    fromText.FromText(text);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -314,8 +313,7 @@ void AssignThroughConstructors(String* target, const char* text) {
 void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int32_t height, bool fromDefault) {
     String face{};
     if (fromDefault) {
-        const std::uint8_t allocator = 0;
-        face.Default(&allocator);
+        face.Default();
     } else {
         face.Tidy(0);
     }

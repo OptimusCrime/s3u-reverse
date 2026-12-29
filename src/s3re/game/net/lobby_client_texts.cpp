@@ -20,12 +20,6 @@ namespace s3re::game {
 
 using msvc6::String;
 
-namespace {
-
-constexpr std::uint32_t kTextOffsets[3] = {0x6c, 0x80, 0x90};
-
-}  // namespace
-
 S3RE_METHOD(0x005dce50, lobby::LobbyClient::SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login

@@ -63,7 +63,6 @@ constexpr std::uint32_t kAnnounceExtra = 4;     // the announce is 4 bytes longe
 constexpr std::uint32_t kAnnounceHeader = 12;   // bytes before the copied payload
 constexpr std::uint32_t kRequestPayload = 8;    // the request's payload offset
 constexpr std::uint32_t kPendingBytes = sizeof(net::CAnnounceType);  // 0x30
-constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 // The members of CNetThread used here besides net_thread_layout.h's.

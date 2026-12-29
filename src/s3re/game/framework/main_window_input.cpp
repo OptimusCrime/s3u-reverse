@@ -129,12 +129,10 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kSlotSoftwareCursor = 29;                // SetSoftwareCursor (hwnd, 0)
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
-constexpr std::uint32_t kSlotRestoreCursor = 28;  // vf28 (hwnd, +0x28)
 constexpr std::uint32_t kWmSysKeyDown = 0x104;
 constexpr std::uint32_t kWmSysKeyUp = 0x105;
 
@@ -191,8 +189,8 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
         String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             Win32_ThrowWin32Error(
@@ -240,12 +238,11 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
 // The ClipCursor VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor (0x4078a0).
 void AssignThroughAssignAndCopy(String* target, const char* text) {
-    const std::uint8_t allocator = 0;
     String fromText;
-    framework::MakeEmpty(&fromText, allocator);
+    framework::MakeEmpty(&fromText);
     fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -444,8 +441,8 @@ void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x,
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
         String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
@@ -471,15 +468,15 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
     PixelPoint point;
     if (PointerPlace(&point) == 0) {
         String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyGetCursorPos, kLineGetCursorPos, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
     if (KeepPointerInside(&rect) == 0) {
         String location;
-        framework::MakeEmpty(&location, 0);
+        framework::MakeEmpty(&location);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyClipCursor, kLineClipCursor, &location);
         framework::EraseAndFree(&location);  // not reached
@@ -496,8 +493,8 @@ void CSiedlerMainWindow::ReleaseCursorClip() {
     }
     if (KeepPointerInside(nullptr) == 0) {
         String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
         framework::EraseAndFree(&location);  // not reached
     }

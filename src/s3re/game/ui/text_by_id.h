@@ -24,9 +24,7 @@ inline const char* TextById(const ui::CScreenElement* element, std::uint32_t tex
     return (graphics)->TextAddress(textId, kAllTextIds);
 }
 
-// An empty string member whose allocator byte is `allocator`.
-inline void EmptyString(msvc6::String& text, std::uint8_t allocator) {
-    text.allocator = allocator;  // (the compiler's shared stack slot)
+inline void EmptyString(msvc6::String& text) {
     text.ptr = nullptr;
     text.len = 0;
     text.res = 0;

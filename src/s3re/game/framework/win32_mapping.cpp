@@ -82,7 +82,6 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
-#include "msvc6/allocator_byte.h"
 
 #include <cstdint>
 
@@ -106,7 +105,6 @@ using framework::CFileMapping;
 using framework::CWin32Handle;
 using framework::ViewVector;
 
-constexpr std::uint8_t kInvalidHandleByte = 0xff;      // the low byte of INVALID_HANDLE_VALUE
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
@@ -125,9 +123,8 @@ constexpr std::uint32_t kLineGetSizeHigh = 92;
 constexpr std::uint32_t kLineCreateMapping = 135;
 constexpr std::uint32_t kLineMapView = 168;
 
-void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint8_t allocator) {
+void ThrowWin32Error(const char* expression, std::uint32_t line) {
     msvc6::String message{};
-    message.allocator = allocator;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kMappingFile, line,
                                                 error, &message);
@@ -145,16 +142,15 @@ void ThrowFileNotFound(const char* name) {
 
 // The checks of Seek and GetSize: without a high dword only -1 fails; with
 // one, VERIFY((r != -1) && (GetLastError() != NO_ERROR)) (see the header).
-void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, std::uint32_t highLine,
-                     std::uint8_t allocator) {
+void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, std::uint32_t highLine) {
     if (!withHigh) {
         if (result == kInvalidSize) {
-            ThrowWin32Error(texts::kRetvalValid, line, allocator);
+            ThrowWin32Error(texts::kRetvalValid, line);
         }
         return;
     }
     if (result == kInvalidSize || LastSystemError() == 0) {
-        ThrowWin32Error(texts::kRetvalValidHigh, highLine, allocator);
+        ThrowWin32Error(texts::kRetvalValidHigh, highLine);
     }
 }
 
@@ -230,7 +226,7 @@ void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std
             LastSystemError() == kErrorPathNotFound) {
             ThrowFileNotFound(name);
         }
-        ThrowWin32Error(texts::kFileHandleValid, kLineOpen, kInvalidHandleByte);
+        ThrowWin32Error(texts::kFileHandleValid, kLineOpen);
     }
     self->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
     self->owned = 1;
@@ -244,7 +240,7 @@ std::uint32_t Win32_CFile_Read(s3re::game::framework::CFile* self, void* buffer,
                                std::uint32_t* done, void* overlapped) {
     const int result = ReadFromFile(self->handle, buffer, size, done, overlapped);
     if (result == 0) {
-        ThrowWin32Error(texts::kRetvalNotFalse, kLineRead, msvc6::AllocatorByteFrom(overlapped));
+        ThrowWin32Error(texts::kRetvalNotFalse, kLineRead);
     }
     return static_cast<std::uint32_t>(result);
 }
@@ -256,7 +252,7 @@ std::uint32_t Win32_CFile_Write(s3re::game::framework::CFile* self, const void* 
                                 std::uint32_t* done, void* overlapped) {
     const int result = WriteToFile(self->handle, buffer, size, done, overlapped);
     if (result == 0) {
-        ThrowWin32Error(texts::kRetvalNotFalse, kLineWrite, msvc6::AllocatorByteFrom(overlapped));
+        ThrowWin32Error(texts::kRetvalNotFalse, kLineWrite);
     }
     return static_cast<std::uint32_t>(result);
 }
@@ -267,7 +263,7 @@ S3RE_FUNCTION(0x00619d50, Win32_CFile_Seek);
 std::uint32_t Win32_CFile_Seek(s3re::game::framework::CFile* self, std::int32_t low, std::int32_t* high,
                                std::uint32_t method) {
     const std::uint32_t result = MoveInFile(self->handle, low, high, method);
-    CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh, static_cast<std::uint8_t>(method));
+    CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh);
     return result;
 }
 
@@ -277,7 +273,7 @@ S3RE_FUNCTION(0x0061a080, Win32_CFile_GetSize);
 // data file's size with it.
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high) {
     const std::uint32_t result = SizeOfFile(self->handle, high);
-    CheckSizeResult(result, high != nullptr, kLineGetSize, kLineGetSizeHigh, msvc6::AllocatorByteFrom(high));
+    CheckSizeResult(result, high != nullptr, kLineGetSize, kLineGetSizeHigh);
     return result;
 }
 
@@ -356,7 +352,7 @@ void* framework::CFileMapping::Create(framework::CFile* file, void* security,
     void* const fileHandle = file != nullptr ? file->handle : NoFile();
     void* const object = MapFileIntoMemory(fileHandle, security, protect, sizeHigh, sizeLow, name);
     if (object == nullptr) {
-        ThrowWin32Error(texts::kMappingNotNull, kLineCreateMapping, 0);
+        ThrowWin32Error(texts::kMappingNotNull, kLineCreateMapping);
     }
     mapping->handle = object;  // CWin32Handle::Set(handle, 1) 0x60bf00
     mapping->owned = 1;
@@ -373,7 +369,7 @@ std::uint8_t* framework::CFileMapping::MapView(std::uint32_t access,
     CFileMapping* const mapping = this;
     void* const address = ViewMappedFile(handle, access, offsetHigh, offsetLow, size);
     if (address == nullptr) {
-        ThrowWin32Error(texts::kBaseAddressNotNull, kLineMapView, 0);
+        ThrowWin32Error(texts::kBaseAddressNotNull, kLineMapView);
     }
     auto* const view = static_cast<std::uint8_t*>(address);
     AppendView(mapping->views.get(), view);

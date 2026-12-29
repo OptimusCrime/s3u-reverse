@@ -42,7 +42,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // The members of CNetThread used here besides net_thread_layout.h's.

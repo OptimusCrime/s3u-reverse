@@ -183,7 +183,6 @@ void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t play
 }
 
 net::BounceThread::~BounceThread() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
     if (event_file != nullptr) {
         // Its first virtual function: the deleting destructor.
         framework::DestructorOf(event_file).DeletingDestructor(1);

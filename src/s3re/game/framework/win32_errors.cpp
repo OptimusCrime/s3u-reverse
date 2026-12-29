@@ -38,13 +38,9 @@
 //   + ", file " + file + ", line " + _itoa(line); new 0x18 bytes,
 //   COutOfMemory(message, 1) (null if new fails), thrown with ThrowInfo
 //   0x682f58. Called where operator new returned null.
-//
-// Allocator bytes: the original gives most temporaries an allocator byte
-// from uninitialized stack memory. Those temporaries are all freed before
-// the function returns, so ours use 0. The one that survives is Describe's
-// result, whose allocator byte is the low byte of the address of the
-// original's last temporary (0x408cc0 takes it from its argument's stack
-// slot). Ours is the low byte of our own temporary's address, so this byte
+// Those temporaries are all freed before
+// the function returns, so ours use 0.
+// Ours is the low byte of our own temporary's address, so this byte
 // differs; the allocator of MSVC 6.0's string is an empty class that is
 // never read, so it has no effect (see CLAUDE.md, "Allocator bytes").
 //
@@ -92,20 +88,14 @@ using framework::CException;
 
 // `target` = string(text) as the original inlines it into an existing,
 // empty string: a constructed temporary, a copy of it, assign, free both.
-void AssignThroughTemporaries(String* target, const char* text, const std::uint8_t* allocator) {
+void AssignThroughTemporaries(String* target, const char* text) {
     String fromText;
     String copy;
-    fromText.FromText(text, allocator);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, allocator);
+    fromText.FromText(text);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
-}
-
-// The inlined "erase(0, npos), then free" of a string that goes out of scope.
-void EraseAndFree(String* s) {
-    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
-    s->Tidy(1);
 }
 
 // The same with the out-of-line erase() (0x407b10).
@@ -125,10 +115,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 framework::CProgrammingError::CProgrammingError(const String* text)
     : CException(text) {
 }
@@ -142,17 +128,15 @@ String* Win32_CAssertmentFailed_Describe(framework::CAssertmentFailed* self, Str
 }
 
 String* framework::CAssertmentFailed::Describe(String* result) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String newline;
-    newline.allocator = allocator;
     newline.Tidy(0);
-    AssignThroughTemporaries(&newline, texts::kNewline.c_str(), &allocator);
+    AssignThroughTemporaries(&newline, texts::kNewline.c_str());
     String lineText;
-    lineText.Default(&allocator);
-    AssignThroughTemporaries(&lineText, texts::kCommaLine.c_str(), &allocator);
+    lineText.Default();
+    AssignThroughTemporaries(&lineText, texts::kCommaLine.c_str());
     String head;
-    head.Default(&allocator);
-    AssignThroughTemporaries(&head, texts::kAssertmentFailed.c_str(), &allocator);
+    head.Default();
+    AssignThroughTemporaries(&head, texts::kAssertmentFailed.c_str());
 
     String withExpression, withFileText, withFile, withLineText, withNumber, whole;
     msvc6::String_ConcatChars2(&withExpression, &head, expression);
@@ -210,15 +194,12 @@ framework::COutOfMemory* Win32_COutOfMemory_Construct(framework::COutOfMemory* s
 
 framework::COutOfMemory::COutOfMemory(const String* text)
     : CRunTimeError(text) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fullStop;
-    fullStop.allocator = allocator;
     fullStop.Tidy(0);
-    AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str(), &allocator);
+    AssignThroughTemporaries(&fullStop, texts::kFullStop.c_str());
     String head;
-    head.allocator = allocator;
     head.Tidy(0);
-    AssignThroughTemporaries(&head, texts::kNotEnoughMemoryAt.c_str(), &allocator);
+    AssignThroughTemporaries(&head, texts::kNotEnoughMemoryAt.c_str());
     String withMessage, whole;
     msvc6::String_ConcatString(&withMessage, &head, &message);
     msvc6::String_ConcatString(&whole, &withMessage, &fullStop);
@@ -234,11 +215,9 @@ framework::COutOfMemory::COutOfMemory(const String* text)
 // ThrowHResult, ThrowTimeout and ThrowMMError, win32_throwers.cpp).
 // `message` is constructed here.
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line) {
-    const std::uint8_t allocator = 0;  // the original's is uninitialized
-    message->allocator = allocator;
     message->Tidy(0);
     if (text != nullptr) {
-        AssignThroughTemporaries(message, text, &allocator);
+        AssignThroughTemporaries(message, text);
     }
     String withFileText, withFile, withLineText, whole;
     msvc6::String_ConcatChars(&withFileText, message, texts::kCommaFile.c_str());

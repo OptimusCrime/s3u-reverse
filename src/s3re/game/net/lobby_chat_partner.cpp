@@ -47,9 +47,6 @@ using lobby::LobbySession;
 
 namespace {
 
-constexpr std::uint32_t kPrivateChatBytes = 0x17c;
-constexpr std::uint32_t kPlayerBytes = 0x54;
-
 // The inlined operator[] for an index below the length (the only case the
 // function reaches): an index outside 0..length-1 (signed; only for a
 // length above 0x80000001) is clamped and reported to the error hook.

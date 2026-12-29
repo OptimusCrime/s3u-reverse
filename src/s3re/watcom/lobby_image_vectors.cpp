@@ -28,8 +28,7 @@
 //   (signed); a full vector (length == capacity) grows by its step (+0x18;
 //   0: EAX 0) through bare_resize above (0: EAX 0), then length is clamped
 //   to the new capacity. At the end: the new element (unless its address is
-//   null) gets the two dwords and its string made empty (allocator byte:
-//   the low byte of the clamped index, which shares its stack slot) and
+//   null) gets the two dwords and its string made empty and
 //   assigned (x, 0, -1). Otherwise the last element is copied into the slot
 //   after it the same way (allocator byte: the low byte of that slot's
 //   address, kept in the same stack slot; skipped for a null address),
@@ -43,7 +42,6 @@
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -77,11 +75,10 @@ void CallDebugLog(const void* vector, const ImageDescription* element) {
 
 // An element copied into raw memory: the two dwords, the string made empty
 // and assigned (DebugLog if that throws).
-void CopyImage(ImageDescription* to, const ImageDescription* from, std::uint8_t allocator, const void* logArg) {
+void CopyImage(ImageDescription* to, const ImageDescription* from, const void* logArg) {
     to->id = from->id;
     to->second = from->second;
     String* const text = &to->name;
-    text->allocator = allocator;
     text->ptr = nullptr;
     text->len = 0;
     text->res = 0;
@@ -125,7 +122,7 @@ std::uint32_t LobbyImageVector_BareResize(VectorBase* self, std::uint32_t n) {
         for (std::int32_t i = 0; i < keep; ++i) {
             ImageDescription* const to = block + i;
             if (to != nullptr) {
-                CopyImage(to, ImageAt(self, static_cast<std::uint32_t>(i)), static_cast<std::uint8_t>(n), self);
+                CopyImage(to, ImageAt(self, static_cast<std::uint32_t>(i)), self);
             }
         }
     }
@@ -158,9 +155,8 @@ std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, const s3re::watcom::Ve
     for (std::int32_t i = 0; i < self->filled; ++i) {
         ImageDescription* const to = ImageAt(self, static_cast<std::uint32_t>(i));
         if (to != nullptr) {
-            // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
-            CopyImage(to, ImageAt(from, static_cast<std::uint32_t>(i)),
-                      msvc6::AllocatorByteFrom(from), from);
+            //
+            CopyImage(to, ImageAt(from, static_cast<std::uint32_t>(i)), from);
         }
     }
     return static_cast<std::uint32_t>(self->filled);
@@ -176,11 +172,10 @@ constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;      // the constructor-like
 
 // An element made in an unbuilt slot: the dwords, an empty string with the
 // given allocator byte, assign(x, 0, -1).
-void ConstructImage(ImageDescription* to, const ImageDescription* from, std::uint8_t allocator) {
+void ConstructImage(ImageDescription* to, const ImageDescription* from) {
     to->id = from->id;
     to->second = from->second;
     String* const text = &to->name;
-    text->allocator = allocator;
     text->Tidy(0);
     text->String::AssignSubstr(&from->name, 0, kLiteralNpos);
 }
@@ -219,13 +214,13 @@ std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, std::int32_t index,
     if (at == self->length) {
         ImageDescription* const slot = ImageAt(self, at);
         if (slot != nullptr) {
-            ConstructImage(slot, value, static_cast<std::uint8_t>(index));  // (the index's stack slot)
+            ConstructImage(slot, value);  // (the index's stack slot)
         }
     } else {
         ImageDescription* const last = ImageAt(self, self->length);
         if (last != nullptr) {
-            // (The allocator byte: the low byte of the slot's own address, in the same stack slot.)
-            ConstructImage(last, last - 1, msvc6::AllocatorByteFrom(last));
+            //
+            ConstructImage(last, last - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             ImageDescription* const from = ImageAt(self, static_cast<std::uint32_t>(k));

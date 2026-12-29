@@ -14,8 +14,7 @@
 //   (+0xc8): the lobby client's (+0x160) SendPrivateChatMessage 0x5dd6b0
 //   (&CPrivateChat(partner) 0x5dc5f0, &text), the chat destroyed 0x5dc6f0;
 //   text destroyed inline (erase, _Tidy(true)).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635fa3), but
+//   Not mirrored: the unwinding (funcinfo of 0x635fa3), but
 // for ~CLock of the shared data's lock (EH state 22); the assert's throw
 // leaves only the empty text behind (no allocation).
 
@@ -45,7 +44,6 @@ using namespace ui::lobby;
 
 namespace cs {
 constexpr std::int32_t kInvalidSenderLine = 1625;
-constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 }  // namespace cs
 
 }  // namespace

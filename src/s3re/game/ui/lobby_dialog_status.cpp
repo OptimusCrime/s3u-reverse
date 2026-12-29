@@ -27,8 +27,7 @@
 // temporaries per message as in the original: constructed from the text,
 // or assigned with strlen for "wollte nicht quatschen" and the 0x900a7
 // text) and destroyed by erase(0, npos) 0x407b10 and _Tidy(true).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636539, 26
+// Not mirrored: the unwinding (funcinfo of 0x636539, 26
 // states) of the strings; only an out-of-memory could throw. The lock's
 // ~CLock is (EH state 0).
 

@@ -28,7 +28,6 @@
 //   index checks growing with resize_437fe0); ApplyTeamSetup; +0x31c4 =
 //   +0x31c5 = 1, +0x31e2 = 0.
 // Then UpdateControls 0x488dc0 (EAX = its).
-// The strings' allocator bytes are uninitialized frame bytes (ours 0).
 // Unwinding (funcinfo 0x678fb8): value, the question / message and their
 // temporaries (_Tidy_free 0x401d20 while being built or destroyed,
 // ~string 0x401b60 when complete).
@@ -83,9 +82,6 @@ using ui::setup::Grow;
 using ui::setup::InlineAt;
 using watcom::PtrVector;
 
-constexpr std::size_t kVectorA = 0x31e8;
-constexpr std::size_t kVectorB = 0x3204;
-
 constexpr std::uint32_t kSetupTeams = 1;
 constexpr std::uint32_t kSetupFixed = 2;
 constexpr std::uint32_t kVariantPairs = 4;  // the variant chosen for two equal teams
@@ -112,12 +108,11 @@ void TidyFree(String* s) { s->TidyFree(); }
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.
 void AssignViaCopies(String* s, const char* text) {
-    const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
     String held;
-    held.FromText(text, &allocator);
+    held.FromText(text);
     S3RE_TRY {
         String copy;
-        copy.FromSubstr(&held, 0, kAllChars, &allocator);
+        copy.FromSubstr(&held, 0, kAllChars);
         S3RE_TRY {
             s->String::AssignSubstr(&copy, 0, g_stringNpos.get());
             copy.Tidy(1);
@@ -135,7 +130,6 @@ void AssignViaCopies(String* s, const char* text) {
 }
 
 void StartEmpty(String* s) {
-    s->allocator = 0;
     s->Tidy(0);
 }
 

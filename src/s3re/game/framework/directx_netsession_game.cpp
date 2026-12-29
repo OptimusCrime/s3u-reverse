@@ -222,7 +222,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -330,7 +329,6 @@ using framework::CPlayer;
 using PlayerIndex = framework::SessionPlayerIndex;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kDPClose = 0x005bb950;
 constexpr std::uint32_t kDirectPlayExceptionBytes = sizeof(framework::CDirectPlayException);  // 0x20
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;      // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABLE (a connection that cannot be used)
@@ -339,8 +337,6 @@ constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_A
 // CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
 constexpr std::uint32_t kRunningSessionsCapacity = 10;
 constexpr std::uint32_t kRunningSessionsGrow = 5;
-constexpr std::uint32_t kRunningSessionBytes = 0x60;
-constexpr std::uint32_t kRunningSessionName = 0x50;  // the element's std::string
 // CDirectPlay::GetPlayers 0x5bbfe0 (r18-part5)
 constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_SESSION
 constexpr std::uint32_t kPlayerVectorCapacity = 10;
@@ -816,13 +812,9 @@ framework::CPlayer* DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CP
 }
 
 framework::CGameLocalPlayer::CGameLocalPlayer() : sessionLost(0) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
 }
 
 framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
     if (id != 0) {
         DirectX_CGameLocalPlayer_Clear(this);
     }
@@ -1392,20 +1384,16 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id);
 // only reach that temporary.
 void framework::CGameNetSession::OnDestroyPlayer(const std::uint32_t* message) {
     using msvc6::String;
-    const auto allocator = msvc6::AllocatorByteFrom(message);
     const std::uint32_t id = message[2];  // the DPSYS message's player id (+8)
 
     // The first by-value string: "" through two temporaries.
     String first{};
-    first.allocator = allocator;
     first.Tidy(0);
     {
         String text{};
-        text.allocator = allocator;
         text.Tidy(0);
         text.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));  // strlen of the (writable) "" global
         String copy{};
-        copy.allocator = allocator;
         copy.Tidy(0);
         copy.AssignSubstr(&text, 0, kWholeString);
         first.AssignSubstr(&copy, 0, msvc6::detail::Npos());

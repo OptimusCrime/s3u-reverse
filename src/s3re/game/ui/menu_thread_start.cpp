@@ -127,7 +127,6 @@ constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;
 constexpr std::uint32_t kLineActualScreen = 5130;
 constexpr std::uint32_t kTimerPeriod = 500;         // ms
-constexpr std::uint32_t kWaitListOffset = 0x118;    // the thread's WCIsvSList of waitables
 constexpr std::int32_t kDefaultCursor = 0;
 
 // Menu states (+0x104), as in menu_thread_screens.cpp.

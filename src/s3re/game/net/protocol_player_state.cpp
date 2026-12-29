@@ -166,7 +166,6 @@ constexpr std::int32_t kStateIdle = 0;
 constexpr std::int32_t kStateOpening = 1;          // only the opening message is taken
 constexpr std::int32_t kStateAnswered = 2;         // (Answer: accepted; the acknowledgement awaited)
 constexpr std::uint32_t kOpeningId = 1;
-constexpr std::uint32_t kGenericSize = 0x14;
 
 std::uint32_t Now() {
     return Milliseconds();
@@ -363,15 +362,12 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
     lobby::CReparseError* error = nullptr;
     msvc6::String message{};
     if (block != nullptr) {
-        message.allocator = flagByte;
         message.Tidy(0);
         msvc6::String text{};
-        text.allocator = flagByte;
         text.Tidy(0);
         const char* const name = texts::kReceivedOpenConnection.c_str();
         text.AssignChars(name, static_cast<std::uint32_t>(std::strlen(name)));
         msvc6::String copy{};
-        copy.allocator = flagByte;
         copy.Tidy(0);
         copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
         message.String::AssignSubstr(&copy, 0, g_stringNpos);

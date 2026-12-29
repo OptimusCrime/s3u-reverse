@@ -68,8 +68,7 @@
 //   RunModalDialog (without the depth), +0x134 = 0 after the loop, deleted
 //   (its element's slot 0 with 1), +0x130 = 0. EAX = slot 5's.
 // ShowMessageBox (0x00496d50): (a, b) ret 8: the same with an empty local
-//   string as the third argument (its allocator byte is the low byte of b, a
-//   leftover of the original's frame), destroyed at the end.
+//   string as the third argument, destroyed at the end.
 // IsCDPresent (0x00497020): (value) ret 4: GameConfig::FindCDByValue(
 //   g_config, value). EAX: its.
 // OnVideoFinished (0x00497c40): StopVideo on the drawer (dynamic_cast to
@@ -179,8 +178,6 @@ using menus::CDrawThread;
 using menus::CDrawer;
 using msvc6::String;
 
-constexpr std::uint32_t kElementPart = 0x150;      // the thread's CScreenElement (virtual base)
-constexpr std::uint32_t kHandlePart = 4;           // the thread's handle part (the destructor's `this`)
 constexpr std::uint32_t kEventDwords = 5;
 constexpr std::uint32_t kMessageExitMenus = 0x801;  // to the application's message thread
 constexpr std::uint32_t kMessageReleaseSurfaces = 0x803;
@@ -606,7 +603,6 @@ std::uint32_t menus::CDrawThread::ShowMessageBox3(const msvc6::String* a,
 std::uint32_t menus::CDrawThread::ShowMessageBox(const msvc6::String* a,
                                                  std::uint32_t c) {
     String empty;
-    empty.allocator = static_cast<std::uint8_t>(c);  // a leftover of the original's frame
     empty.ptr = nullptr;
     empty.len = 0;
     empty.res = 0;

@@ -11,12 +11,7 @@
 //   (+0xb4 of the 0xcc-byte player setup). `mov eax,[ecx+0B4h]; ret`.
 //   Called by CGameData::LoadMap (g_playerColourIndex) and network code.
 // GameSettings::MapName (0x00436a60): (std::string* result) ret 4 ->
-//   result: a copy of the map name (+0x2c). The string copy constructor
-//   inlined: the result's allocator byte is the low byte of the result's
-//   own address (its stack slot doubles as the empty allocator argument),
-//   its fields are cleared, then assign(name, 0, npos): the result shares
-//   the name's buffer when that isn't frozen or nearly full (count below
-//   0xfe), else gets its own copy. Called by CLogicThread::SaveGame (the
+//   result: a copy of the map name (+0x2c). Called by CLogicThread::SaveGame (the
 //   savegame header), the game launch dialog and the lobby status.
 // GameSettings::RandomMapSize (0x00436ff0) and GameSettings::RandomMapSymmetry
 //   (0x00437020): () -> the map size (+8) / the symmetry (+0x10) of the
@@ -33,7 +28,6 @@
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -66,7 +60,6 @@ std::uint32_t DirkPlayer::Colour() const {
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
 msvc6::String* GameSettings::MapName(msvc6::String* result) const {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     // 0x436a7e: the inlined assign takes min(length, 0xffffffff) characters,
     // the whole name, as assign(x, 0, npos) does.

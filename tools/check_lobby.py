@@ -315,6 +315,8 @@ def run_mode(mode, args, out, index_port, lobby_port):
             k = launcher.index("--ftp-dir") if args.ftp else 0
             if args.ftp:
                 del launcher[k:k + 2]
+            # (Our program keeps its settings in a file of its own: there is no registry to guard.)
+            launcher = [option for option in launcher if option != "--registry-guard"]
             launcher = [sys.executable, os.path.join(ROOT, "tools", "portable_launcher.py"), "--program", args.portable,
                         "--game-dir", links] + launcher[1:]
             environment["S3RE_SETTINGS"] = os.path.join(out, "settings.txt")

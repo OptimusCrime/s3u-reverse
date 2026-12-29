@@ -37,9 +37,6 @@
 // 0x45f060, state 0), each text by ~string 0x401b60 while used, _Tidy_free
 // 0x401d20 while built or erased, the messages as the kit does, the locks
 // (~CLock 0x60da20). The session's name _Tidy_free while erased (37).
-// Known differences: the strings' allocator bytes and the session's bytes
-// the default constructor leaves alone are uninitialized frame bytes in the
-// original (ours 0; the description is overwritten before it is read).
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -110,7 +107,7 @@ void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race)
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, form);
 }
 
 // `body` while `text` is live (~string on unwinding), then the text erased
@@ -186,8 +183,7 @@ void RequestJoin(CConnectionDialog* self, const CRunningSession& session) {
     const char* const name = session.desc.name;
     if (name != nullptr) {
         String temporary;
-        const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-        temporary.FromText(name, &allocator);
+        temporary.FromText(name);
         S3RE_TRY {
             shared.game_name.String::AssignSubstr(&temporary, 0, g_stringNpos.get());
         } S3RE_FINALLY {

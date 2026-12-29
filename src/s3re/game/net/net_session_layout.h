@@ -93,6 +93,7 @@ struct NetSession : framework::CGameNetSession {
     void SyncPlayerList(const std::uint8_t* records);
 
     // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t IsTimeServer();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);

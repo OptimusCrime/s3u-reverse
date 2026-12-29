@@ -12,8 +12,7 @@
 //   string's allocator byte = the low byte of the clamped index, whose stack
 //   slot it shares; _Tidy(false) 0x402170 + assign(x, 0, -1) 0x401d60).
 //   Otherwise the last element copy-constructed into the slot after it
-//   (allocator byte = the low byte of that slot's address, kept in the same
-//   stack slot), elements length-2..index assigned one up (dwords, string
+//  , elements length-2..index assigned one up (dwords, string
 //   assign(x, 0, npos)), and value assigned to `index` (the string's inlined
 //   operator=: the same as assign(x, 0, npos)). length and filled grow by
 //   one. EAX = 1.
@@ -22,7 +21,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -62,8 +60,8 @@ void EmptyHook(watcom::VectorBase& v) {
 }
 
 // The copy constructor as the vector code inlines it.
-void CopyConstruct(ChatMessage* to, std::uint8_t allocator, const ChatMessage* from) {
-    ::new (to) ChatMessage(*from, allocator);
+void CopyConstruct(ChatMessage* to, const ChatMessage* from) {
+    ::new (to) ChatMessage(*from);
 }
 
 void Assign(ChatMessage* to, const ChatMessage* from) {
@@ -110,13 +108,13 @@ std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, std::int32_t 
     if (index == length) {
         ChatMessage* const slot = Entries(*self) + index;
         if (slot != nullptr) {
-            CopyConstruct(slot, static_cast<std::uint8_t>(index), value);  // (index's stack slot)
+            CopyConstruct(slot, value);  // (index's stack slot)
         }
     } else {
         ChatMessage* const last = Entries(*self) + length;
         if (last != nullptr) {
-            // (the allocator byte: the low byte of the slot's own address)
-            CopyConstruct(last, msvc6::AllocatorByteFrom(last), last - 1);
+            //
+            CopyConstruct(last, last - 1);
         }
         for (std::int32_t k = length - 2; k >= index; --k) {
             Assign(&Entries(*self)[k + 1], &Entries(*self)[k]);

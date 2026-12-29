@@ -91,7 +91,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::uint32_t kLogonPending = 3;    // LogonRetval while the logon runs
 constexpr std::uint32_t kResultUpdatesAll = 8;  // after it the index server's players are all updated
 constexpr std::int32_t kFoundLine = 1540;

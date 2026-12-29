@@ -97,7 +97,6 @@ using msvc6::String;
 
 namespace dld {
 constexpr std::uint32_t kFtpThreadBytes = sizeof(menus::CFTPThread);  // 0xd8  // the CFTPThread with its CThread virtual base
-constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall name, file; line)
 constexpr std::uint32_t kBackground = 0x20010;
 constexpr std::int32_t kOutOfMemoryLine = 0x2a0;
 constexpr std::uint32_t kButtonTextId = 0x90073;  // raw-ok: text id
@@ -253,7 +252,6 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 
 namespace s3re::game {
 using namespace ui;
-
 
 // Purpose: Builds the dialog shown while a game update is downloaded from
 // the lobby's FTP servers, and starts the thread that downloads it.

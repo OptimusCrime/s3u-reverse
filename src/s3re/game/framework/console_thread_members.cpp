@@ -90,8 +90,6 @@ namespace {
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::int32_t kInvalidGameStateLine = 0x19f;
-constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw's slot (offset 0x50)
-constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw2's slot (offset 0x54)
 constexpr std::uint32_t kDdsclNormal = 8;
 constexpr std::uint32_t kBitsPerPixel = 16;
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";

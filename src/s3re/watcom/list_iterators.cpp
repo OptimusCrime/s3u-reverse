@@ -60,9 +60,9 @@ namespace {
 
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
-void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self) {
+void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept*) {
 }
-void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self) {
+void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept*) {
 }
 
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'

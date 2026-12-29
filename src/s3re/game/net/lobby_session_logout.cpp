@@ -9,8 +9,7 @@
 //   (0x606ff0 (+0x58, message, 0)) and destroyed (0x602190; unwinding
 //   through the thunk 0x434680), then the protocol's 0x608ea0 (+0x58);
 // - +0x118 = 2, +0x115 = 0, +0x58 = 0, +0x1a4 = -1;
-// - the string +0x1a8 assigned "" (0x7a7868) through a temporary (its
-//   allocator byte an uninitialized frame byte, never copied): _Tidy(false)
+// - the string +0x1a8 assigned "" (0x7a7868) through a temporary: _Tidy(false)
 //   0x402170, assign(text, strlen) 0x4021c0, the string's assign(temp, 0,
 //   npos) 0x401d60 (a throw there destroys the temporary by 0x401d20),
 //   _Tidy(true) 0x402170;
@@ -206,8 +205,6 @@ constexpr std::uint32_t kConnectionLostResult = 2;
 constexpr std::uint32_t kStateLoggedOut = 2;
 constexpr std::uint32_t kNoValue = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kSendLast = 0;
-constexpr std::uint32_t kGroupBytes = 0x11c;
-constexpr std::uint32_t kChatMessageBytes = 0x20;
 
 void SendLogout(LobbySession* session) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
@@ -227,9 +224,8 @@ void SendLogout(LobbySession* session) {
 
 // name = "" through a temporary string (with the given allocator byte;
 // Logout's is an uninitialized frame byte, never copied).
-void ClearName(msvc6::String* name, std::uint8_t allocator) {
+void ClearName(msvc6::String* name) {
     msvc6::String temp{};
-    temp.allocator = allocator;
     const char* const empty = texts::kEmpty.c_str();  // "" (0x7a7868)
     temp.Tidy(0);
     (&temp)
@@ -268,7 +264,7 @@ void LogoutUnderSection(LobbySession* session) {
     session->lobbyServer = 0;
     session->server = nullptr;
     session->textId = kNoValue;
-    ClearName(&session->text, 0);
+    ClearName(&session->text);
     watcom::StringVector_Resize(
         session->textArguments->Plain(), 0);
     session->textArguments->length = 0;
@@ -354,9 +350,8 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
 
 std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6::String* text,
                                  watcom::VectorBase* arguments) {
-    const std::uint8_t allocator = static_cast<std::uint8_t>(id >> 24);
     if (session->textId != id) {
-        ClearName(&session->text, allocator);
+        ClearName(&session->text);
         ResetStrings(session->textArguments->Plain());
         session->textId = id;
         RequestText(session, id);
@@ -370,7 +365,7 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
     (text)
         ->AssignSubstr(&session->text, 0, msvc6::detail::Npos());
     AssignStrings(arguments, session->textArguments->Plain());
-    ClearName(&session->text, allocator);
+    ClearName(&session->text);
     ResetStrings(session->textArguments->Plain());
     session->textId = kNoValue;
     return 1;

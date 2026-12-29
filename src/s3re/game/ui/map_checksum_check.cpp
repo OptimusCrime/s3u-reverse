@@ -21,10 +21,6 @@
 //              Callers: the network game dialogs 0x484081 (kind 0, the
 //              folder patterns "Single\*", "Multi\*", "User\*") and
 //              0x48b204 (kind 1, the known maps).
-//
-// The local strings' allocator bytes come from uninitialized stack bytes in
-// the original; they stay inside the function's frame (no string leaves
-// it), so they are not observable.
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -54,7 +50,6 @@ namespace s3re::game::ui {
 namespace {
 
 namespace callee {
-constexpr std::uint32_t kToUpperCopy = 0x00444580;   // Lobby_ToUpperCopy
 }  // namespace callee
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
@@ -83,13 +78,12 @@ void EraseAndTidy(msvc6::String* s) {
 // string pattern; if (text) pattern = string(string(text), 0, npos)
 // (0x45e03f..0x45e0d0 and 0x45e164..0x45e1f5).
 void CopyPattern(msvc6::String* pattern, const char* text) {
-    const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
-    pattern->Default(&allocator);
+    pattern->Default();
     if (text != nullptr) {
         msvc6::String whole;
-        whole.FromText(text, &allocator);
+        whole.FromText(text);
         msvc6::String part;
-        part.FromSubstr(&whole, 0, 0xffffffffu, &allocator);
+        part.FromSubstr(&whole, 0, 0xffffffffu);
         pattern->String::AssignSubstr(&part, 0, g_stringNpos.get());
         part.Tidy(1);
         whole.Tidy(1);
@@ -125,13 +119,12 @@ bool MatchesPrefix(const msvc6::String* mapName, const KnownMapEntry& entry, std
     }
     msvc6::String pattern;
     CopyPattern(&pattern, entry.name);
-    const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
     msvc6::String namePrefix;
-    namePrefix.FromSubstr(mapName, 0, wildcard, &allocator);
+    namePrefix.FromSubstr(mapName, 0, wildcard);
     msvc6::String upperName;
     const msvc6::String* upperNameResult = ToUpperCopy(&namePrefix, &upperName);
     msvc6::String patternPrefix;
-    patternPrefix.FromSubstr(&pattern, 0, wildcard, &allocator);
+    patternPrefix.FromSubstr(&pattern, 0, wildcard);
     msvc6::String upperPattern;
     const bool equal = Compare(ToUpperCopy(&patternPrefix, &upperPattern), upperNameResult) == 0;
     EraseAndTidy(&upperPattern);

@@ -137,13 +137,6 @@ gfx::Point16 Unpacked(std::uint32_t point) {
     return {static_cast<std::uint16_t>(point), static_cast<std::uint16_t>(point >> 16)};
 }
 
-// Point16::Point16 (0x5fdab0) into a local.
-gfx::Point16 MakePoint(std::uint32_t x, std::uint32_t y) {
-    gfx::Point16 point;
-    point.Construct(x, y);
-    return point;
-}
-
 // Point16::Add (0x5fdb00), the sum as a packed point.
 std::uint32_t AddPoints(gfx::Point16 a, gfx::Point16 b) {
     gfx::Point16 sum;

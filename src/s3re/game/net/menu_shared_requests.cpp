@@ -52,10 +52,8 @@
 // and the location string, in the original's order.
 //
 // Known differences (uninitialized stack data, docs/reimplementation_notes.md):
-// - The strings' allocator bytes are uninitialized frame bytes in the
-//   original, ours 0. The by-value argument's first dword (allocator plus
-//   three padding bytes) reaches the CTCPConnectionShortcut constructor,
-//   which never reads it; the others never leave the frame.
+// - The by-value argument's first dword reaches the
+//   CTCPConnectionShortcut constructor, which never reads it; the others never leave the frame.
 // - RequestOpenConnection's default CRunningSession (0x5bb040) only sets
 //   its first dword and its name; the original copies the other 76 bytes of
 //   the description (+0xd0..+0x11b of the shared data) from its frame
@@ -120,16 +118,11 @@ using msvc6::String;
 
 constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
-constexpr std::uint32_t kShortcutBytes = 0x40;   // sizeof(CConnectionShortcut)
-constexpr std::uint32_t kVectorSlotGrow = 1;     // the shortcut list's vtable slot called on an empty list
 
 using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
 using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-// An empty string as the inlined constructors leave it: the allocator byte
-// (an uninitialized frame byte in the original, see the header), _Tidy(false).
 void MakeEmpty(String* s) {
-    s->allocator = 0;
     s->Tidy(0);
 }
 
@@ -170,17 +163,16 @@ struct PulseFrame {
 };
 
 void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textState) {
-    const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
     const char* const empty = texts::kEmpty.c_str();
     if (empty != nullptr) {  // always (a static text)
         if (how == FirstCopy::kFromText) {
-            f.text.FromText(empty, &allocator);
+            f.text.FromText(empty);
         } else {
             MakeEmpty(&f.text);
             f.text.AssignChars(empty, msvc6::detail::Length(empty));
         }
         state = textState;
-        f.copy.FromSubstr(&f.text, 0, kAllChars, &allocator);
+        f.copy.FromSubstr(&f.text, 0, kAllChars);
         state = textState + 1;
         f.location.String::AssignSubstr(&f.copy, 0, msvc6::detail::Npos());
         state = textState;

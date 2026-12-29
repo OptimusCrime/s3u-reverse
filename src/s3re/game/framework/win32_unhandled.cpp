@@ -11,7 +11,7 @@
 //      "..."; null)
 //
 // Win32::CThread::HandleUnhandledException (0x0060e5e0): (kind, exception)
-//   ret 8. A message string (allocator byte: the low byte of `kind`). Kinds
+//   ret 8. A message string. Kinds
 //   0 and 1: "CThread::HandleUnhandledException: " + Describe() (0x408e50)
 //   is built and thrown away (the leftover of a removed log call); other
 //   kinds: DebugLog("...: Unknown exception"). Then the thread to tell: the
@@ -34,8 +34,7 @@
 //   application's CThread part, reached through the thunk 0x610180):
 //   (kind, exception) ret 8: DebugLog("CApplication::HandleUnhandled
 //   Exception: Terminating the process. No destructors called"), the
-//   message as above (its allocator byte, and that of the texts of kinds 2
-//   and 3: the low byte of `exception`), a message box with it and
+//   message as above, a message box with it and
 //   exit(-1). Never returns.
 
 #include "game/framework/old_stream.h"
@@ -47,7 +46,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -150,7 +148,7 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
 // The message for an exception nobody is told about (0x60e765 / 0x60f055):
 // the description, or the text of kinds 2 and 3 (their temporary's
 // allocator byte `allocator`); kind 0's exception is deleted.
-void DescribeForReport(String* message, std::uint32_t kind, void* exception, std::uint8_t allocator) {
+void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
     switch (kind) {
     case kKindException:
     case kKindStructured: {
@@ -168,7 +166,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
         const char* const text = kind == kKindOutOfMemory ? texts::kNoMemoryForExceptionHandling.c_str()
                                                           : texts::kUnknownExceptionShouldnt.c_str();
         String temporary;
-        framework::MakeEmpty(&temporary, allocator);
+        framework::MakeEmpty(&temporary);
         temporary.AssignChars(text, msvc6::detail::Length(text));
         message->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
         temporary.Tidy(1);
@@ -200,7 +198,7 @@ void Win32_CThread_HandleUnhandledException(framework::CThread* self, std::uint3
 
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
-    framework::MakeEmpty(&message, static_cast<std::uint8_t>(kind));
+    framework::MakeEmpty(&message);
     if (kind == kKindException || kind == kKindStructured) {
         BuildUnusedLogLine(exception);
     } else {
@@ -220,7 +218,7 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
         ExitProcessNow();
     }
 
-    DescribeForReport(&message, kind, exception, static_cast<std::uint8_t>(kind));
+    DescribeForReport(&message, kind, exception);
     msvc6::old_ios::Ostream* const stream = &g_cerr.get();
     msvc6::old_ios::PutText(stream, TextOf(&message));
     EndLine(stream);
@@ -231,11 +229,10 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
 // shows its description in an error box and ends the process.
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
                                                  void* exception) {
-    const auto allocator = msvc6::AllocatorByteFrom(exception);
     String message;
-    framework::MakeEmpty(&message, allocator);
+    framework::MakeEmpty(&message);
     GameDebugLog(texts::kApplicationTerminating);
-    DescribeForReport(&message, kind, exception, allocator);
+    DescribeForReport(&message, kind, exception);
     ShowErrorBox(TextOf(&message));
     ExitProcessNow();
 }

@@ -5,8 +5,7 @@
 //
 // CDirectInputException::CDirectInputException (0x005b9160): (hr, where,
 //   mostDerived) ret 0Ch: if mostDerived, +4 = vbtable 0x65cc54; the
-//   message string("") through two temporaries (allocator bytes: the low
-//   byte of mostDerived); CRunTimeError(message, 0) (0x614c60); the message
+//   message string("") through two temporaries; CRunTimeError(message, 0) (0x614c60); the message
 //   destroyed (split, erase, free; inlined); +0x18 = hr, +0x1c = where,
 //   vtable 0x65cc4c; then GetDescription() into a temporary that is
 //   destroyed again (a removed log call). EAX = this. The same code as
@@ -86,9 +85,6 @@
 //   DIGetDeviceData(16, data, &count (the argument's own slot), flags);
 //   EAX = the count read.
 //
-// Allocator bytes (docs/reimplementation_notes.md): ErrorCodeToString's
-// result and GetDescription's result get the byte of an uninitialized
-// local of the original; they are never read (emulator specs ignore them).
 // Freed temporaries get 0.
 
 #include "game/framework/direct_input.h"
@@ -214,20 +210,19 @@ namespace {
 template <class Exception>
 String* DescribeResultException(const Exception* exception, String* result, const char* head,
                                 ErrorCodeToStringFn errorCodeToString) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
     String at;
-    MakeEmpty(&at, allocator);
-    framework::AssignThroughConstructors(&at, texts::kDIOccuredAt.c_str(), &allocator);
+    MakeEmpty(&at);
+    framework::AssignThroughConstructors(&at, texts::kDIOccuredAt.c_str());
     String code;
     ErrorCodeToString(&code, exception->result, errorCodeToString);
     String headText;
-    MakeEmpty(&headText, allocator);
-    framework::AssignThroughConstructors(&headText, head, &allocator);
+    MakeEmpty(&headText);
+    framework::AssignThroughConstructors(&headText, head);
     String withCode, withAt, whole;
     msvc6::String_ConcatString(&withCode, &headText, &code);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, exception->where);
-    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
     String* const destroyed[] = {&whole, &withAt, &withCode, &headText, &code, &at};
     for (String* s : destroyed) {
         CallEraseAndFree(s);
@@ -311,18 +306,17 @@ namespace {
 // code apart from the table).
 template <std::size_t N>
 String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)[N]) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
     for (const DSErrorName& entry : table) {
         if (entry.code != static_cast<std::uint32_t>(code)) {
             continue;
         }
-        MakeEmpty(result, allocator);
+        MakeEmpty(result);
         if (entry.text != nullptr) {
             String fromText;
-            MakeEmpty(&fromText, allocator);
+            MakeEmpty(&fromText);
             fromText.AssignChars(entry.text, msvc6::detail::Length(entry.text));
             String copy;
-            copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+            copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
             result->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
             copy.Tidy(1);
             fromText.Tidy(1);
@@ -330,14 +324,14 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         return result;
     }
     String unknown;
-    MakeEmpty(&unknown, allocator);
+    MakeEmpty(&unknown);
     {
         const char* const text = texts::kDIUnknownErrorCode.c_str();
         String fromText;
-        MakeEmpty(&fromText, allocator);
+        MakeEmpty(&fromText);
         fromText.AssignChars(text, msvc6::detail::Length(text));
         String copy;
-        copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+        copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
         unknown.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         fromText.Tidy(1);
@@ -346,7 +340,7 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
     const char* const hex = msvc6::Crt_ultoa(code, digits, kHexRadix);
     String whole;
     msvc6::String_ConcatChars(&whole, &unknown, hex);
-    MakeEmpty(result, allocator);
+    MakeEmpty(result);
     result->String::AssignSubstr(&whole, 0, 0xFFFFFFFFu);
     CallEraseAndFree(&whole);
     EraseAndFree(&unknown);
@@ -433,8 +427,6 @@ framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {
 }
 
 framework::CDirectInputDevice::CDirectInputDevice() : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
 }
 
 S3RE_METHOD(0x005b9e40, framework::CDirectInputDevice::Destroy);
@@ -446,8 +438,6 @@ void framework::CDirectInputDevice::Destroy() {
 }
 
 framework::CDirectInputDevice::~CDirectInputDevice() noexcept(false) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
     if (device != nullptr) {
         Release();
     }
@@ -556,8 +546,6 @@ s3re::game::framework::CDIMouse* framework::CDIMouse::Construct() {
 }
 
 framework::CDIMouse::CDIMouse() : event(nullptr) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
     framework::CEvent* newEvent = framework::AllocateObject<framework::CEvent>(kEventBytes);
     if (newEvent != nullptr) {
         newEvent = newEvent->Construct();
@@ -579,8 +567,6 @@ void framework::CDIMouse::Destroy() {
 }
 
 framework::CDIMouse::~CDIMouse() noexcept(false) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
     delete event;
 }
 

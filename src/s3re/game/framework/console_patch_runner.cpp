@@ -272,9 +272,8 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     r->patch->QueryDword(ValueName(g_patchValue7a7758Name));
     r->lastIndex = number;
     ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String temp{};
-    temp.FromText(name, &allocator);
+    temp.FromText(name);
     S3RE_TRY {
         Assign(&r->keyName, &temp);
     } S3RE_FINALLY {
@@ -327,9 +326,8 @@ void FindPendingPatch(Runner* r) {
 // VERIFY(expression) failed: location = string(""), then ThrowWin32Error;
 // the unwind destroys the location string.
 [[noreturn]] void ThrowVerifyFailed(std::uint32_t line) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String location;
-    framework::ConstructFromText(&location, texts::kEmpty, &allocator);
+    framework::ConstructFromText(&location, texts::kEmpty);
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
@@ -481,13 +479,12 @@ void RunWithLocals(Runner* r) {
 // The locals in the original's order (EH states 0..5): each destroyed
 // when the function ends, also by an exception.
 void RunWithStrings(Runner* r) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-    framework::MakeEmpty(&r->keyName, allocator);
+    framework::MakeEmpty(&r->keyName);
     S3RE_TRY {
-        framework::MakeEmpty(&r->folder, allocator);
+        framework::MakeEmpty(&r->folder);
         S3RE_TRY {
             r->converting = false;
-            framework::MakeEmpty(&r->convertValue, 0);
+            framework::MakeEmpty(&r->convertValue);
             S3RE_TRY {
                 r->convertNumber = 0;
                 RunWithLocals(r);
@@ -511,8 +508,7 @@ void RunWithStrings(Runner* r) {
 void CConsoleThread::RunPatches() {
     Runner r{};
     r.self = this;
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-    framework::MakeEmpty(&r.fileName, allocator);
+    framework::MakeEmpty(&r.fileName);
     S3RE_TRY {
         r.lastIndex = kNoIndex;
         r.patches->Construct();

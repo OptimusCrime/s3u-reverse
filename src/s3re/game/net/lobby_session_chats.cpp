@@ -107,7 +107,6 @@ namespace {
 
 constexpr std::uint32_t kResultAccepted = 100;
 constexpr std::uint32_t kResultDeclined = 101;
-constexpr std::uint32_t kChatBytes = 0x17c;
 constexpr std::uint32_t kChatMessage2First = 0;
 constexpr std::uint32_t kChatMessage2Last = 0;
 constexpr std::uint32_t kSendLast = 0;

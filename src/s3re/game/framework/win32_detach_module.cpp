@@ -22,9 +22,6 @@
 // Quirk kept: GetModuleFileNameA writes at most 4 bytes and the buffer is
 //   not initialized, so a path shorter than 3 characters would pass stack
 //   leftovers to GetDriveTypeA (module paths are never that short).
-// The locations (empty strings) get an allocator byte from an
-//   uninitialized local in the original, 0 in ours; the code after the
-//   throwers, which destroys them, is not reached.
 
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -90,13 +87,12 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 // The empty location, as the original builds it: _Tidy, then string(text)
 // through _Tidy + assign(text, n) and the copy constructor (0x4078a0).
 void MakeLocation(String* location) {
-    const std::uint8_t allocator = 0;
-    framework::MakeEmpty(location, allocator);
+    framework::MakeEmpty(location);
     String fromText;
-    framework::MakeEmpty(&fromText, allocator);
+    framework::MakeEmpty(&fromText);
     fromText.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
     String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);

@@ -4,8 +4,7 @@
 // 0x47a320). The sender is not read. EAX is what the last inlined _Tidy
 // left (the functor's callers don't use it); ours returns 0.
 //
-//   a local string `chosen` (its allocator byte the low byte of `index`, the
-//     argument slot the compiler shares) built empty;
+//   a local string `chosen` built empty;
 //   nothing more while GameSettings::FirstSetupHasParty 0x431900 says so
 //     (a game is being set up);
 //   campaign tab (+0x11c set), index != -1: the campaign number
@@ -170,7 +169,6 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*,
     Frame frame;
     volatile int state = -1;
     S3RE_TRY {
-        frame.chosen.allocator = static_cast<std::uint8_t>(index);
         frame.chosen.Tidy(0);
         state = 0;
         menus::CDrawThread* const drawThread = draw_thread;
@@ -240,16 +238,12 @@ std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*,
                         const char* const text =
                             graphics
                                 ->TextAddress(first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
-                        frame.temp.allocator = static_cast<std::uint8_t>(index);
                         frame.temp.Tidy(0);
                         state = base;
                         if (text != nullptr) {
-                            const std::uint8_t indexByte = static_cast<std::uint8_t>(index);
-                            textCopy->FromText(text,
-                                               &indexByte);
+                            textCopy->FromText(text);
                             state = base + 1;
-                            const std::uint8_t frameByte = 0;  // the original's unwritten frame byte (see above)
-                            textCopy2->FromSubstr(textCopy, 0, kAll, &frameByte);
+                            textCopy2->FromSubstr(textCopy, 0, kAll);
                             state = base + 2;
                             frame.temp.String::AssignSubstr(textCopy2, 0, msvc6::detail::Npos());
                             textCopy2->Tidy(1);

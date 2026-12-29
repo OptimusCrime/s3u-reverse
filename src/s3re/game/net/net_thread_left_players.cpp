@@ -97,7 +97,6 @@ void NoOp();                                                                    
 std::uint32_t Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;

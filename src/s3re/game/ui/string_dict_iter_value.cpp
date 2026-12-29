@@ -9,13 +9,11 @@
 //   String built through two locals: a = empty (_Tidy(false) 0x402170),
 //   b = empty, b.assign(a, 0, -1), a.erase(0, npos) 0x407b10 + _Tidy(true);
 //   result = empty, result.assign(b, 0, -1), b destroyed with erase
-//   inlined + _Tidy(true). Every allocator byte (the result's and the
-//   locals') is the low byte of `result` (the argument's stack slot).
+//   inlined + _Tidy(true).
 
 #include "game/call.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
@@ -44,7 +42,6 @@ constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the orig
 
 // The dictionary's nodes: the key, the string, the links.
 using StringNode = watcom::SkipNode<watcom::KeyValue<msvc6::ObjectBytes<String>>>;
-constexpr std::uint32_t kValueBeforeLink = sizeof(String);  // (the node's value lies right before +0xc's target)
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
@@ -57,9 +54,7 @@ void Assign(String* to, const String* from, std::uint32_t n) {
 // Purpose: Returns a copy of the string the dictionary iterator stands on
 // (an empty string when it stands on nothing).
 String* StringDictIter_Value(const watcom::SkipListIterBase* self, String* result) {
-    const auto allocator = msvc6::AllocatorByteFrom(result);
     if (self->current != nullptr) {
-        result->allocator = allocator;
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;
@@ -68,15 +63,12 @@ String* StringDictIter_Value(const watcom::SkipListIterBase* self, String* resul
     }
     watcom::ErrorHook(self);
     String empty;
-    empty.allocator = allocator;
     Tidy(&empty, false);
     String copy;
-    copy.allocator = allocator;
     Tidy(&copy, false);
     Assign(&copy, &empty, kAll);
     empty.Erase(0, msvc6::detail::Npos());
     Tidy(&empty, true);
-    result->allocator = allocator;
     Tidy(result, false);
     Assign(result, &copy, kAll);
     msvc6::detail::Erase(&copy, 0, msvc6::detail::Npos());

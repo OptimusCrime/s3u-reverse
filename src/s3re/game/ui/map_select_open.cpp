@@ -39,8 +39,7 @@
 //     3 = Amazons) and 0x41: without 1 or 2, or with 0x41: result 1; an
 //     Amazons player without the Amazons: 2; the map info copied to
 //     +0x2658; the chunks released; not accepted: result 1.
-// The temporaries' allocator bytes are unwritten frame bytes (esp+0x12,
-// +0x13); ours 0. Unwinding: funcinfo of 0x63dd31 (35 states, below).
+//     Unwinding: funcinfo of 0x63dd31 (35 states, below).
 
 #include "game/ui/controls_layout.h"
 #include "watcom/value_vectors.h"
@@ -192,7 +191,6 @@ void UnwindFrame(Frame& f, int state) {
 }
 
 void Empty(String* s) {
-    s->allocator = 0;
     s->Tidy(0);
 }
 
@@ -226,10 +224,9 @@ void SetStaticText(ui::CStaticText& label, Frame& f, volatile int& state, const 
     Empty(f.argument);
     state = first;
     if (text != nullptr) {
-        const std::uint8_t allocator = 0;
-        f.t4c.FromText(text, &allocator);
+        f.t4c.FromText(text);
         state = first + 1;
-        f.t3c.FromSubstr(&f.t4c, 0, kAll, &allocator);
+        f.t3c.FromSubstr(&f.t4c, 0, kAll);
         state = first + 2;
         f.argument->String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
         f.t3c.Tidy(1);
@@ -309,10 +306,9 @@ std::uint32_t OpenSavedGame(CMapSelectDialog* self, Frame& f, volatile int& stat
             Empty(&f.t20);
             state = 13;
             if (name != nullptr) {
-                const std::uint8_t allocator = 0;
-                f.t4c.FromText(name, &allocator);
+                f.t4c.FromText(name);
                 state = 14;
-                f.t3c.FromSubstr(&f.t4c, 0, kAll, &allocator);
+                f.t3c.FromSubstr(&f.t4c, 0, kAll);
                 state = 15;
                 f.t20.String::AssignSubstr(&f.t3c, 0, msvc6::detail::Npos());
                 f.t3c.Tidy(1);

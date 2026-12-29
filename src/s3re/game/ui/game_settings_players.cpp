@@ -59,8 +59,7 @@
 //
 // Dirk::CPlayer::CPlayer(const DirkPlayer& from)
 //   (0x0049eaf0) ret 4, EAX = this: the plain fields (below), the strings
-//   +0x18 and +0xbc (allocator byte = the low byte of `from`, the
-//   argument's stack slot; then std::string::assign(x, 0, -1) 0x401d60), the
+//   +0x18 and +0xbc, the
 //   16-bit string +0x28 (allocator byte = from's; std::wstring::assign(x, 0,
 //   npos) 0x428400), and a new empty vector at +0x38 as in the
 //   constructor (not copied).
@@ -83,9 +82,7 @@
 //   original mode).
 //
 // Known differences:
-//  - The three strings' allocator bytes (+0x18, +0x28, +0xbc) are one
-//    uninitialized local byte of the original constructor's frame; ours
-//    writes 0 (docs/reimplementation_notes.md, case b; the setups live on).
+
 //  - SaveSetup writes 0 into the bytes of its chunks the original leaves
 //    as stack leftovers (chunk 0x14 byte +0xb of each record and the
 //    records past the count, chunk 0x1a +0x22..+0x23).
@@ -98,7 +95,6 @@
 //    new block).
 
 #include "game/call.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
@@ -237,11 +233,8 @@ constexpr std::uint32_t kSetupVectorField18 = 5;  // +0x18 of the vector (probab
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::uint32_t kUnset = 0xffffffff;
 
-// An empty string: allocator byte 0 (see above), no text; the three
-// padding bytes after the allocator byte are left alone, as in the original.
 void EmptyString(void* string) {
     auto* s = static_cast<msvc6::String*>(string);
-    s->allocator = 0;
     s->ptr = nullptr;
     s->len = 0;
     s->res = 0;
@@ -294,10 +287,6 @@ S3RE_FUNCTION(0x0049e9f0, DirkPlayer_ConstructId);
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id) {
     self->Construct();
     self->value10 = id;
-    const auto allocator = static_cast<std::uint8_t>(id);  // (id's stack slot)
-    self->text18.allocator = allocator;
-    self->wtext28.allocator = allocator;
-    self->textBC.allocator = allocator;
     return self;
 }
 
@@ -346,19 +335,13 @@ S3RE_METHOD(0x0049edf0, DirkPlayer::Assign);
 // vector's growth, the game settings dialogs); the strings are shared or
 // copied, the vector at +0x38 starts empty.
 DirkPlayer* DirkPlayer::CopyConstruct(const DirkPlayer* from) {
-    // The allocator bytes of the two std::strings: the low byte of `from`
-    // (the compiler let the empty allocators share the argument's stack slot).
-    const auto allocator = msvc6::AllocatorByteFrom(from);
     CopyPlainFields(this, from);
     EmptyString(&text18);
-    text18.allocator = allocator;
     AssignString(&text18, &from->text18, 0xFFFFFFFFu);  // (a literal -1, not npos)
     EmptyString(&wtext28);
-    wtext28.allocator = from->wtext28.allocator;
     AssignWide(&wtext28, &from->wtext28, g_wstringNpos);
     ConstructShorts(&keys);
     EmptyString(&textBC);
-    textBC.allocator = allocator;
     AssignString(&textBC, &from->textBC, 0xFFFFFFFFu);
     return this;
 }

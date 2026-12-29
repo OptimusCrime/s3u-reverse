@@ -5,9 +5,7 @@
 // CNetSession::CNetSession (0x0046f9c0): () -> this: the base
 //   CGameNetSession(&application GUID 0x6970f8) 0x5bb410; +0xf8 (the local
 //   player's record) and +0xfc = 0, the eight bytes +0x100..+0x107 = 0; the
-//   two std::strings +0x108 and +0x118 empty (their allocator bytes, +0x108
-//   and +0x118, come from an uninitialized byte of the original's frame:
-//   ours writes 0, see below); the sync dictionary at +0x928:
+//   two std::strings +0x108 and +0x118 empty; the sync dictionary at +0x928:
 //   WCSkipNonTempBase(3, 8, 0) 0x60b9f0, its +0x7c / +0x80 = 0, then the
 //   vtables of WCValSkipListDict<unsigned long, CSyncInfo> (0x657734) and
 //   CNetSession (0x657700). EAX: this.
@@ -79,12 +77,10 @@ namespace {
 
 constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
-constexpr std::uint8_t kFrameAllocatorByte = 0;  // the original's uninitialized frame byte (see above)
 
 // The members of CNetSession the two functions touch.
 
 void MakeEmpty(msvc6::String* s) {
-    s->allocator = kFrameAllocatorByte;
     s->ptr = 0;
     s->len = 0;
     s->res = 0;

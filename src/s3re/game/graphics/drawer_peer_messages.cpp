@@ -26,11 +26,7 @@
 // assign(0, npos), operator+ helpers 0x401c70 / 0x408e50, the out-of-line
 // erase 0x407b10 + _Tidy(true), in branch 2b the destructor 0x401b60 for
 // two of them, append(x, 0, npos) (0x42f920).
-//
-// Allocator bytes: the message's, the temporaries' and the screen copies'
-// are uninitialized stack bytes in the original (ours use 0; the last
-// screen copy of branch 2b is made by 0x408cc0, which takes the low byte
-// of the message's address). None is ever read: the strings are freed or
+// None is ever read: the strings are freed or
 // handed to ShowTextScreen, which frees them.
 //
 // Known difference: an exception from ShowTextScreen (CSurface::CheckResult
@@ -100,19 +96,17 @@ void Show(CDrawer* self, void* surface, const String& copy) {
 }
 
 void ShowCopy(CDrawer* self, void* surface, const String* message) {
-    const std::uint8_t allocator = 0;
     String copy;
-    copy.FromSubstr(message, 0, kWholeString, &allocator);
+    copy.FromSubstr(message, 0, kWholeString);
     Show(self, surface, copy);
 }
 
 // A text as `line` = string() then, unless null, the text through the two
 // constructed temporaries.
 void TextLine(String* line, const char* text) {
-    const std::uint8_t allocator = 0;
-    line->Default(&allocator);
+    line->Default();
     if (text != nullptr) {
-        framework::AssignThroughConstructors(line, text, &allocator);
+        framework::AssignThroughConstructors(line, text);
     }
 }
 
@@ -146,9 +140,8 @@ S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 // the screen: "initiating player-to-player communication", then the name
 // of each player as it is listed, and in the lobby a closing message.
 void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
-    const std::uint8_t allocator = 0;
     String message;
-    message.Default(&allocator);
+    message.Default();
     if ((Settings()->IsMultiplayer() & 0xff) != 0) {
         // 1. The heading, then one line per player.
         String line;

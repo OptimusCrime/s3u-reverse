@@ -25,8 +25,7 @@
 //     and started (Win32::CMessagedThread::Start 0x60f390 with g_app's
 //     virtual base, or null), the banner kept (+0x5e54 = banner, 0x4499e0);
 //   the by-value lines (0x409d50) and banner name (0x401b60) destroyed.
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636894).
+//   Not mirrored: the unwinding (funcinfo of 0x636894).
 
 #include "game/ui/controls_layout.h"
 #include "game/framework/app_thread.h"
@@ -86,11 +85,6 @@ using namespace lobby;
 namespace si {
 constexpr std::uint32_t kThreadBytes = sizeof(menus::CFTPThread);  // 0xd8
 constexpr std::int32_t kOutOfMemoryLine = 2139;
-constexpr std::uint32_t kSprintf = 0x0061f27e;
-constexpr std::uint32_t kEqualsText = 0x00444710;  // fastcall (string*, const char*)
-constexpr std::uint32_t kDebugLog = 0x00428720;
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;
 struct Cell {  // SetCellText(line, column, text)
     Dword line;
     Dword column;
@@ -110,7 +104,7 @@ void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
             msvc6::Crt_sprintf(buffer, texts::kIntFormat.c_str(), a.stats[k]);
         }
         // The first four numbers start with _Tidy(false), the rest (and
-        // every "-") with string(allocator).
+        // every "-") with string.
         String text;
         BuildText(&text, buffer, known && k < 4 ? EmptyStart::kTidy : EmptyStart::kDefault, TextTemp::kConstruct);
         self->server_list.SetCellText(si::kCells[k].line, si::kCells[k].column, &text);

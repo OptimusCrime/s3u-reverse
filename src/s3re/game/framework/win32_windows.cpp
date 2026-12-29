@@ -91,15 +91,6 @@ s3re::game::framework::CApplication* DirectX_GetApplication();                  
 namespace {
 
 // Window vtable slots.
-constexpr std::uint32_t kSlotGetWindowClass = 2;
-constexpr std::uint32_t kSlotWindowProc = 3;
-constexpr std::uint32_t kSlotOnDestroy = 4;
-constexpr std::uint32_t kSlotOnActivateApp = 5;
-constexpr std::uint32_t kSlotOnClose = 6;
-constexpr std::uint32_t kSlotOnEraseBackground = 7;
-constexpr std::uint32_t kSlotOnPaint = 8;
-constexpr std::uint32_t kSlotOnSetCursor = 9;
-constexpr std::uint32_t kSlotOnSysCommand = 10;
 
 // Window messages.
 constexpr std::uint32_t kWmDestroy = 0x2;

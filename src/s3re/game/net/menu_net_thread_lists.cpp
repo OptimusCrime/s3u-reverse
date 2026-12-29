@@ -35,8 +35,7 @@
 //   delete's, or 0 without a block.
 // CFTPThread::ResponseText (0x004653f0; was Menu_sub_4653f0) (string* result)
 //   ret 4: the FTP transfer object's string at +0x94 copied into result
-//   (allocator byte: the low byte of `result`; the inlined
-//   string(const string&): emptied, then assign(x, 0, npos)). Its caller
+//  . Its caller
 //   (Lobby_sub_43d1e0) reads it after the status 0x80072ee3
 //   (ERROR_INTERNET_EXTENDED_ERROR), so probably the server's response
 //   text. EAX = result.
@@ -72,7 +71,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -106,10 +104,8 @@ using watcom::VectorBase;
 
 using ShortcutVector = watcom::WCValOrderedVector<framework::CConnectionShortcut>;
 using KeyVector = watcom::WCValOrderedVector<unsigned short>;
-constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
-constexpr std::uint32_t kFtpTextOffset = 0x94;                  // the FTP transfer object's string
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
 
 using Member0 = std::uint32_t (*)(std::uint32_t);
@@ -261,7 +257,6 @@ void menus::CNetThread::ResetSessions(std::uint32_t state) {
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
 String* menus::CFTPThread::ResponseText(String* result) {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;

@@ -115,16 +115,12 @@ using watcom::VectorBase;
 constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
-constexpr std::uint32_t kHelperArg = 1;
-constexpr std::uint32_t kOfstreamArg = 1;
 constexpr std::uint32_t kGuardBytes = sizeof(framework::CCriticalSection);  // 0x18
 constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (its last dword is unknown)
 constexpr std::uint32_t kHelperBytes = sizeof(lobby::CHelperThread);  // 0x4c
 constexpr std::int32_t kGuardLine = 263;
 constexpr std::int32_t kProtocolLine = 296;
 constexpr std::int32_t kHelperLine = 300;
-
-constexpr std::size_t kStringAllocatorAt = 0x1f;  // [ebp-11h]: the frame byte the string takes
 
 constexpr std::uint32_t kValue80Initial = 0x66;
 constexpr std::uint32_t kValue118Initial = 2;
@@ -231,27 +227,17 @@ void OpenSocket(LobbySession* self) {
 
 }  // namespace
 
-// No stack arguments.
-struct SessionConstructArgs {};
-
-LobbySession* SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
-
-LobbySession* lobby::LobbySession::Construct() {
-    return RunInFrame<0x34>(&SessionConstructBody, this, SessionConstructArgs{});
-}
-
 S3RE_METHOD(0x005c4930, lobby::LobbySession::Construct);
 
 // Purpose: builds the lobby session: its lists, its lock, the UDP socket
 // (first free port from 3343), the protocol on top of it and the helper
 // thread that runs it.
-LobbySession* SessionConstructBody(LobbySession* self, std::uint8_t* frame,
-                                   const SessionConstructArgs* /*args*/) {
-    return ::new (self) LobbySession(frame[kStringAllocatorAt]);
+LobbySession* lobby::LobbySession::Construct() {
+    return ::new (this) LobbySession();
 }
 
 // The UDP socket base is destroyed when the body throws; the members are built and unwound here, as the original's frame does.
-lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
+lobby::LobbySession::LobbySession() {
     LobbySession* const session = this;
     Cleanups c;
     const auto buildMembers = [&] {
@@ -286,7 +272,6 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         ConstructStatusQueue(c, session->statusList.get());
         session->textId = 0xFFFFFFFFu;
         String& text = session->text;
-        text.allocator = textAllocator;
         text.Tidy(0);
         c.Push(&msvc6::String::Destroy, &text);
         ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);

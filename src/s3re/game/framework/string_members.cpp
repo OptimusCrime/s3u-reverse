@@ -40,7 +40,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list_nodes.h"
 
@@ -239,9 +238,7 @@ S3RE_METHOD(0x005bb0b0, framework::CRunningSession::ConstructFromDescription);
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
 s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructFromDescription(const s3re::game::framework::SessionDescription* desc) {
-    const auto low = msvc6::AllocatorByteFrom(desc);
     String* name = &this->name;
-    name->allocator = low;
     sd::Clear(name);
     if (desc == nullptr) {
         this->desc.size = 0;
@@ -251,7 +248,6 @@ s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructFro
     const char* text = this->desc.name;
     if (text != nullptr) {
         String temporary{};
-        temporary.allocator = low;
         temporary.AssignChars(text, sd::Length(text));
         name->String::AssignSubstr(&temporary, 0, sd::Npos());
         if (temporary.ptr != nullptr) {
@@ -275,7 +271,6 @@ framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::
     DirectDrawDevice* const device = self;
     CopyDwords(device->guid, &g_guidNull, kGuidDwords);
     String* a = &device->description;
-    a->allocator = msvc6::AllocatorByteFrom(description);
     sd::Clear(a);
     if (description != nullptr) {
         AssignTextViaTemporaries(a, description);
@@ -283,7 +278,6 @@ framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::
     String* b = &device->name;
     // The compiler reused the stack slot of `description` for &b, and takes
     // the allocator byte from there.
-    b->allocator = msvc6::AllocatorByteFrom(b);
     sd::Clear(b);
     if (name != nullptr) {
         AssignTextViaTemporaries(b, name);
@@ -301,7 +295,7 @@ S3RE_FUNCTION(0x006161e0, CRegistryValueInfo_Construct);
 // registry values.
 s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(CRegistryValueInfo* info, String name,
                                               std::uint32_t value) {
-    ::new (info) CRegistryValueInfo(name, value, static_cast<std::uint8_t>(value));
+    ::new (info) CRegistryValueInfo(name, value);
     // ~string of the by-value parameter (its fields are not cleared: the
     // parameter goes away with the stack frame).
     sd::Erase(&name, 0, sd::Npos());
@@ -311,9 +305,7 @@ s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(CRegistr
     return info;
 }
 
-framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType,
-                                                  std::uint8_t allocator) {
-    name.allocator = allocator;
+framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType) {
     sd::Clear(&name);
     name.String::AssignSubstr(&valueName, 0, 0xFFFFFFFFu);
     value = valueType;

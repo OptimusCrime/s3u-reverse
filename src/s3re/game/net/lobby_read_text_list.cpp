@@ -25,7 +25,6 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
-#include "msvc6/allocator_byte.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -68,7 +67,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
-constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
 }  // namespace
 
@@ -101,10 +99,7 @@ VectorBase* framework::CLMGeneric::ReadTextList(VectorBase* result,
             &list);
         result->grow = list.grow;
         result->length = result->data != 0 ? list.length : 0;
-        const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) -
-                                                         kListBelowReturnSlot);
         for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
-            (*watcom::VectorOf<watcom::WCValOrderedVector<msvc6::String>>(result))[i].allocator = allocator;
         }
         done = true;
     } S3RE_FINALLY {

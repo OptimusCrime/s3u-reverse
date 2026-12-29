@@ -53,7 +53,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
@@ -146,9 +145,7 @@ void ReadPlayers(CGameSetupDialog* self) {
     self->map_file->ReleaseChunk(kChunkPlayers, 0u);
 }
 
-// An empty string with the given allocator byte (_Tidy(false)).
-void StartEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void StartEmpty(String* s) {
     s->Tidy(0u);
 }
 
@@ -201,18 +198,17 @@ void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
 // so far exactly as its unwind map does.
 void AddTeamSetup(CGameSetupDialog* self, const fileformats::MapTeamSetupChunk* chunk, std::uint32_t index) {
     const char* const text = chunk->name;
-    const std::uint8_t allocator = msvc6::AllocatorByteFrom(chunk);
     TeamSetupLocals locals;
     volatile int state = -1;
     S3RE_TRY {
-        StartEmpty(&locals.name, allocator);
+        StartEmpty(&locals.name);
         state = 1;
         if (text != nullptr) {
-            StartEmpty(&locals.whole, allocator);
+            StartEmpty(&locals.whole);
             locals.whole.AssignChars(text,
                      msvc6::detail::Length(text));
             state = 2;
-            StartEmpty(&locals.part, allocator);
+            StartEmpty(&locals.part);
             locals.part.AssignSubstr(&locals.whole, 0u, kAll);
             state = 3;
             locals.name.AssignSubstr(&locals.part, 0u,

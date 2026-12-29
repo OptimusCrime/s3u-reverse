@@ -192,7 +192,7 @@ void AddRequest(CGameData* world, std::uint32_t building, Good good, std::uint32
 void Dispatch(CGameData* world, std::uint32_t pile) {
     world->DispatchPileCarrier(pile);
 }
-std::uint32_t Distance(CGameData* world, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
+std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     return TileDistance(x0, y0, x1, y1);
 }
 
@@ -1140,7 +1140,7 @@ std::uint32_t BestSource(CGameData* world, const Area& area, std::uint32_t good,
         if (pile.amount == pile.leaving) {
             continue;
         }
-        std::uint32_t d = Distance(world, b.x, b.y, pile.x, pile.y);
+        std::uint32_t d = Distance(b.x, b.y, pile.x, pile.y);
         if (pile.art != PileKind::Output) {  // output piles: by distance only
             d = 2 * (d + 5 * std::uint32_t{pile.amount}) - 10 * (std::uint32_t{pile.leaving} + 1);
         }
@@ -1162,7 +1162,7 @@ std::uint32_t NearestCarrier(CGameData* world, const Area& area, const Pile& sou
         if ((settler.flags & kSettlerFlagSurplus) != 0) {
             continue;
         }
-        const std::uint32_t d = Distance(world, source.x, source.y, settler.x, settler.y);
+        const std::uint32_t d = Distance(source.x, source.y, settler.x, settler.y);
         if (d < nearest) {
             nearest = d;
             carrier = s;

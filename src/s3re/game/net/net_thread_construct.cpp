@@ -122,7 +122,6 @@ net::NetThread::NetThread()
     new_host_time = 0;
     last_overdue = Now();
     last_status = 0;
-    framework::CWin32Handle* const handlePart = this;
     execute_types.exceptions = kVectorGrow;
     outgoing.exceptions = kVectorGrow;
     pending.exceptions = kVectorGrow;

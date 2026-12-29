@@ -22,9 +22,8 @@
 //   SetBlock84 (0x005dc1c0) (source) ret 4: 6 dwords copied to +0x84; EAX
 //     is not set (the caller's).
 // CChatMessage (LobbyClient::CChatMessage):
-//   CChatMessage() (0x005dc1e0): +4 = +8 = 0, the text at +0xc empty (its
-//     allocator byte is the top byte of ECX, read back from the pushed
-//     ECX); vtable 0x657184; +0x1c untouched. EAX = this.
+//   CChatMessage() (0x005dc1e0): +4 = +8 = 0, the text at +0xc empty;
+// vtable 0x657184; +0x1c untouched. EAX = this.
 //   GetUnk1c (0x005dc4d0): EAX = dword +0x1c.
 // CPrivateChat (LobbyClient::CPrivateChat):
 //   IsFlag174 (0x005dc750): AL = byte +0x174 (upper EAX the caller's).
@@ -47,7 +46,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 
 #include <cstdint>
 #include <cstring>
@@ -192,8 +190,7 @@ S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::Construct);
 
 // Purpose: constructor of an empty chat message.
 s3re::game::lobby::ChatMessage* lobby::ChatMessage::Construct() {
-    // The allocator byte: the top byte of ECX (read back from the pushed ECX).
-    return ::new (this) ChatMessage(msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High));
+    return ::new (this) ChatMessage();
 }
 
 S3RE_METHOD(0x005dc4d0, lobby::ChatMessage::GetUnk1c);
@@ -288,7 +285,6 @@ std::uint32_t LobbyClient_CStatusMessage_GetKind(const lobby::StatusMessage* sel
 
 // Purpose: A copy of a chat message's text.
 msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, msvc6::String* result) {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;

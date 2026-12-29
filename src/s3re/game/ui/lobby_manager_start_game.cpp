@@ -17,10 +17,7 @@
 // through two temporaries, or string("", -1) 0x401a10; erase + _Tidy(true)
 // or ~string): bits 0, 1 _Tidy/_Tidy; 2 _Tidy/allocator; 3..6
 // allocator/allocator; 7 allocator/string("") (first ~string); 8
-// string("")/string("") (both ~string).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes and the CGroupEntry's frame leftovers (ours 0; see
-// lobby_manager_status.cpp). Not mirrored: the unwinding (funcinfo of
+// string("")/string("") (both ~string). Not mirrored: the unwinding (funcinfo of
 // 0x638967; only out-of-memory can throw).
 
 #include "game/call.h"

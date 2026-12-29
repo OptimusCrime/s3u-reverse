@@ -23,10 +23,7 @@
 //
 // Strings of the throws: the overflow's text and VERIFY's location are ""
 // (0x7a7868) built through temporaries, exactly as the original (no
-// allocation; the bytes are only on the stack). The allocator bytes: the
-// overflow's three strings get the low byte of the new object's address
-// (the compiler reused the stack slot of the `signal` argument for it), the
-// location strings the `signal` byte itself.
+// allocation; the bytes are only on the stack).
 
 #include "game/logic/event_queue_overflow.h"
 #include "game/call.h"
@@ -36,7 +33,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -64,7 +60,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kOverflowBytes = sizeof(CEventQueueOverflow);  // 0x18
-constexpr std::uint32_t kOverflowFlag = 1;         // the constructor's second argument
 constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
 constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the temporaries
 
@@ -76,9 +71,7 @@ void Leave(const MessageQueue* queue) {
     (queue->lock)->Leave();
 }
 
-// The empty string of the compiler: allocator byte, _Tidy(false).
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmpty(String* s) {
     s->Tidy(0);
 }
 
@@ -86,15 +79,14 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 [[noreturn]] void ThrowOverflow() {
     void* object = msvc6::GameOperatorNew(kOverflowBytes);
     if (object != nullptr) {
-        const auto allocator = msvc6::AllocatorByteFrom(object);
         String text;
-        MakeEmpty(&text, allocator);
+        MakeEmpty(&text);
         String fromText;
-        MakeEmpty(&fromText, allocator);
+        MakeEmpty(&fromText);
         const char* empty = texts::kEmpty.c_str();
         fromText.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         String copy;
-        MakeEmpty(&copy, allocator);
+        MakeEmpty(&copy);
         copy.String::AssignSubstr(&fromText, 0, kStringNpos);
         text.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
@@ -106,18 +98,18 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 }
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
-void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
+void SetEventVerified(const framework::CEvent* event) {
     if (RaiseSignal(event->handle) != 0) {
         return;
     }
     String location;
-    MakeEmpty(&location, signal);
+    MakeEmpty(&location);
     String fromText;
-    MakeEmpty(&fromText, signal);
+    MakeEmpty(&fromText);
     const char* empty = texts::kEmpty.c_str();
     fromText.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
     String copy;
-    copy.FromSubstr(&fromText, 0, kStringNpos, &signal);
+    copy.FromSubstr(&fromText, 0, kStringNpos);
     location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -168,7 +160,7 @@ void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
     }
     const auto signalByte = static_cast<std::uint8_t>(signal);
     if (signalByte != 0) {
-        SetEventVerified(self->event, signalByte);
+        SetEventVerified(self->event);
     }
     Leave(self);
 }

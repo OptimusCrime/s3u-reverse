@@ -61,15 +61,6 @@ using watcom::PtrVector;
 using ui::setup::Grow;
 using ui::setup::InlineAt;
 
-constexpr std::size_t kPlayersPerTeam = 0x24f8;  // the up-down sending "players per team"
-constexpr std::size_t kSecondUpDown = 0x2780;    // the other up-down
-constexpr std::size_t kDefaultA = 0x31d0;
-constexpr std::size_t kDefaultB = 0x31d4;
-constexpr std::size_t kTeamFlag = 0x31b7;
-constexpr std::size_t kVectorA = 0x31e8;
-constexpr std::size_t kVectorB = 0x3204;
-constexpr std::size_t kUpdating = 0x3250;
-
 std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value); }
 
 // The entry at the out-of-line checked index (the data read after the check).

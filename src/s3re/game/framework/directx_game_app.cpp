@@ -128,15 +128,11 @@ using framework::CGameAppDraw;
 // A WCPtrSList link: next, the element.
 using Link = watcom::SLink;
 
-constexpr std::uint32_t kThreadPartOffset = 0x40;     // the CThread part in a CGameApp
-constexpr std::uint32_t kDrawExtraOffset = 8;         // CGameAppDraw's thread part is 8 bytes further in
 constexpr std::int32_t kLineMainWindow = 193;
 constexpr std::int32_t kLineDrawThread = 197;
 constexpr std::uint32_t kStopTimeoutKind = 0;     // GetTimeout(0): 25 s (INFINITE with -debug)
 constexpr std::uint8_t kThreadRunning = 4;        // bit 2 of a thread's +0x18
 constexpr char kTimeoutPointerName[] = ".PAVCTimeout@Win32@@";
-
-std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 
 std::uint32_t IsActive(framework::CGameApp* app) {
     return DirectX_CApplication_IsActive(app);
@@ -348,10 +344,9 @@ std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDra
                                            texts::kGamebaseFile.c_str(), kLineDrawThread);
     }
     if (app->ownsWindow != 0) {
-        const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes (all freed)
         msvc6::String title;
-        framework::MakeEmpty(&title, allocator);
-        framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str(), allocator);
+        framework::MakeEmpty(&title);
+        framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str());
         app->mainWindow->Create(&title);
         title.Split();
         framework::EraseAndFree(&title);

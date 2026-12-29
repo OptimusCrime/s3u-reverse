@@ -77,7 +77,6 @@ using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, Th
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::size_t kDescPixelFormat = 0x48;       // DDSURFACEDESC::ddpfPixelFormat
 constexpr int kLogPixelsY = 90;                      // GetDeviceCaps(LOGPIXELSY)
 constexpr std::int32_t kPenSolid = 0;                // CreatePen(PS_SOLID)
 constexpr int kDefaultGuiFont = 17;                  // GetStockObject(DEFAULT_GUI_FONT)
@@ -207,7 +206,7 @@ void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface,
 
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
-        ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont, 0);
+        ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
     }
 
     // The face name is a strcpy of any length, as the original's (which

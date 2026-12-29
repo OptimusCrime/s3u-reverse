@@ -26,7 +26,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
-#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -39,12 +38,9 @@ namespace {
 using framework::CException;
 using msvc6::String;
 
-std::uint8_t LowByte(std::uintptr_t value) { return static_cast<std::uint8_t>(value); }
-
 // `target` (not yet constructed) = copy of `source`: the inlined
 // "allocator byte, empty, assign(source, 0, npos)".
-void CopyString(String* target, std::uint8_t allocator, const String* source) {
-    target->allocator = allocator;
+void CopyString(String* target, const String* source) {
     target->ptr = nullptr;
     target->len = 0;
     target->res = 0;
@@ -57,16 +53,12 @@ String* GetMemberString1c(const framework::CHResult* self, String* result);
 std::uint32_t GetMemberDword18(const framework::CHResult* self);
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x00613910, GetMemberString1c);
 S3RE_FUNCTION(0x00613900, GetMemberDword18);
 
 framework::CException::CException(const CException& other)
     : CObject(other) {
-    CopyString(&message, 0, &other.message);
+    CopyString(&message, &other.message);
 }
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
@@ -76,14 +68,14 @@ framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
 // shared by several classes).
 String* GetMemberString1c(const framework::CHResult* self, String* result) {
-    CopyString(result, msvc6::AllocatorByteFrom(result), &self->location);
+    CopyString(result, &self->location);
     return result;
 }
 
 // The same function under a lobby player's type:
 // Purpose: returns a copy of a lobby player's second text.
 String* LobbyPlayer_GetText1c(const lobby::Player* self, String* result) {
-    CopyString(result, msvc6::AllocatorByteFrom(result), &self->text1c);
+    CopyString(result, &self->text1c);
     return result;
 }
 

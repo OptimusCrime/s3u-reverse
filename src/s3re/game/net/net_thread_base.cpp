@@ -50,7 +50,6 @@ namespace {
 
 constexpr std::uint32_t kNetThreadPriority = 2;            // THREAD_PRIORITY_HIGHEST
 constexpr std::uint32_t kMessageThreadStarted = 0x800;     // to the application's message thread
-constexpr std::uint32_t kHandlePart = 4;                   // the CWin32Handle part (the virtual base)
 
 using net::NetThreadBase;
 
@@ -68,7 +67,6 @@ NetThreadBase* CNetThreadBase_Construct(NetThreadBase* self) {
 }
 
 net::NetThreadBase::NetThreadBase() {
-    framework::CWin32Handle* const handlePart = this;
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
@@ -77,7 +75,6 @@ void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part) {
 }
 
 net::NetThreadBase::~NetThreadBase() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.

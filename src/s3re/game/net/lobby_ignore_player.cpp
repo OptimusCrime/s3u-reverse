@@ -29,11 +29,7 @@
 // - None found: "Ignore: Player " + copy + " not found!" to the chat.
 // - The copy erased and freed. No result: EAX is what the frame's end leaves,
 //   and both calls (0x5c6965, 0x5c6a6b) load EAX right afterwards.
-// Unwinding (EH map 0x683e80) by stage. The locals sit at the original's
-// frame offsets (S3RE_FRAME_THUNK): the copies' allocator bytes come from
-// its uninitialized frame bytes (+0x13, +0x2b) and reach the chat lines'
-// texts (operator+ and the CChatMessage copy keep them), so they are read
-// from the mirrored frame.
+// Unwinding (EH map 0x683e80) by stage.
 
 #include "common/word_size.h"
 #include "game/call.h"
@@ -76,39 +72,29 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kFindExact = 0;      // the ignore list's slot 3 modes used here
 constexpr std::uint32_t kFindToRemove = 1;
 constexpr std::uint32_t kFindInsertAt = 3;
 constexpr std::uint32_t kAllChars = 0xFFFFFFFFu;  // string(x, pos, -1): the rest
 constexpr char kSpace = ' ';
 
-// The original's frame (F = ESP after its prologue, entry - 0xdc).
-constexpr std::size_t kFrameBelow = 0xdc;
-struct IgnorePlayerFrame {
-    std::uint8_t unk00[0x0c];
-    std::uint32_t index;                                // +0x0c the ignore list's index (slot 3's out parameter)
-    std::uint8_t unk10[3];
-    std::uint8_t partAllocator;                         // +0x13 the trimming substrings' allocator byte
-    std::uint8_t unk14[4];
-    String copy;                                        // +0x18 the copy of the name
-    std::uint8_t unk28[3];
-    std::uint8_t copyAllocator;                         // +0x2b
-    std::uint32_t insertId;                             // +0x2c
-    String part;                                        // +0x30 a trimmed substring / the player's name upper-cased
-    std::uint32_t findId;                               // +0x40
-    std::uint32_t flag;                                 // +0x44 the flag as a dword (the DebugLog argument)
-    std::uint32_t removeId;                             // +0x48
-    std::uint32_t ignoreFindId;                         // +0x4c
-    String noLongerText;                                // +0x50 also "... not found!"
-    String ignoringText;                                // +0x60 also "Ignore: Player " + copy
-    String upperCopy;                                   // +0x70
-    String playerName;                                  // +0x80
-    msvc6::ObjectBytes<lobby::ChatMessage> noLongerChat;  // +0x90 also the "not found" chat line
-    msvc6::ObjectBytes<lobby::ChatMessage> ignoringChat;  // +0xb0
+// The locals.
+struct IgnorePlayerLocals {
+    std::uint32_t index;  // the ignore list's index (slot 3's out parameter)
+    String copy;  // the copy of the name
+    std::uint32_t insertId;
+    String part;  // a trimmed substring / the player's name upper-cased
+    std::uint32_t findId;
+    std::uint32_t flag;  // the flag as a dword (the DebugLog argument)
+    std::uint32_t removeId;
+    std::uint32_t ignoreFindId;
+    String noLongerText;  // also "... not found!"
+    String ignoringText;  // also "Ignore: Player " + copy
+    String upperCopy;
+    String playerName;
+    msvc6::ObjectBytes<lobby::ChatMessage> noLongerChat;  // also the "not found" chat line
+    msvc6::ObjectBytes<lobby::ChatMessage> ignoringChat;
 };
-static_assert(sizeof(void*) != 4 || (offsetof(IgnorePlayerFrame, partAllocator) == 0x13 && offsetof(IgnorePlayerFrame, copyAllocator) == 0x2b));
-static_assert(sizeof(void*) != 4 || (offsetof(IgnorePlayerFrame, playerName) == 0x80 && offsetof(IgnorePlayerFrame, ignoringChat) == 0xb0));
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -124,17 +110,16 @@ char CharAt(String* s, std::uint32_t pos) {
 }
 
 // 0x5c86ad..0x5c87ab: leading, then trailing spaces dropped one at a time.
-void TrimSpaces(Cleanups& c, IgnorePlayerFrame* frame, String* copy) {
-    String* const part = &frame->part;
-    const std::uint8_t* const allocator = &frame->partAllocator;
+void TrimSpaces(Cleanups& c, IgnorePlayerLocals* locals, String* copy) {
+    String* const part = &locals->part;
     while (CharAt(copy, 0) == kSpace) {
-        part->FromSubstr(copy, 1, kAllChars, allocator);
+        part->FromSubstr(copy, 1, kAllChars);
         c.Push(&msvc6::String::Destroy, part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
     }
     while (CharAt(copy, copy->len - 1) == kSpace) {
-        part->FromSubstr(copy, 0, copy->len - 1, allocator);
+        part->FromSubstr(copy, 0, copy->len - 1);
         c.Push(&msvc6::String::Destroy, part);
         copy->AssignSubstr(part, 0, Npos());
         EraseAndFree(c, part);
@@ -160,17 +145,17 @@ std::uint32_t FindIn(VectorBase* list, const std::uint32_t* id, std::uint32_t mo
 
 // 0x5c8816..0x5c892f: the player's name upper-cased equals the copy
 // upper-cased.
-bool NameMatches(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, String* copy, std::uint32_t i,
+bool NameMatches(Cleanups& c, IgnorePlayerLocals* locals, LobbySession* session, String* copy, std::uint32_t i,
                  std::uint32_t j) {
-    String* const upperCopy = &frame->upperCopy;
+    String* const upperCopy = &locals->upperCopy;
     msvc6::String* const upperCopyMade =
         game::ui::Lobby_ToUpperCopy(copy, upperCopy);
     c.Push(&msvc6::String::Destroy, upperCopy);
-    String* const name = &frame->playerName;
+    String* const name = &locals->playerName;
     const msvc6::String* const nameMade =
         PlayerAt(session, i, j)->GetName(name);
     c.Push(&msvc6::String::Destroy, name);
-    String* const upperName = &frame->part;
+    String* const upperName = &locals->part;
     const msvc6::String* const upperNameMade =
         game::ui::Lobby_ToUpperCopy(nameMade, upperName);
     c.Push(&msvc6::String::Destroy, upperName);
@@ -209,39 +194,39 @@ void AddLine(Cleanups& c, LobbySession* session, const lobby::Group* group, cons
 }
 
 // 0x5c89af..0x5c8b2b: put the player's id on the ignore list.
-void Ignore(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, const lobby::Group* group, String* copy,
+void Ignore(Cleanups& c, IgnorePlayerLocals* locals, LobbySession* session, const lobby::Group* group, String* copy,
             std::uint32_t i, std::uint32_t j) {
     VectorBase* const ignored = IgnoredOf(session);
-    auto* const index = &frame->index;
-    auto* const findId = &frame->ignoreFindId;
+    auto* const index = &locals->index;
+    auto* const findId = &locals->ignoreFindId;
     *findId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, findId, kFindExact, index) != 0) {
         return;  // already ignored
     }
-    auto* const insertId = &frame->insertId;
+    auto* const insertId = &locals->insertId;
     *insertId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length != 0) {
         FindIn(ignored, insertId, kFindInsertAt, index);
     }
     watcom::IntVectorOf(ignored)->InsertAt(*index, insertId);
-    AddLine(c, session, group, texts::kIgnoringAllFrom.c_str(), copy, &frame->ignoringText, nullptr, nullptr,
-            frame->ignoringChat.get());
+    AddLine(c, session, group, texts::kIgnoringAllFrom.c_str(), copy, &locals->ignoringText, nullptr, nullptr,
+            locals->ignoringChat.get());
 }
 
 // 0x5c8b30..0x5c8cd0: take the player's id off the ignore list.
-void Unignore(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, const lobby::Group* group, String* copy,
+void Unignore(Cleanups& c, IgnorePlayerLocals* locals, LobbySession* session, const lobby::Group* group, String* copy,
               std::uint32_t i, std::uint32_t j) {
     VectorBase* const ignored = IgnoredOf(session);
-    auto* const index = &frame->index;
-    auto* const findId = &frame->findId;
+    auto* const index = &locals->index;
+    auto* const findId = &locals->findId;
     *findId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length == 0 || FindIn(ignored, findId, kFindExact, index) == 0) {
         return;  // not ignored
     }
-    auto* const removeId = &frame->removeId;
+    auto* const removeId = &locals->removeId;
     *removeId = PlayerAt(session, i, j)->GetId();
     *index = 0;
     if (ignored->length != 0 && FindIn(ignored, removeId, kFindToRemove, index) != 0) {
@@ -254,48 +239,33 @@ void Unignore(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, cons
         ignored->length = ignored->length - 1;
         ignored->filled = ignored->filled - 1;
     }
-    AddLine(c, session, group, texts::kNoLongerIgnoring.c_str(), copy, &frame->noLongerText, nullptr, nullptr,
-            frame->noLongerChat.get());
+    AddLine(c, session, group, texts::kNoLongerIgnoring.c_str(), copy, &locals->noLongerText, nullptr, nullptr,
+            locals->noLongerChat.get());
 }
 
 }  // namespace
-
-// The stack arguments.
-struct IgnorePlayerArgs {
-    const String* name;
-    const lobby::Group* group;
-    std::uint32_t ignore;  // a bool: only its low byte counts
-};
-static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
-
-void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
-
-void lobby::LobbySession::IgnorePlayer(const String* name,
-                                       const lobby::Group* group, std::uint32_t ignore) {
-    RunInFrame(&IgnorePlayerBody, this, IgnorePlayerArgs{name, group, ignore});
-}
 
 S3RE_METHOD(0x005c8630, lobby::LobbySession::IgnorePlayer);
 
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)
 // and tells the user in the chat.
-void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args) {
-    static_assert(kFrameBelow == 0xdc);
-    LobbySession* const session = self;
-    const String* const name = args->name;
-    const lobby::Group* const group = args->group;
-    String* const copy = &frame->copy;
+void lobby::LobbySession::IgnorePlayer(const String* name,
+                                       const lobby::Group* group, std::uint32_t ignore) {
+    msvc6::ObjectBytes<IgnorePlayerLocals> storage{};
+    IgnorePlayerLocals* const locals = storage.get();
+    LobbySession* const session = this;
+    String* const copy = &locals->copy;
     Cleanups c;
     Guarded(c, [&] {
-        copy->Default(&frame->copyAllocator);
+        copy->Default();
         c.Push(&msvc6::String::Destroy, copy);
         GameDebugLog(texts::kLogIgnoringPlayer, CStr(*name));
         copy->AssignSubstr(name, 0, Npos());
-        TrimSpaces(c, frame, copy);
-        const std::uint32_t flag = args->ignore & 0xFF;
+        TrimSpaces(c, locals, copy);
+        const std::uint32_t flag = ignore & 0xFF;
         GameDebugLog(texts::kLogIgnoringPlayerFlag, CStr(*copy), flag);
-        frame->flag = flag;
+        locals->flag = flag;
         bool found = false;
         for (std::uint32_t i = 0; i < GroupsOf(session)->length; ++i) {
             if (PlayersOf(session, i)->length == 0) {
@@ -303,15 +273,15 @@ void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const Ignore
             }
             std::uint32_t j = 0;
             do {
-                if (NameMatches(c, frame, session, copy, i, j)) {
+                if (NameMatches(c, locals, session, copy, i, j)) {
                     const char* const text = CStr(*copy);
                     lobby::Player* const player = PlayerAt(session, i, j);
                     GameDebugLog(texts::kLogIgnoringPlayerId, player->GetId(),
-                                 text, frame->flag);
-                    if ((args->ignore & 0xFF) != 0) {
-                        Ignore(c, frame, session, group, copy, i, j);
+                                 text, locals->flag);
+                    if ((ignore & 0xFF) != 0) {
+                        Ignore(c, locals, session, group, copy, i, j);
                     } else {
-                        Unignore(c, frame, session, group, copy, i, j);
+                        Unignore(c, locals, session, group, copy, i, j);
                     }
                     found = true;
                 }
@@ -319,8 +289,8 @@ void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const Ignore
             } while (j < PlayersOf(session, i)->length);
         }
         if (!found) {
-            AddLine(c, session, group, texts::kIgnorePlayerPrefix.c_str(), copy, &frame->ignoringText,
-                    texts::kNotFound.c_str(), &frame->noLongerText, frame->noLongerChat.get());
+            AddLine(c, session, group, texts::kIgnorePlayerPrefix.c_str(), copy, &locals->ignoringText,
+                    texts::kNotFound.c_str(), &locals->noLongerText, locals->noLongerChat.get());
         }
         c.Retarget(&msvc6::String::TidyFree);
         copy->Erase(0, Npos());

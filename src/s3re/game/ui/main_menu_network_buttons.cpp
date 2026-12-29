@@ -32,9 +32,6 @@
 //   With it: as OnLanButton with command 8, the text 0x90016 (s1 and s2
 //   both _Tidy(true), s2 first) and, after the message box, erase and
 //   _Tidy(true) as before.
-// The allocator bytes of message, s1 and s2 are uninitialized frame bytes
-// in the original (0 in ours); they never leave the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: only the stubbed-out callees could throw (S3.EXE's operator
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60).
@@ -92,9 +89,8 @@ void Tidy(String* s, std::uint32_t built) {
     s->Tidy(built);
 }
 
-// An empty string (its allocator byte an uninitialized frame byte in the original).
+// An empty string.
 void MakeEmpty(String* s) {
-    s->allocator = 0;
     Tidy(s, 0);
 }
 
@@ -109,7 +105,6 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
         first.AssignChars(text,
                                                            static_cast<std::uint32_t>(std::strlen(text)));
         String second;
-        const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
         if (kind == CopyKind::kAssign) {
             MakeEmpty(&second);
         }
@@ -117,7 +112,7 @@ void FillMessage(String* message, const char* text, CopyKind kind) {
             if (kind == CopyKind::kAssign) {
                 second.AssignSubstr(&first, 0, kWhole);
             } else {
-                second.FromSubstr(&first, 0, kWhole, &allocator);
+                second.FromSubstr(&first, 0, kWhole);
             }
             message->AssignSubstr(&second, 0, g_stringNpos.get());
         } S3RE_FINALLY {

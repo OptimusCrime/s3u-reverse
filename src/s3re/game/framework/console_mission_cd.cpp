@@ -44,9 +44,7 @@
 // two temporaries) and Win32::ThrowWin32Error(expr text, Console.cpp, line,
 // GetLastError(), &loc) (0x610de0, throws a Win32::CHResult*); the unwind
 // destroys loc (~string 0x401b60) and the strings of the enclosing block
-// (~string), as ours does with __finally. The allocator bytes of the local
-// strings come from uninitialized frame bytes in the original; ours are 0
-// (all are freed before the function ends).
+// (~string), as ours does with __finally.
 //
 // The catch is an SEH __except handler (it runs after the inner frames are
 // unwound, as the original's catch block); the rethrow raises the same
@@ -132,9 +130,8 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 // VERIFY(expression) failed: loc = string(""), then ThrowWin32Error; the
 // unwind destroys loc.
 [[noreturn]] void ThrowVerifyFailed(const char* expression, std::uint32_t line) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String location;
-    framework::ConstructFromText(&location, texts::kEmpty, &allocator);
+    framework::ConstructFromText(&location, texts::kEmpty);
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
         using ThrowFn = void (*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);

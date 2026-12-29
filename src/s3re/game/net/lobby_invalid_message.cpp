@@ -19,7 +19,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -42,8 +41,7 @@ using msvc6::String;
 
 constexpr std::int32_t kLineInvalid = 821;
 
-void FromText(String* s, const char* text, std::uint8_t allocator) {
-    s->allocator = allocator;
+void FromText(String* s, const char* text) {
     s->Tidy(0);
     s->AssignChars(text, msvc6::detail::Length(text));
 }
@@ -57,15 +55,12 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*bloc
     const std::uint32_t id = message->GetId() & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
-    std::uint8_t allocator = msvc6::AllocatorByteFrom(message);
     String file{};
-    file.allocator = allocator;
     file.Tidy(0);
     {
         String fromText{};
-        FromText(&fromText, texts::kProtocolFile.c_str(), allocator);
+        FromText(&fromText, texts::kProtocolFile.c_str());
         String copy{};
-        copy.allocator = allocator;
         copy.Tidy(0);
         copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
         file.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
@@ -73,14 +68,13 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, const void* /*bloc
         fromText.Tidy(1);
     }
     String expression{};
-    expression.allocator = allocator;
     expression.Tidy(0);
     {
         String fromText{};
-        FromText(&fromText, texts::kFalse.c_str(), allocator);
+        FromText(&fromText, texts::kFalse.c_str());
         String copy{};
         const String* made = copy.FromSubstr(&fromText, 0,
-                                                                              0xFFFFFFFFu, &allocator);
+                                                                              0xFFFFFFFFu);
         expression.String::AssignSubstr(made, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         fromText.Tidy(1);

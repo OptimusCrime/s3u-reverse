@@ -52,8 +52,6 @@ using watcom::VectorBase;
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
 
-constexpr std::uint32_t kSlotPlayerClosed = 5;         // the listener's +0x14: (key, 1, kind)
-
 // The inlined checked index whose empty-vector case resizes with 0x60b280
 // and does not clamp the length.
 std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {

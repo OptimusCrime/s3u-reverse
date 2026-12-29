@@ -10,7 +10,7 @@
 //     0x9002d, +0x2a8 0x9002e, +0x33c 0x9002f (5..7); CImageButtons 0x41abe0
 //     (rect, 0, image, -1, a, b, 1) +0x3d0, +0x450, +0x4d0, +0x550, +0x5d0
 //     (8..12); eight CStaticTexts 0x41c3e0 (rect, &text, 0x24) with the text
-//     string(string("")) (allocator bytes the low byte of graphicsData),
+//     string(string("")),
 //     destroyed after each by an inlined erase(0, npos) and _Tidy(true):
 //     +0x650, +0x694, +0x6d8, +0x71c, +0x760, +0x7a4, CButtons +0x7e8, +0x858,
 //     +0x8c8, then +0x938, +0x97c, CButtons +0x9c0, +0xa30; CStaticTexts by

@@ -96,8 +96,6 @@ constexpr std::uint32_t kWholeString = 0xffffffffu;
 constexpr std::int32_t kNoTeamValue = -1;
 constexpr std::uint32_t kCommandClose = 2;
 
-constexpr std::size_t kSharedOnline = 0x15c;  // CMenuSharedData::online (menu_shared_layout.h)
-
 // The original's frame objects (funclet ebp offsets; the strings are reused
 // for different purposes in different branches).
 struct OkFrame {
@@ -160,9 +158,6 @@ void UnwindOk(OkFrame& frame, int state) {
     }
 }
 
-// An empty string (_Tidy(false)) with allocator byte 0: the original's is
-// an uninitialized frame byte (esp+0xe / esp+0xf; the string is freed
-// before the function returns: docs/reimplementation_notes.md).
 void StartEmpty(String* s) {
     std::memset(s, 0, sizeof(String));
     s->Tidy(0u);
@@ -172,12 +167,11 @@ void StartEmpty(String* s) {
 // `made` and a substring copy into `copy` (states madeState, copyState).
 void AssignTextThroughCopies(String* target, String* made, String* copy, const char* text, volatile int& state,
                              int madeState, int copyState) {
-    std::uint8_t allocator = 0;
     std::memset(made, 0, sizeof(String));
     std::memset(copy, 0, sizeof(String));
-    const String* const first = made->FromText(text, &allocator);
+    const String* const first = made->FromText(text);
     state = madeState;
-    const msvc6::String* const second = copy->FromSubstr(first, 0u, kWholeString, &allocator);
+    const msvc6::String* const second = copy->FromSubstr(first, 0u, kWholeString);
     state = copyState;
     target->AssignSubstr(second, 0u, msvc6::detail::Npos());
     copy->Tidy(1u);

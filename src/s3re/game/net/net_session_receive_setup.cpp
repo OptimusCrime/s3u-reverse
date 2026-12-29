@@ -39,11 +39,6 @@
 // Status: +0x105 -> 6, +0x104 -> 7, +0x103 -> 5, +0x102 -> 3, +0x101 -> 2,
 // +0x106 -> 4, +0x107 -> 8, else the result (1 after message 0x14, else 0).
 //
-// Uninitialized bytes in the original: the strings' allocator bytes (all
-// copied from one stack byte), bytes 1 and 3 of message 0x1c, and the upper
-// bytes of three arguments (RemoteSetup's bools 17 and 18, TypeChatKey's
-// key: register leftovers): ours passes zeros there; the callees read only
-// the low byte / word (known difference).
 // Unwinding (EH map 0x676478, handler 0x63b2c7): the map name and its two
 // temporaries (_Tidy_free 0x401d20 while built or erased: states 0, 1, 2,
 // 4; ~string 0x401b60 during RemoteSetup: 3); ours: framework::UndoOnUnwind

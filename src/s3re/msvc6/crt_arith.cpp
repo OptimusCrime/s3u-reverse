@@ -30,16 +30,4 @@
 
 namespace s3re::msvc6 {
 
-namespace {
-
-constexpr std::uint64_t kSignBit = 0x8000000000000000ull;
-// What a `fistp qword` stores for a value it can't represent.
-constexpr std::uint64_t kIntegerIndefinite = 0x8000000000000000ull;
-
-}  // namespace
-
-namespace {
-
-}  // namespace
-
 }  // namespace s3re::msvc6

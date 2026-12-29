@@ -62,12 +62,6 @@ namespace {
 
 using namespace ui::dialog;
 
-constexpr std::size_t kTeamSetup = 0x14c8;  // the team setup dropdown, vbptr at +4
-constexpr std::size_t kTeamFlag = 0x31b7;
-constexpr std::size_t kTeamSetupIndex = 0x31b8;
-constexpr std::size_t kTeamMode = 0x31bc;
-constexpr std::size_t kLocked = 0x3250;
-
 }  // namespace
 
 S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);

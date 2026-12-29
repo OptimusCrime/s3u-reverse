@@ -25,7 +25,7 @@ it.
 | `TODO.md` -> `docs/todo/*.md` | the backlog, one file per area |
 | `docs/known_differences.md` | where our code knowingly differs from S3.EXE, and why that is accepted |
 | `docs/coding_style.md` | the style guide, typed access to the world and globals |
-| `docs/reimplementation_notes.md` | decided special cases (MSVC 6 string allocator bytes, Detours on tiny functions) |
+| `docs/reimplementation_notes.md` | decided special cases (casts the original's memory forces, x87 as `double`) |
 | `docs/tools/runtime_checks.md` | launcher options (`--fast`, `--seed`, `--load-save`, `--random-map`, `--skip-hooks`, ...), trace cache and its version rules, recording/replay, whole-game checks and evidence |
 | `docs/tools/game_lock.md` | the game lock, its queue, and worktrees (junction rules) |
 | `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `frontier.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |

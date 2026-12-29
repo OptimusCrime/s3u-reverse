@@ -14,8 +14,7 @@
 //   0x0062164a ~exception(): vtable 0x65de1c, the text deleted if flagged.
 // std::length_error (0x1c bytes like logic_error, vtable 0x65db54):
 //   0x0061e554 logic_error(const string&) ret 4: exception(""), the message
-//              (allocator byte from the argument, _Tidy(false), then
-//              assign(s, 0, npos) 0x401d60), vtable logic_error 0x65a548;
+//             , vtable logic_error 0x65a548;
 //              EAX = this. (length_error's constructor calls it.)
 //   0x0061e62e length_error(const length_error&) ret 4: logic_error's copy
 //              0x559640, then its vtable; EAX = this.
@@ -89,7 +88,6 @@ Exception::~Exception() noexcept(false) {
 }
 
 LogicError::LogicError(const String& text) : Exception(game::texts::kEmpty.c_str()) {
-    message.allocator = text.allocator;
     message.Tidy(0);
     message.String::AssignSubstr(&text, 0, detail::Npos());
 }

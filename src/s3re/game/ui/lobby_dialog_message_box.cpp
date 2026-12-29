@@ -20,11 +20,6 @@
 //                (0x496d50) on +0xc0 with (&text, 1), then the text split
 //                (inlined: a shared buffer is released and copied), erased
 //                (inlined erase(0, npos)) and freed (inlined).
-//
-// The local strings' allocator bytes come from an uninitialized byte of the
-// original's frame ([esp+0fh]); they are freed before the function returns
-// and never read, so ours uses 0 (docs/reimplementation_notes.md, allocator
-// bytes (b)); the tests record the text without it.
 
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -61,8 +56,6 @@ constexpr std::uint32_t kStateCheckGroup = 3;
 constexpr std::uint32_t kCommandClose = 12;
 constexpr std::uint32_t kMessageText = 0x900b3;  // a text id (raw-ok: not a world offset)
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace mb
 
 // The inlined release of a string's buffer (count byte 0 or 0xff: freed,
@@ -105,16 +98,13 @@ void CLobbyDialog::ShowLobbyMessage(ui::CScreenElement*/*unused*/) {
         const auto* source =
             graphics->TextAddress(mb::kMessageText, mb::kAnyLanguage);
         msvc6::String text;
-        text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
         text.Tidy(0);
         if (source != nullptr) {
             // 0x443431..0x4434e1: text = string(string(source)).
             msvc6::String first;
-            first.allocator = 0;
             first.Tidy(0);
             first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
             msvc6::String second;
-            second.allocator = 0;
             second.Tidy(0);
             second.String::AssignSubstr(&first, 0, 0xffffffffu);
             text.String::AssignSubstr(&second, 0, g_stringNpos.get());

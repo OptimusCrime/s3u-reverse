@@ -32,7 +32,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/vtables.h"
-#include "msvc6/allocator_byte.h"
 #include "registration.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
@@ -75,9 +74,6 @@ namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uint32_t kServerSize = 32;
-constexpr std::uintptr_t kListBelowReturnSlot = 0x44;
 
 using lobby::LobbyServerVector;
 using NameVector = watcom::WCValSortedVector<String>;
@@ -137,10 +133,7 @@ VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, VectorBase* result,
             names->length = names->data != nullptr ? list->length : 0;
         },
         [&] { watcom::DestroyInPlace(list.get()); });
-    const auto allocator =
-        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kListBelowReturnSlot);
     for (std::int32_t k = 0; names->data != nullptr && k < names->filled; ++k) {
-        (*names)[k].allocator = allocator;
     }
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] { watcom::DestroyInPlace(list.get()); }, [&] { watcom::DestroyInPlace(names); });

@@ -117,10 +117,7 @@ void DestroyStrings(msvc6::String& first, msvc6::String& second) {
     second.Destroy();
 }
 
-// The inlined constructor of an empty string; its allocator byte is the low
-// byte of InitUpTo's argument (they share the stack slot).
-void EmptyString(msvc6::String& string, std::int32_t last) {
-    string.allocator = static_cast<std::uint8_t>(last);
+void EmptyString(msvc6::String& string) {
     string.ptr = nullptr;
     string.len = 0;
     string.res = 0;
@@ -402,9 +399,9 @@ std::uint32_t ClassElement<game::framework::CLobbyServer>::Less(const game::fram
 
 // Lobby::CLMLobbyServerList::CServerData
 template <>
-void ClassElement<game::lobby::ServerData>::Construct(game::lobby::ServerData* element, std::int32_t last) {
-    EmptyString(element->name, last);
-    EmptyString(element->address, last);
+void ClassElement<game::lobby::ServerData>::Construct(game::lobby::ServerData* element, std::int32_t /*last*/) {
+    EmptyString(element->name);
+    EmptyString(element->address);
 }
 template <>
 void ClassElement<game::lobby::ServerData>::Destroy(game::lobby::ServerData* element) {
@@ -518,13 +515,12 @@ std::uint32_t ClassElement<game::lobby_protocol::PlayerIndex>::Equal(const game:
 
 // String
 template <>
-void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t last) {
-    EmptyString(*element, last);
+void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t /*last*/) {
+    EmptyString(*element);
 }
-// (The allocator byte 0: the original's is whatever its stack slot held.)
+//
 template <>
 void ClassElement<msvc6::String>::Copy(msvc6::String* to, const msvc6::String& from) {
-    to->allocator = 0;
     to->Tidy(0);
     to->String::AssignSubstr(&from, 0, 0xFFFFFFFFu);
 }

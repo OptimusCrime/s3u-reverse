@@ -19,8 +19,6 @@
 // MSVC 6 string members exactly as the original's inlined code does (the
 // same temporaries, so the same heap blocks and the same order of
 // operator new/delete); the comments name the members the original calls.
-// The allocator bytes of the original's strings are uninitialized stack
-// bytes, never read; ours pass 0.
 
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -50,7 +48,6 @@ using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
 
-constexpr std::uint8_t kAllocator = 0;  // (uninitialized stack bytes in the original)
 
 // The GUID's text from UuidToStringA (null when it gave none); the caller
 // frees it with RpcStringFreeA.
@@ -79,11 +76,11 @@ S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 std::uint32_t CLogicThread::CommitMultiplayerSave() {
     // 0x50af8c..0x50b034: the GUID text, in a string built empty (0x407880).
     String guidText;
-    guidText.Default(&kAllocator);
+    guidText.Default();
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
         String copy;  // string(text) 0x407a50, assign(copy, 0, npos) 0x401d60, _Tidy(true)
-        copy.FromText(rpcText, &kAllocator);
+        copy.FromText(rpcText);
         guidText.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
     } else {
@@ -94,7 +91,7 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
     // 0x50b034..0x50b218: delete Save\Multi\<GUID>.mps.
     {
         String multi;  // string "Multi\" (0x407880 and the two constructed temporaries)
-        framework::ConstructFromText(&multi, texts::kMultiFolderPrefix.c_str(), &kAllocator);
+        framework::ConstructFromText(&multi, texts::kMultiFolderPrefix.c_str());
         String folder;
         String multiFolder;
         SavePath(&folder, &multiFolder, &multi);
@@ -145,11 +142,11 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
 std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     // 0x50b3d8..0x50b49f: the GUID text (unused), in a string built in place.
     String guidText;
-    MakeEmpty(&guidText, kAllocator);
+    MakeEmpty(&guidText);
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
         String copy;  // assign(text, n) 0x4021c0, then assign(copy, 0, npos), _Tidy(true)
-        MakeEmpty(&copy, kAllocator);
+        MakeEmpty(&copy);
         copy.AssignChars(rpcText, msvc6::detail::Length(rpcText));
         guidText.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
@@ -160,8 +157,8 @@ std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
 
     // 0x50b49f..0x50b5de: DeleteFileA(g_gameFolder + "Save\" + "Multi\temp.mps").
     String tempName;
-    MakeEmpty(&tempName, kAllocator);
-    AssignThroughConstructors(&tempName, texts::kMultiplayerSaveName.c_str(), &kAllocator);
+    MakeEmpty(&tempName);
+    AssignThroughConstructors(&tempName, texts::kMultiplayerSaveName.c_str());
     String folder;
     String path;
     SavePath(&folder, &path, &tempName);

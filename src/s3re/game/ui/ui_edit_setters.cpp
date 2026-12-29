@@ -13,12 +13,11 @@
 //   otherwise one reference less); the cursor (+0x60) = the length, the
 //   first visible character (+0x5c) = 0, ScrollToCursor 0x419630 and the
 //   element's Invalidate (slot 7). EAX: Invalidate's; an equal text 0 (the
-//   compare's). The local's allocator byte is the low byte of the argument
-//   (the compiler's empty allocator in the argument's slot).
+//   compare's).
 // CEditControl::SetMaxLength (0x00418e50): thiscall (n) ret 4. An unchanged
 //   maximum does nothing; otherwise +0x68 = n and a text longer than n
 //   keeps its LAST n characters: a local tmp.assign(text, length - n, -1)
-//   0x428400 (allocator byte: n's low byte), then text = tmp as the inlined
+//   0x428400, then text = tmp as the inlined
 //   operator= (assign(tmp, 0, npos): its self-assignment branch can't run
 //   for a local; a whole buffer with a count byte below 0xfe is shared:
 //   _Tidy(true) 0x4286d0, the pointer, length and capacity taken, the count
@@ -32,7 +31,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
 
@@ -57,8 +55,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 using msvc6::WString;
 
-constexpr std::int32_t kText = 0x4c;
-constexpr std::int32_t kMaxLength = 0x68;
 constexpr std::uint32_t kWholeRest = 0xffffffffu;  // the literal -1 of the local's assign
 
 constexpr std::uint8_t kFrozen = 0xff;
@@ -85,11 +81,8 @@ void DestroyLocal(WString& local) {
     }
 }
 
-// A local wide string as the compiler builds it: the allocator byte from the
-// argument's stack slot, no buffer.
-WString EmptyLocal(std::uint8_t allocatorByte) {
+WString EmptyLocal() {
     WString local{};
-    local.allocator = allocatorByte;
     return local;
 }
 
@@ -127,7 +120,7 @@ std::uint32_t ui::CEditControl::SetTextW(const WString* text) {
     AssignSubstr(&current, text, 0, g_wstringNpos);
     const std::uint32_t maximum = max_length;
     if (current.len > maximum) {
-        WString tail = EmptyLocal(msvc6::AllocatorByteFrom(text));
+        WString tail = EmptyLocal();
         AssignSubstr(&tail, &current, current.len - maximum, kWholeRest);
         AssignSubstr(&current, &tail, 0, g_wstringNpos);
         DestroyLocal(tail);
@@ -151,7 +144,7 @@ void ui::CEditControl::SetMaxLength(std::uint32_t n) {
     if (text.len <= n) {
         return;
     }
-    WString tail = EmptyLocal(static_cast<std::uint8_t>(n));
+    WString tail = EmptyLocal();
     AssignSubstr(&tail, &text, text.len - n, kWholeRest);
     AssignFromLocal(text, tail);
     DestroyLocal(tail);

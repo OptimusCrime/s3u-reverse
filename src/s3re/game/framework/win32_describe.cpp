@@ -28,8 +28,7 @@
 //   The head string is built with _Tidy + assign through two temporaries,
 //   head + message with operator+ (0x4077f0), the result constructed empty
 //   and assigned that (0x401d60, length -1), then the sum and the head are
-//   erased (inlined) and freed. Every allocator byte, the result's too, is
-//   the low byte of the result pointer (the argument's stack slot).
+//   erased (inlined) and freed.
 // Win32::COutOfMemory::Describe (0x00612890): only the text "Not enough
 //   memory! Please check/increase your virtual memory settings and disk
 //   space!" (0x7a46ac), built the same way, no message.
@@ -38,16 +37,13 @@
 //   0x4078a0) into strings made empty first (" not found!" first), the two
 //   sums with operator+, the result made empty and assigned (length -1),
 //   then the sums, "File " and " not found!" erased (0x407b10) and freed.
-//   The allocator bytes are uninitialized stack bytes (ours 0; the result's
-//   is never read, MSVC 6.0's allocator is an empty class).
 // Win32::CFileNotFound::CFileNotFound (0x00611db0): (const char* name,
 //   mostDerived) ret 8: if mostDerived, +4 = 0x65d8ac; a message "" (0x7a7868,
 //   through two temporaries) for CRunTimeError(message, 0) (0x614c60), the
 //   message erased (0x407b10) and freed; +0x18 made empty, and with a name:
 //   string(name) through _Tidy + assign and string(that, 0, -1) assigned to
 //   it; +0 = 0x65d8a4; then Describe (called directly) into a temporary that
-//   is split, erased and freed (the leftover of a removed log call). All
-//   allocator bytes are the low byte of mostDerived. EAX = this.
+//   is split, erased and freed (the leftover of a removed log call). EAX = this.
 // Win32::CFileNotFound::~CFileNotFound (0x00612060): the name (+0x18) and
 //   the message (+8) split, erased and freed (both inlined), then ~CObject
 //   (0x610330). Callers ignore EAX.
@@ -63,7 +59,6 @@
 #include "game/call.h"
 #include "msvc6/virtual_base.h"
 #include "game/net/lobby_errors_layout.h"
-#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,19 +77,18 @@ constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pus
 // *result = text (+ message): the shape of the five Describe functions and
 // COutOfMemory's.
 String* DescribeAs(const CException* self, String* result, const char* text, bool withMessage) {
-    const std::uint8_t allocator = msvc6::AllocatorByteFrom(result);  // the original reads it from the argument's slot
     String head;
-    framework::MakeEmpty(&head, allocator);
-    framework::AssignThroughAssigns(&head, text, allocator);
+    framework::MakeEmpty(&head);
+    framework::AssignThroughAssigns(&head, text);
     if (!withMessage) {
-        framework::MakeEmpty(result, allocator);
+        framework::MakeEmpty(result);
         result->String::AssignSubstr(&head, 0, kWhole);
         framework::EraseAndFree(&head);
         return result;
     }
     String sum;
     msvc6::String_ConcatString(&sum, &head, &self->message);
-    framework::MakeEmpty(result, allocator);
+    framework::MakeEmpty(result);
     result->String::AssignSubstr(&sum, 0, kWhole);
     framework::EraseAndFree(&sum);
     framework::EraseAndFree(&head);
@@ -107,10 +101,6 @@ String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self,
 s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x006121f0, Win32_CFileNotFound_Describe);
 S3RE_FUNCTION(0x00611db0, Win32_CFileNotFound_Construct);
 
@@ -157,17 +147,16 @@ String* Win32_CFileNotFound_Describe(framework::CFileNotFound* self, String* res
 }
 
 String* framework::CFileNotFound::Describe(String* result) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes
     String tail;
-    framework::MakeEmpty(&tail, allocator);
-    framework::AssignThroughConstructors(&tail, texts::kNotFound.c_str(), &allocator);
+    framework::MakeEmpty(&tail);
+    framework::AssignThroughConstructors(&tail, texts::kNotFound.c_str());
     String head;
-    framework::MakeEmpty(&head, allocator);
-    framework::AssignThroughConstructors(&head, texts::kFileTextHead.c_str(), &allocator);
+    framework::MakeEmpty(&head);
+    framework::AssignThroughConstructors(&head, texts::kFileTextHead.c_str());
     String withName, whole;
     msvc6::String_ConcatString(&withName, &head, &name);
     msvc6::String_ConcatString(&whole, &withName, &tail);
-    framework::MakeEmpty(result, allocator);
+    framework::MakeEmpty(result);
     result->String::AssignSubstr(&whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
     framework::CallEraseAndFree(&withName);
@@ -184,14 +173,13 @@ framework::CFileNotFound* Win32_CFileNotFound_Construct(framework::CFileNotFound
 
 framework::CFileNotFound::CFileNotFound(const char* fileName)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()) {
-    const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
-    framework::MakeEmpty(&name, allocator);
+    framework::MakeEmpty(&name);
     if (fileName != nullptr) {
         String fromName;
-        framework::MakeEmpty(&fromName, allocator);
+        framework::MakeEmpty(&fromName);
         fromName.AssignChars(fileName, msvc6::detail::Length(fileName));
         String copy;
-        copy.FromSubstr(&fromName, 0, kWhole, &allocator);
+        copy.FromSubstr(&fromName, 0, kWhole);
         name.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         fromName.Tidy(1);

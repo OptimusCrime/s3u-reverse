@@ -160,7 +160,6 @@ constexpr std::uint32_t kLineFileMissing = 0x15;
 constexpr std::uint32_t kLineOutOfMemory = 0x9f;
 constexpr std::uint32_t kLineReadError = 0x1c;
 constexpr std::uint32_t kLineTokenize = 0x1ad;
-constexpr std::uint32_t kCppException = 0xE06D7363;  // MSVC's C++ exception code
 
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     Credits_ReportCreatingException(message, file, line);

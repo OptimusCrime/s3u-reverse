@@ -92,8 +92,6 @@ namespace {
 constexpr std::uint32_t kDrawerSize = sizeof(CDrawer);  // 0x5f700
 constexpr std::uint32_t kDrawDataWaitKind = 3;      // App::WaitTime's kind for the draw data
 constexpr std::uint32_t kNoDrawerSleep = 60;        // ms per step without a drawer
-constexpr std::uint32_t kFetchContinuation = 0x42c7cf;  // EAX after FetchDrawData's catch
-constexpr std::uint32_t kSlotOnStart = 4;
 
 constexpr char kTimeoutName[] = ".PAVCTimeout@Win32@@";
 
@@ -167,7 +165,6 @@ gfx::CDrawThread::CDrawThread()
       no_drawer(0),
       initialized(0),
       lobby(0) {
-    framework::CWin32Handle* const handlePart = this;
     wait_inactive = 1;
 }
 

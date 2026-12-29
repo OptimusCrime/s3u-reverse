@@ -5,7 +5,7 @@
 // Each stub logs (id, `this` and its arguments normalized: scene and heap
 // addresses as offsets, stack addresses as one marker); rectangles passed
 // by address or by value are logged by contents, strings passed by value
-// by contents (allocator byte, length, capacity, a hash of the text) and
+// by contents and
 // then released as the real callee would (their buffers are on the scene
 // heap). A test installs the stubs it needs with test::ScopedJump.
 

@@ -57,11 +57,6 @@
 //      and destroyed (0x49ec80).
 //   5. AL = not failed and CMapFile::GetError (0x4a60d0) is 0.
 //
-// Known differences:
-//  - The local strings made by string_substr (step 3) get the allocator
-//    byte from an uninitialized byte of the original's frame; ours 0. The
-//    strings are freed before the function returns
-//    (docs/reimplementation_notes.md, case b).
 // Unwinding (EH map 0x66efb0, handler 0x633805, 22 states; only out of
 // memory or a file error on the way to a fatal error): the lock (0), the
 // unused vector (1; its base part while freed: 21), the map file block (2),
@@ -200,7 +195,7 @@ void FreeByInlineErase(String* s) {
 bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
-    String folder{};  // "Save\Multi\" (S1; its allocator byte is the cleared failure flag)
+    String folder{};  // "Save\Multi\"
     folder.Tidy(0);
     framework::UndoOnUnwind(  // state 3
         [&] {
@@ -209,9 +204,8 @@ bool OpenSavegame(GameSettings* self) {
             constant.AssignChars(texts::kSaveMultiPath.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
             framework::UndoOnUnwind(  // state 4
                 [&] {
-                    const std::uint8_t allocator = 0;  // (an uninitialized byte in the original's frame)
                     String copy{};
-                    copy.FromSubstr(&constant, 0, kWholeString, &allocator);
+                    copy.FromSubstr(&constant, 0, kWholeString);
                     framework::UndoOnUnwind(  // state 5
                         [&] {
                             folder.AssignSubstr(&copy, 0, Npos());

@@ -29,8 +29,6 @@ inline WStringBlock& WStringBlockOf(char16_t* text) {
 
 // (Laid out as String in 32 and 64 bits: some code treats both alike.)
 struct WString {
-    std::uint8_t allocator;  // empty allocator object, padded to a pointer's alignment
-    std::uint8_t pad[3];
     char16_t* ptr;      // _Ptr: characters, or null when empty
     std::uint32_t len;       // _Len
     std::uint32_t res;       // _Res
@@ -47,10 +45,10 @@ struct WString {
     void Copy(std::uint32_t n);
     WString* CopyConstruct(const WString* x);
     WString* Erase(std::uint32_t pos, std::uint32_t n);
-    WString* FromWcs(const char16_t* text, const std::uint8_t* allocator);
+    WString* FromWcs(const char16_t* text);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     void Split();
-    WString* SubstrConstruct(const WString* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+    WString* SubstrConstruct(const WString* x, std::uint32_t pos, std::uint32_t n);
     void Tidy(std::uint32_t built);
 
     // <generated methods: python tools/class_methods.py gen>

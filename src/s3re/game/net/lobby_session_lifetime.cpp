@@ -82,7 +82,6 @@ namespace {
 
 constexpr std::uint32_t kWmQuit = 0x12;
 constexpr std::uint32_t kStopWaitMilliseconds = 5000;
-constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable entry of its CThread base
 
 constexpr std::uint32_t kDeleteFlag = 1;
 

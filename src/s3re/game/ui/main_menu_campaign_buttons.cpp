@@ -3,8 +3,7 @@
 // Menus::priv::CMainMenu::OnCampaignButton (0x00475a20; was
 //   Unknown_sub_475a20; our name): (sender) ret 4, thiscall, the functor
 //   of the Campaign, Mission CD and Amazon campaign buttons
-//   (re/ui_classes.md). A local string `cd` (allocator byte: the sender's
-//   low byte, the original's argument slot; _Tidy(false) 0x402170). The
+//   (re/ui_classes.md). The
 //   sender is compared with the CScreenElement virtual bases of three
 //   buttons (member +0x15c / vbptr +0x160, +0x1f0 / +0x1f4, +0x284 /
 //   +0x288; a null member address gives 0):
@@ -27,9 +26,6 @@
 //   delete 0x61e4ef, otherwise decremented; the fields are not cleared).
 //   No result: the buttons' click functor is the only caller (0x41a9e5,
 //   CButton::Click), and it writes EAX before it reads it.
-// The allocator byte of the substr copies is an uninitialized stack byte
-// in the original (0 in ours); it never leaves the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: only the stubbed-out callees could throw (S3.EXE's operator
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60 / _Tidy_free 0x401d20 while erasing).
@@ -44,7 +40,6 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -137,20 +132,18 @@ void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t
 }
 
 // "The mission CD is needed" (probably), in a message box.
-void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte) {
+void ShowNeedsMissionCd(const CMainMenu* menu) {
     const char* text = (menu->graphics)->TextAddress(kTextNeedsMissionCd, kAnyRace);
     String message;
-    message.allocator = allocatorByte;
     message.Tidy(0);
     S3RE_TRY {
         if (text != nullptr) {
             String first;
-            const String* made = first.FromText(text, &allocatorByte);
+            const String* made = first.FromText(text);
             S3RE_TRY {
-                const std::uint8_t copyAllocator = 0;  // an uninitialized stack byte in the original (header)
                 String second;
                 const String* copy =
-                    second.FromSubstr(made, 0, kWhole, &copyAllocator);
+                    second.FromSubstr(made, 0, kWhole);
                 S3RE_TRY {
                     message.AssignSubstr(copy, 0,
                                                                          g_stringNpos.get());
@@ -198,7 +191,7 @@ void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd)
         if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
             StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
         } else {
-            ShowNeedsMissionCd(menu, msvc6::AllocatorByteFrom(sender));
+            ShowNeedsMissionCd(menu);
         }
     } else if (sender == ElementOf(menu->amazon_campaign_button)) {
         StartWithCd(self, cd, kCdAmazons, kCommandAmazons);
@@ -226,7 +219,6 @@ void ReleaseCd(String* cd) {
 // says that the mission CD is needed.
 void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
     String cd;
-    cd.allocator = msvc6::AllocatorByteFrom(sender);  // the original's allocator byte is the argument slot's
     cd.Tidy(0);
     S3RE_TRY {
         HandleButton(this, sender, &cd);

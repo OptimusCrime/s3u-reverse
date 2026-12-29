@@ -99,7 +99,6 @@ void CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self) {
 }
 
 CLogicThread::~CLogicThread() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
     delete timer;
     if (world != nullptr) {
         framework::DestructorOf(world).DeletingDestructor(1);

@@ -39,10 +39,6 @@
 //   string built through two temporaries, ShowMessageBox 0x496d50 on the
 //   draw thread (+0xc0), the string destroyed (erase called or inlined,
 //   _Tidy(true) called or inlined, as the original).
-// The strings' allocator bytes are unwritten frame bytes of the original
-// (esp+0x13, esp+0x37); ours 0 (docs/reimplementation_notes.md,
-// "Uninitialized stack data in general"); they are only passed to
-// ShowMessageBox / UpdateGameGroup's callee and freed.
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -199,23 +195,18 @@ std::uint32_t ShowTextMessage(CGameLaunchDialog* self, Frame& frame, volatile in
                               std::uint32_t buttons, int first, const MessageStyle& style) {
     const char* const text =
         self->graphics->TextAddress(textId, kAnyVariant);
-    frame.text.allocator = 0;
     frame.text.Tidy(0);
     state = first;
     if (text != nullptr) {
-        frame.chars.allocator = 0;
         frame.chars.Tidy(0);
         frame.chars.AssignChars(text, msvc6::detail::Length(text));
         if (style.copyByAssign) {
-            frame.copy.allocator = 0;
             state = first + 1;
             frame.copy.Tidy(0);
             frame.copy.String::AssignSubstr(&frame.chars, 0, kAll);
         } else {
             state = first + 1;
-            const std::uint8_t frameByte = 0;
-            frame.copy.FromSubstr(&frame.chars, 0, kAll,
-                     &frameByte);
+            frame.copy.FromSubstr(&frame.chars, 0, kAll);
         }
         state = first + 2;
         frame.text.String::AssignSubstr(&frame.copy, 0, msvc6::detail::Npos());

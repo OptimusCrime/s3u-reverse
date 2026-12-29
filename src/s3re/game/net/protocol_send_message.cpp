@@ -60,7 +60,6 @@ using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
 
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
-constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's +0: (CLMMessageBlock*)
 
 // The per-id statistics of one message sent. The original calls GetId
 // before GetSize (0x607031, 0x607041); the order is spelled out, as the

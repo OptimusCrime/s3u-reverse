@@ -3,7 +3,7 @@
 // thiscall (std::string* result) ret 4; the name is ours:
 //   a local string from the entry's address (+0x30, a Lobby::CSocketAddress)
 //   as text without the port (0x5ecee0 (&local, 0), ret 8); the result made
-//   empty (allocator byte: the low byte of `result`, from its stack slot)
+//   empty
 //   and assigned (0x401d60 (local, 0, -1)); the local destroyed inline
 //   (erase(0, npos) with _Split, _Tidy(true)). EAX = result. Unwinding
 //   (0x64b8a7): the local's _Tidy_free 0x401d20 when the copy throws.
@@ -13,7 +13,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -38,7 +37,6 @@ constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copy passes a litera
 
 void CopyText(String* result, String* local) {
     S3RE_TRY {
-        result->allocator = msvc6::AllocatorByteFrom(result);
         result->ptr = nullptr;
         result->len = 0;
         result->res = 0;

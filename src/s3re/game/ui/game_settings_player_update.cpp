@@ -124,10 +124,8 @@ constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/str
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kNoNetId = 0xffffffff;
-constexpr std::size_t kPlayerDataSlot = 2;              // (buffer, size*, 0)
 constexpr std::uint32_t kPlayerDataBytes = 0x400;
 constexpr std::uint32_t kTypeOpen = 0;                  // an open (human) slot
-constexpr std::size_t kFindSlot = 3;                     // find(value*, occurrence, index*)
 constexpr watcom::FindMode kFindMode{1};  // (an ordered vector ignores it)
 constexpr std::int32_t kNotFound = -1;
 

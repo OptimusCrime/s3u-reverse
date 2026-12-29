@@ -34,8 +34,6 @@
 // ~WCValOrderedVector<int> 0x437570 (listB first), the CMapFile block freed
 // while its constructor runs, the strings by ~string 0x401b60 or _Tidy
 // 0x401d20 as the map gives them. Ours the same in __finally blocks.
-// Known differences: the allocator arguments of the two inner string copies
-// are uninitialized stack bytes in the original (ours 0; never read).
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -195,12 +193,10 @@ void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
 // name = string(string(chars)) when chars is not null (0x479c7f).
 void AssignMapName(String* name, const char* chars) {
     String text;
-    const std::uint8_t textAllocator = 0;  // an uninitialized stack byte in the original
-    text.FromText(chars, &textAllocator);
+    text.FromText(chars);
     S3RE_TRY {
         String copy;
-        const std::uint8_t copyAllocator = 0;  // likewise
-        copy.FromSubstr(&text, 0, 0xffffffffu, &copyAllocator);
+        copy.FromSubstr(&text, 0, 0xffffffffu);
         S3RE_TRY {
             name->AssignSubstr(&copy, 0, g_stringNpos.get());
         } S3RE_FINALLY {
@@ -220,7 +216,6 @@ void AssignMapName(String* name, const char* chars) {
 void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB,
                std::uint8_t flag) {
     String name;
-    name.allocator = flag;
     Tidy(&name, 0);
     bool assigned = false;
     S3RE_TRY {

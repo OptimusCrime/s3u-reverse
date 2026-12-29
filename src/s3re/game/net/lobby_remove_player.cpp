@@ -83,7 +83,6 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
 

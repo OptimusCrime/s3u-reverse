@@ -7,8 +7,7 @@
 //                eh_vector_destructor_iterator 0x61f18a with ~string
 //                0x401b60; EAX is its): [0] = "" and [1] = "Warte auf
 //                Antwort" (0x69a588), each assigned from a temporary built
-//                by the inlined assign(const char*) (allocator byte: the
-//                low byte of `player`);
+//                by the inlined assign(const char*);
 //              - the first free private chat slot (+0x5e70, +0x5e74,
 //                +0x5e78; -1 = free) gets `player`; its text view (+0x3500,
 //                +0x3958, +0x3db0) CTextView::SetText (0x420890) of
@@ -36,7 +35,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // logic/draw_data.cpp
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);
+msvc6::String* String_ConstructEmpty(msvc6::String* self);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -55,12 +54,10 @@ constexpr std::uint32_t kFree = 0xffffffffu;
 constexpr std::int32_t kNoFreeSlotLine = 0x908;
 constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 constexpr std::int32_t kStringCount = 2;
-constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace pc
 
 // The strings' constructor and destructor as the array iterators take them.
-void ConstructString(void* element) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element)); }
+void ConstructString(void* element) { String_ConstructEmpty(static_cast<msvc6::String*>(element)); }
 void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
 
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
@@ -72,10 +69,9 @@ void AssignInline(msvc6::String* s, const char* text) {
     }
 }
 
-// A temporary for `text` (allocator byte `allocator`): _Tidy(false), then
+// A temporary for `text`: _Tidy(false), then
 // the inlined assign.
-void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
-    s->allocator = allocator;
+void Temporary(msvc6::String* s, const char* text) {
     s->Tidy(0);
     AssignInline(s, text);
 }
@@ -90,11 +86,10 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t player,
     msvc6::String texts[pc::kStringCount];
     msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, &ConstructString,
                               &DestroyString);
-    const auto allocator = static_cast<std::uint8_t>(player);
     {
         // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
         msvc6::String temporary;
-        Temporary(&temporary, allocator, texts::kEmpty);
+        Temporary(&temporary, texts::kEmpty);
         texts[0].String::AssignSubstr(&temporary, 0, g_stringNpos.get());
         if (temporary.ptr != nullptr) {
             auto* count = &temporary.ReferenceCount();
@@ -108,7 +103,7 @@ void CLobbyDialog::OpenPrivateChat(std::uint32_t player,
     {
         // 0x44acd0..0x44ad5a: texts[1] = "Warte auf Antwort".
         msvc6::String temporary;
-        Temporary(&temporary, allocator, texts::kWaitingForAnswer);
+        Temporary(&temporary, texts::kWaitingForAnswer);
         texts[1].String::AssignSubstr(&temporary, 0, g_stringNpos.get());
         temporary.Tidy(1);
     }

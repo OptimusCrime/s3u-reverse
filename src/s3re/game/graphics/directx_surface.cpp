@@ -81,8 +81,6 @@ constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
 constexpr std::int32_t kWasStillDrawing = static_cast<std::int32_t>(0x8876021c);
 constexpr std::uint32_t kDDBltWaitAsync = 0x01000200;  // raw-ok: DDBLT flag bits, not an offset
 constexpr std::uint32_t kDDBltFastWait = 0x10;
-// The game's DirectDraw/DirectPlay exception objects are 0x20 bytes.
-constexpr std::uint32_t kGameExceptionBytes = 0x20;
 
 using framework::CLandscapeSurface;
 using framework::CSimpleSurface;

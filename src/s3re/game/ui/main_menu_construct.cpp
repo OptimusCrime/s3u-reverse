@@ -50,11 +50,7 @@
 //   the version: sprintf 0x61f27e("Version %i.%2i", g_versionNumber / 100,
 //     g_versionNumber % 100), built into a string by value (in the
 //     original over sprintf's argument area) for CStaticText::SetText
-//     0x41c810 on +0x84c.
-// The local strings' allocator byte is an unwritten byte of the original's
-// frame (esp+0x13); ours 0 (docs/reimplementation_notes.md, "Uninitialized
-// stack data in general"): the strings are locals or passed to SetText,
-// which takes over the text; the byte is never read. The original builds
+//     0x41c810 on +0x84c. The original builds
 // the strings from constant texts with a branch for a null text that is
 // never taken; ours leaves it out.
 // Unwinding (funcinfo 0x676aa8): the local strings, the members in reverse

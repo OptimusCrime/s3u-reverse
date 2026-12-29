@@ -3,7 +3,7 @@
 // the logon dialog's members 0x439c20 / 0x439ec0 when the player logs on
 // to the internet lobby.
 //
-//   serial = "" (allocator: arg's low byte);
+//   serial = "";
 //   name (+0xd0) = the name edit's text (+0x1bc, CEditControl::GetText
 //     0x418a10; the temporary erased 0x407b10 and freed);
 //   password (+0xe0) = the password edit's text (+0x24c; inline destroy);
@@ -54,7 +54,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/throw.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 
@@ -196,7 +195,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
 // first, then shows the logon status dialog and remembers the login.
 void CLogonDialog::LogOn(ui::CScreenElement* sender) {
     String serial{};
-    framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
+    framework::MakeEmpty(&serial);
     S3RE_TRY {
         LogOnBody(this, &serial, sender);
     } S3RE_FINALLY {

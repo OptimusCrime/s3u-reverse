@@ -57,9 +57,7 @@
 //   whatever the lock's destructor left (callers test AL only).
 //
 // Known differences:
-//  - The local strings' allocator bytes are uninitialized stack bytes of
-//    the original's frame; ours are 0 (the strings are freed before the
-//    function returns, docs/reimplementation_notes.md case b).
+
 //  - The GUID failure path's string is passed to ThrowHResult like the
 //    original does; the string is not freed when ThrowHResult throws (the
 //    original's unwind would free it; it holds no buffer).
@@ -156,8 +154,7 @@ void ReleaseChunk(CMapFile* file, SaveChunk type) {
     file->ReleaseChunk(static_cast<std::uint32_t>(type), 0);
 }
 
-// A std::string local of the original's frame (the allocator byte is an
-// uninitialized stack byte there; 0 here, the string is freed again).
+// A std::string local of the original's frame.
 struct LocalString {
     msvc6::String text{};
     LocalString() { text.Tidy(0); }

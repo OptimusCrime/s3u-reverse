@@ -22,8 +22,6 @@
 // the temporary is erased (0x407b10) and freed (_Tidy(true) 0x402170). The
 // file name's local string is destroyed inline at the end (_Split, erase(0,
 // npos), _Tidy(true)); EAX is _Tidy's (OnStart ignores it).
-// The allocator bytes of the two local strings are an uninitialized stack
-// byte in the original (0 in ours); they never leave the function.
 
 #include "game/framework/old_stream.h"
 #include "game/debug_log.h"
@@ -78,8 +76,6 @@ constexpr std::uint32_t kMesseWidth = 640;
 constexpr std::uint32_t kMesseHeight = 480;
 constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
 constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
-constexpr std::uint8_t kAllocator = 0;             // uninitialized stack byte in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 using msvc6::old_ios::Ios;
 using msvc6::old_ios::Ostream;
@@ -115,8 +111,7 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
         return false;
     }
     String argument;
-    argument.FromSubstr(line, begin, last - begin + 1,
-             &kAllocatorByte);
+    argument.FromSubstr(line, begin, last - begin + 1);
     target->AssignSubstr(&argument, 0u, msvc6::detail::Npos());
     argument.Erase(0u, msvc6::detail::Npos());
     argument.Tidy(1u);
@@ -168,7 +163,6 @@ void WriteVersionFile(const String* fileName) {
 // (writes the version and build numbers to the file and quits).
 void GameConfig::ParseCommandLine(const String* line) {
     String fileName;
-    fileName.allocator = kAllocator;
     fileName.Tidy(0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
         window_width = kMesseWidth;   // +0x8c

@@ -2,8 +2,7 @@
 // r18-part2). Thiscall, ret 8. No direct callers (a handler slot).
 //
 //   0x00442c90 CLobbyDialog::JoinGroupAt (unused, index):
-//              - a local string `password` (allocator byte: the low byte
-//                of `index`), empty;
+//              - a local string `password`, empty;
 //              - index -1: nothing else;
 //              - the group = the group vector +0x5da8's element `index`
 //                (index check 0x44d600 each time, elements 0x11c bytes);
@@ -22,12 +21,6 @@
 //                argument slot): lobby manager (+0x164)->ChangeState(3,
 //                group, &password) (0x4520e0);
 //              - password erased (0x407b10) and freed. EAX: its _Tidy's.
-//
-// Allocator bytes: `password` and `text` take the low byte of `index`, the
-// temporaries too, except the second temporary of the 0x90088 path, whose
-// allocator byte is an uninitialized byte of the original's frame
-// ([esp+13h]); it is freed before the function returns and never read, so
-// ours uses 0 (docs/reimplementation_notes.md, allocator bytes (b)).
 
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -64,7 +57,6 @@ constexpr std::uint32_t kTextPassword = 0x90088;        // a text id (raw-ok: no
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kPasswordBoxKind = 7;
 constexpr std::uint32_t kStateGroup = 3;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace jg
 
 // The list's group at `index` (index checked).
@@ -75,18 +67,15 @@ game::lobby::Group* GroupAt(CLobbyDialog* self, std::uint32_t index) {
 
 // text = string(string(source)) when source is non-null (the second
 // temporary's allocator byte `secondAllocator`).
-void TextFrom(msvc6::String* text, const char* source, std::uint8_t allocator, std::uint8_t secondAllocator) {
-    text->allocator = allocator;
+void TextFrom(msvc6::String* text, const char* source) {
     text->Tidy(0);
     if (source == nullptr) {
         return;
     }
     msvc6::String first;
-    first.allocator = allocator;
     first.Tidy(0);
     first.AssignChars(source, static_cast<std::uint32_t>(std::strlen(source)));
     msvc6::String second;
-    second.allocator = secondAllocator;
     second.Tidy(0);
     second.String::AssignSubstr(&first, 0, 0xffffffffu);
     text->String::AssignSubstr(&second, 0, g_stringNpos.get());
@@ -105,16 +94,14 @@ const char* Text(CLobbyDialog* self, std::uint32_t id) {
 // asks for the password first.
 std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*/*unused*/,
                                                  std::uint32_t index) {
-    const auto allocator = static_cast<std::uint8_t>(index);
     msvc6::String password;
-    password.allocator = allocator;
     password.Tidy(0);
     if (index != jg::kNoIndex) {
         [&] {
             if (static_cast<std::uint8_t>(GroupAt(this, index)->GetFlag80()) != 0) {
                 // 0x442e75..0x442f68: the message box.
                 msvc6::String text;
-                TextFrom(&text, Text(this, jg::kTextGroupFull), allocator, allocator);
+                TextFrom(&text, Text(this, jg::kTextGroupFull));
                 menu_thread->ShowMessageBox(&text, 1u);
                 text.Erase(0, g_stringNpos.get());
                 if (text.ptr != nullptr) {  // the inlined release
@@ -130,7 +117,7 @@ std::uint32_t CLobbyDialog::JoinGroupAt(ui::CScreenElement*/*unused*/,
             if ((GroupAt(this, index)->GetFlags() & jg::kPasswordFlag) != 0) {
                 // 0x442d23..0x442e13: ask for the password.
                 msvc6::String text;
-                TextFrom(&text, Text(this, jg::kTextPassword), allocator, 0);
+                TextFrom(&text, Text(this, jg::kTextPassword));
                 const std::uint32_t result =
                     menu_thread->ShowMessageBox3(&text, &password, jg::kPasswordBoxKind);
                 text.Erase(0, g_stringNpos.get());

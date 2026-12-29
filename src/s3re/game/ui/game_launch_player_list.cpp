@@ -39,9 +39,7 @@
 //     host (0x4318a0) column 7 0x20017 (kind 1) / 0x20013, unless a saved
 //     game (0x4373c0) column 8 0x20018 (kind 4) / 0x20019, each with both
 //     functors on its button;
-//   - +0xce = !+0xce.
-// Allocator bytes of the temporaries are frame garbage in the original;
-// ours 0. Unwinding (funcinfo 0x679e08, 67 states) mirrored: the vector by
+//   - +0xce = !+0xce. Unwinding (funcinfo 0x679e08, 67 states) mirrored: the vector by
 // the twin destructor 0x4143b0 (state 0), ~CPlayer (1), the empty string by
 // ~string (2), ~CLock (3); per cell text the text _Tidy_free'd while built,
 // its two temporaries while alive, ~string during SetCellText, _Tidy_free
@@ -184,14 +182,12 @@ void Destroy(String* s) { s->Destroy(); }
 // n), its copy by string(x, 0, -1), assigned (states 5 and 6: the copy and
 // the whole text _Tidy_free'd on unwinding).
 void BuildText(String* cell, const char* text) {
-    const std::uint8_t allocator = 0;
     String whole;
-    whole.allocator = allocator;
     whole.Tidy(0u);
     whole.AssignChars(text, msvc6::detail::Length(text));
     S3RE_TRY {
         String part;
-        part.FromSubstr(&whole, 0u, kAll, &allocator);
+        part.FromSubstr(&whole, 0u, kAll);
         S3RE_TRY {
             cell->AssignSubstr(&part, 0u, msvc6::detail::Npos());
         } S3RE_FINALLY {
@@ -229,7 +225,6 @@ void WithString(String* s, bool built, F&& call) {
 // (states 4..8 for the first site, the same five per site after it).
 void SetText(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
     String cell;
-    cell.allocator = 0;
     cell.Tidy(0u);
     if (text != nullptr) {
         WithString(&cell, false, [&] { BuildText(&cell, text); });
@@ -434,7 +429,6 @@ void UpdatePlayerListBody(CGameLaunchDialog* self) {
     S3RE_TRY {
         l.player.Construct();
         constructed = 2;
-        l.empty.allocator = 0;
         l.empty.Tidy(0u);
         constructed = 3;
         l.lock.Lock(self->shared->GetLock());

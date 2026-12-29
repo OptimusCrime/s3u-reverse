@@ -86,8 +86,6 @@ using menus::CDrawThread;
 using Member0 = std::uint32_t (*)(std::uintptr_t);
 using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
-constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
-constexpr std::uint32_t kScreenVbPtr = 0x58;
 constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
@@ -134,9 +132,6 @@ menus::CDrawThread::~CDrawThread() noexcept(false) {
 
 // The two under their second names: the constructor with
 // its hidden last argument, the destructor of the own part.
-extern "C" {
-}
-
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
 s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, s3re::game::MessageQueue* eventQueue,

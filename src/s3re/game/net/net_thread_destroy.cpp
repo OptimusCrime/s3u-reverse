@@ -70,7 +70,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kHandlePart = 4;
 constexpr std::uint32_t kDeleteFlag = 1;
 constexpr std::uint32_t kStatCounters = 13;
 
@@ -123,7 +122,6 @@ net::ThreadWaits::~ThreadWaits() noexcept(false) {
 }
 
 net::NetThread::~NetThread() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
     DeleteExecuteTypes(this);
     execute_types.Clear();
     for (std::uint32_t i = 0; i < outgoing.length; ++i) {

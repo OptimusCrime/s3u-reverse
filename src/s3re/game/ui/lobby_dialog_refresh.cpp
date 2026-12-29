@@ -25,9 +25,7 @@
 //   a sender in the players list: name + " [whispered]: " + text when bit
 //   0 of +0x1c, else name + ": " + text; other senders: nothing.
 // Every temporary string is destroyed as erase(0, npos) + _Tidy(true) (the
-// original inlines some of them).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636a0c).
+// original inlines some of them). Not mirrored: the unwinding (funcinfo of 0x636a0c).
 
 #include "game/net/lobby_client_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -40,7 +38,6 @@
 #include "game/ui/lobby_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 
 #include <cstring>
 
@@ -72,7 +69,6 @@ constexpr Dword kHighlight = 0xff00;  // raw-ok: a colour
 constexpr Dword kBbHighlight = 0xff3300;  // raw-ok: a colour
 constexpr Dword kNone = 0xffffffffu;
 
-constexpr std::uint32_t kSetStaticText = 0x0041c810;
 }  // namespace rf
 
 game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {
@@ -103,8 +99,7 @@ void SetTitle(CLobbyDialog* self) {
     msvc6::String_ConcatString(&title, &spaced, &self->group_name);
     // The argument by value: a copy (title, 0, -1), destroyed by the callee.
     String argument;
-    const std::uint8_t allocator = 0;
-    argument.FromSubstr(&title, 0, kAllChars, &allocator);
+    argument.FromSubstr(&title, 0, kAllChars);
     CStaticText_SetText(&self->title, argument);
     EraseAndTidy(&title);
     EraseAndTidy(&spaced);
@@ -114,7 +109,6 @@ void SetTitle(CLobbyDialog* self) {
 // A copy of a chat message's text: the same code as CPlayer::GetName (both
 // strings are at +0x0c), folded by the linker.
 String* ChatMessage_GetText(const ChatMessage* self, String* result) {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
     return result;

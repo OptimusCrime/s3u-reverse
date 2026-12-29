@@ -105,7 +105,6 @@ framework::CWaitable::CWaitable() {
 }
 
 framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
-    CWin32Handle* const handlePart = this;
 }
 
 S3RE_METHOD(0x0060be60, framework::CWin32Handle::Construct);

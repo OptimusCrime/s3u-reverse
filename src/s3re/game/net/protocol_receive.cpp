@@ -180,9 +180,6 @@ using lobby_protocol::MessageVector;
 using lobby_protocol::LobbyProtocol;
 
 // The listener's (Lobby::CLMMessageHandler) slots.
-constexpr std::uint32_t kSlotFilterBegin = 1;  // FilterMessageBegin(msg)
-constexpr std::uint32_t kSlotFilter = 2;       // FilterMessage(msg, const CLMGeneric*)
-constexpr std::uint32_t kSlotFilterEnd = 3;    // FilterMessageEnd(msg)
 
 // Message ids (the first header byte).
 constexpr std::uint8_t kIdAcknowledge = 0;        // CLMAcknowledgeMessages

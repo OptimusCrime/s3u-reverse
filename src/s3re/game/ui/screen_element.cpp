@@ -760,11 +760,6 @@ std::uint32_t BaseHandlerResult(const void* eax) {
     return msvc6::ByteOverLeftover(eax, 0);
 }
 
-// EAX left over in the control's handlers: its vbtable pointer.
-std::uint32_t ControlVbptr(const CControl* control) {
-    return 0;
-}
-
 std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
     const std::uint32_t d = a - b;
     const std::uint32_t sign = static_cast<std::uint32_t>(static_cast<std::int32_t>(d) >> 31);
@@ -893,7 +888,7 @@ std::uint32_t ui::CControl::OnShow(std::uint32_t shown) {
     if (static_cast<std::uint8_t>(shown) == 0) {
         DeleteTooltip();
     }
-    return ControlVbptr(this);
+    return 0;
 }
 
 S3RE_METHOD(0x0042a000, ui::CGroupControl::OnShow);

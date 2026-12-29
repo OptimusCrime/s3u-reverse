@@ -48,7 +48,6 @@
 
 #include "game/call.h"
 #include "game/net/protocol_layout.h"
-#include "msvc6/allocator_byte.h"
 #include "watcom/skip_list_pairs.h"
 #include "watcom/vector_base.h"
 
@@ -72,18 +71,14 @@ namespace s3re::watcom {
 void VectorBaseCopy_4732f0(VectorBase* self, const VectorBase* from);  // below
 
 // The values of the dictionaries of strings and of string lists
-// (watcom/dictionary_values.h). A node's strings have the low byte of its
-// address as their allocator byte (deliberate: the original's reused stack
-// slot).
+// (watcom/dictionary_values.h).
 using StringList = WCValOrderedVector<msvc6::String>;
 template <>
 void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
-    value->allocator = 0;
     value->Tidy(0);
 }
 template <>
-void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* node) {
-    to->allocator = msvc6::AllocatorByteFrom(node);
+void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* /*node*/) {
     to->Tidy(0);
     to->String::AssignSubstr(&from, 0, 0xFFFFFFFFu);
 }

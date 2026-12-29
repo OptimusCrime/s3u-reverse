@@ -235,7 +235,6 @@ net::BounceThread::BounceThread() {
     event_serial = 0;
     execute_step = 0;
     count = 0;
-    framework::CWin32Handle* const handlePart = this;
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {

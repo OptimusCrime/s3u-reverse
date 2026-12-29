@@ -60,7 +60,6 @@ void HostCrt_Terminate();  // msvc6/host_crt_misc.cpp (terminate; the host's)
 namespace {
 
 const auto CrtTerminate = &HostCrt_Terminate;  // terminate
-constexpr std::uint32_t kCppException = 0xE06D7363;
 
 int UnwindFilter([[maybe_unused]] Thrown thrown) {
     {

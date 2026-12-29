@@ -43,8 +43,7 @@ constexpr std::uint8_t kFrozen = 0xff;                  // a buffer's reference 
 
 inline void TidyFree(String* s) { s->TidyFree(); }
 
-inline void StartEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+inline void StartEmpty(String* s) {
     s->Tidy(0);
 }
 
@@ -60,22 +59,22 @@ inline void StartEmpty(String* s, std::uint8_t allocator) {
 enum class HeldBy { kAssign, kConstruct };
 enum class CopyBy { kAssign, kConstruct };
 
-inline void BuildMessage(String* message, const char* text, std::uint8_t allocator, HeldBy heldBy = HeldBy::kAssign,
+inline void BuildMessage(String* message, const char* text, HeldBy heldBy = HeldBy::kAssign,
                          CopyBy copyBy = CopyBy::kAssign) {
     String held;
     if (heldBy == HeldBy::kAssign) {
-        StartEmpty(&held, allocator);
+        StartEmpty(&held);
         held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     } else {
-        held.FromText(text, &allocator);
+        held.FromText(text);
     }
     S3RE_TRY {
         String copy;
         if (copyBy == CopyBy::kAssign) {
-            StartEmpty(&copy, allocator);
+            StartEmpty(&copy);
             copy.String::AssignSubstr(&held, 0, kAllChars);
         } else {
-            copy.FromSubstr(&held, 0, kAllChars, &allocator);
+            copy.FromSubstr(&held, 0, kAllChars);
         }
         S3RE_TRY {
             message->String::AssignSubstr(&copy, 0, g_stringNpos.get());
@@ -126,13 +125,13 @@ struct MessageForm {
 // (empty without a text) and destroyed inline: _Tidy_free while built or
 // erased, ~string around the message box.
 inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, std::uint32_t textId,
-                                     std::uint32_t race, std::uint8_t allocator, MessageForm form) {
+                                     std::uint32_t race, MessageForm form) {
     const char* const text = graphics->TextAddress(textId, race);
     String message;
-    StartEmpty(&message, allocator);
+    StartEmpty(&message);
     S3RE_TRY {
         if (text != nullptr) {
-            BuildMessage(&message, text, allocator, form.held, form.copy);
+            BuildMessage(&message, text, form.held, form.copy);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {

@@ -26,13 +26,9 @@
 //
 // Known difference (unreachable): the "other" reason passes the 16 bytes
 // of the old name's std::string to sprintf, which reads its first dword
-// (the allocator byte and three bytes of padding, uninitialized frame
-// bytes in the original) as the %s pointer and the buffer pointer as %i.
+// as the %s pointer and the buffer pointer as %i.
 // The CRT's rename returns only 0 or -1, so that branch and its message
-// box never run; ours passes its own bytes (allocator 0, padding 0). The
-// allocator bytes of the 20 strings built through string_default come
-// from uninitialized frame bytes in the original; ours are 0 (all these
-// strings are freed before the function returns).
+// box never run; ours passes its own bytes.
 
 #include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
@@ -85,10 +81,9 @@ constexpr const GameText* kMapNames[kNames] = {
 
 // 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
 void BuildFolder(String* folder) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String joined{};
     msvc6::Join(&joined, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
-    folder->FromSubstr(&joined, 0, 0xffffffffu, &allocator);
+    folder->FromSubstr(&joined, 0, 0xffffffffu);
     joined.Erase(0, msvc6::detail::Npos());
     joined.Tidy(1);
 }
@@ -96,11 +91,10 @@ void BuildFolder(String* folder) {
 // 0x4064ab..0x40732f: the names. `built` counts the strings that exist
 // (the original's EH states), so an exception destroys exactly those.
 void BuildNames(String* names, int* built) {
-    const std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
     for (int i = 0; i < kNamesBuiltByDefault; ++i) {
-        names[i].Default(&allocator);
+        names[i].Default();
         ++*built;
-        framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str(), &allocator);
+        framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str());
     }
     for (int i = kNamesBuiltByDefault; i < kNames; ++i) {
         names[i].FromChars(kMapNames[i]->c_str(), 0xffffffffu);

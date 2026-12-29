@@ -46,8 +46,7 @@
 //              LobbyIdObject::GetId 0x618250), client->RemoveGroup(group, game
 //              +0x6e8); then client->Forward(600000), its EAX
 //   0x004575f0 GetSelectedText                 (result) ret 4 (lobbydialogs-r16): hidden
-//              result string: a local string (allocator byte the low byte of
-//              `result`), when an entry is selected (+0xe00 != -1) the text of
+//              result string: a local string, when an entry is selected (+0xe00 != -1) the text of
 //              its record in the skip list (index through the out-of-line
 //              check 0x428ee0, key -> search key +0xe7c, base_find 0x60bab0
 //              twice; the found pointer - 0x10 is the text), *result a copy
@@ -95,7 +94,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/net/ftp_thread_layout.h"
@@ -165,9 +163,6 @@ using namespace ui;
 namespace {
 
 namespace callee {
-constexpr std::uint32_t kDebugLog = 0x00428720;
-constexpr std::uint32_t kThrowAssert = 0x006119b0;        // Win32::ThrowAssertmentFailed
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 }  // namespace callee
 
 enum LobbyState : std::uint32_t {
@@ -640,9 +635,7 @@ void CLobbyManager::UnlinkGameGroups(std::uint32_t /*unused*/) {
 // when nothing is selected).
 msvc6::String* CLobbyManager::GetSelectedText(msvc6::String* result) {
     constexpr std::uint32_t kAll = 0xffffffffu;
-    const auto allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String text;
-    text.allocator = allocator;
     text.Tidy(0);
     if (selected_index != -1) {
         auto findSelected = [&] {
@@ -659,7 +652,6 @@ msvc6::String* CLobbyManager::GetSelectedText(msvc6::String* result) {
                                       g_stringNpos.get());
         }
     }
-    result->allocator = allocator;
     msvc6::detail::Clear(result);
     result->String::AssignSubstr(&text, 0, kAll);
     text.Destroy();
@@ -691,7 +683,6 @@ void CLobbyManager::JoinStateGroup(std::uint32_t /*unused*/,
     // 0x4521bf..0x452276: the name, built from "" (two empty temporaries in
     // between: no allocations).
     msvc6::String name;
-    name.allocator = msvc6::AllocatorByteFrom(group);
     msvc6::detail::Clear(&name);
     SwitchGroup(group, group_a5c.get(), &name);
     name.Destroy();
@@ -714,7 +705,6 @@ LobbyKeyedText* LobbyKeyedText_Construct(LobbyKeyedText* self, const std::uint32
                                          const msvc6::String* text) {
     constexpr std::uint32_t kAll = 0xffffffffu;  // npos as a literal (the inlined copy)
     self->key = *key;
-    self->text.allocator = msvc6::AllocatorByteFrom(key);
     msvc6::detail::Clear(&self->text);
     self->text.String::AssignSubstr(text, 0, kAll);
     return self;
@@ -941,7 +931,6 @@ using namespace ui;
 
 namespace {
 
-constexpr std::int32_t kStringsBeforeFound = 0x1c;
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 
@@ -1029,7 +1018,6 @@ using namespace ui;
 
 namespace {
 
-constexpr std::uint32_t kGroupSortedFind = 0x0044d730;       // slot 3 of the sorted vector: base_find_with_index
 constexpr std::uint32_t kFindInsertPlace = 3;
 
 // Group i's own group vector (+0xb8).
@@ -1099,13 +1087,12 @@ namespace s3re::game::ui {
 //
 //   0x00444580 Lobby_ToUpperCopy               thiscall (this = source string,
 //              result) ret 4: an upper-case copy of the string. A local string
-//              (allocator byte the source's) = source (_Tidy(0), assign(x, 0,
+//              = source (_Tidy(0), assign(x, 0,
 //              npos)); each character through a two-byte text and the CRT's
 //              _mbsupr 0x61febf (read through _Freeze 0x414490, written back
 //              through the inline non-const operator[]: _Grow(len, 0) when
 //              shared, count 0xff; a null buffer reads and writes the static
-//              empty string 0x6553a0); *result (allocator byte the low byte of
-//              `result`) = the local; the local erased inline (erase(0,
+//              empty string 0x6553a0); *result = the local; the local erased inline (erase(0,
 //              npos)) and released (_Tidy(1)). EAX = result. Callers: the
 //              lobby (CPlayer::operator<, CLobbySession::SendChatMessage, the
 //              map checksum check 0x45dff0, ...). (No unwinding: the
@@ -1114,7 +1101,6 @@ namespace s3re::game::ui {
 
 namespace {
 
-constexpr std::uint32_t kMbsUpr = 0x0061febf;  // the CRT's _mbsupr (platform)
 constexpr std::uint8_t kFrozenCount = 0xff;
 
 // The non-const operator[] as the compiler inlines it (0x444612..0x444655).
@@ -1138,7 +1124,6 @@ char* WritableAt(msvc6::String* s, std::uint32_t i) {
 // names and map names case-insensitively through it).
 msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* result) {
     msvc6::String local;
-    local.allocator = self->allocator;
     local.Tidy(0);
     local.String::AssignSubstr(self, 0, g_stringNpos.get());
     unsigned char text[2];
@@ -1154,7 +1139,6 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* resul
         msvc6::HostCrt_Mbsupr(text);
         *WritableAt(&local, i) = static_cast<char>(text[0]);
     }
-    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     result->String::AssignSubstr(&local, 0, 0xffffffffu);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
@@ -1193,7 +1177,6 @@ using namespace ui;
 void CLobbyDialog::FillGroupList(CListBox* listBox,
                                                     lobby::GroupVector* groups) {
     msvc6::String selected;
-    selected.allocator = msvc6::AllocatorByteFrom(listBox);
     selected.Tidy(0);
     if (listBox->GetSelection() != kNone) {
         const std::uint32_t index = listBox->GetSelection();

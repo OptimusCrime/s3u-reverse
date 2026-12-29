@@ -15,17 +15,14 @@
 
 extern "C" {
 void* _ReturnAddress(void);
-void* _AddressOfReturnAddress(void);
 void __movsb(unsigned char*, unsigned char const*, size_t);
 void __movsd(unsigned long*, unsigned long const*, size_t);
 __declspec(noreturn) void __fastfail(unsigned int);
 }
-#pragma intrinsic(_ReturnAddress, _AddressOfReturnAddress, __movsb, __movsd, __fastfail)
+#pragma intrinsic(_ReturnAddress, __movsb, __movsd, __fastfail)
 
-// Where the running function goes back to, and the address of the stack word that says so (macros,
-// because a function of ours would ask about itself).
+// Where the running function goes back to (a macro, because a function of ours would ask about itself).
 #define S3RE_RETURN_ADDRESS() _ReturnAddress()
-#define S3RE_RETURN_ADDRESS_SLOT() _AddressOfReturnAddress()
 
 // This place is never reached; this is always true.
 #define S3RE_UNREACHABLE() __assume(0)
@@ -53,8 +50,6 @@ inline void CopyBytesUpwards(void* to, const void* from, std::size_t bytes) {
 #else
 
 #define S3RE_RETURN_ADDRESS() __builtin_return_address(0)
-// (Only for the leftover bytes that the original's empty allocators keep, which nothing reads.)
-#define S3RE_RETURN_ADDRESS_SLOT() static_cast<void*>(static_cast<char*>(__builtin_frame_address(0)) + sizeof(void*))
 #define S3RE_UNREACHABLE() __builtin_unreachable()
 #define S3RE_ASSUME(condition) ((condition) ? static_cast<void>(0) : __builtin_unreachable())
 #define S3RE_NOINLINE __attribute__((noinline))

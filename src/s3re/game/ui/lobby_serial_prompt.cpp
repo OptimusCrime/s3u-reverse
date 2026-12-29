@@ -25,11 +25,6 @@
 //     _Tidy(true)).
 //   Finally the result is constructed as a copy (string(x, 0, -1) 0x408cc0)
 //   and the serial destroyed (~string 0x401b60).
-//   The allocator bytes of the locals and the allocator arguments are
-//   uninitialized stack bytes in the original (0 in ours); they reach only
-//   locals (the result's allocator byte is the low byte of the serial
-//   local's stack address, as 0x408cc0 makes it; frame-dependent in both)
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 //
 // Lobby_ForgetLogin (0x004399d0, was Lobby_sub_4399d0): (bool close) ret 4,
 //   thiscall on the same dialog; called with 0 by 0x4394fb and with 1 by
@@ -86,15 +81,12 @@ constexpr std::uint32_t kInputFlags = 15;    // ShowMessageBox3's third argument
 constexpr std::uint32_t kInputOk = 1;        // ShowMessageBox3's result for OK
 constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
 constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
-constexpr std::uint8_t kAllocator = 0;       // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 GameConfig* Config() { return &g_config.get(); }
 
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, 0);
 }
 
@@ -107,9 +99,9 @@ void EraseAndTidy(String* s) {
 // `text` copied into `out` through two constructed temporaries.
 void CopyTextInto(String* out, const char* text) {
     String first;
-    first.FromText(text, &kAllocatorByte);
+    first.FromText(text);
     String second;
-    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll);
     out->AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
@@ -148,13 +140,12 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
     String cleared;
-    cleared.Default(&kAllocatorByte);
+    cleared.Default();
     CopyTextInto(&cleared, texts::kEmpty.c_str());
     config->SetSerial(&cleared);
     EraseAndTidy(&cleared);
     String empty;
-    empty.FromText(texts::kEmpty.c_str(),
-                      &kAllocatorByte);
+    empty.FromText(texts::kEmpty.c_str());
     serial->AssignSubstr(static_cast<const String*>(&empty), 0u, msvc6::detail::Npos());
     Tidy(&empty, 1);
 }

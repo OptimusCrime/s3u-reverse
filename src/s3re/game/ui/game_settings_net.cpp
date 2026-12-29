@@ -32,10 +32,6 @@ namespace {
 using Member0 = std::uint32_t (*)(GameSettings*);
 using Member2 = std::uint32_t (*)(GameSettings*, std::uint32_t a, std::uint32_t b);
 
-GameSettings* Settings(GameSettings* self) {
-    return self;
-}
-
 }  // namespace
 
 // Purpose: Clears the "slot infos requested" flag after they were sent.

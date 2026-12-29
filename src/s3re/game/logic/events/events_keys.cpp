@@ -285,13 +285,12 @@ void ChatToTeam(Run& run) {
 void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::int32_t first) {
     char* buffer = run.frame->text;
     msvc6::Sprintf(buffer, format, g_campaignMission - first, g_campaignMission.get());
-    std::uint8_t allocators[3] = {};  // allocator bytes of the temporaries (stack leftovers in the original)
     String text;
-    text.Default(&allocators[0]);
+    text.Default();
     String fromBuffer;
-    const String* const built = fromBuffer.FromText(buffer, &allocators[1]);
+    const String* const built = fromBuffer.FromText(buffer);
     String copy;
-    const String* const substr = copy.FromSubstr(built, 0, kWholeString, &allocators[2]);
+    const String* const substr = copy.FromSubstr(built, 0, kWholeString);
     text.AssignSubstr(substr, 0, g_stringNpos.get());
     copy.Tidy(1);
     fromBuffer.Tidy(1);
@@ -305,9 +304,8 @@ void AnnounceCampaign(Run& run, const char* format, const char* logFormat, std::
 
 // 0x5262f9: F8 without Shift: the campaign from the map name.
 void CheatCampaignFromMapName(Run& run) {
-    std::uint8_t allocators[2] = {};
     String name;
-    name.Default(&allocators[0]);
+    name.Default();
     String map;
     const String* const mapName = g_gameSettings->MapName(&map);
     name.AssignSubstr(mapName, 0, g_stringNpos.get());

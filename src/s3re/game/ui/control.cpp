@@ -6,8 +6,7 @@
 // CControl::CControl (0x00417fe0): (RECT by value, most derived) ret 0x14:
 //   most derived: vbptr (+4) = 0x655d2c and CScreenElement(rect) 0x415660 on
 //   +0x3c. Timer functor (+8) = 0, disabled (+0xc) = 0, the tooltip text
-//   (+0x10) empty (its allocator byte = the low byte of the "most derived"
-//   argument: the compiler let the allocator share that stack slot), the
+//   (+0x10) empty, the
 //   tooltip (+0x20) = 0; timeGetTime() called twice, the second result is
 //   the last movement time (+0x24). Then the vtables (own 0x655d28, the
 //   element's 0x655ca4), the vtordisp before the virtual base (vbtable[1] -
@@ -54,7 +53,6 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
     timer_functor = nullptr;
     disabled = 0;
-    tooltip_text.allocator = 0;  // (see CControl::Construct)
     tooltip_text.ptr = nullptr;
     tooltip_text.len = 0;
     tooltip_text.res = 0;

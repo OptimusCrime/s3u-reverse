@@ -44,8 +44,7 @@
 // description (words 4.. of it); ours keeps the same overlap in a zeroed
 // frame area, the second one is zeros (known difference: the original
 // copies its caller's leftovers into the selected session +0xd0..+0x11b).
-// The allocator bytes of the descriptions' names are a register's top
-// byte (Init_5bb040). Other exceptions than CDirectPlayException don't
+// Other exceptions than CDirectPlayException don't
 // destroy L, V and D (no unwinding; known difference).
 
 #include "game/call.h"
@@ -104,7 +103,6 @@ constexpr std::uint32_t kSessionDescBytes = 0x50;        // DPSESSIONDESC2
 constexpr std::int32_t kSessionLost = static_cast<std::int32_t>(0x88770136u);  // DPERR_SESSIONLOST
 constexpr std::uint32_t kStatusSessionsListed = 0x90013;  // raw-ok: text id
 constexpr std::uint32_t kStatusSessionLost = 0x90012;     // raw-ok: text id
-constexpr std::uint32_t kSlotFind = 3;                    // the sorted list's find(key, start, &index)
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 using SessionVector = watcom::WCValSortedVector<framework::CRunningSession>;

@@ -95,7 +95,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
@@ -132,7 +131,6 @@ constexpr std::int32_t kOffsetText = 0x1c;
 
 constexpr int kPlayers = 20;                    // CAnnounceType's flag and counter arrays
 constexpr std::uint32_t kEventFileMagic = 0x47832443u;
-constexpr std::uint32_t kConstructVirtualBase = 1;  // fstream()'s "most derived" flag
 
 // The fields of the announce and acknowledge packets that their keys
 // compare (net_thread_announce.cpp).
@@ -212,10 +210,9 @@ std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self) {
 
 // Purpose: Reads the player-data message's text.
 String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, String* result) {
-    String text;  // its allocator byte is never read
+    String text;
     std::int32_t offset = kOffsetText;
     self->ReadString(&text, &offset);
-    result->allocator = msvc6::AllocatorByteFrom(result);  // a leftover of the original's frame
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;

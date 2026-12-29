@@ -11,8 +11,7 @@
 //   GetName(result) (0x00450590, lobbydialogs-r16): thiscall ret 4, hidden
 //     result string: a local string read by CLMGeneric::ReadString
 //     (0x602af0) at cursor 12 (behind the three dwords), *result a copy
-//     (its allocator byte the low byte of its address, as the original's
-//     inlined constructor leaves it), the local destroyed (erase, free).
+//    , the local destroyed (erase, free).
 //     The same code as the protocol text getters (lobby_message_fields.cpp,
 //     e.g. CLMChatMessage2::GetText 0x5e2b50). EAX = result.
 // (Argument names a, b, c: what the lobby manager passes is not yet known.)
@@ -22,7 +21,6 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
@@ -80,7 +78,6 @@ String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, Stri
     String text;
     std::int32_t cursor = kNameCursor;
     self->ReadString(&text, &cursor);
-    result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->String::AssignSubstr(&text, 0, kStringAll);
     text.Destroy();

@@ -20,7 +20,7 @@
 //   slot with the saved ECX: an empty allocator object), +0x54, +0x58,
 //   +0x5c = 0, +0 = 0; EAX = this.
 // Lobby_CImageDescription_Construct (0x005ebfb0): () +0, +4 = 0, byte +8 = the top byte of
-//   ECX (same allocator leftover), +0xc, +0x10, +0x14 = 0; EAX = this.
+//   ECX, +0xc, +0x10, +0x14 = 0; EAX = this.
 // Lobby_FreeBlock_601250 (0x00601250): () operator delete(+4), then +4,
 //   +0xc, +8 = 0; EAX = 0. Dirk\protocol.cpp.
 // DirectX::CPlayer::vf01 (0x005c0ef0), our DirectX_CPlayer_Clear: () +4,
@@ -52,7 +52,6 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/wstring.h"
 #include "msvc6/leftover_register.h"
 
@@ -178,7 +177,6 @@ S3RE_METHOD(0x005bb040, framework::CRunningSession::ConstructEmpty);
 // Purpose: Empties a network-session record (probably the constructor of a
 // container with an allocator byte at +0x50).
 s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructEmpty() {
-    name.allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
     name.ptr = nullptr;
     name.len = 0;
     name.res = 0;
@@ -192,7 +190,6 @@ S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self) {
     self->id = 0;
     self->second = 0;
-    self->name.allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     self->name.ptr = nullptr;
     self->name.len = 0;
     self->name.res = 0;
@@ -257,7 +254,6 @@ s3re::game::framework::CThread* framework::CThread::Construct(std::uint32_t a, s
 
 framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
     : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
-    CWin32Handle* const handlePart = this;
 }
 
 // ---------------------------------------------------------------------------
@@ -276,10 +272,6 @@ framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
 //     (text - 2) is freed when the count is 0 or 0xff; +0x2c..+0x34 = 0;
 //   - ~string of +0x18 (inlined the same way).
 // EAX is not used by callers.
-
-namespace {
-
-}  // namespace
 
 S3RE_METHOD(0x0049ec80, DirkPlayer::Destruct);
 

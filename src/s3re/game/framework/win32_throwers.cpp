@@ -24,9 +24,7 @@
 //   error #%x (%s) occured at %s.", code, text, message), then LocalFree.
 //   Any other code: FormatMessageA with the whole code, its result not
 //   checked; the text is built with _Tidy + assign instead, then the same
-//   sprintf and LocalFree. *result = string(buffer) (through two
-//   temporaries); its allocator byte comes from an uninitialized local
-//   (ours 0; never read). EAX = result.
+//   sprintf and LocalFree. EAX = result.
 // Win32::CHResult::~CHResult (0x00613340): location (+0x1c) and message
 //   (+8) erased and freed, then ~CObject.
 // Win32::ThrowWin32Error (0x00610de0) / ThrowHResult (0x00611050):
@@ -70,10 +68,7 @@
 //   CDirectPlayException 0x5c0010, Lobby::priv::CDataError 0x600400,
 //   CSyncError 0x600770, CReparseError 0x600ae0 (and CDirectSoundException, CAppNotActiveException, CMCIException in
 //   directx_sound_files.cpp).
-//
-// Allocator bytes: the temporaries' are uninitialized stack bytes in the
-// original; all of them are freed before the functions return, so ours use
-// 0. The results of the Describe functions keep theirs (a known,
+// // 0. The results of the Describe functions keep theirs (a known,
 // behaviour-irrelevant difference: MSVC 6.0's allocator is an empty class).
 //
 // The throwers destroy their message string while the exception unwinds,
@@ -175,10 +170,6 @@ void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredExcept
 // ---------------------------------------------------------------------------
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x00613220, Win32_CHResult_Construct);
 
 // Purpose: constructor of the exception for a failed Windows call (the
@@ -189,7 +180,7 @@ framework::CHResult* Win32_CHResult_Construct(framework::CHResult* self, const S
 
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
     : CRunTimeError(text), code(code_) {
-    framework::MakeEmpty(&location, 0);  // (the hooked constructor's allocator byte is its flag's low byte)
+    framework::MakeEmpty(&location);
     location.String::AssignSubstr(place, 0, 0xFFFFFFFFu);
     framework::DropDescription(this, &Win32_CHResult_Describe);
 }
@@ -199,11 +190,10 @@ namespace {
 // The system text without the CR LF at its end, as the facility-Win32 branch
 // builds it (0x61357a..0x6135ec): string(text, al), string(that, 0, n - 2, al).
 void TrimmedByConstructors(String* described, const char* text, std::uint32_t trimmed) {
-    const std::uint8_t allocator = 0;
     String fromText;
     String copy;
-    fromText.FromText(text, &allocator);
-    copy.FromSubstr(&fromText, 0, trimmed, &allocator);
+    fromText.FromText(text);
+    copy.FromSubstr(&fromText, 0, trimmed);
     described->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -211,12 +201,11 @@ void TrimmedByConstructors(String* described, const char* text, std::uint32_t tr
 
 // The same in the other branch (0x6136ce..0x613765): _Tidy + assign(text, n).
 void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed) {
-    const std::uint8_t allocator = 0;
     String chars;
-    framework::MakeEmpty(&chars, allocator);
+    framework::MakeEmpty(&chars);
     chars.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    copy.FromSubstr(&chars, 0, trimmed, &allocator);
+    copy.FromSubstr(&chars, 0, trimmed);
     described->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     chars.Tidy(1);
@@ -240,14 +229,13 @@ String* Win32_CHResult_Describe(framework::CHResult* self, String* result) {
 String* framework::CHResult::Describe(String* result) {
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
-    const std::uint8_t allocator = 0;
     if ((code & kFacilityMask) == kFacilityWin32) {
         if (FormatSystemMessage(code & kWin32CodeMask, &systemText) == 0) {
             msvc6::Crt_sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&message));
         } else {
             const char* const at = msvc6::detail::CStr(&message);
             String described;
-            framework::MakeEmpty(&described, allocator);
+            framework::MakeEmpty(&described);
             if (systemText != nullptr) {
                 TrimmedByConstructors(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
             }
@@ -259,7 +247,7 @@ String* framework::CHResult::Describe(String* result) {
         FormatSystemMessage(code, &systemText);  // result not checked
         const char* const at = msvc6::detail::CStr(&message);
         String described;
-        framework::MakeEmpty(&described, allocator);
+        framework::MakeEmpty(&described);
         if (systemText != nullptr) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
@@ -268,8 +256,8 @@ String* framework::CHResult::Describe(String* result) {
         framework::EraseAndFree(&described);
         FreeSystemMemory(systemText);
     }
-    framework::MakeEmpty(result, allocator);  // the original's allocator byte is uninitialized
-    framework::AssignThroughAssigns(result, buffer, allocator);
+    framework::MakeEmpty(result);
+    framework::AssignThroughAssigns(result, buffer);
     return result;
 }
 
@@ -368,19 +356,18 @@ String* Win32_CMMException_Describe(framework::CMMException* self, String* resul
 }
 
 String* framework::CMMException::Describe(String* result) {
-    const std::uint8_t allocator = 0;
     String at;
-    framework::MakeEmpty(&at, allocator);
-    framework::AssignThroughConstructors(&at, texts::kSpaceAt.c_str(), &allocator);
+    framework::MakeEmpty(&at);
+    framework::AssignThroughConstructors(&at, texts::kSpaceAt.c_str());
     String head;
-    framework::MakeEmpty(&head, allocator);
-    framework::AssignThroughConstructors(&head, texts::kMultimediaError.c_str(), &allocator);
+    framework::MakeEmpty(&head);
+    framework::AssignThroughConstructors(&head, texts::kMultimediaError.c_str());
     char digits[16];
     String withNumber, withAt, whole;
     msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
-    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
     String* const destroyed[] = {&whole, &withAt, &withNumber, &head, &at};
     for (String* s : destroyed) {
         framework::CallEraseAndFree(s);
@@ -429,14 +416,13 @@ String* framework::CMCIException::Describe(String* result) {
     mciText[0] = static_cast<char>(start & 0xFF);
     mciText[1] = static_cast<char>(start >> 8);
     PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
-    const std::uint8_t allocator = 0;
     String closeAt;
-    framework::MakeEmpty(&closeAt, allocator);
-    framework::AssignThroughConstructors(&closeAt, texts::kCloseParenthesisAt.c_str(), &allocator);
+    framework::MakeEmpty(&closeAt);
+    framework::AssignThroughConstructors(&closeAt, texts::kCloseParenthesisAt.c_str());
     String open;
-    framework::ConstructFromText(&open, texts::kOpenParenthesis.c_str(), &allocator);
+    framework::ConstructFromText(&open, texts::kOpenParenthesis.c_str());
     String head;
-    framework::ConstructFromText(&head, texts::kMciError.c_str(), &allocator);
+    framework::ConstructFromText(&head, texts::kMciError.c_str());
     char digits[16];
     String withNumber, withOpen, withText, withClose, whole;
     msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
@@ -444,7 +430,7 @@ String* framework::CMCIException::Describe(String* result) {
     msvc6::String_ConcatChars(&withText, &withOpen, mciText);
     msvc6::String_ConcatString(&withClose, &withText, &closeAt);
     msvc6::String_ConcatString(&whole, &withClose, &message);
-    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
     framework::CallEraseAndFree(&whole);
     String* const destroyed[] = {&withClose, &withText, &withOpen, &withNumber, &head, &open, &closeAt};
     for (String* s : destroyed) {
@@ -457,25 +443,24 @@ S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 
 // Purpose: throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized
     String message;                    // destroyed while the exception unwinds
-    framework::MakeEmpty(&message, allocator);
+    framework::MakeEmpty(&message);
     if (text != nullptr) {
-        framework::AssignThroughConstructors(&message, text, &allocator);
+        framework::AssignThroughConstructors(&message, text);
     }
     char digits[16];
     const char* const number = msvc6::Crt_itoa(line, digits, kDecimal);
     String lineNumber, lineText, fileName, fileText;
-    lineNumber.Default(&allocator);
+    lineNumber.Default();
     if (number != nullptr) {
-        framework::AssignThroughConstructors(&lineNumber, number, &allocator);
+        framework::AssignThroughConstructors(&lineNumber, number);
     }
-    framework::ConstructFromText(&lineText, texts::kCommaLine.c_str(), &allocator);
-    fileName.Default(&allocator);
+    framework::ConstructFromText(&lineText, texts::kCommaLine.c_str());
+    fileName.Default();
     if (file != nullptr) {
-        framework::AssignThroughConstructors(&fileName, file, &allocator);
+        framework::AssignThroughConstructors(&fileName, file);
     }
-    framework::ConstructFromText(&fileText, texts::kCommaFile.c_str(), &allocator);
+    framework::ConstructFromText(&fileText, texts::kCommaFile.c_str());
     String withFileText, withFile, withLineText, whole;
     msvc6::String_ConcatString(&withFileText, &message, &fileText);
     msvc6::String_ConcatString(&withFile, &withFileText, &fileName);

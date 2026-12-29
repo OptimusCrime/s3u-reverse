@@ -39,10 +39,6 @@
 //   CGroupEntry(), 0, 0)) is the chat group +0x490, or that has no
 //   +8 member, is appended to +0xdc4 (insertAt(count) 0x458ad0).
 //   Then the locals are destroyed.
-// Known differences: the strings' allocator bytes and the CGroupEntry's
-// frame leftovers (ours 0); a language +0xde0 below 0 would make the
-// original read its own frame below the theme names (ours: no theme
-// match); the unwinding (funcinfo 0x6381e3) is not mirrored.
 
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
@@ -93,7 +89,6 @@ using namespace ui::lobby;
 
 namespace up {
 constexpr Dword kFindPosition = 1;
-constexpr Dword kNone = 0xffffffffu;
 constexpr Dword kSavegameIdFirst = 0x91;  // 0x91 + (language != 0)
 constexpr std::int32_t kLanguages = 7;
 constexpr std::uint32_t kInitialCapacity = 10;
@@ -315,7 +310,6 @@ std::uint32_t CLobbyManager::Update(Dword) {
     GroupVector themeGroups;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<ui::lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
     String text;
-    text.allocator = 0;  // an uninitialized frame byte in the original
     text.Tidy(0);
     StringVector lines;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);

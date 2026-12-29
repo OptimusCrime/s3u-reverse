@@ -11,11 +11,7 @@
 //   0xc: column type (checked) 4: CTextButton::SetText 0x41b810(text); else
 //   type (ordered) 2: CEditControl::SetText 0x418b40(text); else the cell as
 //   CStaticText gets CStaticText::SetText 0x41c810 with a copy of text by
-//   value (an empty string, then assign(text, 0, npos) 0x401d60). Its
-//   allocator byte is the low byte of the argument slot's address in the
-//   original (the compiler stored ESP into a dead argument slot and took
-//   its low byte); ours is 0: the copy is freed by SetText, which never
-//   reads the byte (docs/reimplementation_notes.md, case b).
+//   value (an empty string, then assign(text, 0, npos) 0x401d60).
 // CListView::SetCellImage (0x004248e0): (line, col, image) ret 0xc: type
 //   (checked) 1: CStaticImage::SetImage 0x41d7c0(image); else type (bare) 3
 //   or (bare again) 4: CImageButton::SetGfxFile 0x41acb0(image).

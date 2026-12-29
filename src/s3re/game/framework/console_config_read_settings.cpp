@@ -54,9 +54,7 @@
 //      "siedler3svr.bluebyte.de:3344"). The key destroyed.
 // An exception passing through (not a CHResult*) destroys the live name or
 // value info and the key (__finally blocks in place of the original's
-// unwind map, as in game_config_registry.cpp). The allocator bytes of the
-// local strings are uninitialized stack bytes in the original (0 in ours);
-// none of them leaves the function (assign does not copy it).
+// unwind map, as in game_config_registry.cpp).
 
 #include "game/framework/game_config_registry.h"
 #include "system/program.h"
@@ -116,9 +114,6 @@ constexpr std::uint32_t kGroupSetMission = 2;
 constexpr std::uint32_t kGroupSetPlus = 3;
 constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
-constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
-
 const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 
 // The catch clauses: Win32::CHResult*.
@@ -143,9 +138,9 @@ enum class NameStart { Tidy, Construct };
 
 void StartName(String* name, NameStart start) {
     if (start == NameStart::Tidy) {
-        framework::MakeEmpty(name, kAllocator);
+        framework::MakeEmpty(name);
     } else {
-        name->Default(&kAllocatorByte);
+        name->Default();
     }
 }
 
@@ -161,7 +156,7 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart 
     S3RE_TRY {
         StartName(&name, start);
         nameLive = true;
-        framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
+        framework::AssignThroughConstructors(&name, text);
         *value = key->QueryDword(&name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING && nameLive) {
@@ -183,7 +178,7 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
     S3RE_TRY {
         StartName(&name, start);
         nameLive = true;
-        framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
+        framework::AssignThroughConstructors(&name, text);
         String value;
         const auto* read = 
             key->QueryString(&value, &name);
@@ -229,7 +224,7 @@ void ReadUserName(GameConfig* self) {
         return;
     }
     String text;
-    text.FromText(buffer, &kAllocatorByte);
+    text.FromText(buffer);
     self->player_name.AssignSubstr(&text, 0u, msvc6::detail::Npos());
     text.Tidy(1u);
 }
@@ -396,7 +391,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     if ((self->IsValidSerial(&self->serial) & 0xFF) == 0) {
         self->serial_unencoded = 1;
         String empty;
-        empty.FromText(texts::kEmpty.c_str(), &kAllocatorByte);
+        empty.FromText(texts::kEmpty.c_str());
         self->serial.AssignSubstr(&empty, 0u, msvc6::detail::Npos());
         empty.Tidy(1u);
     }

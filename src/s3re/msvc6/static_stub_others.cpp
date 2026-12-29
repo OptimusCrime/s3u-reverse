@@ -89,7 +89,7 @@ void GuardedDestroy(volatile std::uint8_t& guard, std::uintptr_t dtor, std::uint
 
 // Purpose (each): Constructs one global at program start (its constructor
 // takes no arguments, so the stub is just the jump).
-std::uint32_t StaticInit_7a7c80() { return JumpWithThis(CallAddress(&game::String_EmptyHighByteAllocator), S3RE_DATA(0x7a7c80)); }  // raw-ok
+std::uint32_t StaticInit_7a7c80() { return JumpWithThis(CallAddress(&game::String_ConstructEmpty), S3RE_DATA(0x7a7c80)); }  // raw-ok
 S3RE_FUNCTION(0x0040ce60, StaticInit_7a7c80);
 std::uint32_t StaticInit_7a7af0() { return JumpWithThis(&game::GameConfig::Construct, S3RE_DATA(0x7a7af0)); }  // raw-ok
 S3RE_FUNCTION(0x0040cea0, StaticInit_7a7af0);
@@ -97,10 +97,6 @@ std::uint32_t StaticInit_7a7a18() { return JumpWithThis(&game::GameSettings::Con
 S3RE_FUNCTION(0x0040cee0, StaticInit_7a7a18);
 std::uint32_t StaticInit_7a7a00() { return JumpWithThis(&game::framework::CCDAudio::Construct, S3RE_DATA(0x7a7a00)); }  // raw-ok
 S3RE_FUNCTION(0x0040d0b0, StaticInit_7a7a00);
-// The jump goes to GameSettings::IsHost 0x4318a0: probably a constructor the
-// linker folded with it (identical bytes); kept as it is.
-std::uint32_t StaticInit_7a7a18_470e00() { return JumpWithThis(&game::GameSettings::IsHost, S3RE_DATA(0x7a7a18)); }  // raw-ok
-S3RE_FUNCTION(0x00470e00, StaticInit_7a7a18_470e00);
 std::uint32_t StaticInit_7e5ef8() { return JumpWithThis(CallAddress(&game::AI_Census_Construct), S3RE_DATA(0x7e5ef8)); }  // raw-ok
 S3RE_FUNCTION(0x0058f820, StaticInit_7e5ef8);
 std::uint32_t StaticInit_7e5de8() { return JumpWithThis(&game::ai::AiCommandSender::InitBattleSpellSlots, S3RE_DATA(0x7e5de8)); }  // raw-ok

@@ -59,7 +59,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
-constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
 
 // The sorted insert: at = 0, the position from slot 3 when not empty.
 void InsertSorted(IdVector* v, const std::uint32_t* value) {

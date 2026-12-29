@@ -9,16 +9,14 @@
 //
 // CPlayer(id, unk08, const string& name, const string& text, CSocketAddress
 //   address (by value), unk50) (0x005d9f40, was CPlayer_5d9f40) ret 0x38:
-//   id, unk08; name and text made empty (allocator byte: the low byte of
-//   id, from its stack slot) and assigned (0x401d60 (x, 0, npos)); the
+//   id, unk08; name and text made empty and assigned (0x401d60 (x, 0, npos)); the
 //   address copied (CSocketAddress(const&) 0x5ecd50); unk50; the vtable;
 //   then the by-value address's host name destroyed (inlined erase,
 //   _Tidy(true) 0x402170). Unwinding (states 0..3): the parameter's
 //   destructor (0x411980), ~string (0x401b60) on the strings built, or the
 //   host name's _Tidy(true) (0x401d20). EAX = this.
 // CPlayer(const CPlayer&) (0x005da0a0, was CPlayer_5da0a0) ret 4: id and
-//   unk08 copied; the strings made empty (allocator byte: the low byte of
-//   `other`) and assigned (name through 0x401d60, text inlined); the
+//   unk08 copied; the strings made empty and assigned (name through 0x401d60, text inlined); the
 //   address copied (0x5ecd50); unk50; the vtable. Unwinding: ~string on the
 //   strings built. EAX = this.
 // ~CPlayer (0x005da200): the vtable; the address's host name (+0x40), the
@@ -26,7 +24,7 @@
 //   with _Split 0x4020a0 called, the last with it inlined) and _Tidy(true)
 //   (0x402170). EAX: the last _Tidy's. Unwinding (states 0..4, kUnwind).
 // GetName (0x005da3b0, was Lobby_sub_5da3b0) (string* result) ret 4:
-//   result made empty (allocator byte: the low byte of `result`) and
+//   result made empty and
 //   assigned the name (inlined assign). EAX = result.
 // operator= (0x005da500, was Lobby_sub_5da500) (const CPlayer& other) ret
 //   4: unless other is this: id and unk08, the two strings (inlined assign),
@@ -48,9 +46,7 @@
 //   buffer; result _Tidy(false) (0x402170 (0)), then string(buffer) (a
 //   local: assign 0x4021c0 (buffer, strlen)), a copy of it (another local:
 //   _Tidy(false), 0x401d60) and result assigned from the copy (0x401d60);
-//   both locals released inline. EAX = result. Known difference: result's
-//   allocator byte is an uninitialized byte of the original's frame (ours
-//   0; docs/reimplementation_notes.md); the test leaves it out.
+//   both locals released inline. EAX = result.
 
 #include "common/word_size.h"
 #include "game/framework/thread_layout.h"
@@ -61,7 +57,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -108,8 +103,7 @@ namespace {
 using lobby::CLobbyClientError;
 constexpr std::uint32_t kDescribeBytes = 0x400;
 
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmpty(String* s) {
     s->ptr = nullptr;
     s->len = 0;
     s->res = 0;
@@ -165,8 +159,8 @@ void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {
 
 // The full constructor's steps after id and unk08, with its unwind states
 // as nested __finally blocks.
-void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator, const SocketAddress* address) {
-    MakeEmpty(&player->text1c, allocator);
+void BuildPlayerText(Player* player, const String* text, const SocketAddress* address) {
+    MakeEmpty(&player->text1c);
     CallAssignSubstr(&player->text1c, text);
     S3RE_TRY {
         player->address->Copy(address);
@@ -177,12 +171,12 @@ void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator,
     } S3RE_END;
 }
 
-void BuildPlayerStrings(Player* player, const String* name, const String* text, std::uint8_t allocator,
+void BuildPlayerStrings(Player* player, const String* name, const String* text,
                         const SocketAddress* address) {
-    MakeEmpty(&player->name, allocator);
+    MakeEmpty(&player->name);
     CallAssignSubstr(&player->name, name);
     S3RE_TRY {
-        BuildPlayerText(player, text, allocator, address);
+        BuildPlayerText(player, text, address);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             static_cast<msvc6::String*>(&player->name)->Destroy();
@@ -190,10 +184,10 @@ void BuildPlayerStrings(Player* player, const String* name, const String* text, 
     } S3RE_END;
 }
 
-void BuildPlayerFromParameter(Player* player, const String* name, const String* text, std::uint8_t allocator,
+void BuildPlayerFromParameter(Player* player, const String* name, const String* text,
                               SocketAddress* address) {
     S3RE_TRY {
-        BuildPlayerStrings(player, name, text, allocator, address);
+        BuildPlayerStrings(player, name, text, address);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             DestroyStringMember14_411980(address);
@@ -214,7 +208,7 @@ void DestroyAddressParameter(SocketAddress* address) {
 }
 
 void CopyPlayerRest(Player* player, const Player* other) {
-    MakeEmpty(&player->text1c, player->name.allocator);
+    MakeEmpty(&player->text1c);
     player->text1c.String::AssignSubstr(&other->text1c, 0, msvc6::detail::Npos());
     S3RE_TRY {
         player->address->Copy(other->address.get());
@@ -230,7 +224,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
 // The copy constructor's strings and address (the name destroyed when the
 // rest throws).
 void CopyPlayerStrings(Player* player, const Player* source) {
-    MakeEmpty(&player->name, msvc6::AllocatorByteFrom(source));
+    MakeEmpty(&player->name);
     CallAssignSubstr(&player->name, &source->name);
     S3RE_TRY {
         CopyPlayerRest(player, source);
@@ -294,10 +288,6 @@ void AssignThroughCopies(String* result, const char* buffer) {
 }  // namespace
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x005d9f40, LobbyClient_CPlayer_ConstructFull);
 
 // Purpose: constructor of a lobby player record from its fields (id, name,
@@ -317,7 +307,7 @@ lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::Strin
                       SocketAddress* address_, std::uint32_t unk50_) {
     id = id_;
     clan = clan_;
-    BuildPlayerFromParameter(this, name_, text, static_cast<std::uint8_t>(id_), address_);
+    BuildPlayerFromParameter(this, name_, text, address_);
     unk50 = unk50_;
 }
 
@@ -352,7 +342,7 @@ S3RE_METHOD(0x005da3b0, lobby::Player::GetName);
 // Purpose: a copy of the player's name.
 msvc6::String* lobby::Player::GetName(msvc6::String* result) {
     String* const out = result;
-    MakeEmpty(out, msvc6::AllocatorByteFrom(result));
+    MakeEmpty(out);
     out->String::AssignSubstr(&name, 0, msvc6::detail::Npos());
     return result;
 }
@@ -401,7 +391,6 @@ String* lobby::CLobbyClientError::Describe(String* result) {
     msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code,
                                                           msvc6::detail::CStr(&message));
     String* const out = result;
-    out->allocator = 0;  // the original's: an uninitialized byte of its frame (see the header)
     CallTidy(out, 0);
     S3RE_TRY {
         AssignThroughCopies(out, buffer);

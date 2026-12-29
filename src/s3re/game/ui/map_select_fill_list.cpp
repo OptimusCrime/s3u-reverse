@@ -114,7 +114,6 @@ constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kBusyCursor = 6;
 constexpr std::uint32_t kNormalCursor = 0;
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::uint32_t kChunkSaveMapName = 0;  // version +8, save time +0x1c
 constexpr std::uint32_t kChunkSaveGuid = 0x1a;  // the game's GUID at +0xc
@@ -176,13 +175,12 @@ void UseThenFree(String* temporary, Use use) {
 // original's inlined string(const char*) conversion); each temporary
 // _Tidy_free'd on unwinding from its construction to the end.
 void AssignText(String* target, const char* text) {
-    const std::uint8_t allocator = 0;
     String whole;
     String part;
-    whole.FromText(text, &allocator);
+    whole.FromText(text);
     UndoOnUnwind(
         [&] {
-            part.FromSubstr(&whole, 0u, kAll, &allocator);
+            part.FromSubstr(&whole, 0u, kAll);
             UndoOnUnwind(
                 [&] {
                     target->AssignSubstr(&part, 0u, msvc6::detail::Npos());
@@ -198,8 +196,7 @@ void AssignText(String* target, const char* text) {
 // throws), then `use` (~string when it throws).
 template <typename Use>
 void WithTextString(String* s, const char* text, Use use) {
-    const std::uint8_t allocator = 0;
-    s->Default(&allocator);
+    s->Default();
     UndoOnUnwind(
         [&] {
             if (text != nullptr) {
@@ -265,9 +262,8 @@ void AddMaps(CMapSelectDialog* self, Locals& l) {
     for (std::uint32_t i = 0; i < l.found->length; ++i) {
         watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
         const std::uint32_t length = watcom::StringVectorOf(l.found.get())->At(i)->len;
-        const std::uint8_t allocator = 0;
         String shown;
-        shown.FromSubstr(watcom::StringVectorOf(l.found.get())->At(i), 0u, length - kExtensionLength, &allocator);
+        shown.FromSubstr(watcom::StringVectorOf(l.found.get())->At(i), 0u, length - kExtensionLength);
         UseThenFree(&shown, [&] { watcom::StringVectorOf(&self->shown_names)->Append(&shown); });
     }
 }
@@ -346,9 +342,8 @@ void Body(CMapSelectDialog* self, Locals& l) {
     watcom::StringVectorOf(&self->file_names)->Clear();
     watcom::StringVectorOf(&self->shown_names)->Clear();
     if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
-        const std::uint8_t allocator = 0;
         String empty;
-        empty.FromText(texts::kEmpty.c_str(), &allocator);
+        empty.FromText(texts::kEmpty.c_str());
         UndoOnUnwind(
             [&] {
                 self->map_name.AssignSubstr(&empty, 0u, msvc6::detail::Npos());
@@ -377,8 +372,7 @@ void CMapSelectDialog::FillMapList() {
     Locals l;
     int constructed = 0;  // the EH state + 1
     S3RE_TRY {
-        const std::uint8_t allocator = 0;
-        l.pattern.Default(&allocator);
+        l.pattern.Default();
         constructed = 1;
         ::new (l.found.get()) watcom::WCValSortedVector<String>();
         constructed = 2;

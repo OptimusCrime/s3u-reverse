@@ -121,11 +121,9 @@ s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framew
 }
 
 framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
-    CWin32Handle* const handlePart = this;
 }
 
 framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
-    CWin32Handle* const handlePart = this;
 }
 
 // Purpose: Whether two waitable objects are the same object (used when

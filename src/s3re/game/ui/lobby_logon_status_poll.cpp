@@ -161,10 +161,6 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 }  // namespace poll
 
 namespace callee {
-constexpr std::uint32_t kWaitTime = 0x0040d0e0;               // App::WaitTime (fastcall)
-constexpr std::uint32_t kStaticSetText = 0x0041c810;          // CStaticText::SetText(string by value)
-constexpr std::uint32_t kGetServerNames = 0x005dccb0;         // CLobbyClient::GetLobbyServerNames(result, wait)
-constexpr std::uint32_t kIndexCheck = 0x00428c80;             // WCValOrderedVector<String>::IndexCheck
 }  // namespace callee
 
 constexpr char kCLobbyClientErrorPointerName[] = ".PAVCLobbyClientError@LobbyClient@@";
@@ -185,16 +181,14 @@ const char* Text(CLogonStatusDialog* self, std::uint32_t id) {
 
 // `out` (constructed empty) = the text, through two temporaries.
 void AssignTextViaTemporaries(String* out, const char* text) {
-    const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original
-    out->allocator = allocator;
     out->Tidy(0);
     if (text == nullptr) {
         return;
     }
     String first;
-    first.FromText(text, &allocator);
+    first.FromText(text);
     String second;
-    second.FromSubstr(&first, 0, poll::kAllChars, &allocator);
+    second.FromSubstr(&first, 0, poll::kAllChars);
     out->String::AssignSubstr(&second, 0, g_stringNpos.get());
     second.Tidy(1);
     first.Tidy(1);

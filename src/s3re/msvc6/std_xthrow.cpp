@@ -42,7 +42,6 @@ struct MessageString {
 template <typename Error>
 [[noreturn]] void ThrowStdError(const char* text, const ThrowInfo* info) {
     MessageString message;
-    message.s.allocator = 0;  // an uninitialized stack byte in the original (never read)
     message.s.Tidy(0);
     message.s.AssignChars(text, static_cast<std::uint32_t>(Crt_strlen(text)));
     ObjectBytes<Error> error;  // destroyed through the throw info, not by this frame

@@ -31,9 +31,6 @@ public:
     ~GameLockit() { HostCrt_LockitLeave(this); }
     GameLockit(const GameLockit&) = delete;
     GameLockit& operator=(const GameLockit&) = delete;
-
-private:
-    std::uint8_t object_ = 0;  // the empty class's byte (never read)
 };
 
 }  // namespace s3re::msvc6

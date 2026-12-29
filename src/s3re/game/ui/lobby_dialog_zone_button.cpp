@@ -21,11 +21,6 @@
 //              (the text built the same way; no allocations). EAX is
 //              ~CLock's. Stored as a handler by CLobbyDialog's constructor
 //              (0x440199).
-//
-// The text's allocator byte is an uninitialized byte of the original's
-// frame ([esp+13h]); the text is freed before the function returns and the
-// byte is never read, so ours uses 0 (docs/reimplementation_notes.md,
-// allocator bytes (b)); the tests record the text without it.
 
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -59,7 +54,6 @@ namespace zb {
 constexpr std::uint32_t kStates[] = {1, 2, 4, 6};
 constexpr std::uint32_t kStateGameList = 4;
 constexpr std::uint32_t kStateLeave = 0xffffffffu;  // OnLeaveButton's -1
-constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace zb
 
 void ReleaseInline(msvc6::String* s) {
@@ -82,7 +76,6 @@ void ReleaseInline(msvc6::String* s) {
 // split, erased and released inline.
 void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     msvc6::String text;
-    text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
     text.Tidy(0);
     msvc6::ObjectBytes<game::lobby::Group> group;
     const game::lobby::Group* const made = group->ConstructDefault();

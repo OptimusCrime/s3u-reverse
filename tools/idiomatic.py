@@ -101,7 +101,6 @@ TO_NUMBER = re.compile(r"^(?:(?:inline|static|constexpr)\s+)*std::uint(?:32|ptr)
                        r"\{\s*return\s[^;{}]*\breinterpret_cast<std::uint(?:32|ptr)_t>\(\2\)[^;{}]*;\s*\}\s*$")
 # helper name -> its home file (relative to the repository)
 EXCEPTION_HELPERS = {
-    "AllocatorByteFrom": "src/s3re/msvc6/allocator_byte.h",  # MSVC 6 allocator byte from a leftover register
     "ByteOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a byte result in AL over a leftover pointer
     "ProcedureAs": "src/s3re/game/framework/win32_api_idioms.h",  # GetProcAddress's result as its function type
     "AllocatedBufferArgument": "src/s3re/game/framework/win32_api_idioms.h",  # FormatMessage ALLOCATE_BUFFER's char**

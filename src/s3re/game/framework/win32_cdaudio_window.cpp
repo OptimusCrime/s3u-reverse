@@ -13,9 +13,7 @@
 //   GetLastError() and an empty location: the first builds it through two
 //   _Tidy + assign temporaries, the second through _Tidy + assign(text, n)
 //   and the copy constructor string(that, 0, -1, al) (0x4078a0).
-//
-// The location's allocator byte is an uninitialized stack byte in the
-// original, 0 in ours (never read). The code after the throws, which
+// The code after the throws, which
 // destroys the location, is not reached.
 
 #include "game/framework/exception_strings.h"
@@ -62,12 +60,12 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
 
 // The second VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor.
-void AssignThroughAssignAndCopy(String* target, const char* text, const std::uint8_t* allocator) {
+void AssignThroughAssignAndCopy(String* target, const char* text) {
     String fromText;
-    framework::MakeEmpty(&fromText, *allocator);
+    framework::MakeEmpty(&fromText);
     fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -93,11 +91,10 @@ void framework::CCDAudio::CreateCallbackWindow() {
     windowClass.menu_name = nullptr;
     windowClass.name = texts::kCDAudioWindowClass.c_str();
     windowClass.small_icon = nullptr;
-    const std::uint8_t allocator = 0;
     if (AddSizedWindowClass(&windowClass) == 0) {
         String location;
-        framework::MakeEmpty(&location, allocator);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), allocator);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
@@ -106,8 +103,8 @@ void framework::CCDAudio::CreateCallbackWindow() {
                                                  nullptr, nullptr, instance, this);
     if (window == nullptr) {
         String location;
-        framework::MakeEmpty(&location, allocator);
-        AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), &allocator);
+        framework::MakeEmpty(&location);
+        AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         Throw(texts::kVerifyCDWindow, kLineCreateWindow, &location);
         framework::EraseAndFree(&location);  // not reached
     }

@@ -33,7 +33,6 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -68,8 +67,7 @@ constexpr std::int32_t kLineNetToEvent = 27;
 constexpr std::int32_t kLineNetFromEvent = 31;
 constexpr std::int32_t kNoRequestProcessed = -1;
 
-void ConstructString(msvc6::String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void ConstructString(msvc6::String* s) {
     s->Tidy(0u);
 }
 
@@ -110,12 +108,11 @@ MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyC
     status_text = kStatusTextNone;
     shortcut->ConstructEmpty();
 
-    const auto allocator = msvc6::AllocatorByteFrom(lobbyClient);  // the reused argument slot's low byte
-    ConstructString(&text_bc, allocator);
+    ConstructString(&text_bc);
     session.ConstructEmpty();
-    ConstructString(&game_name, allocator);
-    ConstructString(&player_name, allocator);
-    ConstructString(&password, allocator);
+    ConstructString(&game_name);
+    ConstructString(&player_name);
+    ConstructString(&password);
     online = 0;
     unlinked = 0;
     lobby_manager = lobbyManager;

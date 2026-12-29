@@ -84,7 +84,6 @@ framework::CWin32Handle::~CWin32Handle() noexcept(false) {
 }
 
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
-    CWin32Handle* const handlePart = this;
     if (bag != nullptr) {
         bag->ClearAndDestroy();
         delete bag;
@@ -99,7 +98,6 @@ void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self) {
 }
 
 framework::CThread::~CThread() noexcept(false) {
-    CWin32Handle* const handlePart = this;
     if ((state & kThreadRunning) != 0) {
         Win32_ThrowAssertmentFailed(
             texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
@@ -112,7 +110,6 @@ void framework::CCriticalSection::Destroy() {
 }
 
 framework::CGameThread::~CGameThread() noexcept(false) {
-    CWin32Handle* const handlePart = this;
     if (com_count != 0) {
         GameDebugLog(texts::kGameThreadCoInitOpen);
     }

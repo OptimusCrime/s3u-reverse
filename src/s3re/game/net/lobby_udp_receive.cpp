@@ -30,7 +30,6 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -73,11 +72,9 @@ constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
 constexpr std::int32_t kLineSocketError = 2486;
 constexpr std::int32_t kLineOutOfMemory = 2492;
-constexpr std::uint32_t kSlotFind = 3;
 constexpr std::uint32_t kFindExact = 0;
 constexpr std::uint32_t kFindIndex = 1;
 constexpr std::uint32_t kFindInsertPosition = 3;
-constexpr std::uintptr_t kFromBelowReturnSlot = 0x64;  // the original's `from` local: return slot - 0x64
 
 constexpr std::uint32_t kNpos = 0xffffffffu;
 
@@ -129,15 +126,7 @@ std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
 // time it is seen).
 std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
                                           s3re::game::lobby::SocketAddress** lplpFrom) {
-    // `from` at an address with the original's low byte (the constructor
-    // stores it as the address string's allocator byte).
-    alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
-    const auto wanted =
-        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFromBelowReturnSlot);
-    std::uint8_t* from = space;
-    while (msvc6::AllocatorByteFrom(from) != wanted) {
-        ++from;
-    }
+    std::uint8_t from[kSockAddrBytes] = {};
     std::uint32_t fromLength = kSockAddrBytes;
     const std::uint32_t n =
         Lobby_Winsock_recvfrom(socket, buffer, length, 0, from, &fromLength);

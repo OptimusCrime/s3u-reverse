@@ -197,7 +197,6 @@ CMapFile::CMapFile(std::uint32_t rethrow) {
     memory_only = 0;
     open = 0;
     CMapFileStream_Construct(&stream, rethrow);
-    path.allocator = static_cast<std::uint8_t>(rethrow);  // the argument's stack slot
     path.ptr = nullptr;
     path.len = 0;
     path.res = 0;

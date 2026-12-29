@@ -14,8 +14,7 @@
 //   at CheckedAt(GetData(), offset) (0x600f10 / 0x602580; the offset counts
 //   from the start of the header).
 // - Text fields (hidden result string, ret 4): the same check, then p =
-//   CheckedAt(GetData(), offset); a local string (allocator byte: the low
-//   byte of the result pointer, as for every string here) gets the C text at
+//   CheckedAt(GetData(), offset); a local string gets the C text at
 //   p (string(p) and string(that, 0, npos) inlined, destroyed in reverse
 //   order) unless p is null; *result = a copy of the local (shared buffer);
 //   the local is erased and freed. EAX = result.
@@ -73,7 +72,6 @@
 // is dead.
 
 #include "game/net/socket_address.h"
-#include "msvc6/allocator_byte.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -107,7 +105,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;          // the -1 the copies pass as length
-constexpr std::uint32_t kAddressLocalBelowReturn = 0x1c;  // the original's sockaddr copy, below its return address
 
 enum class Check { kEqual, kAbove };
 
@@ -134,9 +131,8 @@ void AssertSize(framework::CLMGeneric* message, const SizeCheck& check) {
     }
 }
 
-// *result = a copy of `text` (allocator byte: the low byte of result).
+// *result = a copy of `text`.
 void CopyToResult(String* result, const String* text) {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     result->Tidy(0);
     result->String::AssignSubstr(text, 0, kStringAll);
 }
@@ -152,14 +148,12 @@ String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& 
     AssertSize(self, check);
     const char* chars = lobby_frames::MessageText(self, offset);
     String text{};
-    text.allocator = msvc6::AllocatorByteFrom(result);
     text.Tidy(0);
     if (chars != nullptr) {
-        const std::uint8_t allocator = 0;
         String first{};
-        first.FromText(chars, &allocator);
+        first.FromText(chars);
         String second{};
-        second.FromSubstr(&first, 0, kStringAll, &allocator);
+        second.FromSubstr(&first, 0, kStringAll);
         text.String::AssignSubstr(&second, 0, g_stringNpos.get());
         second.Tidy(1);
         first.Tidy(1);
@@ -173,15 +167,11 @@ String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& 
 using lobby::GroupRecord;
 using lobby::SocketAddress;
 
-lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAddress* result, const SizeCheck& check, std::uint32_t offset,
-                   const char* returnAddressSlot) {
+lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAddress* result, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
     result->ConstructFromSockAddr(sockaddr);
-    // The original passes its own local: the host name's allocator byte is
-    // the low byte of that address.
-    result->host.allocator = msvc6::AllocatorByteFrom(returnAddressSlot - kAddressLocalBelowReturn);
     return result;
 }
 
@@ -260,8 +250,7 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 // received from the lobby server (checking the message's size first).
 #define S3RE_LOBBY_ADDRESS(name, check, offset)                                                         \
     lobby::SocketAddress* name(framework::CLMGeneric* self, lobby::SocketAddress* result) {  \
-        return AddressField(self, result, check, offset,                                                \
-                            static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()));               \
+        return AddressField(self, result, check, offset); \
     }
 // Purpose (each): Reads a zero-terminated text of a message received from
 // the lobby server (the first one at a fixed place, the next ones after
@@ -403,8 +392,6 @@ constexpr std::uint32_t kGroupSkip = 0x13;      // the cursor's constant before 
 constexpr std::uint32_t kGroupValueSkip = 0x1b;  // the pointer getters' constant
 constexpr std::uint32_t kGroupInfoReadBytes = 0x2c;   // sockaddr, GUID, three dwords
 constexpr std::uint32_t kGroupEntryReadBytes = 0x34;  // and two more
-constexpr std::uint32_t kInfoBelowReturn = 0x90;      // the original's local CGroupInfo
-constexpr std::uint32_t kEntryBelowReturn = 0x98;     // the original's local CGroupEntry
 
 // The texts' getters of a message, in order.
 template <std::size_t N>
@@ -471,7 +458,7 @@ enum class Record { kInfo, kEntry };
 enum class AddressFlag { kChecked, kAlways };
 
 GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, const TextGetters<3>& getters, Record record,
-                       AddressFlag addressFlag, const char* returnAddressSlot) {
+                       AddressFlag addressFlag) {
     GroupRecord local{};
     if (record == Record::kInfo) {
         local.ConstructInfo();
@@ -497,8 +484,6 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         }
     }
     result->address->Copy(local.address.get());
-    result->address->host.allocator =
-        msvc6::AllocatorByteFrom(returnAddressSlot - (record == Record::kInfo ? kInfoBelowReturn : kEntryBelowReturn));
     std::memcpy(result->guid, local.guid, sizeof(result->guid));
     result->version = local.version;
     result->build[0] = local.build[0];
@@ -549,8 +534,7 @@ TextGetters<3> Message38Texts() {
 
 #define S3RE_LOBBY_GROUP(name, getters, record, flag)                                          \
     lobby::GroupRecord* name(framework::CLMGeneric* self, lobby::GroupRecord* result) { \
-        return GroupRecordField(self, result, getters, record, flag,                         \
-                                static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT())); \
+        return GroupRecordField(self, result, getters, record, flag); \
     }
 
 // Purpose (each): Reads the group record (address, GUID, values) of a lobby

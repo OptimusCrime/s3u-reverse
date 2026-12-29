@@ -13,8 +13,6 @@
 //   0x425090), the edit's virtual base gets virtual slot 3 (0) (probably
 //   the focus); for /help: OnSendChat 0x443de0 (the dialog's element);
 //   text destroyed (erase, _Tidy(true)).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0).
 // Unwinding (EH map 0x671410, handler 0x636078, 5 states): the text
 // destroyed (~string, state 0) while complete; a temporary's _Tidy_free
 // (states 1..3) during its assign; the text's _Tidy_free (state 4) during

@@ -1302,9 +1302,6 @@ std::int32_t HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, co
 
 namespace {
 
-constexpr std::uint16_t kKeptControlBits = 0x1C3F;   // exception masks, rounding, infinity control
-constexpr std::uint16_t kPrecision53 = 0x0200;       // precision control: 53 bits
-
 // The Pentium FDIV test 0x624575: 1 when 4195835 / 3145727 is computed wrong.
 std::int32_t HasFdivBug() {
     volatile double divisor = 3145727.0;

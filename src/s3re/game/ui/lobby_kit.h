@@ -55,9 +55,7 @@ namespace fn {
 }  // namespace fn
 
 // How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)
-// on the uninitialized object, or string(const allocator&) 0x407880. The
-// allocator byte is an uninitialized frame byte in the original; ours 0
-// (docs/reimplementation_notes.md, "Uninitialized stack data").
+// on the uninitialized object, or string(const allocator&) 0x407880.
 enum class EmptyStart { kTidy, kDefault };
 
 // s = string(string(text), 0, -1) as the compiler inlines it: s starts
@@ -70,41 +68,34 @@ enum class EmptyStart { kTidy, kDefault };
 enum class TextTemp { kConstruct, kAssign, kAssignCopy };
 
 inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp temp) {
-    const std::uint8_t allocator = 0;
     if (start == EmptyStart::kTidy) {
-        s->allocator = allocator;
         s->Tidy(0);
     } else {
-        s->Default(&allocator);
+        s->Default();
     }
     if (text == nullptr) {
         return;
     }
     String held;
     if (temp == TextTemp::kConstruct) {
-        held.FromText(text, &allocator);
+        held.FromText(text);
     } else {
-        held.allocator = allocator;
         held.Tidy(0);
         held.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
     String copy;
     if (temp == TextTemp::kAssignCopy) {
-        copy.allocator = allocator;
         copy.Tidy(0);
         copy.String::AssignSubstr(&held, 0, kAllChars);
     } else {
-        copy.FromSubstr(&held, 0, kAllChars, &allocator);
+        copy.FromSubstr(&held, 0, kAllChars);
     }
     s->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     held.Tidy(1);
 }
 
-// An empty string; its allocator byte is an uninitialized frame byte in the
-// original.
 inline void StartEmpty(String* s) {
-    s->allocator = 0;
     s->Tidy(0);
 }
 

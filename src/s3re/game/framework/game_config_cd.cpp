@@ -10,11 +10,7 @@
 //   text or "" (0x6553a0) when it has no buffer, then erased and freed).
 //   At the first one that exists: _access(root + file, 2) as well, whose
 //   result is not used either (the test of it is overwritten before the
-//   jump), and the result is the root text. None: "". The result string's
-//   allocator byte is the character reached ('[' after the loop), the
-//   temporaries get the same byte (the second copy of the root text an
-//   uninitialized one in the original; temporaries' allocator bytes never
-//   leave the function).
+//   jump), and the result is the root text. None: "".
 //
 // GameConfig::GetCDVideoDirectory (0x00412c30): thiscall (String* result,
 //   int which) ret 8 -> EAX = result. The folder of a video set: which 0
@@ -28,12 +24,9 @@
 //   result is a copy of the folder (0x408cc0, whose allocator byte is the
 //   low byte of the folder's stack address). The temporaries of the cases
 //   0 and 1 are destroyed with the out-of-line erase (0x407b10) and
-//   _Tidy(true), those of case 3 with ~string (0x401b60). The folder's
-//   allocator byte is an uninitialized local in the original, 0 in ours (it
-//   never leaves the function).
+//   _Tidy(true), those of case 3 with ~string (0x401b60).
 
 #include "game/framework/exception_strings.h"
-#include "msvc6/allocator_byte.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -78,7 +71,6 @@ constexpr std::int32_t kKindVideoAddOn = 3;
 constexpr std::int32_t kKindVideoQuota = 5;
 constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 constexpr std::uint32_t kStringNposLiteral = 0xFFFFFFFFu;
-constexpr std::uintptr_t kFolderBelowReturnAddress = 0xc0;  // GetCDVideoDirectory's folder (esp+0x10 in its frame)
 
 const char* TextOf(const String& s) {
     return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get();
@@ -121,12 +113,11 @@ String* GameConfig_FindCDDrive(String* result, const String* file) {
             break;
         }
     }
-    const auto allocator = static_cast<std::uint8_t>(letter);
-    framework::MakeEmpty(result, allocator);
+    framework::MakeEmpty(result);
     if (found) {
-        framework::AssignThroughConstructors(result, root, &allocator);
+        framework::AssignThroughConstructors(result, root);
     } else {
-        framework::AssignThroughAssigns(result, texts::kEmpty.c_str(), allocator);
+        framework::AssignThroughAssigns(result, texts::kEmpty.c_str());
     }
     return result;
 }
@@ -172,9 +163,8 @@ S3RE_METHOD(0x00412c30, GameConfig::GetCDVideoDirectory);
 // Purpose: gives the folder (on the CD or the installation) that holds the
 // videos of the main game, the add-on or the quota add-on.
 String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) const {
-    const std::uint8_t allocator = 0;
     String folder;
-    folder.Default(&allocator);
+    folder.Default();
     switch (static_cast<std::uint32_t>(which)) {
     case 0:
         AssignPathPlus(this, &folder, kKindVideoMain, AddOnSuffix(this), true);
@@ -199,8 +189,7 @@ String* GameConfig::GetCDVideoDirectory(String* result, std::int32_t which) cons
     // original's folder lies 0xc0 bytes below its return address slot, so
     // that byte is reproduced from ours (deterministic: the same caller
     // gives the same stack).
-    const auto copyAllocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFolderBelowReturnAddress);
-    result->FromSubstr(&folder, 0, kStringNposLiteral, &copyAllocator);
+    result->FromSubstr(&folder, 0, kStringNposLiteral);
     folder.Destroy();
     return result;
 }
@@ -247,9 +236,6 @@ String* GameConfig::SetCDDrive(std::int32_t which, const String* path) {
 //   FindCDDrive (0x4137e0); if that gives "" and there is a second file,
 //   FindCDDrive again with it. SetCDDrive(*which, root) (0x412830); AL =
 //   the root != "" (0x413ad0).
-// The three strings' allocator bytes: the first two get the low byte of the
-// `which` pointer (the compiler used its stack slot for them), the root an
-// uninitialized local (0 in ours; none of them leaves the function).
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -293,9 +279,9 @@ bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<
 
 // target = string(text) through a temporary (0x407a50, the allocator byte
 // at `allocator`), assign (0x401d60) and _Tidy(true).
-void AssignFromText(String* target, const char* text, const std::uint8_t* allocator) {
+void AssignFromText(String* target, const char* text) {
     String temporary;
-    temporary.FromText(text, allocator);
+    temporary.FromText(text);
     target->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
     temporary.Tidy(1);
 }
@@ -308,14 +294,12 @@ S3RE_METHOD(0x004131d0, GameConfig::FindCD);
 // the drives and remembers where it is (the start-up and the "insert CD"
 // prompt use it).
 std::uint32_t GameConfig::FindCD(std::int32_t* which) {
-    const auto pointerByte = msvc6::AllocatorByteFrom(which);
     String file;
-    framework::MakeEmpty(&file, pointerByte);
+    framework::MakeEmpty(&file);
     String secondFile;
-    framework::MakeEmpty(&secondFile, pointerByte);
-    const std::uint8_t rootAllocator = 0;
+    framework::MakeEmpty(&secondFile);
     String root;
-    root.Default(&rootAllocator);
+    root.Default();
 
     const std::int32_t value = *which;
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
@@ -336,15 +320,15 @@ std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     }
 
     switch (value) {
-    case kCD1: AssignFromText(&file, texts::kMarkerCD1.c_str(), &pointerByte); break;
-    case kCD2: AssignFromText(&file, texts::kMarkerCD2.c_str(), &pointerByte); break;
-    case kMissionCD: AssignFromText(&file, texts::kMarkerMissionCD.c_str(), &pointerByte); break;
+    case kCD1: AssignFromText(&file, texts::kMarkerCD1.c_str()); break;
+    case kCD2: AssignFromText(&file, texts::kMarkerCD2.c_str()); break;
+    case kMissionCD: AssignFromText(&file, texts::kMarkerMissionCD.c_str()); break;
     case kAmazonsCD:
-        AssignFromText(&file, texts::kMarkerAmazonsCD.c_str(), &pointerByte);
-        AssignFromText(&secondFile, texts::kMarkerPlusCD.c_str(), &pointerByte);
+        AssignFromText(&file, texts::kMarkerAmazonsCD.c_str());
+        AssignFromText(&secondFile, texts::kMarkerPlusCD.c_str());
         break;
-    case kGoldCD1: AssignFromText(&file, texts::kMarkerGoldCD1.c_str(), &pointerByte); break;
-    case kGoldCD2: AssignFromText(&file, texts::kMarkerGoldCD2.c_str(), &pointerByte); break;
+    case kGoldCD1: AssignFromText(&file, texts::kMarkerGoldCD1.c_str()); break;
+    case kGoldCD2: AssignFromText(&file, texts::kMarkerGoldCD2.c_str()); break;
     default: break;
     }
     {

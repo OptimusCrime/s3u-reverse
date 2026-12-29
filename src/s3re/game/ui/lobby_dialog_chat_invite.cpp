@@ -6,7 +6,7 @@
 // The requests: a WCValOrderedVector of 12-byte records at +0x5e80 (data
 // +8, filled +0x10, length +0x14; the record's +8 is the requesting
 // player's id). Empty: EAX = 0. Otherwise:
-// - message (allocator byte: an uninitialized frame byte, ours 0) starts by
+// - message starts by
 //   _Tidy(false) 0x402170; rec = {0, 0, 0} (0x5dc810), then the first
 //   record (index check base_index_check 0x44df60 (0)), which is removed
 //   inline (an empty vector: NoOp 0x59f200; else from the checked index 0
@@ -204,7 +204,6 @@ void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
         return;
     }
     String message;
-    message.allocator = 0;  // an uninitialized frame byte in the original
     message.Tidy(0);
     S3RE_TRY {
         TakeFirst(this, &request);

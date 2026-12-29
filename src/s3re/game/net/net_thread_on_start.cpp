@@ -76,7 +76,6 @@ std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-std::uint32_t StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp
 }  // namespace s3re::msvc6
 namespace s3re::game {
 

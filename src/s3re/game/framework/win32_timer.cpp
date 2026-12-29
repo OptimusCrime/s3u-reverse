@@ -113,8 +113,8 @@ constexpr std::uint32_t kLineGetMessage = 567;
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
     String location;
-    framework::MakeEmpty(&location, 0);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+    framework::MakeEmpty(&location);
+    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
         Win32_ThrowWin32Error(
@@ -190,7 +190,6 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
       open_waitable_timer(nullptr),
       set_waitable_timer(nullptr),
       cancel_waitable_timer(nullptr) {
-    CWin32Handle* const handlePart = this;
     void* const kernel = LoadedLibrary(texts::kKernel32.c_str());
     if (kernel == nullptr) {
         ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
@@ -216,7 +215,6 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
 }
 
 framework::CTimer::~CTimer() noexcept(false) {
-    CWin32Handle* const handlePart = this;
     if (create_waitable_timer == nullptr) {
         if (timer_id != 0) {
             Win32_CTimer_Stop(this);

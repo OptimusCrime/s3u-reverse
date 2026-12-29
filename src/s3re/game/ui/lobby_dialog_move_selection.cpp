@@ -38,7 +38,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -66,10 +65,10 @@ constexpr std::int32_t kInvalidSenderLine = 1675;
 constexpr std::uint32_t kTextCantMove = 0x9008b;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;   // TextAddress's second argument
 
-void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
+void ShowCantMove(CLobbyDialog* self) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    ui::message::ShowTextMessage(self->graphics, self->menu_thread, kTextCantMove, kAnyRace, allocator, form);
+    ui::message::ShowTextMessage(self->graphics, self->menu_thread, kTextCantMove, kAnyRace, form);
 }
 
 }  // namespace
@@ -94,7 +93,7 @@ void CLobbyDialog::OnMoveSelectionButton(ui::CScreenElement* sender) {
         WithSharedLock(shared, [&] { shared->lobby_manager->MoveSelection(mask); });
         return;
     }
-    ShowCantMove(this, msvc6::AllocatorByteFrom(sender));
+    ShowCantMove(this);
 }
 
 }  // namespace s3re::game

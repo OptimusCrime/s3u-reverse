@@ -7,8 +7,7 @@
 //   While the shared data is busy (byte +0x14): message 0x900b3 (the text
 //     (TextAddress 0x5faaa0, variant -1) through two temporaries into a
 //     string; ShowMessageBox 0x496d50 (.., 1); erase 0x407b10 and the
-//     inlined release; EH states 0..4). The three strings' allocator bytes
-//     are the low byte of `index` (the compiler reused its slot).
+//     inlined release; EH states 0..4).
 //   Otherwise, under the shared data's lock (GetLock 0x4672d0, CLock
 //     0x60da00 / ~ 0x60da20; state 5):
 //     index -1: a net state 3 (+0xc) falls back to 2;
@@ -148,18 +147,15 @@ void ReleaseInline(const String& s) {
     }
 }
 
-void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state, std::uint8_t allocator) {
+void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state) {
     const char* const text =
         self->graphics->TextAddress(kTextBusy, kAnyVariant);
-    frame.message.allocator = allocator;
     frame.message.Tidy(0);
     state = 0;
     if (text != nullptr) {
-        frame.first.allocator = allocator;
         frame.first.Tidy(0);
         frame.first.AssignChars(text, msvc6::detail::Length(text));
         state = 1;
-        frame.second.allocator = allocator;
         frame.second.Tidy(0);
         frame.second.String::AssignSubstr(&frame.first, 0, kAll);
         state = 2;
@@ -175,21 +171,18 @@ void ShowBusyMessage(CConnectionDialog* self, Frame& frame, volatile int& state,
 }
 
 // The shared data's event pulsed; when that fails the Win32 error thrown.
-void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& state, std::uint32_t index) {
+void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& state) {
     void* const handle = shared.net_to_event->handle;
     if (PulseSignal(handle) != 0) {
         return;
     }
-    const auto allocator = static_cast<std::uint8_t>(index);
-    frame.second.allocator = allocator;
     frame.second.Tidy(0);
     state = 6;
     const char* empty = texts::kEmpty.c_str();
-    frame.first.allocator = allocator;
     frame.first.Tidy(0);
     frame.first.AssignChars(empty, msvc6::detail::Length(empty));
     state = 7;
-    frame.temp.FromSubstr(&frame.first, 0, kAll, &allocator);
+    frame.temp.FromSubstr(&frame.first, 0, kAll);
     state = 8;
     frame.second.String::AssignSubstr(&frame.temp, 0, msvc6::detail::Npos());
     frame.temp.Tidy(1);
@@ -221,7 +214,7 @@ std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*,
     volatile int state = -1;
     S3RE_TRY {
         if (shared->busy != 0) {
-            ShowBusyMessage(this, frame, state, static_cast<std::uint8_t>(index));
+            ShowBusyMessage(this, frame, state);
         } else {
             frame.lock.Lock(shared->GetLock());
             state = 5;
@@ -234,7 +227,7 @@ std::uint32_t CConnectionDialog::OnGameSelected(ui::CScreenElement*,
             } else if (shared->requested_state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
                 shared->requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
             }
-            PulseOrThrow(*this->shared, frame, state, index);
+            PulseOrThrow(*this->shared, frame, state);
             state = -1;
             frame.lock.Unlock();
         }

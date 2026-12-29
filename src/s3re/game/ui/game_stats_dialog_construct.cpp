@@ -37,9 +37,6 @@
 //   the list element's slot 6 (+0x18) with 1, +0x708 = 2 (the button's
 //     result); AddChild 0x416f10: the static text itself, the list's and
 //     the button's elements; SetDefaultButton / SetCancelButton(+0x6c4).
-// The local strings' allocator byte is an unwritten byte of the original's
-// frame (esp+0x13); ours 0 (docs/reimplementation_notes.md, "Uninitialized
-// stack data in general"): never read, also not the title's copy of it.
 // The original builds the strings from the constant "" (0x7a7868) and the
 // sprintf buffer with a branch for a null text that is never taken.
 // Unwinding (funcinfo 0x67a1c8): the local strings, the members in reverse

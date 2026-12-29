@@ -15,8 +15,6 @@
 //   inline_message_kit.h), then the name = "" again as above: EAX = the
 //   temporary's _Tidy(true);
 // - otherwise EAX = OpenSelectedMap's.
-// The allocator bytes are the index's low byte, but for one uninitialized
-// frame byte (0x48363d, a temporary's; ours 0).
 
 #include "game/call.h"
 #include "watcom/vector_base.h"
@@ -62,9 +60,9 @@ constexpr std::uint32_t kTextRefused = 0x90156;     // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
 
 // The name = "" through a temporary;
-void ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
+void ClearName(CMapSelectDialog* self) {
     String empty;
-    ui::message::StartEmpty(&empty, allocator);
+    ui::message::StartEmpty(&empty);
     empty.AssignChars(texts::kEmpty.c_str(),
                       static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str())));
     S3RE_TRY {
@@ -77,9 +75,9 @@ void ClearName(CMapSelectDialog* self, std::uint8_t allocator) {
     empty.Tidy(1u);
 }
 
-void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std::uint8_t allocator) {
-    ui::message::ShowTextMessage(self->graphics, self->owner, textId, kAnyRace, allocator, form);
-    ClearName(self, allocator);
+void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form) {
+    ui::message::ShowTextMessage(self->graphics, self->owner, textId, kAnyRace, form);
+    ClearName(self);
 }
 
 }  // namespace
@@ -90,9 +88,8 @@ S3RE_METHOD(0x004833a0, CMapSelectDialog::OnMapSelected);
 // and opens it; when it can't be used a message says why and the choice is
 // cleared.
 void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
-    const auto allocator = static_cast<std::uint8_t>(index);
     if (index == kNoMap) {
-        ClearName(this, allocator);
+        ClearName(this);
     } else {
         map_name.String::AssignSubstr(watcom::StringVectorOf(&file_names)->At(index), 0,
                                       g_stringNpos.get());
@@ -101,12 +98,12 @@ void CMapSelectDialog::OnMapSelected(ui::CScreenElement*, std::uint32_t index) {
     if (result == kOpenUnreadable) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        Refuse(this, kTextUnreadable, form, allocator);
+        Refuse(this, kTextUnreadable, form);
     } else if (result == kOpenRefused) {
         MessageForm form;
         form.held = HeldBy::kConstruct;
         form.copy = CopyBy::kConstruct;
-        Refuse(this, kTextRefused, form, allocator);
+        Refuse(this, kTextRefused, form);
     }
 }
 

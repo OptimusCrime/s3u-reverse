@@ -22,10 +22,7 @@
 // The empty strings are built inline (_Tidy or string(allocator), then
 // from "" through two temporaries) or by string("", -1) 0x401a10, and
 // destroyed by erase + _Tidy(true) or ~string, as the original does per
-// case; the CGroupEntry's host string likewise.
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes and the CGroupEntry's frame leftovers (ours 0; see
-// lobby_manager_status.cpp). Not mirrored: the unwinding (funcinfo of
+// case; the CGroupEntry's host string likewise. Not mirrored: the unwinding (funcinfo of
 // 0x637c9b); the assert's throw leaves nothing allocated.
 
 #include "game/call.h"
@@ -53,7 +50,6 @@ namespace es {
 constexpr Dword kBack = 0xffffffffu;
 constexpr std::int32_t kInvalidZoneLine = 181;
 
-constexpr std::uint32_t kThrowAssert = 0x006119b0;
 }  // namespace es
 
 struct NewGroupCase {

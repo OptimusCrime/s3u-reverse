@@ -20,10 +20,6 @@
 //   terminator written inline, _Tidy(true) 0x402170).
 //   CNetSession::CloseSession 0x470170 on +0x48; EndNetOperation(setRequest)
 //   0x4682a0. EAX: its.
-//
-// Known difference (uninitialized stack data): the strings' allocator byte
-// comes from a never-written frame byte in the original (ours 0); never
-// read (the empty allocator).
 
 #include "watcom/isv_slist.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -63,8 +59,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uint32_t kStatusLeft = 0x90013;   // status text id  // raw-ok: text id
-constexpr std::uint32_t kCompareSlot = 2;        // the list's slots
-constexpr std::uint32_t kDeleteSlot = 1;
 constexpr std::uint32_t kManagerInGame = 5;      // the lobby manager's state that is told
 constexpr std::uint32_t kNoState = 0xffffffffu;  // ChangeState's first argument
 

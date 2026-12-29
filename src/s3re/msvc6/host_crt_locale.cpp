@@ -89,7 +89,6 @@ using game::g_pctype;
 constexpr int kLcAll = 0;
 constexpr int kLcCollate = 1;
 constexpr int kLcCtype = 2;
-constexpr int kLcMonetary = 3;
 constexpr int kLcNumeric = 4;
 constexpr int kLcTime = 5;
 constexpr int kLcCount = 6;
@@ -107,7 +106,6 @@ constexpr std::uint16_t kWideEof = 0xffff;    // WEOF
 constexpr std::uint16_t kFirstNonAscii = 0x80;
 constexpr std::uint32_t kLargestMbCharSize = 2;
 
-constexpr int kSetMbcpSbcs = 0;     // _MB_CP_SBCS
 constexpr int kSetMbcpOem = -2;     // _MB_CP_OEM
 constexpr int kSetMbcpAnsi = -3;    // _MB_CP_ANSI
 constexpr int kSetMbcpLocale = -4;  // _MB_CP_LOCALE
@@ -390,7 +388,6 @@ std::int32_t InitNumeric() {
 struct TimeNames {
     char* text[43];
 };
-constexpr int kTimeNameCount = 43;
 TimeNames* g_timeNames = nullptr;
 
 void ReleaseTimeNames(TimeNames* names) {

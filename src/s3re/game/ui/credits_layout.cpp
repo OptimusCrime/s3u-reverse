@@ -138,8 +138,6 @@ constexpr std::uint32_t kLineMergeOverflow = 0x2c;
 constexpr std::uint32_t kLineLeftOverflow = 0x51;
 constexpr std::uint32_t kLineTextStueckCatch = 0x111;
 
-void Free(char* block) { msvc6::HostCrt_Free(block); }
-
 // The credits code's VERIFY: the report, then a cmy::exceptions::Exception
 // thrown by value (an empty class: its one byte is never initialized).
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {

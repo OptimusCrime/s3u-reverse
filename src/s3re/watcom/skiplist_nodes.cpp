@@ -31,7 +31,6 @@
 
 #include "game/call.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list_pairs.h"
@@ -51,12 +50,6 @@ void Lobby_DestroyMessageBlockAt4();  // framework/forwarding_thunks.cpp (naked 
 namespace s3re::watcom {
 
 // Our replacements called here.
-
-namespace {
-
-constexpr std::uint32_t kWholeString = 0xFFFFFFFF;  // npos as the inlined copy has it (a constant)
-
-}  // namespace
 
 namespace {
 

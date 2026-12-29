@@ -40,7 +40,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -127,10 +126,6 @@ std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
 // Purpose: Gives a copy of the configuration's start map name (probably the
 // map given on the command line).
 msvc6::String* GameConfig::StartMap(msvc6::String* out) const {
-    // The inlined copy constructor: the allocator byte comes from the
-    // argument's stack slot (the low byte of `out`), then _Tidy(false) and
-    // assign(x, 0, npos).
-    out->allocator = msvc6::AllocatorByteFrom(out);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -162,7 +157,6 @@ std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
 // CheckSerialNumber and the lobby read it).
 msvc6::String* GameConfig::SerialNumber(msvc6::String* out) const {
     // The same inlined copy constructor as StartMap's.
-    out->allocator = msvc6::AllocatorByteFrom(out);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -175,7 +169,6 @@ msvc6::String* GameConfig::SerialNumber(msvc6::String* out) const {
 // PathIndexForFileKind picks; 5 and anything else give the last one).
 msvc6::String* GameConfig::PathString(msvc6::String* out,
                                       std::uint32_t index) const {
-    out->allocator = msvc6::AllocatorByteFrom(out);
     constexpr std::uint32_t kLastPath = 5;
     if (index < kLastPath) {
         out->Tidy(0);

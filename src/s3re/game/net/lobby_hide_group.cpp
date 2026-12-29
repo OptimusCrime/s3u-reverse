@@ -23,7 +23,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
@@ -50,8 +49,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::size_t kVisibleGroups = 0xb8;
-constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
 constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindIndex = 1;
 constexpr std::int32_t kLineContains = 2477;
@@ -61,17 +58,14 @@ std::uint32_t Find(VectorBase* v, const void* value, std::uint32_t mode, std::in
 }
 
 // One string of the failed check: target = string(string(text)).
-void BuildCheckString(String* target, const char* text, std::uint8_t allocator) {
-    target->allocator = allocator;
+void BuildCheckString(String* target, const char* text) {
     target->Tidy(0);
     String fromText{};
-    fromText.allocator = allocator;
     fromText.Tidy(0);
     fromText.AssignChars(text, msvc6::detail::Length(text));
-    const std::uint8_t copyAllocator = 0;  // the original's is an uninitialized stack byte (a temporary)
     String copy{};
     const String* made = copy.FromSubstr(&fromText, 0,
-                                                                          0xFFFFFFFFu, &copyAllocator);
+                                                                          0xFFFFFFFFu);
     target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -79,11 +73,11 @@ void BuildCheckString(String* target, const char* text, std::uint8_t allocator) 
 
 // The failed check: builds the strings and throws; the unwinding destroys
 // them.
-void FailContains(std::uint8_t allocator) {
+void FailContains() {
     String file{};
     String expression{};
-    BuildCheckString(&file, texts::kLobbyClientSourceFile.c_str(), allocator);
-    BuildCheckString(&expression, texts::kVisibleGroupsContains.c_str(), allocator);
+    BuildCheckString(&file, texts::kLobbyClientSourceFile.c_str());
+    BuildCheckString(&expression, texts::kVisibleGroupsContains.c_str());
     S3RE_TRY {
         Lobby_ThrowSyncError(&expression, &file, kLineContains);
     } S3RE_FINALLY {
@@ -100,7 +94,7 @@ void Lobby_HideGroup(s3re::game::lobby::Group* self, lobby::Group* group) {
     VectorBase* const groups = &self->groups;
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
-        FailContains(msvc6::AllocatorByteFrom(group));
+        FailContains();
     }
     std::int32_t index = 0;
     if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {

@@ -53,7 +53,7 @@
 //     saved ECX's slot); vtable 0x65ce44. EAX = this.
 //   CPlayer(id, string name0c, string name1c) (0x005c0bb0, was
 //     CPlayer_5c0bb0) ret 0x24: id; directPlay = 0; both strings made empty
-//     (allocator byte: the low byte of id) and assigned the by-value
+//     and assigned the by-value
 //     arguments (assign(x, 0, -1)); vtable; the arguments destroyed (split,
 //     erase, free). EAX = this.
 //   ~CPlayer (0x005c0d20): vtable; Clear (0x5c0ef0) if id is set; the
@@ -89,7 +89,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -371,13 +370,9 @@ std::uint32_t framework::CDirectPlay::DPLSetConnectionSettings(std::uint32_t fla
 S3RE_METHOD(0x005c0b50, framework::CPlayer::ConstructDefault);
 
 framework::CPlayer::CPlayer() {
-    // The original's allocator object shares the stack slot of the saved
-    // ECX; the byte it copies is the top byte of `this`.
-    const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
     directPlay = nullptr;
     id = 0;
     for (String* name : {&name0c, &name1c}) {
-        name->allocator = allocator;
         name->ptr = nullptr;
         name->len = 0;
         name->res = 0;
@@ -392,12 +387,11 @@ framework::CPlayer* framework::CPlayer::ConstructDefault() {
 S3RE_FUNCTION(0x005c0bb0, DirectX_CPlayer_Construct);
 
 framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
-    const auto allocator = static_cast<std::uint8_t>(playerId);  // the argument's slot, reused by the compiler
     id = playerId;
     directPlay = nullptr;
-    framework::MakeEmpty(&name0c, allocator);
+    framework::MakeEmpty(&name0c);
     name0c.String::AssignSubstr(&playerName, 0, 0xFFFFFFFFu);
-    framework::MakeEmpty(&name1c, allocator);
+    framework::MakeEmpty(&name1c);
     name1c.String::AssignSubstr(&computerName, 0, 0xFFFFFFFFu);
     EraseAndFree(&playerName);
     EraseAndFree(&computerName);

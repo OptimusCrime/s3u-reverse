@@ -71,7 +71,6 @@ using msvc6::GameOperatorNew;
 
 namespace {
 
-constexpr std::uint32_t kDeleteSelf = 1;            // scalar deleting destructor flag
 constexpr std::uint32_t kPaletteBytes = 0x400;      // 256 RGBA entries (x64-ok)
 constexpr std::uint32_t kDefaultBitsBytes = 0x100;  // CAnyBmp's constructor (x64-ok)
 constexpr std::int32_t kDefaultSize = 16;

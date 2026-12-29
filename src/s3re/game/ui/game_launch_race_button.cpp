@@ -17,8 +17,7 @@
 //   "fixed"): SetRequestedRace 0x49f550 (race); EAX = its;
 // - otherwise the text 0x900ac (TextAddress 0x5faaa0 on +0xc8, (id, -1))
 //   in a message box (ShowMessageBox 0x496d50 on +0xc0, (&message, 1)),
-//   the message built and destroyed inline (allocator bytes: the sender's
-//   low byte, its argument slot); then GetMemberDword64 0x49f510 of the
+//   the message built and destroyed inline; then GetMemberDword64 0x49f510 of the
 //   setup: EAX = its.
 // Unwinding (funcinfo 0x6799b0): the message (_Tidy_free 0x401d20 while
 // built or destroyed, ~string 0x401b60 around the message box), the
@@ -104,7 +103,7 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, const ui::CScreenElement* sender) 
 void ShowRaceLocked(CGameLaunchDialog* self) {
     ui::message::MessageForm form;
     form.end = ui::message::End::kRelease;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, 0, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextRaceLocked, kAnyRace, form);
 }
 
 }  // namespace

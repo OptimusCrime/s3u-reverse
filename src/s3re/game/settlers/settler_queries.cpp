@@ -137,7 +137,6 @@ using layout::Tile;
 
 using Job = SettlerJob;
 
-constexpr SettlerType kCatapult = SettlerType::Catapult;
 // FindNearbyOwnCatapult looks at the offset table entries 1..36 (the
 // rings around the tile); PlaceSettlerNear at entries 0..999.
 constexpr std::uint32_t kRingEntriesFirst = 1;
@@ -363,7 +362,6 @@ S3RE_METHOD(0x004ddd70, CGameData::SendNearestSettlerToBuilding);
 namespace {
 
 constexpr std::uint32_t kListCount = SettlerGroups::kGroups;
-constexpr std::uint32_t kListWords = SettlerGroups::kWords;
 
 // QueueEvent's event type 5: a settler left the lists (args: settler, type, player).
 constexpr std::uint32_t kEventSettlerRemoved = 5;

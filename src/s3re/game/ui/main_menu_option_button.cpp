@@ -17,9 +17,6 @@
 //   (&message, 1)), the label to CTextButton::SetText 0x41b810 of the
 //   button; each string then erase(0, npos) 0x407b10 and _Tidy(true).
 //   EAX: the last _Tidy's.
-// The allocator bytes of the strings are two uninitialized stack bytes in
-// the original (0 in ours); they never leave the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: none of the string callees throws (S3.EXE's operator new
 // returns null); an exception from ShowMessageBox or SetText would leave
 // the current string to the original's unwinding (~string), ours too
@@ -74,24 +71,21 @@ enum class Build { Assign, Construct };
 // target = string(text) through two temporaries (the original's inlined
 // string(const char*) and copy), target empty for a null text.
 void SetFromText(String* target, const char* text, Build build) {
-    const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
-    target->allocator = allocator;
     target->Tidy(0);
     if (text == nullptr) {
         return;
     }
     String first;
     if (build == Build::Assign) {
-        first.allocator = allocator;
         first.Tidy(0);
         first.AssignChars(text,
                                                            static_cast<std::uint32_t>(std::strlen(text)));
     } else {
-        first.FromText(text, &allocator);
+        first.FromText(text);
     }
     String second;
     const String* copy =
-        second.FromSubstr(&first, 0, kWhole, &allocator);
+        second.FromSubstr(&first, 0, kWhole);
     target->AssignSubstr(copy, 0, g_stringNpos.get());
     second.Tidy(1);
     first.Tidy(1);

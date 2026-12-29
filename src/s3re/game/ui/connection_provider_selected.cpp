@@ -35,8 +35,6 @@
 // the lock (5), the local shortcut (6), the location string and its two
 // temporaries (7..9 _Tidy_free; 10 ~string when built; 11 _Tidy_free while
 // erased).
-// Known differences: the strings' allocator bytes are uninitialized frame
-// bytes in the original, ours 0.
 
 #include "game/framework/running_session.h"
 #include "game/net/session_lists.h"
@@ -149,17 +147,16 @@ void ResetCurrentShortcut(MenuSharedData& shared) {
 // location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
 // and the copy by string(x, 0, -1) (states 8, 9).
 void BuildLocation(String* location) {
-    const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
     const char* const empty = texts::kEmpty.c_str();
     if (empty == nullptr) {  // never (a static text)
         return;
     }
     String text;
-    ui::message::StartEmpty(&text, allocator);
+    ui::message::StartEmpty(&text);
     text.AssignChars(empty, msvc6::detail::Length(empty));
     S3RE_TRY {
         String copy;
-        copy.FromSubstr(&text, 0, kAllChars, &allocator);
+        copy.FromSubstr(&text, 0, kAllChars);
         S3RE_TRY {
             location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         } S3RE_FINALLY {
@@ -182,7 +179,7 @@ void PulseNetThread(MenuSharedData& shared) {
     String location;
     void* const handle = shared.net_to_event->handle;
     if (PulseSignal(handle) == 0) {
-        ui::message::StartEmpty(&location, 0);
+        ui::message::StartEmpty(&location);
         S3RE_TRY {
             BuildLocation(&location);
         } S3RE_FINALLY {
@@ -237,7 +234,7 @@ void CConnectionDialog::OnProviderSelected(ui::CScreenElement*/*sender*/, std::i
     if (shared->busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;
-        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy, kAnyRace, 0, form);
+        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy, kAnyRace, form);
         return;
     }
     framework::CLock lock{};  // a Win32::CLock

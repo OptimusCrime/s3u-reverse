@@ -84,7 +84,6 @@ constexpr std::uint32_t kOpenRead = 0xa1;        // ios::in | ios::nocreate | io
 constexpr std::uint32_t kOpenWrite = 0x82;       // ios::out | ios::binary
 constexpr std::uint32_t kSeekEnd = 2;            // ios::end
 constexpr std::uint32_t kHeaderBytes = 8;
-constexpr std::uint32_t kFileNotFoundKind = 1;
 constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
 

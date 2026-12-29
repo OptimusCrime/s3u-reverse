@@ -19,8 +19,7 @@
 //   0x4078a0), _ultoa(code, 10) (0x6213aa), then "Winsock Error #" + code
 //   (0x401c70), + " at " (0x4077f0), + the message (0x4077f0); the result
 //   constructed from that (0x4078a0); the five temporaries destroyed with
-//   the out-of-line erase (sum, its two parts, the two texts). Allocator
-//   bytes: the original's are uninitialized stack bytes (never read; ours 0).
+//   the out-of-line erase (sum, its two parts, the two texts).
 //   EAX = result.
 // Lobby_ThrowSocketError (0x005edd80, our name): fastcall (ECX = the
 //   failed condition's text or null, EDX = the source file's name, stack:
@@ -96,10 +95,6 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
                             std::int32_t code);
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x005ed800, Lobby_CSocketError_Construct);
 S3RE_FUNCTION(0x005ed990, Lobby_CSocketError_Destroy);
 S3RE_FUNCTION(0x005ed970, Lobby_CSocketError_ScalarDeletingDestructor);
@@ -139,20 +134,19 @@ String* Lobby_CSocketError_Describe(lobby::CSocketError* self, String* result) {
 }
 
 String* lobby::CSocketError::Describe(String* result) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes
     String at;
-    framework::MakeEmpty(&at, allocator);
-    framework::AssignThroughConstructors(&at, texts::kSpaceAt.c_str(), &allocator);
+    framework::MakeEmpty(&at);
+    framework::AssignThroughConstructors(&at, texts::kSpaceAt.c_str());
     String head;
-    framework::MakeEmpty(&head, allocator);
-    framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str(), &allocator);
+    framework::MakeEmpty(&head);
+    framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str());
     char digits[16];
     const char* number = msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal);
     String withCode, withAt, whole;
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
-    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
     for (String* s : {&whole, &withAt, &withCode, &head, &at}) {
         framework::CallEraseAndFree(s);
     }
@@ -163,11 +157,10 @@ String* lobby::CSocketError::Describe(String* result) {
 // failed condition, the source file and line, and the WinSock error code.
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code) {
-    const std::uint8_t allocator = 0;  // the original's is an uninitialized stack byte
     String message;
-    framework::MakeEmpty(&message, allocator);
+    framework::MakeEmpty(&message);
     if (condition != nullptr) {
-        framework::AssignThroughConstructors(&message, condition, &allocator);
+        framework::AssignThroughConstructors(&message, condition);
     }
     char digits[16];
     String withFile, withName, withLine, whole;

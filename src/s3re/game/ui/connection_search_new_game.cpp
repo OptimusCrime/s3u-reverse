@@ -89,7 +89,7 @@ void TidyFree(String* s) { ui::message::TidyFree(s); }
 void Destroy(String* s) { s->Destroy(); }
 
 void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, form);
 }
 
 bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }

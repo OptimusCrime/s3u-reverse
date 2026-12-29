@@ -15,10 +15,7 @@
 //   0x4986b0, DebugLog "STOPAVI end 3"; the alias destroyed (erase(0,
 //   npos) 0x407b10, _Tidy(true)). On the throw the original's unwinding
 //   frees the alias; ours does it in a destructor (our frame's unwinding
-//   runs it as well). The allocator bytes of the alias and its temporaries
-//   are uninitialized stack bytes in the original (0 in ours); they never
-//   leave the function (docs/reimplementation_notes.md, "Uninitialized
-//   stack data in general").
+//   runs it as well).
 
 #include "game/call.h"
 #include "game/ui/menus_layout.h"
@@ -51,7 +48,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
-constexpr std::uint8_t kAllocator = 0;                // uninitialized stack bytes in the original
 constexpr std::uint32_t kCommandBytes = 0x100;        // the original's command buffer (esp+0x158..)
 constexpr std::uint32_t kAnswerBytes = 0x80;
 constexpr std::uint32_t kMessageVideoEnded = 0x804;   // to the window thread
@@ -59,13 +55,11 @@ constexpr std::uint32_t kBlock = 1;        // SMTO_BLOCK
 constexpr std::uint32_t kAbortIfHung = 2;  // SMTO_ABORTIFHUNG
 constexpr std::uint32_t kSendFlags = kBlock | kAbortIfHung;
 constexpr std::uint32_t kSendTimeout = 10000;         // milliseconds
-constexpr std::uint32_t kSlotRestore = 11;            // +0x2c CreateSurfaces: (1) re-creates the drawer's surfaces
 constexpr std::int32_t kDefaultCursor = 0;
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, false);
 }
 

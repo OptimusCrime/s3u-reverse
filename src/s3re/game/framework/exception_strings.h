@@ -24,21 +24,18 @@ namespace s3re::game::framework {
 
 using msvc6::String;
 
-// The empty string the compiler builds in place: the allocator byte, then
-// _Tidy(false).
-inline void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+inline void MakeEmpty(String* s) {
     s->Tidy(0);
 }
 
 // `target` = string(text) through two constructed temporaries:
 // string(text, al) (0x407a50), string(that, 0, -1, al) (0x4078a0),
 // target.assign(copy, 0, npos) (0x401d60), then both freed.
-inline void AssignThroughConstructors(String* target, const char* text, const std::uint8_t* allocator) {
+inline void AssignThroughConstructors(String* target, const char* text) {
     String fromText;
     String copy;
-    fromText.FromText(text, allocator);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, allocator);
+    fromText.FromText(text);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -46,12 +43,12 @@ inline void AssignThroughConstructors(String* target, const char* text, const st
 
 // The same with the temporaries built by _Tidy + assign: assign(text, n)
 // (0x4021c0) and assign(that, 0, -1) (0x401d60).
-inline void AssignThroughAssigns(String* target, const char* text, std::uint8_t allocator) {
+inline void AssignThroughAssigns(String* target, const char* text) {
     String fromText;
-    MakeEmpty(&fromText, allocator);
+    MakeEmpty(&fromText);
     fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    MakeEmpty(&copy, allocator);
+    MakeEmpty(&copy);
     copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
@@ -60,9 +57,9 @@ inline void AssignThroughAssigns(String* target, const char* text, std::uint8_t 
 
 // A string constructed empty (0x407880), then given `text` as above (the
 // `string s = "..."` of the exception code).
-inline void ConstructFromText(String* s, const char* text, const std::uint8_t* allocator) {
-    s->Default(allocator);
-    AssignThroughConstructors(s, text, allocator);
+inline void ConstructFromText(String* s, const char* text) {
+    s->Default();
+    AssignThroughConstructors(s, text);
 }
 
 // The inlined "erase(0, npos), then free" of a string going out of scope
@@ -95,8 +92,8 @@ inline void DestroyMember(String* s) {
 class TextMessage {
 public:
     explicit TextMessage(const char* text) {
-        MakeEmpty(&string_, 0);
-        AssignThroughAssigns(&string_, text, 0);
+        MakeEmpty(&string_);
+        AssignThroughAssigns(&string_, text);
     }
     ~TextMessage() noexcept(false) { EraseAndFree(&string_); }
     TextMessage(const TextMessage&) = delete;

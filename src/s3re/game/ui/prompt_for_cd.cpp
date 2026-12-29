@@ -36,10 +36,7 @@
 //     0x401a10 ("", -1) and ~B (state 1); then ~A.
 // The CD check itself (FindCDByValue, FindCDDrive, ProtectCD) is called
 // exactly as the original does; nothing is skipped.
-// Allocator bytes: A's is an unwritten frame byte (esp+3), the message
-// strings' and the found result's come from unwritten frame bytes too; ours
-// 0 (docs/reimplementation_notes.md, "Uninitialized stack data in
-// general"). The result's is observable to the caller (it is copied with the
+// The result's is observable to the caller (it is copied with the
 // string), known difference.
 // Unwinding (funcinfo 0x67ab48, 21 states): state 0 destroys the result
 // when its flag is set; the others the local strings (~string 0x401b60 or
@@ -82,7 +79,7 @@ std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // logic/draw_data.cpp
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);
+msvc6::String* String_ConstructEmpty(msvc6::String* self);
 // ui/menu_thread_members.cpp
 
 namespace {
@@ -215,13 +212,12 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
                  volatile int& state, int first) {
     const char* const chars =
         self->graphics->TextAddress(textId, kAnyVariant);
-    const std::uint8_t frameByte = 0;
-    message.Default(&frameByte);
+    message.Default();
     state = first;
     if (chars != nullptr) {
-        const auto* built = text.FromText(chars, &frameByte);
+        const auto* built = text.FromText(chars);
         state = first + 1;
-        const auto* copied = copy.FromSubstr(built, 0, kAll, &frameByte);
+        const auto* copied = copy.FromSubstr(built, 0, kAll);
         state = first + 2;
         message.String::AssignSubstr(copied, 0, msvc6::detail::Npos());
         copy.Tidy(1);
@@ -241,11 +237,11 @@ bool AskWithText(menus::CDrawThread* self, std::uint32_t textId, String& message
 // CD found where it stood for a set).
 bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
     // 0x497176: the three strings.
-    String_EmptyHighByteAllocator(&frame.marker);
+    String_ConstructEmpty(&frame.marker);
     state = 3;
-    String_EmptyHighByteAllocator(&frame.marker2);
+    String_ConstructEmpty(&frame.marker2);
     state = 4;
-    String_EmptyHighByteAllocator(&frame.drive);
+    String_ConstructEmpty(&frame.drive);
     state = 5;
     bool found = false;
     bool tryAmazons = false;
@@ -334,10 +330,8 @@ String* menus::CDrawThread::PromptForCD(String* result, std::uint32_t fileKind,
     volatile int state = -1;
     volatile bool resultBuilt = false;
     S3RE_TRY {
-        frame.a.allocator = 0;
         frame.a.Tidy(0);
         bool cancelled = false;
-        frame.b.allocator = 0;
         state = 1;
         bool found = false;
         frame.b.Tidy(0);
@@ -387,8 +381,7 @@ String* menus::CDrawThread::PromptForCD(String* result, std::uint32_t fileKind,
         if (found) {
             const auto* path = g_config.get().PathString(&frame.message2, which);
             state = 18;
-            const std::uint8_t frameByte = 0;
-            result->FromSubstr(path, 0, kAll, &frameByte);
+            result->FromSubstr(path, 0, kAll);
             resultBuilt = true;
             state = 19;
             frame.message2.Erase(0, msvc6::detail::Npos());

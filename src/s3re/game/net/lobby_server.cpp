@@ -6,10 +6,9 @@
 //   are the top byte of ECX (an uninitialized local sharing the pushed
 //   ECX's slot). EAX = this.
 // CLobbyServer(const string& first, const string& second) (0x005c46e0,
-//   was Sound_sub_5c46e0) ret 8: first made empty (allocator byte: the low
-//   byte of the `first` pointer, whose stack slot the compiler reuses) and
+//   was Sound_sub_5c46e0) ret 8: first made empty and
 //   assigned through assign(first, 0, npos) (0x401d60); second the same
-//   (same allocator byte) with assign(second, 0, npos) inlined (the same
+//   with assign(second, 0, npos) inlined (the same
 //   steps: share a whole unfrozen buffer, else _Grow and copy). EAX = this.
 // GetSecond (0x005c4820, was Sound_sub_5c4820): EAX = this + 0x10 (4
 //   bytes; the nop padding after it takes the Detours jump).
@@ -28,7 +27,6 @@
 
 #include "game/framework/framework_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -46,8 +44,7 @@ namespace {
 
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // npos, as the original pushes it
 
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmpty(String* s) {
     s->ptr = nullptr;
     s->len = 0;
     s->res = 0;
@@ -74,9 +71,8 @@ S3RE_METHOD(0x005c46b0, framework::CLobbyServer::Construct);
 
 // Purpose: constructor of an empty lobby server record.
 void* framework::CLobbyServer::Construct() {
-    const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
-    MakeEmpty(&name, allocator);
-    MakeEmpty(&address, allocator);
+    MakeEmpty(&name);
+    MakeEmpty(&address);
     return this;
 }
 
@@ -86,10 +82,9 @@ S3RE_METHOD(0x005c46e0, framework::CLobbyServer::ConstructFrom);
 framework::CLobbyServer* framework::CLobbyServer::ConstructFrom(const String* first,
                                                         const String* second) {
     CLobbyServer* const server = this;
-    const auto allocator = msvc6::AllocatorByteFrom(first);
-    MakeEmpty(&server->name, allocator);
+    MakeEmpty(&server->name);
     server->name.String::AssignSubstr(first, 0, kWhole);
-    MakeEmpty(&server->address, allocator);
+    MakeEmpty(&server->address);
     server->address.String::AssignSubstr(second, 0, kWhole);
     return this;
 }

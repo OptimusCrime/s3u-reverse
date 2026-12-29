@@ -1,25 +1,19 @@
 // Lobby::CSocketAddress::GetText (0x005ecee0, was Lobby_sub_5ecee0;
 // Dirk\Lobby.cpp; layout in lobby_socket_address.cpp): the address as text.
 // thiscall (std::string* result, bool withPort) ret 8; EAX = result; the
-// name is ours.
-//   A local text made empty (_Tidy(false); its allocator byte U1, an
-//   uninitialized frame byte). Resolve (0x5ed710). When the host name (+0x14)
+// name is ours. Resolve (0x5ed710). When the host name (+0x14)
 //   differs from "" (compare 0x40a0e0 against 0x7a7868) the text is assigned
 //   from it (0x401d60 (x, 0, npos); Resolve has just emptied a resolvable
 //   name, so this is for a failed one only); otherwise from inet_ntoa(the
-//   address) (0x5ec890) through a temporary (allocator U1, _Tidy(false),
-//   assign(s, strlen) 0x4021c0, assigned, _Tidy(true)), or from "" when
+//   address) (0x5ec890) through a temporary, or from "" when
 //   that is null. withPort: a temporary ":" (string(":" 0x69748c) 0x407a50
 //   with allocator U1, copied by string(x, 0, -1) 0x4078a0 with allocator U2
 //   (another uninitialized frame byte) into a second one, assigned (npos) to
 //   a third (allocator U1), both freed), then _ltoa(ntohs(port), buffer,
 //   10) (0x5ec870, 0x6212f7), ":" + buffer (0x401c70) appended to the text
 //   (append(x, 0, npos) 0x42f920); the temporaries erased (0x407b10) and
-//   freed (_Tidy(true)). Finally the result (allocator U2, _Tidy(false))
+//   freed (_Tidy(true)). Finally the result
 //   assigned from the text (0x401d60 (x, 0, -1)); the text erased and freed.
-// Known difference: the result's allocator byte is U2, an uninitialized
-// byte of the original's frame (ours 0, docs/reimplementation_notes.md; the
-// test leaves it out); every other U1/U2 string is a freed temporary.
 // Unwinding (handler 0x64e1ca, EH map 0x6899d8, 11 states): on a throw
 // (out of memory, or Resolve's socket error) the temporaries, the text and
 // (once assigned) the result are freed; ours: one framework::UndoOnUnwind
@@ -60,8 +54,7 @@ using lobby::SocketAddress;
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr std::uint32_t kRadix = 10;
 
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmpty(String* s) {
     s->Tidy(0);
 }
 
@@ -83,7 +76,7 @@ void EraseAndFree(String* s) {
 }
 
 // The address part of the text (inside state 1).
-void SetAddressText(SocketAddress* a, String* text, std::uint8_t u1) {
+void SetAddressText(SocketAddress* a, String* text) {
     if (a->host.CompareText(texts::kEmpty.c_str()) != 0) {
         text->String::AssignSubstr(&a->host, 0, msvc6::detail::Npos());
         return;
@@ -94,7 +87,7 @@ void SetAddressText(SocketAddress* a, String* text, std::uint8_t u1) {
         return;
     }
     String dottedText;
-    MakeEmpty(&dottedText, u1);
+    MakeEmpty(&dottedText);
     dottedText.AssignChars(dotted, msvc6::detail::Length(dotted));  // (still state 1)
     framework::UndoOnUnwind(  // state 2
         [&] { text->String::AssignSubstr(&dottedText, 0, msvc6::detail::Npos()); },
@@ -103,17 +96,17 @@ void SetAddressText(SocketAddress* a, String* text, std::uint8_t u1) {
 }
 
 // ":" and the port appended to the text (inside state 1).
-void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2) {
+void AppendPort(SocketAddress* a, String* text) {
     String colon;
-    MakeEmpty(&colon, u1);
+    MakeEmpty(&colon);
     framework::UndoOnUnwind(  // state 3
         [&] {
             String literal;
-            literal.FromText(texts::kColon.c_str(), &u1);
+            literal.FromText(texts::kColon.c_str());
             framework::UndoOnUnwind(  // state 4
                 [&] {
                     String copy;
-                    copy.FromSubstr(&literal, 0, kLiteralNpos, &u2);
+                    copy.FromSubstr(&literal, 0, kLiteralNpos);
                     framework::UndoOnUnwind(  // state 5
                         [&] { colon.String::AssignSubstr(&copy, 0, msvc6::detail::Npos()); },
                         [&] { TidyFreeOnUnwind(&copy); });
@@ -141,17 +134,14 @@ void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2
 }
 
 String* BuildText(SocketAddress* a, String* result, std::uint32_t withPort, String* text) {
-    const std::uint8_t u1 = 0;  // (uninitialized bytes of the original's frame;
-    const std::uint8_t u2 = 0;  //  only the result's is visible, see above)
-    MakeEmpty(text, u1);
+    MakeEmpty(text);
     framework::UndoOnUnwind(  // state 1
         [&] {
             a->Resolve();
-            SetAddressText(a, text, u1);
+            SetAddressText(a, text);
             if (static_cast<std::uint8_t>(withPort) != 0) {
-                AppendPort(a, text, u1, u2);
+                AppendPort(a, text);
             }
-            result->allocator = u2;
             result->Tidy(0);
             result->String::AssignSubstr(text, 0, kLiteralNpos);
         },

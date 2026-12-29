@@ -163,8 +163,6 @@ constexpr std::uint32_t kLineLobby = 0x16f;
 constexpr std::uint32_t kLineLobbyManager = 0x175;
 constexpr std::uint32_t kLineNetSession = 0x17c;
 constexpr std::uint32_t kLineInvalidState = 0x190;
-constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw (offset 0x50)
-constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw (offset 0x54)
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
 constexpr std::uint32_t kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
 constexpr std::uint32_t kStateMenus = 0;
@@ -238,11 +236,10 @@ void CreateConsoleQueue(CConsoleThread* self) {
 
 // 0x404c9c..0x404db8: the window's slot 1 with the title "S3".
 void CreateWindowWithTitle(CConsoleThread* self) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String title;
-    framework::MakeEmpty(&title, allocator);
+    framework::MakeEmpty(&title);
     S3RE_TRY {
-        framework::AssignThroughAssigns(&title, texts::kMainWindowTitle, allocator);
+        framework::AssignThroughAssigns(&title, texts::kMainWindowTitle);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::detail::TidyFreeReturningEax(&title);  // the unwind action: _Tidy_free 0x401d20

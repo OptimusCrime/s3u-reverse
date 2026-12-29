@@ -29,9 +29,7 @@
 // The throwers (0x610de0, 0x611050; Win32\Classes.cpp) never return; the
 // original's code after them leaves the function, ours returns as well.
 // Both get an empty std::string as their message; the original's has an
-// allocator byte from an uninitialized local, ours 0 (the string is empty
-// and its allocator is never read; the exception copies it on the way to a
-// fatal error report).
+// allocator byte from an uninitialized local, ours 0.
 
 #include "game/globals.h"
 #include "game/texts.h"

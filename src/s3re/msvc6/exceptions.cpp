@@ -37,7 +37,6 @@ namespace {
 
 // The message of a copied error: shared with the source's when possible.
 void CopyMessage(String* message, const String* source) {
-    message->allocator = source->allocator;
     detail::Clear(message);
     message->String::AssignSubstr(source, 0, detail::Npos());
 }
@@ -52,7 +51,7 @@ void CopyMessage(String* message, const String* source) {
 struct TemporaryText {
     String text;
     TemporaryText() {
-        text.ptr = nullptr;  // the allocator byte stays uninitialized, as in the original
+        text.ptr = nullptr;
         text.len = 0;
         text.res = 0;
     }

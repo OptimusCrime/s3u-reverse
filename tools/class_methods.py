@@ -545,7 +545,7 @@ END = "    // </generated methods>\n"
 
 DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*\b(\w+)\(([^;{}]*?)\)\s*\{", re.M)
 HOOK = re.compile(r"\bS3RE_FUNCTION\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
-RESERVED = {"EmptyHighByteAllocator"}
+RESERVED = {"ConstructEmpty"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
 # player number, these destructors the address of their second base, the thread
 # functions that of the CThread part.

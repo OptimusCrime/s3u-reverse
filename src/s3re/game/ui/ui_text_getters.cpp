@@ -4,9 +4,7 @@
 // member's buffer unless it is empty or its count is 0xfe or more).
 //
 // CTextView::GetText (0x00420760): (std::string* result) ret 4: the text at
-//   +0x410; n = min(length, 0xFFFFFFFF). The result's allocator byte is the
-//   low byte of the result's address (the empty allocator argument shares
-//   that stack slot). The self-assignment branch is dead (the result is a
+//   +0x410; n = min(length, 0xFFFFFFFF). The self-assignment branch is dead (the result is a
 //   new object). EAX = result.
 // CEditControl::GetTextW (0x00418bc0): (std::wstring* result) ret 4: the
 //   16-bit text at +0x4c (this = the edit control's start); the result's
@@ -21,7 +19,6 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 
@@ -47,7 +44,6 @@ S3RE_METHOD(0x00418a10, ui::CEditControl::GetText);
 
 // Purpose: Returns a copy of a multi-line text view's text.
 msvc6::String* ui::CTextView::GetText(msvc6::String* result) {
-    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     return result->String::AssignSubstr(&text, 0, kAll);
 }
@@ -55,7 +51,6 @@ msvc6::String* ui::CTextView::GetText(msvc6::String* result) {
 // Purpose: Returns a copy of an edit field's (16-bit) text.
 msvc6::WString* ui::CEditControl::GetTextW(msvc6::WString* result) {
     const msvc6::WString* text = &this->text;
-    result->allocator = text->allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
@@ -67,7 +62,6 @@ msvc6::WString* ui::CEditControl::GetTextW(msvc6::WString* result) {
 msvc6::String* ui::CEditControl::GetText(msvc6::String* result) {
     msvc6::String text;
     WideToNarrowString(&text, &this->text);  // WideToNarrowString (ours)
-    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     result->String::AssignSubstr(&text, 0, kAll);
     text.Destroy();

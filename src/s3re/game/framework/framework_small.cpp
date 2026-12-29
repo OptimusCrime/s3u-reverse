@@ -96,7 +96,7 @@ S3RE_FUNCTION(0x0060b5a0, WCIsvListBase_Destroy);
 
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
-void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self) {
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList*) {
 }
 
 S3RE_FUNCTION(0x0060b430, WCIsvList_Insert);
@@ -213,7 +213,6 @@ s3re::game::framework::CEvent* framework::CEvent::Construct() {
 }
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
-    CWin32Handle* const handlePart = this;
 }
 
 S3RE_FUNCTION(0x00418fb0, UI_CopyWords_418fb0);

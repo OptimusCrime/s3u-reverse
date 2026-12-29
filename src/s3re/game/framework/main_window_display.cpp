@@ -91,12 +91,12 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
 
 // Line 144's location: _Tidy + assign(text, n), the copy constructor
 // (0x4078a0), assign, both temporaries freed.
-void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t allocator) {
+void AssignThroughAssignAndCopy(String* target, const char* text) {
     String fromText;
-    framework::MakeEmpty(&fromText, allocator);
+    framework::MakeEmpty(&fromText);
     fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -113,13 +113,12 @@ S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
-    const auto allocator = static_cast<std::uint8_t>(bits);
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
         if (cursor == nullptr) {
             String location;
-            framework::MakeEmpty(&location, allocator);
-            framework::AssignThroughConstructors(&location, texts::kEmpty.c_str(), &allocator);
+            framework::MakeEmpty(&location);
+            framework::AssignThroughConstructors(&location, texts::kEmpty.c_str());
             ThrowCursorVerify(kLineArrow, &location);
             framework::CallEraseAndFree(&location);  // not reached
         }
@@ -130,8 +129,8 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
             cursor = LoadPointerPicture(instance, resource);
             if (cursor == nullptr) {
                 String location;
-                framework::MakeEmpty(&location, allocator);
-                AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), allocator);
+                framework::MakeEmpty(&location);
+                AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
                 ThrowCursorVerify(kLineGameCursor, &location);
                 framework::CallEraseAndFree(&location);  // not reached
             }
@@ -148,12 +147,11 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         unk28 = id;
         return;
     }
-    const auto allocator = static_cast<std::uint8_t>(id);
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {
         String location;
-        framework::MakeEmpty(&location, allocator);
-        framework::AssignThroughConstructors(&location, texts::kEmpty.c_str(), &allocator);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughConstructors(&location, texts::kEmpty.c_str());
         ThrowCursorVerify(kLineSetArrow, &location);
         framework::CallEraseAndFree(&location);  // not reached
     }
@@ -175,8 +173,8 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         cursor_cache.BaseInsert(&pair);
         if (*framework::ValueOf(&cursor_cache, id) == nullptr) {
             String location;
-            framework::MakeEmpty(&location, allocator);
-            AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), allocator);
+            framework::MakeEmpty(&location);
+            AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
             framework::CallEraseAndFree(&location);  // not reached
         }

@@ -265,10 +265,6 @@ Object* DeletingDestructor(Destructor destructor, Object* self, std::uint32_t fl
     return self;
 }
 
-// The skip lists' base: its destructor (watcom/list_iterators.cpp, shared
-// with every container's base WCExcept) only stores the vtable.
-void WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self) { watcom::DestroyInPlace(self); }
-
 }  // namespace
 
 // Purpose: Destroys an object and frees it when asked (`delete p`, and

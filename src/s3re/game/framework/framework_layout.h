@@ -208,9 +208,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CRegistryKey) == 0x08);
 // Win32::CRegistryValueInfo (vtable 0x65d984: slot 0 only): a registry
 // value's name and a number.
 struct CRegistryValueInfo {
-    // `allocator`: the name's allocator byte (0x6161e0; the copy GetValueInfo
-    // 0x617350 returns).
-    CRegistryValueInfo(const msvc6::String& valueName, std::uint32_t valueType, std::uint8_t allocator);
+    CRegistryValueInfo(const msvc6::String& valueName, std::uint32_t valueType);
     CRegistryValueInfo(const CRegistryValueInfo&) = delete;
     CRegistryValueInfo& operator=(const CRegistryValueInfo&) = delete;
     virtual ~CRegistryValueInfo() noexcept(false);  // slot 0 (0x616300); 0x616320

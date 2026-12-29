@@ -142,10 +142,7 @@ std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*,
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
     volatile int state = -1;
     S3RE_TRY {
-        const auto allocator = static_cast<std::uint8_t>(cell);
-        frame.typed.allocator = allocator;
         frame.typed.Tidy(0);
-        frame.line.allocator = allocator;
         state = 0;
         frame.line.Tidy(0);
         state = 1;

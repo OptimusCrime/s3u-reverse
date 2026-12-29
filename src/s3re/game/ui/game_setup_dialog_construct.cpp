@@ -39,11 +39,7 @@
 //     0x60da00), the own lobby player (GetOwnPlayer 0x5dd3b0, id 0x451100);
 //   ApplyTeamSetup 0x48a150, UpdateControls 0x488dc0; the local vector
 //     destroyed inlined (each element erase 0x407b10 then _Tidy(true), the
-//     block freed).
-// The local strings' allocator bytes are the never-written stack byte
-// esp+0x13 in the original (it is only written at 0x486655, after the
-// last string is built); ours uses 0 (uninitialized stack rule,
-// docs/reimplementation_notes.md). They are copied into the strings +0x3220,
+//     block freed). They are copied into the strings +0x3220,
 // +0x3230, +0x3240, +0x32d0 and the dropdown items; the allocator is an
 // empty object, nothing reads them.
 // The original tests the constants "Karte" and "" for null before building
@@ -296,9 +292,9 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_needs_s3(0),
       goods_objective(0),
       ngo_minutes(kDefaultNgoMinutes),
-      map_folder(0),
-      map_name(0),
-      game_name(g_config.get().String14(), 0),
+      map_folder(),
+      map_name(),
+      game_name(g_config.get().String14()),
       updating(0),
       team_setups(3, 8) {
     watcom::WCValOrderedVector<msvc6::String> items;

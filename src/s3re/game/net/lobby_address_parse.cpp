@@ -4,12 +4,8 @@
 // EAX = this.
 //   CAddress vtable 0x65d388, CWinsockLoader(this + 4) (0x5ec550), the host
 //   name (+0x14) made empty by _Tidy(false); two locals (host text, port
-//   text) the same way; the CSocketAddress vtable 0x65d380. All three get
-//   the low byte of `text` (its stack slot) as allocator byte. A local
-//   string(1, ':') (0x5f3bf0; its allocator byte from an uninitialized
-//   frame byte, never visible: it is freed) is searched for in text
-//   (find(s, 0, n) 0x409b40), then erased (0x407b10) and freed (_Tidy(true)
-//   0x402170). The host text is assigned from string(text, 0, pos) and the
+//   text) the same way; the CSocketAddress vtable 0x65d380.
+//   The host text is assigned from string(text, 0, pos) and the
 //   port text from string(text, pos + 1, -1) (0x4078a0, allocator: the
 //   text's stack slot; each temporary assigned by 0x401d60 (x, 0, npos),
 //   erased and freed). Then family = AF_INET, port = htons(atoi(port
@@ -28,7 +24,6 @@
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -60,8 +55,7 @@ constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr char kSeparator = ':';
 
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmpty(String* s) {
     s->Tidy(0);
 }
 
@@ -82,9 +76,9 @@ void EraseAndFree(String* s) {
 
 // `to` assigned from string(text, pos, n), the temporary then destroyed
 // (states 5 and 6, or 7 and 8).
-void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator) {
+void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t n) {
     String part;
-    part.FromSubstr(text, pos, n, allocator);
+    part.FromSubstr(text, pos, n);
     WithStringLive(&part, [&] { to->String::AssignSubstr(&part, 0, msvc6::detail::Npos()); });
     EraseAndFree(&part);
 }
@@ -92,27 +86,25 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 }  // namespace
 
 lobby::SocketAddress::SocketAddress(const String* text) {
-    const auto textByte = msvc6::AllocatorByteFrom(text);  // (the argument's stack slot)
     Lobby_CWinsockLoader_Construct(this);
-    MakeEmpty(&host, textByte);
+    MakeEmpty(&host);
     String hostText;
     WithStringLive(&host, [&] {  // state 0
-        MakeEmpty(&hostText, textByte);
+        MakeEmpty(&hostText);
         WithStringLive(&hostText, [&] {  // state 1
             String portText;
-            MakeEmpty(&portText, textByte);
+            MakeEmpty(&portText);
             WithStringLive(&portText, [&] {  // state 2
                 String separator;
-                const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame; the string is freed)
-                separator.FromRepeat(1, static_cast<std::uint8_t>(kSeparator), &uninitialized);
+                separator.FromRepeat(1, static_cast<std::uint8_t>(kSeparator));
                 std::uint32_t pos = 0;
                 WithStringLive(&separator, [&] {  // state 3
                     pos = text->Find(msvc6::detail::CStr(&separator), 0, separator.len);
                 });
                 EraseAndFree(&separator);  // state 4
 
-                AssignPart(&hostText, text, 0, pos, &textByte);
-                AssignPart(&portText, text, pos + 1, kLiteralNpos, &textByte);
+                AssignPart(&hostText, text, 0, pos);
+                AssignPart(&portText, text, pos + 1, kLiteralNpos);
 
                 family = kAfInet;
                 const std::int32_t number = msvc6::Crt_atoi(msvc6::detail::CStr(&portText));

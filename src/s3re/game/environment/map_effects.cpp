@@ -154,11 +154,6 @@ S3RE_METHOD(0x00544290, layout::MapEffect::SetLinks);
 
 namespace {
 
-// The record bytes the constructor never writes (MapEffect::pad*).
-constexpr std::size_t kPaddingBytes[] = {offsetof(MapEffect, pad2a), offsetof(MapEffect, pad2a) + 1,
-                                         offsetof(MapEffect, pad3b), offsetof(MapEffect, pad3e),
-                                         offsetof(MapEffect, pad3e) + 1};
-
 layout::MapEffect* MakeEffect(MapEffect* self, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                  std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
                  std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14,

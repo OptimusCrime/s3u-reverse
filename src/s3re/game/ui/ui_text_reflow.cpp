@@ -110,7 +110,7 @@ std::int32_t ui::CTextView::Reflow() {
         DeviceContext dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
         if (UseForDrawing(dc, Font(kStaticTextFont)) == nullptr) {
-            ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);
+            ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont);
         }
         const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box,
                                                             format | kCalcRect);

@@ -45,14 +45,6 @@ namespace {
 template <typename Value>
 std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const Value* value) {
     const KeyValue<Value> pair{*key, *value};
-    // EDX as the original leaves it (the value; base_new_node passes it on
-    // to a dictionary allocator), so not the method, which passes nothing.
-    void* edx;
-    if constexpr (std::is_pointer_v<Value>) {
-        edx = pair.value;
-    } else {
-        edx = msvc6::LeftoverAs<void>(pair.value);
-    }
     return self->BaseInsert(&pair) != nullptr ? 1 : 0;
 }
 

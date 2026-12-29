@@ -40,7 +40,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
@@ -65,9 +64,6 @@ namespace {
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 
-// The allocator byte the original takes from an uninitialized byte of its
-// frame (the spec ignores these bytes).
-constexpr std::uint8_t kFrameAllocator = 0;
 
 // The sorted vector's virtual find (WCSortedVectorBase::base_find_with_index,
 // slot 3): (const T* value, occurrence, int* index) -> found.
@@ -89,8 +85,8 @@ constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
 // program start (the registry values are read later).
 GameConfig* GameConfig::Construct() {
     serial_unencoded = 0;
-    framework::MakeEmpty(&serial, kFrameAllocator);
-    framework::MakeEmpty(&player_name, kFrameAllocator);
+    framework::MakeEmpty(&serial);
+    framework::MakeEmpty(&player_name);
     clan_flag = 0;
     dword28 = 0;
     dword2c = 3;
@@ -116,19 +112,19 @@ GameConfig* GameConfig::Construct() {
     window_height = 600;
     color_bits = 16;
     byte98 = 0;
-    framework::MakeEmpty(&string9c, kFrameAllocator);
-    framework::MakeEmpty(&stringAC, kFrameAllocator);
+    framework::MakeEmpty(&string9c);
+    framework::MakeEmpty(&stringAC);
     byteBC = 0;
     for (msvc6::String& path : paths) {
-        framework::MakeEmpty(&path, kFrameAllocator);
+        framework::MakeEmpty(&path);
     }
     cd_copies[4] = 16;
     cd_copies[0] = 0;
     cd_copies[1] = 5;
     cd_copies[2] = 0xfffffffeu;
     cd_copies[3] = 0x1c;
-    framework::MakeEmpty(&font_name, kFrameAllocator);
-    framework::AssignThroughConstructors(&font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
+    framework::MakeEmpty(&font_name);
+    framework::AssignThroughConstructors(&font_name, texts::kMsSansSerif.c_str());
     font_size = 15;
     banner_ids[0] = 0;
     banner_ids[1] = 0;
@@ -137,7 +133,7 @@ GameConfig* GameConfig::Construct() {
     has_amazons = 0;
     gfx_group61 = 0;
     byte15a = 0;
-    framework::MakeEmpty(&start_map, kFrameAllocator);
+    framework::MakeEmpty(&start_map);
     watcom::ConstructVectorOf<watcom::WCValSortedVector<int>>(&campaign_ids, kVectorCapacity, kVectorGrow);
     campaign_ids_changed = 0;
     unk189 = 0;
@@ -161,7 +157,6 @@ void GameConfig::Destruct() {
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
 msvc6::String* GameConfig::FontName(msvc6::String* out) const {
-    out->allocator = msvc6::AllocatorByteFrom(out);
     msvc6::detail::Clear(out);
     out->String::AssignSubstr(&font_name, 0, msvc6::detail::Npos());
     return out;

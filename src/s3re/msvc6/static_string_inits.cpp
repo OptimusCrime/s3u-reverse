@@ -9,14 +9,10 @@
 //
 // StaticInit_<dest> (cdecl, no arguments): temp = left + text
 //   (std::string::operator+(const string&, const char*) 0x401c70); the
-//   destination string is default-constructed (allocator byte, then ptr,
-//   len, res = 0; the old contents are not freed) and assigned temp
+//   destination string is default-constructed and assigned temp
 //   (assign(temp, 0, npos) 0x401d60: it shares temp's buffer); then temp's
 //   destructor (inlined: erase(0, npos) with its _Split, then _Tidy(true);
-//   ours calls ~string 0x401b60, the same steps).
-// Known difference: the destination's allocator byte is an uninitialized
-// stack byte of the original's frame; ours is 0 (the allocator is empty;
-// docs/reimplementation_notes.md, case b). The emulator specs ignore it.
+//   ours calls ~string 0x401b60, the same steps). The emulator specs ignore it.
 
 #include "game/call.h"
 #include "game/tables.h"
@@ -37,7 +33,6 @@ void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t 
     String temp;
     Join(&temp, reinterpret_cast<const String*>(left), reinterpret_cast<const char*>(text));
     auto* const dest = reinterpret_cast<String*>(destination);
-    dest->allocator = 0;  // (an uninitialized stack byte in the original)
     dest->ptr = nullptr;
     dest->len = 0;
     dest->res = 0;

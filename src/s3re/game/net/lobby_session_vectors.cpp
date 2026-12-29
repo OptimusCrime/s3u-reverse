@@ -83,8 +83,6 @@ namespace {
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
-constexpr std::uint32_t kChatMessageBytes = 0x20;
-constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 
 // One element type's functions.
 struct VectorKind {

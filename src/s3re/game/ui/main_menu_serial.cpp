@@ -20,10 +20,6 @@
 //     freed); end with false.
 //   End: serial erased and _Tidy(true); EAX: that _Tidy's EAX with AL the
 //   result.
-// The strings' allocator bytes are uninitialized stack bytes in the
-// original (0 in ours, except the prompt's, which is the result byte as in
-// the original); they never leave the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: none of the string callees throws (S3.EXE's operator new
 // returns null); an exception from the stubbed UI or config callees would
 // leave the live strings to the original's unwinding (~string), ours too
@@ -80,21 +76,19 @@ void Free(String* s) {
 
 // target = text through string(text) and a copy (target already empty).
 void AssignThroughCopies(String* target, const char* text) {
-    const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     String first;
-    const String* made = first.FromText(text, &allocator);
+    const String* made = first.FromText(text);
     String second;
     const String* copy =
-        second.FromSubstr(made, 0, kWhole, &allocator);
+        second.FromSubstr(made, 0, kWhole);
     target->AssignSubstr(copy, 0, g_stringNpos.get());
     second.Tidy(1);
     first.Tidy(1);
 }
 
-// A text into an empty string (allocator byte as given), null text: empty.
-void FromTextId(String* target, const CMainMenu* menu, std::uint32_t id, std::uint8_t allocator) {
+// A text into an empty string, null text: empty.
+void FromTextId(String* target, const CMainMenu* menu, std::uint32_t id) {
     const char* text = (menu->graphics)->TextAddress(id, kAnyRace);
-    target->allocator = allocator;
     target->Tidy(0);
     if (text != nullptr) {
         AssignThroughCopies(target, text);
@@ -109,9 +103,8 @@ bool Valid(const String* serial) {
 // box is cancelled (false; an empty serial number is stored).
 bool AskForSerial(const CMainMenu* menu, String* serial) {
     for (;;) {
-        const std::uint8_t result = 0;
         String prompt;
-        FromTextId(&prompt, menu, kTextPrompt, result);
+        FromTextId(&prompt, menu, kTextPrompt);
         const bool ok = (menu->draw_thread)
                             ->ShowMessageBox3(
                                 &prompt,
@@ -119,9 +112,8 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
                                 kSerialLength) == kBoxOk;
         Free(&prompt);
         if (!ok) {
-            const std::uint8_t allocator = 0;  // an uninitialized stack byte in the original
             String empty;
-            empty.Default(&allocator);
+            empty.Default();
             AssignThroughCopies(&empty, texts::kEmpty.c_str());
             Config()->SetSerial(&empty);
             Free(&empty);
@@ -132,7 +124,7 @@ bool AskForSerial(const CMainMenu* menu, String* serial) {
             return true;
         }
         String message;
-        FromTextId(&message, menu, kTextInvalid, 0);
+        FromTextId(&message, menu, kTextInvalid);
         (menu->draw_thread)
             ->ShowMessageBox(&message,
                              kMessageBoxOk);
@@ -162,7 +154,6 @@ bool CheckSerial(const CMainMenu* menu, String* serial) {
 std::uint32_t CMainMenu::CheckSerialNumber() {
     const CMainMenu* menu = this;
     String serial;
-    serial.allocator = 0;  // an uninitialized stack byte in the original (header)
     serial.Tidy(0);
     bool result = false;
     S3RE_TRY {

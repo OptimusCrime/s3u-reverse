@@ -87,11 +87,6 @@ namespace {
 constexpr std::uint32_t kDrawerCheckLine = 506;                  // Gamebase.cpp, the lpDrawer check
 
 // Virtual slots (indexes).
-constexpr std::uint32_t kSlotDelete = 0;          // scalar deleting destructor (1)
-constexpr std::uint32_t kSlotCreateDrawer = 12;   // CGameDrawThread
-constexpr std::uint32_t kSlotDraw = 13;           // CGameDrawThread (full redraw)
-constexpr std::uint32_t kDrawerSlotInitialize = 7;   // CGameDrawer (window)
-constexpr std::uint32_t kDrawerSlotShutdown = 8;     // CGameDrawer
 
 constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
 const msvc6::rtti::TypeDescriptor* const& kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
@@ -190,12 +185,10 @@ s3re::game::framework::CGameDrawThread* framework::CGameDrawThread::Construct() 
 }
 
 framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {
-    CWin32Handle* const handlePart = this;
     g_drawThread = this;
 }
 
 framework::CGameDrawThread::~CGameDrawThread() noexcept(false) {
-    CWin32Handle* const handlePart = this;
     g_drawThread = nullptr;
 }
 

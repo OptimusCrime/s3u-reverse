@@ -27,10 +27,6 @@
 //
 // Status: verified (in-process test; emulator spec with the setups, lobby
 // names and texts probed, wip/logic-r4).
-//
-// Known difference: the local strings' allocator bytes are uninitialized
-// stack bytes of the original's frame; ours are 0 (the strings are freed
-// in the function, docs/reimplementation_notes.md case b).
 
 #include "game/call.h"
 #include "game/globals.h"

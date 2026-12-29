@@ -46,11 +46,7 @@
 //   (_Split, memmove, _Grow, _Eos) and freed. EAX: _Tidy's.
 //
 // Unwinding (EH maps 0x684700 / 0x683f58) by stage through the Cleanups
-// stack. Allocator bytes: the locals' are uninitialized frame bytes in the
-// original; they never leave the functions except in ToggleChatLog's two
-// chat lines (the CChatMessage copies the text's allocator into the chat
-// lines), so ToggleChatLog reads those two (+0x15, +0x12) from its mirrored
-// frame (S3RE_FRAME_THUNK); everywhere else ours use 0.
+// stack.
 
 #include "common/word_size.h"
 #include "game/framework/old_stream.h"
@@ -131,8 +127,6 @@ using namespace lobby_handlers;
 // The CRT's clock (platform library).
 // The chat log stream (MSVCIRT, platform library).
 
-constexpr std::uint32_t kPlayerBytes = 0x54;
-constexpr std::uint32_t kChatBytes = 0x20;
 constexpr std::int32_t kNoFile = -1;
 constexpr std::uint32_t kOpenAppend = 0x0a;  // ios::out | ios::app
 constexpr std::uint32_t kStampChars = 24;    // asctime's text without its '\n'
@@ -227,8 +221,7 @@ void AssignFromTemporary(Cleanups& c, String* target, GetName getName) {
 // `target` = `text` through a temporary string(text).
 void AssignFromText(Cleanups& c, String* target, const char* text) {
     String temporary{};
-    const std::uint8_t allocator = 0;
-    temporary.FromText(text, &allocator);
+    temporary.FromText(text);
     c.Push(&msvc6::String::TidyFree, &temporary);
     target->AssignSubstr(&temporary, 0, Npos());
     c.Pop();
@@ -295,9 +288,8 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
         msvc6::HostCrt_Localtime(now);
     const char* const asctime = msvc6::HostCrt_Asctime(calendar);
     String stamp{};
-    const std::uint8_t allocator = 0;
     if (start == StampStart::Default) {
-        stamp.Default(&allocator);
+        stamp.Default();
     } else {
         stamp.Tidy(0);
     }
@@ -310,7 +302,7 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
     const auto* const textMade = LobbyClient_CChatMessage_GetText(message(), &text);
     c.Push(&msvc6::String::Destroy, &text);
     String clock{};
-    clock.FromSubstr(&stamp, 0, kStampChars, &allocator);
+    clock.FromSubstr(&stamp, 0, kStampChars);
     c.Push(&msvc6::String::Destroy, &clock);
     Put(stream, CStr(clock));
     Ostream* out = Put(stream, texts::kSpaceBracket.c_str());
@@ -327,8 +319,7 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
 
 // A name string = "None" (0x5cbd1e..0x5cbe54).
 void StartName(Cleanups& c, String* name) {
-    const std::uint8_t allocator = 0;
-    name->Default(&allocator);
+    name->Default();
     c.Push(&msvc6::String::TidyFree, name);
     AssignThroughTemporaries(c, name, texts::kChatNone.c_str(), FirstTemp::FromText);
     c.Retarget(&msvc6::String::Destroy);
@@ -395,12 +386,6 @@ void lobby::LobbySession::AddChatMessage(s3re::game::lobby::ChatMessage* message
 
 namespace {
 
-// The original's frame (F = ESP after its prologue, entry - 0xbbc): the
-// allocator bytes of its two chat lines.
-constexpr std::size_t kToggleFrameBelow = 0xbbc;
-constexpr std::size_t kOffLineAllocatorAt = 0x15;  // "Chat log deactivated"
-constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
-
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
     msvc6::ObjectBytes<lobby::ChatMessage> chat{};
@@ -441,26 +426,13 @@ void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String*
 
 }  // namespace
 
-// The stack argument.
-struct ToggleChatLogArgs {
-    const lobby::Group* group;
-};
-
-void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
-
-void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
-    RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, this, ToggleChatLogArgs{group});
-}
-
 S3RE_METHOD(0x005c8e50, lobby::LobbySession::ToggleChatLog);
 
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so
 // in the chat.
-void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args) {
-    static_assert(kToggleFrameBelow == 0xbbc);
-    LobbySession* const session = self;
-    const lobby::Group* const group = args->group;
+void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
+    LobbySession* const session = this;
     Cleanups c;
     String groupName{};
     String sender{};
@@ -469,7 +441,7 @@ void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChat
         StartName(c, &sender);
         String line{};
         if (session->chatLogEnabled != 0) {
-            line.Default(frame + kOffLineAllocatorAt);
+            line.Default();
             c.Push(&msvc6::String::TidyFree, &line);
             AssignThroughTemporaries(c, &line, texts::kChatLogOff.c_str(), FirstTemp::FromText);
             c.Retarget(&msvc6::String::Destroy);
@@ -482,7 +454,6 @@ void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChat
             if (BacklogOf(session)->length != 0) {
                 FlushBacklog(c, session, &groupName, &sender);
             }
-            line.allocator = frame[kOnLineAllocatorAt];
             line.Tidy(0);
             c.Push(&msvc6::String::TidyFree, &line);
             AssignThroughTemporaries(c, &line, texts::kChatLogOn.c_str(), FirstTemp::TidyAssign);

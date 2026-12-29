@@ -27,12 +27,6 @@
 //              - the group destroyed (0x5dac50); text, password (inline
 //                release) and name erased (0x407b10) and freed.
 //              EAX: the name's _Tidy's (no direct callers).
-//
-// Allocator bytes: every local string's (and the temporaries') comes from
-// one uninitialized byte of the original's frame ([esp+3] at entry); the
-// strings are freed before the function returns and the byte is never
-// read, so ours uses 0 (docs/reimplementation_notes.md, allocator bytes
-// (b)); the tests record the strings without it.
 
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/framework/framework_layout.h"
@@ -78,9 +72,6 @@ constexpr std::uint32_t kTextNoGroup = 0x9008a;  // a text id (raw-ok: not a wor
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 constexpr std::uint32_t kModalCreate = 2;        // RunModalDialog's result: create
 constexpr std::int32_t kOutOfMemoryLine = 0x51c;
-constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace cg
 
 }  // namespace

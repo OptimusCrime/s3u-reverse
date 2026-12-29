@@ -94,7 +94,6 @@
 #include "game/texts.h"
 #include "game/thread_order.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -266,7 +265,7 @@ void ReleaseString(msvc6::String* s) {
     }
 }
 
-void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator) {
+void DrawCaption(CDrawer* self, const DrawDataView* data) {
     const TextRect rect = self->panel;
     ClearTextRect(self, rect);
     TextRect result;
@@ -279,13 +278,10 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
     }
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(data->caption_text));
     msvc6::String caption{};
-    caption.allocator = allocator;
     if (text != nullptr) {
         msvc6::String first{};
-        first.allocator = allocator;
         first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
         msvc6::String second{};
-        second.allocator = allocator;
         second.String::AssignSubstr(&first, 0, 0xffffffffu);
         caption.String::AssignSubstr(&second, 0, g_stringNpos);
         ReleaseString(&second);
@@ -812,7 +808,7 @@ void UnlockDrawSurface(CDrawer* self) {
 // --- the locked part -----------------------------------------------------------------
 
 // 0x4b27fd..0x4b4234 (inside the original's try block).
-void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
+void DrawLocked(CDrawer* self, DrawDataView* data) {
     self->pixels_ec = static_cast<std::uint16_t*>(self->surface_descriptor.surface);
     if (static_cast<std::int32_t>(data->sound_volume) != self->unk05f6b4) {
         (self->sound)->SetVolume(data->sound_volume);
@@ -820,7 +816,7 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     }
     self->RenderMessageTexts(data);
     if (data->caption_text != -1) {
-        DrawCaption(self, data, allocator);
+        DrawCaption(self, data);
     }
     if (data->cursor != self->unk0f0) {
         self->unk0f0 = data->cursor;
@@ -863,9 +859,9 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     self->BlitMessageTexts(data);
 }
 
-void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
+void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data) {
     S3RE_TRY {
-        DrawLocked(self, data, allocator);
+        DrawLocked(self, data);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             UnlockDrawSurface(self);
@@ -900,8 +896,7 @@ std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
     std::memset(&surface_descriptor, 0, sizeof(surface_descriptor));
     surface_descriptor.size = sizeof(surface_descriptor);
     draw_surface->Lock(nullptr, &surface_descriptor, 0);
-    // The original's string temporaries take their allocator byte from the high byte of `data`.
-    DrawLockedUnlockingOnException(this, data, msvc6::AllocatorByteFrom(data, msvc6::LeftoverByte::High));
+    DrawLockedUnlockingOnException(this, data);
     UnlockDrawSurface(this);
     return DoFlip();
 }

@@ -23,10 +23,7 @@
 //   logon mark cleared; 3: the mark stays; else cleared. EAX: the result.
 //
 // Unwinding (EH map 0x6872e0): the local by ~CSocketAddress (0x411980)
-// while it is appended, its host string by _Tidy(true) while erased. The
-// local sits at the original's frame offset (F+0x1c, S3RE_FRAME_THUNK):
-// the copy into the list (CSocketAddress_copy 0x5ecd50) takes the copied
-// host string's allocator byte from the low byte of the local's address.
+// while it is appended, its host string by _Tidy(true) while erased.
 
 #include "common/word_size.h"
 #include "game/call.h"
@@ -89,12 +86,10 @@ constexpr std::uint32_t kLoginArgFlagged = 1;
 constexpr std::uint32_t kLogonDone = 0;
 constexpr std::uint32_t kLogonPending = 3;
 
-// The original's frame, as far as it matters here.
-struct LogonToServerFrame {
-    std::uint8_t unk00[0x1c];
-    msvc6::ObjectBytes<SocketAddress> local;  // +0x1c
+// The locals.
+struct LogonToServerLocals {
+    msvc6::ObjectBytes<SocketAddress> local;
 };
-static_assert(sizeof(void*) != 4 || offsetof(LogonToServerFrame, local) == 0x1c);
 
 bool SameText(const String& a, const String& b) {
     const char* const bText = b.ptr != nullptr ? b.ptr : g_stringNullBuffer.get();
@@ -147,34 +142,21 @@ void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServe
 
 }  // namespace
 
-// The stack arguments (two bools, only their low bytes count).
-struct LogonToServerArgs {
-    const String* server;
-    std::uint32_t a;
-    std::uint32_t b;
-};
-static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
-
-std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
-
-std::uint32_t lobby::LobbyClient::LogonToServer(const String* server,
-                                                std::uint32_t a, std::uint32_t b) {
-    return RunInFrame(&LogonToServerBody, this, LogonToServerArgs{server, a, b});
-}
-
 S3RE_METHOD(0x005dd090, lobby::LobbyClient::LogonToServer);
 
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the
 // session log on to them.
-std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args) {
-    LobbyClient* const client = self;
-    const String* const server = args->server;
+std::uint32_t lobby::LobbyClient::LogonToServer(const String* server,
+                                                std::uint32_t a, std::uint32_t b) {
+    msvc6::ObjectBytes<LogonToServerLocals> storage{};
+    LogonToServerLocals* const locals = storage.get();
+    LobbyClient* const client = this;
     std::uint32_t flags = 0;
-    if (static_cast<std::uint8_t>(args->a) != 0) {
+    if (static_cast<std::uint8_t>(a) != 0) {
         flags = kFlagA;
     }
-    if (static_cast<std::uint8_t>(args->b) != 0) {
+    if (static_cast<std::uint8_t>(b) != 0) {
         flags |= kFlagB;
     }
     if (client->loginArg == kLoginArgFlagged) {
@@ -192,7 +174,7 @@ std::uint32_t LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, co
                 watcom::LobbyVector_CheckIndex_5e00e0(servers->Plain(), i);
             const String* const name = (*servers)[at].GetSecond();
             if (SameText(*name, *server)) {
-                AppendAddress(addresses, ServerAt(servers, i), frame->local.get());
+                AppendAddress(addresses, ServerAt(servers, i), locals->local.get());
             }
         }
     }

@@ -8,7 +8,7 @@
 // sessions +0x200 (a Watcom vector of 0x60-byte CRunningSession records,
 // buffer +8, count +0x14).
 //
-//   strings `message` and `line` (allocator: an unwritten frame byte);
+//   strings `message` and `line`;
 //   the error flag (+0x70) and code (+0x6c) read under the lock;
 //   when flagged: unless the code is 0x88770118 (DPERR_USERCANCEL) or
 //     0x88770136, the message "DirectPlay error: " + ErrorCodeToString
@@ -39,9 +39,7 @@
 //     the status text = text shared +0x78 (CStaticText::SetText 0x41c810,
 //       a string by value built in the argument area);
 //   `line` erased and released inline (fields cleared), `message` erased
-//   and freed.
-// The local strings' allocator bytes come from unwritten frame bytes
-// (esp+0x12, +0x13, +0x1b, +0x33); ours 0. The strings only go to the
+//   and freed. The strings only go to the
 // callees by contents.
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
@@ -196,7 +194,6 @@ void UnwindFrame(Frame& f, int state) {
 void Lock(CConnectionDialog* self, framework::CLock* lock) { lock->Lock(self->shared->GetLock()); }
 
 void Empty(String* s) {
-    s->allocator = 0;
     s->Tidy(0);
 }
 
@@ -296,10 +293,9 @@ const framework::SessionDescription& Description(CConnectionDialog* self, std::u
 void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
     Empty(&f.err);
     state = 25;
-    const std::uint8_t allocator = 0;
-    f.tE8.FromText(texts::kSpace.c_str(), &allocator);
+    f.tE8.FromText(texts::kSpace.c_str());
     state = 26;
-    f.tD8.FromSubstr(&f.tE8, 0, kAll, &allocator);
+    f.tD8.FromSubstr(&f.tE8, 0, kAll);
     state = 27;
     f.err.String::AssignSubstr(&f.tD8, 0, msvc6::detail::Npos());
     f.tD8.Tidy(1);
@@ -323,10 +319,9 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
     framework::CRunningSession& majorSession = SessionAt(*self->sessions.Plain(), k);
     Empty(&f.cat);
     state = 12;
-    const std::uint8_t allocator = 0;
-    f.t68.FromText(texts::kOpenParenthesis.c_str(), &allocator);
+    f.t68.FromText(texts::kOpenParenthesis.c_str());
     state = 13;
-    f.tF8.FromSubstr(&f.t68, 0, kAll, &allocator);
+    f.tF8.FromSubstr(&f.t68, 0, kAll);
     state = 14;
     f.cat.String::AssignSubstr(&f.tF8, 0, msvc6::detail::Npos());
     f.tF8.Tidy(1);
@@ -405,8 +400,7 @@ void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
         Empty(&f.cat);
         f.cat.AssignChars(text, msvc6::detail::Length(text));
         state = 33;
-        const std::uint8_t allocator = 0;
-        f.t68.FromSubstr(&f.cat, 0, kAll, &allocator);
+        f.t68.FromSubstr(&f.cat, 0, kAll);
         state = 34;
         f.argument->String::AssignSubstr(&f.t68, 0, msvc6::detail::Npos());
         f.t68.Tidy(1);

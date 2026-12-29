@@ -6,10 +6,6 @@
 // destructor, slot 1 Describe, the text of the error report. They are thrown
 // as pointers, built with `new`; only CStructuredException
 // (structured_exception.h) is thrown by value.
-//
-// The constructors leave the message's allocator byte 0; the hooked ones put
-// in what the original has there: the low byte of its "most derived" flag
-// (docs/reimplementation_notes.md; the byte is never read).
 
 #include "game/framework/object.h"
 #include "msvc6/string.h"

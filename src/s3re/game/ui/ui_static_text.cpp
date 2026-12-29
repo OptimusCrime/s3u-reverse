@@ -9,11 +9,10 @@
 // CStaticText::CStaticText (0x0041c3e0): (const RECT* rect, const string&
 //   text, font) ret 0Ch: CStaticControl(rect); the text member is an inlined
 //   copy of `text` (string(text, 0, npos)) whose allocator byte is the low
-//   byte of `rect` (the compiler let the empty allocator share rect's stack
-//   slot); the fields above. EAX = this.
+//   byte of `rect`; the fields above. EAX = this.
 // CStaticText::CStaticText (0x0041c680, text-id variant): (const RECT*,
 //   text id, font) ret 0xc: CStaticControl(rect) 0x41c3c0; +0x20 = 0; the
-//   text empty (allocator byte = the low byte of rect); +0x38 = 0, font
+//   text empty; +0x38 = 0, font
 //   (0x24 for 0), style 5, vtable 0x65615c, flag1f = 1; then the text as
 //   in CTextButton's text-id variant (GraphicsData on the label itself).
 //   EAX = this. When a callee throws, the text (~string, around
@@ -41,7 +40,6 @@
 #include "game/ui/text_by_id.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -90,8 +88,7 @@ S3RE_METHOD(0x0041c3e0, ui::CStaticText::Construct);
 
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
-    const auto allocator = msvc6::AllocatorByteFrom(place);
-    text.FromSubstr(label, 0, msvc6::detail::Npos(), &allocator);
+    text.FromSubstr(label, 0, msvc6::detail::Npos());
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
@@ -106,7 +103,7 @@ ui::CStaticText* ui::CStaticText::Construct(const PixelRect* rect, const String*
 
 ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
-    EmptyString(text, msvc6::AllocatorByteFrom(place));
+    EmptyString(text);
     unk38 = 0;
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
@@ -135,9 +132,6 @@ void CStaticText_SetText(ui::CStaticText* self, String text);
 S3RE_FUNCTION(0x0041c810, CStaticText_SetText);
 
 namespace {
-void Invalidate(ui::CStaticText* self) {
-    self->Invalidate();
-}
 }  // namespace
 
 // Purpose: Changes a text label's text (and redraws it). Used by the menus

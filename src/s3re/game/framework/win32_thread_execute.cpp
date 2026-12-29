@@ -17,8 +17,7 @@
 //       function-local static 0x7e8e30 (guard 0x7e8e28 bit 0; atexit stub
 //       0x60e480 destroys it); later ones pass that first copy again. The
 //       message is assigned under EH state 2 (unwind action 0x6527a0:
-//       ~CObject on the static), the rest under state 1. The message's
-//       allocator byte is [ebp-0x11], a frame byte never written.
+//       ~CObject on the static), the rest under state 1.
 //   catch (exception& e)  (MSVC 6.0's STL base class)  DebugLog("BASE: STL
 //       Exception occurred %s", e.what()) (slot 1), then kind 3, null
 //       (0x60e40d)
@@ -47,15 +46,12 @@
 // (win32_thread_execute_safeseh.asm): Windows only calls handlers that a
 // SafeSEH image lists.
 //
-// The allocator byte: ours reads the same never-written frame byte as the
-// original (the frame is mirrored, docs/reimplementation_notes.md "Mirrored
-// frames"); its value is never used (MSVC 6.0's allocator is empty).
 //
 // In 64 bits exceptions work through tables the compiler makes, so there it
 // is the plain C++ the original was written as: one try block with the five
 // catch clauses. This file is compiled with /EHa for it (CMakeLists.txt):
 // only then does the runtime hand a Windows exception to the thread's
-// translator and to catch (...) here. The allocator byte is 0.
+// translator and to catch (...) here.
 
 #include "common/word_size.h"
 #include "game/debug_log.h"
@@ -94,7 +90,6 @@ struct ThreadExecuteFrame {
     void* caughtException;                   // [ebp-0x1c] catch (CException*): the pointer
     CThread* self;                           // [ebp-0x18]
     std::uint8_t unused14[3];                // [ebp-0x14]
-    std::uint8_t allocatorByte;              // [ebp-0x11] never written (the static's message allocator)
     std::uint32_t savedEsp;                  // [ebp-0x10] the EH registration: ESP for the continuation
     std::uint32_t next;                      // [ebp-0x0c]   the previous fs:[0]
     std::uint32_t handler;                   // [ebp-0x08]   the frame handler
@@ -102,7 +97,6 @@ struct ThreadExecuteFrame {
 };
 static_assert(sizeof(void*) != 4 || sizeof(ThreadExecuteFrame) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, self) == 0x24 - 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, allocatorByte) == 0x24 - 0x11);
 static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, ehState) == 0x24 - 0x04);
 
 namespace {
@@ -156,7 +150,6 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     CStructuredException* const copy = g_caughtStructuredException.get().get();
     g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
     ::new (copy) CStructuredException(*frame->caughtStructured);
-    copy->message.allocator = frame->allocatorByte;
     msvc6::Crt_atexit(CallAddress(&msvc6::StaticDtor_7e8e30));
 }
 

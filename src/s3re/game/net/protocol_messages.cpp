@@ -44,7 +44,7 @@
 //   the zero-terminated text at pos (as Read) into a local string through a
 //   temporary (the empty text when the pointer is null: dead), unsigned check
 //   GetSize() >= pos + length + 1 (line 521), *offset += length + 1, *result
-//   = the local (its allocator byte is a leftover of the original's frame),
+//   = the local,
 //   then the local is erased (a shared buffer gets copied first, as erase
 //   does) and freed. EAX = result.
 // CLMGeneric::CLMGeneric(data, size, maxSize) (0x00601ef0): ret 0Ch: an
@@ -441,7 +441,6 @@ String* framework::CLMGeneric::ReadString(String* result, std::int32_t* offset) 
     if (offset != nullptr) {
         *offset += static_cast<std::int32_t>(length + 1);
     }
-    result->allocator = 0;  // a leftover of the original's frame
     StringTidy(result, 0);
     StringAssign(result, &text, 0xFFFFFFFFu);
     StringErase(&text, static_cast<std::uint32_t>(g_stringNpos));

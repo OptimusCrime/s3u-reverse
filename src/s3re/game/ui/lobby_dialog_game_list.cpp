@@ -25,8 +25,7 @@
 //   ScrollTo(clamp(top, 0, lines - fully visible lines)) 0x425110.
 // The cell texts are built inline (_Tidy, then from the char buffer or the
 // literal through two temporaries) and destroyed by erase + _Tidy(true).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636d9b).
+// Not mirrored: the unwinding (funcinfo of 0x636d9b).
 
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"

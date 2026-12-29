@@ -54,7 +54,7 @@ class TextCopy {
 public:
     explicit TextCopy(const char* text) {
         if (text != nullptr) {
-            framework::AssignThroughAssigns(&string_, text, 0);
+            framework::AssignThroughAssigns(&string_, text);
         }
     }
     ~TextCopy() noexcept(false) { framework::EraseAndFree(&string_); }

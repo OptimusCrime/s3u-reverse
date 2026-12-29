@@ -25,7 +25,6 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -87,7 +86,6 @@ void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surf
     ddraw::GetDCChecked(surface, &dc);
     if (SetPaperMode(dc, kTransparent) == 0) {
         String message{};
-        message.allocator = msvc6::AllocatorByteFrom(surface);
         const std::uint32_t error = LastSystemError();
         Win32_ThrowWin32Error(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
                                  kLineSetBkMode, error, &message);

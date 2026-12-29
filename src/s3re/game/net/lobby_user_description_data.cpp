@@ -17,9 +17,6 @@
 // unwinding destroys them (~string 0x401b60, the expression first). Then:
 // with a non-zero size, CheckedAt(GetData(), pos) (0x602580, 0x600f10),
 // else null.
-// The check strings' allocator bytes are uninitialized stack bytes in the
-// original (0 in ours); they are stack objects, and ThrowDataError builds
-// its own copies (reimplementation_notes.md, uninitialized stack data).
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -84,15 +81,13 @@ void EraseAll(String* s) {
 
 // One string of the failed check: target = string(string(text)).
 void BuildCheckString(String* target, const char* text) {
-    target->allocator = 0;
     target->Tidy(0);
     String fromText{};
     fromText.Tidy(0);
     fromText.AssignChars(text, msvc6::detail::Length(text));
-    const std::uint8_t copyAllocator = 0;
     String copy{};
     const String* made = copy.FromSubstr(&fromText, 0,
-                                                                          0xFFFFFFFFu, &copyAllocator);
+                                                                          0xFFFFFFFFu);
     target->String::AssignSubstr(made, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);

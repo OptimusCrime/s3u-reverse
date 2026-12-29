@@ -7,8 +7,7 @@
 // through their S3.EXE addresses.
 //
 // Dirk::CPlayer::ChatLine (0x0049f620; was Net_sub_49f620): (WString*
-//   result) ret 4: result = a copy of +0x28 (allocator byte, then the
-//   inlined assign(+0x28, 0, npos): shares the buffer when it can). EAX =
+//   result) ret 4: result = a copy of +0x28. EAX =
 //   result.
 // WString_PlusChar (0x004a1240; was Net_sub_4a1240; operator+(const
 //   wstring&, unsigned short)): cdecl (result, left, ch): a local copy of
@@ -25,8 +24,7 @@
 //   line = local) and, attached, appends the key to the vector; any other
 //   key appends it to the line (WString_PlusChar) and, attached, to the
 //   vector. Then the line keeps its last 100 characters at most (a local
-//   substring, assigned back, released). The locals' allocator bytes are
-//   the key's low byte (a stack slot the compiler reused). EAX: left over,
+//   substring, assigned back, released). EAX: left over,
 //   no caller reads it (0x47130d, 0x48d829 jump to code that sets EAX).
 // Dirk::CPlayer::TakeTypedKeys (0x0049f9d0; was Dirk::CPlayer::
 //   TakeVector38): (hidden result vector*) ret 4: a local copy of the key
@@ -101,9 +99,7 @@ void AssignPart(WString* self, const WString* x, std::uint32_t pos, std::uint32_
 void AssignWhole(WString* self, const WString* x) {
     AssignPart(self, x, 0, g_wstringNpos.get());
 }
-// An empty string with the given allocator byte (the inlined constructor).
-void InitEmpty(WString* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void InitEmpty(WString* s) {
     s->ptr = nullptr;
     s->len = 0;
     s->res = 0;
@@ -113,9 +109,6 @@ void Release(WString* s) {
     s->Tidy(1);
 }
 
-DirkPlayer* Setup(DirkPlayer* self) {
-    return self;
-}
 VectorBase* Keys(DirkPlayer* setup) {
     return &setup->keys;
 }
@@ -145,7 +138,7 @@ S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 // dialog shows it in the player list and the chat cell).
 WString* DirkPlayer::ChatLine(WString* result) {
     const WString& line = wtext28;
-    InitEmpty(result, line.allocator);
+    InitEmpty(result);
     AssignWhole(result, &line);
     return result;
 }
@@ -154,7 +147,7 @@ WString* DirkPlayer::ChatLine(WString* result) {
 // (a typed key appended to the chat line).
 WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
     WString local;
-    InitEmpty(&local, left->allocator);
+    InitEmpty(&local);
     AssignPart(&local, left, 0, g_wstringNpos.get());
     if (0xFFFFFFFFu - local.len <= 1) {
         msvc6::Std_Xlen();
@@ -165,7 +158,7 @@ WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch
         local.len = length;
         local.ptr[length] = 0;
     }
-    InitEmpty(result, local.allocator);
+    InitEmpty(result);
     AssignWhole(result, &local);
     if (local.ptr != nullptr) {
         // (the inlined _Tidy(true) without clearing the dead local)
@@ -187,7 +180,6 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     WString& line = setup->wtext28;
     VectorBase* const keys = Keys(setup);
     const auto key = static_cast<char16_t>(ch);
-    const auto localAllocator = static_cast<std::uint8_t>(ch);  // the reused stack slot of the key
     if (key == kKeyClear) {
         const char16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
@@ -204,7 +196,6 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
         const std::uint32_t length = line.len;
         if (length > 0) {
             WString shorter;
-            shorter.allocator = localAllocator;
             (&shorter)->Tidy(0);
             AssignPart(&shorter, &line, 0, length - 1);
             AssignWhole(&line, &shorter);
@@ -229,7 +220,7 @@ void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     const std::uint32_t count = length < kMaxChatChars ? length : kMaxChatChars;
     const std::uint32_t start = static_cast<std::int32_t>(length - kMaxChatChars) >= 0 ? length - kMaxChatChars : 0;
     WString tail;
-    InitEmpty(&tail, localAllocator);
+    InitEmpty(&tail);
     AssignPart(&tail, &line, start, count);
     AssignWhole(&line, &tail);
     Release(&tail);

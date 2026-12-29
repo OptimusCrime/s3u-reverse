@@ -299,11 +299,11 @@ static_assert(sizeof(void*) != 4 || offsetof(Group, images) == 0x100);
 // holds msvc6::ObjectBytes<ChatMessage>.
 struct ChatMessage {
     S3RE_GAME_HEAP_OPERATORS
-    explicit ChatMessage(std::uint8_t allocator);  // 0x5dc1e0
+    explicit ChatMessage();  // 0x5dc1e0
     ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const msvc6::String* text, std::uint32_t unk1c);  // 0x5dc210
     // The copy constructor, only inlined in the original (in the vectors);
     // `allocator` is the leftover byte its text's allocator gets there.
-    ChatMessage(const ChatMessage& other, std::uint8_t allocator);
+    ChatMessage(const ChatMessage& other);
     ChatMessage& operator=(const ChatMessage&) = delete;
     virtual ~ChatMessage() noexcept(false);  // 0x5dc350; slot 0: 0x44ebe0
 
@@ -382,9 +382,7 @@ static_assert(sizeof(void*) != 4 || offsetof(PrivateChat, address) == 0x178);
 // LobbyClient::CLobbyClient (the part our code touches). RTTI base:
 // Win32::CObject (re/classes.json).
 struct LobbyClient : framework::CObject {
-    // The servers as "host:port" texts; `addressAllocator`: the allocator
-    // byte of the copied addresses' host names (lobby_client_construct.cpp).
-    LobbyClient(watcom::WCValOrderedVector<msvc6::String>& serverTexts, const framework::Guid* game, std::uint8_t addressAllocator);  // 0x5dc870
+    LobbyClient(watcom::WCValOrderedVector<msvc6::String>& serverTexts, const framework::Guid* game);  // 0x5dc870
     LobbyClient(const LobbyClient&) = delete;
     virtual ~LobbyClient() noexcept(false);  // 0x5dca40; slot 0: 0x5dca20
 
@@ -460,7 +458,7 @@ struct LobbySession;
 // whose slots below are in lobby_session_slots.cpp.
 struct LobbySession : CUDPSession, CLMMessageHandler {
     S3RE_GAME_HEAP_OPERATORS
-    explicit LobbySession(std::uint8_t textAllocator);  // 0x5c4930 (`text`'s allocator byte: a leftover of its frame)
+    explicit LobbySession();  // 0x5c4930
     ~LobbySession() noexcept(false) override;           // 0x5c4d30; slot 1 of +0x00: 0x5c4d10
 
     std::uint32_t Send(const framework::CLMMessageBlock* block) override;  // 0x5cbad0

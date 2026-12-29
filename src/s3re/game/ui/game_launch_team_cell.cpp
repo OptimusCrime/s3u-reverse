@@ -13,8 +13,7 @@
 //   0x9012a or 0x90144 (CGraphicsData::TextAddress 0x5faaa0 on +0xc8, (id,
 //   -1)) in a message box: a string `message` (allocator byte: the row's
 //   low byte, the original's argument slot; _Tidy(false) 0x402170); for a
-//   non-null text s1 = text (allocator the same, _Tidy(false), assign(text,
-//   strlen) 0x4021c0), a copy string(s1, 0, -1, &row) 0x4078a0, message =
+//   non-null text s1 = text, a copy string(s1, 0, -1, &row) 0x4078a0, message =
 //   assign(copy, 0, npos) 0x401d60, the copy and s1 _Tidy(true);
 //   ShowMessageBox 0x496d50 on +0xc0 (&message, 1), erase(0, npos)
 //   0x407b10, _Tidy(true). EAX: _Tidy's.
@@ -83,22 +82,19 @@ void Tidy(String* s, std::uint32_t built) {
 }
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
-void ShowText(CGameLaunchDialog* self, std::uint32_t textId, std::uint8_t rowByte) {
+void ShowText(CGameLaunchDialog* self, std::uint32_t textId) {
     const char* text = self->graphics->TextAddress(textId, kAnyRace);
-    const std::uint8_t* const allocator = &rowByte;
     String message;
-    message.allocator = *allocator;
     Tidy(&message, 0);
     S3RE_TRY {
         if (text != nullptr) {
             String first;
-            first.allocator = *allocator;
             Tidy(&first, 0);
             S3RE_TRY {
                 first.AssignChars(text,
                                                                    static_cast<std::uint32_t>(std::strlen(text)));
                 String copy;
-                copy.FromSubstr(&first, 0, kWhole, allocator);
+                copy.FromSubstr(&first, 0, kWhole);
                 S3RE_TRY {
                     message.AssignSubstr(&copy, 0,
                                                                          g_stringNpos.get());
@@ -160,17 +156,16 @@ void CGameLaunchDialog::OnTeamCell(ui::CScreenElement*/*column*/,
     if (state != kStateSetup && state != kStateSetupToo) {
         return;
     }
-    const auto rowByte = static_cast<std::uint8_t>(row);  // the allocator bytes: the low byte of `row`'s slot
     if ((Settings().IsHost() & 0xff) != 0) {
-        ShowText(this, kTextHost, rowByte);
+        ShowText(this, kTextHost);
         return;
     }
     if (Settings().IsSavegame() != 0) {
-        ShowText(this, kTextSavegame, rowByte);
+        ShowText(this, kTextSavegame);
         return;
     }
     if (Settings().Option2A() != 0) {
-        ShowText(this, kTextOption2A, rowByte);
+        ShowText(this, kTextOption2A);
         return;
     }
     JoinTeamOfRow(this, row);

@@ -5,24 +5,19 @@
 //
 // PlayerInfo_Construct (0x005469a0): thiscall, no arguments, returns this:
 //   the player info record's (g_playerInfo, 0x44 bytes) name at +8 starts
-//   empty (allocator byte, then pointer / length / room = 0).
+//   empty.
 // AiPairVector_Construct (0x0058f910): thiscall, no arguments, EAX = 0: an
-//   empty std::vector (allocator byte at +0, begin / end / capacity = 0).
+//   empty std::vector.
 //
 // AiPairVector_Destroy (0x00596540; b2-part2, a start Ghidra missed; the
 //   element destructor the atexit stubs 0x58f8f0 / 0x58f970 pass to the
 //   CRT's eh vector destructor iterator 0x61f18a): thiscall, EAX = 0:
 //   operator delete (0x61e4ef) on begin (also when null), then begin / end
-//   / capacity = 0 (the allocator byte stays).
-//
-// The allocator byte: both push ECX (as stack room for the empty allocator
-// object the compiler never initializes) and read its byte 3 back, so the
-// byte written is the top byte of `this` (kept).
+//   / capacity = 0.
 
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -34,7 +29,6 @@ namespace s3re::msvc6 {
 // One of the computer players' per-player vectors (ai::AiHunterVector,
 // ai::AiCatapultVector: the original merged their functions).
 struct EmptyVector {
-    std::uint8_t allocator;
     std::uint8_t padding[3];
     void* begin;     // the elements (any type: the layout is the same)
     void* end;
@@ -56,7 +50,6 @@ S3RE_FUNCTION(0x00596540, AiPairVector_Destroy);
 // Purpose: Constructor of one player info record (g_playerInfo; FinishGame,
 // the savegame): its name starts empty.
 game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self) {
-    self->name.allocator = AllocatorByteFrom(self, LeftoverByte::High);
     self->name.ptr = nullptr;
     self->name.len = 0;
     self->name.res = 0;
@@ -66,7 +59,6 @@ game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self) {
 // Purpose: Constructor of one of the computer players' per-player vectors
 // (0x7e3688 {hunter, target} pairs, 0x7e7a20 catapult ids): empty.
 std::uint32_t AiPairVector_Construct(EmptyVector* self) {
-    self->allocator = AllocatorByteFrom(self, LeftoverByte::High);
     self->begin = nullptr;
     self->end = nullptr;
     self->capacity = nullptr;

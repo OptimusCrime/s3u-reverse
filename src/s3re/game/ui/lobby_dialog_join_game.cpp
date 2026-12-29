@@ -31,8 +31,7 @@
 // The messages: TextAddress 0x5faaa0 (gfx +0xc4, id, -1), a string built
 // inline from it (string(text), copy, assign; empty for a null text),
 // ShowMessageBox 0x496d50 (&text, 1), erase and _Tidy(true).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635afe) of
+// Not mirrored: the unwinding (funcinfo of 0x635afe) of
 // the group and the strings (only out-of-memory could throw); the lock's
 // ~CLock is (EH state 1).
 

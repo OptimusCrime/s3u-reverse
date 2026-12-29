@@ -21,8 +21,6 @@
 //   is constructed (0x4078a0) in all three.
 //   End: ~CPlayer, the vector's vtable 0x6559f8 and ~WCBareVectorBase
 //   0x414590 (EAX: its, AL replaced by ok).
-// The strings' allocator byte is an uninitialized frame byte of the
-// original; ours 0.
 
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
@@ -71,7 +69,7 @@ void ShowText(CGameLaunchDialog* self, std::uint32_t textId, msg::HeldBy held) {
     msg::MessageForm form;
     form.held = held;
     form.copy = msg::CopyBy::kConstruct;
-    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, 0, form);
+    msg::ShowTextMessage(self->graphics, self->draw_thread, textId, msg::kAnyRace, form);
 }
 
 // The checks on every player (see the header); false after a message.

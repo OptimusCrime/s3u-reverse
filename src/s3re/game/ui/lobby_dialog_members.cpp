@@ -98,11 +98,6 @@ constexpr std::uint32_t kCommandOtherwise = 1;
 }  // namespace logon_status
 
 namespace callee {
-constexpr std::uint32_t kSetSerial = 0x00411bc0;    // GameConfig::SetSerial(const string&)
-constexpr std::uint32_t kStaticSetText = 0x0041c810;  // CStaticText::SetText(string by value)
-constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory
 }  // namespace callee
 
 int FreeAndPass(void* block) {
@@ -142,7 +137,6 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
         graphics
                                           ->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
     String argument;
-    argument.allocator = 0;  // uninitialized stack in the original; never read
     msvc6::detail::Clear(&argument);
     if (text != nullptr) {
         argument.AssignChars(text, msvc6::detail::Length(text));
@@ -184,7 +178,6 @@ std::uint32_t CCreatePlayerDialog::GetTexts(String* name, String* password) {
 // (probably after the lobby server rejected it).
 void Lobby_ClearSerial(CLogonStatusDialog*) {
     String serial;
-    serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
     g_config->SetSerial(&serial);
     serial.Destroy();

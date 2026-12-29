@@ -53,8 +53,8 @@
 // Known differences (uninitialized stack data, docs/reimplementation_notes.md):
 // the three strings' allocator bytes are a never-written frame byte in the
 // original (ours 0); the copy of R for OpenSession (0x45ffd0) takes the low
-// byte of R's address, which differs with the frame. Allocator bytes are
-// never read. When a callee throws, the original's EH frame destroys the
+// byte of R's address, which differs with the frame.
+// When a callee throws, the original's EH frame destroys the
 // locals; ours doesn't (their buffers stay allocated): only on the way to a
 // fatal error.
 
@@ -241,11 +241,9 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         OpenConnection(thread, *l.shortcut);
         break;
     case static_cast<std::int32_t>(MenuNetState::kSessionSelected): {
-        // The inlined copy constructor; the allocator byte is the error
-        // flag's frame byte (0 here).
         RunningSession copy;
         copy.desc = l.session.desc;
-        MakeEmpty(&copy.name, s.error_flag);
+        MakeEmpty(&copy.name);
         copy.name.String::AssignSubstr(&l.session.name, 0, kAllChars);
         MenuCNetThread_SelectSession(&thread, copy);
         break;
@@ -310,19 +308,18 @@ void StepDown(menus::CNetThread& thread, const Snapshot& s) {
 
 // VERIFY(PulseEvent(hHandle)) of the shared data's net_from_event (the
 // inlined CEvent::Pulse, 0x45f8ed..0x45fa2e and 0x45faa6..0x45fbe5): wakes
-// the menu dialogs waiting for the net thread. `allocator` is the frame
-// byte the original's strings take (the error flag, 0 on this path).
-void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
+// the menu dialogs waiting for the net thread.
+void PulseMenus(menus::CNetThread& thread) {
     const framework::CEvent* const event = thread.shared->net_from_event;
     bool built = false;
     String location;
     if (PulseSignal(event->handle) == 0) {
-        MakeEmpty(&location, allocator);
+        MakeEmpty(&location);
         String text;
-        MakeEmpty(&text, allocator);
+        MakeEmpty(&text);
         text.AssignChars(texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
         String copy;
-        copy.FromSubstr(&text, 0, kAllChars, &allocator);
+        copy.FromSubstr(&text, 0, kAllChars);
         location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         text.Tidy(1);
@@ -368,9 +365,9 @@ void menus::CNetThread::Step() {
     Locals l;
     l.shortcut->ConstructEmpty();
     l.session.ConstructEmpty();
-    MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
-    MakeEmpty(&l.player_name, 0);
-    MakeEmpty(&l.password, 0);
+    MakeEmpty(&l.game_name);
+    MakeEmpty(&l.player_name);
+    MakeEmpty(&l.password);
     Win32_CWin32WaitableBag_WaitFor(thread.waits.get(), kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
@@ -381,7 +378,7 @@ void menus::CNetThread::Step() {
             } else {
                 StepDown(thread, s);
             }
-            PulseMenus(thread, s.error_flag);
+            PulseMenus(thread);
         }
         if (thread.shared->error_flag == 0) {
             thread.RefreshSessionLists();

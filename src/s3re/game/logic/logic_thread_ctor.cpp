@@ -83,7 +83,7 @@ namespace s3re::watcom {
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // logic/draw_data.cpp
+msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp
 framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, std::uint32_t resolution);  // framework/win32_timer.cpp
 void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self);  // framework/win32_app_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
@@ -97,7 +97,7 @@ constexpr std::int32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 
 // The strings' constructor and destructors as the array iterators take them.
-void ConstructString(void* element) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element)); }
+void ConstructString(void* element) { String_ConstructEmpty(static_cast<msvc6::String*>(element)); }
 void DestroyString(void* element) { static_cast<msvc6::String*>(element)->Destroy(); }
 void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element)); }
 
@@ -113,7 +113,6 @@ namespace {
 void ConstructChat(CLogicThread* self) {
     msvc6::WString& chat = self->chat_text;
     chat.ptr = nullptr;
-    chat.allocator = 0;  // (an uninitialized stack byte in the original)
     chat.len = 0;
     chat.res = 0;
     self->chat_open = 0;
@@ -130,7 +129,6 @@ void ConstructRest(CLogicThread* self) {
     self->lobby_client = nullptr;
     self->game_status_sent = 0;
     self->desync_detected = 0;
-    framework::CWin32Handle* const handlePart = self;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {

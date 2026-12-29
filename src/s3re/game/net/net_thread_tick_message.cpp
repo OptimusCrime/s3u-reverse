@@ -61,7 +61,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 
 using net::TickMessage;

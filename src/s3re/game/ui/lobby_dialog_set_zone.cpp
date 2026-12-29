@@ -53,7 +53,6 @@ namespace {
 namespace sz {
 constexpr std::uint32_t kZoneChat = 3;
 constexpr std::uint32_t kZoneGroups = 2;
-constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
 
 // Whether `element` is among the dialog's children.
@@ -82,7 +81,6 @@ void CLobbyDialog::SetZone(std::uint32_t zone) {
         // 0x44808b..0x4481ea: the chat view cleared, the input emptied.
         chat_view.Clear();
         msvc6::String text;
-        text.allocator = static_cast<std::uint8_t>(zone);
         text.Tidy(0);  // (from "" through two empty temporaries)
         chat_edit.SetText(&text);
         text.Split();

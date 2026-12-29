@@ -30,11 +30,6 @@
 //              - the vtable 0x657194.
 //
 // Differences from the original (docs/known_differences.md):
-// - The allocator bytes of the two member strings (+0x10, +0xdb4) and of
-//   the locals are uninitialized bytes of the original's frame ([esp+3],
-//   [esp+0xe], [esp+0xf]); ours stores 0. The member strings' allocator
-//   byte is never read (MSVC 6's allocator is empty), so this cannot be
-//   observed (docs/reimplementation_notes.md, uninitialized stack data).
 // - Unwinding: the original's EH map (0x637814, states 0..0x22) destroys
 //   the constructed members when a member constructor throws (only an
 //   allocation failure could); ours does not mirror that path, as for
@@ -58,7 +53,7 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* String_EmptyHighByteAllocator(s3re::msvc6::String* self);  // 0x523540
+s3re::msvc6::String* String_ConstructEmpty(s3re::msvc6::String* self);  // 0x523540
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -85,22 +80,18 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;  // the substring copy's length
 
 }  // namespace ctor
 
-// An empty string member or local (_Tidy(false)); the allocator byte is an
-// uninitialized frame byte in the original (see the header).
 void TidyEmpty(msvc6::String* string) {
-    string->allocator = 0;
     string->Tidy(0u);
 }
 
 // 0x45071e..0x450793 / 0x4507b2..0x450827: `target` = "" through two
 // temporaries (from the C string, then a substring copy).
-void AssignEmptyThroughTemporaries(msvc6::String* target, std::uint8_t* firstAllocator,
-                                   std::uint8_t* secondAllocator) {
+void AssignEmptyThroughTemporaries(msvc6::String* target) {
     msvc6::String fromText;
     msvc6::String copy;
-    const msvc6::String* const built = fromText.FromText(texts::kEmpty.c_str(), firstAllocator);
+    const msvc6::String* const built = fromText.FromText(texts::kEmpty.c_str());
     const msvc6::String* const copied =
-        copy.FromSubstr(built, 0u, static_cast<std::uint32_t>(ctor::kAllChars), secondAllocator);
+        copy.FromSubstr(built, 0u, static_cast<std::uint32_t>(ctor::kAllChars));
     target->AssignSubstr(copied, 0,
                          g_stringNpos.get());
     copy.Tidy(1u);
@@ -135,14 +126,12 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     TidyEmpty(&player_name);
 
     // 0x450705..0x450827: two local strings, both "".
-    std::uint8_t allocatorE = 0;  // the original's [esp+0xe] and [esp+0xf]: uninitialized frame bytes
-    std::uint8_t allocatorF = 0;
     msvc6::String first;
     TidyEmpty(&first);
-    AssignEmptyThroughTemporaries(&first, &allocatorF, &allocatorE);
+    AssignEmptyThroughTemporaries(&first);
     msvc6::String second;
     TidyEmpty(&second);
-    AssignEmptyThroughTemporaries(&second, &allocatorE, &allocatorF);
+    AssignEmptyThroughTemporaries(&second);
 
     // 0x45082c..0x450859: the lobby group from a default entry.
     lobby::GroupRecord entry;

@@ -19,10 +19,6 @@
 //     forgets the stored login), both destroyed;
 //   - the element (vbptr +4) PostCommand(13, 0) 0x416140; ~CLock.
 //   ~CLock.
-// The strings' allocator bytes are an uninitialized byte of the original's
-// frame; ours use 0 (docs/reimplementation_notes.md, "Uninitialized stack
-// data in general"): the strings are locals, the byte is copied between
-// them and never read, so nothing observable depends on it.
 // Unwinding (funcinfo 0x67a040, 17 states): reproduced as a table (state ->
 // parent, action): the locks' ~CLock 0x60da20, the strings' _Tidy_free
 // 0x401d20 or ~string 0x401b60, in the original's order.
@@ -84,7 +80,6 @@ constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
 using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
-lobby::StatusMessage* Addr(lobby::StatusMessage* p) { return p; }
 
 // The locals (the original's frame slots).
 struct Frame {
@@ -147,24 +142,22 @@ void Unwind(Frame& frame, int state) {
 // The inlined string(string(string(chars))) into `target` (already empty):
 // with chars, `text` = chars, `copy` = text (state `copyState`), target =
 // copy (state copyState + 1), both temporaries destroyed.
-void BuildString(String* target, String* text, String* copy, const char* chars, const std::uint8_t* allocator,
+void BuildString(String* target, String* text, String* copy, const char* chars,
                  volatile int& state, int copyState) {
     if (chars == nullptr) {
         return;
     }
-    text->allocator = *allocator;
     text->Tidy(0);
     text->AssignChars(chars, msvc6::detail::Length(chars));
     state = copyState;
-    copy->FromSubstr(text, 0, kAll, allocator);
+    copy->FromSubstr(text, 0, kAll);
     state = copyState + 1;
     target->String::AssignSubstr(copy, 0, msvc6::detail::Npos());
     copy->Tidy(1);
     text->Tidy(1);
 }
 
-void EmptyString(String* target, const std::uint8_t* allocator) {
-    target->allocator = *allocator;
+void EmptyString(String* target) {
     target->Tidy(0);
 }
 
@@ -178,7 +171,6 @@ S3RE_METHOD(0x00490f30, CGameLaunchDialog::CheckLobbyConnection);
 // screen.
 void CGameLaunchDialog::CheckLobbyConnection() {
     Frame frame;
-    const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     S3RE_TRY {
         LobbyClient_CStatusMessage_ConstructEmpty(&frame.status);
@@ -198,9 +190,9 @@ void CGameLaunchDialog::CheckLobbyConnection() {
         }
         // 0x490fbe: the message.
         const auto* lost = graphics->TextAddress(kLobbyLostText, kTextAnyLanguage);
-        EmptyString(&frame.message, &allocator);
+        EmptyString(&frame.message);
         state = 1;
-        BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
+        BuildString(&frame.message, &frame.text, &frame.copy, lost, state, 2);
         state = 4;
         draw_thread->ShowMessageBox(&frame.message, 1);
         state = 5;
@@ -212,12 +204,12 @@ void CGameLaunchDialog::CheckLobbyConnection() {
         state = 6;
         shared->DisconnectFromLobby();
         shared->RequestLeaveSession();
-        EmptyString(&frame.name, &allocator);
+        EmptyString(&frame.name);
         state = 7;
-        BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 8);
-        EmptyString(&frame.password, &allocator);
+        BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), state, 8);
+        EmptyString(&frame.password);
         state = 11;
-        BuildString(&frame.password, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 12);
+        BuildString(&frame.password, &frame.text, &frame.copy, texts::kEmpty.c_str(), state, 12);
         state = 14;
         g_config.get().SetLobbyLogin(0, &frame.password, &frame.name, 0);
         state = 15;

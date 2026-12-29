@@ -55,8 +55,6 @@ namespace {
 using framework::CGameDrawer;
 
 constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' exception flags (+4)
-constexpr std::uint32_t kListSlotDestroyLink = 1;
-constexpr std::uint32_t kSlotDestroy = 2;        // CGameDrawer::Disconnect (and free the modes)
 
 // A WCPtrSList link: next, then the element.
 using Link = watcom::SLink;

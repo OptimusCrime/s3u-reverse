@@ -107,9 +107,6 @@ namespace s3re::watcom {
 namespace {
 
 constexpr std::uint32_t kStatusLinkBytes = sizeof(StatusMessageLink);
-constexpr std::uint32_t kListLast = 0x08;
-constexpr std::uint32_t kListAllocator = 0x10;
-constexpr std::uint32_t kSlotFindWithIndex = 3;
 constexpr std::uint32_t kFindFirst = 0;  // base_find_with_index's modes (as the callers pass them)
 constexpr std::uint32_t kFindIndex = 1;
 
@@ -145,19 +142,6 @@ void AssignFull(ResizeFn baseResize, CopyPartFn baseCopy, VectorBase* vector, co
         vector->length = 0;
     }
     Assign(baseCopy, vector, other);
-}
-
-constexpr std::uint32_t kSlotEquivalent = 2;
-
-std::uint32_t Find(VectorBase* vector, const void* value, std::int32_t* index, std::uint32_t elementSize) {
-    for (std::int32_t i = *index; i < static_cast<std::int32_t>(vector->length); ++i) {
-        const void* const element = vector->BytesAt(static_cast<std::uint32_t>(i), elementSize);
-        if (vector->EqualElements(element, value) != 0) {
-            *index = i;
-            return 1;
-        }
-    }
-    return 0;
 }
 
 }  // namespace

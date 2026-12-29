@@ -22,8 +22,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, ElementOf, Slot, Thiscall0
 using msvc6::String;
 
-constexpr std::int32_t kText = 0x5c;
-
 }  // namespace
 
 // Purpose: Changes a text button's caption and redraws it.

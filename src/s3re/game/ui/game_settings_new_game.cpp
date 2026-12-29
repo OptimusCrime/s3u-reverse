@@ -63,8 +63,7 @@
 // in this file) and the emulator spec GameSettings::NewGame.
 //
 // Known differences:
-//  - The local strings' allocator bytes (the GUID failure path) are
-//    uninitialized stack bytes in the original, 0 here (as LoadSaveGame).
+
 //  - Set's fifth argument (race != 0xff) is pushed with whatever EDX held
 //    in its upper bytes; ours passes 0 or 1 (Set reads the low byte only).
 //  - No exception frames: a throw from a callee (out of memory, the GUID

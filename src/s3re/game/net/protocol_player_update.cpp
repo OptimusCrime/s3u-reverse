@@ -116,7 +116,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kResendCapacity = 10;
 constexpr std::uint32_t kResendGrow = 5;
-constexpr std::uint32_t kBlockBytes = 0x24;        // CLMMessageBlock
 constexpr std::uint32_t kFirstBlockKey = 1;
 constexpr std::int32_t kStateOpening = 1;
 constexpr std::int32_t kStateAnswered = 2;   // an incoming open answered (protocol_player_state.cpp lists the states)

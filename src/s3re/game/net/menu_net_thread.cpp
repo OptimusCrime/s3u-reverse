@@ -47,7 +47,7 @@
 // DirectX::CRunningSession's copy constructor (0x0045ffd0; was
 //   Menu_sub_45ffd0): (other) ret 4: the first 0x50 bytes copied; the
 //   string at +0x50 built empty with the low byte of `other`'s address as
-//   its allocator byte (the allocator argument shares that stack slot),
+//   its allocator byte,
 //   then assign(other +0x50, 0, npos) inlined. EAX = this.
 // Menus::priv::CFTPThread::~CFTPThread (0x00466280; ECX = the thread part,
 //   the object + 0xac): the strings at part - 0x18, - 0x6c (its _Tidy
@@ -62,7 +62,6 @@
 // ours don't. Only on the way to a fatal error.
 
 #include "game/framework/win32_internet_layout.h"
-#include "msvc6/allocator_byte.h"
 #include "system/clock.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
@@ -128,7 +127,6 @@ constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
-constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
 static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
@@ -158,15 +156,13 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     this->timer = nullptr;
     static_cast<framework::CRunningSession*>(&chosen)->ConstructEmpty();
     game_name.ptr = nullptr;
-    game_name.allocator = flagByte;
     game_name.len = 0;
     game_name.res = 0;
-    framework::MakeEmpty(&password, flagByte);
+    framework::MakeEmpty(&password);
     in_session = flagByte;
     poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     poll_time = Now();
-    framework::CWin32Handle* const handlePart = this;
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
         block != nullptr ? Win32_CTimer_Construct(block, 0) : nullptr;
@@ -178,7 +174,6 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
 }
 
 menus::CNetThread::~CNetThread() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
     if (timer != nullptr) {
         delete timer;
     }
@@ -238,7 +233,6 @@ void menus::CNetThread::PollSession() {
 s3re::game::framework::CRunningSession* framework::CRunningSession::CopyConstruct(const s3re::game::framework::CRunningSession* other) {
     desc = other->desc;
     String* const name = &this->name;
-    name->allocator = msvc6::AllocatorByteFrom(other);  // the allocator argument's stack slot
     name->ptr = nullptr;
     name->len = 0;
     name->res = 0;

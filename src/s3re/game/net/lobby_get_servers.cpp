@@ -4,8 +4,7 @@
 // CLobbySession::vf22_sub48 (0x5cd310), which stores the list at +0xdc.
 //
 // A local CServerData (two strings: the first default-constructed
-// 0x407880, the second by string_empty 0x523540, whose allocator byte is
-// the high byte of its own address), a local vector (0x5f3f40 (10, 5),
+// 0x407880, the second by string_empty 0x523540), a local vector (0x5f3f40 (10, 5),
 // vtable 0x65d0e0, +4 = 0x6a). From offset 4 while it is below GetSize ()
 // (signed; nothing for a size up to 4): the first text (the address
 // CheckedAt gives; null: assign("", 0)) into the first string through one
@@ -20,12 +19,7 @@
 // once both exist), the local vector (0x5dd9c0), the result while it is
 // assigned (0x5df7a0) and, once it is finished, by 0x5dd9c0; the assertion's
 // strings by stage.
-//
-// Allocator bytes: the name's comes from an uninitialized frame byte and
-// insertAt / operator= take further bytes from the addresses of the pair
-// and the local vector; ours keeps both at the original's places in a
-// mirrored frame (S3RE_FRAME_THUNK, lobby_frames.h) and reads the name's
-// byte where the original does, so the result is the same. Known
+// Known
 // difference (uninitialized stack data): the assertion strings and the
 // temporaries take 0 (only ThrowDataError's copies see the former).
 
@@ -57,7 +51,7 @@ std::uint32_t ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self);  /
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // game/logic/draw_data.cpp
+msvc6::String* String_ConstructEmpty(msvc6::String* self);  // game/logic/draw_data.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* VectorConstructor_5f3f40(::s3re::watcom::VectorBase* self,
@@ -86,68 +80,45 @@ constexpr std::int32_t kInsideLine = 99;     // ASSERT(i < length)
 
 constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
 
-// The text `text` into `target` (null: ""); `allocator`: the
-// temporary's allocator byte.
-void ReadText(Cleanups& c, String* target, const char* text, const std::uint8_t* allocator) {
+void ReadText(Cleanups& c, String* target, const char* text) {
     if (text == nullptr) {
         const char* const empty = texts::kEmpty.c_str();
         target->AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         return;
     }
     String temp{};
-    temp.FromText(text, allocator);
+    temp.FromText(text);
     c.Push(&msvc6::String::TidyFree, &temp);
     target->AssignSubstr(&temp, 0, Npos());
     c.Pop();
     temp.Tidy(1);
 }
 
-// The original's frame (F = return address slot - 0xe4).
-struct GetServersFrame {
-    std::uint8_t unk00[0x0e];
-    std::uint8_t nameTempAllocator;             // +0x0e the name's temporary's
-    std::uint8_t unk0f[2];
-    std::uint8_t addressTempAllocator;          // +0x11 the address's temporary's
-    std::uint8_t nameAllocator;                 // +0x12 the name's allocator byte (uninitialized)
-    std::uint8_t unk13[0x29];
-    ServerData pair;                            // +0x3c
-    msvc6::ObjectBytes<ServerDataVector> list;  // +0x5c
+// The locals.
+struct GetServersLocals {
+    ServerData pair;
+    msvc6::ObjectBytes<ServerDataVector> list;
 };
-static_assert(offsetof(GetServersFrame, nameAllocator) == 0x12);
-static_assert(sizeof(void*) != 4 || (offsetof(GetServersFrame, pair) == 0x3c && offsetof(GetServersFrame, list) == 0x5c));
 
 }  // namespace
 
-// The stack argument: the hidden result.
-struct GetServersArgs {
-    VectorBase* result;
-};
-
-VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
-                           const GetServersArgs* args);
-
-VectorBase* Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message,
-                                                VectorBase* result) {
-    return RunInFrame(&GetServersBody, message, GetServersArgs{result});
-}
-
-S3RE_FUNCTION(0x005e1710, Lobby_CLMLobbyServerList_GetServers);
-
 // Purpose: reads the lobby server list (pairs of texts, probably name and
 // address of each server) out of the lobby server's answer to the logon.
-VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
-                           const GetServersArgs* args) {
-    ServerDataVector* const result = watcom::VectorOf<ServerDataVector>(args->result);
-    ServerData& pair = frame->pair;
-    ServerDataVector& list = *frame->list.get();
+VectorBase* Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* message,
+                                                VectorBase* result) {
+    msvc6::ObjectBytes<GetServersLocals> storage{};
+    GetServersLocals* const locals = storage.get();
+    ServerDataVector* const servers = watcom::VectorOf<ServerDataVector>(result);
+    ServerData& pair = locals->pair;
+    ServerDataVector& list = *locals->list.get();
     Cleanups c;
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
-        c.PushIf(&watcom::ElementVectorDestructor_5dd9c0, result->Plain(),
+        c.PushIf(&watcom::ElementVectorDestructor_5dd9c0, servers->Plain(),
                  &resultConstructed);
-        pair.name.Default(&frame->nameAllocator);
+        pair.name.Default();
         c.Push(&msvc6::String::Destroy, &pair.name);
-        String_EmptyHighByteAllocator(&pair.address);
+        String_ConstructEmpty(&pair.address);
         c.Retarget(&DestroyStringMembers10And00_5e1b10);
         ::new (&list) ServerDataVector();
         c.Push(&watcom::ElementVectorDestructor_5dd9c0, list.Plain());
@@ -156,20 +127,20 @@ VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServer
         const auto size = static_cast<std::int32_t>(MessageSize(message));
         if (size > static_cast<std::int32_t>(offset)) {
             do {
-                ReadText(c, &pair.name, MessageText(message, offset), &frame->nameTempAllocator);
+                ReadText(c, &pair.name, MessageText(message, offset));
                 offset += pair.name.len + 1;
                 if (!(static_cast<std::int32_t>(offset) < size)) {
                     AssertFailed({texts::kLobbyFile.c_str(), kTidyTemps, texts::kIBelowLength.c_str(), kTidyTemps,
                                   &Lobby_ThrowDataError, kInsideLine});
                 }
-                ReadText(c, &pair.address, MessageText(message, offset), &frame->addressTempAllocator);
+                ReadText(c, &pair.address, MessageText(message, offset));
                 offset += pair.address.len + 1;
                 watcom::ServerDataVector_InsertAt(list.Plain(), list.length, &pair);
             } while (static_cast<std::int32_t>(offset) < size);
         }
-        ::new (result) ServerDataVector(0, 0);
-        c.Push(&watcom::ElementVectorDestructor_5df7a0, result->Plain());
-        watcom::ServerDataVector_Assign(result->Plain(), list.Plain());
+        ::new (servers) ServerDataVector(0, 0);
+        c.Push(&watcom::ElementVectorDestructor_5df7a0, servers->Plain());
+        watcom::ServerDataVector_Assign(servers->Plain(), list.Plain());
         c.Pop();
         resultConstructed = 1;
         c.Pop();
@@ -179,7 +150,8 @@ VectorBase* GetServersBody(s3re::game::framework::CLMGeneric* message, GetServer
         c.Pop();
         pair.name.Destroy();
     });
-    return result->Plain();
+    return servers->Plain();
 }
+S3RE_FUNCTION(0x005e1710, Lobby_CLMLobbyServerList_GetServers);
 
 }  // namespace s3re::game

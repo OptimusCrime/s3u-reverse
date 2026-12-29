@@ -179,8 +179,8 @@ void Throw(const char* expression, std::uint32_t line, std::uint32_t error, cons
 // A failed check: ThrowWin32Error(expression, line, GetLastError(), "").
 void ThrowLastError(const char* expression, std::uint32_t line) {
     String location;
-    framework::MakeEmpty(&location, 0);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+    framework::MakeEmpty(&location);
+    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
     const std::uint32_t error = LastSystemError();
     Throw(expression, line, error, &location);
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
@@ -189,12 +189,11 @@ void ThrowLastError(const char* expression, std::uint32_t line) {
 // The server's answer as the location: _Tidy + assign(text, n), the copy
 // constructor (0x4078a0), assign(copy, 0, npos).
 void AssignAnswer(String* location, const char* text) {
-    const std::uint8_t allocator = 0;
     String fromText;
-    framework::MakeEmpty(&fromText, allocator);
+    framework::MakeEmpty(&fromText);
     fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     location->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -215,7 +214,7 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
         return;  // not reached
     }
     String location;
-    framework::MakeEmpty(&location, 0);
+    framework::MakeEmpty(&location);
     AssignAnswer(&location, answer);
     Throw(where, line, answerCode ? code : kErrorInternetExtendedError, &location);
     framework::CallEraseAndFree(&location);  // not reached

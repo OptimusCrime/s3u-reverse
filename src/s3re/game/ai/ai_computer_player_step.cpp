@@ -64,7 +64,6 @@ constexpr std::uint32_t kResourceStart = 1;
 constexpr std::uint32_t kEconomyPeriod = 844;    // timer27c: tools, mine food, basic economy
 constexpr std::uint32_t kEconomyStart = 4;
 constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (Init)
-constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): Run
 
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
     return self->land_evaluation;

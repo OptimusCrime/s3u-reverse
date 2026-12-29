@@ -14,27 +14,11 @@
 //   0x6553c8, the CMessageQueue part's 0x6553b8) and the vtordisps (entry
 //   - 0xd4 / entry - 0x100), as the other application constructors
 //   (win32_app_constructors.cpp); +0xbc = 13;
-// - the game folder g_gameFolder (0x7a7c80), through string temporaries
-//   (all the game's MSVC 6 string functions, called in the original's
-//   order so the heap sees the same blocks): first "fjkdsfjdskfsdkjfsd"
-//   (0x695cd0; string(text), a substring copy 0x4078a0, assign 0x401d60),
-//   a copy of it taken (and dropped at the end), then the first 150
-//   characters of a 200-byte local char buffer that nothing writes: the
-//   folder is whatever text the stack held there (WinMain's earlier
-//   calls; in practice empty, so the paths are relative to the current
-//   directory). Each temporary is erased (0x407b10) and freed (_Tidy(true)
-//   0x402170; the copy's release inline).
-//
-// The buffer: the original's lies at entry ESP - 0xd4 (its frame: SEH
-// record 0xc bytes, locals 0x134, three saved registers; the buffer at
-// ESP + 0x78 after them), up to the SEH record. Our entry is a naked thunk that copies those 200
-// bytes to a static before any of our code touches the stack, so the
-// folder gets the same leftover text. Known difference: a leftover text of
-// 200 or more characters without a zero (the original's strlen would run
-// on into its saved registers; ours stops at 200); only the length of a
-// temporary's block would differ, the folder still gets the first 150.
-// The EH states only unwind on an exception (out of memory); ours has no
-// unwinding.
+// - the game folder g_gameFolder (0x7a7c80): the original stores the
+//   placeholder "fjkdsfjdskfsdkjfsd" (0x695cd0), then the first 150
+//   characters of a local buffer that nothing writes: whatever text the
+//   stack held there, in practice none, so the paths are relative to the
+//   current directory. Ours leaves it empty.
 
 #include "common/word_size.h"
 #include "game/framework/console_thread_layout.h"
@@ -59,87 +43,19 @@ namespace s3re::game {
 
 namespace {
 
-using msvc6::String;
 
-constexpr std::uint32_t kWholeString = 0xffffffffu;  // the literal -1 some calls push instead of npos
-constexpr std::uint32_t kFolderChars = 150;
 constexpr std::uint32_t kStateB4 = 1;
 constexpr std::uint32_t kValueBc = 13;
 
-constexpr std::size_t kLeftoverBytes = 200;           // the original's local char buffer
-constexpr std::size_t kLeftoverBelowEntry = 0xd4;     // its distance below the entry ESP (in the thunk as a literal)
-
-void NewString(String* s) {
-    std::memset(s, 0, sizeof(String));
-    s->Tidy(0u);
-}
-
-void DestroyString(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    s->Tidy(1u);
-}
-
-// `target` = string(text) through a substring copy, as the original does
-// for both folder values.
-void AssignThroughCopies(String* target, const char* text) {
-    String built;
-    String copy;
-    std::uint8_t allocator = 0;
-    NewString(&built);
-    built.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
-    std::memset(&copy, 0, sizeof(copy));
-    const msvc6::String* const made =
-        copy.FromSubstr(&built, 0u, kWholeString, &allocator);
-    target->AssignSubstr(made, 0u, msvc6::detail::Npos());
-    copy.Tidy(1u);
-    built.Tidy(1u);
-}
-
 }  // namespace
-
-// The leftover stack text, copied by the entry thunk (one more byte: always
-// a zero).
-char g_consoleLeftover[kLeftoverBytes + 1];
-static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's literals");
-
-void* CConsoleThread_ConstructBody(CConsoleThread* self, void* instance, const char* cmdLine,
-                                   std::uint32_t showCmd);
 
 S3RE_METHOD(0x004043d0, CConsoleThread::Construct);
 
-// Purpose: the entry: saves the stack leftover the original reads as its
-// folder text (see the header), then runs the constructor.
-// In 64 bits there is no such leftover: the text stays empty, what it is in
-// practice.
+// Purpose: constructor of the application object (CConsoleThread): the
+// framework bases, its events, mutex and state, and the game folder.
 void* CConsoleThread::Construct(void* instance, const char* cmdLine,
                                 std::uint32_t showCmd) {
-    return CConsoleThread_ConstructBody(this, instance, cmdLine, showCmd);
-}
-
-// The game folder's text (0x404569): set, then cut to what the leftover
-// stack text gives.
-static void SetGameFolder() {
-    String* const folder = &g_gameFolder;
-    String first;
-    NewString(&first);
-    AssignThroughCopies(&first, texts::kConsoleFolderPlaceholder.c_str());
-    folder->AssignSubstr(&first, 0u, msvc6::detail::Npos());
-    String folderCopy;
-    NewString(&folderCopy);
-    folderCopy.AssignSubstr(folder, 0u, kWholeString);
-    String leftover;
-    NewString(&leftover);
-    AssignThroughCopies(&leftover, g_consoleLeftover);
-    String limited;
-    NewString(&limited);
-    limited.AssignSubstr(&leftover, 0u, kFolderChars);
-    folder->AssignSubstr(&limited, 0u, msvc6::detail::Npos());
-    DestroyString(&limited);
-    DestroyString(&leftover);
-    folderCopy.Erase(0u, msvc6::detail::Npos());
-    msvc6::detail::Release(folderCopy.ptr);  // the inline _Tidy(true) (0x4047dd)
-    msvc6::detail::Clear(&folderCopy);
-    DestroyString(&first);
+    return ::new (static_cast<void*>(this)) CConsoleThread(instance, cmdLine, showCmd);
 }
 
 CConsoleThread::CConsoleThread(void* programInstance, const char* programCommandLine, std::uint32_t show)
@@ -168,17 +84,7 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       steps_b4(kStateB4),
       step_key_b8(0) {
     value_bc = kValueBc;
-    SetGameFolder();
-}
-
-// The constructor under its second name, with the hidden
-// last argument.
-
-// Purpose: constructor of the application object (CConsoleThread): the
-// framework bases, its events, mutex and state, and the game folder.
-void* CConsoleThread_ConstructBody(CConsoleThread* self, void* instance, const char* cmdLine,
-                                   std::uint32_t showCmd) {
-    return ::new (static_cast<void*>(self)) CConsoleThread(instance, cmdLine, showCmd);
+    g_gameFolder->AssignChars("", 0);
 }
 
 }  // namespace s3re::game

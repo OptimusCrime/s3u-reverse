@@ -18,8 +18,8 @@
 //   each text view gets the mission's text (g_missionBriefingTexts /
 //     g_missionSecondTexts; missions 24..47 with the variant
 //     GameConfig::Dword28 0x4120a0, the others -1) through
-//     CGraphicsData::TextAddress 0x5faaa0 into a local string (allocator
-//     byte: the mission's low byte) built as string(string(chars)) inlined
+//     CGraphicsData::TextAddress 0x5faaa0 into a local string
+// built as string(string(chars)) inlined
 //     (two different inlinings, see below), SetText 0x420890, the string
 //     destroyed, then ScrollTo(0) 0x420d60 and its element's slot 6 (1);
 //   the frame SetFrame 0x41d9c0: missions 24..47 (0x3c0001, n - 24),
@@ -37,8 +37,6 @@
 //     mission's group up to it: missions below 48 in groups of 8 ((n / 8) * 8
 //     + i for i = 0..n % 8), the others in groups of 12 (12 * ((n - 48) / 12
 //     + 4) + i for i = 0..n % 12), C division and remainder.
-// The local strings' allocator bytes (the mission's low byte, or what an
-// argument slot holds at the time) are never read; ours are 0.
 // Unwinding (funcinfo 0x677338): the local strings, the members in reverse
 // order, the CDialog part and (most derived) the element, as the C++ compiler
 // does for ours.

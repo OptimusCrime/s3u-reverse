@@ -26,8 +26,7 @@
 //     copy), +0x154 (114, 49, 180, 55; ""); CStaticTexts 0x41c3e0 (rect,
 //     &text, 0x24) +0x158 0x90009, +0x15c 0x9000a, +0x160 0x9000b, +0x164
 //     0x9000c, +0x168 0x9000d, +0x16c 0x90010; each text built as
-//     string(string(TextAddress)) (allocator bytes: the low byte of the
-//     original's argument slot esp+0x6c at the time), then (bit 1..10 of
+//     string(string(TextAddress)), then (bit 1..10 of
 //     the frame's flags) destroyed by an inlined erase(0, npos) and _Tidy
 //     (the last one by erase 0x407b10 and an inlined release);
 //   +0x140's +0x44 = 1; slot 6 (Show) with 1 on the elements of +0x154 and
@@ -42,7 +41,6 @@
 //     reported by ThrowWin32Error 0x610de0 ("PulseEvent (hHandle)",
 //     "Win32\synchronize.ipp", 289, GetLastError, an empty string; flags
 //     0x800 / 0x1000).
-// The local strings' allocator bytes are never read; ours are 0.
 // Unwinding (funcinfo 0x677950, 89 states): the lock, the local strings, the
 // memory of a control whose constructor threw, the members in reverse order,
 // the CDialog part and (most derived) the element, as the C++ compiler does

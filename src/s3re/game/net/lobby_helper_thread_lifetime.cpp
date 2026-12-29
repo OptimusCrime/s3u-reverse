@@ -90,7 +90,6 @@ constexpr std::uint32_t kWaitMilliseconds = 500;
 constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
-std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 
 // The catch clauses' filter: a Lobby::CSocketError* (its pointer kept).
 int CatchSocketError(msvc6::Thrown info, framework::CException** caught) {
@@ -191,9 +190,6 @@ CHelperThread::~CHelperThread() noexcept(false) {
 
 // Both under their second names. The destructor gets the
 // CThread, the hooked function its CWin32Handle part.
-extern "C" {
-}
-
 // Purpose: constructor of the lobby client's worker thread (it serves the
 // session's socket and hands the frames to the protocol handler).
 s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(CHelperThread* thread, lobby_protocol::LobbyProtocol* protocol,

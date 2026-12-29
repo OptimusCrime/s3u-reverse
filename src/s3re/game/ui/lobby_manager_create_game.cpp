@@ -3,9 +3,7 @@
 //   0x004542c0 CLobbyManager::CreateChatGroup       thiscall (const
 //              std::string* name, const std::string* description, const
 //              std::string* password) ret 0xc,
-//              EAX unused: opens a chat group in the lobby. A local title
-//              string (_Tidy(0); allocator byte an uninitialized frame
-//              byte).
+//              EAX unused: opens a chat group in the lobby.
 //              - password != "" (compare_cstr 0x40a0e0): three empty
 //                strings A, B, C (each string(alloc) 0x407880, then =
 //                string(string(""), 0, npos)), an entry (CGroupEntry
@@ -57,10 +55,8 @@ using namespace ui;
 namespace {
 
 namespace callee {
-constexpr std::uint32_t kSwitchGroup = 0x00452120;      // CLobbyManager::SwitchGroup
 }  // namespace callee
 
-constexpr std::uint32_t kGroupBytes = 0x11c;      // sizeof(LobbyClient::CGroup)
 constexpr std::uint32_t kNewGroupKind = 5;        // CGroup_full's first argument
 constexpr std::uint32_t kFlagsOpen = 0x300073;    // CreateGameGroup's flags without a password  // raw-ok: flag bits, not an offset
 constexpr std::uint32_t kFlagsPassword = 0x301073;  // with a password  // raw-ok: flag bits
@@ -71,14 +67,13 @@ using Dword = std::uint32_t;
 
 // string s(alloc); s = string(string(""), 0, npos) (0x454327..0x4543b8).
 void BuildEmpty(msvc6::String* s) {
-    const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-    s->Default(&allocator);
+    s->Default();
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
         msvc6::String whole;
-        whole.FromText(empty, &allocator);
+        whole.FromText(empty);
         msvc6::String part;
-        part.FromSubstr(&whole, 0, kAllChars, &allocator);
+        part.FromSubstr(&whole, 0, kAllChars);
         s->String::AssignSubstr(&part, 0, g_stringNpos.get());
         part.Tidy(1);
         whole.Tidy(1);
@@ -131,7 +126,6 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
 void CLobbyManager::CreateChatGroup(const msvc6::String* name,
                                     const msvc6::String* description, const msvc6::String* password) {
     msvc6::String title;
-    title.allocator = 0;  // an uninitialized frame byte in the original
     title.Tidy(0);
     Dword flags = kFlagsOpen;
     const bool hasPassword = password->CompareText(texts::kEmpty.c_str()) != 0;
@@ -181,8 +175,6 @@ S3RE_METHOD(0x004542c0, CLobbyManager::CreateChatGroup);
 //              CGroup(), &S_c); that group and S_c destroyed; +0x821 = 0,
 //              +0x820 = 1; G (~CGroup) and the description (~CLMGeneric
 //              0x602190) destroyed. Caller: CNetThread 0x461872.
-// The strings' allocator bytes are uninitialized frame bytes in the
-// original (they never leave the frame).
 
 namespace s3re::game {
 // Our replacements called here.
@@ -229,15 +221,13 @@ struct HostGameArgs {
 
 // s = "" through string(string(""), 0, npos) after _Tidy(0) (0x45486c..0x4548f9).
 void EmptyThroughTemporaries(msvc6::String* s) {
-    const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-    s->allocator = allocator;
     s->Tidy(0);
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
         msvc6::String whole;
-        whole.FromText(empty, &allocator);
+        whole.FromText(empty);
         msvc6::String part;
-        part.FromSubstr(&whole, 0, kAllChars, &allocator);
+        part.FromSubstr(&whole, 0, kAllChars);
         s->String::AssignSubstr(&part, 0, g_stringNpos.get());
         part.Tidy(1);
         whole.Tidy(1);
@@ -282,17 +272,14 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     self->game_groups.InsertAt(0, frame->group.get());
     // 0x454aad: S_c = "" (assign("", 0), then a copy through a temporary).
     msvc6::String* c = &frame->a;
-    const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-    c->allocator = allocator;
     c->Tidy(0);
     const char* empty = texts::kEmpty.c_str();
     if (empty != nullptr) {
         msvc6::String text;
-        text.allocator = allocator;
         text.Tidy(0);
         text.AssignChars(empty, static_cast<std::uint32_t>(std::strlen(empty)));
         msvc6::String part;
-        part.FromSubstr(&text, 0, kAllChars, &allocator);
+        part.FromSubstr(&text, 0, kAllChars);
         c->String::AssignSubstr(&part, 0, g_stringNpos.get());
         part.Tidy(1);
         text.Tidy(1);

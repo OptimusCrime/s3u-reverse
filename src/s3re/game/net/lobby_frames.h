@@ -22,11 +22,6 @@
 //   made in one of the ways the compiler used, and the thrower
 //   (Lobby::ThrowDataError 0x5ffcc0 / ThrowSyncError 0x600170, fastcall
 //   (condition, file), line). The throwers never return.
-//
-// Allocator bytes: the original passes uninitialized bytes of its own frame
-// as the strings' allocator objects almost everywhere here; ours pass 0
-// (docs/reimplementation_notes.md, "Uninitialized stack data"); each
-// function says where such a byte can be seen.
 
 #include "common/word_size.h"
 #include "game/call.h"
@@ -178,22 +173,18 @@ enum class FirstTemp { FromText, TidyAssign };
 
 // `target` = `text` the way the inlined assignment from a C string does it:
 // a temporary from the text, a second one copied from it (0x4078a0 (first,
-// 0, npos)), assign(second, 0, npos), both temporaries _Tidy(true). The
-// temporaries' allocator bytes are uninitialized frame bytes in the
-// original (never copied anywhere).
+// 0, npos)), assign(second, 0, npos), both temporaries _Tidy(true).
 inline void AssignThroughTemporaries(Cleanups& c, String* target, const char* text, FirstTemp how) {
     String first{};
     String second{};
-    std::uint8_t allocator = 0;
     if (how == FirstTemp::FromText) {
-        first.FromText(text, &allocator);
+        first.FromText(text);
     } else {
-        first.allocator = allocator;
         first.Tidy(0);
         first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     }
     c.Push(&msvc6::String::TidyFree, &first);
-    second.FromSubstr(&first, 0, Npos(), &allocator);
+    second.FromSubstr(&first, 0, Npos());
     c.Push(&msvc6::String::TidyFree, &second);
     target->AssignSubstr(&second, 0, Npos());
     c.Pop();
@@ -204,7 +195,7 @@ inline void AssignThroughTemporaries(Cleanups& c, String* target, const char* te
 
 // How one of an ASSERT's two strings is made.
 enum class Make {
-    TidyThenTemps,     // _Tidy(false) (allocator byte set), then through two temporaries
+    TidyThenTemps,  // _Tidy(false), then through two temporaries
     DefaultThenTemps,  // the default constructor 0x407880, then through two temporaries
     FromChars,         // string(text, -1) 0x401a10 directly
 };
@@ -216,19 +207,17 @@ struct StringRecipe {
 
 // Builds `s` from `text` by `recipe`; afterwards `s` is the top entry of
 // `c` with ~string as its destructor.
-inline void BuildString(Cleanups& c, String* s, const char* text, const StringRecipe& recipe,
-                        std::uint8_t allocator = 0) {
+inline void BuildString(Cleanups& c, String* s, const char* text, const StringRecipe& recipe) {
     switch (recipe.make) {
     case Make::FromChars:
         s->FromChars(text, 0xFFFFFFFFu);
         c.Push(&msvc6::String::Destroy, s);
         return;
     case Make::TidyThenTemps:
-        s->allocator = allocator;
         s->Tidy(0);
         break;
     case Make::DefaultThenTemps:
-        s->Default(&allocator);
+        s->Default();
         break;
     }
     c.Push(&msvc6::String::TidyFree, s);
@@ -250,38 +239,16 @@ struct AssertSite {
 };
 
 // A failed ASSERT: the file string, then the condition string, then the
-// thrower (never returns). `allocator`: the strings' allocator byte (0: the
-// original's is an uninitialized frame byte).
-inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
+// thrower (never returns).
+inline void AssertFailed(const AssertSite& site) {
     Cleanups c;
     String file{};
     String condition{};
     Guarded(c, [&] {
-        BuildString(c, &file, site.file, site.fileRecipe, allocator);
-        BuildString(c, &condition, site.condition, site.conditionRecipe, allocator);
+        BuildString(c, &file, site.file, site.fileRecipe);
+        BuildString(c, &condition, site.condition, site.conditionRecipe);
         site.thrower(&condition, &file, site.line);
     });
-}
-
-// --- the original's frame ----------------------------------------------------------
-//
-// Several string and vector copies of this code take the allocator byte of
-// a copied string from the low byte of a pointer argument (the address of
-// the source object, e.g. CServerData's insertAt 0x5f40f0), so the
-// addresses of the original's locals end up in the data. Such a function
-// gives its body a struct laid out like the original's frame, filled with
-// zeros (RunInFrame): every byte the original reads without having written
-// it is 0. The body takes `self`, the frame, and a struct of the arguments.
-template <std::size_t kFrameBytes = 0, class R, class Self, class Frame, class Args>
-R RunInFrame(R(* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
-    static_assert(sizeof(Frame) > 1 || kFrameBytes > 1, "a frame of bytes: say how many");
-    if constexpr (kFrameBytes != 0) {
-        alignas(16) std::uint8_t bytes[kFrameBytes] = {};
-        return body(self, bytes, &args);
-    } else {
-        alignas(16) msvc6::ObjectBytes<Frame> frame{};
-        return body(self, frame.get(), &args);
-    }
 }
 
 // --- lobby messages (Lobby::CLMGeneric) ---------------------------------------------

@@ -66,7 +66,6 @@ namespace {
 constexpr std::uint32_t kPendingPacketBytes = sizeof(net::CAnnounceType);  // 0x30
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
-constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindMode = watcom::FindMode::AfterLast;
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {

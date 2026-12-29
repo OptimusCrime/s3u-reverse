@@ -126,7 +126,6 @@ constexpr std::uint32_t kMouseHotspot = 10;
 constexpr std::uint32_t kCursorAnimation = 0x20014;  // GFX group 2, animation list 0x14: the cursor images
 constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;      // DrawSprite's visible fraction (16.16)
-constexpr std::uint8_t kAllocator = 0;               // uninitialized stack bytes in the original
 
 GameConfig* Config() { return &g_config.get(); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
@@ -220,8 +219,8 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 // 0x4982ed..0x4983ed: VERIFY(::GetCursorPos (&pCursor)) failed.
 [[noreturn]] void ThrowGetCursorPosFailed() {
     String location;
-    framework::MakeEmpty(&location, kAllocator);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), kAllocator);
+    framework::MakeEmpty(&location);
+    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {
         Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(),

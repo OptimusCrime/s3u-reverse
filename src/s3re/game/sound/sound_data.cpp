@@ -7,8 +7,7 @@
 //
 // CSoundData::CSoundData (0x005fdb60): CDirectSound() (0x5c1cc0, which
 //   registers the object in g_directSound); enabled = 0; the folder string
-//   empty (its allocator byte comes from an uninitialized local: a known
-//   difference, ours is 0); the two dictionaries (WCSkipNonTempBase 0x60b9f0
+//   empty; the two dictionaries (WCSkipNonTempBase 0x60b9f0
 //   with probability 3, 8 levels, no duplicates; vtables 0x65d41c, 0x65d400);
 //   primary = 0; createdTime = timeGetTime(); unk148 = -1; vtable 0x65d3ec;
 //   for both files fileSizes = 0, a new Win32::CFileMapping (0x2c; null:
@@ -56,9 +55,7 @@
 //   CGraphicsData's (gfx_loader.cpp) with every Win32 call VERIFY'd (lines
 //   86, 92, 102, 106, 115): restoring the saved directory has no catch here,
 //   and the final restore is checked too. Not found (0x444710: found ==
-//   ""): throw new Win32::CFileNotFound(file, 1). Result = found + '\\'.
-//   Its allocator byte comes from the original's stack temporary (a known
-//   difference, as in the GFX search).
+//   ""): throw new Win32::CFileNotFound(file, 1).
 //
 // CSoundData::Open (0x005fe760, with its continuations 0x5fe948, 0x5fe9d8,
 //   0x5feb05): (HWND window, const string* basePath, detachMode, format)
@@ -118,7 +115,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -397,12 +393,11 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
 // A string built as the original's inlined `string s(text)`: default, then
 // assigned from string(string(text)).
 void InitText(String* s, const char* text) {
-    std::uint8_t allocator = 0;
-    s->Default(&allocator);
+    s->Default();
     String text1;
     String text2;
-    text1.FromText(text, &allocator);
-    text2.FromSubstr(&text1, 0, Npos(), &allocator);
+    text1.FromText(text);
+    text2.FromSubstr(&text1, 0, Npos());
     s->String::AssignSubstr(&text2, 0, Npos());
     text2.Tidy(1);
     text1.Tidy(1);
@@ -452,7 +447,7 @@ s3re::game::sound::CSoundData* sound::CSoundData::Construct() {
 
 sound::CSoundData::CSoundData()
     : enabled(0),
-      folder(std::uint8_t{0}),  // the original's byte is an uninitialized local (known difference)
+      folder(),
       effects(kDictProbability, kDictMaxLevels),
       lastUse(kDictProbability, kDictMaxLevels) {
     primary = nullptr;
@@ -641,7 +636,6 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
             static_cast<std::int32_t>(Win32_DetachMemory(sound->views[file], sound->fileSizes[file]));
         if (result < 0) {
             String message{};
-            message.allocator = msvc6::AllocatorByteFrom(&sound->views[file]);
             Win32_ThrowHResult(
                 texts::kErrorCheck, texts::kSoundDataFile, kLineDetach, static_cast<std::uint32_t>(result), &message);
         }
@@ -672,9 +666,8 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
                 if (WorkingFolder(kPathBuffer, current) == 0) {
                     ThrowWin32Error(texts::kDwResultNotZero, kLineFoundDirectory);
                 }
-                std::uint8_t textAllocator = 0;
                 String text;
-                text.FromText(current, &textAllocator);
+                text.FromText(current);
                 found.String::AssignSubstr(&text, 0, Npos());
                 text.Tidy(1);
                 if (FindEnd(search) == 0) {
@@ -712,9 +705,8 @@ S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 void sound::CSoundData::Open(WindowHandle window, const String* basePath,
                              std::uint32_t detachMode, std::uint32_t format) {
     CSoundData* const sound = this;
-    std::uint8_t allocator = 0;
     String file;
-    file.Default(&allocator);
+    file.Default();
     String names[sound::kFiles];
     InitText(&names[0], g_gfxGroupNames[kName00]);
     InitText(&names[1], g_gfxGroupNames[kName01]);

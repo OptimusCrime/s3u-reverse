@@ -92,8 +92,6 @@ void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageH
 namespace {
 
 constexpr std::uint32_t kLinkBytes = sizeof(lobby::StatusMessageLink);  // 16
-constexpr std::uint32_t kFindSlot = 3;          // the private chats' find (key, 1, &index)
-constexpr std::uint32_t kDestroySlot = 0;       // an element's virtual destructor (flags)
 // The status messages (CStatusMessage (category, code, player)).
 constexpr std::uint32_t kServerCategory = 6;
 constexpr std::uint32_t kChatCategory = 5;

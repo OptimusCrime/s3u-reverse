@@ -8,8 +8,7 @@
 //   resize 0x5df470 (0: EAX 0), then length is clamped to the new capacity.
 //   At the end: unless its address is null, the new element's strings are
 //   constructed by string(x, 0, -1, allocator) 0x4078a0: the first with the
-//   allocator argument's address = the value argument's stack slot (so its
-//   allocator byte is the low byte of `value`), the second with an
+//   allocator argument's address = the value argument's stack slot, the second with an
 //   uninitialized byte of the frame (not reproducible: ours is 0, see
 //   docs/reimplementation_notes.md; the tests leave that byte out).
 //   Otherwise the last element is copied into the slot after it (skipped for
@@ -32,7 +31,6 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -63,10 +61,10 @@ ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {
 
 // string(x, 0, -1, allocator) into an unbuilt slot; the first string is
 // destroyed again when the second's construction throws.
-void ConstructSecond(ServerData* element, const ServerData* from, const std::uint8_t* allocator) {
+void ConstructSecond(ServerData* element, const ServerData* from) {
     bool done = false;
     S3RE_TRY {
-        element->address.FromSubstr(&from->address, 0, kLiteralNpos, allocator);
+        element->address.FromSubstr(&from->address, 0, kLiteralNpos);
         done = true;
     } S3RE_FINALLY {
         if (!done) {
@@ -110,24 +108,20 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, const ServerData*
         }
     }
     const auto at = static_cast<std::uint32_t>(index);
-    const auto indexByte = static_cast<std::uint8_t>(index);  // (the clamped index's stack slot)
     if (at == self->length) {
         ServerData* const slot = ServerAt(self, at);
         if (slot != nullptr) {
-            // (The allocator byte: the low byte of the value argument's stack slot, the address.)
-            const auto valueByte = msvc6::AllocatorByteFrom(value);
-            slot->name.FromSubstr(&value->name, 0, kLiteralNpos, &valueByte);
-            const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame)
-            ConstructSecond(slot, value, &uninitialized);
+            //
+            slot->name.FromSubstr(&value->name, 0, kLiteralNpos);
+            ConstructSecond(slot, value);
         }
     } else {
         ServerData* const last = ServerAt(self, self->length);
         if (last != nullptr) {
             String* const first = &last->name;
-            first->allocator = indexByte;
             first->Tidy(0);
             first->String::AssignSubstr(&(last - 1)->name, 0, kLiteralNpos);
-            ConstructSecond(last, last - 1, &indexByte);
+            ConstructSecond(last, last - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
             ServerData* const from = ServerAt(self, static_cast<std::uint32_t>(k));

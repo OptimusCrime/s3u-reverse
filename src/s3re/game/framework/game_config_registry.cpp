@@ -175,10 +175,6 @@ constexpr std::uint32_t kRegBinary = 3;                  // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;            // "CampaignsPlus" holds the missions from 48 on
 constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD set, missions 0..23 count as done
 
-// The allocator byte the original takes from an uninitialized byte of its
-// frame (never copied into the configuration).
-constexpr std::uint8_t kFrameAllocator = 0;
-
 // The inlined c_str(): the text, or the static empty string.
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -187,9 +183,8 @@ std::uint32_t Npos() { return g_stringNpos.get(); }
 // `std::string name(text)` as the original builds it: empty, then through
 // two constructed temporaries.
 void MakeName(String* name, const char* text) {
-    static constexpr std::uint8_t kAllocator = kFrameAllocator;
-    framework::MakeEmpty(name, kFrameAllocator);
-    framework::AssignThroughConstructors(name, text, &kAllocator);
+    framework::MakeEmpty(name);
+    framework::AssignThroughConstructors(name, text);
 }
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
@@ -286,7 +281,7 @@ void GameConfig::ReadSerial() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     String raw;
-    framework::MakeEmpty(&raw, kFrameAllocator);
+    framework::MakeEmpty(&raw);
     // An exception passing through to the caller destroys raw and the key
     // (the original's unwind map).
     S3RE_TRY {
@@ -312,7 +307,7 @@ void GameConfig::ReadSerial() {
                 *target = *source;
             }
             String serial;
-            framework::MakeEmpty(&serial, kFrameAllocator);
+            framework::MakeEmpty(&serial);
             serial.String::AssignSubstr(&raw, 0, raw.len / kSerialCopies);
             this->serial.String::AssignSubstr(&serial, 0, Npos());
             framework::CallEraseAndFree(&serial);
@@ -343,8 +338,7 @@ void GameConfig::WriteSerial() {
     msvc6::String_ConcatString(&thrice, &twice, &serial);
     msvc6::String_ConcatString(&fourTimes, &thrice, &serial);
     String quad;
-    static constexpr std::uint8_t kAllocator = kFrameAllocator;
-    quad.FromSubstr(&fourTimes, 0, 0xFFFFFFFFu, &kAllocator);
+    quad.FromSubstr(&fourTimes, 0, 0xFFFFFFFFu);
     framework::CallEraseAndFree(&fourTimes);
     framework::CallEraseAndFree(&thrice);
     framework::CallEraseAndFree(&twice);
@@ -440,9 +434,9 @@ void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
         S3RE_TRY {
             key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
-                framework::MakeEmpty(&name, kFrameAllocator);
+                framework::MakeEmpty(&name);
                 nameLive = true;
-                framework::AssignThroughAssigns(&name, CStr(g_seedValueName.get()), kFrameAllocator);
+                framework::AssignThroughAssigns(&name, CStr(g_seedValueName.get()));
                 *seed = key->QueryDword(&name);
                 nameLive = false;
                 framework::EraseAndFree(&name);
@@ -620,16 +614,15 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
             key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 const char* text = CStr(g_seedValueName.get());
-                framework::MakeEmpty(&name, kFrameAllocator);
+                framework::MakeEmpty(&name);
                 nameLive = true;
                 // Through two temporaries: assign(text, n) (0x4021c0), then
                 // string(that, 0, npos, al) (0x4078a0).
                 String fromText;
-                framework::MakeEmpty(&fromText, kFrameAllocator);
+                framework::MakeEmpty(&fromText);
                 fromText.AssignChars(text, msvc6::detail::Length(text));
                 String copy;
-                static constexpr std::uint8_t kAllocator = kFrameAllocator;
-                copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &kAllocator);
+                copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
                 name.String::AssignSubstr(&copy, 0, Npos());
                 copy.Tidy(1);
                 fromText.Tidy(1);
@@ -749,14 +742,13 @@ enum class NameStart { Tidy, Construct };
 // freed after the call, or destroyed (0x401b60) for the last one.
 void StoreDword(framework::CRegistryKey* key, String* name, bool* nameLive, const String& valueName, std::uint32_t value,
                 NameStart start, bool destroy) {
-    static constexpr std::uint8_t kAllocator = kFrameAllocator;
     if (start == NameStart::Tidy) {
-        framework::MakeEmpty(name, kFrameAllocator);
+        framework::MakeEmpty(name);
     } else {
-        name->Default(&kAllocator);
+        name->Default();
     }
     *nameLive = true;
-    framework::AssignThroughConstructors(name, CStr(valueName), &kAllocator);
+    framework::AssignThroughConstructors(name, CStr(valueName));
     key->SetDword(name, value);
     *nameLive = false;
     if (destroy) {

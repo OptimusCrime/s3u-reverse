@@ -61,7 +61,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
 constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
-constexpr std::uint32_t kWindowedAppOffset = 4;  // CApplication::OnStart's ECX minus the CWindowedApp
 
 using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
 
@@ -70,8 +69,8 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
     void* const ole32 = LoadedLibrary(texts::kOle32.c_str());
     if (ole32 == nullptr) {
         String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             Win32_ThrowWin32Error(

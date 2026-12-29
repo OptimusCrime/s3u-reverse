@@ -6,8 +6,7 @@
 // been applied, and their files:
 //
 //   CRegistryKey sub (0x616430); strings file (-0x3c) and name (-0x28),
-//   empty (allocator: the high byte of the key argument, as the original
-//   reads [ebp+0xb]);
+//   empty;
 //   for (i = 0; i < key->GetSubKeyCount() (0x6171f0); ++i) {
 //     size = 0x400; if !key->EnumKey(i, text, &size, 0, 0, 0) (0x616f90)
 //       continue;
@@ -41,7 +40,6 @@
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
@@ -97,9 +95,8 @@ struct Temp {
 };
 
 // 0x408ffb..0x40902a: the file name read once and dropped.
-void ReadAndDrop(framework::CRegistryKey* sub, std::uint8_t allocator) {
+void ReadAndDrop(framework::CRegistryKey* sub) {
     Temp t{};
-    t.s.allocator = allocator;
     bool live = false;
     S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
@@ -112,9 +109,8 @@ void ReadAndDrop(framework::CRegistryKey* sub, std::uint8_t allocator) {
 }
 
 // 0x40903c..0x40908a: file = sub.QueryString(file value).
-void ReadFile(framework::CRegistryKey* sub, String* file, std::uint8_t allocator) {
+void ReadFile(framework::CRegistryKey* sub, String* file) {
     Temp t{};
-    t.s.allocator = allocator;
     bool live = false;
     S3RE_TRY {
         sub->QueryString(&t.s, kPatchFileValue);
@@ -129,9 +125,9 @@ void ReadFile(framework::CRegistryKey* sub, String* file, std::uint8_t allocator
 
 // 0x409099..0x4090ea: name = string(text) through a temporary (freed with
 // _Tidy(true) only: no erase, unlike the other temporaries).
-void SetName(String* name, const char* text, std::uint8_t allocator) {
+void SetName(String* name, const char* text) {
     Temp t{};
-    framework::MakeEmpty(&t.s, allocator);
+    framework::MakeEmpty(&t.s);
     bool live = false;
     S3RE_TRY {
         t.s.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
@@ -162,14 +158,14 @@ void DeleteFile(const String* file) {
 // 0x408fdc..0x409180: the try block's body. Returns true when the key was
 // deleted (the index stays).
 bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int number, const char* text,
-                  String* file, String* name, std::uint8_t allocator) {
+                  String* file, String* name) {
     if (number == 0 || sub->QueryDword(kPatchDoneValue) != 0) {
         return false;
     }
-    ReadAndDrop(sub, allocator);
+    ReadAndDrop(sub);
     sub->QueryDword(kPatchValue7a7758);
-    ReadFile(sub, file, allocator);
-    SetName(name, text, allocator);
+    ReadFile(sub, file);
+    SetName(name, text);
     sub->SetDword(kPatchDoneValue, 1);
     sub->Close();
     key->DeleteSubKey(CStr(*name));
@@ -179,10 +175,10 @@ bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, in
 
 // The try block with its catch: the next index.
 int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index, int number,
-                    const char* text, String* file, String* name, std::uint8_t allocator) {
+                    const char* text, String* file, String* name) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
-        if (HandleSubKey(key, sub, number, text, file, name, allocator)) {
+        if (HandleSubKey(key, sub, number, text, file, name)) {
             return index;
         }
     } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
@@ -202,8 +198,7 @@ void OpenSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int 
     } S3RE_END;
 }
 
-void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, String* file, String* name,
-                 std::uint8_t allocator) {
+void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, String* file, String* name) {
     char text[kKeyNameBytes];
     int index = 0;
     while (index < static_cast<int>(key->GetSubKeyCount())) {
@@ -214,7 +209,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
         }
         const int number = msvc6::Crt_atoi(text);
         OpenSubKey(key, sub, index);
-        index = TryHandleSubKey(key, sub, index, number, text, file, name, allocator);
+        index = TryHandleSubKey(key, sub, index, number, text, file, name);
     }
 }
 
@@ -224,15 +219,14 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
 void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) {
-    const std::uint8_t allocator = msvc6::AllocatorByteFrom(key, msvc6::LeftoverByte::High);
     msvc6::ObjectBytes<framework::CRegistryKey> sub{};
     sub->Construct();
     String file{};
     String name{};
-    framework::MakeEmpty(&file, allocator);
-    framework::MakeEmpty(&name, allocator);
+    framework::MakeEmpty(&file);
+    framework::MakeEmpty(&name);
     S3RE_TRY {
-        WalkSubKeys(key, sub.get(), &file, &name, allocator);
+        WalkSubKeys(key, sub.get(), &file, &name);
         name.Destroy();
         framework::CallEraseAndFree(&file);
     } S3RE_FINALLY {

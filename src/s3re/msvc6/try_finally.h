@@ -4,10 +4,8 @@
 // states: destroying the locals built so far), written as
 //
 //     S3RE_TRY {
-//         ...
 //     } S3RE_FINALLY {
 //         if (S3RE_UNWINDING) {   // an exception is leaving the block
-//             ...
 //         }
 //     } S3RE_END;
 //

@@ -13,8 +13,7 @@
 //       the edit control gets an empty text (built inline from "":
 //       _Tidy, assign("", 0), copy, assign) (SetText 0x418b40);
 //   text destroyed inline (_Split, erase(0, npos), _Tidy(true)).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635b89) of
+//   Not mirrored: the unwinding (funcinfo of 0x635b89) of
 // the group and the strings (only out-of-memory could throw); the lock's
 // ~CLock is (EH state 1).
 

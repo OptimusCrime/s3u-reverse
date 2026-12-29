@@ -66,7 +66,6 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
-constexpr std::uint32_t kVectorFind = 0x0c;  // WCValOrderedVector slot 3: find(value, occurrence, &index)
 constexpr std::int32_t kScrollMargin = 2;    // lines kept visible above a selection scrolled to
 constexpr std::int32_t kNoSelection = -1;
 

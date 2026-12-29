@@ -25,10 +25,6 @@
 //   VirtualSize is above 2,000,000 bytes is run through ChecksumBlock (at
 //   module + VirtualAddress), chaining the result. In the game that is
 //   S3.EXE's .text alone.
-//
-// The location string gets an allocator byte from an uninitialized local in
-// the original, 0 in ours (as in DetachModule); the code after the thrower,
-// which would destroy it, is not reached.
 
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
@@ -127,8 +123,8 @@ std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
     if (!msvc6::IsPositiveAddress(module)) {
         String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowHResult throws

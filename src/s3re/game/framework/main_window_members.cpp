@@ -35,7 +35,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "system/drawing.h"
 #include "system/program.h"
@@ -63,10 +62,6 @@ namespace {
 
 using msvc6::String;
 using Self = CSiedlerMainWindow;
-
-constexpr std::uint32_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear
-constexpr std::uint32_t kCreateEx = 0x0060ff00;           // Win32::CWindow::CreateEx
-constexpr std::uint32_t kBaseWindowClass = 0x0060ffa0;    // Win32::CWindow::GetWindowClass
 
 constexpr std::uint32_t kCacheProbability = 3;  // the skip list's (3, 8, 0)
 constexpr std::uint32_t kCacheMaxLevel = 8;
@@ -143,9 +138,8 @@ WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {
         String location;
-        framework::MakeEmpty(&location, msvc6::AllocatorByteFrom(result));
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(),
-                                        msvc6::AllocatorByteFrom(result));
+        framework::MakeEmpty(&location);
+        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
         const std::uint32_t error = LastSystemError();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             Win32_ThrowWin32Error(

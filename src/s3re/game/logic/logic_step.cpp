@@ -209,7 +209,7 @@ void PushPlayerMessage(CLogicThread* self, std::uint8_t command) {
 // the string erased and freed.
 void ShowText(CLogicThread* self, const char* text) {
     String narrow{};
-    framework::AssignThroughAssigns(&narrow, text, 0);
+    framework::AssignThroughAssigns(&narrow, text);
     const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
     WString wide;
     NarrowToWideString(&wide, &narrow);

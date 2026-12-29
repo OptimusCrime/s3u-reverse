@@ -66,8 +66,6 @@ namespace {
 
 using framework::CGameDrawer;
 
-constexpr std::size_t kDeviceBytes = 0x30;
-
 void ShutdownIfConnected(CGameDrawer* drawer) {
     S3RE_TRY {
         if (drawer->directDraw != nullptr) {

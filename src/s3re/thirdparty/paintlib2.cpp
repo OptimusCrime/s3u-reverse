@@ -98,8 +98,6 @@ S3RE_FUNCTION(0x005a4610, CPNGDecoder_ReadData);
 
 namespace {
 
-constexpr std::uint32_t kDeleteSelf = 1;
-
 constexpr std::uint32_t kGenericRead = 0x80000000;
 constexpr std::uint32_t kFileShareRead = 1;
 constexpr std::uint32_t kOpenExisting = 3;

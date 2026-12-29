@@ -137,12 +137,6 @@ constexpr std::uint8_t kOpaque = 0xff;
 constexpr std::uint32_t kPaletteEntryMask = 0xff;
 constexpr std::int32_t kMaxGrey = 255;
 
-constexpr std::size_t kBitmapCreateSlot = 1;
-constexpr std::size_t kSourceDeleteSlot = 0;
-constexpr std::size_t kSourceCloseSlot = 2;
-constexpr std::size_t kSourceOpenSlot = 3;
-constexpr std::size_t kDecoderMakeBmpSlot = 2;
-constexpr std::uint32_t kFileSourceBytes = 0x20;
 constexpr std::int32_t kDecodingTraceLevel = 1;  // "--- Decoding file" is traced from level 1
 constexpr std::int32_t kErrorTraceLevel = 0;
 constexpr std::size_t kMessageBytes = 256;

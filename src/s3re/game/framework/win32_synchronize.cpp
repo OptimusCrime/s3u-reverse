@@ -44,10 +44,6 @@
 //   VERIFY(PostMessageA(hwnd, ...)) as "res", line 504. EAX: the result.
 // CWindowBase::Destroy 0x60fbf0 (): VERIFY(DestroyWindow(hwnd)), line 526;
 //   then +4 = 0. EAX: the result.
-//
-// Allocator bytes: the location string's comes from a stack byte of the
-// original (uninitialized, or an argument's); it is never copied (CHResult
-// gives its own copy the low byte of mostDerived), ours use 0.
 
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -119,8 +115,8 @@ void* WindowOf(framework::CWindowBase* self) {
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const char* expression, const char* file, std::uint32_t line) {
     String location;
-    framework::MakeEmpty(&location, 0);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+    framework::MakeEmpty(&location);
+    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
     const std::uint32_t error = LastSystemError();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
         Win32_ThrowWin32Error(expression, file, line, error,

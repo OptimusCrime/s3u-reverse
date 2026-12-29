@@ -9,9 +9,6 @@
 //   element constructor 0x523540; the std::string at +0xc66c0 inlined; 100
 //   effect draw records (DrawExtraSprite::DrawExtraSprite 0x5437b0) at +0xc690c;
 //   then +0x2ec = 0. Everything else keeps the heap block's bytes.
-//   Known difference: the allocator byte of the string at +0xc66c0 comes
-//   from an uninitialized local of the original's frame (the string lives on
-//   in the object); ours writes 0 (docs/reimplementation_notes.md, case b).
 //   The vector iterator only adds exception unwinding (the element
 //   constructor can't throw), so ours calls the element constructor in a
 //   loop.
@@ -25,7 +22,6 @@
 #include "game/call.h"
 #include "game/graphics/draw_data_layout.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -37,20 +33,19 @@
 namespace s3re::game {
 
 // Our replacements called here.
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // below
-msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self);  // below (the same code)
+msvc6::String* String_ConstructEmpty(msvc6::String* self);  // below
+msvc6::WString* WString_ConstructEmpty(msvc6::WString* self);  // below (the same code)
 DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);  // graphics/graphics_helpers.cpp
 
 DrawDataView* DrawData_Construct(DrawDataView* self);
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);
+msvc6::String* String_ConstructEmpty(msvc6::String* self);
 
 S3RE_FUNCTION(0x00523480, DrawData_Construct);
-S3RE_FUNCTION(0x00523540, String_EmptyHighByteAllocator);
+S3RE_FUNCTION(0x00523540, String_ConstructEmpty);
 
 // Purpose: Makes an empty std::string (the element constructor of string
 // arrays in several classes).
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self) {
-    self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
+msvc6::String* String_ConstructEmpty(msvc6::String* self) {
     self->ptr = nullptr;
     self->len = 0;
     self->res = 0;
@@ -59,8 +54,7 @@ msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self) {
 
 // std::wstring's empty constructor: the same code as std::string's, which
 // the linker folded.
-msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self) {
-    self->allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
+msvc6::WString* WString_ConstructEmpty(msvc6::WString* self) {
     self->ptr = nullptr;
     self->len = 0;
     self->res = 0;
@@ -72,16 +66,15 @@ msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self) {
 DrawDataView* DrawData_Construct(DrawDataView* self) {
     for (auto& slot : self->panel_captions) {
         for (msvc6::String& caption : slot) {
-            String_EmptyHighByteAllocator(&caption);
+            String_ConstructEmpty(&caption);
         }
     }
     msvc6::WString& header = self->message_header.text;
-    header.allocator = 0;  // (an uninitialized local in the original)
     header.ptr = nullptr;
     header.len = 0;
     header.res = 0;
     for (MessageLine& line : self->messages) {
-        WString_EmptyHighByteAllocator(&line.text);
+        WString_ConstructEmpty(&line.text);
     }
     for (DrawExtraSprite& record : self->extras) {
         DrawExtraSprite_Construct(&record);

@@ -4,7 +4,7 @@
 //
 // CChatMessage(unk04, unk08, const string& text, unk1c) (0x005dc210, was
 //   CChatMessage_5dc210) ret 0x10: unk08, unk04; the text made empty
-//   (allocator byte: the low byte of unk04, from its stack slot) and
+//   and
 //   assigned (inlined assign(text, 0, npos), as msvc6::String::AssignSubstr);
 //   the vtable 0x657184; unk1c. No exception frame. EAX = this.
 // ~CChatMessage (0x005dc350): the vtable; the text erased (inlined _Split
@@ -31,10 +31,8 @@ using msvc6::String;
 
 namespace {
 
-// The inlined string copy constructor (the 3 bytes after the allocator byte
-// stay untouched).
-void CopyText(String* to, const String* from, std::uint8_t allocator) {
-    to->allocator = allocator;
+// The inlined string copy constructor.
+void CopyText(String* to, const String* from) {
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
@@ -64,21 +62,20 @@ lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, cons
                                 std::uint32_t unk1c_) {
     unk08 = unk08_;
     unk04 = unk04_;
-    CopyText(&text, text_, static_cast<std::uint8_t>(unk04_));
+    CopyText(&text, text_);
     unk1c = unk1c_;
 }
 
-lobby::ChatMessage::ChatMessage(const ChatMessage& other, std::uint8_t allocator) {
+lobby::ChatMessage::ChatMessage(const ChatMessage& other) {
     unk04 = other.unk04;
     unk08 = other.unk08;
-    CopyText(&text, &other.text, allocator);
+    CopyText(&text, &other.text);
     unk1c = other.unk1c;
 }
 
-lobby::ChatMessage::ChatMessage(std::uint8_t allocator) {
+lobby::ChatMessage::ChatMessage() {
     unk04 = 0;
     unk08 = 0;
-    text.allocator = allocator;
     text.ptr = nullptr;
     text.len = 0;
     text.res = 0;

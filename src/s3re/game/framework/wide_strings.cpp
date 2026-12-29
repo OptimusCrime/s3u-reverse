@@ -15,9 +15,7 @@
 // would loop for ever (kept as in the original). Then operator delete
 // (buffer) (also when null), the result = assign(local, 0, 0xFFFFFFFF),
 // and the local's ~string.
-//
-// Allocator bytes: the local's, the temporaries' and the result's come from
-// uninitialized stack bytes of the original; ours use 0. Only the result's
+// Only the result's
 // leaves the function (an empty allocator's byte, never read).
 
 #include "game/tables.h"
@@ -72,7 +70,6 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
         } while (position < source->len);
     }
     msvc6::GameOperatorDelete(buffer);
-    result->allocator = 0;
     msvc6::detail::Clear(result);
     result->String::AssignSubstr(&text, 0, kAll);
     text.Destroy();
@@ -89,8 +86,7 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // unterminated, and the string(buffer) reads the uninitialized heap block,
 // which differs between the two runs here; the emulator spec, whose
 // operator new hands both the same bytes, covers them), sometimes without buffer. Compared: EAX
-// (as result), the result's text, length, capacity and count byte (its
-// allocator byte is the original's stack garbage: not compared).
+// (as result), the result's text, length, capacity and count byte.
 
 // ---------------------------------------------------------------------------
 // NarrowToWideString (0x0060b840, session-r17): the other direction, a
@@ -113,10 +109,6 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // assign(local, 0, npos 0x655dcc), and the local's destructor inlined
 // (a count byte 0 or 0xFF: operator delete of the block, else one
 // reference less).
-//
-// Allocator bytes: the local's comes from an uninitialized stack byte of
-// the original and is copied into the result's; ours use 0 (an empty
-// allocator's byte, never read; reimplementation_notes.md).
 
 namespace {
 
@@ -149,7 +141,6 @@ msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* 
         } while (position < source->len);
     }
     msvc6::GameOperatorDelete(buffer);
-    result->allocator = text.allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
@@ -169,7 +160,6 @@ msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* 
 // Tests: random narrow texts of ASCII and Latin-1 characters (no zero
 // characters, see above), sometimes empty or without buffer, and sources
 // whose count byte says shared. Compared: EAX (as result), the result's
-// text, length, capacity and count byte (its allocator byte is the
-// original's stack garbage: not compared).
+// text, length, capacity and count byte.
 
 }  // namespace s3re::game

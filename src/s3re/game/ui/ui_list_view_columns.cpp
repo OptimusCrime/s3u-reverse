@@ -18,11 +18,7 @@
 //   the caption is empty, made as the compiler wrote string(""): an empty
 //   caption, a temporary assigned "" (0x7a7868; assign 0x4021c0), a copy of
 //   it (string(x, 0, npos, allocator) 0x4078a0) assigned to the caption
-//   (0x401d60), both temporaries freed (_Tidy(true) 0x402170). The caption's
-//   and the first temporary's allocator bytes are the low byte of `a` (their
-//   empty allocators share its argument slot); the copy's comes from an
-//   uninitialized byte of the original's frame, ours 0 (freed before the
-//   return; docs/reimplementation_notes.md, case b).
+//   (0x401d60), both temporaries freed (_Tidy(true) 0x402170).
 // CListView::AddColumnWithTextId (0x00423d30): (textId, type, width, a,
 //   listener) ret 0x14: the caption is CGraphicsData::TextAddress 0x5faaa0
 //   (textId, -1) (on Dialog::GraphicsData 0x4168c0 of the element) through a
@@ -76,9 +72,8 @@ using msvc6::String;
 
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
-String EmptyString(std::uint32_t allocatorFrom) {
+String EmptyString() {
     String s{};
-    s.allocator = static_cast<std::uint8_t>(allocatorFrom);
     s.Tidy(0);
     return s;
 }
@@ -126,12 +121,11 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 // every line, its header if headers are shown).
 void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
                               std::uint32_t a, s3re::game::ui::CellCallback* listener) {
-    String caption = EmptyString(a);
-    String empty = EmptyString(a);
+    String caption = EmptyString();
+    String empty = EmptyString();
     AssignText(&empty, texts::kEmpty.c_str());
     String copy{};
-    const std::uint8_t copyAllocator = 0;
-    copy.FromSubstr(&empty, 0, 0xffffffffu, &copyAllocator);
+    copy.FromSubstr(&empty, 0, 0xffffffffu);
     caption.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     empty.Tidy(1);
@@ -143,11 +137,11 @@ void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
 // Purpose: Appends a column with a caption (a text id) to a list view.
 void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type,
                                         std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
-    String caption = EmptyString(textId);
+    String caption = EmptyString();
     auto* graphics = Dialog_GraphicsData();
     const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
     if (text != nullptr) {
-        String temporary = EmptyString(textId);
+        String temporary = EmptyString();
         AssignText(&temporary, text);
         caption.String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
         temporary.Tidy(1);

@@ -107,7 +107,7 @@ void OnGroupFailed(CLobbyManager* self, const StatusMessage* message) {
     if (state == kStateChat || state == kStateGame) {
         Group* const current = state == kStateChat ? self->chat_group.get() : self->game_group.get();
         const bool valid = current->IsValid();
-        // State 5 builds its strings with string(allocator) when the group
+        // State 5 builds its strings with string when the group
         // is valid; state 3 always with _Tidy(false).
         const EmptyStart start = state == kStateGame && valid ? EmptyStart::kDefault : EmptyStart::kTidy;
         BuildFrame(f, message, start, SecondString::kEmpty);

@@ -54,12 +54,11 @@
 //   (const string& msg, mostDerived) ret 8: if mostDerived, +4 = 0x65cbb8;
 //   CRunTimeError(msg, 0); vtable 0x65cbb0. EAX = this.
 //
-// Known differences (allocator bytes, see docs/reimplementation_notes.md):
+// Known differences:
 // CMemorySoundFile's name (+4) gets the low byte of the address of the
 // constructor's own temporary (CSoundFile's copy takes its argument's
 // slot), and Describe's result the byte of an uninitialized local of the
-// original; both are never read. The other temporaries' allocator bytes
-// (uninitialized in the original, freed before returning) are 0 in ours.
+// original; both are never read.
 
 #include "game/framework/thread_layout.h"
 #include "game/framework/directx_sound.h"
@@ -70,7 +69,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -107,13 +105,11 @@ constexpr std::uint8_t kSignFlip = 0x80;  // signed to unsigned 8-bit samples
 
 // `target` = string(string(text)) as the original inlines it into an empty
 // string: a temporary from the text, a copy of it, assign, free both.
-void AssignThroughTemporaries(String* target, const char* text, std::uint8_t allocator) {
+void AssignThroughTemporaries(String* target, const char* text) {
     String fromText;
-    fromText.allocator = allocator;
     fromText.Tidy(0);
     fromText.AssignChars(text, msvc6::detail::Length(text));
     String copy;
-    copy.allocator = allocator;
     copy.Tidy(0);
     copy.String::AssignSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
@@ -123,11 +119,10 @@ void AssignThroughTemporaries(String* target, const char* text, std::uint8_t all
 
 // The same with the out-of-line constructors (0x407a50, 0x4078a0).
 void AssignThroughConstructors(String* target, const char* text) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fromText;
     String copy;
-    fromText.FromText(text, &allocator);
-    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu, &allocator);
+    fromText.FromText(text);
+    copy.FromSubstr(&fromText, 0, 0xFFFFFFFFu);
     target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
     copy.Tidy(1);
     fromText.Tidy(1);
@@ -139,22 +134,15 @@ void EraseAndFree(String* s) {
     s->Tidy(1);
 }
 
-// The same with the out-of-line erase() (0x407b10).
-void CallEraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
-}
-
 // The name of a sample in memory, for CMemorySoundFile's constructor. All
 // three strings (this one and the two temporaries) take the low byte of the
 // constructor's `format` as allocator byte (its stack slot holds their empty
 // allocator arguments in the original; deliberate).
 class MemoryFileName {
 public:
-    explicit MemoryFileName(const void* format) {
-        const auto allocator = msvc6::AllocatorByteFrom(format);
-        framework::MakeEmpty(&name_, allocator);
-        AssignThroughTemporaries(&name_, texts::kMemoryMappedFile.c_str(), allocator);
+    MemoryFileName() {
+        framework::MakeEmpty(&name_);
+        AssignThroughTemporaries(&name_, texts::kMemoryMappedFile.c_str());
     }
     ~MemoryFileName() noexcept(false) { EraseAndFree(&name_); }
     MemoryFileName(const MemoryFileName&) = delete;
@@ -213,10 +201,6 @@ s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Co
 // ---------------------------------------------------------------------------
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x005c2270, DirectX_CSoundFile_Construct);
 
 // Purpose: constructor of the abstract sound source of an effect (keeps
@@ -227,10 +211,7 @@ s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(CSoundFile* file
 }
 
 framework::CSoundFile::CSoundFile(const String* fileName) {
-    // The copy constructor's allocator byte: the low byte of the argument
-    // (deliberate, see the header).
-    const auto allocator = msvc6::AllocatorByteFrom(fileName);
-    name.FromSubstr(fileName, 0, 0xFFFFFFFFu, &allocator);
+    name.FromSubstr(fileName, 0, 0xFFFFFFFFu);
 }
 
 framework::CSoundFile::~CSoundFile() noexcept(false) {
@@ -250,7 +231,7 @@ framework::CMemorySoundFile* framework::CMemorySoundFile::Construct(const void* 
 
 framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
                                               std::uint32_t conversion)
-    : CSoundFile(MemoryFileName(sourceFormat).get()), data(static_cast<const std::uint8_t*>(samples)), bytes(sampleBytes),
+    : CSoundFile(MemoryFileName().get()), data(static_cast<const std::uint8_t*>(samples)), bytes(sampleBytes),
       position(0), mode(conversion) {
     std::memcpy(&format, sourceFormat, sizeof(format));
     ApplyConversion(this);
@@ -326,13 +307,10 @@ String* DirectX_CDirectSoundException_Describe(framework::CDirectSoundException*
 }
 
 String* framework::CDirectSoundException::Describe(String* result) {
-    const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
     String at;
-    at.allocator = allocator;
     at.Tidy(0);
     game::AssignThroughConstructors(&at, texts::kOcurredAt.c_str());
     String head;
-    head.allocator = allocator;
     head.Tidy(0);
     game::AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
 
@@ -341,7 +319,7 @@ String* framework::CDirectSoundException::Describe(String* result) {
     msvc6::String_ConcatChars(&withName, &head, name);
     msvc6::String_ConcatString(&withAt, &withName, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, where);
-    result->FromSubstr(&whole, 0, 0xFFFFFFFFu, &allocator);
+    result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
     String* const destroyed[] = {&whole, &withAt, &withName, &head, &at};
     for (String* s : destroyed) {
         CallEraseAndFree(s);

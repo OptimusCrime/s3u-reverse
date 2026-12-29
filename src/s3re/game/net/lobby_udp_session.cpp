@@ -159,10 +159,6 @@ struct TimeVal {
     std::int32_t microseconds;
 };
 
-CUDPSession* AsSession(lobby::CUDPSession* self) {
-    return self;
-}
-
 std::int32_t LastError() {
     return static_cast<std::int32_t>(Lobby_Winsock_WSAGetLastError());
 }

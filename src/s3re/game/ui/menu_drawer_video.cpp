@@ -26,10 +26,7 @@
 //   mciSendStringA(play, the answer, 0x80, window), DebugLog. The alias is
 //   destroyed (erase(0, npos) and _Tidy(true), inlined). EAX = the last
 //   mciSendStringA's result.
-//
-// Known differences: the allocator bytes of the alias, the location and
-// their temporaries are uninitialized stack bytes in the original (0 in
-// ours; they never leave the function). The original's EH states also
+// The original's EH states also
 // free the location's temporaries when their construction throws (out of
 // memory); ours frees only the location and the alias then.
 
@@ -74,7 +71,6 @@ namespace {
 using menus::CDrawer;
 using msvc6::String;
 
-constexpr std::uint32_t kSlotReleaseSurfaces = 5;       // +0x14: (keepGraphics)
 constexpr std::uint32_t kKeepGraphics = 1;
 constexpr std::uint32_t kMessageVideoStarts = 0x804;    // to the window thread
 constexpr std::int32_t kHiddenCursor = -1;
@@ -85,7 +81,6 @@ constexpr std::int32_t kVideoWidth = 640;
 constexpr std::int32_t kVideoHeight = 480;
 constexpr std::int32_t kRepaint = 1;
 constexpr std::uint32_t kLineClientToScreen = 6626;     // netdialogs.cpp, the VERIFY
-constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack bytes in the original
 
 void* WindowOf(const CDrawer* self) { return self->window; }
 
@@ -93,7 +88,7 @@ void* WindowOf(const CDrawer* self) { return self->window; }
 // throw unwinds it, like the original's local.
 struct AliasString {
     String text;
-    AliasString() { framework::MakeEmpty(&text, kAllocator); }
+    AliasString() { framework::MakeEmpty(&text); }
     ~AliasString() { framework::EraseAndFree(&text); }
     AliasString(const AliasString&) = delete;
     AliasString& operator=(const AliasString&) = delete;
@@ -110,14 +105,14 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 // 0x498aec..0x498bc5: VERIFY(::ClientToScreen (hMainWindow, &p)) failed.
 [[noreturn]] void ThrowClientToScreenFailed() {
     String location;
-    framework::MakeEmpty(&location, kAllocator);
+    framework::MakeEmpty(&location);
     {
         String fromText;
-        framework::MakeEmpty(&fromText, kAllocator);
+        framework::MakeEmpty(&fromText);
         const char* const text = texts::kEmpty.c_str();
         fromText.AssignChars(text, msvc6::detail::Length(text));
         String copy;
-        copy.FromSubstr(&fromText, 0, 0xffffffffu, &kAllocator);
+        copy.FromSubstr(&fromText, 0, 0xffffffffu);
         location.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         fromText.Tidy(1);
@@ -153,7 +148,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // window is notified when it ends (then StopVideo runs).
 std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
     AliasString alias;
-    framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
+    framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str());
     ReleaseSurfaces(kKeepGraphics);
     SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
     SetCursor(kHiddenCursor);

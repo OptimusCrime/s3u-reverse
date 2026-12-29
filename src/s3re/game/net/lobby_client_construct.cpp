@@ -31,7 +31,6 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -58,10 +57,7 @@ using ServerTexts = watcom::WCValOrderedVector<String>;
 
 using lobby::LobbyClientArgs;
 
-constexpr std::uint32_t kLocalFromEntry = 0x30;  // the local CSocketAddress: entry ESP - 0x30 in the original
-
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void MakeEmpty(String* s) {
     s->Tidy(0);
 }
 
@@ -70,13 +66,11 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, LobbyClientArgs args);
 S3RE_FUNCTION(0x005dc870, LobbyClient_CLobbyClient_Construct);
 
-lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game,
-                                std::uint8_t addressAllocator)
+lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game)
     : session(nullptr) {
     application = *game;
-    const auto allocator = msvc6::AllocatorByteFrom(game);
     for (String* text : {&logon6c, &logon80, &logon90, &serverName}) {
-        MakeEmpty(text, allocator);
+        MakeEmpty(text);
     }
     loggedIn = 0;
     unkB1 = 0;
@@ -91,7 +85,6 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
         watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length,
                                              address.get());
         if (indexServerAddresses.length > length && indexServerAddresses.data != nullptr) {
-            indexServerAddresses[length].host.allocator = addressAllocator;
         }
         address->host.Erase(0, msvc6::detail::Npos());
         address->host.Tidy(1);
@@ -101,9 +94,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
 // Purpose: builds the lobby client: its address and server lists, the game's
 // GUID, and the lobby server addresses from "host:port" texts.
 lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, LobbyClientArgs args) {
-    // The inserted copies' allocator byte: the original local's address.
-    const char* const entry = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
-    ::new (self) lobby::LobbyClient(*args.servers, args.application, msvc6::AllocatorByteFrom(entry - kLocalFromEntry));
+    ::new (self) lobby::LobbyClient(*args.servers, args.application);
     watcom::DestroyInPlace(args.servers.get());
     return self;
 }

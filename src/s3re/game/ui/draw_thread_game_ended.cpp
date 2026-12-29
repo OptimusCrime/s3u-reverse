@@ -37,10 +37,6 @@
 //     OnVideoFinished 0x497c40, sprintf(text 0x900da, "%s (Error code %i)")
 //     as a string, ShowMessageBox 0x496d50 (text, 1);
 //   the three strings erased and freed (states 32..34).
-// Allocator bytes: the strings' are unwritten frame bytes of the original
-// (esp+3, esp+0x13, esp+0x12), the flag passed to CLogonDialog has three
-// unwritten bytes above it; ours 0 (docs/reimplementation_notes.md,
-// "Uninitialized stack data in general"; known difference for the flag).
 // The original tests the constant "" 0x7a7868 for null (never) before two
 // comparisons; ours leaves that out.
 
@@ -204,7 +200,6 @@ void UnwindFrame(Frame& frame, int state) {
 // there is none.
 void SetVideo(Frame& frame, const char* file, volatile int& state, int tempState) {
     if (file != nullptr) {
-        frame.temp.allocator = 0;
         frame.temp.Tidy(0);
         frame.temp.AssignChars(file, msvc6::detail::Length(file));
         state = tempState;
@@ -257,13 +252,11 @@ void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& sta
         self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
     msvc6::Sprintf(frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
     const int message = strings.first + 4;
-    text->allocator = 0;
     text->Tidy(0);
     state = message;
-    const std::uint8_t frameByte = 0;
-    const auto* chars = built->FromText(frame.text, &frameByte);
+    const auto* chars = built->FromText(frame.text);
     state = message + 1;
-    const auto* copied = copy->FromSubstr(chars, 0, kAll, &frameByte);
+    const auto* copied = copy->FromSubstr(chars, 0, kAll);
     state = message + 2;
     text->String::AssignSubstr(copied, 0, msvc6::detail::Npos());
     copy->Tidy(1);

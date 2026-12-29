@@ -24,9 +24,6 @@
 //   Leave (0x60d680); the result constructed (0x5de090 (0, 0)) and assigned the local; the local's base destroyed (0x5dff70).
 // Unwinding (EH map 0x6836e0) by stage; the result destroyed (0x5ddba0)
 // only once constructed (flag bit 1), the error's text by flag bit 2.
-// The locals sit at the original's frame offsets (S3RE_FRAME_THUNK): the
-// copies into the vectors take allocator bytes from the addresses of
-// their sources.
 
 #include "common/word_size.h"
 #include "game/call.h"
@@ -39,7 +36,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -86,31 +82,21 @@ using watcom::VectorBase;
 
 const msvc6::ThrowInfo* const& kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
-constexpr std::uint32_t kServerSecond = 0x10;
 constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
 constexpr std::uint32_t kErrorCode = 30;
-constexpr std::uint32_t kErrorFlag = 1;
 
 constexpr std::uint32_t kResultBuilt = 1;  // flag bits
 constexpr std::uint32_t kTextBuilt = 2;
 
-// The original's frame (F = ESP after its prologue; EBP = F + 0x9c).
-struct RequestPlace {
-    std::uint8_t unk00[0xc];
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
-};
-struct GetLobbyServerFrame {
-    std::uint8_t unk00[0x18];
-    msvc6::ObjectBytes<LobbyServerVector> list;  // +0x18
-    union {                                      // +0x34 one after the other
+// The locals.
+struct GetLobbyServerLocals {
+    msvc6::ObjectBytes<LobbyServerVector> list;
+    union {  // one after the other
         framework::CLobbyServer server;
-        RequestPlace request;                    // (the message at +0x40)
+        msvc6::ObjectBytes<framework::CLMGeneric> request;
     };
-    std::uint8_t unk54[0x10];
-    String text;                                 // +0x64
+    String text;
 };
-static_assert(sizeof(void*) != 4 || (offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64));
-static_assert(sizeof(void*) != 4 || offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
 
 std::uint32_t FreeBlock(void* block) {
     return msvc6::GameOperatorDelete(block);
@@ -123,13 +109,13 @@ void EraseAndFree(Cleanups& c, String* s) {
     s->Tidy(1);
 }
 
-void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerFrame* frame) {
+void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerLocals* locals) {
     VectorBase* const servers = session->serverData->Plain();
     watcom::LobbyPairVector_BareResize(servers, 0);
     servers->length = 0;
     session->protocolPending = 1;
     session->answerReceived = 0;
-    framework::CLMGeneric* const request = frame->request.message.get();
+    framework::CLMGeneric* const request = locals->request.get();
     framework::CLMGeneric* const made = Lobby_CLMGetLobbyServerList_Construct(request);
     c.Push(MessageUnwind(), request);
     session->connection->SendProtocolMessage(session->server, made, 0);
@@ -137,15 +123,14 @@ void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerFrame* 
     request->Destroy();
 }
 
-void ThrowNoServer(Cleanups& c, GetLobbyServerFrame* frame, const LobbyServerVector* result, volatile std::uint32_t& flags) {
+void ThrowNoServer(Cleanups& c, GetLobbyServerLocals* locals, volatile std::uint32_t& flags) {
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
     c.Push(&FreeBlock, block);
-    String* const text = &frame->text;
+    String* const text = &locals->text;
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         // The original reads [ebp+0Bh]: the high byte of the result's address.
-        text->allocator = msvc6::AllocatorByteFrom(result, msvc6::LeftoverByte::High);
         text->Tidy(0);
         c.Push(&msvc6::String::TidyFree, text);
         AssignThroughTemporaries(c, text, texts::kGetLobbyServer.c_str(), FirstTemp::FromText);
@@ -160,14 +145,13 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerFrame* frame, const LobbyServerVec
     msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
 
-void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* frame, volatile std::uint32_t& flags,
-                    const LobbyServerVector* result) {
+void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerLocals* locals, volatile std::uint32_t& flags) {
     lobby::ServerDataVector* const servers = session->serverData.get();
     if (servers->length == 0) {
-        ThrowNoServer(c, frame, result, flags);
+        ThrowNoServer(c, locals, flags);
     }
-    LobbyServerVector* const list = frame->list.get();
-    framework::CLobbyServer* const built = &frame->server;
+    LobbyServerVector* const list = locals->list.get();
+    framework::CLobbyServer* const built = &locals->server;
     String* const server = &built->name;
     String* const second = &built->address;
     for (std::uint32_t i = 0; i < servers->length; ++i) {
@@ -207,27 +191,16 @@ void ReturnList(Cleanups& c, LobbyServerVector* result, LobbyServerVector* list,
 
 }  // namespace
 
-// The stack argument: the hidden result.
-struct GetLobbyServerArgs {
-    LobbyServerVector* result;
-};
-
-LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
-
-LobbyServerVector* LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self,
-                                                            LobbyServerVector* result) {
-    return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
-}
-
-S3RE_FUNCTION(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer);
-
 // Purpose: the list of lobby servers: asks the lobby server list for it
 // once, and returns the servers when its answer is there (an error when
 // it named none).
-LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args) {
+LobbyServerVector* LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self,
+                                                            LobbyServerVector* result) {
+    msvc6::ObjectBytes<GetLobbyServerLocals> storage{};
+    GetLobbyServerLocals* const locals = storage.get();
     LobbySession* const session = self;
-    LobbyServerVector* const resultVector = args->result;
-    LobbyServerVector* const list = frame->list.get();
+    LobbyServerVector* const resultVector = result;
+    LobbyServerVector* const list = locals->list.get();
     Cleanups c;
     volatile std::uint32_t flags = 0;
     Guarded(c, [&] {
@@ -244,12 +217,12 @@ LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* f
         session->lock->Enter();
         c.Push(&framework::CCriticalSection::Leave, session->lock);  // the catch (...)
         if (session->protocolPending == 0) {
-            RequestServerList(c, session, frame);
+            RequestServerList(c, session, locals);
         }
         if (session->answerReceived != 0) {
             session->protocolPending = 0;
             session->answerReceived = 0;
-            CollectServers(c, session, frame, flags, resultVector);
+            CollectServers(c, session, locals, flags);
         }
         c.Pop();
         session->lock->Leave();
@@ -258,5 +231,6 @@ LobbyServerVector* GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* f
     c.PopTo(0);
     return resultVector;
 }
+S3RE_FUNCTION(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer);
 
 }  // namespace s3re::game

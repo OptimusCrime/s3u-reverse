@@ -72,7 +72,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 
 using Member0 = std::uint32_t (*)(void*);

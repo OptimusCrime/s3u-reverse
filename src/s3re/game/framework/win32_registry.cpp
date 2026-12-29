@@ -65,8 +65,7 @@
 //     size (operator new; none: ThrowOutOfMemory("lpData", line 312)),
 //     QueryValue(c_str, NULL, buffer, &size), then text = string(buffer)
 //     through a temporary, the buffer freed, *result = text, text destroyed
-//     (erase, then free). The strings' allocator bytes are the low byte of
-//     `name`'s address (the result keeps it). EAX: result.
+//     (erase, then free). EAX: result.
 //   SetString 0x617eb0 (const std::string& name, std::string value by value,
 //     bool expand) ret 18h: SetValue(c_str, expand ? REG_EXPAND_SZ :
 //     REG_SZ, value.c_str, value.size() + 1), then the value argument is
@@ -84,14 +83,9 @@
 //     &length, &type, NULL, NULL), name = string(buffer) through a temporary,
 //     the buffer freed; a local CRegistryValueInfo(copy of name, type)
 //     (0x6161e0; the copy by 0x408cc0), *result = {its name (assign), its
-//     value} with the vtable, the local destroyed (0x616320), name destroyed.
-//     The allocator bytes are the low byte of `index`, the result's that of
-//     the temporary's address (stored over `index` by then). EAX: result.
+//     value} with the vtable, the local destroyed (0x616320), name destroyed. EAX: result.
 //   ~CRegistryValueInfo 0x616320: vtable = CRegistryValueInfo's, the name
 //     destroyed (erase, then free). EAX is not used by the callers.
-//
-// Allocator bytes: the location string's comes from a stack byte of the
-// original (an argument's or a local's); it is never copied, ours use 0.
 
 #include "game/framework/exception_strings.h"
 #include "msvc6/leftover_register.h"
@@ -101,7 +95,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -153,15 +146,11 @@ constexpr std::uint32_t kLineValueData = 312;   // QueryString's buffer
 
 // CRegistryValueInfo(std::string name by value, value) (0x6161e0), ret 14h.
 
-CRegistryKey* KeyOf(framework::CRegistryKey* self) {
-    return self;
-}
-
 // The check failed: ThrowWin32Error with the registry call's result.
 void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
     String location;
-    framework::MakeEmpty(&location, 0);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+    framework::MakeEmpty(&location);
+    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
     framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
         Win32_ThrowWin32Error(
             texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line, static_cast<std::uint32_t>(result),
@@ -205,9 +194,9 @@ char* NewBuffer(std::uint32_t size, const GameText& name, std::uint32_t line) {
 
 // `target` = string(text) through a temporary: _Tidy + assign(text, n),
 // then target.assign(temporary, 0, npos), the temporary freed.
-void AssignThroughTemporary(String* target, const char* text, std::uint8_t allocator) {
+void AssignThroughTemporary(String* target, const char* text) {
     String temporary;
-    framework::MakeEmpty(&temporary, allocator);
+    framework::MakeEmpty(&temporary);
     temporary.AssignChars(text, msvc6::detail::Length(text));
     target->String::AssignSubstr(&temporary, 0, msvc6::detail::Npos());
     temporary.Tidy(1);
@@ -439,19 +428,17 @@ S3RE_METHOD(0x00617a40, framework::CRegistryKey::QueryString);
 s3re::msvc6::String* framework::CRegistryKey::QueryString(s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name) {
     const auto* key = name;
-    const auto allocator = msvc6::AllocatorByteFrom(name);  // the stack byte the original uses
     String text;
-    framework::MakeEmpty(&text, allocator);
+    framework::MakeEmpty(&text);
     std::uint32_t size = 0;
     std::uint32_t type;  // not read
     QueryValue(CStrOf(key), &type, nullptr, &size);
     char* const buffer = NewBuffer(size, texts::kRegistryLpData, kLineValueData);
     QueryValue(CStrOf(key), nullptr, buffer, &size);
     // (The original assigns "" when the buffer is null, after the throw.)
-    AssignThroughTemporary(&text, buffer, allocator);
+    AssignThroughTemporary(&text, buffer);
     msvc6::GameOperatorDelete(buffer);
     auto* out = result;
-    out->allocator = allocator;
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
@@ -494,9 +481,8 @@ S3RE_METHOD(0x00617350, framework::CRegistryKey::GetValueInfo);
 // values).
 s3re::game::framework::CRegistryValueInfo* framework::CRegistryKey::GetValueInfo(s3re::game::framework::CRegistryValueInfo* result,
                                                          std::uint32_t index) {
-    const auto allocator = static_cast<std::uint8_t>(index & 0xFF);  // the stack byte the original uses
     String text;
-    framework::MakeEmpty(&text, allocator);
+    framework::MakeEmpty(&text);
     std::uint32_t longest = 0;
     QueryInfo(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &longest, nullptr, nullptr, nullptr);
     std::uint32_t length = longest + 1;
@@ -504,21 +490,15 @@ s3re::game::framework::CRegistryValueInfo* framework::CRegistryKey::GetValueInfo
     std::uint32_t type = 0;  // uninitialized in the original; written by a successful EnumValue
     EnumValue(index, name, &length, &type, nullptr, nullptr);
     // (The original assigns "" when the buffer is null, after the throw.)
-    AssignThroughTemporary(&text, name, allocator);
+    AssignThroughTemporary(&text, name);
     msvc6::GameOperatorDelete(name);
     // A local CRegistryValueInfo from a copy of the name (passed by value).
     String copy;
     copy.FromSubstrDefault(&text, 0, 0xFFFFFFFFu);
     msvc6::ObjectBytes<framework::CRegistryValueInfo> local;
     CRegistryValueInfo_Construct(local.get(), copy, type);
-    // The result name's allocator byte is read from the stack slot of
-    // `index`, which the original has overwritten by then with the address
-    // of the by-value temporary (its entry ESP - 0x64; the same for our
-    // frame, since the caller's ESP is the same).
-    constexpr std::ptrdiff_t kTemporaryBelowEntry = 0x64;
     ::new (result) framework::CRegistryValueInfo(
-        local->name, local->value,
-        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kTemporaryBelowEntry));
+        local->name, local->value);
     Win32_CRegistryValueInfo_Destroy(local.get());
     framework::EraseAndFree(&text);
     return result;

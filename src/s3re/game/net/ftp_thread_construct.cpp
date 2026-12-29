@@ -24,12 +24,7 @@
 // members; the vtables through the vbtable (with the vtordisp before the
 // CThread part); host = url.substr(6, find("/", 6) - 6) (after "ftp://"),
 // path = url.substr(find("/", 6)). EAX = this.
-//
-// Allocator bytes (the empty allocator object of each string): copied from
-// whatever byte the original names, here the low byte of the argument
-// whose stack slot it uses (the members' bytes are compared); the
-// temporaries' bytes come from uninitialized stack bytes in the second
-// constructor (ours: 0; they're never read). The strings and vectors
+// The strings and vectors
 // aren't destroyed when a callee throws (no unwinding; known difference).
 
 #include "game/framework/thread_layout.h"
@@ -42,7 +37,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -93,31 +87,31 @@ std::uint32_t FindSlash(const String* s, std::uint32_t from) {
 }
 
 // target = substr; then the temporary emptied (erase) and released.
-void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, std::uint8_t allocator) {
+void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n) {
     String piece{};
-    piece.FromSubstr(source, pos, n, &allocator);
+    piece.FromSubstr(source, pos, n);
     target->String::AssignSubstr(&piece, 0, kNpos);
     piece.Erase(0, kNpos);
     piece.Tidy(1);
 }
 
 // The status text: built in a temporary, copied through a second one.
-void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t allocator2) {
+void SetStatusText(CFTPThread* ftp) {
     String text{};
     String copy{};
-    text.FromText(texts::kFtpNoProblems.c_str(), &allocator1);
-    copy.FromSubstr(&text, 0, kNpos, &allocator2);
+    text.FromText(texts::kFtpNoProblems.c_str());
+    copy.FromSubstr(&text, 0, kNpos);
     ftp->status.String::AssignSubstr(&copy, 0, kNpos);
     copy.Tidy(1);
     text.Tidy(1);
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
-void SplitUrl(CFTPThread* ftp, const String* url, std::uint8_t allocator) {
+void SplitUrl(CFTPThread* ftp, const String* url) {
     std::uint32_t slash = FindSlash(url, kSchemeLength);
-    AssignPiece(&ftp->host, url, kSchemeLength, slash - kSchemeLength, allocator);
+    AssignPiece(&ftp->host, url, kSchemeLength, slash - kSchemeLength);
     slash = FindSlash(url, kSchemeLength);
-    AssignPiece(&ftp->path, url, slash, kNpos, allocator);
+    AssignPiece(&ftp->path, url, slash, kNpos);
 }
 
 }  // namespace
@@ -134,22 +128,19 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
       CMessagedThread(0, 0),
       session(nullptr),
       owner(threadOwner),
-      // The members' allocator bytes: the low byte of `url` (the argument's slot).
-      host(msvc6::AllocatorByteFrom(url)),
-      path(msvc6::AllocatorByteFrom(url)),
+      host(),
+      path(),
       files(kVectorCapacity, kVectorGrow),
       versions(0, 0),
       progress(0),
       done(0),
       error(0),
-      status(msvc6::AllocatorByteFrom(url)) {
-    const auto allocator = msvc6::AllocatorByteFrom(url);
+      status() {
     watcom::IntVectorOf(&versions)->Assign(sizes);
-    SetStatusText(this, std::uint8_t{1}, static_cast<std::uint8_t>(threadOwner));
+    SetStatusText(this);
     String unused{};  // an unused local string
-    unused.allocator = allocator;
     unused.Tidy(0);
-    SplitUrl(this, url, allocator);
+    SplitUrl(this, url);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
         const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
             const_cast<VectorBase*>(filesToLoad), i);
@@ -166,34 +157,31 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
       CMessagedThread(0, 0),
       session(nullptr),
       owner(threadOwner),
-      // The members' allocator bytes: the low byte of `url` (the argument's slot).
-      host(msvc6::AllocatorByteFrom(url)),
-      path(msvc6::AllocatorByteFrom(url)),
+      host(),
+      path(),
       files(kVectorCapacity, kVectorGrow),
       versions(kVectorCapacity, kVectorGrow),
       progress(0),
       done(0),
       error(0),
-      status(std::uint8_t{1}) {  // (the original's allocator byte: the "most derived" argument)
-    const auto allocator = msvc6::AllocatorByteFrom(url);
-    const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
-    SetStatusText(this, static_cast<std::uint8_t>(threadOwner), uninitialized[0]);
+      status() {
+    SetStatusText(this);
     String directory{};
     String file{};
-    directory.Default(&uninitialized[0]);
-    file.Default(&uninitialized[1]);
+    directory.Default();
+    file.Default();
     watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
-    SplitUrl(this, url, allocator);
+    SplitUrl(this, url);
     // The file: what follows the path's last slash.
     file.String::AssignSubstr(&path, 0, kNpos);
     while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
         const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
                                                static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
-        AssignPiece(&file, &file, slash + 1, kNpos, allocator);
+        AssignPiece(&file, &file, slash + 1, kNpos);
     }
     // The path keeps the directory.
-    AssignPiece(&path, &path, 0, path.len - file.len, allocator);
+    AssignPiece(&path, &path, 0, path.len - file.len);
     GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
     watcom::StringVector_InsertAt(
         files.Plain(), files.length,

@@ -31,9 +31,7 @@
 //      Win32::CApplication::DetachFromMedium(flag == 2) 0x60edb0 (the
 //      argument dword keeps the flag's upper three bytes: `sete al`).
 //  11. DirectX::CGameAppDraw::OnStart 0x5b5a30 on the subobject at +0x48.
-// The local strings' allocator bytes are uninitialized stack bytes in the
-// original (0 in ours); none of them leaves the function (assign does not
-// copy it into g_gameFolder). If GetModuleFileNameA fails, the original
+//  If GetModuleFileNameA fails, the original
 // reads its uninitialized path buffer; ours starts it empty (the call does
 // not fail for the running program). Exceptions (only on the way to a
 // fatal error report): the original's EH map 0x66b428 (25 states, handler
@@ -114,16 +112,9 @@ constexpr std::uint32_t kThreadPriority = 2;     // THREAD_PRIORITY_HIGHEST
 constexpr std::uint32_t kDetachNever = 1;        // GameConfig +0x2c
 constexpr std::uint32_t kDetachAlways = 2;
 constexpr std::uint32_t kWhole = 0xffffffffu;    // the -1 length the original pushes
-constexpr std::uint8_t kAllocator = 0;           // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 void MakeEmpty(String* s) {
-    s->allocator = kAllocator;
     s->Tidy(0u);
-}
-void EraseAndFree(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    s->Tidy(1u);
 }
 
 // The unwind actions of the EH map 0x66b428.
@@ -144,10 +135,10 @@ void EraseAndFreeUnwinding(String* s) {
 void AssignUnwinding(String* target, const char* text) {
     String fromText;
     String copy;
-    fromText.FromText(text, &kAllocatorByte);
+    fromText.FromText(text);
     framework::UndoOnUnwind(
         [&] {
-            copy.FromSubstr(&fromText, 0, kWhole, &kAllocatorByte);
+            copy.FromSubstr(&fromText, 0, kWhole);
             framework::UndoOnUnwind(
                 [&] { target->String::AssignSubstr(&copy, 0, msvc6::detail::Npos()); },
                 [&] { TidyFreeOnUnwind(&copy); });
@@ -200,8 +191,7 @@ void SetGameFolder() {
     String folder;
     framework::UndoOnUnwind(  // state 4
         [&] {
-            folder.FromSubstr(&program, 0u, folderLength,
-                     &kAllocatorByte);
+            folder.FromSubstr(&program, 0u, folderLength);
             framework::UndoOnUnwind(  // state 5
                 [&] {
                     (&g_gameFolder.get())
@@ -249,7 +239,7 @@ void BuildTestRunText() {
     String message;
     framework::UndoOnUnwind(  // state 16
         [&] {
-            day.FromSubstr(&date, 0u, kDateCharacters, &kAllocatorByte);
+            day.FromSubstr(&date, 0u, kDateCharacters);
             framework::UndoOnUnwind(  // state 17
                 [&] {
                     MakeEmpty(&prefix);

@@ -71,7 +71,7 @@ std::uint32_t SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self);   
 
 namespace s3re::game {
 void Hooked_DebugLog(const char* format, ...);  // debug_log.cpp 0x428720 (a bare `ret` in S3.EXE)
-msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // logic/draw_data.cpp 0x523540
+msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp 0x523540
 ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self);         // ai/ai_census.cpp 0x55b6b0
 ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);  // ai/ai_army_groups.cpp 0x591c10
 ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // 0x593f40

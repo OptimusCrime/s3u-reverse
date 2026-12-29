@@ -162,13 +162,13 @@ void AppendName(CLobbyDialog* self, std::uint32_t index) {
 }
 
 // Part 2: the first 9 characters upper-cased compare equal to "/WHISPER ".
-bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
+bool StartsWithWhisper(CLobbyDialog* self) {
     bool equal = false;
     String text;
     self->chat_edit.GetText(&text);
     LiveThenInline(&text, [&] {
         String head;
-        head.FromSubstr(&text, 0, kWhisperLength, allocator);
+        head.FromSubstr(&text, 0, kWhisperLength);
         LiveThenInline(&head, [&] {
             String upper;
             game::ui::Lobby_ToUpperCopy(&head, &upper);
@@ -188,8 +188,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
     LiveThenDestroy(&text, [&] {
         String head;
         if (length == kWLength) {
-            const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-            head.FromSubstr(&text, 0, length, &allocator);
+            head.FromSubstr(&text, 0, length);
         } else {
             head.FromSubstrDefault(&text, 0, length);
         }
@@ -212,14 +211,13 @@ S3RE_METHOD(0x004440d0, CLobbyDialog::OnChatPlayerCell);
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",
 // "/msg ") a ": " follows it, so the message can be typed right away.
-std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement* a,
+std::uint32_t CLobbyDialog::OnChatPlayerCell(ui::CScreenElement*,
                                              std::uint32_t index) {
     if (index == kNone) {
         return index;
     }
     AppendName(this, index);
-    const std::uint8_t allocator = 0;
-    if (StartsWithWhisper(this, &allocator)) {
+    if (StartsWithWhisper(this)) {
         AppendColon(this, true);
     }
     if (StartsWith(this, kWLength, texts::kWCommand.c_str())) {

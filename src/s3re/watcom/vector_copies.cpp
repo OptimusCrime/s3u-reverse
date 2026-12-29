@@ -57,7 +57,6 @@ std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, const s3re::watcom::Vec
 namespace {
 
 constexpr std::uint32_t kShortcutSize = sizeof(game::framework::CConnectionShortcut);
-constexpr std::uint32_t kServerDataSize = sizeof(game::lobby::ServerData);
 
 void CopyRaw(void* to, const void* from, std::uint32_t size) {
     std::memcpy(to, from, size);

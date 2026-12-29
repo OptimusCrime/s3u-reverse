@@ -86,7 +86,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::int32_t kProtocolVersion = 4;  // IDirectPlay4

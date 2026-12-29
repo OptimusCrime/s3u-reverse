@@ -20,10 +20,6 @@
 //   (0x4077f0) into a temporary, result _Tidy(false) + assign(it, 0, -1),
 //   the temporary and the text destroyed (inlined erase + free). EAX =
 //   result.
-//
-// Allocator bytes: every string Describe builds (the result included) gets
-// the low byte of the result pointer: the compiler reads the allocator
-// argument from the stack slot of `result`.
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
@@ -32,7 +28,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -60,10 +55,6 @@ s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEven
 String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, String* result);
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x00430410, CEventQueueOverflow_Construct);
 S3RE_FUNCTION(0x00430560, CEventQueueOverflow_Describe);
 
@@ -86,13 +77,12 @@ String* CEventQueueOverflow_Describe(CEventQueueOverflow* self, String* result) 
 
 String* CEventQueueOverflow::Describe(String* result) {
     // deliberate: the low byte of `result` (see the header)
-    const auto allocator = msvc6::AllocatorByteFrom(result);
     String head;
-    framework::MakeEmpty(&head, allocator);
-    framework::AssignThroughAssigns(&head, texts::kEventQueueOverflowAt.c_str(), allocator);
+    framework::MakeEmpty(&head);
+    framework::AssignThroughAssigns(&head, texts::kEventQueueOverflowAt.c_str());
     String whole;
     msvc6::String_ConcatString(&whole, &head, &message);
-    framework::MakeEmpty(result, allocator);
+    framework::MakeEmpty(result);
     result->String::AssignSubstr(&whole, 0, kWholeString);
     framework::EraseAndFree(&whole);
     framework::EraseAndFree(&head);

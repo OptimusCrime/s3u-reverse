@@ -148,14 +148,6 @@ void DestroyIfExists(CPlayer* player) {
     }
 }
 
-// The base parts destroyed when something but a C++ exception leaves the
-// constructor's or destructor's body (the original's exception frames
-// 0x646e9e and 0x646ee2; for a C++ exception the compiler's do it).
-void DestroyBases(CLocalPlayer* local) {
-    local->CWin32Waitable::~CWin32Waitable();
-    local->CPlayer::~CPlayer();
-}
-
 // The constructor's event: new Win32::CEvent (null from operator new:
 // ThrowOutOfMemory), then CEvent::Create (an auto-reset event).
 void CreateMessageEvent(CLocalPlayer* local) {
@@ -188,8 +180,6 @@ void ClearAndDeleteEvent(CLocalPlayer* local) {
 // ---------------------------------------------------------------------------
 
 framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(nullptr) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
     CreateMessageEvent(this);
 }
 
@@ -208,8 +198,6 @@ void DirectX_CLocalPlayer_Destroy(framework::CPlayer* self) {
 }
 
 framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
-    CWin32Waitable* const waitablePart = this;
-    CWin32Handle* const handlePart = this;
     ClearAndDeleteEvent(this);
 }
 

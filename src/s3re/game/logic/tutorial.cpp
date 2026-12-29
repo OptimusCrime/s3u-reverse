@@ -18,9 +18,7 @@
 //   lines are shown (ShowMessage with a wstring(text, pos, n) 0x541410):
 //   the first with `kind`, the others with 255; with kind 253 the line that
 //   reaches the end of the text gets 252 instead. The text's length is
-//   re-read after each line. The allocator byte of the line strings is an
-//   uninitialized stack byte in the original (never copied by ShowMessage),
-//   ours is 0.
+//   re-read after each line.
 // CLogicThread::UpdateTutorial (0x0053fbb0): () thiscall, every tick of the
 //   tutorial (g_campaignMission 99, from Step); EAX not used. Advances the
 //   tutorial (AdvanceTutorialStep) at step 0, or when the goal of the
@@ -243,8 +241,7 @@ void CLogicThread::ShowTutorialText(const WString* text,
                 lineKind = kKindLastLine;
             }
             WString part;
-            const std::uint8_t allocator = 0;
-            part.SubstrConstruct(text, pos, end - pos, &allocator);
+            part.SubstrConstruct(text, pos, end - pos);
             CLogicThread_ShowMessage(this, part, lineKind);
         }
         length = text->len;
@@ -264,9 +261,9 @@ void CLogicThread::AdvanceTutorialStep() {
     this->world->StartTutorialWait();
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;
-    framework::MakeEmpty(&narrow, 0);
+    framework::MakeEmpty(&narrow);
     if (textChars != nullptr) {
-        framework::AssignThroughAssigns(&narrow, textChars, 0);
+        framework::AssignThroughAssigns(&narrow, textChars);
     }
     WString wide;
     const WString* widened = NarrowToWideString(&wide, &narrow);

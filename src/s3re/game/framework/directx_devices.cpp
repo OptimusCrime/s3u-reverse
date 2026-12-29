@@ -5,9 +5,7 @@
 // (framework_layout.h); the device record below.
 //
 // CDirectDrawDevice::CDirectDrawDevice (0x005b6740): GUID_NULL (0x65c0b8)
-//   at +0, empty strings at +0x10 and +0x20 (allocator bytes: the high byte
-//   of `this`, which the prologue's push ecx put in the byte the compiler
-//   reads). EAX = this.
+//   at +0, empty strings at +0x10 and +0x20. EAX = this.
 // CDirectDrawDevice::Assign (0x005b69e0, operator=): (const& x) ret 4: the
 //   GUID copied, then description and name assigned (assign(x, 0, npos)
 //   inlined twice). EAX = this.
@@ -15,13 +13,12 @@
 //   (+0x10) destroyed (split, erase, free; inlined). EAX: the last free's
 //   (callers ignore it: only the deleting destructor 0x5b8540 calls it).
 // CDirectDrawDevice::CDirectDrawDevice_copy (0x005b8560): (const& x) ret 4:
-//   the GUID, then both strings copy-constructed (allocator bytes: the low
-//   byte of &x, read from the argument's stack slot). EAX = this.
+//   the GUID, then both strings copy-constructed. EAX = this.
 // WCValOrderedVector<CDirectDrawDevice>::resize (0x005b8080): (n) ret 4:
 //   keep = min(+0x10, n) (signed); n == 0: no new block; else operator
 //   new(n * 0x30) (null: the empty exception hook 0x59f200, EAX 0); the
-//   first `keep` elements copy-constructed into it (allocator bytes: the low
-//   byte of n); then all +0x10 old elements destroyed (both strings: the
+//   first `keep` elements copy-constructed into it;
+// then all +0x10 old elements destroyed (both strings: the
 //   out-of-line erase, then the free inlined), the old block deleted; +0x10
 //   = keep, +8 = the new block, +0xc = n. EAX = 1.
 // WCValOrderedVector<CDisplayMode>::resize (0x005b8330): the same for the
@@ -40,17 +37,11 @@
 //   LPDDENUMMODESCALLBACK CreateOnDevice 0x5b6f60 passes): (desc, drawer)
 //   stdcall: a local CDisplayMode(desc) (0x5b6c30) appended to the mode
 //   vector (+0x5c) the same way (records copied as dwords). EAX = 1.
-//
-// The element's allocator bytes in EnumDevicesCallback's copy are the low
-// byte of the local's address (the copy constructor reads its argument's
-// stack slot): the original's local is at its entry ESP - 0x3c, so ours
-// writes that byte (docs/reimplementation_notes.md, case (a)).
 
 #include "game/framework/directdraw_device_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -78,11 +69,8 @@ using framework::ModeVector;
 using msvc6::String;
 
 constexpr std::uint32_t kEnumOk = 1;        // DDENUMRET_OK
-// EnumDevicesCallback's local device sits at its entry ESP - 0x3c.
-constexpr std::uintptr_t kLocalDeviceBelowEntry = 0x3c;
 
-void EmptyString(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void EmptyString(String* s) {
     msvc6::detail::Clear(s);
 }
 
@@ -151,11 +139,8 @@ S3RE_METHOD(0x005b6740, framework::DirectDrawDevice::DefaultConstruct);
 framework::DirectDrawDevice* framework::DirectDrawDevice::DefaultConstruct() {
     DirectDrawDevice* const device = this;
     std::memcpy(device->guid, &g_guidNull.get(), sizeof(device->guid));
-    // The allocator bytes are read from the byte the prologue's push ecx
-    // filled with the high byte of `this`.
-    const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
-    EmptyString(&device->description, allocator);
-    EmptyString(&device->name, allocator);
+    EmptyString(&device->description);
+    EmptyString(&device->name);
     return this;
 }
 
@@ -191,10 +176,9 @@ framework::DirectDrawDevice* framework::DirectDrawDevice::CopyConstruct(const s3
     DirectDrawDevice* const device = this;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
-    const auto allocator = msvc6::AllocatorByteFrom(x);
-    EmptyString(&device->description, allocator);
+    EmptyString(&device->description);
     device->description.String::AssignSubstr(&other->description, 0, 0xFFFFFFFFu);
-    EmptyString(&device->name, allocator);
+    EmptyString(&device->name);
     device->name.String::AssignSubstr(&other->name, 0, 0xFFFFFFFFu);
     return this;
 }
@@ -213,14 +197,13 @@ std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* vector, 
             watcom::ErrorHook(vector);
             return 0;
         }
-        const auto allocator = static_cast<std::uint8_t>(n);  // read from n's stack slot
         const auto* const old = vector->Elements();
         for (std::int32_t i = 0; i < keep; ++i) {
             DirectDrawDevice* const dst = &block[i];
             std::memcpy(dst->guid, old[i].guid, sizeof(dst->guid));
-            EmptyString(&dst->description, allocator);
+            EmptyString(&dst->description);
             dst->description.String::AssignSubstr(&old[i].description, 0, 0xFFFFFFFFu);
-            EmptyString(&dst->name, allocator);
+            EmptyString(&dst->name);
             dst->name.String::AssignSubstr(&old[i].name, 0, 0xFFFFFFFFu);
         }
     }
@@ -269,9 +252,6 @@ S3RE_FUNCTION(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 // description, name) to the drawer's device list.
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                       const char* name, void* drawer) {
-    // The original copies from its local at entry ESP - 0x3c, and the copy
-    // constructor takes the allocator bytes from that address.
-    const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kLocalDeviceBelowEntry);
     DirectDrawDevice device;
     CDirectDrawDevice_Construct(&device, guid,
                                                     description, name);
@@ -281,13 +261,7 @@ std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const ch
             return WCValOrderedVector_CDirectDrawDevice_Resize(vector, n);
         },
         &device,
-        [allocator, &device](DirectDrawDevice* dst, const DirectDrawDevice* src) {
-            dst->CopyConstruct(src);
-            if (src == &device) {
-                dst->description.allocator = allocator;
-                dst->name.allocator = allocator;
-            }
-        },
+        [](DirectDrawDevice* dst, const DirectDrawDevice* src) { dst->CopyConstruct(src); },
         [](DirectDrawDevice* dst, const DirectDrawDevice* src) { dst->Assign(src); });
     EraseAndFree(&device.name);
     EraseAndFree(&device.description);

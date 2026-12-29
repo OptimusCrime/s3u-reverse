@@ -56,7 +56,6 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_captions.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/leftover_register.h"
@@ -192,7 +191,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         ui::CStaticText* text = nullptr;
         if (block != nullptr) {
             String caption;
-            MakeCaption(&caption, msvc6::AllocatorByteFrom(block));
+            MakeCaption(&caption);
             const std::uint32_t font = ColumnChecked(this, column).image;
             text = ConstructGuarded(block, &caption, [&] { return block->Construct(&rect, &caption, font); });
             DestroyCaption(&caption);
@@ -252,7 +251,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         ui::CTextButton* button = nullptr;
         if (block != nullptr) {
             String caption;
-            MakeCaption(&caption, column);
+            MakeCaption(&caption);
             const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, &caption, [&] {
                 return block->ui::CTextButton::Construct(&rect, &caption, image, kTextButtonStyle);

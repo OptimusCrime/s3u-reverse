@@ -7,15 +7,14 @@
 #include "game/framework/exception_strings.h"
 #include "msvc6/string.h"
 
-#include <cstdint>
+#include <cstddef>
 
 namespace s3re::game::framework {
 
 struct StringMember : String {
-    // `allocatorByte`: the empty allocator object, never read; the original's
-    // compiler stores whatever stack byte it let the object share.
-    explicit StringMember(std::uint8_t allocatorByte) { MakeEmpty(this, allocatorByte); }
-    StringMember(const String* text, std::uint8_t allocatorByte) : StringMember(allocatorByte) {
+    StringMember() { MakeEmpty(this); }
+    StringMember(std::nullptr_t) = delete;
+    explicit StringMember(const String* text) : StringMember() {
         AssignSubstr(text, 0, 0xffffffffu);
     }
     ~StringMember() noexcept(false) { DestroyMember(this); }

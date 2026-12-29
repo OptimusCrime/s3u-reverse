@@ -8,12 +8,11 @@
 // +0x14 a host name (std::string; empty once resolved).
 //
 // CSocketAddress(address, port) (0x005ec9f0) ret 8: CAddress vtable,
-//   CWinsockLoader(this + 4), host name empty (its allocator byte: the low
-//   byte of `port`), CSocketAddress vtable, family AF_INET, port =
+//   CWinsockLoader(this + 4), host name empty, CSocketAddress vtable, family AF_INET, port =
 //   htons(port), address = htonl(address) (the lobby's wrappers 0x5ec830 /
 //   0x5ec810). The padding is not written. EAX = this.
 // CSocketAddress(const sockaddr*) (0x005ecd00) ret 4: the 16 bytes copied;
-//   host name empty (allocator: the low byte of the pointer).
+//   host name empty.
 // CSocketAddress(const CSocketAddress&) (0x005ecd50) ret 4: the 16 bytes
 //   and a copy of the host name (string(x, 0, npos) inlined; allocator: the
 //   low byte of the other object's address).
@@ -58,7 +57,6 @@
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -90,16 +88,10 @@ constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
-// An empty host name with `allocator`.
-void EmptyHost(String* host, std::uint8_t allocator) {
-    host->allocator = allocator;
+void EmptyHost(String* host) {
     host->ptr = nullptr;
     host->len = 0;
     host->res = 0;
-}
-
-std::uint8_t LowByte(std::uint32_t value) {
-    return static_cast<std::uint8_t>(value);
 }
 
 }  // namespace
@@ -109,7 +101,7 @@ lobby::CAddress::CAddress() {
 
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
     Lobby_CWinsockLoader_Construct(this);
-    EmptyHost(&host, LowByte(port_));
+    EmptyHost(&host);
     family = kAfInet;
     port = static_cast<std::uint16_t>(Lobby_Winsock_htons(port_));
     address = Lobby_Winsock_htonl(address_);
@@ -118,14 +110,13 @@ lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_)
 lobby::SocketAddress::SocketAddress(const void* sockaddr) {
     Lobby_CWinsockLoader_Construct(this);
     std::memcpy(&family, sockaddr, kSockAddrBytes);
-    EmptyHost(&host, msvc6::AllocatorByteFrom(sockaddr));
+    EmptyHost(&host);
 }
 
 lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     Lobby_CWinsockLoader_Construct(this);
     std::memcpy(&family, &other.family, kSockAddrBytes);
-    const std::uint8_t allocator = msvc6::AllocatorByteFrom(&other);
-    host.FromSubstr(&other.host, 0, g_stringNpos.get(), &allocator);
+    host.FromSubstr(&other.host, 0, g_stringNpos.get());
 }
 
 // Purpose: Makes a lobby socket address from an IPv4 address and a port

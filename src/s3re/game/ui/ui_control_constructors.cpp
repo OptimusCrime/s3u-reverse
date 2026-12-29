@@ -20,8 +20,7 @@
 //   vtordisp - 0xc0.
 // CProgressBar::CProgressBar (0x00422ef0): (const RECT*, most derived) ret 8:
 //   virtual base on +0x10c (vbtables 0x656804 / 0x6567fc); CGroupControl
-//   (*rect, 0) (unwind: ~CGroupControl 0x41e210 on +0xb8); the caption (its
-//   allocator byte the low byte of "most derived"); its number, a
+//   (*rect, 0) (unwind: ~CGroupControl 0x41e210 on +0xb8); the caption; its number, a
 //   CStaticText (0x41c3e0) on +0xb4 at the rect inset by 2 with font 0x24
 //   (unwind: the caption, then ~CStaticText 0x41c580); the caption
 //   destroyed; bar colour +0xf8 = 0xe67800, background +0xfc = 0xc82828,
@@ -32,8 +31,8 @@
 //   AddChild 0x416f10).
 // CUpDown::CUpDown (0x00422830): (const RECT*, min, max, most derived) ret
 //   0x10: virtual base on +0x224 (vbtables 0x65675c / 0x656754);
-//   CGroupControl(*rect, 0); listener +0xb4 = 0; the caption (allocator byte
-//   from "most derived"); the number, a CStaticText on +0xb8 at {left, top,
+//   CGroupControl(*rect, 0); listener +0xb4 = 0; the caption;
+// the number, a CStaticText on +0xb8 at {left, top,
 //   right - 12, bottom} with font 0x26; the up and down CImageButtons
 //   (0x41abe0) on +0xfc / +0x17c at {right - 12, top, right, middle} /
 //   {right - 12, middle, right, bottom} (middle = (top + bottom) / 2,
@@ -118,7 +117,6 @@ std::int32_t Minus(std::int32_t a, std::int32_t b) { return static_cast<std::int
 std::int32_t Middle(const PixelRect& rect) { return Plus(rect.top, rect.bottom) / 2; }
 
 // CProgressBar's.
-constexpr std::int32_t kProgressBarColour = 0xf8;
 constexpr std::uint32_t kProgressFont = 0x24;
 constexpr std::uint32_t kBarColour = 0xe67800;   // raw-ok: a colour (0x00bbggrr), not an offset
 constexpr std::uint32_t kBackColour = 0xc82828;  // raw-ok: a colour
@@ -143,7 +141,6 @@ constexpr std::uint32_t kScrollUpImage = 0x20006;
 constexpr std::uint32_t kScrollDownImage = 0x20005;
 constexpr std::uint32_t kScrollImage3 = 0x20007;  // probably the thumb's parts
 constexpr std::uint32_t kScrollImage4 = 0x20008;
-constexpr std::int32_t kScrollPage = 0x2e8;
 constexpr std::uint32_t kScrollUnk2ecValue = 0x1111;  // as CScreenElement's background fill
 constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
@@ -155,7 +152,6 @@ ui::CDialog::CDialog(PixelRect place, gfx::GfxDword image)
       default_button(nullptr),
       cancel_button(nullptr) {
 }
-
 
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
@@ -178,7 +174,6 @@ ui::CProgressBar::CProgressBar(const PixelRect* place)
     text.SetFlag1F(1);
     CScreenGroup::AddChild(&text);
 }
-
 
 // Purpose: Builds a progress bar (a bar with its number as text).
 s3re::game::ui::CProgressBar* ui::CProgressBar::Construct(const PixelRect* rect) {
@@ -205,7 +200,6 @@ CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t ma
     CScreenGroup::AddChild(down.Element());
     UpdateText();
 }
-
 
 // Purpose: Builds a number spinner (a text and up / down buttons) with its
 // range; the value starts at the minimum.
@@ -249,7 +243,6 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
     LayoutLines();
 }
 
-
 // Purpose: Builds a list view (a table of typed cells with a header row and
 // a scroll bar); no columns or lines yet.
 s3re::game::ui::CListView* ui::CListView::Construct(const PixelRect* rect, std::uint32_t flags,
@@ -281,7 +274,6 @@ CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
     CScreenGroup::AddChild(buttons[0].button.Element());
     CScreenGroup::AddChild(buttons[1].button.Element());
 }
-
 
 // Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
 // track between them); no range yet.

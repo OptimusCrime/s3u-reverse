@@ -43,9 +43,7 @@
 //   (0x407b10) and freed; then ~ostrstream (0x61db5c) and ~ios (0x61cb9e) of
 //   the stream. The "hex" manipulators are inlined (ios::lock inlined, ios::
 //   unlock 0x4114b0 out of line; once, for "Write to ", both out of line:
-//   0x411490). The allocator bytes of the result and the temporaries are an
-//   uninitialized stack byte (ours 0; MSVC 6.0's allocator is an empty
-//   class). EAX = result.
+//   0x411490). EAX = result.
 // ostrstream's complete-object destructor (0x00614c40, was Win32_sub_614c40;
 //   the unwind action 0x653750 of Describe jumps to it): ~ostrstream(this +
 //   8) 0x61db5c, ~ios(this + 8) 0x61cb9e; EAX = what ~ios leaves. Game code
@@ -62,7 +60,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
 #include "game/call.h"
@@ -183,10 +180,6 @@ void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self);
 // ~ios with the EAX it leaves (the unwinding code gets it).
 
 // The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-}
-
 S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
 S3RE_FUNCTION(0x00614610, Win32_CStructuredException_Construct);
 S3RE_FUNCTION(0x006103c0, Win32_CStructuredException_CopyConstruct);
@@ -267,20 +260,19 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
     const std::uint32_t count =
         streamBuf->pptr >= streamBuf->pbase ? static_cast<std::uint32_t>(streamBuf->pptr - streamBuf->pbase) : 0;
     const char* const text = msvc6::old_ios::Host_Strstreambuf_Str(streamBuf);
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized stack byte
     String whole;
-    framework::MakeEmpty(&whole, allocator);
+    framework::MakeEmpty(&whole);
     if (text != nullptr) {
         String fromText;
-        framework::MakeEmpty(&fromText, allocator);
+        framework::MakeEmpty(&fromText);
         fromText.AssignChars(text, msvc6::detail::Length(text));
         String counted;
-        counted.FromSubstr(&fromText, 0, count, &allocator);
+        counted.FromSubstr(&fromText, 0, count);
         whole.String::AssignSubstr(&counted, 0, msvc6::detail::Npos());
         counted.Tidy(1);
         fromText.Tidy(1);
     }
-    framework::MakeEmpty(result, allocator);
+    framework::MakeEmpty(result);
     result->String::AssignSubstr(&whole, 0, kWhole);
     framework::CallEraseAndFree(&whole);
     msvc6::old_ios::DestroyWholeStream(out, &msvc6::old_ios::Host_Ostrstream_Dtor,

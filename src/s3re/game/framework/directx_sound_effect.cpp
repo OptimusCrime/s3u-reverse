@@ -294,17 +294,13 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
 [[noreturn]] void framework::ThrowAppNotActive() {
     void* object = msvc6::GameOperatorNew(kExceptionBytes);
     if (object != nullptr) {
-        const std::uint8_t allocator = 0;  // the original's are uninitialized (copied with 0 by CException)
         String message;  // left alive: the original's unwinding frees it, ours has no frame
-        message.allocator = allocator;
         message.Tidy(0);
         String text;
-        text.allocator = allocator;
         text.Tidy(0);
         const char* const empty = texts::kEmpty.c_str();
         text.AssignChars(empty, msvc6::detail::Length(empty));
         String copy;
-        copy.allocator = allocator;
         copy.Tidy(0);
         copy.String::AssignSubstr(&text, 0, 0xFFFFFFFFu);
         message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());

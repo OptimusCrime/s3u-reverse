@@ -88,10 +88,9 @@ void EmptyLists(CLobbyDialog* dialog) {
 // A string made from "" (0x441a65..0x441b51).
 class EmptyLogin : public framework::StringMember {
 public:
-    EmptyLogin() : StringMember(0) {
-        // (The allocator byte: an uninitialized byte of the original's frame.)
-        const std::uint8_t allocator = 0;
-        framework::AssignThroughConstructors(this, texts::kEmpty.c_str(), &allocator);
+    EmptyLogin() : StringMember() {
+        //
+        framework::AssignThroughConstructors(this, texts::kEmpty.c_str());
     }
 };
 

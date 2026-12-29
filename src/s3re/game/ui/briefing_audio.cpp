@@ -9,17 +9,12 @@
 //   same way. mciSendStringA(open), mciSendStringA(play) (no return
 //   buffer, no window; an empty string as the static empty text 0x6553a0),
 //   then both locals are destroyed (play: erase 0x407b10 + _Tidy(true);
-//   open: the same erase inlined + _Tidy(true)). The locals' allocator
-//   bytes are the low byte of `file` (the argument's stack slot) in the
-//   original; they never leave the function.
+//   open: the same erase inlined + _Tidy(true)).
 // Menus::StopBriefingAudio (0x004979e0): a member of the menu thread that
 // does not use its object (the callers load ECX). The same with "stop
 //   siedler3briefing" and "close siedler3briefing", both built through a
 //   temporary (assign 0x4021c0, taken over by assign 0x401d60, freed); both
-//   destroyed with the erase inlined, "close" first. The allocator bytes are uninitialized
-//   stack bytes in the original (0 in ours); they never leave the function
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in
-//   general").
+//   destroyed with the erase inlined, "close" first.
 // The null checks of the constant texts (always taken) are left out.
 
 #include "game/call.h"
@@ -27,7 +22,6 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "system/media.h"
 
@@ -53,9 +47,7 @@ void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Erase(String* s) { s->Erase(0, msvc6::detail::Npos()); }
 
-// An empty local string with the given allocator byte (_Tidy(false)).
-void Empty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void Empty(String* s) {
     Tidy(s, false);
 }
 
@@ -66,9 +58,9 @@ void TakeOver(String* to, const String* from) {
 
 // A local built from a constant text through a temporary, taken over by
 // `to` (0x4978a2.. / 0x497a36..).
-void BuildFromText(String* to, const char* text, std::uint8_t allocator) {
+void BuildFromText(String* to, const char* text) {
     String temporary;
-    Empty(&temporary, allocator);
+    Empty(&temporary);
     temporary.AssignChars(text, msvc6::detail::Length(text));
     TakeOver(to, &temporary);
     Tidy(&temporary, true);
@@ -89,11 +81,10 @@ void DestroyInline(String* s) {
 // Purpose: Starts playing a mission's spoken briefing (an audio file opened
 // as an MCI device) when the briefing dialog opens.
 void Menus_PlayBriefingAudio(const String* file) {
-    const auto allocator = msvc6::AllocatorByteFrom(file);
     String open;
-    Empty(&open, allocator);
+    Empty(&open);
     String play;
-    Empty(&play, allocator);
+    Empty(&play);
     {
         String withFile;
         msvc6::Join(&withFile, texts::kMciOpen.c_str(), file);
@@ -104,7 +95,7 @@ void Menus_PlayBriefingAudio(const String* file) {
         Erase(&withFile);
         Tidy(&withFile, true);
     }
-    BuildFromText(&play, texts::kMciPlayBriefing.c_str(), allocator);
+    BuildFromText(&play, texts::kMciPlayBriefing.c_str());
     SendString(&open);
     SendString(&play);
     Erase(&play);
@@ -115,13 +106,12 @@ void Menus_PlayBriefingAudio(const String* file) {
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
 void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/) {
-    constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original (header)
     String stop;
-    Empty(&stop, kAllocator);
+    Empty(&stop);
     String close;
-    Empty(&close, kAllocator);
-    BuildFromText(&stop, texts::kMciStopBriefing.c_str(), kAllocator);
-    BuildFromText(&close, texts::kMciCloseBriefing.c_str(), kAllocator);
+    Empty(&close);
+    BuildFromText(&stop, texts::kMciStopBriefing.c_str());
+    BuildFromText(&close, texts::kMciCloseBriefing.c_str());
     SendString(&stop);
     SendString(&close);
     DestroyInline(&close);

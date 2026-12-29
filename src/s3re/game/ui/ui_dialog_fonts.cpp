@@ -5,8 +5,7 @@
 //   argument) ret 4: the dialog surface's DC (Dialog::Surface 0x416870, the
 //   GetDC retry loop), SelectObject of Dialog::Font(2) (VERIFY line 0x25e;
 //   the old font is not put back), GetTextMetricsA (0x260), ReleaseDC on a
-//   second Dialog::Surface() (repeated once on DDERR_SURFACELOST). Both
-//   messages' allocator byte is an uninitialized stack byte. EAX =
+//   second Dialog::Surface() (repeated once on DDERR_SURFACELOST). EAX =
 //   tmAscent + tmDescent + tmExternalLeading.
 
 #include "game/call.h"
@@ -41,11 +40,11 @@ std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
     if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {
-        ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont, 0);
+        ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont);
     }
     FontMetrics metrics;
     if (MeasureFont(dc, &metrics) == 0) {
-        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
+        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
     const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;
     SurfaceReleaseDC(DialogSurface(), dc);

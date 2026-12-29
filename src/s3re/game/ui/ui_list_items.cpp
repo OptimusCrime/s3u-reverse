@@ -49,7 +49,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
@@ -242,9 +241,6 @@ void CDropdown::SetItems(watcom::VectorBase* items) {
         return;
     }
     String empty{};
-    // Its allocator byte is the low byte of the argument (the compiler let
-    // the empty allocator share the argument's stack slot).
-    empty.allocator = msvc6::AllocatorByteFrom(items);
     BuildString(&empty, texts::kEmpty.c_str());
     edit.SetText(&empty);
     empty.Destroy();

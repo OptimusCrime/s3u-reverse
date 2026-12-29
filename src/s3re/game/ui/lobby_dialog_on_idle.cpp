@@ -56,8 +56,6 @@
 //   (the strings vector inline: elements 0x44e300 up to +0x10, operator
 //   delete).
 // Every temporary string is destroyed as erase(0, npos) + _Tidy(true).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0); the flags read in states that don't set them (ours 0).
 // Not mirrored: the unwinding (funcinfo of 0x6363b3), but for ~CLock of
 // the shared data's three locks (EH states 6, 7 and 36).
 // Evidence (t7): the in-process tests LobbyOnIdle_* below and the emulator
@@ -155,8 +153,6 @@ constexpr Dword kSelectAndShow = 1;
 constexpr std::uint32_t kBufferBytes = 0x400;
 
 // Callees.
-constexpr std::uint32_t kSprintf = 0x0061f27e;
-constexpr std::uint32_t kSetStaticText = 0x0041c810;    // CStaticText::SetText (string by value)
 }  // namespace oi
 
 // WCValOrderedVector<String>.
@@ -353,8 +349,7 @@ void ShowServerPage(CLobbyDialog* self, Locals& l) {  // 0x447043
     ServerInfoArgs args;
     args.banner.id = l.banner.id;
     args.banner.second = l.banner.second;
-    const std::uint8_t allocator = 0;
-    args.banner.name.FromSubstr(&l.banner.name, 0, kAllChars, &allocator);
+    args.banner.name.FromSubstr(&l.banner.name, 0, kAllChars);
     std::memcpy(args.stats, l.stats, sizeof(args.stats));
     watcom::StringVector_CopyConstruct(&args.lines, &l.strings);
     args.received = l.found ? 1 : 0;
@@ -510,7 +505,6 @@ std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&l.messages, oi::kInitialCapacity, oi::kGrowBy);
     l.zoneToSelect->Construct();
     l.channelToSelect->Construct();
-    l.text.allocator = 0;
     l.text.Tidy(0);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings, oi::kInitialCapacity, oi::kGrowBy);
     Lobby_CGamePlayerStatus_Construct(l.stats);

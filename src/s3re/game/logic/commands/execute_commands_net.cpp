@@ -160,9 +160,8 @@ void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint3
 // Shows a wide text of S3.EXE (0x53ba60 builds the string).
 void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
-    const std::uint8_t allocator = 0;  // the original passes an unrelated frame byte; not kept by 0x51e440
     WString wide;
-    wide.FromWcs(text, &allocator);
+    wide.FromWcs(text);
     ShowWide(run, wide, colour);
 }
 

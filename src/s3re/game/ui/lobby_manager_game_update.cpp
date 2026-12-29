@@ -20,11 +20,7 @@
 //                freed, the three strings erased and freed in reverse order,
 //                then ~CLMGeneric (0x602190) of the description.
 //              Unwind states 0..0x11 (0x6384da).
-//
-// The local strings' allocator bytes come from uninitialized bytes of the
-// original's frame ([esp+0fh]..[esp+13h]); they are freed before the function
-// returns and the bytes are never read, so ours uses 0
-// (docs/reimplementation_notes.md, allocator bytes (b)). UpdateGroup gets
+// UpdateGroup gets
 // the strings' addresses; the test records their contents without the
 // allocator byte.
 
@@ -74,7 +70,6 @@ void CLobbyManager::UpdateGameGroup(const msvc6::String* name,
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
-        text.allocator = 0;  // the original's are uninitialized frame bytes (see the header)
         text.Tidy(0);
     }
     lobby::GroupRecord info;

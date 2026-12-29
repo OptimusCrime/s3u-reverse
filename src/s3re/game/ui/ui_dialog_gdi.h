@@ -9,10 +9,7 @@
 // allocate) and calls Win32::ThrowWin32Error (0x610de0; fastcall: ECX = the
 // expression text, EDX = the source file, stack: line, GetLastError(),
 // const std::string* message), which throws a Win32::CHResult and never
-// returns. The message's allocator byte (copied into the exception's
-// location string) is the low byte of one of the function's arguments,
-// whose stack slot the compiler reused, or an uninitialized stack byte
-// (ours 0). Should ThrowWin32Error ever return (a test stub), the original
+// returns. Should ThrowWin32Error ever return (a test stub), the original
 // destroys the message and goes on; so does ours.
 
 #include "game/framework/surface_access.h"
@@ -50,9 +47,8 @@ using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
 
 // VERIFY failed (see the header): never returns in the game.
-inline void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t allocator) {
+inline void ThrowVerify(const char* expression, std::uint32_t line) {
     msvc6::String message{};
-    message.allocator = allocator;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kDialogFile, line, error, &message);
 }

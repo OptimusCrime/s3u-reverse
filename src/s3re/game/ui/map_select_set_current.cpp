@@ -19,11 +19,7 @@
 //     then the temporary's inlined destructor);
 //   FillMapList 0x4821a0, UpdateMapTypeTabs 0x482d00, the list box +0x4d8
 //     SelectString(&name, 1) 0x41f4f0, OpenSelectedMap 0x483760;
-//   +0x263c = 0.
-// The temporaries' allocator bytes are an uninitialized byte of the
-// original's frame; ours use 0 (docs/reimplementation_notes.md,
-// "Uninitialized stack data in general"): the strings are locals and the
-// byte is never read. Unwinding (funcinfo 0x678640): the temporaries
+//   +0x263c = 0. Unwinding (funcinfo 0x678640): the temporaries
 // (_Tidy_free 0x401d20; ~string 0x401b60 around SetText).
 
 #include "game/ui/controls_layout.h"
@@ -149,16 +145,12 @@ void CMapSelectDialog::SetCurrentMap(const String* directory,
     symmetry_dropdown.SetSelection(random_chunk.symmetry);
 
     Frame frame;
-    const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     S3RE_TRY {
-        frame.result.allocator = allocator;
         frame.result.Tidy(0);
         state = 0;
-        frame.text.allocator = allocator;
         frame.text.Tidy(0);
         frame.text.AssignChars(number, msvc6::detail::Length(number));
-        frame.copy.allocator = allocator;
         state = 1;
         frame.copy.Tidy(0);
         frame.copy.String::AssignSubstr(&frame.text, 0, kAll);

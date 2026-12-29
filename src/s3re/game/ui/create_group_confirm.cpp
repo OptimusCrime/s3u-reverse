@@ -19,9 +19,6 @@
 //   - Otherwise: PostCommand(2, 0) (0x416140) to the dialog's element (the
 //     virtual base: this + 4 + vbtable[1]).
 //   EAX: what the last call left (_Tidy's, or PostCommand's).
-//   The allocator bytes of the locals are uninitialized stack bytes in the
-//   original (0 in ours); they never leave the function
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 //
 // CCreatePlayerDialog::OnConfirm (0x0043c670, was Lobby_sub_43c670): (sender)
 //   ret 4, thiscall; the same for the player account dialog. The name edit
@@ -36,8 +33,6 @@
 //   password); both locals destroyed (password first). Equal: PostCommand
 //   (2, 0) to the virtual base; different: message 0x90072 into a local
 //   made by string(alloc) 0x407880, shown, destroyed (~string 0x401b60).
-//   The allocator arguments are uninitialized stack bytes in the original
-//   (a 0 byte in ours), copied only into locals that never leave.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -76,14 +71,12 @@ constexpr std::int32_t kAllVariants = -1;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n
 constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
 constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
-constexpr std::uint8_t kAllocator = 0;        // uninitialized stack bytes in the original
 
 void Tidy(String* s, bool built) {
     s->Tidy(static_cast<std::uint32_t>(built ? 1 : 0));
 }
 
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, false);
 }
 
@@ -139,8 +132,6 @@ constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (C
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
 constexpr std::uint32_t kPasswordMismatchText = 0x90072; // raw-ok: a text id
 
-const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an uninitialized stack byte)
-
 // Whether the edit control's text is empty (compare(""); the local
 // destroyed with erase(0, npos) and _Tidy(true)).
 bool EditIsEmpty(ui::CEditControl* edit) {
@@ -156,9 +147,9 @@ bool EditIsEmpty(ui::CEditControl* edit) {
 // `text` copied into `message` through two constructed temporaries.
 void CopyTextInto(String* message, const char* text) {
     String first;
-    first.FromText(text, &kAllocatorByte);
+    first.FromText(text);
     String second;
-    second.FromSubstr(&first, 0, kAll, &kAllocatorByte);
+    second.FromSubstr(&first, 0, kAll);
     message->AssignSubstr(&second, 0, msvc6::detail::Npos());
     Tidy(&second, true);
     Tidy(&first, true);
@@ -220,7 +211,7 @@ void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
-    message.Default(&kAllocatorByte);
+    message.Default();
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }

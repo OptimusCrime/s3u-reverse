@@ -71,7 +71,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -210,7 +209,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       previous_button(Place{Scaled(110, 15, 135, 25)}, 0x9004d, 0, kPageButtonGfx),
       last_button(Place{Scaled(170, 15, 195, 25)}, 0x9004f, 0, kPageButtonGfx),
       info_caption(Place{Scaled(110, 29, 195, 35)}, TextCopy(texts::kEmpty.c_str()).get(), kFont),
-      group_name(msvc6::AllocatorByteFrom(&private_chats)),
+      group_name(),
       selected(kAll),
       first_shown(kAll),
       shown_offset(0),

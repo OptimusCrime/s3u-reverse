@@ -8,8 +8,7 @@
 //   the library's empty error hook 0x59f200 is called and 0 returned with
 //   nothing changed. The first `keep` strings are copy-constructed into the
 //   new block (each null-checked, placement new): allocator byte = the low
-//   byte of n (the compiler let the empty allocator object share the stack
-//   slot of the argument), then assign(old, 0, npos), so the copies share
+//   byte of n, then assign(old, 0, npos), so the copies share
 //   the old buffers. Then every old string (0..filled-1) is destroyed
 //   inline (split if shared, erase, release), the old block is freed, and
 //   filled = keep, data = the new block, capacity = n. `length` (+0x14) is
@@ -31,10 +30,7 @@
 //   (index, const String* value) ret 8. The index is clamped to 0..length.
 //   A full vector (length == capacity) grows by its step (+0x18; 0: EAX 0)
 //   through StringVector_Resize 0x40a580 (0: EAX 0), then length is clamped
-//   to the new capacity. At the end: the new element is copy-constructed
-//   from value (allocator byte = the low byte of the clamped index, whose
-//   stack slot it shares; _Tidy(false) 0x402170, assign(value, 0, npos)),
-//   unless its address is null. Otherwise the last element is
+//   to the new capacity. Otherwise the last element is
 //   copy-constructed into the slot after it (allocator byte = the low byte
 //   of that slot's address, which the compiler kept in the same stack slot;
 //   skipped if the address is null), elements length-2..index are assigned
@@ -59,7 +55,6 @@
 //   (~string 0x401b60), length and filled shrink by one. EAX = the new
 //   filled.
 
-#include "msvc6/allocator_byte.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
@@ -113,7 +108,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n) {
         for (std::int32_t i = 0; i < keep; ++i) {
             String* const to = block + i;
             if (to != nullptr) {
-                to->allocator = static_cast<std::uint8_t>(n);
                 msvc6::detail::Clear(to);
                 to->String::AssignSubstr(&Entries(self)[i], 0, 0xFFFFFFFFu);
             }
@@ -147,8 +141,7 @@ std::uint32_t StringVectorDestructor_5df310(VectorBase* self) {
 namespace {
 
 // The copy constructor as the vector code inlines it.
-void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
-    to->allocator = allocator;
+void CopyConstruct(String* to, const String* from) {
     to->Tidy(0);
     to->String::AssignSubstr(from, 0, 0xFFFFFFFFu);  // (a literal npos here)
 }
@@ -181,13 +174,12 @@ std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const S
     if (at == self->length) {
         String* const slot = entries + at;
         if (slot != nullptr) {
-            CopyConstruct(slot, static_cast<std::uint8_t>(index), value);  // (index's stack slot)
+            CopyConstruct(slot, value);  // (index's stack slot)
         }
     } else {
         String* const last = entries + self->length;
         if (last != nullptr) {
-            // (the allocator byte: the low byte of the slot's own address)
-            last->allocator = msvc6::AllocatorByteFrom(last);
+            //
             msvc6::detail::Clear(last);
             last->String::AssignSubstr(last - 1, 0, 0xFFFFFFFFu);
         }
@@ -218,7 +210,6 @@ namespace {
 VectorBase* CopyStrings(VectorBase* self, const VectorBase* from) {
     CopyConstructVectorOf<WCValOrderedVector<String>>(self, from);
     for (std::int32_t i = 0; self->data != nullptr && i < self->filled; ++i) {
-        Entries(self)[i].allocator = static_cast<std::uint8_t>(i);  // (the loop counter's slot)
     }
     return self;
 }
@@ -244,13 +235,11 @@ void StringVector_BaseCopy(VectorBase* self, const s3re::watcom::VectorBase* fro
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return;
     }
-    const auto allocator = msvc6::AllocatorByteFrom(from);
     for (std::int32_t i = 0; i < self->filled; ++i) {
         String* const to = static_cast<String*>(self->data) + i;
         if (to == nullptr) {
             continue;
         }
-        to->allocator = allocator;
         msvc6::detail::Clear(to);
         to->String::AssignSubstr(static_cast<const String*>(from->data) + i,
                                  0, msvc6::detail::Npos());

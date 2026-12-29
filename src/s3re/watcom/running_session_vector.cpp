@@ -38,7 +38,6 @@
 #include "registration.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -59,7 +58,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uint8_t kShareLimit = 0xfe;                  // counts from here on are not shared
-constexpr std::uint32_t kDescriptionBytes = 0x50;
 constexpr std::uint32_t kCopyAll = 0xffffffff;  // the length the element copy passes
 constexpr std::uint8_t kFrozen = 0xff;
 
@@ -111,8 +109,7 @@ namespace {
 
 // The inlined string(const string& x) (0x463e72..0x463f74), the destination
 // a fresh element (never x itself).
-void CopyName(String* to, const String* x, std::uint8_t allocator) {
-    to->allocator = allocator;
+void CopyName(String* to, const String* x) {
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
@@ -150,7 +147,6 @@ std::uint32_t RunningSessionVector_BareResize(VectorBase* self, std::uint32_t n)
             }
             const RunningSession* const from = Element(self->data, i);
             to->desc = from->desc;
-            to->name.allocator = static_cast<std::uint8_t>(n);
             to->name.ptr = nullptr;
             to->name.len = 0;
             to->name.res = 0;
@@ -191,8 +187,8 @@ std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, const VectorBase* 
         }
         const RunningSession* const element = Element(from->data, i);
         to->desc = element->desc;
-        // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
-        CopyName(&to->name, &element->name, msvc6::AllocatorByteFrom(from));
+        //
+        CopyName(&to->name, &element->name);
     }
     return static_cast<std::uint32_t>(self->filled);
 }

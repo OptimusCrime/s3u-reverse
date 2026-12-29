@@ -72,7 +72,7 @@ void AskLogOn(CLogonDialog* self) {
     ui::message::MessageForm form;
     form.mode = kMessageBoxQuestion;
     form.answer = &answer;
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, form);
     if (answer == kAnswerYes) {
         self->LogOn(self->log_on_button.Element());
     }

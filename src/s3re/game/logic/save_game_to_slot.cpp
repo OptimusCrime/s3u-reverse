@@ -13,9 +13,7 @@
 //
 // The original builds the name through two temporaries that share one
 // buffer (assign, then two whole-string assigns); ours assigns the text
-// once, which makes the same single allocation. The name's allocator byte
-// is an uninitialized local in the original; it is destroyed before the
-// function returns, so ours uses 0 (docs/reimplementation_notes.md).
+// once, which makes the same single allocation.
 // The imports are called through S3.EXE's import table (globals.h).
 
 #include "game/call.h"

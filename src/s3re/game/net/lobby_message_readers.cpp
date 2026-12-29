@@ -39,7 +39,6 @@
 // vector as a C++ object).
 
 #include "game/call.h"
-#include "msvc6/allocator_byte.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -106,19 +105,6 @@ void CopyResult(Vector* result, const Vector& list, Copy copy) {
     result->length = result->data != nullptr ? list.length : 0;
 }
 
-constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
-
-// The copied strings' allocator byte as the original's base copy leaves it.
-String& TextOf(String& element) { return element; }
-String& TextOf(ImageDescription& element) { return element.name; }
-template <typename Vector>
-void FixAllocators(Vector* result, const char* returnSlot) {
-    const auto allocator = msvc6::AllocatorByteFrom(returnSlot - kListBelowReturnSlot);
-    for (std::int32_t i = 0; result->data != nullptr && i < result->filled; ++i) {
-        TextOf((*result)[i]).allocator = allocator;
-    }
-}
-
 }  // namespace
 
 VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, VectorBase* result);
@@ -130,7 +116,6 @@ S3RE_FUNCTION(0x005ea0f0, Lobby_CLMTextList_GetTextList);
 // a name, probably the images the lobby can show) out of its reply message.
 VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, VectorBase* result) {
     ImageVector* const images = watcom::VectorOf<ImageVector>(result);
-    const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     ImageVector list;
     ImageDescription image;
     String temp;
@@ -154,7 +139,6 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
             }
             resultBegun = true;
             CopyResult(images, list, &watcom::LobbyImageVector_CopyPart);
-            FixAllocators(images, returnSlot);
         },
         [&] {
             if (tempLive) {
@@ -173,7 +157,6 @@ VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* s
 // first text, which is skipped).
 VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, VectorBase* result) {
     TextVector* const texts = watcom::VectorOf<TextVector>(result);
-    const char* const returnSlot = static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT());
     TextVector list;
     String temp;
     bool tempLive = false;
@@ -197,7 +180,6 @@ VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* sel
             }
             resultBegun = true;
             CopyResult(texts, list, &watcom::StringVector_BaseCopy);
-            FixAllocators(texts, returnSlot);
         },
         [&] {
             if (tempLive) {

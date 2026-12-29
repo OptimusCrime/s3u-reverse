@@ -211,9 +211,8 @@ Player& PlayerOf(CGameData* world, std::uint32_t i) {
 // ShowMessage(wstring(text), 0): the wide string is built in the argument
 // slot and destroyed by ShowMessage.
 void ShowWideText(CLogicThread* self, const GameWideText& text) {
-    const std::uint8_t allocator = 0;  // (an unrelated frame byte in the original; not kept)
     WString wide;
-    wide.FromWcs(text.c_str(), &allocator);
+    wide.FromWcs(text.c_str());
     CLogicThread_ShowMessage(self, wide, 0);
 }
 

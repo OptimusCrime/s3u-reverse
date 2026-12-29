@@ -293,8 +293,7 @@ void PanelDrawer::DrawPlayers() {
         name_.AssignSubstr(&g_playerInfo[player].name, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
         if (static_cast<std::uint32_t>(name_.CompareText(texts::kEmpty.c_str())) == 0) {
             msvc6::String noName{};
-            std::uint8_t allocator = 0;
-            const msvc6::String* const made = noName.FromText(texts::kNoName.c_str(), &allocator);
+            const msvc6::String* const made = noName.FromText(texts::kNoName.c_str());
             name_.AssignSubstr(made, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
             noName.Tidy(1);
         }
@@ -309,8 +308,7 @@ void PanelDrawer::DrawPlayers() {
         // The name (0x4c2227..0x4c22eb), passed by value: PanelString frees it.
         msvc6::String text{};
         if (entry.shown == 1) {
-            std::uint8_t allocator = 0;
-            text.FromSubstr(&name_, 0, kWholeString, &allocator);
+            text.FromSubstr(&name_, 0, kWholeString);
             PanelString(static_cast<std::int32_t>(row + 35), 1, text);
         } else {
             msvc6::String opened{};
@@ -467,8 +465,7 @@ S3RE_METHOD(0x004b4d00, CDrawer::DrawPanel);
 // when the logic thread asked for it.
 void CDrawer::DrawPanel(DrawDataView* data) {
     panel::PanelDrawer drawer(this, data);
-    std::uint8_t allocator = 0;
-    drawer.name_.Default(&allocator);
+    drawer.name_.Default();
 
     // 0x4b4db7..0x4b4ddd: draw this frame and the next one after a request.
     bool draw = false;

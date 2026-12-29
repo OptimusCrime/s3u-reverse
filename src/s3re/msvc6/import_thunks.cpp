@@ -35,9 +35,6 @@ namespace {
 // The thunk's caller sees the imported function's registers (CoUninitialize
 // is void; its EAX is whatever ole32 leaves).
 
-constexpr std::uint8_t kGroup5Opcode = 0xFF;       // FF /4: jmp r/m32
-constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
-
 }  // namespace
 
 // The slot to jump through: S3.EXE's import slot; in the direct build our

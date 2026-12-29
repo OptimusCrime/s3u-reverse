@@ -20,10 +20,7 @@
 //   (each non-null pointer deleted through its slot 0 with 1; the block
 //   freed; filled 0 unless negative); +0x74 = +0x4c; last error 0; status
 //   text 0x90012. EndNetOperation(0) 0x4682a0. EAX: its.
-//
-// Known difference (uninitialized stack data): the strings' allocator
-// bytes come from two never-written frame bytes in the original (ours 0);
-// the empty allocator carries no behaviour. CreateLocalPlayer's string
+// CreateLocalPlayer's string
 // arguments are compared without that byte.
 
 #include "watcom/isv_slist.h"
@@ -72,7 +69,6 @@ constexpr std::uint32_t kEnterCountdown = 5;
 
 // string("") as the compiler inlined it (0x460eb8..0x460f66).
 void MakeEmptyString(msvc6::String& result) {
-    std::uint8_t allocator = 0;  // the original's is a never-written frame byte
     result = msvc6::String{};
     result.Tidy(0);
     const char* const empty = texts::kEmpty.c_str();
@@ -82,7 +78,7 @@ void MakeEmptyString(msvc6::String& result) {
                                                              static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy;
     const msvc6::String* const made =
-        copy.FromSubstr(&chars, 0, 0xffffffffu, &allocator);
+        copy.FromSubstr(&chars, 0, 0xffffffffu);
     result.AssignSubstr(made, 0, g_stringNpos.get());
     copy.Tidy(1);
     chars.Tidy(1);

@@ -56,9 +56,6 @@
 //     for the host while sharedData's +0x15c is clear, the element of
 //     +0xa34;
 //   the list's +8 (its idle functor) = +0xc20; UpdatePlayerList 0x48fb30.
-// The local strings' allocator bytes are inLobby's argument byte in the
-// original (it passes its slot), ours 0: never read, also not the two
-// labels' copies of them.
 // The original tests the constant "" 0x7a7868 for null before building the
 // strings (never taken); ours leaves it out.
 // Unwinding (funcinfo 0x6795b8, 27 states): the local strings, the members in

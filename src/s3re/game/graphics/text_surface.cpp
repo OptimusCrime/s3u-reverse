@@ -32,7 +32,7 @@
 // Dirk::CTextSurface::DrawWideText (0x004a8a20): thiscall (TextRect*
 //   result, font, rect, flags, const std::wstring* text) ret 14h: the text
 //   through WideToNarrowString (0x60b6a0) into a temporary, copied into a
-//   string (allocator byte: the low byte of `result`), the temporary's
+//   string, the temporary's
 //   inlined destructor (_Split, erase, free), DrawText (0x4a8090), the
 //   copy's inlined destructor. *result = DrawText's rect; EAX = result.
 // Dirk::CTextSurface::Lock (0x004a8bd0): thiscall (): GdiFlush (VERIFY,
@@ -44,8 +44,7 @@
 //   black and white) by CreateDIBSection(dc, &info, DIB_RGB_COLORS, &bits
 //   (+0x88), 0, 0) into +0x84 (VERIFY "hBitmap != NULL", line 0x4f),
 //   ReleaseDC(0, dc); pitch (+0x8c) = 4 * (width / 32, plus 1 when width %
-//   32 != 0; C's signed division). Both messages' allocator bytes are
-//   uninitialized stack bytes. EAX = pitch / 4.
+//   32 != 0; C's signed division). EAX = pitch / 4.
 // Dirk::CTextSurface::AddFont (0x004a7df0): thiscall (font id, const
 //   std::string* face, height, bold, italic) ret 14h: the default font
 //   GetStockObject(DEFAULT_GUI_FONT) (VERIFY "hDefaultFont != NULL", line
@@ -70,7 +69,6 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "system/drawing.h"
@@ -189,15 +187,10 @@ struct LogFont {                 // LOGFONTA
 };
 static_assert(sizeof(LogFont) == 60);
 
-CTextSurface* Surface(CTextSurface* self) {
-    return self;
-}
-
 // VERIFY failed: Win32::ThrowWin32Error with an empty message (see the
 // header) and the current GetLastError(). Never returns.
-void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t allocator) {
+void ThrowVerify(const char* expression, std::uint32_t line) {
     String message{};
-    message.allocator = allocator;
     const std::uint32_t error = LastSystemError();
     Win32_ThrowWin32Error(expression, texts::kTextFile, line, error, &message);
 }
@@ -326,7 +319,6 @@ TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::i
     String converted;
     WideToNarrowString(&converted, text);
     String narrow{};
-    narrow.allocator = msvc6::AllocatorByteFrom(result);
     narrow.String::AssignSubstr(&converted, 0, 0xFFFFFFFFu);
     // The temporary's inlined destructor: erase(0, npos) (with the split), free.
     msvc6::detail::Erase(&converted, 0, msvc6::detail::Npos());
@@ -357,12 +349,12 @@ void CTextSurface::Create(std::int32_t width, std::int32_t height) {
     info.colours[1][2] = 0xff;
     void* const dc = ScreenDeviceContext(nullptr);
     if (dc == nullptr) {
-        ThrowVerify(texts::kDcNotNull, kLineGetDc, 0);
+        ThrowVerify(texts::kDcNotNull, kLineGetDc);
     }
     surface->bitmap = NewDrawingPicture(dc, &info, kDibRgbColours,
                                                      framework::UntypedOutArgument(&surface->bits), nullptr, 0);
     if (surface->bitmap == nullptr) {
-        ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap, 0);
+        ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap);
     }
     ReleaseScreenDeviceContext(nullptr, dc);
     std::int32_t dwords = width / kBitsPerDword;
@@ -380,7 +372,7 @@ void CTextSurface::AddFont(std::int32_t font, const String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
-        ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont, 0);
+        ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
     }
     LogFont logFont;
     std::memset(&logFont, 0, sizeof(logFont));
@@ -406,7 +398,7 @@ S3RE_METHOD(0x004a8bd0, CTextSurface::Lock);
 // finished drawing into them (GdiFlush), and marks the surface busy.
 std::uint8_t* CTextSurface::Lock() {
     if (FinishDrawing() == 0) {
-        ThrowVerify(texts::kGdiFlush, kLineGdiFlush, 0);
+        ThrowVerify(texts::kGdiFlush, kLineGdiFlush);
     }
     CTextSurface* const surface = this;
     std::uint8_t* const bits = surface->bits;
@@ -432,33 +424,32 @@ TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32
     TextRect area = *rect;
     surface->busy = 1;
     const std::uint32_t format = DrawTextFormat(flags);
-    const auto allocator = msvc6::AllocatorByteFrom(rect);
 
     void* const dc = NewDeviceContext(nullptr);
     if (dc == nullptr) {
-        ThrowVerify(texts::kDcNotNull, kLineCreateDc, allocator);
+        ThrowVerify(texts::kDcNotNull, kLineCreateDc);
     }
     if (UseForDrawing(dc, surface->bitmap) == nullptr) {
-        ThrowVerify(texts::kSelectBitmap, kLineSelectBitmap, allocator);
+        ThrowVerify(texts::kSelectBitmap, kLineSelectBitmap);
     }
     if (SetPaperMode(dc, kOpaque) == 0) {
-        ThrowVerify(texts::kSetBkModeOpaque, kLineBkMode, allocator);
+        ThrowVerify(texts::kSetBkModeOpaque, kLineBkMode);
     }
     if (SetPaperColour(dc, kBlack) == kClrInvalid) {
-        ThrowVerify(texts::kSetBkColorBlack, kLineBkColor, allocator);
+        ThrowVerify(texts::kSetBkColorBlack, kLineBkColor);
     }
     if (SetTextColour(dc, kWhite) == kClrInvalid) {
-        ThrowVerify(texts::kSetTextColorWhite, kLineTextColor, allocator);
+        ThrowVerify(texts::kSetTextColorWhite, kLineTextColor);
     }
     void* const fontHandle = FontHandle(surface, font);
     if (UseForDrawing(dc, fontHandle) == nullptr) {
-        ThrowVerify(texts::kSelectFont, kLineSelectFont, allocator);
+        ThrowVerify(texts::kSelectFont, kLineSelectFont);
     }
     const char* const characters = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();
     const std::int32_t height =
         DrawTextInside(dc, characters, static_cast<std::int32_t>(text->len), &area, format);
     if (DropDeviceContext(dc) == 0) {
-        ThrowVerify(texts::kDeleteDc, kLineDeleteDc, 0);
+        ThrowVerify(texts::kDeleteDc, kLineDeleteDc);
     }
     surface->busy = 0;
     result->left = area.left;

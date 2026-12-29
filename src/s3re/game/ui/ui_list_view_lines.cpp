@@ -76,7 +76,6 @@ using namespace ui::list_view;  // NOLINT: the list view's access helpers
 
 constexpr std::int32_t kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
-constexpr std::int32_t kVectorStep = 0x18;              // a Watcom vector's growth step
 
 // Shows or hides a line's cells.
 void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {

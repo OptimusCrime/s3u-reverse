@@ -58,7 +58,6 @@ namespace {
 
 using layout::Settler;
 
-constexpr std::uint32_t kSettlerBytes = sizeof(Settler);
 constexpr std::uint32_t kLastSettler = layout::kMaxSettler + 1;  // 0x7cff, never handed out
 constexpr std::uint8_t kFreeSettler = 0xff;
 

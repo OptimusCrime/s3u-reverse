@@ -12,7 +12,6 @@
 // Written as
 //
 //     S3RE_TRY_CATCH {
-//         ...
 //     } S3RE_CATCH(Filter(S3RE_THROWN, &caught)) {
 //         ...                       // the exceptions `Filter` takes (not 0)
 //     } S3RE_CATCH_END

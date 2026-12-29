@@ -29,7 +29,7 @@
 //   0 when a message arrived (r == count), else the same checks and the
 //   element r (one wait only).
 // The CTimeout: new 0x18 bytes; when that works, a message string
-//   (allocator byte: wakeMask's high byte) assigned from two temporaries
+//   assigned from two temporaries
 //   (string("CWin32Waitable::WaitForXYZ") 0x407a50 and string(that, 0,
 //   npos) 0x4078a0; allocators: timeout's and queue's high bytes, in
 //   MsgWaitFor timeout's and an uninitialized byte of the frame, ours 0),
@@ -42,9 +42,8 @@
 //   passthrough of --fast until s5): (timeout, throwOnTimeout) ret 8 ->
 //   the signalled waitable. WaitForMultipleObjects(count, handles, FALSE,
 //   timeout) = r (no message case). r == WAIT_TIMEOUT: when the low byte of
-//   throwOnTimeout is set, throws the CTimeout (allocators: throwOnTimeout's
-//   and timeout's high bytes, the copy's an uninitialized frame byte, ours
-//   0), else returns null. Otherwise the same checks as MsgWaitFor: r >=
+//   throwOnTimeout is set, throws the CTimeout,
+// else returns null. Otherwise the same checks as MsgWaitFor: r >=
 //   count checks the last error, then the element r (this copy names the
 //   file "Win32\synchronize.ipp", 0x698fa0, not the full path). The array is deleted
 //   at the end (catch(...): deleted, rethrown). CLogicThread::Step waits
@@ -73,7 +72,6 @@
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
@@ -131,19 +129,18 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
 
 // 0x60db66..0x60dc0e: throws a CTimeout ("CWin32Waitable::WaitForXYZ"); the
 // message string is destroyed while the throw unwinds.
-[[noreturn]] void ThrowWaitTimeout(std::uint8_t messageAllocator, std::uint8_t textAllocator,
-                                   std::uint8_t copyAllocator) {
+[[noreturn]] void ThrowWaitTimeout() {
     void* const block = msvc6::GameOperatorNew(kTimeoutBytes);
     void* thrown = nullptr;
     String message;
     bool messageLive = false;
     S3RE_TRY {
         if (block != nullptr) {
-            message.Default(&messageAllocator);
+            message.Default();
             String text;
-            text.FromText(texts::kWaitForXYZ.c_str(), &textAllocator);
+            text.FromText(texts::kWaitForXYZ.c_str());
             String copy;
-            copy.FromSubstr(&text, 0, 0xFFFFFFFFu, &copyAllocator);
+            copy.FromSubstr(&text, 0, 0xFFFFFFFFu);
             message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
             copy.Tidy(1);
             text.Tidy(1);
@@ -176,11 +173,10 @@ void CheckLastError(const char* file) {
 }
 
 // The checks after a wait that was not a message: the element r, or null.
-CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t messageAllocator,
-                         std::uint8_t textAllocator, std::uint8_t copyAllocator,
+CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r,
                          const char* file = texts::kSynchronizeIppFile.c_str()) {
     if (r == kWaitTimeout) {
-        ThrowWaitTimeout(messageAllocator, textAllocator, copyAllocator);
+        ThrowWaitTimeout();
     }
     if (r >= static_cast<std::uint32_t>(bag->count)) {
         CheckLastError(file);
@@ -192,10 +188,6 @@ std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uin
                          std::uint32_t wakeMask) {
     return WaitForSeveralOrInput(static_cast<std::uint32_t>(bag->count), handles, 0, timeout,
                                                    wakeMask);
-}
-
-std::uint8_t HighByte(std::uint32_t value) {
-    return static_cast<std::uint8_t>(value >> 24);
 }
 
 }  // namespace
@@ -222,8 +214,7 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag*
                 }
                 continue;
             }
-            result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout),
-                                msvc6::AllocatorByteFrom(queue, msvc6::LeftoverByte::High));
+            result = WaitableAt(self, r);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -246,7 +237,7 @@ CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint
     S3RE_TRY {
         const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
         if (r != static_cast<std::uint32_t>(self->count)) {
-            result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout), 0);
+            result = WaitableAt(self, r);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -269,10 +260,10 @@ CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_
             static_cast<std::uint32_t>(self->count), handles, 0, timeout);
         if (r == kWaitTimeout) {
             if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
-                ThrowWaitTimeout(HighByte(throwOnTimeout), HighByte(timeout), 0);
+                ThrowWaitTimeout();
             }
         } else {
-            result = WaitableAt(self, r, 0, 0, 0, texts::kSynchronizeIpp.c_str());
+            result = WaitableAt(self, r, texts::kSynchronizeIpp.c_str());
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {

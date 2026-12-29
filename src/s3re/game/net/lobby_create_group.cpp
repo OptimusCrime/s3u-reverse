@@ -71,8 +71,6 @@ namespace {
 using namespace lobby_frames;
 using lobby::LobbySession;
 
-constexpr std::uint32_t kInfoHostOffset = 0x14;
-
 constexpr StringRecipe kFirstRecipe{Make::TidyThenTemps, FirstTemp::TidyAssign};
 constexpr StringRecipe kOtherRecipe{Make::TidyThenTemps, FirstTemp::FromText};
 

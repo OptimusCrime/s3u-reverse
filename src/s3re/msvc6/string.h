@@ -38,7 +38,6 @@ inline StringBlock& StringBlockOf(char* text) {
 }
 
 struct String {
-    std::uint8_t allocator;  // empty allocator object, padded to 4 bytes
     char* ptr;               // _Ptr: characters, or null when empty
     std::uint32_t len;       // _Len: length, excluding the terminating zero
     std::uint32_t res;       // _Res: capacity, excluding the terminating zero
@@ -61,7 +60,7 @@ struct String {
     void Eos(std::uint32_t n);
     std::uint32_t Find(const char* s, std::uint32_t pos, std::uint32_t n) const;
     void Freeze();
-    String* FromRepeat(std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
+    String* FromRepeat(std::uint32_t n, std::uint32_t c);
     String* FromSubstrDefault(const String* x, std::uint32_t pos, std::uint32_t n);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     const char* IndexConst(std::uint32_t pos) const;
@@ -70,12 +69,12 @@ struct String {
 
     String* AssignChars(const char* s, std::uint32_t n);
     String* AssignSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
-    String* Default(const std::uint8_t* allocator);
+    String* Default();
     void Destroy();
     String* Erase(std::uint32_t pos, std::uint32_t n);
     String* FromChars(const char* s, std::uint32_t n);
-    String* FromSubstr(const String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-    String* FromText(const char* s, const std::uint8_t* allocator);
+    String* FromSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
+    String* FromText(const char* s);
     void Tidy(std::uint32_t built);
     void TidyFree();
 
@@ -128,8 +127,7 @@ String* String_ConcatChars2(String* self, const String* left, const char* right)
 
 // string(const string& x, pos, n) with the default allocator (0x00408cc0):
 // the same as String::FromSubstr, but the allocator byte is the low byte of
-// x's address (the compiler let the empty allocator argument share the
-// stack slot of x). thiscall, ret 0Ch.
+// x's address. thiscall, ret 0Ch.
 
 // string(const char* s, const allocator&) (0x00407a50).
 
