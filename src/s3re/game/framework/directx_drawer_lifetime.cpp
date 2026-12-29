@@ -59,17 +59,6 @@ constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' excep
 // A WCPtrSList link: next, then the element.
 using Link = watcom::SLink;
 
-// CGameDrawer is abstract (slots 10 and 11 are the game's and the menus'
-// drawers'); this class only lets the hooked constructor, which nothing of
-// ours calls, build one.
-struct BareGameDrawer : CGameDrawer {
-    explicit BareGameDrawer(const framework::CDirectDraw* other) : CGameDrawer(other) {
-    }
-    std::uint32_t SetConfiguredDisplayMode() override { return 0; }
-    std::uint32_t CreateSurfaces(std::uint32_t /*keepGraphics*/) override { return 0; }
-};
-static_assert(sizeof(BareGameDrawer) == sizeof(CGameDrawer));
-
 }  // namespace
 
 std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self);

@@ -7,6 +7,10 @@ on 2026-11-24.
   reads; the compiler filled it with whatever a register or stack slot held. Until 2026-12-29 ours stored the
   same byte, because the tests compared the whole memory. With those tests gone the byte is gone too, and so are the
   frames that imitated the original's for its sake.
+- **Leftover registers**: the original often returns a byte in AL and leaves an address in the rest of EAX, or starts
+  a variable in a slot that still holds an address. Until 2026-12-29 ours built the same words. No caller reads those
+  bits; they are 0 now. Where the original decides with such an address (an unknown race's forester request, the
+  work area radius before the first building) a named constant stands for "a large number": the same on every machine.
 - **Documented exceptions: casts the original's memory forces** (user
   decision 2026-12-19, standalone stage 4, sweep 8). Some casts are not
   unfinished typing: the original's memory holds a value that only exists
@@ -21,21 +25,6 @@ on 2026-11-24.
   C++ nor unfinished work. A helper may only be defined in its home file
   (idiomatic.py fails otherwise), and no other idiom may be routed through
   it. The idioms:
-  - `msvc6::ByteOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
-    2026-12-21): **a byte result in the low byte of a register that still
-    holds a pointer.** MSVC 6.0 returns a bool or byte in AL (or builds a
-    byte argument with `sete cl`, `mov al, [x]`) without clearing the
-    rest of the register, so the upper three bytes are those of the
-    pointer the code had there last (`this`, an argument, a string's
-    text). Callers that read all of EAX, and our tests and emulator specs
-    that compare it, see those bytes, so ours builds the same word:
-    `(pointer & 0xffffff00) | low`, a pointer-to-integer cast. Used 13
-    times in 12 files (main_menu_campaign_buttons,
-    main_menu_network_buttons, ui_gdi_members, lobby_session,
-    lobby_session_logout, draw_thread_steps, msvc6/string, ai_state,
-    win32_registry, console_thread_small, drawer_surface_setup,
-    lobby_memory_block). Not for numbers left in a register (an index, a
-    result): those need no cast and stay `(n & 0xffffff00u) | al`.
   - Win32 API idioms (`game/framework/win32_api_idioms.h`, 2026-12-21),
     one helper each, used only where the API's own declaration forces
     the cast: `framework::ProcedureAs<Fn>(p)` (GetProcAddress's untyped
@@ -91,28 +80,7 @@ on 2026-11-24.
     the vbtable at `where.pdisp`) and
     `rtti::ConstructionDisplacement(object, cdOffset)` (the vtordisp).
     Used by crt_rtti (dynamic_cast, typeid) and catch_match.
-  - `msvc6::WordOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
-    2026-12-23): ByteOverLeftover for a 16-bit result in AX: printf's
-    fetch of a wide character argument (0x6254ac), whose EAX still holds
-    the advanced argument pointer; AI_TerritoryRadius's distance over the
-    world pointer; the agent kinds AI_CreateAgent takes, over `this`.
-  - `msvc6::PointerLeftover(leftover)` and `msvc6::LeftoverAs<T>(leftover)`
-    (`msvc6/leftover_register.h`, 2026-12-24): a whole register or stack
-    slot that still holds a pointer (or, the other way round, a pointer
-    variable that starts in a slot holding something else). Two cases:
-    functions that return without setting EAX where a caller may read it
-    (SetParent, the controls' OnShow, CWin32Handle::Close, the list
-    insert 0x60b430, ...), and out arguments whose local shares the slot
-    of `this` or of an argument, so that an API that fails without
-    writing it leaves that value (DDCreateSurface, DPLConnectApplication,
-    GetMessageCount, DSGetStatus, CRegistryKey's GetDword, ...). Also the
-    originals' own mix-ups: an unknown race grades the agent's address,
-    an unknown column kind stores the column as the cell, a string's
-    failed block becomes its capacity.
-  - `msvc6::AddressNumber(address)` (`msvc6/leftover_register.h`,
-    2026-12-24): the original calculates with an address: is it aligned
-    to 4 or 16 bytes (the shading and surface copy loops), is a module's
-    address positive as an int (ChecksumModuleCode, DetachModule).
+  - `msvc6::AddressNumber(address)` (`msvc6/address_number.h`): the pixel loops ask whether an address is aligned.
   - Win32 handles that the C runtime hands on as numbers
     (`msvc6/crt_api_idioms.h`, 2026-12-23): `msvc6::CrtHandleNumber(handle)`
     and `msvc6::HandleOfCrtNumber(number)`, for _findfirst / _findnext /
@@ -179,8 +147,7 @@ on 2026-11-24.
     folded for several classes), `ThrowObject` / `ThrowPointer` /
     `Crt_CxxThrowException` and `DynamicCast` take an object of any class,
     as `delete`, `throw` and `dynamic_cast` do. `RawAt` (`game/raw.h`) is
-    counted here too, as are `AddressBits` and `IsPositiveAddress`
-    (`msvc6/leftover_register.h`). `MessageParameterOf` also gives a control's
+    counted here too. `MessageParameterOf` also gives a control's
     address where a handler gets its sender as a number (the race
     buttons, `game_launch_race_button.cpp`).
   - Four for the last casts (2026-12-25):

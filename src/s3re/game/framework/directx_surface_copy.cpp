@@ -90,7 +90,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/surface_copy.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "system/clock.h"
 #include "system/compiler.h"
 #include "system/threads.h"

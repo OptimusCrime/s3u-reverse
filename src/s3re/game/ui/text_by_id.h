@@ -17,9 +17,8 @@ gfx::CGraphicsData* Dialog_GraphicsData();
 
 inline constexpr std::uint32_t kAllTextIds = 0xffffffffu;  // TextAddress's second argument
 
-// The text with this id from the graphics data the element `element` sees
-// (null when there is none).
-inline const char* TextById(const ui::CScreenElement* element, std::uint32_t textId) {
+// The text with this id from the graphics data (null when there is none).
+inline const char* TextById(std::uint32_t textId) {
     auto* graphics = Dialog_GraphicsData();
     return (graphics)->TextAddress(textId, kAllTextIds);
 }

@@ -22,7 +22,6 @@
 //   15. a tile without walk region is logged;
 //   16. the job becomes SeekOwnArea (172, 0xac), with a valid direction.
 
-#include "msvc6/leftover_register.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/goods.h"
@@ -232,10 +231,9 @@ void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     // The pile is empty and nothing comes: it is freed, then gets the goods
     // type of its building's pile again (unless that has none).
     const std::uint32_t buildingGood = world->PileNeighbourBuildingByteE(pileNumber);
-    const std::uint32_t savedGoods = msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(buildingGood));
     world->MakePileEmpty(pileNumber);
     if ((buildingGood & 0xff) != Value(Good::Empty)) {
-        world->SetPileGood(pileNumber, savedGoods);
+        world->SetPileGood(pileNumber, buildingGood & 0xff);
     }
 }
 

@@ -119,7 +119,6 @@
 
 #include "game/framework/old_stream.h"
 #include "game/framework/main_window_layout.h"
-#include "msvc6/leftover_register.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
@@ -538,10 +537,7 @@ void CConsoleThread::EnterGame() {
     if (logic_90 == nullptr) {
         ThrowOutOfMemory(texts::kLpLogicThread, kLogicThreadLine);
     }
-    // 0x40592d: the original passes the stack slot that held the second
-    // queue's block address with the local player id written over its low
-    // byte (CLogicThread::Setup keeps the byte).
-    const std::uint32_t localPlayerSlot = msvc6::ByteOverLeftover(fromQueueBlock, static_cast<std::uint8_t>(localPlayer));
+    const std::uint32_t localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
     logic_90->Setup(console_queue, object4c, object50, localPlayerSlot, &object60,
                     &event64, &event78, step_key_b8, this->lobby, lobby_manager);
     StartAndAdd(this, logic_90);

@@ -104,7 +104,6 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
-#include "msvc6/leftover_register.h"
 #include "system/drawing.h"
 #include "system/program.h"
 #include "system/threads.h"
@@ -316,9 +315,8 @@ S3RE_METHOD(0x005bec80, framework::CDirectDraw::DDCreateSurface);
 // else as the plain IDirectDrawSurface (version 1).
 std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
     auto* const directDraw = this->directDraw;
-    // Out locals as the original's stack slots start (file comment).
-    auto* created = msvc6::LeftoverAs<ddraw::Surface>(desc);
-    void* surface = this;
+    ddraw::Surface* created = nullptr;
+    void* surface = nullptr;
     std::int32_t hr = directDraw->CreateSurface(desc, &created, nullptr);
     ThrowIfDDFailed(hr, texts::kDDCreateSurface1.c_str());
     hr = created->QueryInterface(&g_iidDirectDrawSurface3, &surface);

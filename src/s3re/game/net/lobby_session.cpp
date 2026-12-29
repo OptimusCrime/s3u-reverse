@@ -23,7 +23,6 @@
 //   EAX = 0.
 
 #include "watcom/isv_slist.h"
-#include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "registration.h"
@@ -118,7 +117,7 @@ std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMe
         list->DestroyLink(link);
     }
     *out = value;
-    return msvc6::ByteOverLeftover(message, 1);  // AL = 1; the upper bytes: the original's EAX held `message`
+    return 1;
 }
 
 }  // namespace s3re::game

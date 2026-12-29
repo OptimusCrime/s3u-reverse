@@ -122,7 +122,6 @@
 #include "game/tables.h"
 
 #include "registration.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstdint>
 #include <cstring>
@@ -364,7 +363,7 @@ void WString::Copy(std::uint32_t n) {
         // The catch (...): the failed block's address (0) is the new
         // capacity (header comment). Then the code after the try block,
         // outside it: a second fault goes on to the caller.
-        capacity = PointerLeftover(block);
+        capacity = 0;
         block = static_cast<char16_t*>(GameOperatorNew(CopyBytes(capacity)));
         MoveInto(this, block, capacity);
     }

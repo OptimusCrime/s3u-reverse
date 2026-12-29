@@ -78,7 +78,6 @@
 #include "msvc6/throw.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -244,10 +243,7 @@ std::uint32_t Credits_Scanner_NextToken(Scanner* self) {
         }
     }
     self->tokenLength = static_cast<std::int32_t>(self->cursor - self->token);
-    // AL: not at the end; the upper bytes are the end pointer's (the original
-    // builds the flag in ECX and moves only CL into AL).
-    const std::uint8_t atEnd = self->cursor != end ? 1 : 0;
-    return msvc6::ByteOverLeftover(end, atEnd);
+    return self->cursor != end ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- layout

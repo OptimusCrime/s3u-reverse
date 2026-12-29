@@ -107,7 +107,6 @@
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
 #include "watcom/value_vector.h"
-#include "msvc6/leftover_register.h"
 #include "system/compiler.h"
 
 #include <cstdint>
@@ -373,9 +372,7 @@ void framework::CSoundEffect::Load(framework::CSoundFile* file, std::uint32_t /*
     std::uint8_t* const block = ReadSample(effect, kLineLoadBlock);
     effect->master.SetCreateFlags(kStaticBuffer);
     effect->master.Create(&effect->format, effect->bytes);
-    // Lock's out values are uninitialized locals in the original; the first
-    // size shares the `file` argument's slot (deliberate).
-    LockedParts parts{nullptr, msvc6::PointerLeftover(file), nullptr, 0};
+    LockedParts parts{nullptr, 0, nullptr, 0};
     LockBuffer(&effect->master, effect->bytes, &parts);
     CopyIntoParts(parts, block);
     UnlockBuffer(&effect->master, parts);

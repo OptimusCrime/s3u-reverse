@@ -40,7 +40,6 @@
 #include "game/vtables.h"
 #include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "msvc6/leftover_register.h"
 
 #include <algorithm>
 #include <array>
@@ -168,13 +167,9 @@ void ai::ComputerPlayer::Init() {
     std::fill(std::begin(doomed_notes), std::end(doomed_notes), kNoNote);
     doomed_note_count = 0;
 
-    // 0x550b01: the agents. CX holds the kind; the register's upper half is
-    // the table's second word after the first (dword) read, then `this`'s
-    // (ECX was reloaded with it for AddAgent).
-    std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
+    // 0x550b01: the agents.
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
-        ai::BlackBoardAgent* const agent = AI_CreateAgent(upper | g_aiAgentKinds[k]);
-        upper = msvc6::WordOverLeftover(this, 0);
+        ai::BlackBoardAgent* const agent = AI_CreateAgent(g_aiAgentKinds[k]);
         AddAgent(agent);
     }
     land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());

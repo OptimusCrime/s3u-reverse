@@ -47,7 +47,6 @@
 
 #include "game/call.h"
 #include "msvc6/catch_match.h"
-#include "msvc6/leftover_register.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -206,10 +205,10 @@ S3RE_METHOD(0x00600ea0, framework::CMemoryBlock::Equal);
 std::uint32_t framework::CMemoryBlock::Equal(const framework::CMemoryBlock* other) {
     const std::uint32_t n = used;
     if (n != other->used) {
-        return msvc6::ByteOverLeftover(this, 0);
+        return 0;
     }
     if (n == 0) {
-        return msvc6::ByteOverLeftover(this, 1);
+        return 1;
     }
     return std::memcmp(data, other->data, n) == 0 ? 1 : 0;
 }

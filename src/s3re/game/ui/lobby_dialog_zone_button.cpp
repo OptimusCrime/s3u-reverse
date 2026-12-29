@@ -31,7 +31,6 @@
 #include "game/tables.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -104,13 +103,16 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     ReleaseInline(&text);
 }
 
+// No button of a zone (doesn't happen; the original's register holds an address then).
+constexpr std::uint32_t kNoZone = 0x400000;
+
 }  // namespace
 
 // Purpose: Switches the lobby to the zone of the pressed button (probably
 // the lobby rooms, groups, game list and game setup tabs).
 void CLobbyDialog::OnZoneButton(s3re::game::ui::CScreenElement* button) {
-    WithSharedLock(shared, [&](const framework::CLock& lock) {
-        std::uint32_t state = msvc6::PointerLeftover(lock.section);  // the original's leftover register value
+    WithSharedLock(shared, [&] {
+        std::uint32_t state = kNoZone;
         for (std::size_t k = 0; k < 4; ++k) {
             if (button == zone_buttons[k].Element()) {
                 state = zb::kStates[k];

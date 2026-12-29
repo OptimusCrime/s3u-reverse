@@ -240,7 +240,6 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
-#include "msvc6/leftover_register.h"
 #include "game/net/message_bytes.h"
 #include "msvc6/try_finally.h"
 
@@ -916,7 +915,7 @@ void framework::CGameLocalPlayer::Create(const DirectPlayName* name, const void*
 }
 
 std::uint8_t framework::CGameLocalPlayer::ReceiveFrom(void* data, std::uint32_t* size, CPlayer** from) {
-    std::uint32_t sender = msvc6::PointerLeftover(size);  // the stack slot of `size` (see the file comment)
+    std::uint32_t sender = 0;
     const auto received = static_cast<std::uint8_t>(
         DirectX_CLocalPlayer_Receive(this, data, size, &sender));
     if (received != 1) {

@@ -41,7 +41,6 @@
 #include "registration.h"
 #include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -174,11 +173,7 @@ std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr) {
 // of EAX is the advanced pointer's.
 std::uint32_t Crt_OutputGetShortArg(ArgumentList* argptr) {
     const std::uint16_t value = NextArgument<std::uint16_t>(*argptr);
-#ifdef S3RE_PORTABLE
     return value;
-#else
-    return WordOverLeftover(*argptr, value);
-#endif
 }
 
 namespace {

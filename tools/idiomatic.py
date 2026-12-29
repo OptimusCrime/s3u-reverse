@@ -101,7 +101,6 @@ TO_NUMBER = re.compile(r"^(?:(?:inline|static|constexpr)\s+)*std::uint(?:32|ptr)
                        r"\{\s*return\s[^;{}]*\breinterpret_cast<std::uint(?:32|ptr)_t>\(\2\)[^;{}]*;\s*\}\s*$")
 # helper name -> its home file (relative to the repository)
 EXCEPTION_HELPERS = {
-    "ByteOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a byte result in AL over a leftover pointer
     "ProcedureAs": "src/s3re/game/framework/win32_api_idioms.h",  # GetProcAddress's result as its function type
     "AllocatedBufferArgument": "src/s3re/game/framework/win32_api_idioms.h",  # FormatMessage ALLOCATE_BUFFER's char**
     "WindowLongOf": "src/s3re/game/framework/win32_api_idioms.h",  # an object pointer stored as a window long
@@ -121,10 +120,7 @@ EXCEPTION_HELPERS = {
     "ObjectFromThread": "src/s3re/game/framework/thread_layout.h",  # the object from the CThread place
     "ObjectFromQueue": "src/s3re/game/framework/thread_layout.h",  # the object from the CMessageQueue place
     "FromSurfacePart": "src/s3re/game/framework/directx_draw.cpp",  # the object from the CSurface virtual base's place
-    "WordOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a 16-bit result in AX over a leftover pointer
-    "PointerLeftover": "src/s3re/msvc6/leftover_register.h",  # a whole register or stack slot that still holds a pointer
-    "LeftoverAs": "src/s3re/msvc6/leftover_register.h",  # a pointer variable starting in a slot that holds something else
-    "AddressNumber": "src/s3re/msvc6/leftover_register.h",  # alignment and sign tests of an address
+    "AddressNumber": "src/s3re/msvc6/address_number.h",  # alignment and sign tests of an address
     "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
     "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
     "StreamAt": "src/s3re/msvc6/host_crt_iostream.h",  # the stream around the place of its virtual base
@@ -143,8 +139,6 @@ EXCEPTION_HELPERS = {
     "VtordispOf": "src/s3re/game/ui/screen_element_layout.h",  # the vtordisp in front of the CScreenElement virtual base
     "UnboundedEnd": "src/s3re/msvc6/host_crt_streambuf.cpp",  # the end of a text buffer of unknown size: the last address
     "PageAddress": "src/s3re/thirdparty/exception_report.cpp",  # the address of a page number
-    "AddressBits": "src/s3re/msvc6/leftover_register.h",  # an address as the 32-bit number the original has
-    "IsPositiveAddress": "src/s3re/msvc6/leftover_register.h",  # `(int)module > 0`
     "ThrowPointer": "src/s3re/game/framework/exception_strings.h",  # throw of a pointer to an object of any type
     "SameContainer": "src/s3re/watcom/same_container.h",  # a Watcom container as its plain struct or the library's class
     "NumberInPlaceOf": "src/s3re/game/framework/win32_api_idioms.h",  # a small number an API takes in place of a pointer

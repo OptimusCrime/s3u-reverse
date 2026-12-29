@@ -44,7 +44,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstring>
 
@@ -215,7 +214,7 @@ std::uint32_t fileformats::CMapFile::ReleaseChunk(std::uint32_t type,
     --*this->references->ValueOf(key);
     const int* const count = references->ValueOf(key);
     if (*count != 0) {
-        return msvc6::PointerLeftover(count);
+        return 1;
     }
     msvc6::GameOperatorDelete(*this->chunks->ValueOf(key));
     RemoveKey(*this->chunks, key);

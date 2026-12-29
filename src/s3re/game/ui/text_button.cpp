@@ -61,7 +61,7 @@ ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text);
     style = kTextButtonStyle;
-    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(Element(), textId)); },
+    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(textId)); },
                             [&] { text.Destroy(); });  // state 2
 }
 

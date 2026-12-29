@@ -37,7 +37,6 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
-#include "msvc6/leftover_register.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -149,14 +148,12 @@ S3RE_FUNCTION(0x00551220, AI_SaveGlobals);
 // army state from a savegame, or resets them for a new game.
 std::uint32_t AI_LoadState(CMapFile* file) {
     const fileformats::ChunkHeader* const chunk = file->GetChunk(kChunkGroupOrders, 0);
-    std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;
         AI_Army_Reset(&g_aiGroupOrders.get());
         AI_ArmyState_Reset(&g_aiArmyState.get());
         AI_ResetAgentData(&g_aiCensus.get());
         g_aiCommandSender->InitBattleSpellSlots();
-        eax = msvc6::ByteOverLeftover(g_aiCatapultVectors[layout::kPlayers - 1].end, 0);  // (the leftover pointer's bytes)
         EmptyMilitaryVectors();
     } else {
         LoadChunk(file, kChunkGroupOrders, chunk, &g_aiGroupOrders.get(), kGroupOrdersBytes);
@@ -170,7 +167,7 @@ std::uint32_t AI_LoadState(CMapFile* file) {
     }
     g_aiRebuildSettlersPending = 1;
     g_aiSkipMilitaryReset = 1;
-    return eax | 1;
+    return 1;
 }
 
 // Purpose: Loads the computer players' global state at a game's start

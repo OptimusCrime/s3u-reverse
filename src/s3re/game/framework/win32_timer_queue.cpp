@@ -27,7 +27,6 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -50,7 +49,7 @@ constexpr std::uint32_t kHundredNsPerMs = 10000;
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
 std::uint32_t framework::CMessageQueue::Run() {
-    std::uint32_t result = msvc6::PointerLeftover(this);
+    std::uint32_t result = 0;
     while (ProcessMessage(&result) != kQuit) {
     }
     return result;

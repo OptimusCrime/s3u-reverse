@@ -64,7 +64,6 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "registration.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -260,9 +259,7 @@ std::uint32_t AI_TerritoryRadius(const std::uint16_t* type) {
     default: break;
     }
     const CGameData* world = g_aiWorld;
-    // AX: the distance's low word; the upper half is the world pointer's.
-    const auto distance = static_cast<std::uint16_t>(world->offsets[offset].distance);
-    return msvc6::WordOverLeftover(world, distance);
+    return static_cast<std::uint16_t>(world->offsets[offset].distance);
 }
 
 // Purpose: What kind of building site a building type needs (a mine, a

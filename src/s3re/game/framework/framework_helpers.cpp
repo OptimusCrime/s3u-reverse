@@ -53,7 +53,6 @@
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 #include "msvc6/wstring.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -199,14 +198,13 @@ void Lobby_FreeBlock_601250(CMemoryBlock* block) {
 
 S3RE_FUNCTION(0x005c0ef0, DirectX_CPlayer_Clear);
 
-// EAX: the first name's address, as the assignment leaves it (no caller
-// reads it).
 std::uint32_t framework::CPlayer::Clear() {
     directPlay = nullptr;
     id = 0;
     const char* empty = texts::kEmpty;
     name1c.AssignTextOrEmpty(empty);
-    return msvc6::PointerLeftover(name0c.AssignTextOrEmpty(empty));
+    name0c.AssignTextOrEmpty(empty);
+    return 0;
 }
 
 // Purpose: Resets a network player record: two ids to 0 and both names
@@ -224,8 +222,8 @@ std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self) {
 }
 
 std::uint32_t framework::CWin32Handle::Close() {
-    // EAX: the handle itself when nothing is closed, else CloseHandle's result.
-    std::uint32_t result = msvc6::PointerLeftover(handle);
+    // Whether there was a handle; for one closed here CloseHandle's result.
+    std::uint32_t result = handle != nullptr ? 1 : 0;
     if (handle != nullptr && owned == 1) {
         result = static_cast<std::uint32_t>(CloseObject(handle));
     }

@@ -12,7 +12,6 @@
 // can even increment.
 
 #include "msvc6/catch_match.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 
 #include "game/call.h"
@@ -153,7 +152,7 @@ std::uint32_t TidyFreeReturningEax(String* s) {
             eax = msvc6::GameOperatorDelete(ptr - 1);
         } else {
             RefCount(ptr) = static_cast<std::uint8_t>(count - 1);
-            eax = ByteOverLeftover(ptr, RefCount(ptr));
+            eax = RefCount(ptr);
         }
     }
     Clear(s);
@@ -278,7 +277,7 @@ void String::Copy(std::uint32_t n) {
         // address: 0 after a failed allocation, and the string is cut to
         // an empty one of capacity 0. Then the code after the try block,
         // outside it (header comment): a second fault goes on.
-        capacity = PointerLeftover(block);
+        capacity = 0;
         block = static_cast<char*>(GameNew(CopyBytes(capacity)));
         MoveInto(this, block, capacity);
     }

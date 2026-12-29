@@ -40,7 +40,6 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "registration.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,6 +62,7 @@ constexpr std::uint32_t kCutterRadius = 6;
 constexpr std::size_t kVineyardOffset = 150;  // the map offsets whose distance gives the work radius
 constexpr std::size_t kFarmOffset = 300;
 constexpr std::size_t kRiceFarmOffset = 400;
+constexpr std::int32_t kAddressAsRadius = 1000000;
 constexpr std::int32_t kRadiusMargin = 2;
 constexpr std::int32_t kRiceRadiusDivisor = 4;
 
@@ -92,8 +92,9 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
         return 0;
     }
     const CGameData* world = g_aiWorld;
-    // The radius register starts as the x pointer (see the header).
-    auto radius = static_cast<std::int32_t>(msvc6::PointerLeftover(x));
+    // Until a building of a type with a radius comes, the original's register holds an address:
+    // more than any distance on the map.
+    std::int32_t radius = kAddressAsRadius;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {

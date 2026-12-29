@@ -58,7 +58,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
@@ -297,8 +296,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         cell = MakeStatic<ui::CStaticColorIndexedFrame>(kIndexedFrameBytes, kIndexedFrameLine, &rect, kNone, kNone, 0u);
         break;
     default:
-        cell = msvc6::LeftoverAs<ui::CScreenElement>(column);  // no control: the original stores its `col` argument
-        break;
+        break;  // (no such type)
     }
 
     *static_cast<ui::CScreenElement* volatile*>(CellSlot(this, CellKey(line, column))) = cell;

@@ -212,8 +212,7 @@ void AssignMapName(String* name, const char* chars) {
     Tidy(&text, 1);
 }
 
-void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB,
-               std::uint8_t flag) {
+void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB) {
     String name;
     Tidy(&name, 0);
     bool assigned = false;
@@ -257,11 +256,9 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
                                kLineNewMap);
     }
     OpenMissionMap(map, dialog->mission);
-    std::uint8_t flag = 0;  // ReadPartySetup's out byte (an uninitialized stack byte before)
-    (map)
-        ->ReadPartySetup(0, listA, listB,
-                         &flag);
-    StartGame(settings, map, dialog->mission, listA, listB, flag);
+    std::uint8_t flag = 0;  // (not read)
+    map->ReadPartySetup(0, listA, listB, &flag);
+    StartGame(settings, map, dialog->mission, listA, listB);
     watcom::ErrorHook(settings);
     PostToElement(dialog, kCommandStartMission);
 }

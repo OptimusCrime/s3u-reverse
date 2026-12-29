@@ -31,7 +31,7 @@
 #include "game/raw.h"
 #include "registration.h"
 #include "watcom/dictionary_lifetime.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 
 #include <cstdint>
 #include <cstring>

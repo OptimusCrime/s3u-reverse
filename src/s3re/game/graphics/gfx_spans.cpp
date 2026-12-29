@@ -58,7 +58,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "registration.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 
 #include <cstddef>
 #include <cstdint>

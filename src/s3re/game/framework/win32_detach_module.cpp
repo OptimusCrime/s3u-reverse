@@ -32,7 +32,7 @@
 #include "system/program.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -131,7 +131,7 @@ S3RE_FUNCTION(0x0061b190, Win32_DetachModule);
 // Purpose: copies a loaded module's pages into memory, so that the game
 // keeps running when its CD is taken out ("detach from medium").
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
-    if (!msvc6::IsPositiveAddress(module)) {
+    if (module == nullptr) {
         return kInvalidArg;
     }
     char root[kRootSize];

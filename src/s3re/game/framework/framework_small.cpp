@@ -59,7 +59,6 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_lifetime.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -109,7 +108,7 @@ std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink
         node->next = node;
         list->last = node;
         ++list->count;
-        return msvc6::PointerLeftover(node);  // (EAX left over)
+        return static_cast<std::uint32_t>(list->count);
     }
     node->next = list->last->next;
     list->last->next = node;

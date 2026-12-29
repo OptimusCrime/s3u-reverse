@@ -104,7 +104,7 @@ ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     flag1f = 1;
-    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(this, textId)); },
+    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(textId)); },
                             [&] { text.Destroy(); });  // state 1
 }
 

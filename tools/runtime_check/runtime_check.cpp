@@ -24,7 +24,6 @@
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/exception.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 #include "msvc6/throw.h"
 #include "thirdparty/paintlib_layout.h"

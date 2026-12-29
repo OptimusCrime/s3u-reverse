@@ -26,7 +26,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>

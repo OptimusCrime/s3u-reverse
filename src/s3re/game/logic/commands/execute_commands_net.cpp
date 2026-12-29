@@ -20,7 +20,6 @@
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
-#include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "msvc6/format.h"
@@ -220,10 +219,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
     if (block != nullptr) {
         world = run.world();
         const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
-        const std::uint32_t flag = departure == Departure::Dropped
-                                       ? (player * 41 & ~0xffu) | firstComputer
-                                       : msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(firstComputer));
-        computer = ::new (block) ai::ComputerPlayer(world, run.thread->toNet, player, flag);
+        computer = ::new (block) ai::ComputerPlayer(world, run.thread->toNet, player, firstComputer);
     }
     run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());

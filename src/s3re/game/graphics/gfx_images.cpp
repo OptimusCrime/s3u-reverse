@@ -80,7 +80,6 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/raw.h"
 #include "game/texts.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/virtual_class.h"
 #include "registration.h"
 
@@ -246,8 +245,7 @@ S3RE_METHOD(0x005fc570, gfx::GfxDword::TextureExtraByte);
 // them one by one, probably colour or blending information).
 std::uint32_t gfx::GfxDword::TextureExtraByte(std::uint32_t index) {
     const std::uint8_t* const extra = TextureExtraBytes();
-    // AL is the byte; the rest of EAX is left from the pointer, as the original.
-    return msvc6::ByteOverLeftover(extra, extra[index]);
+    return extra[index];
 }
 
 S3RE_METHOD(0x005fc580, gfx::GfxDword::TextureRleData);

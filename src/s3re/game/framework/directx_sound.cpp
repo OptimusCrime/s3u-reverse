@@ -93,7 +93,6 @@
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "msvc6/throw.h"
-#include "msvc6/leftover_register.h"
 #include "system/program.h"
 
 #include <cstdint>
@@ -365,8 +364,7 @@ S3RE_METHOD(0x005c20b0, framework::CDirectSoundBuffer::DSGetStatus);
 
 // Purpose: whether the buffer is playing.
 std::uint32_t framework::CDirectSoundBuffer::DSGetStatus() {
-    // The original's local is the stack slot that held ECX (deliberate).
-    std::uint32_t status = msvc6::PointerLeftover(this);
+    std::uint32_t status = 0;
     const std::int32_t hr = buffer->GetStatus(&status);
     CheckResult(hr, texts::kDSGetStatus);
     return (status & kStatusPlaying) != 0 ? 1 : 0;

@@ -48,7 +48,6 @@
 
 #include "game/graphics/draw_thread_layout.h"
 #include "game/graphics/draw_data_slot.h"
-#include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
@@ -175,7 +174,7 @@ std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent*
     no_drawer = static_cast<std::uint8_t>(noDrawer);
     start_wparam = startWParam;
     this->lobby = static_cast<std::uint8_t>(lobby);
-    return msvc6::ByteOverLeftover(frameDone, this->lobby);
+    return this->lobby;
 }
 
 // Purpose: the draw thread's shutdown: frees its draw data, then the

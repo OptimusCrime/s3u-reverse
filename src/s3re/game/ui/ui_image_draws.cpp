@@ -61,7 +61,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "game/graphics/gfx_lookup.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -158,9 +157,9 @@ void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame
 }
 
 std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const PixelRect* b) {
-    const std::uint32_t result = Unlock(state);
+    Unlock(state);
     if (!state.nothingDrawn) {
-        return result & 0xffffff00u;
+        return 0;
     }
     return element->CScreenElement::Draw(state.surface, state.clip, b);
 }
@@ -172,12 +171,12 @@ void CButton_DrawNothing(CButton*, framework::CSurface*, const PixelRect*, const
 // the CButton part): EAX keeps what the call's setup left in it, the clip
 // rect's address.
 std::uint32_t EndButton(DrawState& state, CButton* button, const PixelRect* b) {
-    const std::uint32_t result = Unlock(state);
+    Unlock(state);
     if (!state.nothingDrawn) {
-        return result & 0xffffff00u;
+        return 0;
     }
     CButton_DrawNothing(button, state.surface, state.clip, b);
-    return msvc6::PointerLeftover(state.clip);
+    return 0;
 }
 
 void StaticImageBody(ControlDrawState<CStaticImage>& state) {

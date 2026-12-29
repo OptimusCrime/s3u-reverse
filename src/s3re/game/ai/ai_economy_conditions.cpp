@@ -112,7 +112,6 @@
 #include "game/world.h"
 #include "registration.h"
 #include "msvc6/format.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -416,6 +415,9 @@ void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent) {
     }
 }
 
+// What the original's leftover address is as a number: large.
+constexpr std::int32_t kAddressAsSurplus = 1000000;
+
 // Purpose: Asks for a forester, the more urgently the more the woodcutters
 // outnumber the foresters (and the less wood is in stock).
 void T_ECONOMY_AGENT_ConsiderForester(Agent* agent) {
@@ -428,9 +430,9 @@ void T_ECONOMY_AGENT_ConsiderForester(Agent* agent) {
     case Race::Asian:
     case Race::Amazon: surplus = (woodcutters - 2 * foresters) * 100; break;
     default:
-        // Quirk: past the jump table the original reads its stack slot that
-        // holds the pushed ECX, i.e. it grades the agent's address.
-        surplus = static_cast<std::int32_t>(msvc6::PointerLeftover(agent));
+        // Quirk (no such race): the original grades the agent's address, which is
+        // more than any threshold below.
+        surplus = kAddressAsSurplus;
         break;
     }
     if (static_cast<std::uint32_t>(agent->race) <= 3) {

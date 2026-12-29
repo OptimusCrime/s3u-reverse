@@ -88,7 +88,6 @@
 //     destroyed (erase, then free). EAX is not used by the callers.
 
 #include "game/framework/exception_strings.h"
-#include "msvc6/leftover_register.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -294,8 +293,7 @@ std::uint32_t framework::CRegistryKey::EnumKey(std::uint32_t index, char* name, 
     if (lastWrite != nullptr) {
         std::memcpy(lastWrite, written, sizeof(written));
     }
-    // AL is the flag; the rest of EAX is left from the lastWrite pointer.
-    return msvc6::ByteOverLeftover(lastWrite, static_cast<std::uint8_t>(found));
+    return static_cast<std::uint8_t>(found);
 }
 
 S3RE_METHOD(0x006175c0, framework::CRegistryKey::EnumValue);
@@ -374,8 +372,7 @@ std::uint32_t framework::CRegistryKey::QueryDword(const s3re::msvc6::String* nam
     const auto* text = name;
     std::uint32_t size = kDwordSize;
     std::uint32_t type;  // not read
-    // The value is read into the stack slot of the `name` argument.
-    std::uint32_t value = msvc6::PointerLeftover(name);
+    std::uint32_t value = 0;
     QueryValue(CStrOf(text), &type, &value, &size);
     return value;
 }

@@ -53,7 +53,7 @@
 
 #include "common/word_size.h"
 #include "game/framework/surface_access.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"

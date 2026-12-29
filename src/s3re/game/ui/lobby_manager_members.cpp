@@ -114,7 +114,6 @@
 #include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
 #include "watcom/vector_lifetime.h"
-#include "msvc6/leftover_register.h"
 #include "watcom/except.h"
 
 #include <cstddef>
@@ -501,7 +500,7 @@ std::uint32_t CLobbyManager::FindSelectedEntry() {
     }
     texts.lookup_key = entries.Words()[CheckIndex(entries, index, &watcom::PtrVector::Resize)];
     const watcom::SkipLinks* const found = watcom::SkipListOf(&texts)->BaseFind(&texts.lookup_key);
-    return msvc6::ByteOverLeftover(found, found != nullptr ? 1 : 0);
+    return found != nullptr ? 1 : 0;
 }
 
 // Purpose: Returns the selected index and the number of entries.

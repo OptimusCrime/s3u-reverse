@@ -54,7 +54,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/throw.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>

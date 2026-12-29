@@ -31,7 +31,7 @@
 // states (~string 0x401b60 / _Tidy_free 0x401d20 while erasing).
 
 #include "game/call.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"

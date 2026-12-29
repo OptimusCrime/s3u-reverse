@@ -32,7 +32,7 @@
 #include "pristine_code.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "game/raw.h"
 
 #include <cstdint>
@@ -121,7 +121,7 @@ S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 // different builds).
 std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
-    if (!msvc6::IsPositiveAddress(module)) {
+    if (module == nullptr) {
         String location;
         framework::MakeEmpty(&location);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());

@@ -44,7 +44,6 @@
 #include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "registration.h"
-#include "msvc6/leftover_register.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
@@ -213,7 +212,7 @@ S3RE_METHOD(0x004157d0, ui::CScreenElement::SetParent);
 // and tells it.
 std::uint32_t ui::CScreenElement::SetParent(ui::CScreenGroup* parent) {
     if (this->parent == parent) {
-        return msvc6::PointerLeftover(parent);  // (what EAX held)
+        return parent != nullptr ? 1 : 0;
     }
     this->parent = parent;
     return OnParentChanged(static_cast<std::uint32_t>(parent != 0 ? 1 : 0));
@@ -362,8 +361,7 @@ std::uint32_t ui::CScreenElement::RouteMessage(Message message) {
         case type::kTimer: return OnTimer();
         case type::kCommand: return OnCommand(message);
         default:
-            // xor al, al on EAX = this.
-            return msvc6::ByteOverLeftover(this, 0);
+            return 0;
     }
 }
 
@@ -741,15 +739,10 @@ std::uint32_t ui::CScreen::RouteMessage(Message message) {
 //   +0x28, +0x2c the mouse position then (16-bit message coordinates)
 //   +0x30, +0x34 where the mouse was when the tooltip was opened
 // The base's handler they end with (0x415c80, CScreenElement::vf12) is `xor
-// al,al; ret 14h`: it does nothing and returns AL = 0, so these return
-// whatever EAX held with AL cleared (callers only use AL).
+// al,al; ret 14h`: it does nothing and returns 0.
 // ---------------------------------------------------------------------------
 
 namespace {
-
-std::uint32_t BaseHandlerResult(const void* eax) {
-    return msvc6::ByteOverLeftover(eax, 0);
-}
 
 std::int32_t AbsoluteDifference(std::uint32_t a, std::uint32_t b) {
     const std::uint32_t d = a - b;
@@ -807,7 +800,7 @@ S3RE_METHOD(0x004184b0, ui::CControl::OnMouseEnter);
 // Purpose: A control's "mouse entered" handler: nothing beyond the base's
 // (empty) one.
 std::uint32_t ui::CControl::OnMouseEnter(Message /*message*/) {
-    return BaseHandlerResult(this);  // EAX still holds ECX
+    return 0;  // EAX still holds ECX
 }
 
 S3RE_METHOD(0x004184e0, ui::CControl::OnMouseLeave);
