@@ -135,25 +135,25 @@ void MarkSightAround(CGameData* world, std::uint32_t x, std::uint32_t y, std::ui
 
 // Purpose: Lets the local team see around the revealed spots (probably from a spell) during the fog of war
 // cycle.
-void CGameData_MarkRevealPointsSight(CGameData* world) {
+void CGameData::MarkRevealPointsSight() {
     constexpr std::int32_t kRadius = kRevealPointRadius;
-    for (std::int32_t i = 0; i <= world->reveal_point_high_water; ++i) {
-        const layout::RevealPoint& point = world->reveal_points[i];
+    for (std::int32_t i = 0; i <= reveal_point_high_water; ++i) {
+        const layout::RevealPoint& point = reveal_points[i];
         if (point.active == 0) {
             continue;
         }
         const std::int32_t x = point.x;
         const std::int32_t y = point.y;
-        if (TileAt(world, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).sight >= kRadius) {
+        if (TileAt(this, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)).sight >= kRadius) {
             continue;
         }
-        for (const MapOffset* o = world->offsets; o->distance != kRadius; ++o) {
+        for (const MapOffset* o = offsets; o->distance != kRadius; ++o) {
             const std::int32_t value = kRadius + 1 - o->distance;
             const std::int32_t tx = o->dx + x;
             const std::int32_t ty = o->dy + y;
-            const auto size = static_cast<std::int32_t>(world->map_size);
+            const auto size = static_cast<std::int32_t>(map_size);
             if (tx >= 0 && ty >= 0 && tx < size && ty < size) {
-                Tile& tile = TileAt(world, static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty));
+                Tile& tile = TileAt(this, static_cast<std::uint32_t>(tx), static_cast<std::uint32_t>(ty));
                 if (static_cast<std::int32_t>(tile.sight) < value) {
                     tile.sight = static_cast<std::uint8_t>(value);
                 }
@@ -164,11 +164,11 @@ void CGameData_MarkRevealPointsSight(CGameData* world) {
 
 // Purpose: Fog of war: the local team sees the land around its finished buildings (towers and a few others
 // see farther); one sixteenth of the buildings per call.
-void CGameData_MarkBuildingSight(CGameData* world, std::uint32_t first) {
-    const std::int32_t team = LocalTeam(world);
-    for (std::uint32_t i = first; i <= world->building_high_water; i += kRecordStride) {
-        const Building& building = world->buildings[i];
-        if (building.owner == kNobody || building.buildup != 0 || TeamOf(world, building.owner) != team) {
+void CGameData::MarkBuildingSight(std::uint32_t first) {
+    const std::int32_t team = LocalTeam(this);
+    for (std::uint32_t i = first; i <= building_high_water; i += kRecordStride) {
+        const Building& building = buildings[i];
+        if (building.owner == kNobody || building.buildup != 0 || TeamOf(this, building.owner) != team) {
             continue;
         }
         const bool garrisoned = building.garrison != 0;
@@ -180,26 +180,26 @@ void CGameData_MarkBuildingSight(CGameData* world, std::uint32_t first) {
         case B::Castle: if (garrisoned) radius = kCastleSight; break;
         default: break;
         }
-        if (TileAt(world, building.x, building.y).sight < radius) {
-            MarkSightAround(world, building.x, building.y, radius);
+        if (TileAt(this, building.x, building.y).sight < radius) {
+            MarkSightAround(this, building.x, building.y, radius);
         }
     }
 }
 
 // Purpose: Fog of war: the local team sees the land around its settlers (some unit types see farther, some
 // not at all); one sixteenth of the settlers per call.
-void CGameData_MarkSettlerSight(CGameData* world, std::uint32_t first) {
-    const std::int32_t team = LocalTeam(world);
-    for (std::uint32_t i = first; i <= world->settler_high_water; i += kRecordStride) {
-        const Settler& settler = world->settlers[i];
-        if (settler.owner == kNobody || TeamOf(world, settler.owner) != team) {
+void CGameData::MarkSettlerSight(std::uint32_t first) {
+    const std::int32_t team = LocalTeam(this);
+    for (std::uint32_t i = first; i <= settler_high_water; i += kRecordStride) {
+        const Settler& settler = settlers[i];
+        if (settler.owner == kNobody || TeamOf(this, settler.owner) != team) {
             continue;
         }
         std::uint32_t radius = kSettlerSight;
         switch (settler.art) {
         case S::Thief:
             // Allies don't see through another player's thief.
-            if (settler.owner != static_cast<std::uint32_t>(world->local_player)) {
+            if (settler.owner != static_cast<std::uint32_t>(local_player)) {
                 continue;
             }
             radius = kFarSight;
@@ -213,8 +213,8 @@ void CGameData_MarkSettlerSight(CGameData* world, std::uint32_t first) {
         case S::Ferry: radius = kFarSight; break;
         default: break;
         }
-        if (TileAt(world, settler.x, settler.y).sight < radius - kSettlerSightSlack) {
-            MarkSightAround(world, settler.x, settler.y, radius);
+        if (TileAt(this, settler.x, settler.y).sight < radius - kSettlerSightSlack) {
+            MarkSightAround(this, settler.x, settler.y, radius);
         }
     }
 }
@@ -258,25 +258,25 @@ std::uint32_t CGameData_SeenObjectAt(CGameData* world, std::uint32_t x, std::uin
 
 // Purpose: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that
 // is drawn, remembering what was last seen on tiles that fall back into the fog.
-void CGameData_UpdateFogSlice(CGameData* world, std::uint32_t slice) {
+void CGameData::UpdateFogSlice(std::uint32_t slice) {
     const auto seenObjectAt = &CGameData_SeenObjectAt;
     const bool revealed = g_revealMap != 0;
-    auto rows = [world]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(world->map_size) / kFogSlices); };
-    for (std::uint32_t x = 0; x < world->map_size; ++x) {
+    auto rows = [this]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(map_size) / kFogSlices); };
+    for (std::uint32_t x = 0; x < map_size; ++x) {
         for (std::uint32_t y = rows() * slice; y < rows() * (slice + 1); ++y) {
-            Tile& tile = TileAt(world, x, y);
+            Tile& tile = TileAt(this, x, y);
             std::uint32_t level = tile.sight;
             // draw_flags bits 3..5 (0x38) hold the previous level; 0x18 = level 3.
             if (revealed) {
                 if (level <= kDimFogLevel && (tile.draw_flags & 0x38) >= 0x18) {
-                    tile.seen_object = static_cast<std::uint16_t>(seenObjectAt(world, x, y));
+                    tile.seen_object = static_cast<std::uint16_t>(seenObjectAt(this, x, y));
                 }
                 level = kMaxFogLevel;
             } else if (level > kMaxFogLevel) {
                 level = kMaxFogLevel;
             } else if (level <= kDimFogLevel) {
                 if ((tile.draw_flags & 0x38) >= 0x18) {
-                    tile.seen_object = static_cast<std::uint16_t>(seenObjectAt(world, x, y));
+                    tile.seen_object = static_cast<std::uint16_t>(seenObjectAt(this, x, y));
                 }
                 if (level < kDimFogLevel && (tile.draw_flags & 0x36) != 0) {
                     level = kDimFogLevel;
@@ -295,11 +295,11 @@ void CGameData_UpdateFogSlice(CGameData* world, std::uint32_t slice) {
     }
 }
 
-S3RE_FUNCTION(0x00518f20, CGameData_MarkRevealPointsSight);
-S3RE_FUNCTION(0x00519fa0, CGameData_MarkBuildingSight);
-S3RE_FUNCTION(0x0051a150, CGameData_MarkSettlerSight);
+S3RE_METHOD(0x00518f20, CGameData::MarkRevealPointsSight);
+S3RE_METHOD(0x00519fa0, CGameData::MarkBuildingSight);
+S3RE_METHOD(0x0051a150, CGameData::MarkSettlerSight);
 S3RE_FUNCTION(0x0051d5f0, CGameData_SeenObjectAt);
-S3RE_FUNCTION(0x00519010, CGameData_UpdateFogSlice);
+S3RE_METHOD(0x00519010, CGameData::UpdateFogSlice);
 
 // CGameData::RebuildFogOfWar (0x00518e70): () thiscall, called twice by InitAfterMapLoad: runs the whole
 //   56-step fog cycle at once: ClearSightSlice(0..7), MarkRevealPointsSight(), MarkBuildingSight(0..15),
@@ -314,22 +314,22 @@ constexpr std::uint32_t kFogSteps = 16;  // also the stride of the building and 
 
 // Purpose: Computes the fog of war of the whole map at once (after a map was
 // loaded), instead of spread over 56 game steps.
-void CGameData_RebuildFogOfWar(CGameData* world) {
+void CGameData::RebuildFogOfWar() {
     for (std::uint32_t slice = 0; slice < kSightSlices; ++slice) {
-        world->ClearSightSlice(slice);
+        ClearSightSlice(slice);
     }
-    world->MarkRevealPointsSight();
+    MarkRevealPointsSight();
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
-        world->MarkBuildingSight(first);
+        MarkBuildingSight(first);
     }
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
-        world->MarkSettlerSight(first);
+        MarkSettlerSight(first);
     }
     for (std::uint32_t slice = 0; slice < kFogSteps; ++slice) {
-        world->UpdateFogSlice(slice);
+        UpdateFogSlice(slice);
     }
 }
 
-S3RE_FUNCTION(0x00518e70, CGameData_RebuildFogOfWar);
+S3RE_METHOD(0x00518e70, CGameData::RebuildFogOfWar);
 
 }  // namespace s3re::game

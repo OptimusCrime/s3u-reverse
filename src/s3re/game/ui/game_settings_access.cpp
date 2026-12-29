@@ -70,64 +70,64 @@ namespace s3re::game {
 
 // Purpose: The random seed of the game being started (CLogicThread::OnStart
 // seeds the simulation's random generator with it).
-std::uint16_t GameSettings_GetRandomSeed(const GameSettings* self) {
-    return self->seed;
+std::uint16_t GameSettings::GetRandomSeed() const {
+    return seed;
 }
 
 // Purpose: Whether the game being set up is a savegame being loaded.
-std::uint8_t GameSettings_IsSavegame(const GameSettings* self) {
-    return self->is_savegame;
+std::uint8_t GameSettings::IsSavegame() const {
+    return is_savegame;
 }
 
 // Purpose: The second option of the new game (NewGame's argument 2).
-std::uint8_t GameSettings_Option2A(const GameSettings* self) {
-    return self->option2a;
+std::uint8_t GameSettings::Option2A() const {
+    return option2a;
 }
 
 // Purpose: Whether the local player's team is chosen by clan.
-std::uint8_t GameSettings_ByClan(const GameSettings* self) {
-    return self->by_clan;
+std::uint8_t GameSettings::ByClan() const {
+    return by_clan;
 }
 
 // Purpose: Whether random races of this game include the Amazons.
-std::uint8_t GameSettings_RandomRaceAmazons(const GameSettings* self) {
-    return self->randomRaceAmazons;
+std::uint8_t GameSettings::RandomRaceAmazons() const {
+    return randomRaceAmazons;
 }
 
 // Purpose: Whether the goods objective of the "new game objectives" is on.
-std::uint8_t GameSettings_GoodsObjective(const GameSettings* self) {
-    return self->goods_objective;
+std::uint8_t GameSettings::GoodsObjective() const {
+    return goods_objective;
 }
 
 // Purpose: Hands the network threads a text of the settings (probably the
 // session or player name).
-msvc6::String* GameSettings_String18(GameSettings* self) {
-    GameLock lock(&self->lock);
-    return &self->string18;
+msvc6::String* GameSettings::String18() {
+    GameLock lock(&this->lock);
+    return &string18;
 }
 
 // Purpose: The id of the local player (saved with the setup).
-std::uint32_t GameSettings_LocalPlayerId(GameSettings* self) {
-    GameLock lock(&self->lock);
-    return self->local_player_id;
+std::uint32_t GameSettings::LocalPlayerId() {
+    GameLock lock(&this->lock);
+    return local_player_id;
 }
 
 // Purpose: How many teams the game being set up has.
-std::uint32_t GameSettings_TeamCount(GameSettings* self) {
-    GameLock lock(&self->lock);
-    return self->teams->length;
+std::uint32_t GameSettings::TeamCount() {
+    GameLock lock(&this->lock);
+    return teams->length;
 }
 
 // Purpose: Stores a value the console thread hands over at startup
 // (meaning unknown).
-void GameSettings_SetValue80(GameSettings* self, net::NetSession* value) {
-    GameLock lock(&self->lock);
-    self->value80 = value;
+void GameSettings::SetValue80(net::NetSession* value) {
+    GameLock lock(&this->lock);
+    value80 = value;
 }
 
 // Purpose: Asks the network code to send the slot infos (player slots) again.
-void GameSettings_RequestSlotInfos(GameSettings* self) {
-    self->slot_infos_requested = 1;
+void GameSettings::RequestSlotInfos() {
+    slot_infos_requested = 1;
     GameDebugLog(texts::kNetSendSlotInfosRequested);
 }
 
@@ -145,66 +145,66 @@ constexpr std::uint32_t kRandomMapChunkType = 5;
 
 // Purpose: Gives the network session the random map's parameters (size,
 // symmetry, seed) and the game's seed.
-void GameSettings_RandomMapParams(const GameSettings* self, std::uint32_t* mapSize,
-                                  std::uint32_t* field0c, std::uint32_t* symmetry,
-                                  std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
+void GameSettings::RandomMapParams(std::uint32_t* mapSize,
+                                   std::uint32_t* field0c, std::uint32_t* symmetry,
+                                   std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const {
     const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(
-        self->map_file->GetChunk(kRandomMapChunkType, 0));
+        map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
         *mapSize = chunk->map_size;
         *field0c = chunk->field0c;
         *symmetry = chunk->symmetry;
         *mapSeed = chunk->seed;
-        self->map_file->ReleaseChunk(kRandomMapChunkType, 0);
+        map_file->ReleaseChunk(kRandomMapChunkType, 0);
     }
     // 0x436fcd: the seed is read as a dword (the word +0x88 and the two
     // bytes after it).
     std::uint32_t seed;
-    std::memcpy(&seed, &self->seed, sizeof(seed));
+    std::memcpy(&seed, &this->seed, sizeof(seed));
     *settingsSeed = seed;
 }
 
 // Purpose: Frees the map or savegame file once the world has been built from it.
-void GameSettings_DeleteMapFile(GameSettings* self) {
-    delete self->map_file;  // slot 0, the deleting destructor, with flags 1
-    self->map_file = nullptr;
+void GameSettings::DeleteMapFile() {
+    delete map_file;  // slot 0, the deleting destructor, with flags 1
+    map_file = nullptr;
 }
 
 // Purpose: A value of the settings the network code reads (unknown).
-std::uint32_t GameSettings_ValueC8(GameSettings* self) {
-    return self->valueC8;
+std::uint32_t GameSettings::ValueC8() {
+    return valueC8;
 }
 
 // Purpose: Whether the first player of the setup has been given a party
 // (probably: whether the setup has been filled in).
-std::uint32_t GameSettings_FirstSetupHasParty(GameSettings* self) {
+std::uint32_t GameSettings::FirstSetupHasParty() {
     constexpr std::uint32_t kNoParty = 0xffffffffu;
-    GameLock lock(&self->lock);
-    const std::uint32_t length = self->player_setups->length;
+    GameLock lock(&this->lock);
+    const std::uint32_t length = player_setups->length;
     if (length == 0) {
         return 0;
     }
     const auto last = static_cast<std::int32_t>(length - 1);
     const std::int32_t index = last >= 0 ? 0 : last;
-    const DirkPlayer* setup = &(*self->player_setups)[index];
+    const DirkPlayer* setup = &(*this->player_setups)[index];
     // DirkPlayer's party getter (0x0049f590).
     return setup->Party() != kNoParty ? 1 : 0;
 }
 
-S3RE_FUNCTION(0x00437050, GameSettings_GetRandomSeed);
-S3RE_FUNCTION(0x004373c0, GameSettings_IsSavegame);
-S3RE_FUNCTION(0x00435aa0, GameSettings_Option2A);
-S3RE_FUNCTION(0x00435ab0, GameSettings_ByClan);
-S3RE_FUNCTION(0x00437450, GameSettings_RandomRaceAmazons);
-S3RE_FUNCTION(0x00437460, GameSettings_GoodsObjective);
-S3RE_FUNCTION(0x00431880, GameSettings_String18);
-S3RE_FUNCTION(0x00434cb0, GameSettings_LocalPlayerId);
-S3RE_FUNCTION(0x00435660, GameSettings_TeamCount);
-S3RE_FUNCTION(0x00435a70, GameSettings_SetValue80);
-S3RE_FUNCTION(0x00437060, GameSettings_RequestSlotInfos);
-S3RE_FUNCTION(0x00436f80, GameSettings_RandomMapParams);
-S3RE_FUNCTION(0x00436f70, GameSettings_ValueC8);
-S3RE_FUNCTION(0x00431900, GameSettings_FirstSetupHasParty);
-S3RE_FUNCTION(0x004373d0, GameSettings_DeleteMapFile);
+S3RE_METHOD(0x00437050, GameSettings::GetRandomSeed);
+S3RE_METHOD(0x004373c0, GameSettings::IsSavegame);
+S3RE_METHOD(0x00435aa0, GameSettings::Option2A);
+S3RE_METHOD(0x00435ab0, GameSettings::ByClan);
+S3RE_METHOD(0x00437450, GameSettings::RandomRaceAmazons);
+S3RE_METHOD(0x00437460, GameSettings::GoodsObjective);
+S3RE_METHOD(0x00431880, GameSettings::String18);
+S3RE_METHOD(0x00434cb0, GameSettings::LocalPlayerId);
+S3RE_METHOD(0x00435660, GameSettings::TeamCount);
+S3RE_METHOD(0x00435a70, GameSettings::SetValue80);
+S3RE_METHOD(0x00437060, GameSettings::RequestSlotInfos);
+S3RE_METHOD(0x00436f80, GameSettings::RandomMapParams);
+S3RE_METHOD(0x00436f70, GameSettings::ValueC8);
+S3RE_METHOD(0x00431900, GameSettings::FirstSetupHasParty);
+S3RE_METHOD(0x004373d0, GameSettings::DeleteMapFile);
 
 }  // namespace s3re::game

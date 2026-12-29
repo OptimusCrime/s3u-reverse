@@ -115,7 +115,6 @@ std::uint32_t Win32_CWindowedApp_OnException(framework::CWindowedApp* self, std:
 std::uint32_t Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
                                                  std::uint32_t message, std::uintptr_t wParam,
                                                  std::uintptr_t lParam);
-std::uint32_t Win32_CThread_Equal(framework::CThread* self, const void* other);
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self);
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
 
@@ -125,7 +124,7 @@ S3RE_FUNCTION(0x0060f470, Win32_CMessagedThread_Main);
 S3RE_FUNCTION(0x0060f880, Win32_CWindowedApp_OnStart);
 S3RE_FUNCTION(0x0060f8b0, Win32_CWindowedApp_OnException);
 S3RE_FUNCTION(0x0060f940, Win32_CWindowedApp_OnThreadMessage);
-S3RE_FUNCTION(0x0060ec00, Win32_CThread_Equal);
+S3RE_METHOD(0x0060ec00, framework::CThread::Equal);
 S3RE_FUNCTION(0x0060eff0, Win32_CApplication_ChecksumCode);
 S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
@@ -224,8 +223,8 @@ std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, st
 }
 
 // Purpose: two thread objects are the same thread (the same thread id).
-std::uint32_t Win32_CThread_Equal(framework::CThread* self, const void* other) {
-    return self->threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
+std::uint32_t framework::CThread::Equal(const void* other) {
+    return threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
 }
 
 // Purpose: the entry point of every framework thread: runs the thread's

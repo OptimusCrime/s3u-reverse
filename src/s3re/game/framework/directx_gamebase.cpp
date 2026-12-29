@@ -76,49 +76,39 @@ std::uint32_t MakeLong(std::uint32_t low, std::uint32_t high) {
 
 }  // namespace
 
-void DirectX_CGameThread_RequestQuit(framework::CGameThread* self);
-std::uint32_t DirectX_CGameThread_SetActive(framework::CGameThread* self, std::uint32_t active);
-void DirectX_CGameThread_RequestStop(framework::CGameThread* self, std::uint32_t result);
-std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, SystemWindow* hwnd);
-std::uint32_t DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, SystemWindow* hwnd);
-std::uint32_t DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, SystemWindow* hwnd,
-                                                  std::uint32_t cursorWindow, std::uint32_t hitTest,
-                                                  std::uint32_t message);
-std::uint32_t DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, SystemWindow* hwnd,
-                                                   std::uint32_t command, std::uint32_t x, std::uint32_t y);
 s3re::game::framework::CApplication* DirectX_GetApplication();
 
-S3RE_FUNCTION(0x005b6490, DirectX_CGameThread_RequestQuit);
+S3RE_METHOD(0x005b6490, framework::CGameThread::RequestQuit);
 
 // Purpose: asks a game thread to end (its loop returns 0).
-void DirectX_CGameThread_RequestQuit(framework::CGameThread* self) {
-    Enter(self);
-    self->requests |= kRequestQuit;
-    Leave(self);
+void framework::CGameThread::RequestQuit() {
+    Enter(this);
+    requests |= kRequestQuit;
+    Leave(this);
 }
 
-S3RE_FUNCTION(0x005b64b0, DirectX_CGameThread_SetActive);
+S3RE_METHOD(0x005b64b0, framework::CGameThread::SetActive);
 
 // Purpose: tells a game thread that the application was (de)activated; the
 // thread's loop passes it on to the thread's OnActivate, and an inactive
 // thread's event is reset so that it waits.
-std::uint32_t DirectX_CGameThread_SetActive(framework::CGameThread* self, std::uint32_t active) {
+std::uint32_t framework::CGameThread::SetActive(std::uint32_t active) {
     const auto flag = static_cast<std::uint8_t>(active);
-    Enter(self);
-    self->requested_active = flag;
-    self->requests |= kRequestActivation;
-    Leave(self);
-    return flag != 0 ? self->event->Set() : self->event->Reset();
+    Enter(this);
+    requested_active = flag;
+    requests |= kRequestActivation;
+    Leave(this);
+    return flag != 0 ? event->Set() : event->Reset();
 }
 
-S3RE_FUNCTION(0x005b64f0, DirectX_CGameThread_RequestStop);
+S3RE_METHOD(0x005b64f0, framework::CGameThread::RequestStop);
 
 // Purpose: asks a game thread to stop with a result (its loop returns it).
-void DirectX_CGameThread_RequestStop(framework::CGameThread* self, std::uint32_t result) {
-    Enter(self);
-    self->stop_result = result;
-    self->requests |= kRequestStop;
-    Leave(self);
+void framework::CGameThread::RequestStop(std::uint32_t result) {
+    Enter(this);
+    stop_result = result;
+    requests |= kRequestStop;
+    Leave(this);
 }
 
 std::uint32_t framework::CGameThread::Main() {
@@ -149,43 +139,43 @@ std::uint32_t framework::CGameThread::Main() {
     }
 }
 
-S3RE_FUNCTION(0x005b5dc0, DirectX_CGameMainWindow_OnClose);
+S3RE_METHOD(0x005b5dc0, framework::CGameMainWindow::OnClose);
 
 // Purpose: WM_CLOSE of the game window: tells the application, then
 // Windows' default handling.
-std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* /*self*/, SystemWindow* hwnd) {
+std::uint32_t framework::CGameMainWindow::OnClose(SystemWindow* hwnd) {
     static_cast<framework::CGameAppDraw*>(g_app.get())->StopThreads();
 
     return static_cast<std::uint32_t>(AnswerAsUsual(hwnd, kWmClose, 0, 0));
 }
 
-S3RE_FUNCTION(0x005b5df0, DirectX_CGameMainWindow_OnPaint);
+S3RE_METHOD(0x005b5df0, framework::CGameMainWindow::OnPaint);
 
 // Purpose: WM_PAINT of the game window: validates it without drawing (the
 // game draws through DirectDraw).
-std::uint32_t DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* /*self*/, SystemWindow* hwnd) {
+std::uint32_t framework::CGameMainWindow::OnPaint(SystemWindow* hwnd) {
     std::uint8_t paint[kPaintStructBytes];  // PAINTSTRUCT
     StartPainting(hwnd, paint);
     return StopPainting(hwnd, paint);
 }
 
-S3RE_FUNCTION(0x005b5e20, DirectX_CGameMainWindow_OnSetCursor);
+S3RE_METHOD(0x005b5e20, framework::CGameMainWindow::OnSetCursor);
 
 // Purpose: WM_SETCURSOR of the game window: Windows' default handling.
-std::uint32_t DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* /*self*/, SystemWindow* hwnd,
-                                                  std::uint32_t cursorWindow, std::uint32_t hitTest,
-                                                  std::uint32_t message) {
+std::uint32_t framework::CGameMainWindow::OnSetCursor(SystemWindow* hwnd,
+                                                      std::uint32_t cursorWindow, std::uint32_t hitTest,
+                                                      std::uint32_t message) {
     return static_cast<std::uint32_t>(
         AnswerAsUsual(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message)));
 }
 
-S3RE_FUNCTION(0x005b5e50, DirectX_CGameMainWindow_OnSysCommand);
+S3RE_METHOD(0x005b5e50, framework::CGameMainWindow::OnSysCommand);
 
 // Purpose: WM_SYSCOMMAND of the game window: the Alt key's menu (SC_KEYMENU)
 // is swallowed, the rest goes to Windows.
-std::uint32_t DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* /*self*/, SystemWindow* hwnd,
-                                                   std::uint32_t command, std::uint32_t x,
-                                                   std::uint32_t y) {
+std::uint32_t framework::CGameMainWindow::OnSysCommand(SystemWindow* hwnd,
+                                                       std::uint32_t command, std::uint32_t x,
+                                                       std::uint32_t y) {
     if ((command & kScMask) == kScKeyMenu) {
         return command;
     }

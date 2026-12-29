@@ -135,8 +135,8 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
 // copied).
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
-    return ::new (selfPtr) PlayerIndex(*otherPtr);
+lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::Copy(const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+    return ::new (this) PlayerIndex(*otherPtr);
 }
 
 lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
@@ -154,23 +154,23 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(PlayerIndex* self, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
+s3re::game::lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::Assign(const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
     const auto* other = otherPtr;
-    self->key = other->key;
-    delete self->protocol;
+    key = other->key;
+    delete protocol;
     if (other->protocol == 0) {
-        return self;
+        return this;
     }
-    self->protocol = CloneProtocol(other->protocol);
-    if (self->protocol == nullptr) {
+    protocol = CloneProtocol(other->protocol);
+    if (protocol == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
                                texts::kProtocolFile.c_str(), kLineAssignProtocol);
     }
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x00606ae0, Lobby_CPlayerIndex_Assign);
+S3RE_METHOD(0x00606ae0, lobby_protocol::PlayerIndex::Assign);
 
-S3RE_FUNCTION(0x00606630, Lobby_CPlayerIndex_Copy);
+S3RE_METHOD(0x00606630, lobby_protocol::PlayerIndex::Copy);
 
 }  // namespace s3re::game

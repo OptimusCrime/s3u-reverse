@@ -59,7 +59,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-const void* DirectX_CRunningSession_GetInstance(s3re::game::framework::CRunningSession* self);  // game/framework/directx_netsession.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
 }  // namespace s3re::game::ui
@@ -83,7 +82,7 @@ framework::CCriticalSection* SettingsLock() {
 }  // namespace
 
 // Purpose: The critical section that guards the menus' shared data.
-framework::CCriticalSection* CMenuSharedData_GetLock(MenuSharedData*) {
+framework::CCriticalSection* MenuSharedData::GetLock() {
     return SettingsLock();
 }
 
@@ -93,87 +92,87 @@ std::uint32_t CMenuSharedData_Lock(MenuSharedData*) {
 }
 
 // Purpose: Unlocks the menus' shared data.
-std::uint32_t CMenuSharedData_Unlock(MenuSharedData*) {
+std::uint32_t MenuSharedData::Unlock() {
     return SettingsLock()->Leave();
 }
 
 // Purpose: Tells whether the net thread is still busy with an older request
 // than the one the menus asked for last.
-std::uint32_t CMenuSharedData_IsRequestSuperseded(const MenuSharedData* self) {
-    const std::int32_t processing = self->processing_request;
-    return processing != kNoRequest && processing != self->requested_state ? 1 : 0;
+std::uint32_t MenuSharedData::IsRequestSuperseded() const {
+    const std::int32_t processing = processing_request;
+    return processing != kNoRequest && processing != requested_state ? 1 : 0;
 }
 
 // Purpose: The net thread marks itself busy before a blocking network call
 // (and takes over the current request).
-void CMenuSharedData_BeginNetOperation(MenuSharedData* self, std::uint32_t keep) {
-    self->Lock();
-    self->busy = 1;
+void MenuSharedData::BeginNetOperation(std::uint32_t keep) {
+    Lock();
+    busy = 1;
     if (static_cast<std::uint8_t>(keep) == 0) {
-        self->processing_request = self->requested_state;
+        processing_request = requested_state;
     }
-    self->Unlock();
+    Unlock();
 }
 
 // Purpose: The net thread marks itself idle after a blocking network call.
-void CMenuSharedData_EndNetOperation(MenuSharedData* self, std::uint32_t keep) {
-    self->Lock();
-    self->busy = 0;
+void MenuSharedData::EndNetOperation(std::uint32_t keep) {
+    Lock();
+    busy = 0;
     if (static_cast<std::uint8_t>(keep) == 0) {
-        self->processing_request = kNoRequest;
+        processing_request = kNoRequest;
     }
-    self->Unlock();
+    Unlock();
 }
 
 // Purpose: The net thread reports a failed network operation to the menus
 // (unless the menus have already asked for something newer).
-void CMenuSharedData_SetNetError(MenuSharedData* self, std::int32_t code) {
-    self->Lock();
+void MenuSharedData::SetNetError(std::int32_t code) {
+    Lock();
     const bool superseded =
-        static_cast<std::uint8_t>(self
+        static_cast<std::uint8_t>(this
                                       ->IsRequestSuperseded()) != 0;
-    GameDebugLog(texts::kNetErrorBufferedSelected, self->processing_request, self->requested_state);
-    self->status_text = kStatusTextNetError;
-    self->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+    GameDebugLog(texts::kNetErrorBufferedSelected, processing_request, requested_state);
+    status_text = kStatusTextNetError;
+    net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     if (!superseded) {
-        self->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-        self->error_flag = 1;
-        self->last_error = code;
+        requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+        error_flag = 1;
+        last_error = code;
     }
-    self->processing_request = self->requested_state;
-    self->Unlock();
+    processing_request = requested_state;
+    Unlock();
 }
 
 // Purpose: The menus ask the net thread to leave the current session: go
 // offline in the lobby, else back to the open connection or the session list.
-void CMenuSharedData_RequestLeaveSession(MenuSharedData* self) {
+void MenuSharedData::RequestLeaveSession() {
     GameLock lock(SettingsLock());
-    if (self->online != 0) {
-        self->requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
+    if (online != 0) {
+        requested_state = static_cast<std::int32_t>(MenuNetState::kNone);
     } else {
-        const void* const guid = self->session.GetInstance();
+        const void* const guid = session.GetInstance();
         const bool noSession = std::memcmp(guid, &g_guidNull, sizeof(std::uint32_t[4])) == 0;
-        self->requested_state = static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen
+        requested_state = static_cast<std::int32_t>(noSession ? MenuNetState::kConnectionOpen
                                                                     : MenuNetState::kSessionSelected);
     }
-    GameDebugLog(texts::kNetBufferedNew, self->processing_request, self->requested_state);
+    GameDebugLog(texts::kNetBufferedNew, processing_request, requested_state);
 }
 
 // Purpose: Logs off from the online lobby.
-void CMenuSharedData_DisconnectFromLobby(MenuSharedData* self) {
-    GameLock lock(self->GetLock());
-    self->lobby_client->Logout();
-    self->online = 0;
-    self->lobby_group->Clear();
+void MenuSharedData::DisconnectFromLobby() {
+    GameLock lock(GetLock());
+    lobby_client->Logout();
+    online = 0;
+    lobby_group->Clear();
 }
 
 // Purpose: Tells the lobby that this game has left its lobby entry (so the
 // shared data's destructor doesn't log off).
-void CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self) {
-    self->unlinked = 1;
+void MenuSharedData::UnlinkFromLobbyGame() {
+    unlinked = 1;
     const std::uint32_t kind =
         g_gameSettings->TeamLayoutKind();
-    self->lobby_manager
+    lobby_manager
         ->UnlinkGameGroups(kind);
 }
 
@@ -197,16 +196,16 @@ std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* 
     return result;
 }
 
-S3RE_FUNCTION(0x004672d0, CMenuSharedData_GetLock);
+S3RE_METHOD(0x004672d0, MenuSharedData::GetLock);
 S3RE_FUNCTION(0x00467290, CMenuSharedData_Lock);
-S3RE_FUNCTION(0x004672b0, CMenuSharedData_Unlock);
-S3RE_FUNCTION(0x004682d0, CMenuSharedData_IsRequestSuperseded);
-S3RE_FUNCTION(0x00468270, CMenuSharedData_BeginNetOperation);
-S3RE_FUNCTION(0x004682a0, CMenuSharedData_EndNetOperation);
-S3RE_FUNCTION(0x00468200, CMenuSharedData_SetNetError);
-S3RE_FUNCTION(0x004672e0, CMenuSharedData_RequestLeaveSession);
-S3RE_FUNCTION(0x00467890, CMenuSharedData_DisconnectFromLobby);
-S3RE_FUNCTION(0x004681d0, CMenuSharedData_UnlinkFromLobbyGame);
+S3RE_METHOD(0x004672b0, MenuSharedData::Unlock);
+S3RE_METHOD(0x004682d0, MenuSharedData::IsRequestSuperseded);
+S3RE_METHOD(0x00468270, MenuSharedData::BeginNetOperation);
+S3RE_METHOD(0x004682a0, MenuSharedData::EndNetOperation);
+S3RE_METHOD(0x00468200, MenuSharedData::SetNetError);
+S3RE_METHOD(0x004672e0, MenuSharedData::RequestLeaveSession);
+S3RE_METHOD(0x00467890, MenuSharedData::DisconnectFromLobby);
+S3RE_METHOD(0x004681d0, MenuSharedData::UnlinkFromLobbyGame);
 S3RE_FUNCTION(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);
 S3RE_FUNCTION(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);
 

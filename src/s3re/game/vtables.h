@@ -101,7 +101,7 @@ S3RE_CLASS_RECORD(msvc6::rtti::TypeDescriptor, kCGameDrawer, 0x6982c0);  // ".?A
 // framework-r12: the dynamic_cast of CThread::HandleUnhandledException 0x60e5e0.
 S3RE_CLASS_RECORD(msvc6::rtti::TypeDescriptor, kCThread, 0x695bd0);               // ".?AVCThread@Win32@@"
 S3RE_CLASS_RECORD(msvc6::rtti::TypeDescriptor, kCMessagedThread, 0x695b18);       // ".?AVCMessagedThread@Win32@@"
-// wip/net-r14: CNetSession_RememberRemotePlayer 0x4714d0's dynamic_cast.
+// wip/net-r14: NetSession::RememberRemotePlayer 0x4714d0's dynamic_cast.
 S3RE_CLASS_RECORD(msvc6::rtti::TypeDescriptor, kDirectXCPlayer, 0x69d010);            // ".?AVCPlayer@DirectX@@"
 S3RE_CLASS_RECORD(msvc6::rtti::TypeDescriptor, kDirectXCGameRemotePlayer, 0x69d608);  // ".?AVCGameRemotePlayer@DirectX@@"
 // wip/netdialogs-r15: dynamic_cast operand of the menu thread.

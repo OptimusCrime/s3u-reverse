@@ -93,9 +93,9 @@ std::uint32_t WorkAreaEntry(std::uint32_t type) {
 
 // Purpose: Display only: marks the tiles along a straight line on the map (for an overlay the drawing code
 // shows, e.g. probably a connection between two places).
-void CLogicThread_DrawOverlayLine(CLogicThread* self, std::uint32_t x0, std::uint32_t y0,
+void CLogicThread::DrawOverlayLine(std::uint32_t x0, std::uint32_t y0,
                                                       std::uint32_t x1, std::uint32_t y1, std::uint32_t value) {
-    CGameData* world = WorldOf(self);
+    CGameData* world = WorldOf(this);
     MarkOverlayTile(world, OverlayTile(world, x0, y0), value);
     MarkOverlayTile(world, OverlayTile(world, x1, y1), value);
     const std::uint32_t steps = TileDistance(x0, y0, x1, y1);
@@ -198,14 +198,14 @@ void CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, std::uint32_t bui
             continue;
         }
         const std::uint32_t py = extra.route_y[point];
-        CLogicThread_DrawOverlayLine(self, x, y, px, py, point + 1);
+        self->DrawOverlayLine(x, y, px, py, point + 1);
         x = px;
         y = py;
     }
-    CLogicThread_DrawOverlayLine(self, x, y, extra.route_x[3], extra.route_y[3], 4);
+    self->DrawOverlayLine(x, y, extra.route_x[3], extra.route_y[3], 4);
 }
 
-S3RE_FUNCTION(0x00523560, CLogicThread_DrawOverlayLine);
+S3RE_METHOD(0x00523560, CLogicThread::DrawOverlayLine);
 S3RE_FUNCTION(0x00523840, CLogicThread_DrawWorkAreaOverlay);
 S3RE_FUNCTION(0x005236b0, CLogicThread_DrawBuildingRouteOverlay);
 

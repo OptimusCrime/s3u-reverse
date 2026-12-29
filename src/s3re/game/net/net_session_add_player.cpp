@@ -63,14 +63,9 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t GameSettings_TeamCount(::s3re::game::GameSettings* self);  // game/ui/game_settings_access.cpp
-std::uint32_t GameSettings_StartGoods(const GameSettings* self);  // game/ui/game_settings.cpp
-std::uint32_t GameSettings_ValueC8(::s3re::game::GameSettings* self);  // game/ui/game_settings_access.cpp
-std::uint32_t GameSettings_NgoTimeout(const ::s3re::game::GameSettings* self);  // game/ui/game_settings.cpp
 std::uint32_t GameSettings_IsHost(::s3re::game::GameSettings* self);  // game/ui/game_settings_load.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-std::uint32_t DirkPlayer_RequestedRace(DirkPlayer* self);  // game/net/net_player_setup.cpp
 fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
 namespace s3re::game {
@@ -189,9 +184,9 @@ void BuildGameSetup(GameSetupPacket* packet) {
         packet->alliances = 0;
     }
     packet->team_count =
-        static_cast<std::uint8_t>(GameSettings_TeamCount(&g_gameSettings));
+        static_cast<std::uint8_t>(g_gameSettings->TeamCount());
     packet->start_goods =
-        static_cast<std::uint8_t>(GameSettings_StartGoods(&g_gameSettings));
+        static_cast<std::uint8_t>(g_gameSettings->StartGoods());
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
     msvc6::String name{};
@@ -205,12 +200,12 @@ void BuildGameSetup(GameSetupPacket* packet) {
     std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
     std::uint8_t flags =
-        static_cast<std::uint8_t>(static_cast<std::uint8_t>(GameSettings_ValueC8(&g_gameSettings)) << 3) | savegame;
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->ValueC8()) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
     packet->flags = flags;
     packet->ngo_timeout =
-        static_cast<std::uint8_t>(GameSettings_NgoTimeout(&g_gameSettings));
+        static_cast<std::uint8_t>(g_gameSettings->NgoTimeout());
 }
 
 }  // namespace

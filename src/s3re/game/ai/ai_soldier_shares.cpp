@@ -60,15 +60,14 @@ std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
 
 }  // namespace
 
-void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self);
-S3RE_FUNCTION(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares);
+S3RE_METHOD(0x0056a840, ai::EconomyAgent::AdjustSoldierShares);
 
 // Purpose: The economy agent's weapon split: as the area's population grows
 // through the stages, the computer player sends ChangeToolSettings commands
 // that move the area's three weapon shares towards the stage's split.
-void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self) {
+void ai::EconomyAgent::AdjustSoldierShares() {
     AiAreaNode* data = g_aiPlayerData;
-    const std::int32_t stage = NewStage(self->population, data->value.share_stage);
+    const std::int32_t stage = NewStage(population, data->value.share_stage);
     if (stage < 0) {
         return;
     }
@@ -76,7 +75,7 @@ void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self) {
     const std::uint8_t* targets = g_aiWeaponShares[g_aiPlayerData.get()->value.share_stage];
     for (std::size_t k = 0; k < kShares; ++k) {
         // The area is not range-checked (the original's address arithmetic).
-        const layout::Area* area = g_aiWorld.get()->areas + self->area;
+        const layout::Area* area = g_aiWorld.get()->areas + this->area;
         const std::uint8_t current = area->settings_extra[k];
         if (current == targets[k]) {
             continue;
@@ -85,7 +84,7 @@ void T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self) {
         std::uint8_t up = steps > 0 ? 1 : 0;
         for (std::int32_t n = std::abs(steps); n > 0; --n) {
             std::uint8_t kind = static_cast<std::uint8_t>(k + 1);
-            AI_SendChangeToolSettings(&g_aiPlayerNumber.get(), &self->area, &kind, &up);
+            AI_SendChangeToolSettings(&g_aiPlayerNumber.get(), &this->area, &kind, &up);
         }
     }
 }

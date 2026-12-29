@@ -57,9 +57,10 @@ struct CMainMenu : ui::CDialog {
     ui::CDefaultFunctor<CMainMenu> internet_functor;  // 0x0938
     ui::CDefaultFunctor<CMainMenu> quit_functor;  // 0x0950
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CheckSerialNumber();
-    s3re::game::CMainMenu* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+    CMainMenu* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+
+    // <generated methods: python tools/class_methods.py gen>
     void Destroy();
     void OnCampaignButton(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnCredits(std::uintptr_t arg1);
@@ -121,8 +122,10 @@ struct CNationSelectDialog : ui::CDialog {
     ui::CStaticText caption2;  // 0x0b28 mode 2
     CButton close_button;  // 0x0b6c the whole screen
 
+    CNationSelectDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t mode,
+                                   std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CNationSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };
@@ -162,8 +165,10 @@ struct CCampaignDialog : ui::CDialog {
     std::uint8_t unk0acc[0x4];
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
+    CCampaignDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t mission,
+                               std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CCampaignDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t OnStartMission(std::uintptr_t sender);
     // </generated methods>
@@ -191,8 +196,10 @@ struct CBriefingDialog : ui::CDialog {
     ui::CTextButton back_button;  // 0x0a08
     std::uint8_t unk0a9c[0x4];
 
+    CBriefingDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+                               const msvc6::String* text, const msvc6::String* title, std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CBriefingDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, const s3re::msvc6::String* text, const s3re::msvc6::String* title, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };
@@ -212,8 +219,9 @@ struct CGameStatsDialog : ui::CDialog {
     CButton close_button;  // 0x06c4 the whole screen
     std::uint8_t unk0734[0x4];
 
+    CGameStatsDialog* Construct(gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CGameStatsDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };
@@ -229,8 +237,10 @@ struct CCampaignEndDialog : ui::CDialog {
     ui::CStaticImage picture;  // 0x00c0
     CButton close_button;  // 0x00e4 the whole screen
 
+    CCampaignEndDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+                                  std::int32_t picture, std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CCampaignEndDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };
@@ -246,8 +256,9 @@ struct CCreditsDialog : ui::CDialog {
     credits::CreditsView view;  // 0x00c0
     CButton close_button;  // 0x0134 the whole screen
 
+    CCreditsDialog* Construct(gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CCreditsDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };
@@ -267,8 +278,10 @@ struct CMessageBox : ui::CDialog {
     std::uint8_t unk00d4[0x4];
     ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 
+    CMessageBox* Construct(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* text,
+                           std::uint32_t flags, std::uint32_t mostDerived);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CMessageBox* Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
     void OnOk(std::uintptr_t arg1);
     // </generated methods>

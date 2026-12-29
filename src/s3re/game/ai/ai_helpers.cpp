@@ -118,8 +118,6 @@ std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t*
 s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* error);
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a,
                                      std::uint32_t b);
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
-void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self);
 void AI_CopySixBytes(void* dst, const void* src);
 void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
 
@@ -257,23 +255,23 @@ std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, s
     return i * 3 + 0x15;
 }
 
-S3RE_FUNCTION(0x00554700, AI_CEvaLand_GridCell);
+S3RE_METHOD(0x00554700, ai::AiLandEvaluation::GridCell);
 
 // Purpose: The cell at (x, y) of a computer player's map evaluation grid
 // (Cevaland, "evaluate land").
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = self;
+s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCell(std::uint32_t x, std::uint32_t y) {
+    const auto* evaluation = this;
     // The index wraps like the original's for any x, y (callers pass
     // sign-extended coordinates left of or above the grid).
     const auto index = static_cast<std::int32_t>(y * evaluation->width + x);
     return evaluation->cells + index;
 }
 
-S3RE_FUNCTION(0x00554040, AI_CEvaLand_FreeGrid);
+S3RE_METHOD(0x00554040, ai::AiLandEvaluation::FreeGrid);
 
 // Purpose: Frees a computer player's map evaluation grid.
-void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self) {
-    AiGridCell*& grid = self->cells;
+void ai::AiLandEvaluation::FreeGrid() {
+    AiGridCell*& grid = cells;
     if (grid != nullptr) {
         msvc6::GameOperatorDelete(grid);
         grid = nullptr;
@@ -362,13 +360,13 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 //              used by callers; the upper half is reproduced (the last tile
 //              index * 3, or 0 after stopping at the edge) except off the
 //              map, where the original keeps its caller's.
-//   0x00551910 CComputerPlayer_DoomNote(id) thiscall, ret 4:
+//   0x00551910 ComputerPlayer::DoomNote(id) thiscall, ret 4:
 //              AI_WordListInsert(id, doomed_notes (+0x200), 50); on success
 //              ++doomed_note_count (+0x264). EAX = the insert's result. Was
 //              AI_List32Add.
-//   0x00554730 AI_CEvaLand_GridCellWrapped(x, y) thiscall, ret 8: like AI_CEvaLand_GridCell
+//   0x00554730 AiLandEvaluation::GridCellWrapped(x, y) thiscall, ret 8: like AiLandEvaluation::GridCell
 //              with x mod width (+0x140) and y mod height (+0x144).
-//   0x00554530 AI_CEvaLand_GridSumAround(x, y) thiscall, ret 8: in cell (x, y) (low
+//   0x00554530 AiLandEvaluation::GridSumAround(x, y) thiscall, ret 8: in cell (x, y) (low
 //              words) clears byte +0xf, words +0x10..+0x1c and bytes
 //              +0x1e..+0x20, then adds the 3x3 cells around it (16-bit
 //              coordinates x-1..x+1, y-1..y+1 that are on the grid): byte +4
@@ -384,19 +382,15 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 //              the 20 vectors at 0x7e7a24 (end = begin, 16-byte entries).
 //              EAX = 10.
 //   0x00553e00 AI_CEvaLand_ResetGlobals(): 0x7e0568 = 0x7e056c = 0; EAX = 0.
-//   0x00559260 AI_SiteTree_begin(out) thiscall, ret 4: *out = **(this+4)
+//   0x00559260 SiteTree::begin(out) thiscall, ret 4: *out = **(this+4)
 //              (MSVC6 std::_Tree::begin(): _Left(_Head), the first node of
 //              a CEvaLand area record's site tree); EAX = out. Was
 //              AI_ListFirst until session 50.
 
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
-std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, std::uint32_t value);
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
-void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
 std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
 std::uint32_t AI_CEvaLand_ResetGlobals();
-ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, ai::SiteTreeNode** out);
 
 S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
@@ -456,14 +450,14 @@ std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y) {
     return (upper & 0xffff0000u) | area(x);
 }
 
-S3RE_FUNCTION(0x00551910, CComputerPlayer_DoomNote);
+S3RE_METHOD(0x00551910, ai::ComputerPlayer::DoomNote);
 
 // Purpose: Marks a blackboard note of a computer player for deletion: adds
 // its id to the player's doomed notes (+0x200, up to 50), which
 // CComputerPlayer::DeleteDoomedNotes (0x551790) deletes after the next
 // active note's turn, and counts it (+0x264).
-std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, std::uint32_t id) {
-    auto* player = self;
+std::uint32_t ai::ComputerPlayer::DoomNote(std::uint32_t id) {
+    auto* player = this;
     const std::uint32_t added = AI_WordListInsert(id, player->doomed_notes, kDoomedNoteSlots);
     if (added != 0) {
         ++player->doomed_note_count;
@@ -471,26 +465,26 @@ std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, std::uint32_t i
     return added;
 }
 
-S3RE_FUNCTION(0x00554730, AI_CEvaLand_GridCellWrapped);
+S3RE_METHOD(0x00554730, ai::AiLandEvaluation::GridCellWrapped);
 
 // Purpose: A cell of a computer player's map evaluation grid, with the
 // coordinates wrapped around the grid size.
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = self;
+s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellWrapped(std::uint32_t x, std::uint32_t y) {
+    const auto* evaluation = this;
     const std::uint32_t width = evaluation->width;
     const std::uint32_t row = y % evaluation->height;
     const std::uint32_t column = x % width;
     return evaluation->cells + (row * width + column);
 }
 
-S3RE_FUNCTION(0x00554530, AI_CEvaLand_GridSumAround);
+S3RE_METHOD(0x00554530, ai::AiLandEvaluation::GridSumAround);
 
 // Purpose: Sums the evaluation values of the 3x3 grid cells around a cell
 // into it (probably how good the surroundings of a place are for a
 // building), three of them scaled to percentages.
-void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
-    const auto* evaluation = self;
-    auto* cell = static_cast<AiGridCell*>(AI_CEvaLand_GridCell(self, x & 0xffff, y & 0xffff));
+void ai::AiLandEvaluation::GridSumAround(std::uint32_t x, std::uint32_t y) {
+    const auto* evaluation = this;
+    auto* cell = static_cast<AiGridCell*>(GridCell(x & 0xffff, y & 0xffff));
     cell->trees_around = 0;
     cell->stones_around = 0;
     for (std::uint16_t& sum : cell->resources_around) {
@@ -509,7 +503,7 @@ void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, std::uint32_t x, std:
                 continue;
             }
             const auto* other = static_cast<const AiGridCell*>(
-                AI_CEvaLand_GridCell(self, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+                GridCell(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
             cell->trees_around = static_cast<std::uint8_t>(cell->trees_around + other->trees);
             cell->stones_around = static_cast<std::uint16_t>(cell->stones_around + other->stones);
             for (std::size_t k = 0; k < 6; ++k) {
@@ -576,12 +570,12 @@ std::uint32_t AI_CEvaLand_ResetGlobals() {
     return 0;
 }
 
-S3RE_FUNCTION(0x00559260, AI_SiteTree_begin);
+S3RE_METHOD(0x00559260, ai::SiteTree::begin);
 
 // Purpose: begin() of a CEvaLand area's site tree (an MSVC6 std::_Tree:
 // the head's left link, the leftmost node), as an iterator written to `out`.
-ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, ai::SiteTreeNode** out) {
-    *out = self->head->left;
+ai::SiteTreeNode** ai::SiteTree::begin(ai::SiteTreeNode** out) {
+    *out = head->left;
     return out;
 }
 

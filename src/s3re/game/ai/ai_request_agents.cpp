@@ -54,14 +54,9 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self);  // ai/ai_ground_request.cpp
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self);  // ai/ai_ground_request.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* record);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -82,7 +77,7 @@ constexpr std::uint32_t kSmallTowerPriority = 20000;
 constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
 void ActivateNote(BlackBoardNote* note) {
-    CComputerPlayer_ActivateNoteOf(g_aiPlayer, note);
+    g_aiPlayer->ActivateNoteOf(note);
 }
 
 void SetFlags(BlackBoardNote* note, std::uint32_t bits) {
@@ -147,10 +142,9 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
             const std::uint32_t x = static_cast<std::uint16_t>(note->spiral.x);
             const std::uint32_t y = static_cast<std::uint16_t>(note->spiral.y);
             if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) == g_aiPlayerNumber &&
-                HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(note) != 0) {
+                note->CheckAndImproveSite() != 0) {
                 note->found = 1;
-                CComputerPlayer_DeactivateNoteOf(g_aiPlayer,
-                                                 note);
+                g_aiPlayer->DeactivateNoteOf(note);
                 SetFlags(note, kNoteFlagReported);
                 const std::uint32_t site = (static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.y)) << 16) +
                                            static_cast<std::uint32_t>(static_cast<std::int32_t>(note->spiral.x));
@@ -160,7 +154,7 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
         } else {
             note->skip_check = 0;
         }
-        if (HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(note) == 0) {
+        if (note->NextSpiralPosition() == 0) {
             SetFlags(note, kNoteFlagReported);
             Report(note, 0, 0);
             return kSucceeded;  // (AX 100 either way: the handler is done with the note)
@@ -331,7 +325,7 @@ void UnblockTypeInArea(const RequestNote* note) {
 
 std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
-    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, note);
+    g_aiPlayer->DeactivateNoteOf(note);
     bool success = false;
     if ((note->state & kBuildPlaced) != 0 &&
         static_cast<std::uint16_t>(Execute(note)) != 0) {
@@ -346,7 +340,7 @@ std::uint32_t DoBuildHouseAgent::WorkOnNote(BlackBoardNote* order) {
         }
         UnblockTypeInArea(note);
     }
-    CComputerPlayer_DoomNoteOf(g_aiPlayer, note);
+    g_aiPlayer->DoomNoteOf(note);
     const std::uint32_t result = success ? kSucceeded : 0;
     Report(note, result, 0);
     return result;

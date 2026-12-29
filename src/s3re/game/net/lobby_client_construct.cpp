@@ -50,8 +50,6 @@ std::uint32_t SocketAddressVector_InsertAt(VectorBase* self, std::uint32_t index
 
 namespace s3re::game {
 
-lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, const msvc6::String* text);
-
 using msvc6::String;
 
 namespace {
@@ -88,7 +86,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
             serverTexts.Plain(), static_cast<std::int32_t>(i));
         const String* const text = &serverTexts[at];
         msvc6::ObjectBytes<SocketAddress> address{};  // (zeroed: the padding the parse leaves, frame leftovers in the original)
-        Lobby_CSocketAddress_ConstructFromText(address.get(), text);
+        address.get()->ConstructFromText(text);
         const std::uint32_t length = indexServerAddresses.length;
         watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length,
                                              address.get());

@@ -52,10 +52,6 @@ void OfstreamCompleteDestructor(old_ios::Ofstream* self);  // msvc6/deleting_des
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam,
-    std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
-void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self,
@@ -81,9 +77,6 @@ void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self);  // msvc6/host_crt_iostre
 namespace s3re::game {
 
 using lobby::LobbySession;
-
-void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self);
-void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self);
 
 namespace {
 
@@ -242,12 +235,12 @@ void DestroySessionMembers(LobbySession* session) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread);
+S3RE_METHOD(0x005c4f30, lobby::LobbySession::StopHelperThread);
 
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
-void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self) {
-    LobbySession* const session = self;
+void lobby::LobbySession::StopHelperThread() {
+    LobbySession* const session = this;
     if (session->helperThread != nullptr) {
         framework::CException* error = nullptr;
         S3RE_TRY_CATCH {
@@ -264,12 +257,12 @@ void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self) {
     session->helperThread = nullptr;
 }
 
-S3RE_FUNCTION(0x005c4d30, LobbyClient_CLobbySession_Destroy);
+S3RE_METHOD(0x005c4d30, lobby::LobbySession::Destroy);
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
-void LobbyClient_CLobbySession_Destroy(LobbySession* session) {
-    session->LobbySession::~LobbySession();
+void lobby::LobbySession::Destroy() {
+    this->LobbySession::~LobbySession();
 }
 
 lobby::LobbySession::~LobbySession() noexcept(false) {

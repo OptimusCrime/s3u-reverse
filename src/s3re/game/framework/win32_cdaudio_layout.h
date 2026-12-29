@@ -24,11 +24,8 @@ struct CCDAudio {
     void* notifyWindow;      // +0x10 MM_MCINOTIFY is forwarded there (Init)
     std::uint32_t notified;  // +0x14 the last MM_MCINOTIFY wParam
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    void* Construct();
     void CreateCallbackWindow();
-    void Destroy();
     void DoPlay(std::uint32_t from, std::uint32_t to);
     void DoStop();
     std::uint32_t GetTrackCount();
@@ -37,6 +34,10 @@ struct CCDAudio {
     std::uint32_t Play(std::uint32_t from, std::uint32_t to);
     std::uint32_t SetTimeFormatTMSF();
     void Stop();
+
+    // <generated methods: python tools/class_methods.py gen>
+    void* Construct();
+    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);

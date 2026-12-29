@@ -44,7 +44,6 @@ namespace s3re::game {
 net::NetThreadBase* CNetThreadBase_Construct(net::NetThreadBase* self);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 namespace s3re::game {
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);                // game/framework/win32_classes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -85,14 +84,12 @@ std::uint32_t Now() {
 
 }  // namespace
 
-s3re::game::net::NetThread* CNetThread_Construct(s3re::game::net::NetThread* self);
-
-S3RE_FUNCTION(0x0046a0d0, CNetThread_Construct);
+S3RE_METHOD(0x0046a0d0, net::NetThread::Construct);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
-s3re::game::net::NetThread* CNetThread_Construct(net::NetThread* thread) {
-    return ::new (thread) net::NetThread;
+s3re::game::net::NetThread* net::NetThread::Construct() {
+    return ::new (this) net::NetThread;
 }
 
 net::ThreadWaits::ThreadWaits() {

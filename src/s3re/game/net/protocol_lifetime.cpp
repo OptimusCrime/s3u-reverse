@@ -140,7 +140,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);          // game/net/protocol_messages.cpp
 void Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // game/framework/win32_exceptions.cpp
 std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);        // game/framework/framework_small.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);                 // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t VectorDestructor_457a10(::s3re::watcom::VectorBase* self);  // watcom/vectors_values.cpp
@@ -282,8 +281,8 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
 
 // Purpose: destroys a lobby player's protocol state (its queues and
 // lists).
-void Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p) {
-    p->PlayerProtocol::~PlayerProtocol();
+void lobby_protocol::PlayerProtocol::Destroy() {
+    this->PlayerProtocol::~PlayerProtocol();
 }
 
 lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
@@ -348,33 +347,33 @@ lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
 }
 
 // Purpose: destroys the lobby protocol object and every player's entry.
-void Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p) {
-    p->LobbyProtocol::~LobbyProtocol();
+void lobby_protocol::LobbyProtocol::Destroy() {
+    this->LobbyProtocol::~LobbyProtocol();
 }
 
 // Purpose: the size of a lobby message block's data, checked to fit the
 // 16-bit size field of the protocol.
-std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self) {
-    if (self->block->Size() > kMaxBlockSize) {
+std::uint32_t framework::CLMMessageBlock::GetSize() {
+    if (block->Size() > kMaxBlockSize) {
         protocol::CheckFailed(texts::kDataLengthAtMostUshrtMax, kBlockSizeCheckLine);
     }
-    return self->block->Size();
+    return block->Size();
 }
 
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
-void Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::AdjustPlayerTimeout(s3re::game::lobby::SocketAddress* key,
                                                                   std::uint32_t timeout) {
-    if ((self->HasPlayer(key) & 0xFF) == 0) {
+    if ((HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
-    auto* player = self->GetPlayer(key);
+    auto* player = GetPlayer(key);
     player->AdjustConnectionTimeout(timeout);
 }
 
 // Purpose: applies the message ids of a lobby message to a player's
 // protocol state (probably the acknowledgements it carries).
-void Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::AcknowledgeMessageIds(s3re::game::lobby::SocketAddress* key,
                                                                     s3re::game::framework::CLMGeneric* message) {
     lobby_protocol::IdVector local(kListCapacity, kListGrow);
     msvc6::ObjectBytes<lobby_protocol::IdVector> temporary;
@@ -395,14 +394,14 @@ void Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* s
             return local.Plain()->Resize(1);
         });
         const std::uint32_t id = local[at];
-        self->GetPlayer(key)->ReceivedAcknowledge(id);
+        GetPlayer(key)->ReceivedAcknowledge(id);
     }
 }
 
 // Purpose: asserts that a lobby player's connection is idle (throws the
 // lobby's sync error otherwise).
-void Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self) {
-    const std::uint32_t idle = self->IsIdle_606550();
+void lobby_protocol::PlayerProtocol::CheckIdle() {
+    const std::uint32_t idle = IsIdle_606550();
     if ((idle & 0xFF) == 0) {
         protocol::CheckFailedThrowing(&Lobby_ThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
@@ -412,11 +411,11 @@ S3RE_FUNCTION(0x00603f20, Lobby_CPlayerProtocol_Construct);
 S3RE_FUNCTION(0x00606970, Lobby_CPlayerIndex_Open);
 S3RE_FUNCTION(0x00606a10, Lobby_CPlayerIndex_Answer);
 S3RE_FUNCTION(0x00606e00, Lobby_CLobbyProtocol_Construct);
-S3RE_FUNCTION(0x00606ef0, Lobby_CLobbyProtocol_Destroy);
-S3RE_FUNCTION(0x00604120, Lobby_CPlayerProtocol_Destroy);
-S3RE_FUNCTION(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
-S3RE_FUNCTION(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
-S3RE_FUNCTION(0x00606310, Lobby_CPlayerProtocol_CheckIdle);
-S3RE_FUNCTION(0x00601550, Lobby_CLMMessageBlock_GetSize);
+S3RE_METHOD(0x00606ef0, lobby_protocol::LobbyProtocol::Destroy);
+S3RE_METHOD(0x00604120, lobby_protocol::PlayerProtocol::Destroy);
+S3RE_METHOD(0x006091c0, lobby_protocol::LobbyProtocol::AdjustPlayerTimeout);
+S3RE_METHOD(0x00609420, lobby_protocol::LobbyProtocol::AcknowledgeMessageIds);
+S3RE_METHOD(0x00606310, lobby_protocol::PlayerProtocol::CheckIdle);
+S3RE_METHOD(0x00601550, framework::CLMMessageBlock::GetSize);
 
 }  // namespace s3re::game

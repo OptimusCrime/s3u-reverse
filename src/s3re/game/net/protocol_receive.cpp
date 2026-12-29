@@ -148,8 +148,6 @@ std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
 void* Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-void Lobby_CLobbyProtocol_AcknowledgeMessageIds(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
 std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
     void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
@@ -210,12 +208,8 @@ bool Low(std::uint32_t al) {
     return static_cast<std::uint8_t>(al) != 0;
 }
 
-bool HasPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
+bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     return Low(self->HasPlayer(key));
-}
-
-lobby_protocol::PlayerProtocol* GetPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
-    return self->GetPlayer(key);
 }
 
 // &vMsgs[i]: the index check, then the element (the block re-read).
@@ -278,11 +272,11 @@ void ReadIdList(framework::CLMGeneric* message) {
 // accept the block and each message, and a player without a protocol may
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
-void Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::SocketAddress* key,
                                                                   framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages) {
-    const auto* const p = self;
-    if (HasPlayer(self, key) &&
-        Low(GetPlayer(self, key)->IsClosedOrIdle())) {
+    const auto* const p = this;
+    if (KnowsPlayer(this, key) &&
+        Low(GetPlayer(key)->IsClosedOrIdle())) {
         protocol::CheckFailed(texts::kProtocolNotClosed, kLineNotClosed);
     }
     if (!Low(p->listener->FilterMessageBegin(msg))) {
@@ -290,7 +284,7 @@ void Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* sel
     }
     TakeMessages(msg, messages);
     for (std::uint32_t i = 0; i < messages->length; ++i) {
-        if (!HasPlayer(self, key)) {
+        if (!KnowsPlayer(this, key)) {
             // 0x6085c9..0x608882: ids 0 and 3 need the player's protocol
             // (the id is fetched again for every test, as the original does).
             const bool refused = IdAt(messages, i) == kIdAcknowledge || IdAt(messages, i) == kIdCloseConnection;
@@ -312,7 +306,7 @@ void Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* sel
     }
 }
 
-S3RE_FUNCTION(0x006081b0, Lobby_CLobbyProtocol_FilterReceivedBlock);
+S3RE_METHOD(0x006081b0, lobby_protocol::LobbyProtocol::FilterReceivedBlock);
 
 namespace {
 
@@ -351,12 +345,12 @@ framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t 
 // the protocol (acknowledgements, close and open requests) or, when
 // delivering, to the message handler; afterwards the player's protocol
 // learns the block's sequence number and acknowledgement.
-void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::SocketAddress* key,
                                                                   s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages,
                                                                   std::uint32_t haveMessages,
                                                                   std::uint32_t updatePlayer, std::uint32_t* index,
                                                                   std::uint32_t deliver) {
-    const auto* const p = self;
+    const auto* const p = this;
     const bool delivering = Low(deliver);
     bool minMissingSeen = false;
     std::uint32_t minMissing = 0;  // (read only after an id 1 message set it)
@@ -367,18 +361,17 @@ void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* sel
     for (*index = 0; *index < messages->length; ++*index) {
         switch (IdAt(messages, *index)) {
         case kIdMinMissing:
-            self->OnMinMissingAcknowledge(key,
-                                          MessageAt(messages, *index));
+            OnMinMissingAcknowledge(key,
+                                    MessageAt(messages, *index));
             minMissing = (MessageAt(messages, *index))->GetDwordPayload();
             minMissingSeen = true;
             break;
         case kIdAcknowledge:
-            Lobby_CLobbyProtocol_AcknowledgeMessageIds(
-                self, key, MessageAt(messages, *index));
+            AcknowledgeMessageIds(key, MessageAt(messages, *index));
             break;
         case kIdCloseConnection:
             if (delivering) {
-                self->OnCloseConnection(key, MessageAt(messages, *index));
+                OnCloseConnection(key, MessageAt(messages, *index));
             }
             break;
         case kIdAdjustTimeout:
@@ -396,7 +389,7 @@ void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* sel
                 protocol::CheckFailedFormatted(texts::kMsgIdIs1, kLineFirstIdIs1, texts::kOpenConnectionNeedsId1,
                                                firstId);
             }
-            self->OnOpenConnection(key, MessageAt(messages, *index), deliver);
+            OnOpenConnection(key, MessageAt(messages, *index), deliver);
             break;
         default:
             if (delivering) {
@@ -405,17 +398,17 @@ void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* sel
             break;
         }
     }
-    if (Low(updatePlayer) && HasPlayer(self, key)) {
+    if (Low(updatePlayer) && KnowsPlayer(this, key)) {
         if (firstId != 0) {
-            GetPlayer(self, key)->TakeInSequence(firstId);
+            GetPlayer(key)->TakeInSequence(firstId);
         }
         if (minMissingSeen) {
-            GetPlayer(self, key)->AcknowledgeUpTo(minMissing);
+            GetPlayer(key)->AcknowledgeUpTo(minMissing);
         }
     }
 }
 
-S3RE_FUNCTION(0x006079d0, Lobby_CLobbyProtocol_HandleBlockMessages);
+S3RE_METHOD(0x006079d0, lobby_protocol::LobbyProtocol::HandleBlockMessages);
 
 namespace {
 
@@ -472,14 +465,14 @@ struct ReceiveFrame {
 };
 
 std::uint32_t PlayerState(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
-    return GetPlayer(self, key)->GetState();
+    return self->GetPlayer(key)->GetState();
 }
 
 // 0x607862..0x60788c / 0x6078e9..0x607907: unless the player is still opening (state 1),
 // its protocol is closed.
 void CloseUnlessOpening(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
-        GetPlayer(self, key)->SetClosed();
+        self->GetPlayer(key)->SetClosed();
     }
 }
 
@@ -497,14 +490,14 @@ void ReceiveOnce(ReceiveFrame* f) {
         ->FilterReceivedBlock(f->key, f->block, f->messages);
     const auto onlyAcks = static_cast<std::uint8_t>(
         Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages));
-    const bool takeSequence = !HasPlayer(f->self, f->key) && onlyAcks == 0;
+    const bool takeSequence = !KnowsPlayer(f->self, f->key) && onlyAcks == 0;
     std::uint8_t deliver = 1;
-    if (HasPlayer(f->self, f->key)) {
+    if (KnowsPlayer(f->self, f->key)) {
         deliver = static_cast<std::uint8_t>(
-            GetPlayer(f->self, f->key)
+            f->self->GetPlayer(f->key)
                 ->ReceiveBlock(f->block, onlyAcks));
         f->tookBlock = true;
-        while (Low(GetPlayer(f->self, f->key)
+        while (Low(f->self->GetPlayer(f->key)
                        ->TakeNextBlock(f->held))) {
             HandleMessages(f, f->held, false, false, 1);
         }
@@ -524,22 +517,22 @@ void OnDataError(ReceiveFrame* f) {
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kGotDataError, chars, f->index);
     text.Destroy();
-    if (HasPlayer(f->self, f->key)) {
+    if (KnowsPlayer(f->self, f->key)) {
         GameDebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
-    if (HasPlayer(f->self, f->key)) {
+    if (KnowsPlayer(f->self, f->key)) {
         CloseUnlessOpening(f->self, f->key);
     }
 }
 
 // 0x6078a4..0x607919: catch (CSyncError*).
 void OnSyncError(ReceiveFrame* f) {
-    if (!HasPlayer(f->self, f->key)) {
+    if (!KnowsPlayer(f->self, f->key)) {
         return;
     }
     if (!f->tookBlock &&
-        !Low(GetPlayer(f->self, f->key)->IsIdle_606550())) {
-        GetPlayer(f->self, f->key)
+        !Low(f->self->GetPlayer(f->key)->IsIdle_606550())) {
+        f->self->GetPlayer(f->key)
             ->HoldBackMessagesFrom(f->block, f->index);
         return;
     }
@@ -594,13 +587,13 @@ void RunReceive(ReceiveFrame* f) {
 // checked and handed out (held-back blocks first when the player's protocol
 // has them); a data error closes the player's protocol, a sync error holds
 // the block back or closes it, and a reparse request runs it again.
-void Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key,
                                                           const void* data, std::uint32_t size) {
     msvc6::ObjectBytes<MessageVector> messages;
     ::new (messages.get()) MessageVector(kMessagesCapacity, kMessagesGrow);
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     msvc6::ObjectBytes<framework::CLMMessageBlock> held;
-    ReceiveFrame frame{self, key, messages.get(), block.get(), held.get(), 0, false};
+    ReceiveFrame frame{this, key, messages.get(), block.get(), held.get(), 0, false};
     S3RE_TRY {
         block->ConstructFromBytes(key, data, size);
         S3RE_TRY {
@@ -618,6 +611,6 @@ void Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, s3re:
     RunReceive(&frame);
 }
 
-S3RE_FUNCTION(0x006075b0, Lobby_CLobbyProtocol_ReceiveData);
+S3RE_METHOD(0x006075b0, lobby_protocol::LobbyProtocol::ReceiveData);
 
 }  // namespace s3re::game

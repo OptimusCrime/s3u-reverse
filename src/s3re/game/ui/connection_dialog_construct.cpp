@@ -192,12 +192,12 @@ S3RE_CONSTRUCT_PART(CConnectionDialog, CConnectionDialog_ConstructPart, gfx::CGr
 // player lists, the join / create / back buttons, the name and address
 // fields and their captions; then signals the network side through the
 // shared data's events.
-CConnectionDialog* CConnectionDialog_Construct(CConnectionDialog* dialog, gfx::CGraphicsData* graphicsData,
-                                               menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                               std::uint32_t mostDerived) {
-    return CConnectionDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, mostDerived);
+CConnectionDialog* CConnectionDialog::Construct(gfx::CGraphicsData* graphicsData,
+                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                                                std::uint32_t mostDerived) {
+    return CConnectionDialog_ConstructPart(this, graphicsData, drawThread, sharedData, mostDerived);
 }
 
-S3RE_FUNCTION(0x0047bf20, CConnectionDialog_Construct);
+S3RE_METHOD(0x0047bf20, CConnectionDialog::Construct);
 
 }  // namespace s3re::game

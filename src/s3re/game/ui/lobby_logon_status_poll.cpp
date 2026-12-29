@@ -90,9 +90,6 @@ namespace s3re::game {
 std::uint32_t App_WaitTime(std::uint32_t kind);
 std::uint32_t GetMemberDword18(const framework::CHResult* self);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
-std::uint32_t LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, std::uint32_t a0, std::uint32_t a1,
-                                                     std::uint32_t a2, watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                     watcom::VectorBase* ids, std::uint32_t* dword);
 // net/lobby_logon_to_server.cpp
 std::uint32_t LobbyClient_CLobbyClient_LogonToServer(lobby::LobbyClient* self, const msvc6::String* server,
                                                      std::uint32_t newPlayer, std::uint32_t remember);

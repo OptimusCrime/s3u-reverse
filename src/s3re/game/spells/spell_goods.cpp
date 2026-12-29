@@ -121,10 +121,6 @@ void Pay(CGameData* world, U player, U spell) {
     world->PayForSpell(player, spell);
 }
 
-U Random(CGameData* world) {
-    return world->Random();
-}
-
 int CrtRand() {
     return static_cast<int>(msvc6::Crt_rand());
 }
@@ -192,15 +188,15 @@ void SubtractFromOwner(CGameData* world, U pile, U good) {
 
 // Purpose: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a
 // more valuable kind (e.g. Roman iron into gold).
-void CGameData_SpellConvertGoods(CGameData* world, U player, U x, U y) {
+void CGameData::SpellConvertGoods(U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::ConvertGoodsRoman), Value(Spell::ConvertGoodsEgyptian),
                                      Value(Spell::ConvertGoodsAsian), Value(Spell::ConvertGoodsAmazon)};
-    const std::int32_t race = Value(world->players[player].race);
+    const std::int32_t race = Value(players[player].race);
     U spell = 0;
     if (!SpellOfRace(race, kSpells, kConvertAssertLine, spell)) {
         return;
     }
-    if (!HasMana(world, player, spell)) {
+    if (!HasMana(this, player, spell)) {
         return;
     }
     GameDebugLog(texts::kConvertGoodsMax, g_spellMaxObjects[spell]);
@@ -211,30 +207,30 @@ void CGameData_SpellConvertGoods(CGameData* world, U player, U x, U y) {
         if (count >= static_cast<U>(g_spellMaxObjects[spell])) {
             break;
         }
-        const MapOffset& o = world->offsets[i];
+        const MapOffset& o = offsets[i];
         const U tx = o.dx + x;
         const U ty = o.dy + y;
-        if (world->IsOnMap(tx, ty) == 0) {
+        if (IsOnMap(tx, ty) == 0) {
             // Original bug (0x549cd2): i is not advanced, so this repeats
             // forever; kept for identical behaviour.
             continue;
         }
-        const U pile = PileOn(world, tx, ty);
-        const U kind = pile != 0 ? Value(world->piles[pile].good) : 0;
+        const U pile = PileOn(this, tx, ty);
+        const U kind = pile != 0 ? Value(piles[pile].good) : 0;
         const bool convertible =
             pile != 0 && (kind == static_cast<U>(g_convertGoodsFrom[race]) ||
                           (static_cast<Race>(race) == Race::Amazon && kind == Value(Good::Gems)));
         if (convertible) {
             done = true;
             for (U k = 0; count < static_cast<U>(g_spellMaxObjects[spell]); ) {
-                if (world->piles[pile].amount == 0 || k >= kUnitsPerPile) {
+                if (piles[pile].amount == 0 || k >= kUnitsPerPile) {
                     break;
                 }
                 ++k;
                 U good = 0;
-                if (StealUnit(world, pile, good)) {
-                    world->DropGoodNear(static_cast<U>(g_convertGoodsTo[race]), 1, tx, ty);
-                    SubtractFromOwner(world, pile, good);
+                if (StealUnit(this, pile, good)) {
+                    DropGoodNear(static_cast<U>(g_convertGoodsTo[race]), 1, tx, ty);
+                    SubtractFromOwner(this, pile, good);
                     ++count;
                 } else {
                     GameDebugLog(texts::kCannotStealGood);
@@ -242,31 +238,31 @@ void CGameData_SpellConvertGoods(CGameData* world, U player, U x, U y) {
             }
             GameDebugLog(texts::kGoodStolenAndAdded, count);
             const U tick = g_gameTick + static_cast<U>(CrtRand() % kEffectDelays);
-            SpawnStationaryEffect(world, tx, ty, kConvertSparkle, tick);
-            SpawnMovingEffect(world, kEffectKindChange, tx, ty, kEffectSettlerGraphics, tick);
+            SpawnStationaryEffect(this, tx, ty, kConvertSparkle, tick);
+            SpawnMovingEffect(this, kEffectKindChange, tx, ty, kEffectSettlerGraphics, tick);
         }
         ++i;
     }
     if (done) {
-        Pay(world, player, spell);
+        Pay(this, player, spell);
     }
 }
 
 // Purpose: Spells 21, 22, 23 and 26 (one per race): the gods drop four random heaps of goods at a spot.
-void CGameData_SpellGodlyGoods(CGameData* world, U player, U x, U y) {
+void CGameData::SpellGodlyGoods(U player, U x, U y) {
     static constexpr U kSpells[4] = {Value(Spell::GodlyGoodsRoman), Value(Spell::GodlyGoodsEgyptian),
                                      Value(Spell::GodlyGoodsAsian), Value(Spell::GodlyGoodsAmazon)};
-    const std::int32_t race = Value(world->players[player].race);
+    const std::int32_t race = Value(players[player].race);
     U spell = 0;
     if (!SpellOfRace(race, kSpells, kGodlyAssertLine, spell)) {
         return;
     }
-    if (!HasMana(world, player, spell)) {
+    if (!HasMana(this, player, spell)) {
         return;
     }
-    Random(world);  // 0x549a33: the first number is thrown away
+    Random();  // 0x549a33: the first number is thrown away
     for (U n = 0; n < kGodlyDrops; ++n) {
-        const auto chance = static_cast<std::int32_t>(Random(world) & 0xffff);
+        const auto chance = static_cast<std::int32_t>(Random() & 0xffff);
         std::int32_t k = 0;
         while (k < kGodlyKinds && chance >= g_godlyGoodsChance[race * kGodlyKinds + k]) {
             ++k;
@@ -274,20 +270,20 @@ void CGameData_SpellGodlyGoods(CGameData* world, U player, U x, U y) {
         // k stays below 8: the last chance of every race is 65536.
         const std::int32_t good = g_godlyGoods[race * kGodlyKinds + k];
         const std::int32_t most = g_godlyGoodsMaxAmount[race * kGodlyKinds + k];
-        const auto roll = static_cast<std::int32_t>(Random(world) & 0xffff);
+        const auto roll = static_cast<std::int32_t>(Random() & 0xffff);
         std::int32_t amount = roll % ((most + 1) / 2) + most / 2;
         if (amount > kGodlyMaxAmount) {
             amount = kGodlyMaxAmount;
         }
-        world->DropGoodNear(static_cast<U>(good), static_cast<U>(amount), x, y);
+        DropGoodNear(static_cast<U>(good), static_cast<U>(amount), x, y);
         const int delay = CrtRand() % kEffectDelays;
         const U ex = x + static_cast<U>(CrtRand() % kScatter - kScatterShift);
         const U ey = y + static_cast<U>(CrtRand() % kScatter - kScatterShift);
         const U tick = g_gameTick + static_cast<U>(delay);
-        SpawnMovingEffect(world, kEffectKindChange, ex, ey, kEffectChangeGraphics, tick);
-        SpawnStationaryEffect(world, ex, ey, kGodlySparkle, tick);
+        SpawnMovingEffect(this, kEffectKindChange, ex, ey, kEffectChangeGraphics, tick);
+        SpawnStationaryEffect(this, ex, ey, kGodlySparkle, tick);
     }
-    Pay(world, player, spell);
+    Pay(this, player, spell);
 }
 
 namespace {
@@ -324,10 +320,10 @@ void MovePileUnits(CGameData* world, U pile, U spell, U& count, U x, U y, Drop d
 }  // namespace
 
 // Purpose: Spell 28 (Amazon): carries off the goods lying around a (probably enemy) settler to a spot.
-void CGameData_SpellGoodsBan(CGameData* world, U player, U x, U y, U settler) {
+void CGameData::SpellGoodsBan(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsBan);
     GameDebugLog(texts::kGoodsBanMax, g_spellMaxObjects[kSpell]);
-    if (!HasMana(world, player, kSpell)) {
+    if (!HasMana(this, player, kSpell)) {
         return;
     }
     bool done = false;
@@ -336,33 +332,33 @@ void CGameData_SpellGoodsBan(CGameData* world, U player, U x, U y, U settler) {
         if (count >= static_cast<U>(g_spellMaxObjects[kSpell])) {
             break;
         }
-        const MapOffset& o = world->offsets[i];
-        const Settler& centre = world->settlers[settler];
+        const MapOffset& o = offsets[i];
+        const Settler& centre = settlers[settler];
         const U tx = centre.x + o.dx;
         const U ty = centre.y + o.dy;
-        if (world->IsOnMap(tx, ty) == 0) {
+        if (IsOnMap(tx, ty) == 0) {
             continue;
         }
-        const U pile = PileOn(world, tx, ty);
+        const U pile = PileOn(this, tx, ty);
         if (pile == 0) {
             continue;
         }
         done = true;
-        MovePileUnits(world, pile, kSpell, count, x, y, [&](U& toX, U& toY) {
+        MovePileUnits(this, pile, kSpell, count, x, y, [&](U& toX, U& toY) {
             toX = x;
             toY = y;
         });
     }
     GameDebugLog(texts::kGoodsPorted, count);
     if (done) {
-        Pay(world, player, kSpell);
+        Pay(this, player, kSpell);
     }
 }
 
 // Purpose: Spell 29 (Amazon): fetches the caster's goods lying around a spot to one of its settlers.
-void CGameData_SpellGoodsSummon(CGameData* world, U player, U x, U y, U settler) {
+void CGameData::SpellGoodsSummon(U player, U x, U y, U settler) {
     constexpr U kSpell = Value(Spell::GoodsSummon);
-    if (!HasMana(world, player, kSpell)) {
+    if (!HasMana(this, player, kSpell)) {
         return;
     }
     bool done = false;
@@ -371,32 +367,32 @@ void CGameData_SpellGoodsSummon(CGameData* world, U player, U x, U y, U settler)
         if (count >= static_cast<U>(g_spellMaxObjects[kSpell])) {
             break;
         }
-        const MapOffset& o = world->offsets[i];
+        const MapOffset& o = offsets[i];
         const U tx = o.dx + x;
         const U ty = o.dy + y;
-        if (world->IsOnMap(tx, ty) == 0) {
+        if (IsOnMap(tx, ty) == 0) {
             continue;
         }
-        const U pile = PileOn(world, tx, ty);
-        if (pile == 0 || world->tiles[tx][ty].owner != player) {
+        const U pile = PileOn(this, tx, ty);
+        if (pile == 0 || tiles[tx][ty].owner != player) {
             continue;
         }
         done = true;
-        MovePileUnits(world, pile, kSpell, count, x, y, [&](U& toX, U& toY) {
-            const Settler& target = world->settlers[settler];  // re-read per unit (0x54ae31)
+        MovePileUnits(this, pile, kSpell, count, x, y, [&](U& toX, U& toY) {
+            const Settler& target = settlers[settler];  // re-read per unit (0x54ae31)
             toX = target.x;
             toY = target.y;
         });
     }
     GameDebugLog(texts::kGoodsPorted, count);
     if (done) {
-        Pay(world, player, kSpell);
+        Pay(this, player, kSpell);
     }
 }
 
-S3RE_FUNCTION(0x00549bd0, CGameData_SpellConvertGoods);
-S3RE_FUNCTION(0x005499b0, CGameData_SpellGodlyGoods);
-S3RE_FUNCTION(0x0054aa40, CGameData_SpellGoodsBan);
-S3RE_FUNCTION(0x0054acd0, CGameData_SpellGoodsSummon);
+S3RE_METHOD(0x00549bd0, CGameData::SpellConvertGoods);
+S3RE_METHOD(0x005499b0, CGameData::SpellGodlyGoods);
+S3RE_METHOD(0x0054aa40, CGameData::SpellGoodsBan);
+S3RE_METHOD(0x0054acd0, CGameData::SpellGoodsSummon);
 
 }  // namespace s3re::game

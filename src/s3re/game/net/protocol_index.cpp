@@ -75,11 +75,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self,
-                                                      s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void Lobby_CPlayerProtocol_Destroy(lobby_protocol::PlayerProtocol* self);  // game/net/protocol_lifetime.cpp
-void Lobby_CLobbyProtocol_Destroy(lobby_protocol::LobbyProtocol* self);    // game/net/protocol_lifetime.cpp
-void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self);  // game/net/protocol_players.cpp
 void Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
 void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
@@ -145,52 +140,42 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at) {
 
 }  // namespace
 
-s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, std::uint32_t flags);
-s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, std::uint32_t flags);
-std::uint32_t Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key);
-s3re::game::lobby::SocketAddress* Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, std::uint32_t index);
-lobby_protocol::PlayerProtocol* Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key);
-void Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key);
-void Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key);
-void Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, std::uint32_t value);
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
                                             s3re::game::framework::CLMMessageBlock* value);
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result);
 
-S3RE_FUNCTION(0x00603f00, Lobby_CPlayerProtocol_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x00606ed0, Lobby_CLobbyProtocol_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x00608ee0, Lobby_CLobbyProtocol_HasPlayer);
-S3RE_FUNCTION(0x00608f80, Lobby_CLobbyProtocol_GetPlayerKeyAt);
-S3RE_FUNCTION(0x00609010, Lobby_CLobbyProtocol_GetPlayer);
-S3RE_FUNCTION(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer);
-S3RE_FUNCTION(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer);
-S3RE_FUNCTION(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo);
+S3RE_METHOD(0x00603f00, lobby_protocol::PlayerProtocol::ScalarDeletingDestructor);
+S3RE_METHOD(0x00606ed0, lobby_protocol::LobbyProtocol::ScalarDeletingDestructor);
+S3RE_METHOD(0x00608ee0, lobby_protocol::LobbyProtocol::HasPlayer);
+S3RE_METHOD(0x00608f80, lobby_protocol::LobbyProtocol::GetPlayerKeyAt);
+S3RE_METHOD(0x00609010, lobby_protocol::LobbyProtocol::GetPlayer);
+S3RE_METHOD(0x00608a80, lobby_protocol::LobbyProtocol::OpenPlayer);
+S3RE_METHOD(0x00608c90, lobby_protocol::LobbyProtocol::AnswerPlayer);
+S3RE_METHOD(0x00605d90, lobby_protocol::PlayerProtocol::AcknowledgeUpTo);
 S3RE_FUNCTION(0x00609b10, Lobby_MessageBlockDict_Insert);
 S3RE_FUNCTION(0x0060acf0, Lobby_MessageBlockIterator_Value);
 
 // Purpose: The deleting destructor of a player's lobby protocol state.
-s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self,
-                                                                       std::uint32_t flags) {
-    Lobby_CPlayerProtocol_Destroy(self);
+s3re::game::lobby_protocol::PlayerProtocol* lobby_protocol::PlayerProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
+    Destroy();
     if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 // Purpose: The deleting destructor of the lobby protocol.
-s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self,
-                                                                      std::uint32_t flags) {
-    Lobby_CLobbyProtocol_Destroy(self);
+s3re::game::lobby_protocol::LobbyProtocol* lobby_protocol::LobbyProtocol::ScalarDeletingDestructor(std::uint32_t flags) {
+    Destroy();
     if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 // Purpose: Whether the lobby protocol has a player with this key.
-std::uint32_t Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key) {
-    PlayerIndexVector* const index = &self->players;
+std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
+    PlayerIndexVector* const index = &players;
     msvc6::ObjectBytes<PlayerIndex> probe;
     probe->Construct(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
@@ -201,8 +186,8 @@ std::uint32_t Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self
 
 // Purpose: The key of the player at a position of the lobby protocol's
 // index (positions outside are clamped).
-s3re::game::lobby::SocketAddress* Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, std::uint32_t index) {
-    PlayerIndexVector* const players = &self->players;
+s3re::game::lobby::SocketAddress* lobby_protocol::LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
+    PlayerIndexVector* const players = &this->players;
     const std::uint32_t at = watcom::CheckedIndex(players->Plain(), static_cast<std::int32_t>(index), [&] {
         return watcom::LobbyPlayerIndexVector_BareResize(
             players->Plain(), 1);
@@ -212,8 +197,8 @@ s3re::game::lobby::SocketAddress* Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_prot
 
 // Purpose: The protocol state of the player with this key (an unknown key
 // gives the first entry's; an empty index first gets an entry).
-lobby_protocol::PlayerProtocol* Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key) {
-    return FindEntry(&self->players, key)->protocol;
+lobby_protocol::PlayerProtocol* lobby_protocol::LobbyProtocol::GetPlayer(s3re::game::lobby::SocketAddress* key) {
+    return FindEntry(&players, key)->protocol;
 }
 
 namespace {
@@ -235,26 +220,26 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
 
 // Purpose: Opens the protocol of the player with this key, adding the
 // player to the index first when it is new.
-void Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key) {
-    const LobbyProtocol* const lobby = self;
-    PlayerIndex* const entry = AddOrFindEntry(self, key);
+void lobby_protocol::LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress* key) {
+    const LobbyProtocol* const lobby = this;
+    PlayerIndex* const entry = AddOrFindEntry(this, key);
     Lobby_CPlayerIndex_Open(entry, lobby->listener, lobby->localAddress,
                             lobby->unk44);
 }
 
 // Purpose: Answers the connection request of the player with this key
 // (probably), adding the player to the index first when it is new.
-void Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key) {
-    const LobbyProtocol* const lobby = self;
-    PlayerIndex* const entry = AddOrFindEntry(self, key);
+void lobby_protocol::LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
+    const LobbyProtocol* const lobby = this;
+    PlayerIndex* const entry = AddOrFindEntry(this, key);
     Lobby_CPlayerIndex_Answer(
         entry, lobby->listener, lobby->localAddress, lobby->unk44, kAnswerArg4, kAnswerArg5);
 }
 
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave
 // the front of the list of ids waiting for one.
-void Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, std::uint32_t value) {
-    PlayerProtocol* const player = self;
+void lobby_protocol::PlayerProtocol::AcknowledgeUpTo(std::uint32_t value) {
+    PlayerProtocol* const player = this;
     if (value < player->acknowledged) {
         return;
     }

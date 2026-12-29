@@ -90,8 +90,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 void Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self);        // game/net/protocol_messages.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self,
-                                                      const s3re::game::framework::CLMMessageBlock* other);  // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct SkipListIterBase;
@@ -144,15 +142,13 @@ framework::CLMMessageBlock* ResendAt(VectorBase* resend, std::uint32_t index) {
 
 }  // namespace
 
-void Lobby_CPlayerProtocol_Update(PlayerProtocol* self, std::uint32_t now);
-
-S3RE_FUNCTION(0x006049c0, Lobby_CPlayerProtocol_Update);
+S3RE_METHOD(0x006049c0, lobby_protocol::PlayerProtocol::Update);
 
 // Purpose: the per-player protocol tick: sends queued messages, resends
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
-void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, std::uint32_t now) {
-    watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(p->sentBlocks);
+void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
+    watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(sentBlocks);
     watcom::SkipListIterBase& it = *walk.Plain();
     watcom::WCValOrderedVector<framework::CLMMessageBlock> due_blocks(kResendCapacity, kResendGrow);
     VectorBase& resend = *due_blocks.Plain();
@@ -169,32 +165,32 @@ void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, std::uint32_t now) {
         c.Push(MessageUnwind(), minMissing.get());
 
         bool idle = false;
-        if (p->sendQueue.length != 0) {
-            p->SendQueuedMessages(now);
+        if (sendQueue.length != 0) {
+            SendQueuedMessages(now);
         }
-        if (p->sentBlocks.count == 0 && p->pending.length == 0 && p->acknowledged == p->nextReceived + 1) {
+        if (sentBlocks.count == 0 && pending.length == 0 && acknowledged == nextReceived + 1) {
             idle = true;
         }
 
         // The idle steps and the timeout.
-        const std::int32_t quiet = static_cast<std::int32_t>(now - p->timer);
-        const std::int32_t step = g_protocolIdleSteps[p->unk24c];
+        const std::int32_t quiet = static_cast<std::int32_t>(now - timer);
+        const std::int32_t step = g_protocolIdleSteps[unk24c];
         if (quiet >= step) {
             if (step != 0) {
-                p->unk24c = p->unk24c + 1;
+                unk24c = unk24c + 1;
             }
-            if (g_protocolIdleSteps[p->unk24c] == 0 && quiet >= static_cast<std::int32_t>(p->timeout)) {
-                p->state = kStateTimedOut;
+            if (g_protocolIdleSteps[unk24c] == 0 && quiet >= static_cast<std::int32_t>(timeout)) {
+                state = kStateTimedOut;
             }
         }
 
         bool stamp = false;
-        if (static_cast<std::int32_t>(now - p->sinceStamp.ms) >= static_cast<std::int32_t>(p->stamp250) &&
-            static_cast<std::uint8_t>(p->IsClosedOrIdle()) == 0) {
+        if (static_cast<std::int32_t>(now - sinceStamp.ms) >= static_cast<std::int32_t>(stamp250) &&
+            static_cast<std::uint8_t>(IsClosedOrIdle()) == 0) {
             bool resent = false;
-            if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
+            if (static_cast<std::int32_t>(unk24c) < kResendSteps) {
                 while (watcom::SkipListIter_Increment(&it) != 0) {
-                    if (p->state == kStateOpening || p->state == kStateAnswered) {
+                    if (state == kStateOpening || state == kStateAnswered) {
                         if (it.current == nullptr) {
                             watcom::ErrorHook(&it);
                             continue;
@@ -229,47 +225,47 @@ void Lobby_CPlayerProtocol_Update(PlayerProtocol* p, std::uint32_t now) {
             }
             if (resent) {
                 block->Assign(ResendAt(&resend, 0));
-                if (p->pending.length != 0) {
-                    for (std::uint32_t i = 0; i < p->pending.length; ++i) {
+                if (pending.length != 0) {
+                    for (std::uint32_t i = 0; i < pending.length; ++i) {
                         const std::uint32_t at =
-                            p->pending.Plain()->Index(i);
-                        acknowledge->WriteDword(p->pending[at]);
+                            pending.Plain()->Index(i);
+                        acknowledge->WriteDword(pending[at]);
                     }
                     block->AppendMessage(acknowledge.get());
                 }
-                minMissing->WriteDword(p->acknowledgedInOrder + 1);
+                minMissing->WriteDword(acknowledgedInOrder + 1);
                 block->AppendMessage(minMissing.get());
-                auto send = [&](const framework::CLMMessageBlock* what) { p->connection->Send(what); };
+                auto send = [&](const framework::CLMMessageBlock* what) { connection->Send(what); };
                 send(block.get());
-                CountResend(p, block.get());
+                CountResend(this, block.get());
                 for (std::uint32_t i = 1; i < resend.length; ++i) {
                     send(ResendAt(&resend, i));
-                    CountResend(p, ResendAt(&resend, i));
+                    CountResend(this, ResendAt(&resend, i));
                 }
                 stamp = true;
             }
             if (!resent) {
                 bool sendAcknowledgements = false;
                 bool done = false;
-                if (p->state == kStateClosed && idle && p->closeRequested != 0) {
-                    p->state = kStateNone;
-                    p->closeRequested = 0;
+                if (state == kStateClosed && idle && closeRequested != 0) {
+                    state = kStateNone;
+                    closeRequested = 0;
                     done = true;
                 }
                 if (!done) {
-                    const std::int32_t since = static_cast<std::int32_t>(now - p->sinceStamp.ms);
+                    const std::int32_t since = static_cast<std::int32_t>(now - sinceStamp.ms);
                     // Steps 5 and 6 read past the five delays, as the original.
                     const std::int32_t* const delays = g_messageResendDelays.get();
-                    sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[p->unk24c];
+                    sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[unk24c];
                 }
                 if (sendAcknowledgements) {
-                    p->SendAcknowledgements();
+                    SendAcknowledgements();
                     stamp = true;
                 }
             }
         }
         if (stamp) {
-            p->sinceStamp.ms = now;
+            sinceStamp.ms = now;
         }
 
         c.Pop();

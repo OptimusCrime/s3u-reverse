@@ -26,8 +26,6 @@
 // Our replacements called here.
 namespace s3re::game {
 void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self);  // game/framework/win32_app_start.cpp
-std::uint32_t Win32_CThread_SetPriority(
-    framework::CThread* self, std::uint32_t priority);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

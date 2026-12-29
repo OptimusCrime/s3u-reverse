@@ -80,16 +80,12 @@ void NoOp();
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);
 // framework/win32_locks.cpp
 // net/lobby_client.cpp
-std::uint32_t LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, const s3re::game::lobby::PrivateChat* a0,
-                                                         std::uint32_t a1);
 // net/lobby_client_objects.cpp
 // net/lobby_player_records.cpp
 msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // net/lobby_private_chat.cpp
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, std::uint32_t id);
 // net/menu_shared_data.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
 
 namespace {
 
@@ -106,8 +102,6 @@ lobby::StatusMessage* Requests(const watcom::VectorBase& v) {
 }
 
 void TidyFree(String* s) { s->TidyFree(); }
-void Destroy(String* s) { s->Destroy(); }
-
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
     watcom::VectorBase& v = *self->messages.Plain();
@@ -156,7 +150,7 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
             msvc6::String_AssignSubstr(message, &question, 0, g_stringNpos.get());
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
-                Destroy(&question);
+                question.Destroy();
             }
         } S3RE_END;
         S3RE_TRY {
@@ -169,7 +163,7 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
         } S3RE_END;
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            Destroy(&name);
+            name.Destroy();
         }
     } S3RE_END;
     S3RE_TRY {
@@ -228,7 +222,7 @@ void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, std::uintptr_t) {
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            Destroy(&message);
+            message.Destroy();
         }
     } S3RE_END;
     S3RE_TRY {

@@ -92,37 +92,35 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
 
 }  // namespace
 
-void CNetThread_OnNetExecuteTo(NetThread* self, const net::ExecuteToMessage* message);
-
-S3RE_FUNCTION(0x0046d370, CNetThread_OnNetExecuteTo);
+S3RE_METHOD(0x0046d370, net::NetThread::OnNetExecuteTo);
 
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
-void CNetThread_OnNetExecuteTo(NetThread* self, const net::ExecuteToMessage* message) {
-    net::NetThread* const view = self;
-    if (self->ttp_refused != 0) {
-        if (self->debug_log != 0) {
+void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
+    net::NetThread* const view = this;
+    if (ttp_refused != 0) {
+        if (debug_log != 0) {
             GameDebugLog(texts::kNetExecuteToRefused);
         }
         return;
     }
     const std::uint32_t step = message->step;
-    if (self->last_step <= step) {
-        self->last_step = step;
+    if (last_step <= step) {
+        last_step = step;
     }
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetExecuteTo, message->step);
     }
     net::AcknowledgeVector* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
         net::CAcknowledgeType* const entry = executes->At(i);
-        if (entry->step > self->last_step) {
+        if (entry->step > last_step) {
             ++i;
             continue;
         }
-        if (entry->block[4] == self->local_index) {
+        if (entry->block[4] == local_index) {
             DropRequest(view, entry);
         }
         if (executes->length != 0) {

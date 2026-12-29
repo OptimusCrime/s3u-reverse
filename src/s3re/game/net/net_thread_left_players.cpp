@@ -93,10 +93,6 @@ struct TypeDescriptor;
 namespace s3re::game {
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
-std::uint32_t CNetThread_Crc32(net::NetThread* self, const void* data,
-                               std::int32_t dwords);  // game/net/net_small.cpp
-void CNetThread_OnNetNewHost(net::NetThread* self, const net::NewHostMessage*,
-                                                 std::uint32_t player);  // game/net/net_session_small.cpp
 std::uint32_t Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -266,29 +262,27 @@ void TakeOverAsHost(net::NetThread* thread) {
 
 }  // namespace
 
-void CNetThread_UpdatePlayerPresence(net::NetThread* self);
-
-S3RE_FUNCTION(0x0046e290, CNetThread_UpdatePlayerPresence);
+S3RE_METHOD(0x0046e290, net::NetThread::UpdatePlayerPresence);
 
 // Purpose: In a network game, notices players that have left (marked, or
 // gone from the session): stops waiting for their acknowledgements, tells
 // the game, and when the time server (host) was among them, switches to
 // the "no time server" state in which a player may take over as the new
 // host.
-void CNetThread_UpdatePlayerPresence(net::NetThread* self) {
+void net::NetThread::UpdatePlayerPresence() {
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        const std::uint8_t wasActive = self->player_active[p];
+        const std::uint8_t wasActive = player_active[p];
         // The flag keeps the callee's AL as it is (not only 0 / 1).
         std::uint8_t alive = 0;
-        if (self->player_marks[p] == 0 && wasActive != 0) {
+        if (player_marks[p] == 0 && wasActive != 0) {
             alive =
-                static_cast<std::uint8_t>(CNetSession_IsNetPlayer(self->session, p));
+                static_cast<std::uint8_t>(CNetSession_IsNetPlayer(session, p));
         }
-        if (p == self->local_index && alive == 0) {
+        if (p == local_index && alive == 0) {
             GameDebugLog(texts::kNetLocalPlayerNotActive, p);
         }
-        self->player_marks[p] = 0;
-        self->player_active[p] = alive;
+        player_marks[p] = 0;
+        player_active[p] = alive;
         if (alive != 0) {
             if (wasActive == 0) {
                 Win32_ThrowAssertmentFailed(texts::kNetNoPlayersMayJoin,
@@ -297,11 +291,11 @@ void CNetThread_UpdatePlayerPresence(net::NetThread* self) {
             continue;
         }
         if (wasActive != 0) {
-            HandleLeftPlayer(self, p);
+            HandleLeftPlayer(this, p);
         }
     }
-    if (self->host_player == nullptr && self->is_host == 0) {
-        TakeOverAsHost(self);
+    if (host_player == nullptr && is_host == 0) {
+        TakeOverAsHost(this);
     }
 }
 

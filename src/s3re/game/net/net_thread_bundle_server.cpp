@@ -61,20 +61,16 @@ std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-void CNetThread_BundleNetDataServer(net::NetThread* self, std::uint32_t id,
-                                                        const net::ExecuteToMessage* message, std::uint32_t withStatus,
-                                                        const net::PingInfoMessage* status);
-
-S3RE_FUNCTION(0x0046b5d0, CNetThread_BundleNetDataServer);
+S3RE_METHOD(0x0046b5d0, net::NetThread::BundleNetDataServer);
 
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-void CNetThread_BundleNetDataServer(net::NetThread* self, std::uint32_t id,
+void net::NetThread::BundleNetDataServer(std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status) {
     net::BundlePacket packet;
-    const bool queueMode = self->ttp_refused != 0;
+    const bool queueMode = ttp_refused != 0;
     std::uint32_t count = 1;
     if (!queueMode) {
         std::memcpy(packet.bytes + 4, message, message->header[2]);
@@ -88,40 +84,40 @@ void CNetThread_BundleNetDataServer(net::NetThread* self, std::uint32_t id,
         // 0x46b662: the pending packets.
         const std::uint32_t start = count;
         std::uint32_t index = 0;
-        for (; index < self->pending.length; ++index) {
+        for (; index < pending.length; ++index) {
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((Pending(self, index)->IsAcknowledged(id) &
+            if ((Pending(this, index)->IsAcknowledged(id) &
                  0xff) != 0) {
                 continue;
             }
-            Pending(self, index)->CountResend(id);
-            net::CAnnounceType* const first = Pending(self, index);
-            Pending(self, index);  // (the second access's IndexCheck)
+            Pending(this, index)->CountResend(id);
+            net::CAnnounceType* const first = Pending(this, index);
+            Pending(this, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = first->Resends(id);
-            PendingData(self, index)[3] = static_cast<std::uint8_t>(resends);
-            const std::uint8_t* const record = PendingData(self, index);
+            PendingData(this, index)[3] = static_cast<std::uint8_t>(resends);
+            const std::uint8_t* const record = PendingData(this, index);
             std::memcpy(packet.bytes + 4 * count, record, record[2]);
-            count += PendingData(self, index)[2] >> 2;
+            count += PendingData(this, index)[2] >> 2;
         }
-        if (self->debug_log != 0 && index < self->pending.length) {
+        if (debug_log != 0 && index < pending.length) {
             GameDebugLog(texts::kNetUnsentAnnounces,
-                                                            self->pending.length - index);
+                                                            pending.length - index);
         }
     }
     // 0x46b8a0: checksum and send.
-    packet.dwords[0] = self->Crc32(packet.bytes + 4, count - 1);
+    packet.dwords[0] = Crc32(packet.bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
-    self->bytes_sent += size;
+    bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        framework::CPlayer* const player = self->session->PlayerOfId(id);
-        self->local_player->Send(player, 0, packet.dwords, size);
+        framework::CPlayer* const player = session->PlayerOfId(id);
+        local_player->Send(player, 0, packet.dwords, size);
     }
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetBundleServerLog,
-                                                        self->player_steps[self->local_index], size,
-                                                        static_cast<std::uint32_t>(self->ttp_refused));
+                                                        player_steps[local_index], size,
+                                                        static_cast<std::uint32_t>(ttp_refused));
     }
 }
 

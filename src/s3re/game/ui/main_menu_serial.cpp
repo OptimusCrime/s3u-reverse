@@ -160,8 +160,8 @@ bool CheckSerial(const CMainMenu* menu, String* serial) {
 // Purpose: Makes sure a valid serial number is configured, asking the player
 // for one (again and again until it is valid or cancelled); multiplayer and
 // the campaigns need it.
-std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self) {
-    const CMainMenu* menu = self;
+std::uint32_t CMainMenu::CheckSerialNumber() {
+    const CMainMenu* menu = this;
     String serial;
     serial.allocator = 0;  // an uninitialized stack byte in the original (header)
     serial.Tidy(0);
@@ -177,6 +177,6 @@ std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self) {
     return result ? 1 : 0;
 }
 
-S3RE_FUNCTION(0x00476920, CMainMenu_CheckSerialNumber);
+S3RE_METHOD(0x00476920, CMainMenu::CheckSerialNumber);
 
 }  // namespace s3re::game

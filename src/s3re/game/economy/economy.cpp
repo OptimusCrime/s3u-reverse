@@ -116,35 +116,32 @@ bool CountsAsPopulation(SettlerClass settlerClass) {
 
 }  // namespace
 
-void CGameData_SetSettlerAnimation(CGameData* world, std::uint32_t settler,
-                                                       std::uint32_t kind);
-
 // Purpose: Recounts each player's population (civilians and carriers) and the
 // housing limit from the finished residences, and how many carriers are
 // beyond that limit.
-void CGameData_RecountPlayerPopulation(CGameData* world) {
-    for (Player& player : world->players) {
+void CGameData::RecountPlayerPopulation() {
+    for (Player& player : players) {
         player.population = 0;
         player.population_limit = player.population_limit_base;
         player.carriers = 0;
         player.surplus_carriers = 0;
     }
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        const Settler& settler = world->settlers[n];
+    for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+        const Settler& settler = settlers[n];
         if (settler.owner == kFree || !CountsAsPopulation(ClassOf(settler))) {
             continue;
         }
-        ++PlayerOf(world, settler.owner).population;
+        ++PlayerOf(this, settler.owner).population;
         if (settler.art == SettlerType::Carrier) {
-            ++PlayerOf(world, settler.owner).carriers;
+            ++PlayerOf(this, settler.owner).carriers;
         }
     }
-    for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
-        const Building& building = world->buildings[n];
+    for (std::uint32_t n = 1; n <= building_high_water; ++n) {
+        const Building& building = buildings[n];
         if (building.owner == kFree || building.buildup != 0) {
             continue;
         }
-        std::uint32_t& limit = PlayerOf(world, building.owner).population_limit;
+        std::uint32_t& limit = PlayerOf(this, building.owner).population_limit;
         switch (building.art) {
         case BuildingType::SmallResidence: limit += kSmallResidenceRoom; break;
         case BuildingType::MediumResidence: limit += kMediumResidenceRoom; break;
@@ -152,7 +149,7 @@ void CGameData_RecountPlayerPopulation(CGameData* world) {
         default: break;
         }
     }
-    for (Player& player : world->players) {
+    for (Player& player : players) {
         const std::uint32_t population = player.population;
         if (population != 0 && population > player.population_limit) {
             // The limit's share of the population as a 16.16 fraction,
@@ -194,10 +191,10 @@ std::uint32_t SoldierAnimationIndex(SettlerType type) {
 
 // Purpose: Gives a soldier who has just entered a military building the
 // animation for his type, the building's type and the building's race.
-void CGameData_SetTowerSoldierAnimation(CGameData* world, std::uint32_t settler) {
-    const Settler& soldier = world->settlers[settler];
+void CGameData::SetTowerSoldierAnimation(std::uint32_t settler) {
+    const Settler& soldier = settlers[settler];
     std::uint32_t kind = kTowerSoldierAnimation + SoldierAnimationIndex(soldier.art);
-    const Building& building = world->buildings[soldier.building];
+    const Building& building = buildings[soldier.building];
     if (building.art == BuildingType::LargeTower) {
         kind += kAnimationsPerBuilding;
     }
@@ -210,11 +207,11 @@ void CGameData_SetTowerSoldierAnimation(CGameData* world, std::uint32_t settler)
     if (building.race == Race::Asian) {
         kind += 2 * kAnimationsPerRace;
     }
-    CGameData_SetSettlerAnimation(world, settler, kind);
+    SetSettlerAnimation(settler, kind);
 }
 
-S3RE_FUNCTION(0x005104c0, CGameData_RecountPlayerPopulation);
-S3RE_FUNCTION(0x0050e200, CGameData_SetTowerSoldierAnimation);
+S3RE_METHOD(0x005104c0, CGameData::RecountPlayerPopulation);
+S3RE_METHOD(0x0050e200, CGameData::SetTowerSoldierAnimation);
 
 // ---------------------------------------------------------------------------
 // Workers and carriers for buildings and piles
@@ -351,11 +348,6 @@ std::uint32_t MissingToolNotification(std::uint32_t tool) {
 
 }  // namespace
 
-std::uint32_t CGameData_CountAreaSettlersOfClass0(CGameData* world, std::uint32_t area);
-std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, std::uint32_t area,
-                                                std::uint32_t type);
-void CGameData_PileIncAmountComing(CGameData* world, std::uint32_t pile);
-
 namespace {
 
 // 0x4dacd0, step 2 with a tool: the nearest pile of the tool in the area that
@@ -388,21 +380,21 @@ std::uint32_t NearestToolPile(CGameData* world, const Area& area, const Building
 // (directly, or after fetching the tool the job needs), if enough carriers
 // are left. Notifies the player when carriers or a tool are missing.
 // Returns the settler, or 0.
-std::uint32_t CGameData_RequestSettlerForBuilding(CGameData* world, std::uint32_t number,
-                                                  std::uint32_t type) {
-    Building& b = world->buildings[number];
-    const std::uint32_t areaNumber = TileAt(world, b.door_x, b.door_y).area;
-    Area& area = world->areas[areaNumber];
+std::uint32_t CGameData::RequestSettlerForBuilding(std::uint32_t number,
+                                                   std::uint32_t type) {
+    Building& b = buildings[number];
+    const std::uint32_t areaNumber = TileAt(this, b.door_x, b.door_y).area;
+    Area& area = areas[areaNumber];
     auto bx = [&] { return static_cast<std::uint32_t>(b.x); };
     auto by = [&] { return static_cast<std::uint32_t>(b.y); };
 
     // 1) An idle settler of the type.
     std::uint16_t& idle = TypeList(area, type);
-    const std::uint32_t worker = NearestInList(world, idle, true, bx, by);
+    const std::uint32_t worker = NearestInList(this, idle, true, bx, by);
     if (worker != 0) {
-        Settler& s = world->settlers[worker];
-        UnlinkSettler(world, idle, worker);
-        CGameData_SetSettlerTarget(world, worker, b.door_x, b.door_y);
+        Settler& s = settlers[worker];
+        UnlinkSettler(this, idle, worker);
+        SetSettlerTarget(worker, b.door_x, b.door_y);
         s.job = Job::WalkToWork;
         s.counter = 0;
         s.building = static_cast<std::uint16_t>(number);
@@ -410,19 +402,19 @@ std::uint32_t CGameData_RequestSettlerForBuilding(CGameData* world, std::uint32_
     }
 
     // 2) A carrier becomes one, if the area can spare him.
-    const std::uint32_t civilians = CGameData_CountAreaSettlersOfClass0(world, areaNumber);
+    const std::uint32_t civilians = CountAreaSettlersOfClass0(areaNumber);
     const std::uint32_t carriers =
-        CGameData_CountAreaSettlersOfType(world, areaNumber, Value(SettlerType::Carrier));
+        CountAreaSettlersOfType(areaNumber, Value(SettlerType::Carrier));
     if (area.settings_extra[0] * civilians / kPercent >= carriers) {
         if (!IsDiggerOrBuilder(type)) {
-            Notify(world, b.owner, kNoticeNoCarriers, b.x, b.y);
+            Notify(this, b.owner, kNoticeNoCarriers, b.x, b.y);
         }
         return 0;
     }
     std::uint32_t tool = kNoTool;
     if (IsDiggerOrBuilder(type)) {
         // Diggers and builders have their own share of the civilians.
-        const std::uint32_t count = CGameData_CountAreaSettlersOfType(world, areaNumber, type);
+        const std::uint32_t count = CountAreaSettlersOfType(areaNumber, type);
         if (area.settings_extra[type] * civilians / kPercent <= count) {
             return 0;
         }
@@ -436,14 +428,14 @@ std::uint32_t CGameData_RequestSettlerForBuilding(CGameData* world, std::uint32_
     std::uint16_t& carrierList = area.settlers_by_type[Value(SettlerType::Carrier)];
 
     if (tool == kNoTool) {
-        const std::uint32_t carrier = NearestInList(world, carrierList, true, bx, by);
+        const std::uint32_t carrier = NearestInList(this, carrierList, true, bx, by);
         if (carrier == 0) {
             return 0;
         }
-        Settler& s = world->settlers[carrier];
-        UnlinkSettler(world, carrierList, carrier);
+        Settler& s = settlers[carrier];
+        UnlinkSettler(this, carrierList, carrier);
         s.building = static_cast<std::uint16_t>(number);
-        CGameData_SetSettlerTarget(world, carrier, b.door_x, b.door_y);
+        SetSettlerTarget(carrier, b.door_x, b.door_y);
         s.job = Job::WalkToWork;
         s.counter = 0;
         s.art = Truncated<SettlerType>(type);
@@ -451,7 +443,7 @@ std::uint32_t CGameData_RequestSettlerForBuilding(CGameData* world, std::uint32_
     }
 
     // The carrier fetches the tool first.
-    const std::uint32_t source = NearestToolPile(world, area, b, tool);
+    const std::uint32_t source = NearestToolPile(this, area, b, tool);
     if (source == 0) {
         // Diggers and builders without a shovel or hammer are not reported.
         if ((tool == Value(Good::Shovel) && type == Value(SettlerType::Digger)) ||
@@ -460,21 +452,21 @@ std::uint32_t CGameData_RequestSettlerForBuilding(CGameData* world, std::uint32_
         }
         const std::uint32_t kind = MissingToolNotification(tool);
         if (kind != 0) {
-            Notify(world, b.owner, kind, b.x, b.y);
+            Notify(this, b.owner, kind, b.x, b.y);
         }
         return 0;
     }
-    const Pile& pile = world->piles[source];
+    const Pile& pile = piles[source];
     const std::uint32_t carrier =
-        NearestInList(world, carrierList, true, [&] { return static_cast<std::uint32_t>(pile.x); },
+        NearestInList(this, carrierList, true, [&] { return static_cast<std::uint32_t>(pile.x); },
                       [&] { return static_cast<std::uint32_t>(pile.y); });
     if (carrier == 0) {
         return 0;
     }
-    CGameData_PileIncAmountLeaving(world, source);
-    Settler& s = world->settlers[carrier];
-    UnlinkSettler(world, carrierList, carrier);
-    CGameData_SetSettlerTarget(world, carrier, pile.x, pile.y);
+    PileIncAmountLeaving(source);
+    Settler& s = settlers[carrier];
+    UnlinkSettler(this, carrierList, carrier);
+    SetSettlerTarget(carrier, pile.x, pile.y);
     s.job = Job::CarrierWalkToTool;
     s.counter = 0;
     s.building = static_cast<std::uint16_t>(number);
@@ -534,44 +526,44 @@ std::uint32_t StorehouseTarget(CGameData* world, const Area& area, const Pile& p
 // of that good with room (fuller ones count as farther), or an empty
 // storehouse place (counted three times as far). Only if the area's setting
 // for that good allows it and at least four carriers are idle.
-void CGameData_DispatchPileCarrier(CGameData* world, std::uint32_t number) {
-    Pile& pile = world->piles[number];
-    const std::uint32_t areaNumber = TileAt(world, pile.x, pile.y).area;
-    Area& area = world->areas[areaNumber];
+void CGameData::DispatchPileCarrier(std::uint32_t number) {
+    Pile& pile = piles[number];
+    const std::uint32_t areaNumber = TileAt(this, pile.x, pile.y).area;
+    Area& area = areas[areaNumber];
     if (*(area.settings5 + Value(pile.good)) == 0) {
         return;
     }
     std::uint16_t& carrierList = area.settlers_by_type[Value(SettlerType::Carrier)];
-    if (!HasIdleCarriersToSpare(world, carrierList)) {
+    if (!HasIdleCarriersToSpare(this, carrierList)) {
         return;
     }
-    const std::uint32_t target = StorehouseTarget(world, area, pile);
+    const std::uint32_t target = StorehouseTarget(this, area, pile);
     if (target == 0) {
         return;
     }
-    const std::uint32_t carrier = NearestInList(world, carrierList, false, [&] { return static_cast<std::uint32_t>(pile.x); },
+    const std::uint32_t carrier = NearestInList(this, carrierList, false, [&] { return static_cast<std::uint32_t>(pile.x); },
                                                 [&] { return static_cast<std::uint32_t>(pile.y); });
     if (carrier == 0) {
         return;
     }
-    CGameData_PileIncAmountLeaving(world, number);
-    CGameData_PileIncAmountComing(world, target);
-    if (world->piles[target].good != pile.good) {
+    PileIncAmountLeaving(number);
+    PileIncAmountComing(target);
+    if (piles[target].good != pile.good) {
         // The original loads only CL with the good, so the upper three bytes
         // of the argument are whatever PileIncAmountComing left in ECX;
         // SetPileGood uses only the low byte.
-        world->SetPileGood(target, Value(pile.good));
+        SetPileGood(target, Value(pile.good));
     }
-    Settler& s = world->settlers[carrier];
-    UnlinkSettler(world, carrierList, carrier);
-    CGameData_SetSettlerTarget(world, carrier, pile.x, pile.y);
+    Settler& s = settlers[carrier];
+    UnlinkSettler(this, carrierList, carrier);
+    SetSettlerTarget(carrier, pile.x, pile.y);
     s.job = Job::CarrierWalkToSourcePile;
     s.counter = 0;
     s.building = static_cast<std::uint16_t>(target);
     s.good = pile.good;
 }
 
-S3RE_FUNCTION(0x004dacd0, CGameData_RequestSettlerForBuilding);
-S3RE_FUNCTION(0x005052c0, CGameData_DispatchPileCarrier);
+S3RE_METHOD(0x004dacd0, CGameData::RequestSettlerForBuilding);
+S3RE_METHOD(0x005052c0, CGameData::DispatchPileCarrier);
 
 }  // namespace s3re::game

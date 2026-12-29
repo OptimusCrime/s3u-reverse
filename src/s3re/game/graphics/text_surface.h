@@ -32,14 +32,16 @@ struct CTextSurface : framework::CObject {
     std::uint32_t pitch;            // +0x8c bytes per row
     std::uint8_t busy;              // +0x90 set while drawing or locked
 
-    // <generated methods: python tools/class_methods.py gen>
-    void AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-    s3re::game::CTextSurface* Construct();
+    void AddFont(std::int32_t font, const msvc6::String* face, std::int32_t height, std::uint32_t bold,
+                 std::uint32_t italic);
+    CTextSurface* Construct();
     void Create(std::int32_t width, std::int32_t height);
     void Destroy();
     void DestroyBitmapAndFonts();
     std::uint8_t* Lock();
     void Unlock();
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetPitch() const;
     // </generated methods>
 };
@@ -49,15 +51,10 @@ static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bits) == 0x88);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
 
-std::uint8_t* CTextSurface_Lock(CTextSurface* self);
-void CTextSurface_Unlock(CTextSurface* self);
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font,
                                 const TextRect* rect, std::uint32_t flags, const msvc6::String* text);
 TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::int32_t font,
                                     const TextRect* rect, std::uint32_t flags, const msvc6::WString* text);
-void CTextSurface_Create(CTextSurface* self, std::int32_t width, std::int32_t height);
-void CTextSurface_AddFont(CTextSurface* self, std::int32_t font, const msvc6::String* face,
-                                              std::int32_t height, std::uint32_t bold, std::uint32_t italic);
 TextRect* CTextSurface_DrawTextF(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect,
                                  std::uint32_t flags, const char* format, ...);
 

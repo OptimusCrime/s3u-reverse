@@ -90,12 +90,10 @@ ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, a
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -428,15 +426,13 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
 }
 }  // namespace
 
-std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, std::uint32_t x,
-                                              std::uint32_t y, std::uint32_t type, std::uint32_t radius);
-S3RE_FUNCTION(0x00558f00, AI_CEvaLand_HasBuildingTypeNear);
+S3RE_METHOD(0x00558f00, ai::AiLandEvaluation::HasBuildingTypeNear);
 
 // Purpose: Whether the computer player has a building of a type in the
 // land-grid cells around a cell (the map worker asks it before ordering a
 // forester).
-std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, std::uint32_t x,
-                                              std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
+std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x,
+                                                        std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
     const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
     if (rings < 1) {
         return 0;
@@ -450,7 +446,7 @@ std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, std::uint3
         std::uint32_t cellY = y - 1;
         for (std::uint32_t side = 0; side < kSidesPerRing; ++side) {
             for (std::int32_t step = 0; step < sideLength; step = static_cast<std::int16_t>(step + 1)) {
-                if (CellHasType(self, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
+                if (CellHasType(this, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
                                 buildingType)) {
                     return 1;
                 }

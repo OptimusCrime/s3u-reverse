@@ -1,7 +1,7 @@
 // Simulation helpers of batch 25 (Volker\*.cpp, unnamed files), all
 // thiscall on the world unless noted.
 //
-// CGameData_WearPath (0x0051b7f0): (x, y), ret 8. Called when a tile's
+// CGameData::WearPath (0x0051b7f0): (x, y), ret 8. Called when a tile's
 //   traffic counter (+0x12) reaches 12 (0x503940, from the walking code).
 //   If the terrain byte (+6) of tile (x, y) is grass (16, 0x10) or one of
 //   18, 19, 24 (0x12, 0x13, 0x18; probably grass variants), walks its six
@@ -11,16 +11,16 @@
 //   set) and passes; any other stops the walk (changes already made stay).
 //   If all six pass, the tile becomes a worn path (redraw bit) and its
 //   traffic +0x12 grows by 9. EAX = the address of the tile.
-// CGameData_QueueMarkedTileWithRoom (0x0051d000): (x, y), ret 8. A
+// CGameData::QueueMarkedTileWithRoom (0x0051d000): (x, y), ret 8. A
 //   flood-fill step like QueueMarkedTileNoOwner (world_tables.cpp): the tile
 //   is queued on the tile ring (and its mark 0x10 of byte +0xa cleared) only
 //   if it is marked, not blocked (bit 0 of +0xa), none of the 18 tiles
 //   within two steps is blocked, and neither it nor any of them has terrain
 //   of the mountain class 0x2_ (byte +6 & 0xf0 == 0x20). EAX: the new ring
 //   index (10000 when it wrapped), else the tile's address.
-// CGameData_SetSettlerAnimation (0x0050e2c0): (settler, kind), ret 8:
+// CGameData::SetSettlerAnimation (0x0050e2c0): (settler, kind), ret 8:
 //   id = table 0x6a8060[kind * 4 + race] (race = settler byte +2); settler
-//   dword +8 (Settler::direction) = id, word +0xc = CGraphicsData_SequenceFrameCount(id) - 1 on the graphics
+//   dword +8 (Settler::direction) = id, word +0xc = CGraphicsData::SequenceFrameCount(id) - 1 on the graphics
 //   object [0x7a8010] (probably the number of frames - 1). EAX = that
 //   FrameCount result - 1 (the whole register).
 // CLogicThread_RemoveSettlerFromGroups (0x005428e0): (settler, group), ret 8;
@@ -81,25 +81,18 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 
 }  // namespace
 
-std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, std::uint32_t id);
-
-void CGameData_WearPath(CGameData* world, std::uint32_t x, std::uint32_t y);
-void CGameData_QueueMarkedTileWithRoom(CGameData* world, std::uint32_t x,
-                                                                  std::uint32_t y);
-void CGameData_SetSettlerAnimation(CGameData* world, std::uint32_t settler,
-                                                       std::uint32_t kind);
 void CLogicThread_RemoveSettlerFromGroups(void* self, std::uint32_t settler,
                                           std::uint32_t group);
 
-S3RE_FUNCTION(0x0051b7f0, CGameData_WearPath);
+S3RE_METHOD(0x0051b7f0, CGameData::WearPath);
 
 // Purpose: Turns a much-walked grass tile into a worn path (which decays
 // back to grass in UpdateEnvironment) if its neighbours are grass or path,
 // smoothing grass variants around it.
-void CGameData_WearPath(CGameData* world, std::uint32_t x,
+void CGameData::WearPath(std::uint32_t x,
                                                      std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
-    Tile& tile = TileAtOffset(world, centre);
+    Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t terrain = tile.terrain;
     if (terrain != kTerrainGrass && !IsGrassVariant(terrain)) {
         return;
@@ -107,7 +100,7 @@ void CGameData_WearPath(CGameData* world, std::uint32_t x,
     // The six neighbours: variants become grass, anything but grass or path
     // stops the walk (the changes made so far stay).
     for (const std::int32_t delta : kRing6) {
-        Tile& neighbour = TileNear(world, centre, delta);
+        Tile& neighbour = TileNear(this, centre, delta);
         const std::uint8_t value = neighbour.terrain;
         if (IsGrassVariant(value)) {
             neighbour.terrain = kTerrainGrass;
@@ -121,21 +114,21 @@ void CGameData_WearPath(CGameData* world, std::uint32_t x,
     tile.traffic = static_cast<std::uint8_t>(tile.traffic + kWornPathTraffic);
 }
 
-S3RE_FUNCTION(0x0051d000, CGameData_QueueMarkedTileWithRoom);
+S3RE_METHOD(0x0051d000, CGameData::QueueMarkedTileWithRoom);
 
 // Purpose: One step of a flood fill over marked tiles that only spreads to
 // places with room: no blocked tile and no mountain within two steps
 // (probably to find space for something large).
-void CGameData_QueueMarkedTileWithRoom(CGameData* world, std::uint32_t x,
+void CGameData::QueueMarkedTileWithRoom(std::uint32_t x,
                                                                   std::uint32_t y) {
     const std::uint32_t centre = TileOffset(x, y);
-    Tile& tile = TileAtOffset(world, centre);
+    Tile& tile = TileAtOffset(this, centre);
     const std::uint8_t flags = tile.flags;
     if ((flags & layout::kTileFloodMark) == 0 || (flags & layout::kTileBlocked) != 0) {
         return;
     }
     for (const std::int32_t delta : kRadius2) {
-        if ((TileNear(world, centre, delta).flags & layout::kTileBlocked) != 0) {
+        if ((TileNear(this, centre, delta).flags & layout::kTileBlocked) != 0) {
             return;
         }
     }
@@ -143,30 +136,30 @@ void CGameData_QueueMarkedTileWithRoom(CGameData* world, std::uint32_t x,
         return;
     }
     for (const std::int32_t delta : kRadius2) {
-        if (IsMountain(TileNear(world, centre, delta).terrain)) {
+        if (IsMountain(TileNear(this, centre, delta).terrain)) {
             return;
         }
     }
-    std::uint32_t& index = world->tile_ring_index.write;
-    world->tile_ring[index].x = static_cast<std::uint16_t>(x);
-    world->tile_ring[index].y = static_cast<std::uint16_t>(y);
+    std::uint32_t& index = tile_ring_index.write;
+    tile_ring[index].x = static_cast<std::uint16_t>(x);
+    tile_ring[index].y = static_cast<std::uint16_t>(y);
     tile.flags &= static_cast<std::uint8_t>(~layout::kTileFloodMark);
     const std::uint32_t next = index + 1;
     index = next == kTileRingEntries ? 0 : next;
 }
 
-S3RE_FUNCTION(0x0050e2c0, CGameData_SetSettlerAnimation);
+S3RE_METHOD(0x0050e2c0, CGameData::SetSettlerAnimation);
 
 // Purpose: Gives a settler the animation of a kind of activity for its race
 // (graphics id and frame count, probably walking, carrying, working...).
-void CGameData_SetSettlerAnimation(CGameData* world, std::uint32_t settler,
+void CGameData::SetSettlerAnimation(std::uint32_t settler,
                                                        std::uint32_t kind) {
-    Settler& record = world->settlers[settler];
+    Settler& record = settlers[settler];
     const std::uint32_t entry = Value(record.race) + kind * kRaces;  // one id per kind and race
     // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
     record.counter =
-        static_cast<std::uint16_t>(CGraphicsData_SequenceFrameCount(g_gfxData.get(), g_settlerAnimations[entry]) - 1);
+        static_cast<std::uint16_t>(g_gfxData.get()->SequenceFrameCount(g_settlerAnimations[entry]) - 1);
 }
 
 S3RE_FUNCTION(0x005428e0, CLogicThread_RemoveSettlerFromGroups);

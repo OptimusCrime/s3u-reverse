@@ -46,46 +46,44 @@ using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
 
 }  // namespace
 
-std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self);
-
-S3RE_FUNCTION(0x0046bd40, CNetThread_CheckPlayersOverdue);
+S3RE_METHOD(0x0046bd40, net::NetThread::CheckPlayersOverdue);
 
 // Purpose: Probably decides whether some player has not been heard from
 // for five seconds (at most once every five seconds), so the net thread can
 // react to a stalled game.
-std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self) {
+std::uint32_t net::NetThread::CheckPlayersOverdue() {
     watcom::WCValSortedVector<int> ids;
     bool overdue = false;
-    const std::uint32_t now = self->now;
-    if (self->is_host != 0) {
+    const std::uint32_t now = this->now;
+    if (is_host != 0) {
         watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const auto id = static_cast<std::uint32_t>(ids[ids.Plain()->Index(static_cast<std::int32_t>(i))]);
-            if (self->player_active[id] == 0) {
+            if (player_active[id] == 0) {
                 continue;
             }
-            if (static_cast<std::uint32_t>(ids[i]) == self->local_index) {
+            if (static_cast<std::uint32_t>(ids[i]) == local_index) {
                 continue;
             }
-            if (self->now - self->player_times[ids[i]] >= kSilenceMs) {
+            if (this->now - player_times[ids[i]] >= kSilenceMs) {
                 overdue = true;
             }
         }
-        if (static_cast<std::int32_t>(self->now - self->last_overdue - kRepeatMs) >= 0) {
+        if (static_cast<std::int32_t>(this->now - last_overdue - kRepeatMs) >= 0) {
             overdue = true;
         }
-    } else if (self->ttp_refused != 0) {
-        if (static_cast<std::int32_t>(now - self->new_host_time) >= static_cast<std::int32_t>(kSilenceMs)) {
+    } else if (ttp_refused != 0) {
+        if (static_cast<std::int32_t>(now - new_host_time) >= static_cast<std::int32_t>(kSilenceMs)) {
             overdue = true;
         }
-    } else if (now - self->player_times[self->host_index] >= kSilenceMs) {
+    } else if (now - player_times[host_index] >= kSilenceMs) {
         overdue = true;
     }
-    const std::uint32_t at = self->now;
-    if (static_cast<std::int32_t>(at - self->last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
+    const std::uint32_t at = this->now;
+    if (static_cast<std::int32_t>(at - last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
         overdue = false;
     } else if (overdue) {
-        self->last_overdue = at;
+        last_overdue = at;
     }
     return overdue ? 1 : 0;  // (AL; the callers test only that)
 }

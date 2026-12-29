@@ -58,7 +58,6 @@ namespace s3re::msvc6 {
 // msvc6/string.cpp
 String* String_ConcatChars(String* self, const String* left, const char* right);
 String* String_ConcatString(String* self, const String* left, const String* right);
-std::int32_t String_CompareText(const String* self, const char* s);
 // msvc6/string_search.cpp
 std::uint8_t String_EqualsText(const String* self, const char* text);
 }  // namespace s3re::msvc6
@@ -69,10 +68,8 @@ namespace s3re::game {
 // net/lobby_player_records.cpp
 msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -177,7 +174,7 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
             String upper;
             game::ui::Lobby_ToUpperCopy(&head, &upper);
             LiveThenInline(&upper, [&] {
-                equal = static_cast<std::uint32_t>(msvc6::String_CompareText(&upper, texts::kWhisperCommandSpace.c_str())) == 0;
+                equal = static_cast<std::uint32_t>(upper.CompareText(texts::kWhisperCommandSpace.c_str())) == 0;
             });
         });
     });
@@ -195,7 +192,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
             const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
             msvc6::String_FromSubstr(&head, &text, 0, length, &allocator);
         } else {
-            msvc6::String_FromSubstrDefault(&head, &text, 0, length);
+            head.FromSubstrDefault(&text, 0, length);
         }
         LiveThenDestroy(&head, [&] {
             String upper;

@@ -95,7 +95,6 @@ using layout::kMapRowTiles;
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp

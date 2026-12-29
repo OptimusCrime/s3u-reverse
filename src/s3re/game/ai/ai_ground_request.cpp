@@ -164,22 +164,18 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, const void* x, const void* y);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self);
-
-S3RE_FUNCTION(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite);
-S3RE_FUNCTION(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite);
-S3RE_FUNCTION(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition);
+S3RE_METHOD(0x005760d0, ai::HouseGroundRequestNote::CheckSite);
+S3RE_METHOD(0x00575df0, ai::HouseGroundRequestNote::CheckAndImproveSite);
+S3RE_METHOD(0x005763a0, ai::HouseGroundRequestNote::NextSpiralPosition);
 
 // Purpose: Rates a tile as the place for the building a computer player
 // asked ground for: 0 if it can't go there (not the player's land, too few
 // resources for a mine, too close to its fields or to a building of the
 // same type), else how much earth would have to be moved (lower is
 // better).
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, const void* xArg,
-                                                  const void* yArg) {
-    const auto& note = *self;
+std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg,
+                                                    const void* yArg) {
+    const auto& note = *this;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
     const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
     const auto owner = static_cast<std::uint16_t>(AI_TileOwner(xPointer, yPointer));
@@ -285,13 +281,13 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 // requested building and looks around it for a better one (the richest
 // spot for a mine, a flatter one for other buildings); stores the place and
 // returns 1 if the building can go there.
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self) {
-    auto& note = *self;
+std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
+    auto& note = *this;
     // CheckSite reads the words of these dwords
     const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
     const std::uint32_t spiralY = static_cast<std::uint16_t>(note.spiral.y);
     const auto value =
-        static_cast<std::uint8_t>(self->CheckSite(&spiralX, &spiralY));
+        static_cast<std::uint8_t>(CheckSite(&spiralX, &spiralY));
     if (value == 0) {
         return 0;
     }
@@ -307,7 +303,7 @@ std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNo
             return 0;
         }
     } else if (note.building_type != Value(BuildingType::SmallTower) && value >= kGoodEnoughSite) {
-        FindBetterPlace(self, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), value, bestX,
+        FindBetterPlace(this, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), value, bestX,
                         bestY);
     }
     note.spiral.x = static_cast<std::uint16_t>(bestX);
@@ -318,8 +314,8 @@ std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNo
 // Purpose: Moves a ground request's search one tile further along its
 // spiral around the requested place; 0 when the spiral has reached its
 // maximum radius.
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self) {
-    auto& note = *self;
+std::uint32_t ai::HouseGroundRequestNote::NextSpiralPosition() {
+    auto& note = *this;
     const auto step = [&note](std::uint16_t direction) {
         note.spiral.Step(direction);
     };

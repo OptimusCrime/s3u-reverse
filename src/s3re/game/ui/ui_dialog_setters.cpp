@@ -165,45 +165,45 @@ ui::CScreen* CScreen_GetScreen(ui::ElementThis<ui::CScreen>* self) {
 }
 
 // Purpose: Whether a toggle button is checked.
-std::uint8_t CButton_IsChecked(CButton* self) {
-    return self->checked;
+std::uint8_t CButton::IsChecked() {
+    return checked;
 }
 
 // Purpose: The off-screen surface a CStaticSurface element shows.
-framework::CSurface* CStaticSurface_GetSurface(ui::CStaticSurface* self) {
-    return self->surface;
+framework::CSurface* ui::CStaticSurface::GetSurface() {
+    return surface;
 }
 
 // Purpose: The item strings of a list box.
-watcom::StringVector* CListBox_GetItems(ui::CListBox* self) {
-    return watcom::StringVectorOf(&self->items);
+watcom::StringVector* ui::CListBox::GetItems() {
+    return watcom::StringVectorOf(&items);
 }
 
 // Purpose: The selected item of a list box (-1: none).
-std::uint32_t CListBox_GetSelection(ui::CListBox* self) {
-    return static_cast<std::uint32_t>(self->selection);
+std::uint32_t ui::CListBox::GetSelection() {
+    return static_cast<std::uint32_t>(selection);
 }
 
 // Purpose: The selected item of a dropdown (-1: none): its list's. The
 // adjustor thunk 0x422110 (add ecx,1C8h; jmp CListBox::GetSelection) under
 // this type.
 std::uint32_t CDropdown_GetSelection(CDropdown* self) {
-    return CListBox_GetSelection(&self->list);
+    return self->list.GetSelection();
 }
 
 // Purpose: How many lines of a list view fit into its client area.
-std::uint32_t CListView_GetFullyVisibleLineCount(ui::CListView* self) {
-    return static_cast<std::uint32_t>(self->fully_visible_lines);
+std::uint32_t ui::CListView::GetFullyVisibleLineCount() {
+    return static_cast<std::uint32_t>(fully_visible_lines);
 }
 
 // Purpose: The number of lines of a list view.
-std::uint32_t CListView_GetLineCount(ui::CListView* self) {
-    return self->lines.length;
+std::uint32_t ui::CListView::GetLineCount() {
+    return lines.length;
 }
 
 // Purpose: The line height a list view uses when a line is added without one.
-std::uint32_t CListView_GetDefaultLineHeight(ui::CListView* self) {
-    return self->default_line_height;
+std::uint32_t ui::CListView::GetDefaultLineHeight() {
+    return default_line_height;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,83 +211,82 @@ std::uint32_t CListView_GetDefaultLineHeight(ui::CListView* self) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Selects the GFX file an image button's frames come from.
-void CImageButton_SetGfxFile(ui::CImageButton* self, std::uint32_t file) {
-    self->file = file;
+void ui::CImageButton::SetGfxFile(std::uint32_t file) {
+    this->file = file;
 }
 
 // Purpose: Sets a static text's DrawTextA format flags (its alignment).
-void CStaticText_SetFormat(ui::CStaticText* self, std::uint32_t format) {
-    self->format = format;
+void ui::CStaticText::SetFormat(std::uint32_t format) {
+    this->format = format;
 }
 
 // Purpose: Sets the text id of a list view column's tooltip (the same code
 // sets a map file's error code).
-void CColumn_SetTooltipTextId(ListColumn* self, std::uint32_t textId) {
-    self->tooltip_text = textId;
+void ListColumn::SetTooltipTextId(std::uint32_t textId) {
+    tooltip_text = textId;
 }
 
 // Purpose: The button a dialog clicks on Enter.
-s3re::game::CButton* CDialog_SetDefaultButton(ui::CDialog* self, s3re::game::CButton* button) {
-    self->default_button = button;
+s3re::game::CButton* ui::CDialog::SetDefaultButton(s3re::game::CButton* button) {
+    default_button = button;
     return button;
 }
 
 // Purpose: The button a dialog clicks on Escape.
-void CDialog_SetCancelButton(ui::CDialog* self, s3re::game::CButton* button) {
-    self->cancel_button = button;
+void ui::CDialog::SetCancelButton(s3re::game::CButton* button) {
+    cancel_button = button;
 }
 
 // Purpose: Highlights a static text (a list view's selected line) or not.
-void CStaticText_SetHighlight(ui::CStaticText* self, std::uint32_t highlight) {
-    self->unk38 = static_cast<std::uint8_t>(highlight);
-    self->Invalidate();
+void ui::CStaticText::SetHighlight(std::uint32_t highlight) {
+    unk38 = static_cast<std::uint8_t>(highlight);
+    Invalidate();
 }
 
 // Purpose: Gives a static text its own colour.
-void CStaticText_SetColor(ui::CStaticText* self, std::uint32_t colour) {
-    self->unk20 = 1;
-    self->text_colour = colour;
-    self->Invalidate();
+void ui::CStaticText::SetColor(std::uint32_t colour) {
+    unk20 = 1;
+    text_colour = colour;
+    Invalidate();
 }
 
 // Purpose: Changes the GUI image a static image shows.
-void CStaticImage_SetImage(ui::CStaticImage* self, std::uint32_t image) {
-    self->image = image;
-    self->Invalidate();
+void ui::CStaticImage::SetImage(std::uint32_t image) {
+    this->image = image;
+    Invalidate();
 }
 
 // Purpose: Changes the sprite (file, frame) a static frame shows.
-void CStaticFrame_SetFrame(ui::CStaticFrame* self, std::uint32_t file,
+void ui::CStaticFrame::SetFrame(std::uint32_t file,
                                                std::uint32_t frame) {
-    self->file = file;
-    self->frame = frame;
-    self->Invalidate();
+    this->file = file;
+    this->frame = frame;
+    Invalidate();
 }
 
 // Purpose: Changes the palette-indexed image a static frame shows.
-void CStaticColorIndexedFrame_SetFrame(ui::CStaticColorIndexedFrame* self,
-                                                           std::uint32_t file, std::uint32_t frame,
+void ui::CStaticColorIndexedFrame::SetFrame(std::uint32_t file, std::uint32_t frame,
                                                            std::uint32_t colour) {
-    self->file = file;
-    self->frame = frame;
-    self->colour = colour;
-    self->Invalidate();
+    this->file = file;
+    this->frame = frame;
+    this->colour = colour;
+    Invalidate();
 }
 
 // Purpose: Sets an image button's GFX file and its normal, pressed and hover frames.
-std::uint32_t CImageButton_SetImages(ui::CImageButton* self, std::uint32_t file, std::uint32_t normal,
-                                     std::uint32_t pressed, std::uint32_t hover) {
-    self->file = file;
-    self->normal = normal;
-    self->pressed = pressed;
-    self->hover = hover;
-    return self->Element()->Invalidate();
+std::uint32_t ui::CImageButton::SetImages(std::uint32_t file, std::uint32_t normal,
+                                          std::uint32_t pressed, std::uint32_t hover) {
+    this->file = file;
+    this->normal = normal;
+    this->pressed = pressed;
+    this->hover = hover;
+    return Element()->Invalidate();
 }
 
 // Purpose: Sets a text button's text style.
-void CTextButton_SetStyle(ui::CTextButton* self, std::uint32_t style) {
-    self->style = style;
-    self->Element()->Invalidate();
+void ui::CTextButton::SetStyle(std::uint32_t style) {
+    this->style = style;
+    Element()->Invalidate();
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
@@ -302,27 +301,27 @@ std::uint32_t CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditControl>* sel
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
-void* CScreen_InitDialogs(ui::CScreen* self, s3re::game::framework::CSurface* surface,
+void* ui::CScreen::InitDialogs(s3re::game::framework::CSurface* surface,
                                              gfx::CGraphicsData* graphicsData) {
     return Dialog_Init(
-        self->Element(), surface, graphicsData);
+        Element(), surface, graphicsData);
 }
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
-void CTextView_SetMaxLines(ui::CTextView* self, std::uint32_t maxLines) {
-    if (maxLines == self->max_lines) {
+void ui::CTextView::SetMaxLines(std::uint32_t maxLines) {
+    if (maxLines == max_lines) {
         return;
     }
-    self->max_lines = maxLines;
-    self->Reflow();
+    max_lines = maxLines;
+    Reflow();
 }
 
 // Purpose: Empties a text view (chat and message windows).
-std::uint32_t CTextView_Clear(ui::CTextView* self) {
-    (&self->text)
+std::uint32_t ui::CTextView::Clear() {
+    (&text)
         ->AssignTextOrEmpty(texts::kEmpty.c_str());
-    self->first_line = 0;
-    return self->Reflow();
+    first_line = 0;
+    return Reflow();
 }
 
 // Purpose: Scrolls a text view so that `line` is its first visible line.
@@ -338,28 +337,28 @@ std::uint32_t CListView_ScrollTo(ui::CListView* self, std::uint32_t line) {
 }
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
-void CStaticText_SetTextId(ui::CStaticText* self, std::uint32_t textId) {
+void ui::CStaticText::SetTextId(std::uint32_t textId) {
     auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
-    (&self->text)
+    (&this->text)
         ->AssignTextOrEmpty(text);
-    self->Invalidate();
+    Invalidate();
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
-std::uint32_t CDropdown_SetEnabled(CDropdown* self, std::uint32_t enabled) {
-    self->ui::CControl::SetEnabled(enabled);
-    return self->list.SetEnabled(enabled);
+std::uint32_t CDropdown::SetEnabled(std::uint32_t enabled) {
+    ui::CControl::SetEnabled(enabled);
+    return list.SetEnabled(enabled);
 }
 
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
-void CEditControl_NotifyRejectedChar(ui::CEditControl* self) {
-    ui::SenderCallback* functor = self->reject_functor;
+void ui::CEditControl::NotifyRejectedChar() {
+    ui::SenderCallback* functor = reject_functor;
     if (functor == nullptr) {
         return;
     }
-    functor->Invoke(self == nullptr ? nullptr : self->Element());
+    functor->Invoke(this == nullptr ? nullptr : Element());
 }
 
 // The instances of CFunctor2 share this code; one stands for all.
@@ -380,26 +379,26 @@ void RemoveLines(ui::CListView* self) {
 }
 
 // Purpose: Removes every column and line of a list view.
-std::uint32_t CListView_Clear(ui::CListView* self) {
-    for (auto column = static_cast<std::int32_t>(self->columns.length - 1); column >= 0; --column) {
-        self->RemoveColumn(static_cast<std::uint32_t>(column));
+std::uint32_t ui::CListView::Clear() {
+    for (auto column = static_cast<std::int32_t>(columns.length - 1); column >= 0; --column) {
+        RemoveColumn(static_cast<std::uint32_t>(column));
     }
-    RemoveLines(self);
-    return self->LayoutLines();
+    RemoveLines(this);
+    return LayoutLines();
 }
 
 // Purpose: Removes every line of a list view (keeps the columns).
-void CListView_RemoveAllLines(ui::CListView* self) {
-    RemoveLines(self);
-    self->LayoutLines();
-    self->LayoutCells();
+void ui::CListView::RemoveAllLines() {
+    RemoveLines(this);
+    LayoutLines();
+    LayoutCells();
 }
 
 // Purpose: The control in a list view cell (line, column), creating an
 // empty entry for it if there is none.
-ui::CScreenElement* CListView_GetCell(ui::CListView* self, std::uint32_t line,
-                                      std::uint32_t column) {
-    return ui::list_view::LookUpCell(self, ui::list_view::CellKey(line, column));
+ui::CScreenElement* ui::CListView::GetCell(std::uint32_t line,
+                                           std::uint32_t column) {
+    return ui::list_view::LookUpCell(this, ui::list_view::CellKey(line, column));
 }
 
 template <typename Vector, typename BareResize>
@@ -441,24 +440,24 @@ watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_
 }
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
-std::int32_t DirectX_CSurface_DDGetDC(framework::CSurface* self, ddraw::DeviceContext* dcOut) {
+std::int32_t framework::CSurface::DDGetDC(ddraw::DeviceContext* dcOut) {
     const std::int32_t hr =
-        self->surface->GetDC(dcOut);
+        surface->GetDC(dcOut);
     if (hr == 0 || hr == ddraw::kWasStillDrawing) {
         return hr;
     }
-    return self->CheckResult(hr, texts::kDDGetDC);
+    return CheckResult(hr, texts::kDDGetDC);
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
-std::int32_t CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, framework::CSurface* surface,
-                                      ddraw::DeviceContext dc) {
+std::int32_t ui::CScreenElement::ReleaseDC(framework::CSurface* surface,
+                                           ddraw::DeviceContext dc) {
     return ddraw::ReleaseDCChecked(surface, dc);
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
-std::uint32_t CScreenElement_QueueMessage(ui::CScreenElement* self, Message message) {
-    const auto* const parent = self->parent;
+std::uint32_t ui::CScreenElement::QueueMessage(Message message) {
+    const auto* const parent = this->parent;
     if (parent == nullptr) {
         Win32_ThrowAssertmentFailed(texts::kNotConnectedToScreen, texts::kDialogFile,
                                                             kPostMessageLine);
@@ -468,43 +467,43 @@ std::uint32_t CScreenElement_QueueMessage(ui::CScreenElement* self, Message mess
 }
 
 S3RE_FUNCTION(0x00417f90, CScreen_GetScreen);
-S3RE_FUNCTION(0x0041a9a0, CButton_IsChecked);
-S3RE_FUNCTION(0x0041df30, CStaticSurface_GetSurface);
-S3RE_FUNCTION(0x0041f240, CListBox_GetItems);
-S3RE_FUNCTION(0x0041f3a0, CListBox_GetSelection);
-S3RE_FUNCTION(0x00424570, CListView_GetFullyVisibleLineCount);
-S3RE_FUNCTION(0x00424580, CListView_GetLineCount);
-S3RE_FUNCTION(0x004245b0, CListView_GetDefaultLineHeight);
-S3RE_FUNCTION(0x0041acb0, CImageButton_SetGfxFile);
-S3RE_FUNCTION(0x0041ca50, CStaticText_SetFormat);
-S3RE_FUNCTION(0x004276a0, CColumn_SetTooltipTextId);
-S3RE_FUNCTION(0x00427920, CDialog_SetDefaultButton);
-S3RE_FUNCTION(0x00427930, CDialog_SetCancelButton);
-S3RE_FUNCTION(0x0041ca20, CStaticText_SetHighlight);
-S3RE_FUNCTION(0x0041ca30, CStaticText_SetColor);
-S3RE_FUNCTION(0x0041d7c0, CStaticImage_SetImage);
-S3RE_FUNCTION(0x0041d9c0, CStaticFrame_SetFrame);
-S3RE_FUNCTION(0x0041dbc0, CStaticColorIndexedFrame_SetFrame);
-S3RE_FUNCTION(0x0041acc0, CImageButton_SetImages);
-S3RE_FUNCTION(0x0041b960, CTextButton_SetStyle);
+S3RE_METHOD(0x0041a9a0, CButton::IsChecked);
+S3RE_METHOD(0x0041df30, ui::CStaticSurface::GetSurface);
+S3RE_METHOD(0x0041f240, ui::CListBox::GetItems);
+S3RE_METHOD(0x0041f3a0, ui::CListBox::GetSelection);
+S3RE_METHOD(0x00424570, ui::CListView::GetFullyVisibleLineCount);
+S3RE_METHOD(0x00424580, ui::CListView::GetLineCount);
+S3RE_METHOD(0x004245b0, ui::CListView::GetDefaultLineHeight);
+S3RE_METHOD(0x0041acb0, ui::CImageButton::SetGfxFile);
+S3RE_METHOD(0x0041ca50, ui::CStaticText::SetFormat);
+S3RE_METHOD(0x004276a0, ListColumn::SetTooltipTextId);
+S3RE_METHOD(0x00427920, ui::CDialog::SetDefaultButton);
+S3RE_METHOD(0x00427930, ui::CDialog::SetCancelButton);
+S3RE_METHOD(0x0041ca20, ui::CStaticText::SetHighlight);
+S3RE_METHOD(0x0041ca30, ui::CStaticText::SetColor);
+S3RE_METHOD(0x0041d7c0, ui::CStaticImage::SetImage);
+S3RE_METHOD(0x0041d9c0, ui::CStaticFrame::SetFrame);
+S3RE_METHOD(0x0041dbc0, ui::CStaticColorIndexedFrame::SetFrame);
+S3RE_METHOD(0x0041acc0, ui::CImageButton::SetImages);
+S3RE_METHOD(0x0041b960, ui::CTextButton::SetStyle);
 S3RE_FUNCTION(0x00419b10, CEditControl_OnFocusChanged);
-S3RE_FUNCTION(0x00417f30, CScreen_InitDialogs);
-S3RE_FUNCTION(0x00420d40, CTextView_SetMaxLines);
-S3RE_FUNCTION(0x00420730, CTextView_Clear);
+S3RE_METHOD(0x00417f30, ui::CScreen::InitDialogs);
+S3RE_METHOD(0x00420d40, ui::CTextView::SetMaxLines);
+S3RE_METHOD(0x00420730, ui::CTextView::Clear);
 S3RE_FUNCTION(0x00420d60, CTextView_ScrollTo);
 S3RE_FUNCTION(0x00425110, CListView_ScrollTo);
-S3RE_FUNCTION(0x0041c9f0, CStaticText_SetTextId);
-S3RE_FUNCTION(0x00422460, CDropdown_SetEnabled);
-S3RE_FUNCTION(0x0041a570, CEditControl_NotifyRejectedChar);
+S3RE_METHOD(0x0041c9f0, ui::CStaticText::SetTextId);
+S3RE_METHOD(0x00422460, CDropdown::SetEnabled);
+S3RE_METHOD(0x0041a570, ui::CEditControl::NotifyRejectedChar);
 S3RE_FUNCTION(0x004268c0, CListView_OnResized);
-S3RE_FUNCTION(0x00423a20, CListView_Clear);
-S3RE_FUNCTION(0x00423a70, CListView_RemoveAllLines);
-S3RE_FUNCTION(0x00424e60, CListView_GetCell);
+S3RE_METHOD(0x00423a20, ui::CListView::Clear);
+S3RE_METHOD(0x00423a70, ui::CListView::RemoveAllLines);
+S3RE_METHOD(0x00424e60, ui::CListView::GetCell);
 S3RE_FUNCTION(0x00429940, WCValOrderedVector_CColumn_resize);
 S3RE_FUNCTION(0x00429960, WCValOrderedVector_CLine_resize);
 S3RE_FUNCTION(0x004298d0, WCValSList_bool_NewLink);
-S3RE_FUNCTION(0x00419ae0, DirectX_CSurface_DDGetDC);
-S3RE_FUNCTION(0x00416080, CScreenElement_ReleaseDC);
-S3RE_FUNCTION(0x004160f0, CScreenElement_QueueMessage);
+S3RE_METHOD(0x00419ae0, framework::CSurface::DDGetDC);
+S3RE_METHOD(0x00416080, ui::CScreenElement::ReleaseDC);
+S3RE_METHOD(0x004160f0, ui::CScreenElement::QueueMessage);
 
 }  // namespace s3re::game

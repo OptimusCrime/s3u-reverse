@@ -3,12 +3,12 @@
 // allocator byte, ptr, len, res; the reference count is the byte right
 // before ptr, and the block starts 2 bytes before ptr.
 //
-// WString_Tidy (0x004286d0; std::wstring::_Tidy(bool built)) ret 4: when
+// WString::Tidy (0x004286d0; std::wstring::_Tidy(bool built)) ret 4: when
 //   built and there is a buffer: a shared one (count not 0 and not frozen
 //   0xff) loses a reference, else the block (ptr - 2) is freed; then ptr =
 //   len = res = 0. void in the library; EAX is left over (AL = the flag or
 //   the new count, or operator delete's), so ours returns nothing.
-// WString_CompareChars (0x00429980; compare(pos, n0, const wchar_t* s,
+// WString::CompareChars (0x00429980; compare(pos, n0, const wchar_t* s,
 //   count)) ret 0x10: std::_Xran 0x61e646 when pos > len; n = min(len - pos,
 //   n0), the first min(n, count) characters compared as unsigned 16-bit
 //   values (-1 / 1 at the first difference), then the lengths: n < count
@@ -16,7 +16,7 @@
 //   (as the original; only reached with len 0, so nothing is read).
 // Allocator_Deallocate (0x00486920; allocator<char>::deallocate(p, n))
 //   ret 8: operator delete(p); EAX = its.
-// WString_Copy (0x004289e0; _Copy(n), ret 4; the code after its try block
+// WString::Copy (0x004289e0; _Copy(n), ret 4; the code after its try block
 //   is the separate Ghidra function 0x00428a62): capacity n | 31 (n itself
 //   if that exceeds max_size 0x7ffffffd); operator new((capacity + 2) * 2),
 //   the count clamped at 0 while signed and the doubling wrapping; copies
@@ -33,18 +33,18 @@
 //   the EH state past it): one retry, a second fault goes on (seen at
 //   runtime, session 72; ours retried for ever before).
 //   Byte 0 of the block stays unwritten.
-// WString_Grow (0x004288a0; _Grow(n, trim) ret 8, bool in AL): as
+// WString::Grow (0x004288a0; _Grow(n, trim) ret 8, bool in AL): as
 //   std::string::_Grow 0x401f80: std::_Xlen 0x61e4fa above 0x7ffffffd; a
 //   shared buffer loses a reference and the string is emptied (n 0, false)
 //   or gets its own copy (_Copy(n), true); n 0 frees (trim) or truncates the
 //   string (false); with trim a capacity above 31 or below n is freed and
 //   reallocated, without trim only a capacity below n.
-// WString_Split (0x00428af0; _Split()): a shared buffer loses a reference;
+// WString::Split (0x00428af0; _Split()): a shared buffer loses a reference;
 //   the string is emptied and gets a copy of the shared text up to its first
 //   zero character (wcslen 0x61fe1b, not the length): _Tidy(true) and, for a
 //   non-empty text, _Copy(length). The inlined _Grow's shared-buffer branch
 //   re-checks the pointer just set to null (dead).
-// WString_AssignSubstr (0x00428400; assign(const wstring& x, pos, n) ret
+// WString::AssignSubstr (0x00428400; assign(const wstring& x, pos, n) ret
 //   0xc, EAX = this): std::_Xran 0x61e646 when pos > x.len; count =
 //   min(x.len - pos, n). x == this: erase(pos + count, npos) then erase(0,
 //   pos) (inlined; _Split 0x428af0, the word move 0x418cf0, _Grow(.., 0),
@@ -52,7 +52,7 @@
 //   byte is below 0xfe is shared (x without buffer: the static empty string
 //   0x655dc8, whose count byte 0x655dc7 is then incremented); otherwise the
 //   inlined _Grow(count, true) and a copy of the characters.
-// WString_CopyConstruct (0x00534d30; wstring(const wstring& x) ret 4, EAX =
+// WString::CopyConstruct (0x00534d30; wstring(const wstring& x) ret 4, EAX =
 //   this; was std::wstring::wstring_copy; wip/logic-r4): the allocator byte
 //   from x, ptr = len = res = 0, then the inlined assign(x, 0, npos) (its
 //   self-assignment branch can't run for a constructor).
@@ -65,13 +65,13 @@
 //   reaches npos, _Grow(len + n, false), the words, length and terminator;
 //   then the result is constructed from it (allocator byte copied,
 //   assign(local, 0, -1) 0x428400) and the local destroyed (inlined).
-// WString_SubstrConstruct (0x00541410; wstring(const wstring& x, pos, n,
+// WString::SubstrConstruct (0x00541410; wstring(const wstring& x, pos, n,
 //   const allocator&) ret 0x10, EAX = this; was std::wstring::wstring_substr;
 //   wip/logic-r4): the allocator byte from the allocator argument, ptr =
 //   len = res = 0, then the inlined assign(x, pos, n) (its own _Xran check
 //   first; the self-assignment branch can't run for a constructor).
 //   ShowTutorialText cuts the lines with it.
-// WString_Erase (0x00428730; erase(pos, n) ret 8, EAX = this; wip/logic-r4):
+// WString::Erase (0x00428730; erase(pos, n) ret 8, EAX = this; wip/logic-r4):
 //   std::_Xran when pos > len; then an inlined _Split that differs from
 //   0x428af0: a shared buffer loses a reference, the string is emptied,
 //   and with _Grow(wcslen(text), true) (wcslen through the CRT's 0x61fe1b)
@@ -83,7 +83,7 @@
 //   copied (_Copy), an own one truncated for 0 or grown (_Copy) when its
 //   capacity is below the new length; then len and the terminating zero.
 
-// WString_FromWcs (0x0053ba60; wstring(const wchar_t* s, const allocator&)
+// WString::FromWcs (0x0053ba60; wstring(const wchar_t* s, const allocator&)
 //   ret 8, EAX = this; wip/logic-r8): the allocator byte from the argument,
 //   ptr = len = res = 0, wcslen 0x61fe1b (_Xlen above 0x7ffffffd), then the
 //   inlined _Grow(n, true) of the empty string: _Tidy(true), for n > 0
@@ -94,10 +94,10 @@
 //   inlined append(text) (_Xlen when the new length reaches 2^32 - 1,
 //   _Grow(len + n, false), the words), the result assigned from the local
 //   (0x428400) and the local freed (inlined).
-// WString_AssignCopy (0x00523a40; operator=(const wstring&) ret 4, EAX =
+// WString::AssignCopy (0x00523a40; operator=(const wstring&) ret 4, EAX =
 //   this; wip/logic-r8): the inlined assign(x, 0, npos) as in 0x428400,
 //   except that the copying branch calls _Grow(n, true) 0x4288a0.
-// WString_AssignRepeat (0x00428610; assign(n, ch) ret 8, EAX = this;
+// WString::AssignRepeat (0x00428610; assign(n, ch) ret 8, EAX = this;
 //   wip/dialog-r9): std::_Xlen for n == npos (the global 0x655dcc) and for
 //   n > 0x7ffffffd; then the inlined _Grow(n, true): a shared buffer loses
 //   a reference and the string is emptied (n 0) or gets its own copy
@@ -148,7 +148,6 @@ namespace s3re::msvc6 {
 void Std_Xlen();                                                      // msvc6/std_xthrow.cpp
 void Std_Xran();                                                      // msvc6/std_xthrow.cpp
 std::size_t Crt_wcslen(const char16_t* text);                          // msvc6/crt_misc.cpp
-void WString_Tidy(WString* self, std::uint32_t built);  // below
 
 namespace {
 
@@ -254,33 +253,33 @@ void EraseWords(WString* self, std::uint32_t p0, std::uint32_t m, bool checked) 
 
 // Purpose: Releases a wide string's buffer (its destructor and reassignment
 // code): drops one reference of a shared buffer, frees an own one.
-void WString_Tidy(WString* self, std::uint32_t built) {
-    if (static_cast<std::uint8_t>(built) != 0 && self->ptr != nullptr) {
-        const std::uint8_t count = RefCount(self->ptr);
+void WString::Tidy(std::uint32_t built) {
+    if (static_cast<std::uint8_t>(built) != 0 && ptr != nullptr) {
+        const std::uint8_t count = RefCount(ptr);
         if (count != 0 && count != kFrozen) {
-            RefCount(self->ptr) = static_cast<std::uint8_t>(count - 1);
+            RefCount(ptr) = static_cast<std::uint8_t>(count - 1);
         } else {
-            GameOperatorDelete(self->Block());
+            GameOperatorDelete(Block());
         }
     }
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
+    ptr = nullptr;
+    len = 0;
+    res = 0;
 }
 
 // Purpose: Compares part of a wide string with wide characters (the edit
 // field and the game launch dialog's chat).
-std::int32_t WString_CompareChars(const WString* self, std::uint32_t pos, std::uint32_t n0,
-                                  const char16_t* s, std::uint32_t count) {
-    if (self->len < pos) {
+std::int32_t WString::CompareChars(std::uint32_t pos, std::uint32_t n0,
+                                   const char16_t* s, std::uint32_t count) const {
+    if (len < pos) {
         GameXran();
     }
-    std::uint32_t n = self->len - pos;
+    std::uint32_t n = len - pos;
     if (n0 < n) {
         n = n0;
     }
     const std::uint32_t common = n < count ? n : count;
-    const char16_t* chars = self->ptr != nullptr ? self->ptr + pos : nullptr;
+    const char16_t* chars = ptr != nullptr ? ptr + pos : nullptr;
     for (std::uint32_t i = 0; i < common; ++i) {
         if (chars[i] != s[i]) {
             return chars[i] < s[i] ? -1 : 1;
@@ -298,7 +297,7 @@ std::uint32_t Allocator_Deallocate(void* /*self*/, void* p, std::uint32_t /*n*/)
     return GameOperatorDelete(p);
 }
 
-S3RE_FUNCTION(0x004286d0, WString_Tidy);
+S3RE_METHOD(0x004286d0, WString::Tidy);
 
 static_assert(kMaxSize == 0x7FFFFFFDu);
 
@@ -310,14 +309,14 @@ static_assert(kMaxSize == 0x7FFFFFFDu);
 // Purpose: Destructor of a wide string (the console's and the logic
 // thread's message lines).
 void WString_Destroy(WString* self) {
-    WString_Tidy(self, 1);
+    self->Tidy(1);
 }
 
 S3RE_FUNCTION(0x00409a50, WString_Destroy);
-S3RE_FUNCTION(0x00429980, WString_CompareChars);
+S3RE_METHOD(0x00429980, WString::CompareChars);
 S3RE_FUNCTION(0x00486920, Allocator_Deallocate);
 
-S3RE_FUNCTION(0x004289e0, WString_Copy);
+S3RE_METHOD(0x004289e0, WString::Copy);
 
 namespace {
 
@@ -360,76 +359,76 @@ bool MoveIntoCatching(WString* self, char16_t* block, std::uint32_t capacity) {
 
 // Purpose: Standard wide-string helper: moves the text into a new buffer of
 // its own with room for n characters (rounded up to 31).
-void WString_Copy(WString* self, std::uint32_t n) {
+void WString::Copy(std::uint32_t n) {
     std::uint32_t capacity = n | kMinSize;
     if (capacity > kMaxSize) {
         capacity = n;
     }
     auto* block = static_cast<char16_t*>(GameOperatorNew(CopyBytes(capacity)));
-    if (!MoveIntoCatching(self, block, capacity)) {
+    if (!MoveIntoCatching(this, block, capacity)) {
         // The catch (...): the failed block's address (0) is the new
         // capacity (header comment). Then the code after the try block,
         // outside it: a second fault goes on to the caller.
         capacity = PointerLeftover(block);
         block = static_cast<char16_t*>(GameOperatorNew(CopyBytes(capacity)));
-        MoveInto(self, block, capacity);
+        MoveInto(this, block, capacity);
     }
 }
 
-S3RE_FUNCTION(0x004288a0, WString_Grow);
+S3RE_METHOD(0x004288a0, WString::Grow);
 
 // Purpose: Standard wide-string helper: before a wide string is overwritten,
 // makes sure it has an unshared buffer with room for n characters (or
 // empties it for 0).
-bool WString_Grow(WString* self, std::uint32_t n, std::uint32_t trim) {
+bool WString::Grow(std::uint32_t n, std::uint32_t trim) {
     if (n > kMaxSize) {
         GameXlen();
     }
-    if (IsShared(self->ptr)) {
+    if (IsShared(ptr)) {
         if (n == 0) {
-            --RefCount(self->ptr);
-            self->ptr = nullptr;
-            self->len = 0;
-            self->res = 0;
+            --RefCount(ptr);
+            ptr = nullptr;
+            len = 0;
+            res = 0;
             return false;
         }
-        CallCopy(self, n);
+        CallCopy(this, n);
         return true;
     }
     const bool trimming = static_cast<std::uint8_t>(trim) != 0;
     if (n == 0) {
         if (trimming) {
-            ReleaseAndClear(self);
-        } else if (self->ptr != nullptr) {
-            self->len = 0;
-            self->ptr[0] = 0;
+            ReleaseAndClear(this);
+        } else if (ptr != nullptr) {
+            len = 0;
+            ptr[0] = 0;
         }
         return false;
     }
     if (trimming) {
-        if (self->res > kMinSize || self->res < n) {
-            ReleaseAndClear(self);
-            CallCopy(self, n);
+        if (res > kMinSize || res < n) {
+            ReleaseAndClear(this);
+            CallCopy(this, n);
         }
-    } else if (self->res < n) {
-        CallCopy(self, n);
+    } else if (res < n) {
+        CallCopy(this, n);
     }
     return true;
 }
 
-S3RE_FUNCTION(0x00428af0, WString_Split);
+S3RE_METHOD(0x00428af0, WString::Split);
 
 // Purpose: Standard wide-string helper: a wide string that shares its
 // buffer with copies gets its own copy of the text before it is changed.
-void WString_Split(WString* self) {
-    if (!IsShared(self->ptr)) {
+void WString::Split() {
+    if (!IsShared(ptr)) {
         return;
     }
-    const char16_t* shared = self->ptr;
-    --RefCount(self->ptr);
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
+    const char16_t* shared = ptr;
+    --RefCount(ptr);
+    ptr = nullptr;
+    len = 0;
+    res = 0;
     std::uint32_t length = 0;  // wcslen (0x61fe1b)
     while (shared[length] != 0) {
         ++length;
@@ -437,27 +436,27 @@ void WString_Split(WString* self) {
     if (length > kMaxSize) {
         GameXlen();
     }
-    CallTidy(self, 1);
+    CallTidy(this, 1);
     if (length == 0) {
         return;
     }
-    CallCopy(self, length);
-    CopyWords(self->ptr, shared, length);
-    self->len = length;
-    self->ptr[length] = 0;
+    CallCopy(this, length);
+    CopyWords(ptr, shared, length);
+    len = length;
+    ptr[length] = 0;
 }
 
-S3RE_FUNCTION(0x00534d30, WString_CopyConstruct);
+S3RE_METHOD(0x00534d30, WString::CopyConstruct);
 
 // Purpose: Standard wide string: the copy constructor (shares the other's
 // buffer where it can).
-WString* WString_CopyConstruct(WString* self, const WString* x) {
-    self->allocator = x->allocator;
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
-    self->AssignSubstr(x, 0, game::g_wstringNpos);
-    return self;
+WString* WString::CopyConstruct(const WString* x) {
+    allocator = x->allocator;
+    ptr = nullptr;
+    len = 0;
+    res = 0;
+    AssignSubstr(x, 0, game::g_wstringNpos);
+    return this;
 }
 
 S3RE_FUNCTION(0x005418a0, WString_ConcatWcsLeft);
@@ -501,54 +500,54 @@ WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WStr
     return result;
 }
 
-S3RE_FUNCTION(0x00541410, WString_SubstrConstruct);
+S3RE_METHOD(0x00541410, WString::SubstrConstruct);
 
 // Purpose: Standard wide string: constructs a string from part of another
 // (the tutorial text's lines).
-WString* WString_SubstrConstruct(WString* self, const WString* x, std::uint32_t pos,
-                                 std::uint32_t n, const std::uint8_t* allocator) {
-    self->allocator = *allocator;
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
+WString* WString::SubstrConstruct(const WString* x, std::uint32_t pos,
+                                  std::uint32_t n, const std::uint8_t* allocator) {
+    this->allocator = *allocator;
+    ptr = nullptr;
+    len = 0;
+    res = 0;
     if (x->len < pos) {
         GameXran();
     }
-    self->AssignSubstr(x, pos, n);
-    return self;
+    AssignSubstr(x, pos, n);
+    return this;
 }
 
-S3RE_FUNCTION(0x00428730, WString_Erase);
+S3RE_METHOD(0x00428730, WString::Erase);
 
 // Purpose: Standard wide string: removes n characters at pos (the chat
 // input's backspace and the message lines).
-WString* WString_Erase(WString* self, std::uint32_t pos, std::uint32_t n) {
-    if (self->len < pos) {
+WString* WString::Erase(std::uint32_t pos, std::uint32_t n) {
+    if (len < pos) {
         GameXran();
     }
-    char16_t* const shared = self->ptr;
+    char16_t* const shared = ptr;
     if (IsShared(shared)) {
         --RefCount(shared);
-        self->ptr = nullptr;
-        self->len = 0;
-        self->res = 0;
+        ptr = nullptr;
+        len = 0;
+        res = 0;
         const auto length =
             static_cast<std::uint32_t>(Crt_wcslen(shared));
-        if (CallGrow(self, length, 1)) {
-            game::UI_CopyWords_418fb0(self->ptr, shared, length);
-            CallEos(self, length);
+        if (CallGrow(this, length, 1)) {
+            game::UI_CopyWords_418fb0(ptr, shared, length);
+            CallEos(this, length);
         }
     }
-    const std::uint32_t rest = self->len - pos;
+    const std::uint32_t rest = len - pos;
     if (rest < n) {
         n = rest;
     }
     if (n == 0) {
-        return self;
+        return this;
     }
     std::uint32_t tail = rest - n;
-    const char16_t* from = self->ptr + pos + n;
-    char16_t* to = self->ptr + pos;
+    const char16_t* from = ptr + pos + n;
+    char16_t* to = ptr + pos;
     if (from < to && to < from + tail) {
         // (backwards; the source lies above the target, so never taken)
         from += tail;
@@ -561,38 +560,38 @@ WString* WString_Erase(WString* self, std::uint32_t pos, std::uint32_t n) {
             *to++ = *from++;
         }
     }
-    const std::uint32_t length = self->len - n;
+    const std::uint32_t length = len - n;
     if (length > kMaxSize) {
         GameXlen();
     }
-    if (IsShared(self->ptr)) {
+    if (IsShared(ptr)) {
         if (length == 0) {
-            --RefCount(self->ptr);
-            CallTidy(self, 0);
-            return self;
+            --RefCount(ptr);
+            CallTidy(this, 0);
+            return this;
         }
-        CallCopy(self, length);
+        CallCopy(this, length);
     } else if (length == 0) {
-        if (self->ptr != nullptr) {
-            self->len = 0;
-            self->ptr[0] = 0;
+        if (ptr != nullptr) {
+            len = 0;
+            ptr[0] = 0;
         }
-        return self;
-    } else if (self->res < length) {
-        CallCopy(self, length);
+        return this;
+    } else if (res < length) {
+        CallCopy(this, length);
     }
-    self->len = length;
-    self->ptr[length] = 0;
-    return self;
+    len = length;
+    ptr[length] = 0;
+    return this;
 }
 
-S3RE_FUNCTION(0x00428400, WString_AssignSubstr);
+S3RE_METHOD(0x00428400, WString::AssignSubstr);
 
 // Purpose: Standard wide string: sets a wide string to (part of) another
 // one; a full copy shares the other's buffer instead of copying it. The
 // game setup copies the players' 16-bit names with it.
-WString* WString_AssignSubstr(WString* self, const WString* x, std::uint32_t pos,
-                              std::uint32_t n) {
+WString* WString::AssignSubstr(const WString* x, std::uint32_t pos,
+                               std::uint32_t n) {
     if (x->len < pos) {
         GameXran();
     }
@@ -600,41 +599,41 @@ WString* WString_AssignSubstr(WString* self, const WString* x, std::uint32_t pos
     if (n < count) {
         count = n;
     }
-    if (self == x) {
-        EraseWords(self, pos + count, game::g_wstringNpos, true);
-        EraseWords(self, 0, pos, false);
-        return self;
+    if (this == x) {
+        EraseWords(this, pos + count, game::g_wstringNpos, true);
+        EraseWords(this, 0, pos, false);
+        return this;
     }
     if (count > 0 && count == x->len && RefCount(CStr(x)) < kMaxShared) {
-        ReleaseAndClear(self);
-        self->ptr = CStr(x);
-        self->len = x->len;
-        self->res = x->res;
-        ++RefCount(self->ptr);
-        return self;
+        ReleaseAndClear(this);
+        ptr = CStr(x);
+        len = x->len;
+        res = x->res;
+        ++RefCount(ptr);
+        return this;
     }
     // The inlined _Grow(count, true) (0x428558..0x4285c7).
     if (count > kMaxSize) {
         GameXlen();
     }
-    if (IsShared(self->ptr)) {
+    if (IsShared(ptr)) {
         if (count == 0) {
-            --RefCount(self->ptr);
-            CallTidy(self, 0);
-            return self;
+            --RefCount(ptr);
+            CallTidy(this, 0);
+            return this;
         }
-        CallCopy(self, count);
+        CallCopy(this, count);
     } else if (count == 0) {
-        CallTidy(self, 1);
-        return self;
-    } else if (self->res > kMinSize || self->res < count) {
-        CallTidy(self, 1);
-        CallCopy(self, count);
+        CallTidy(this, 1);
+        return this;
+    } else if (res > kMinSize || res < count) {
+        CallTidy(this, 1);
+        CallCopy(this, count);
     }
-    CopyWords(self->ptr, CStr(x) + pos, count);
-    self->len = count;
-    self->ptr[count] = 0;
-    return self;
+    CopyWords(ptr, CStr(x) + pos, count);
+    len = count;
+    ptr[count] = 0;
+    return this;
 }
 
 namespace {
@@ -646,16 +645,16 @@ std::uint32_t GameWcslen(const char16_t* text) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x0053ba60, WString_FromWcs);
+S3RE_METHOD(0x0053ba60, WString::FromWcs);
 
 // Purpose: Standard wide string: constructs a string from a zero-terminated
 // wide text (the logic thread's chat and tutorial texts).
-WString* WString_FromWcs(WString* self, const char16_t* text,
-                         const std::uint8_t* allocator) {
-    self->allocator = *allocator;
-    self->ptr = nullptr;
-    self->len = 0;
-    self->res = 0;
+WString* WString::FromWcs(const char16_t* text,
+                          const std::uint8_t* allocator) {
+    this->allocator = *allocator;
+    ptr = nullptr;
+    len = 0;
+    res = 0;
     const std::uint32_t length = GameWcslen(text);
     if (length > kMaxSize) {
         GameXlen();
@@ -663,15 +662,15 @@ WString* WString_FromWcs(WString* self, const char16_t* text,
     // The inlined _Grow(length, true) of the still empty string (its
     // shared-buffer branch 0x53baa5..0x53bac6 can't run): _Tidy(true), and
     // for a text a new buffer.
-    CallTidy(self, 1);
+    CallTidy(this, 1);
     if (length == 0) {
-        return self;
+        return this;
     }
-    CallCopy(self, length);
-    CopyWords(self->ptr, text, length);
-    self->len = length;
-    self->ptr[length] = 0;
-    return self;
+    CallCopy(this, length);
+    CopyWords(ptr, text, length);
+    len = length;
+    ptr[length] = 0;
+    return this;
 }
 
 S3RE_FUNCTION(0x00534e50, WString_ConcatWcs);
@@ -709,42 +708,42 @@ WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t*
     return result;
 }
 
-S3RE_FUNCTION(0x00523a40, WString_AssignCopy);
+S3RE_METHOD(0x00523a40, WString::AssignCopy);
 
 // Purpose: Standard wide string: assignment from another string (shares
 // its buffer where it can).
-WString* WString_AssignCopy(WString* self, const WString* x) {
+WString* WString::AssignCopy(const WString* x) {
     // The inlined assign(x, 0, npos).
     std::uint32_t count = x->len;
     if (game::g_wstringNpos < count) {
         count = game::g_wstringNpos;
     }
-    if (self == x) {
-        EraseWords(self, count, game::g_wstringNpos, true);
-        EraseWords(self, 0, 0, false);
-        return self;
+    if (this == x) {
+        EraseWords(this, count, game::g_wstringNpos, true);
+        EraseWords(this, 0, 0, false);
+        return this;
     }
     if (count > 0 && count == x->len && RefCount(CStr(x)) < kMaxShared) {
-        ReleaseAndClear(self);
-        self->ptr = CStr(x);
-        self->len = x->len;
-        self->res = x->res;
-        ++RefCount(self->ptr);
-        return self;
+        ReleaseAndClear(this);
+        ptr = CStr(x);
+        len = x->len;
+        res = x->res;
+        ++RefCount(ptr);
+        return this;
     }
-    if (CallGrow(self, count, 1)) {
-        CopyWords(self->ptr, CStr(x), count);
-        self->len = count;
-        self->ptr[count] = 0;
+    if (CallGrow(this, count, 1)) {
+        CopyWords(ptr, CStr(x), count);
+        len = count;
+        ptr[count] = 0;
     }
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x00428610, WString_AssignRepeat);
+S3RE_METHOD(0x00428610, WString::AssignRepeat);
 
 // Purpose: Standard wide string: assign(n, ch), the string becomes n copies
 // of one character (the edit field's password stars, probably).
-WString* WString_AssignRepeat(WString* self, std::uint32_t n, std::uint32_t ch) {
+WString* WString::AssignRepeat(std::uint32_t n, std::uint32_t ch) {
     if (n == game::g_wstringNpos) {
         GameXlen();
     }
@@ -752,29 +751,29 @@ WString* WString_AssignRepeat(WString* self, std::uint32_t n, std::uint32_t ch) 
         GameXlen();
     }
     // The inlined _Grow(n, true).
-    if (IsShared(self->ptr)) {
+    if (IsShared(ptr)) {
         if (n == 0) {
-            --RefCount(self->ptr);
-            self->ptr = nullptr;
-            self->len = 0;
-            self->res = 0;
-            return self;
+            --RefCount(ptr);
+            ptr = nullptr;
+            len = 0;
+            res = 0;
+            return this;
         }
-        CallCopy(self, n);
+        CallCopy(this, n);
     } else if (n == 0) {
-        CallTidy(self, 1);
-        return self;
-    } else if (self->res > kMinSize || self->res < n) {
-        CallTidy(self, 1);
-        CallCopy(self, n);
+        CallTidy(this, 1);
+        return this;
+    } else if (res > kMinSize || res < n) {
+        CallTidy(this, 1);
+        CallCopy(this, n);
     }
-    char16_t* to = self->ptr;
+    char16_t* to = ptr;
     for (std::uint32_t i = 0; i < n; ++i) {
         to[i] = static_cast<char16_t>(ch);
     }
-    self->len = n;
-    self->ptr[n] = 0;
-    return self;
+    len = n;
+    ptr[n] = 0;
+    return this;
 }
 
 S3RE_FUNCTION(0x00429600, WString_Concat);

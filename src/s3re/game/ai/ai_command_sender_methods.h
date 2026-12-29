@@ -11,12 +11,6 @@
 namespace s3re::game {
 
 void AI_InitBattleSpellSlots(s3re::game::ai::AiCommandSender* self);
-void AI_QueueChangeGarrison(s3re::game::ai::AiCommandSender* self, std::uint32_t player, std::uint32_t building, std::uint32_t op);
-void AI_SendCastSpell(s3re::game::ai::AiCommandSender* self, std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-void AI_SendConvertCarriers(s3re::game::ai::AiCommandSender* self, std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
-void AI_SendMoveGroup(s3re::game::ai::AiCommandSender* self, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);
-void AI_SendMoveSettler(s3re::game::ai::AiCommandSender* self, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-void AI_SendPatrolSettler(s3re::game::ai::AiCommandSender* self, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
 
 }  // namespace s3re::game
 
@@ -24,24 +18,6 @@ namespace s3re::game::ai {
 
 __forceinline void AiCommandSender::InitBattleSpellSlots() {
     return s3re::game::AI_InitBattleSpellSlots(this);
-}
-__forceinline void AiCommandSender::QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op) {
-    return s3re::game::AI_QueueChangeGarrison(this, player, building, op);
-}
-__forceinline void AiCommandSender::SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_SendCastSpell(this, player, priest, slot, x, y);
-}
-__forceinline void AiCommandSender::SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_SendConvertCarriers(this, player, kind, count, x, y);
-}
-__forceinline void AiCommandSender::SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_SendMoveGroup(this, player, group, x, y);
-}
-__forceinline void AiCommandSender::SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_SendMoveSettler(this, player, settler, x, y);
-}
-__forceinline void AiCommandSender::SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return s3re::game::AI_SendPatrolSettler(this, player, settler, x, y);
 }
 
 }  // namespace s3re::game::ai

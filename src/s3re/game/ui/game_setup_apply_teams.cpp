@@ -64,9 +64,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // fileformats/map_party_setup.cpp
-std::uint32_t CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, std::uint32_t subIndex,
-                                      watcom::VectorBase* parties, watcom::VectorBase* computers,
-                                      std::uint8_t* hasComputer);
 
 namespace {
 
@@ -218,29 +215,27 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
 
 }  // namespace
 
-void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self);
-
-S3RE_FUNCTION(0x0048a150, CGameSetupDialog_ApplyTeamSetup);
+S3RE_METHOD(0x0048a150, CGameSetupDialog::ApplyTeamSetup);
 
 // Purpose: Turns the chosen team setup of the game setup dialog (from the
 // map, free, or one of the fixed setups) into the per-team lists the
 // dialog shows and the game starts with.
-void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self) {
+void CGameSetupDialog::ApplyTeamSetup() {
     bool fromMap = false;
-    const bool clearC4 = SetUpTeams(self, fromMap);
+    const bool clearC4 = SetUpTeams(this, fromMap);
     if (!fromMap) {
         if (clearC4) {
-            self->ladder = 0;
+            ladder = 0;
         }
-        self->by_clan = 0;
-        self->goods_objective = 0;
+        by_clan = 0;
+        goods_objective = 0;
     }
     // 0x48a840
-    if (self->single_player == 0) {
+    if (single_player == 0) {
         return;
     }
-    PtrVector* a = self->humans_per_team.Plain();
-    PtrVector* b = self->computers_per_team.Plain();
+    PtrVector* a = humans_per_team.Plain();
+    PtrVector* b = computers_per_team.Plain();
     std::uint32_t first = 0;
     if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
         first = watcom::PtrVector_At(a, 0) - 1;

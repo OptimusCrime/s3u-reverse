@@ -68,8 +68,6 @@ struct String;
 
 namespace s3re::game {
 std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
-s3re::game::lobby::SocketAddress* Lobby_CSocketAddress_Copy(lobby::SocketAddress* self,
-                                           const s3re::game::lobby::SocketAddress* other);       // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 }  // namespace s3re::game
 namespace s3re::game {

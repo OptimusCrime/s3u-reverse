@@ -69,13 +69,11 @@ static_assert(sizeof(AliveMessage) == kMessageBytes);
 
 }  // namespace
 
-void CNetSession_SendAliveToPlayers(net::NetSession* self);
-
-S3RE_FUNCTION(0x004715b0, CNetSession_SendAliveToPlayers);
+S3RE_METHOD(0x004715b0, net::NetSession::SendAliveToPlayers);
 
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
-void CNetSession_SendAliveToPlayers(net::NetSession* self) {
+void net::NetSession::SendAliveToPlayers() {
     watcom::WCValSortedVector<int> ids;
     AliveMessage message{};
     message.type = kMessageAlive;
@@ -91,8 +89,8 @@ void CNetSession_SendAliveToPlayers(net::NetSession* self) {
                 continue;
             }
             message.time = Milliseconds();
-            framework::CPlayer* const to = self->PlayerOfId(static_cast<std::uint32_t>(ids[i]));
-            self->local_player->Send(to, kSendFlags, &message, kMessageBytes);
+            framework::CPlayer* const to = PlayerOfId(static_cast<std::uint32_t>(ids[i]));
+            local_player->Send(to, kSendFlags, &message, kMessageBytes);
         }
     }
 }

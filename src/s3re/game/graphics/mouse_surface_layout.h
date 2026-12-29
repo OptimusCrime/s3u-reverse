@@ -26,16 +26,18 @@ struct CMouseSurface : framework::COverlaySurface {
     std::int32_t target_rect[4];       // +0x7c the target's CSurface rect (the clip bounds)
     ddraw::OverlayFx overlay_fx;       // +0x8c
 
-    // <generated methods: python tools/class_methods.py gen>
     void Clear();
-    s3re::game::gfx::CMouseSurface* Construct();
-    void Create(s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
+    CMouseSurface* Construct();
+    void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX,
+                std::int32_t hotY);
     void Destroy();
     std::uint32_t Hide();
     std::uint8_t IsOverlaySupported();
     void SetHotspot(std::int32_t x, std::int32_t y);
     void SetPosition(std::int32_t x, std::int32_t y);
     void Show();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, lock) == 0x4c);

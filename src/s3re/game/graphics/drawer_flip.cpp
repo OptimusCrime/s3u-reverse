@@ -93,16 +93,14 @@ void LogFlipCrash() {
 
 }  // namespace
 
-std::uint32_t CDrawer_DoFlip(CDrawer* self);
-
-S3RE_FUNCTION(0x0042cd70, CDrawer_DoFlip);
+S3RE_METHOD(0x0042cd70, CDrawer::DoFlip);
 
 // Purpose: puts the finished frame on the screen: flips the primary surface,
 // or copies the drawn picture with the blit function chosen for the pixel
 // format (optionally after waiting for the vertical blank).
-std::uint32_t CDrawer_DoFlip(CDrawer* self) {
+std::uint32_t CDrawer::DoFlip() {
     std::uint32_t result = 0;
-    msvc6::CatchAllCleanUpRethrow([&] { result = Flip(self); }, [] { LogFlipCrash(); });
+    msvc6::CatchAllCleanUpRethrow([&] { result = Flip(this); }, [] { LogFlipCrash(); });
     return result;
 }
 

@@ -69,50 +69,48 @@ std::uint32_t FirstPendingValue(net::NetThread* thread) {
 
 }  // namespace
 
-void CNetThread_SendStepMessages(net::NetThread* self);
-
-S3RE_FUNCTION(0x0046b270, CNetThread_SendStepMessages);
+S3RE_METHOD(0x0046b270, net::NetThread::SendStepMessages);
 
 // Purpose: Probably the net thread's regular send: the host tells every
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
-void CNetThread_SendStepMessages(net::NetThread* self) {
+void net::NetThread::SendStepMessages() {
     watcom::WCValSortedVector<int> ids;
     StepMessage message{{{0x11, 0, 8, 1}, 0}, 0};
     alignas(4) net::PingInfoMessage status;
     std::memset(&status, 0, sizeof(status));  // filled by FillPingInfo when used
 
-    if (self->is_host == 0) {
-        if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(&status);
-            self->PostStatus(&status);
+    if (is_host == 0) {
+        if ((CheckPlayersOverdue() & 0xff) != 0) {
+            FillPingInfo(&status);
+            PostStatus(&status);
         }
-        self->BundleNetDataClient(0, &status);
+        BundleNetDataClient(0, &status);
     } else {
         // 0x46b2db: the step the others may run to.
-        const std::uint32_t limit = self->last_step;
-        if (limit > self->MinActivePlayerStep() +
-                        self->ping_steps228) {
+        const std::uint32_t limit = last_step;
+        if (limit > MinActivePlayerStep() +
+                        ping_steps228) {
             message.step = limit;
         } else {
             message.step =
-                self->MinActivePlayerStep() +
-                self->ping_steps228;
+                MinActivePlayerStep() +
+                ping_steps228;
         }
-        if (self->pending.length != 0 && message.step >= FirstPendingValue(self) - 1) {
-            message.step = FirstPendingValue(self) - 1;
+        if (pending.length != 0 && message.step >= FirstPendingValue(this) - 1) {
+            message.step = FirstPendingValue(this) - 1;
         }
         bool overdue = false;
-        if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(&status);
+        if ((CheckPlayersOverdue() & 0xff) != 0) {
+            FillPingInfo(&status);
             overdue = true;
             message.flag = 1;
         }
-        if (self->ttp_refused == 0) {
-            self->OnNetExecuteTo(&message);
+        if (ttp_refused == 0) {
+            OnNetExecuteTo(&message);
         }
         if (overdue) {
-            self->PostStatus(&status);
+            PostStatus(&status);
         }
         // 0x46b393: the players.
         watcom::AssignDwordsClamped(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
@@ -120,16 +118,16 @@ void CNetThread_SendStepMessages(net::NetThread* self) {
         const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const int id = ids[at(i)];
-            if (self->player_active[id] == 0) {
+            if (player_active[id] == 0) {
                 continue;
             }
-            if (self->player_marks[ids[at(i)]] != 0) {
+            if (player_marks[ids[at(i)]] != 0) {
                 continue;
             }
-            if (static_cast<std::uint32_t>(ids[i]) == self->local_index) {
+            if (static_cast<std::uint32_t>(ids[i]) == local_index) {
                 continue;
             }
-            self->BundleNetDataServer(static_cast<std::uint32_t>(ids[i]), &message, flag, &status);
+            BundleNetDataServer(static_cast<std::uint32_t>(ids[i]), &message, flag, &status);
         }
     }
 }

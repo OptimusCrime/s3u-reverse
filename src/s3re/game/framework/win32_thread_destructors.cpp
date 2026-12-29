@@ -75,8 +75,8 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
-void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self) {
-    self->CWin32Handle::~CWin32Handle();
+void framework::CWin32Handle::Destroy() {
+    this->CWin32Handle::~CWin32Handle();
 }
 
 framework::CWin32Handle::~CWin32Handle() noexcept(false) {
@@ -107,8 +107,8 @@ framework::CThread::~CThread() noexcept(false) {
 }
 
 // Purpose: Frees a Windows critical section.
-void Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self) {
-    DropLock(self);
+void framework::CCriticalSection::Destroy() {
+    DropLock(this);
 }
 
 framework::CGameThread::~CGameThread() noexcept(false) {
@@ -123,8 +123,8 @@ framework::CGameThread::~CGameThread() noexcept(false) {
     }
 }
 
-S3RE_FUNCTION(0x0060beb0, Win32_CWin32Handle_Destroy);
+S3RE_METHOD(0x0060beb0, framework::CWin32Handle::Destroy);
 S3RE_FUNCTION(0x0060dff0, Win32_CThread_Destroy);
-S3RE_FUNCTION(0x0060d660, Win32_CCriticalSection_Destroy);
+S3RE_METHOD(0x0060d660, framework::CCriticalSection::Destroy);
 
 }  // namespace s3re::game

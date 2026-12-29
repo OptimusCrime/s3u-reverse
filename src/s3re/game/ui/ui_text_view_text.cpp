@@ -74,21 +74,21 @@ bool PastShownLines(ui::CTextView* self) {
 
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
-std::uint32_t CTextView_SetText(ui::CTextView* self, const String* text) {
-    msvc6::String_AssignSubstr(&self->text, text, 0, msvc6::detail::Npos());
-    ReflowAndRange(self);
-    if (WrappedSub(self->line_count, kEndMargin) < self->first_line || PastShownLines(self)) {
-        ScrollToEnd(self);
+std::uint32_t ui::CTextView::SetText(const String* text) {
+    msvc6::String_AssignSubstr(&this->text, text, 0, msvc6::detail::Npos());
+    ReflowAndRange(this);
+    if (WrappedSub(line_count, kEndMargin) < first_line || PastShownLines(this)) {
+        ScrollToEnd(this);
     }
-    return self->UpdateLayout();
+    return UpdateLayout();
 }
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
 // following the end when it was shown.
-void CTextView_AppendLine(ui::CTextView* self, const String* line, std::uint32_t scroll) {
-    const bool endShown = WrappedSub(self->line_count, self->first_line) <
-                          self->visible_lines;
-    String& text = self->text;
+void ui::CTextView::AppendLine(const String* line, std::uint32_t scroll) {
+    const bool endShown = WrappedSub(line_count, first_line) <
+                          visible_lines;
+    String& text = this->text;
     String joined{};
     msvc6::String_ConcatString(&joined, &text, line);
     String withSeparator{};
@@ -96,16 +96,16 @@ void CTextView_AppendLine(ui::CTextView* self, const String* line, std::uint32_t
     msvc6::String_AssignSubstr(&text, &withSeparator, 0, msvc6::detail::Npos());
     msvc6::String_Destroy(&withSeparator);
     msvc6::String_Destroy(&joined);
-    ReflowAndRange(self);
+    ReflowAndRange(this);
     if (static_cast<std::uint8_t>(scroll) != 0 && endShown) {
-        if (WrappedSub(self->line_count, self->first_line) < kEndMargin || PastShownLines(self)) {
-            ScrollToEnd(self);
+        if (WrappedSub(line_count, first_line) < kEndMargin || PastShownLines(this)) {
+            ScrollToEnd(this);
         }
     }
-    self->UpdateLayout();
+    UpdateLayout();
 }
 
-S3RE_FUNCTION(0x00420890, CTextView_SetText);
-S3RE_FUNCTION(0x00420a40, CTextView_AppendLine);
+S3RE_METHOD(0x00420890, ui::CTextView::SetText);
+S3RE_METHOD(0x00420a40, ui::CTextView::AppendLine);
 
 }  // namespace s3re::game

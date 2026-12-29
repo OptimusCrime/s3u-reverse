@@ -48,9 +48,9 @@ constexpr std::uint32_t kTimersPerType = 10;
 
 // Purpose: Tells the local player about an event at a place (e.g. an attack, a mine running out), unless
 // the notification level hides it or the same message came from nearby a short while ago.
-std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player,
-                                          std::uint32_t type, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<std::int32_t>(player) != world->local_player) {
+std::uint32_t CGameData::NotifyLocalPlayer(std::uint32_t player,
+                                           std::uint32_t type, std::uint32_t x, std::uint32_t y) {
+    if (static_cast<std::int32_t>(player) != local_player) {
         return 0;
     }
     const NotificationKind& kind = g_notificationKinds[type];
@@ -58,7 +58,7 @@ std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player
     if (kind.level < 9 - setting) {
         return 0;
     }
-    NotificationTimer* const timers = world->notification_timers[type];
+    NotificationTimer* const timers = notification_timers[type];
     if (kind.radius != 0) {
         bool recent = false;
         for (std::uint32_t k = 0; k < kTimersPerType && timers[k].countdown != 0; ++k) {
@@ -72,7 +72,7 @@ std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player
         }
     }
     // The original indexes with list - 1 in 32 bits (list 0 lies before the array).
-    Notification* const list = &world->notifications[0][0] + (kind.list - 1) * static_cast<std::int32_t>(kListEntries);
+    Notification* const list = &notifications[0][0] + (kind.list - 1) * static_cast<std::int32_t>(kListEntries);
     for (std::uint32_t k = 0; k < kListEntries; ++k) {
         if (list[k].type != 0) {
             continue;
@@ -83,15 +83,15 @@ std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player
         switch (type) {
         case 3:
         case 20:
-            CGameData_PushUiFeedback(world, 0x50);
+            PushUiFeedback(0x50);
             break;
         case 4:
         case 10:
-            CGameData_PushUiFeedback(world, 0x50);
-            CGameData_PushUiFeedback(world, 0x5a);
+            PushUiFeedback(0x50);
+            PushUiFeedback(0x5a);
             break;
         default:
-            CGameData_PushUiFeedback(world, 0x6e);
+            PushUiFeedback(0x6e);
             break;
         }
         break;
@@ -110,7 +110,7 @@ std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player
     return 0;  // callers don't use EAX
 }
 
-S3RE_FUNCTION(0x004fec10, CGameData_NotifyLocalPlayer);
+S3RE_METHOD(0x004fec10, CGameData::NotifyLocalPlayer);
 
 // CGameData::GoToNotification (0x004fee90): (list) thiscall, ret 4; ProcessEvents calls it when the player
 //   clicks one of the four notification buttons (list 1..4, not checked). Takes the list's oldest entry:

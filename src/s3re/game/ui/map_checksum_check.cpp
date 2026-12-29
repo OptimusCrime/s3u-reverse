@@ -65,7 +65,7 @@ msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
 }
 
 std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
-    return msvc6::String_CompareString(self, other);
+    return self->Compare(other);
 }
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {

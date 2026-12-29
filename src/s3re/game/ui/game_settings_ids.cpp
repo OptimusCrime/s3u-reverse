@@ -79,12 +79,11 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
 
 // Purpose: Lists the network ids of the local player setups, sorted (for
 // the network threads and the drawer's connection messages).
-watcom::WCValSortedVector<int>* GameSettings_SortedPlayerIdsOfType1(
-    GameSettings* self, watcom::WCValSortedVector<int>* result) {
-    GameLock lock(&self->lock);
+watcom::WCValSortedVector<int>* GameSettings::SortedPlayerIdsOfType1(watcom::WCValSortedVector<int>* result) {
+    GameLock lock(&this->lock);
     watcom::WCValSortedVector<int> local;
-    PlayerSetupVector* setups = self->player_setups.get();
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
+    PlayerSetupVector* setups = player_setups.get();
+    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
         const std::int32_t checked = PlayerVector_Index(
             setups, static_cast<std::int32_t>(i));
         if ((*setups)[checked].Type() !=
@@ -102,6 +101,6 @@ watcom::WCValSortedVector<int>* GameSettings_SortedPlayerIdsOfType1(
         watcom::WCValSortedVector<int>(local);
 }
 
-S3RE_FUNCTION(0x00434cd0, GameSettings_SortedPlayerIdsOfType1);
+S3RE_METHOD(0x00434cd0, GameSettings::SortedPlayerIdsOfType1);
 
 }  // namespace s3re::game

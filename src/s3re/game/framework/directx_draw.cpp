@@ -129,7 +129,6 @@ S3RE_CONSTRUCT_PART(framework::CPrimaryFlipSurface, CPrimaryFlipSurface_Construc
 
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);                // framework/win32_classes.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -189,12 +188,6 @@ void ThrowIfDDFailed(std::int32_t hr, const char* where) {
     DirectX_ThrowIfDDFailed(hr, where);
 }
 
-// CSimpleSurface::CheckResult: restores lost surfaces, throws for failures;
-// returns hr.
-std::int32_t CheckResult(framework::CSimpleSurface* surface, std::int32_t hr, const char* where) {
-    return surface->CheckResult(hr, where);
-}
-
 CSurface* AsSurface(framework::CSurface* self) { return self; }
 
 // An object with a virtual CSurface base from that base, which is last in it
@@ -230,12 +223,12 @@ void AddPixelFormat(const CSurface* surface, SurfaceDesc& desc, std::uint32_t fl
 // DirectX::CDirectDraw
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005bead0, DirectX_CDirectDraw_Construct);
+S3RE_METHOD(0x005bead0, framework::CDirectDraw::Construct);
 
 // Purpose: Constructor of the DirectDraw wrapper; constructed from another
 // one it shares (but does not own) that one's DirectDraw object.
-s3re::game::framework::CDirectDraw* DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, const s3re::game::framework::CDirectDraw* other) {
-    return ::new (self) CDirectDraw(other);
+s3re::game::framework::CDirectDraw* framework::CDirectDraw::Construct(const s3re::game::framework::CDirectDraw* other) {
+    return ::new (this) CDirectDraw(other);
 }
 
 framework::CDirectDraw::CDirectDraw(const CDirectDraw* other) : directDraw(nullptr), owns(other == nullptr ? 1 : 0) {
@@ -244,12 +237,12 @@ framework::CDirectDraw::CDirectDraw(const CDirectDraw* other) : directDraw(nullp
     }
 }
 
-S3RE_FUNCTION(0x005beb30, DirectX_CDirectDraw_Destroy);
+S3RE_METHOD(0x005beb30, framework::CDirectDraw::Destroy);
 
 // Purpose: Destructor of the DirectDraw wrapper: disconnects from
 // DirectDraw if still connected.
-void DirectX_CDirectDraw_Destroy(framework::CDirectDraw* self) {
-    self->CDirectDraw::~CDirectDraw();
+void framework::CDirectDraw::Destroy() {
+    this->CDirectDraw::~CDirectDraw();
 }
 
 framework::CDirectDraw::~CDirectDraw() noexcept(false) {
@@ -258,15 +251,15 @@ framework::CDirectDraw::~CDirectDraw() noexcept(false) {
     }
 }
 
-S3RE_FUNCTION(0x005beb10, DirectX_CDirectDraw_DeletingDestroy);
+S3RE_METHOD(0x005beb10, framework::CDirectDraw::DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of the DirectDraw wrapper.
-framework::CDirectDraw* DirectX_CDirectDraw_DeletingDestroy(framework::CDirectDraw* self, std::uint32_t flags) {
-    self->Destroy();
+framework::CDirectDraw* framework::CDirectDraw::DeletingDestroy(std::uint32_t flags) {
+    Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 S3RE_FUNCTION(0x005beb90, DirectX_CDirectDraw_DDDirectDrawEnumerate);
@@ -327,16 +320,16 @@ std::uint32_t framework::CDirectDraw::Disconnect() {
     return eax;
 }
 
-S3RE_FUNCTION(0x005bec80, DirectX_CDirectDraw_DDCreateSurface);
+S3RE_METHOD(0x005bec80, framework::CDirectDraw::DDCreateSurface);
 
 // Purpose: Creates a DirectDraw surface from a description and returns it
 // as an IDirectDrawSurface3 if the driver has that interface (version 3),
 // else as the plain IDirectDrawSurface (version 1).
-std::uint32_t DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
-    auto* const directDraw = self->directDraw;
+std::uint32_t framework::CDirectDraw::DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
+    auto* const directDraw = this->directDraw;
     // Out locals as the original's stack slots start (file comment).
     auto* created = msvc6::LeftoverAs<ddraw::Surface>(desc);
-    void* surface = self;
+    void* surface = this;
     std::int32_t hr = directDraw->CreateSurface(desc, &created, nullptr);
     ThrowIfDDFailed(hr, texts::kDDCreateSurface1.c_str());
     hr = created->QueryInterface(&g_iidDirectDrawSurface3, &surface);
@@ -366,50 +359,50 @@ std::uint32_t DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* sel
     return 0;
 }
 
-S3RE_FUNCTION(0x005bed50, DirectX_CDirectDraw_DDRestoreDisplayMode);
+S3RE_METHOD(0x005bed50, framework::CDirectDraw::DDRestoreDisplayMode);
 
 // Purpose: Restores the desktop's display mode (when the game leaves full
 // screen).
-std::uint32_t DirectX_CDirectDraw_DDRestoreDisplayMode(framework::CDirectDraw* self) {
-    auto* const directDraw = self->directDraw;
+std::uint32_t framework::CDirectDraw::DDRestoreDisplayMode() {
+    auto* const directDraw = this->directDraw;
     ThrowIfDDFailed(directDraw->RestoreDisplayMode(), texts::kDDRestoreDisplayMode.c_str());
     return 0;
 }
 
-S3RE_FUNCTION(0x005bed70, DirectX_CDirectDraw_DDGetDisplayMode);
+S3RE_METHOD(0x005bed70, framework::CDirectDraw::DDGetDisplayMode);
 
 // Purpose: Reads the current display mode (size, pixel format, refresh
 // rate) into a surface description.
-std::uint32_t DirectX_CDirectDraw_DDGetDisplayMode(framework::CDirectDraw* self, ddraw::SurfaceDesc* desc) {
+std::uint32_t framework::CDirectDraw::DDGetDisplayMode(ddraw::SurfaceDesc* desc) {
     std::memset(desc, 0, sizeof(SurfaceDesc));
     desc->size = sizeof(SurfaceDesc);
-    auto* const directDraw = self->directDraw;
+    auto* const directDraw = this->directDraw;
     const std::int32_t hr = directDraw->GetDisplayMode(desc);
     ThrowIfDDFailed(hr, texts::kDDGetDisplayMode.c_str());
     return 0;
 }
 
-S3RE_FUNCTION(0x005bedb0, DirectX_CDirectDraw_DDGetCaps);
+S3RE_METHOD(0x005bedb0, framework::CDirectDraw::DDGetCaps);
 
 // Purpose: Reads the capabilities of the driver and of the emulation layer.
-std::uint32_t DirectX_CDirectDraw_DDGetCaps(framework::CDirectDraw* self, void* driverCaps, void* helCaps) {
+std::uint32_t framework::CDirectDraw::DDGetCaps(void* driverCaps, void* helCaps) {
     std::memset(driverCaps, 0, kCapsZeroBytes);
     std::memset(helCaps, 0, kCapsZeroBytes);
     static_cast<std::uint32_t*>(driverCaps)[0] = kCapsSize;
     static_cast<std::uint32_t*>(helCaps)[0] = kCapsSize;
-    auto* const directDraw = self->directDraw;
+    auto* const directDraw = this->directDraw;
     const std::int32_t hr = directDraw->GetCaps(driverCaps, helCaps);
     ThrowIfDDFailed(hr, texts::kDDGetCaps.c_str());
     return 0;
 }
 
-S3RE_FUNCTION(0x005bee00, DirectX_CDirectDraw_DDWaitForVerticalBlank);
+S3RE_METHOD(0x005bee00, framework::CDirectDraw::DDWaitForVerticalBlank);
 
 // Purpose: Waits for the monitor's vertical blank (before presenting a
 // frame).
-std::uint32_t DirectX_CDirectDraw_DDWaitForVerticalBlank(framework::CDirectDraw* self, std::uint32_t flags,
-                                                         void* event) {
-    auto* const directDraw = self->directDraw;
+std::uint32_t framework::CDirectDraw::DDWaitForVerticalBlank(std::uint32_t flags,
+                                                             void* event) {
+    auto* const directDraw = this->directDraw;
     const std::int32_t hr = directDraw->WaitForVerticalBlank(flags, event);
     ThrowIfDDFailed(hr, texts::kDDWaitForVerticalBlank.c_str());
     return 0;
@@ -444,31 +437,31 @@ std::uint32_t framework::CDirectDraw::ReleasePalettes(std::uint32_t /*unused*/) 
 // DirectX::CSimpleSurface / DirectX::CSurface
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005bf010, DirectX_CSimpleSurface_DDLock);
+S3RE_METHOD(0x005bf010, framework::CSimpleSurface::DDLock);
 
 // Purpose: One attempt to lock the surface's memory for drawing.
-std::int32_t DirectX_CSimpleSurface_DDLock(framework::CSimpleSurface* self, void* rect, ddraw::SurfaceDesc* desc,
+std::int32_t framework::CSimpleSurface::DDLock(void* rect, ddraw::SurfaceDesc* desc,
                                                 std::uint32_t flags, void* event) {
-    auto* const surface = self->surface;
+    auto* const surface = this->surface;
     std::int32_t hr = surface->Lock(rect, desc, flags, event);
     if (hr != kOk && hr != kWasStillDrawing) {
-        hr = CheckResult(self, hr, texts::kDDLock.c_str());
+        hr = CheckResult(hr, texts::kDDLock.c_str());
     }
     return hr;
 }
 
-S3RE_FUNCTION(0x005bf050, DirectX_CSimpleSurface_Lock);
+S3RE_METHOD(0x005bf050, framework::CSimpleSurface::Lock);
 
 // Purpose: Locks the surface's memory (or a rectangle of it) so the game can
 // draw into it directly, retrying until DirectDraw grants it.
-std::uint32_t DirectX_CSimpleSurface_Lock(framework::CSimpleSurface* self, void* rect, ddraw::SurfaceDesc* desc,
+std::uint32_t framework::CSimpleSurface::Lock(void* rect, ddraw::SurfaceDesc* desc,
                                                std::uint32_t flags) {
     std::memset(desc, 0, sizeof(SurfaceDesc));
     desc->size = sizeof(SurfaceDesc);
     if (flags == 0) {
         flags = kLockWait;
     }
-    switch (self->version) {
+    switch (version) {
         case 1:
         case 2: flags &= kLockFlagsVersion1; break;
         case 3: flags &= kLockFlagsVersion3; break;
@@ -476,7 +469,7 @@ std::uint32_t DirectX_CSimpleSurface_Lock(framework::CSimpleSurface* self, void*
     }
     for (;;) {
         const std::int32_t hr =
-            self->DDLock(rect, desc, flags, nullptr);
+            DDLock(rect, desc, flags, nullptr);
         if (hr == kWasStillDrawing) {
             PauseThread(0);
             continue;
@@ -487,54 +480,54 @@ std::uint32_t DirectX_CSimpleSurface_Lock(framework::CSimpleSurface* self, void*
     }
 }
 
-S3RE_FUNCTION(0x005bf1a0, DirectX_CSimpleSurface_DDGetBltStatus);
+S3RE_METHOD(0x005bf1a0, framework::CSimpleSurface::DDGetBltStatus);
 
 // Purpose: Asks whether a blit to or from the surface can be started or is
 // done (the surface-copy benchmark waits on it).
-std::int32_t DirectX_CSimpleSurface_DDGetBltStatus(s3re::game::framework::CSimpleSurface* self, std::uint32_t flags) {
-    auto* const surface = self->surface;
+std::int32_t framework::CSimpleSurface::DDGetBltStatus(std::uint32_t flags) {
+    auto* const surface = this->surface;
     std::int32_t hr = surface->GetBltStatus(flags);
     if (hr != kWasStillDrawing && hr != kOk && hr != kNoBltHardware) {
-        hr = CheckResult(self, hr, texts::kDDGetBltStatus.c_str());
+        hr = CheckResult(hr, texts::kDDGetBltStatus.c_str());
     }
     return hr;
 }
 
-S3RE_FUNCTION(0x005bf1e0, DirectX_CSimpleSurface_GetInterface);
+S3RE_METHOD(0x005bf1e0, framework::CSimpleSurface::GetInterface);
 
 // Purpose: Hands out the surface's DirectDraw interface with a reference of
 // its own (the caller releases it).
-ddraw::Surface* DirectX_CSimpleSurface_GetInterface(s3re::game::framework::CSimpleSurface* self) {
-    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*self);
+ddraw::Surface* framework::CSimpleSurface::GetInterface() {
+    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*this);
     if (simple.createdInterface != nullptr) {
         simple.createdInterface->AddRef();
     }
     return simple.createdInterface;
 }
 
-S3RE_FUNCTION(0x005bf2a0, DirectX_CSurface_UseOwnInterfaceForDrawing);
+S3RE_METHOD(0x005bf2a0, framework::CSurface::UseOwnInterfaceForDrawing);
 
 // Purpose: After creating a surface: draw into the surface itself (a flip
 // chain draws into its back buffer instead).
-void DirectX_CSurface_UseOwnInterfaceForDrawing(framework::CSurface* self) {
-    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*self);
+void framework::CSurface::UseOwnInterfaceForDrawing() {
+    CSimpleSurface& simple = static_cast<CSimpleSurface&>(*this);
     simple.surface = simple.createdInterface;
 }
 
-S3RE_FUNCTION(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);
+S3RE_METHOD(0x005bf2b0, framework::CSimpleSurface::SetDirectDraw);
 
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
-void DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, s3re::game::framework::CDirectDraw* owner) {
-    self->owner = owner;
+void framework::CSimpleSurface::SetDirectDraw(s3re::game::framework::CDirectDraw* owner) {
+    this->owner = owner;
 }
 
-S3RE_FUNCTION(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc);
+S3RE_METHOD(0x005bf310, framework::CSurface::DDGetSurfaceDesc);
 
 // Purpose: Reads the surface's size after creating it and keeps it as the
 // rectangle (0, 0, width, height).
-std::uint32_t DirectX_CSurface_DDGetSurfaceDesc(framework::CSurface* self) {
-    CSurface* const object = self;
+std::uint32_t framework::CSurface::DDGetSurfaceDesc() {
+    CSurface* const object = this;
     SurfaceDesc desc{};
     desc.size = sizeof(SurfaceDesc);
     ddraw::GetSurfaceDescChecked(object, &desc);
@@ -563,27 +556,27 @@ std::uint32_t framework::CSurface::RestoreIfLost() {
     return 1;
 }
 
-S3RE_FUNCTION(0x005bf3d0, DirectX_CSurface_SetCaps);
+S3RE_METHOD(0x005bf3d0, framework::CSurface::SetCaps);
 
 // Purpose: Sets extra DirectDraw capability bits for the next Create (e.g.
 // system memory for the window's back buffer).
-void DirectX_CSurface_SetCaps(framework::CSurface* self, std::uint32_t caps) {
-    self->caps = caps;
+void framework::CSurface::SetCaps(std::uint32_t caps) {
+    this->caps = caps;
 }
 
-S3RE_FUNCTION(0x005bf3e0, DirectX_CSurface_SetPixelFormat);
+S3RE_METHOD(0x005bf3e0, framework::CSurface::SetPixelFormat);
 
 // Purpose: Sets the pixel format for the next Create.
-void DirectX_CSurface_SetPixelFormat(framework::CSurface* self, const void* format) {
-    std::memcpy(self->pixelFormat, format, kPixelFormatBytes);
+void framework::CSurface::SetPixelFormat(const void* format) {
+    std::memcpy(pixelFormat, format, kPixelFormatBytes);
 }
 
-S3RE_FUNCTION(0x005bf400, DirectX_CSurface_DDRestore);
+S3RE_METHOD(0x005bf400, framework::CSurface::DDRestore);
 
 // Purpose: Restores a lost surface's memory; a display mode that isn't the
 // game's (another program in full screen) counts as "not active".
-std::int32_t DirectX_CSurface_DDRestore(framework::CSurface* self) {
-    auto* const surface = self->createdInterface;
+std::int32_t framework::CSurface::DDRestore() {
+    auto* const surface = createdInterface;
     const std::int32_t hr = surface->Restore();
     if (hr == kWrongMode || hr == kNoExclusiveMode) {
         GameDebugLog(texts::kDDWrongMode);
@@ -670,7 +663,7 @@ S3RE_FUNCTION(0x005bf740, DirectX_CFlipSurface_DDFlip);
 std::int32_t DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, s3re::game::ddraw::Surface* target, std::uint32_t flags) {
     const std::int32_t hr = self->createdInterface->Flip(target, flags);
     if (hr != kOk && hr != kWasStillDrawing) {
-        CheckResult(self, hr, texts::kDDFlip.c_str());
+        self->CheckResult(hr, texts::kDDFlip.c_str());
     }
     return hr;
 }
@@ -800,7 +793,7 @@ std::uint32_t DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryFlipSurface*
     auto* const front = target->createdInterface;
     const std::int32_t hr =
         front->GetAttachedSurface(&attachedCaps, &target->surface);
-    CheckResult(target, hr, texts::kDDGetAttachedSurface.c_str());
+    target->CheckResult(hr, texts::kDDGetAttachedSurface.c_str());
     return object->DDGetSurfaceDesc();
 }
 
@@ -808,28 +801,28 @@ std::uint32_t DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryFlipSurface*
 // DirectX::COffscreenSurface / DirectX::COverlaySurface / DirectX::CPalette
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005bfab0, DirectX_COffscreenSurface_Construct);
+S3RE_METHOD(0x005bfab0, framework::COffscreenSurface::Construct);
 
 // Purpose: Constructor of an off-screen surface wrapper (back buffers,
 // the landscape and static images are drawn into such surfaces).
-s3re::game::framework::COffscreenSurface* DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self) {
-    return ::new (self) COffscreenSurface();
+s3re::game::framework::COffscreenSurface* framework::COffscreenSurface::Construct() {
+    return ::new (this) COffscreenSurface();
 }
 
 framework::COffscreenSurface::COffscreenSurface() {
     contentsValid = 0;
 }
 
-S3RE_FUNCTION(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy);
+S3RE_METHOD(0x005bfad0, framework::COffscreenSurface::DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of the off-screen and overlay
 // surfaces (one folded function; it destroys the CSurface).
-framework::COffscreenSurface* DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, std::uint32_t flags) {
-    DirectX_CSurface_Destroy(self);
+framework::COffscreenSurface* framework::COffscreenSurface::DeletingDestroy(std::uint32_t flags) {
+    CSurface::Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 namespace {
@@ -851,13 +844,13 @@ std::uint32_t CreateSized(CSurface* surface, std::uint32_t width, std::uint32_t 
 
 }  // namespace
 
-S3RE_FUNCTION(0x005bfaf0, DirectX_COffscreenSurface_Create);
+S3RE_METHOD(0x005bfaf0, framework::COffscreenSurface::Create);
 
 // Purpose: Creates the off-screen surface with the given size.
-void DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, std::uint32_t width,
+void framework::COffscreenSurface::Create(std::uint32_t width,
                                                           std::uint32_t height) {
-    CreateSized(AsSurface(self), width, height, kCapsOffscreenPlain);
-    self->contentsValid = 1;
+    CreateSized(AsSurface(this), width, height, kCapsOffscreenPlain);
+    contentsValid = 1;
 }
 
 S3RE_FUNCTION(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost);
@@ -876,37 +869,37 @@ std::uint32_t framework::COffscreenSurface::RestoreIfLost() {
     return restored;
 }
 
-S3RE_FUNCTION(0x005bfba0, DirectX_COverlaySurface_Construct);
+S3RE_METHOD(0x005bfba0, framework::COverlaySurface::Construct);
 
 // Purpose: Constructor of an overlay surface wrapper (the hardware mouse
 // cursor).
-s3re::game::framework::COverlaySurface* DirectX_COverlaySurface_Construct(framework::COverlaySurface* self) {
-    return ::new (self) COverlaySurface();
+s3re::game::framework::COverlaySurface* framework::COverlaySurface::Construct() {
+    return ::new (this) COverlaySurface();
 }
 
 framework::COverlaySurface::COverlaySurface() {}
 
-S3RE_FUNCTION(0x005bfbc0, DirectX_COverlaySurface_Create);
+S3RE_METHOD(0x005bfbc0, framework::COverlaySurface::Create);
 
 // Purpose: Creates the overlay surface (in video memory) with the given
 // size.
-void DirectX_COverlaySurface_Create(s3re::game::framework::COverlaySurface* self, std::uint32_t width,
+void framework::COverlaySurface::Create(std::uint32_t width,
                                                         std::uint32_t height) {
-    CreateSized(self, width, height, kCapsOverlay | kCapsVideoMemory);
+    CreateSized(this, width, height, kCapsOverlay | kCapsVideoMemory);
 }
 
-S3RE_FUNCTION(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay);
+S3RE_METHOD(0x005bfc70, framework::COverlaySurface::DDUpdateOverlay);
 
 // Purpose: Shows, moves or hides the overlay on a destination surface (the
 // screen); retried once after a lost surface.
-std::uint32_t DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COverlaySurface* self, void* sourceRect,
-                                                      s3re::game::framework::CSurface* destination, void* destinationRect,
-                                                      std::uint32_t flags, void* fx) {
+std::uint32_t framework::COverlaySurface::DDUpdateOverlay(void* sourceRect,
+                                                          s3re::game::framework::CSurface* destination, void* destinationRect,
+                                                          std::uint32_t flags, void* fx) {
     const auto update = [&](void* destinationInterface) {
-        auto* const overlay = self->createdInterface;
+        auto* const overlay = createdInterface;
         const std::int32_t hr = overlay->UpdateOverlay(sourceRect, static_cast<ddraw::Surface*>(destinationInterface),
                                                        destinationRect, flags, fx);
-        return CheckResult(self, hr, texts::kDDUpdateOverlay.c_str());
+        return CheckResult(hr, texts::kDDUpdateOverlay.c_str());
     };
     if (destination == nullptr) {
         std::int32_t hr = update(nullptr);
@@ -915,19 +908,19 @@ std::uint32_t DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COv
         }
         return static_cast<std::uint32_t>(hr);
     }
-    ddraw::Surface* const destinationInterface = DirectX_CSimpleSurface_GetInterface(destination);
+    ddraw::Surface* const destinationInterface = destination->GetInterface();
     if (update(destinationInterface) == kSurfaceLost) {
         update(destinationInterface);
     }
     return destinationInterface->Release();
 }
 
-S3RE_FUNCTION(0x005bfc50, DirectX_COverlaySurface_Hide);
+S3RE_METHOD(0x005bfc50, framework::COverlaySurface::Hide);
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
-std::uint32_t DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, framework::CSurface* destination) {
-    return DirectX_COverlaySurface_DDUpdateOverlay(self, nullptr, destination, nullptr,
-                                                   kOverlayHide, nullptr);
+std::uint32_t framework::COverlaySurface::Hide(framework::CSurface* destination) {
+    return DDUpdateOverlay(nullptr, destination, nullptr,
+                           kOverlayHide, nullptr);
 }
 
 S3RE_FUNCTION(0x005bfd60, DirectX_CPalette_Release);

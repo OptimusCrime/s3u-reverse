@@ -78,15 +78,7 @@ void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  //
 s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_memory_block.cpp
-void LobbyClient_CLobbySession_IgnorePlayer(lobby::LobbySession* self, const msvc6::String* name,
-                                            const lobby::Group* group,
-                                            std::uint32_t ignore);  // game/net/lobby_ignore_player.cpp
-void LobbyClient_CLobbySession_ToggleChatLog(lobby::LobbySession* self,
-                                             const lobby::Group* group);  // game/net/lobby_chat_log.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
@@ -99,8 +91,6 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
 namespace s3re::msvc6 {
 std::uint32_t String_FindText(const ::s3re::msvc6::String* self, const char* s,
                               std::uint32_t pos);  // msvc6/string_search.cpp
-std::int32_t String_CompareString(const ::s3re::msvc6::String* self,
-                                  const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -282,7 +272,7 @@ void Command::IgnorePlayer(std::uint32_t cut, std::uint32_t ignore) {
     String* const rest = At(&RunChatCommandFrame::string14);
     rest->FromSubstr(text_, cut, Npos(), Alloc(&RunChatCommandFrame::match));
     c_.Push(&msvc6::String_Destroy, rest);
-    LobbyClient_CLobbySession_IgnorePlayer(session_, rest, group_, ignore);
+    session_->IgnorePlayer(rest, group_, ignore);
     EraseAndFree(rest);
 }
 
@@ -368,7 +358,7 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
         game::ui::Lobby_ToUpperCopy(named, upperPlayer);
     c_.Push(&msvc6::String_Destroy, upperPlayer);
     frame_->match = static_cast<std::uint32_t>(
-                        msvc6::String_CompareString(upper, upperName)) == 0
+                        upper->Compare(upperName)) == 0
                         ? 1
                         : 0;
     Free(w, upperPlayer);
@@ -498,7 +488,7 @@ void Command::Run() {
     } else if (StartsWith(kUnignoreLength, &RunChatCommandFrame::match, &RunChatCommandFrame::message, texts::kUnignoreCommand.c_str())) {
         IgnorePlayer(kUnignoreLength, kUnignore);
     } else if (StartsWith(kChatLogLength, &RunChatCommandFrame::match, &RunChatCommandFrame::message, texts::kChatLogCommand.c_str())) {
-        LobbyClient_CLobbySession_ToggleChatLog(session_, group_);
+        session_->ToggleChatLog(group_);
     } else if (StartsWith(kWhisperLength, &RunChatCommandFrame::match, &RunChatCommandFrame::message, texts::kWhisperCommand.c_str())) {
         RunWhisper(kWhisper);
     } else if (StartsWith(kWLength, &RunChatCommandFrame::byte27, &RunChatCommandFrame::string38, texts::kWCommand.c_str())) {
@@ -520,13 +510,13 @@ struct RunChatCommandArgs {
 
 void RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
 
-std::uint32_t LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, const lobby::Group* group,
-                                                       const String* text) {
-    RunInFrame(&RunChatCommandBody, self, RunChatCommandArgs{group, text});
+std::uint32_t lobby::LobbySession::RunChatCommand(const lobby::Group* group,
+                                                  const String* text) {
+    RunInFrame(&RunChatCommandBody, this, RunChatCommandArgs{group, text});
     return 0;  // (left over in the original, no caller reads it)
 }
 
-S3RE_FUNCTION(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand);
+S3RE_METHOD(0x005c67a0, lobby::LobbySession::RunChatCommand);
 
 // Purpose: runs a "/" command typed into the lobby chat: ignoring or
 // no longer ignoring a player, switching the chat log, whispering to a

@@ -10,16 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::CCampaignEndDialog* CCampaignEndDialog_Construct(s3re::game::CCampaignEndDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
 void CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline s3re::game::CCampaignEndDialog* CCampaignEndDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived) {
-    return CCampaignEndDialog_Construct(this, graphicsData, drawThread, picture, mostDerived);
-}
 __forceinline void CCampaignEndDialog::Destroy() {
     return CCampaignEndDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }

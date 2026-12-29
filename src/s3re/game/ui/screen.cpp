@@ -71,8 +71,8 @@ S3RE_CONSTRUCT_PART(ui::CScreen, CScreen_ConstructPart, std::uint32_t mostDerive
 
 // Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
 // empty message queue.
-s3re::game::ui::CScreen* CScreen_Construct(ui::CScreen* screen, std::uint32_t mostDerived) {
-    return CScreen_ConstructPart(screen, mostDerived);
+s3re::game::ui::CScreen* ui::CScreen::Construct(std::uint32_t mostDerived) {
+    return CScreen_ConstructPart(this, mostDerived);
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
@@ -102,7 +102,7 @@ std::uint32_t CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, Message m
     return result;
 }
 
-S3RE_FUNCTION(0x00417d10, CScreen_Construct);
+S3RE_METHOD(0x00417d10, ui::CScreen::Construct);
 S3RE_FUNCTION(0x00429900, MsgConsoleList_NewLink);
 S3RE_FUNCTION(0x00417fa0, CScreen_QueueMessage);
 

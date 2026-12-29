@@ -10,42 +10,22 @@
 
 namespace s3re::game {
 
-s3re::game::CUpDown* CUpDown_Construct(s3re::game::CUpDown* self, const s3re::PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
 void CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self);
-std::int32_t CUpDown_GetValue(s3re::game::CUpDown* self);
 void CUpDown_OnButtonClicked(s3re::game::CUpDown* self, s3re::game::ui::CScreenElement* button);
 std::uint32_t CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
-void CUpDown_SetRange(s3re::game::CUpDown* self, std::int32_t min, std::int32_t max);
-void CUpDown_SetValue(s3re::game::CUpDown* self, std::int32_t value);
-void CUpDown_UpdateText(s3re::game::CUpDown* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline s3re::game::CUpDown* CUpDown::Construct(const s3re::PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived) {
-    return CUpDown_Construct(this, rect, minimum, maximum, mostDerived);
-}
 __forceinline void CUpDown::Destroy() {
     return CUpDown_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::int32_t CUpDown::GetValue() {
-    return CUpDown_GetValue(this);
 }
 __forceinline void CUpDown::OnButtonClicked(s3re::game::ui::CScreenElement* button) {
     return CUpDown_OnButtonClicked(this, button);
 }
 __forceinline std::uint32_t CUpDown::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
     return CUpDown_OnResized(s3re::game::ui::ElementPlace(this), rect, delta);
-}
-__forceinline void CUpDown::SetRange(std::int32_t min, std::int32_t max) {
-    return CUpDown_SetRange(this, min, max);
-}
-__forceinline void CUpDown::SetValue(std::int32_t value) {
-    return CUpDown_SetValue(this, value);
-}
-__forceinline void CUpDown::UpdateText() {
-    return CUpDown_UpdateText(this);
 }
 
 }  // namespace s3re::game

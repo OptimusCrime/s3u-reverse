@@ -62,10 +62,6 @@ constexpr std::uint8_t kFree = 0xff;         // Tile::owner / Settler::owner of 
 // replace them by recording stubs): ResetSettlerToIdle belongs to another
 // work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
 
-void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
-    world->ResetSettlerToIdle(settler);
-}
-
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
 }
@@ -94,24 +90,24 @@ std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t pl
 
 // Purpose: When a tile changes hands, a civilian of the old owner standing on
 // it stops what he is doing.
-void CGameData_ResetCivilianOnTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    const Tile& tile = TileAt(world, x, y);
+void CGameData::ResetCivilianOnTile(std::uint32_t x, std::uint32_t y) {
+    const Tile& tile = TileAt(this, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler == 0) {
         return;
     }
-    const Settler& record = world->settlers[settler];
+    const Settler& record = settlers[settler];
     if (record.owner != tile.owner || ClassOf(record) != SettlerClass::Civilian) {
         return;
     }
-    ResetSettlerToIdle(world, settler);
+    ResetSettlerToIdle(settler);
 }
 
 // Purpose: When a tile changes hands, the goods pile lying on it is lost to
 // its old owner: settlers on their way to fetch from it give up, it leaves
 // the area's goods lists and the owner's goods counter.
-void CGameData_LosePileOnTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = TileAt(world, x, y);
+void CGameData::LosePileOnTile(std::uint32_t x, std::uint32_t y) {
+    Tile& tile = TileAt(this, x, y);
     const std::uint32_t area = tile.area;
     if (!IsLandArea(static_cast<std::uint16_t>(area))) {
         return;
@@ -120,54 +116,54 @@ void CGameData_LosePileOnTile(CGameData* world, std::uint32_t x, std::uint32_t y
         return;
     }
     const std::uint32_t number = tile.object_number;
-    Pile& pile = world->piles[number];
+    Pile& pile = piles[number];
     if (pile.art == PileKind::Dropped) {
         if (pile.leaving != 0) {
-            for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-                const Settler& settler = world->settlers[n];
+            for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+                const Settler& settler = settlers[n];
                 if (settler.owner != kFree && IsFetchingJob(settler.job) && settler.target_x == pile.x &&
                     settler.target_y == pile.y) {
-                    ResetSettlerToIdle(world, n);
+                    ResetSettlerToIdle(n);
                 }
             }
         }
         GameDebugLog(texts::kPileLost, number, area);
         if (pile.prev != 0) {
-            world->piles[pile.prev].next = pile.next;
+            piles[pile.prev].next = pile.next;
         } else {
             // The good byte indexes the list heads without a bound check.
-            *(world->areas[area].piles_by_goods + Value(pile.good)) = pile.next;
+            *(areas[area].piles_by_goods + Value(pile.good)) = pile.next;
         }
         if (pile.next != 0) {
-            world->piles[pile.next].prev = pile.prev;
+            piles[pile.next].prev = pile.prev;
         }
     } else {
         GameDebugLog(texts::kIllegalPileInChangingLand, number, static_cast<std::uint32_t>(pile.amount),
                      static_cast<std::uint32_t>(pile.art), static_cast<std::uint32_t>(pile.good));
         GameDebugLog(texts::kPositionXY, static_cast<std::uint32_t>(pile.x), static_cast<std::uint32_t>(pile.y));
     }
-    CGameData_SubtractPlayerCounter(world, tile.owner, Value(pile.good), pile.amount);
+    CGameData_SubtractPlayerCounter(this, tile.owner, Value(pile.good), pile.amount);
 }
 
 // Purpose: Takes a tile away from its owner (e.g. when territory is lost):
 // civilians on it stop, a pile on it is lost, and the economy area is split
 // if the tile connected parts of it.
-void CGameData_ClearTileOwner(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    std::uint8_t& owner = TileAt(world, x, y).owner;
+void CGameData::ClearTileOwner(std::uint32_t x, std::uint32_t y) {
+    std::uint8_t& owner = TileAt(this, x, y).owner;
     if (owner == kFree) {
         return;
     }
-    CGameData_ResetCivilianOnTile(world, x, y);
-    CGameData_LosePileOnTile(world, x, y);
+    ResetCivilianOnTile(x, y);
+    LosePileOnTile(x, y);
     owner = kFree;
-    if (IsLandArea(TileAt(world, x, y).area)) {
-        world->SplitAreaAtTile(x, y);
+    if (IsLandArea(TileAt(this, x, y).area)) {
+        SplitAreaAtTile(x, y);
     }
 }
 
-S3RE_FUNCTION(0x0050e980, CGameData_ResetCivilianOnTile);
-S3RE_FUNCTION(0x00504f70, CGameData_LosePileOnTile);
-S3RE_FUNCTION(0x0051b640, CGameData_ClearTileOwner);
+S3RE_METHOD(0x0050e980, CGameData::ResetCivilianOnTile);
+S3RE_METHOD(0x00504f70, CGameData::LosePileOnTile);
+S3RE_METHOD(0x0051b640, CGameData::ClearTileOwner);
 
 // --- RecalculateTerritory -----------------------------------------------------
 
@@ -323,7 +319,7 @@ void CGameData_RecalculateTerritory(CGameData* world, std::uint32_t x, std::uint
     // 3. Border marks.
     for (std::int32_t i = -kBorderRadius; i <= kBorderRadius; ++i) {
         for (std::int32_t j = -kBorderRadius; j <= kBorderRadius; ++j) {
-            CGameData_UpdateBorderFlagsAround(world, x + static_cast<std::uint32_t>(i),
+            world->UpdateBorderFlagsAround(x + static_cast<std::uint32_t>(i),
                                                        y + static_cast<std::uint32_t>(j));
         }
     }

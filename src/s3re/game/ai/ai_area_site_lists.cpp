@@ -58,7 +58,6 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, ai::SiteTreeNode** out);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
@@ -511,25 +510,21 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
 
 }  // namespace
 
-void AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, AiArea* record, std::uint32_t player);
-void AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, std::uint32_t player,
-                                    std::uint32_t area, std::uint32_t type);
-
-S3RE_FUNCTION(0x00556630, AI_CEvaLand_FillAreaSiteLists);
-S3RE_FUNCTION(0x005579d0, AI_CEvaLand_RefillAreaSiteList);
+S3RE_METHOD(0x00556630, ai::AiLandEvaluation::FillAreaSiteLists);
+S3RE_METHOD(0x005579d0, ai::AiLandEvaluation::RefillAreaSiteList);
 
 // Purpose: Rates every land cell of a computer player's economy area as a
 // place for each building type and keeps the candidates per type, best
 // first, in the area record (for a new area, and when an area changes
 // owner).
-void AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, AiArea* record,
-                                   std::uint32_t player) {
+void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record,
+                                             std::uint32_t player) {
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
     for (SiteTree& tree : record->site_trees) {
         EraseAll(tree);
     }
-    ForEachAreaCell(self, player, area, [&](const CellScan& scan) {
+    ForEachAreaCell(this, player, area, [&](const CellScan& scan) {
         RateResources(*record, scan, race);
         RateFromNeighbours(*record, scan, CountNearbyBuildings(scan), race);
     });
@@ -538,9 +533,9 @@ void AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, AiArea* record,
 // Purpose: Re-rates the cells of one economy area for one building type
 // (after a building of a related type was placed there, the candidates
 // change).
-void AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, std::uint32_t player,
-                                    std::uint32_t area, std::uint32_t type) {
-    auto* const head = self->lists[player & 0xffff].head;
+void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player,
+                                              std::uint32_t area, std::uint32_t type) {
+    auto* const head = lists[player & 0xffff].head;
     AiAreaNode* node = head->next;
     while (node != head && node->value.area != static_cast<std::uint16_t>(area)) {
         node = node->next;
@@ -561,7 +556,7 @@ void AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, std::uint32_t player
     case Emptying::None:
         break;
     }
-    ForEachAreaCell(self, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
+    ForEachAreaCell(this, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
         RefillResources(record, scan, type);
         RefillFromNeighbours(record, scan, CountNearbyBuildings(scan), type, race);
     });

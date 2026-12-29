@@ -78,12 +78,8 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/win32_locks.cpp
 // net/menu_shared_create_tcp.cpp
-std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, const s3re::msvc6::String* gameName,
-                                                      const s3re::msvc6::String* playerName);
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp
-void CMenuSharedData_RequestCreateSession(MenuSharedData* self, const msvc6::String* gameName,
-                                                              const msvc6::String* password);
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
 std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String* path,
@@ -91,8 +87,6 @@ std::uint32_t GameSettings_LoadSaveGame(GameSettings* self, const msvc6::String*
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_validate.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
 namespace {

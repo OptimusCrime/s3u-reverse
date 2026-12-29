@@ -48,16 +48,15 @@ constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
 }  // namespace
 
-void CGraphicsData_Close(gfx::CGraphicsData* self);
 std::uint32_t IsPathOnRemovableDrive(void* self, const msvc6::String* path,
                                      std::uint32_t otherwise);
 
-S3RE_FUNCTION(0x005fa690, CGraphicsData_Close);
+S3RE_METHOD(0x005fa690, gfx::CGraphicsData::Close);
 
 // Purpose: unmaps the graphics files (when the drawing surfaces are
 // released or the game ends) and forgets every table.
-void CGraphicsData_Close(gfx::CGraphicsData* self) {
-    CGraphicsData* const gfx = self;
+void gfx::CGraphicsData::Close() {
+    CGraphicsData* const gfx = this;
     if (gfx->views[0] != nullptr) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
             if (gfx->views[group] != nullptr) {

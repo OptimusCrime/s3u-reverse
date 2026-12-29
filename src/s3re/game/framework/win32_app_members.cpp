@@ -51,8 +51,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle,
-                                           std::uint32_t b);  // framework/win32_classes.cpp
 
 namespace {
 
@@ -73,50 +71,44 @@ void Assert(const GameText& expression, const GameText& file, std::uint32_t line
 
 }  // namespace
 
-s3re::game::framework::CWindow* Win32_CWindow_Construct(s3re::game::framework::CWindow* self);
-s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self);
-s3re::game::framework::CDirectXMainWindow* DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self);
-s3re::game::framework::CGameMainWindow* DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self);
 s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self);
-std::uint32_t Win32_CWin32Waitable_IsSame(framework::CWin32Waitable* self, void* other);
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);
-void Win32_CMessageQueue_OnIdle(framework::CMessageQueue* self);
 
-S3RE_FUNCTION(0x0060fe50, Win32_CWindow_Construct);
-S3RE_FUNCTION(0x006100a0, Win32_CMainWindow_Construct);
-S3RE_FUNCTION(0x005b8fc0, DirectX_CDirectXMainWindow_Construct);
-S3RE_FUNCTION(0x005b5cf0, DirectX_CGameMainWindow_Construct);
+S3RE_METHOD(0x0060fe50, framework::CWindow::Construct);
+S3RE_METHOD(0x006100a0, framework::CMainWindow::Construct);
+S3RE_METHOD(0x005b8fc0, framework::CDirectXMainWindow::Construct);
+S3RE_METHOD(0x005b5cf0, framework::CGameMainWindow::Construct);
 S3RE_FUNCTION(0x0060c770, Win32_CSemaphore_Construct);
-S3RE_FUNCTION(0x0060c500, Win32_CWin32Waitable_IsSame);
+S3RE_METHOD(0x0060c500, framework::CWin32Waitable::IsSame);
 S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
 S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
-S3RE_FUNCTION(0x0060d720, Win32_CMessageQueue_OnIdle);
+S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
 
 // Purpose: Constructor of a framework window (no window handle yet).
-s3re::game::framework::CWindow* Win32_CWindow_Construct(s3re::game::framework::CWindow* self) {
-    return ::new (self) framework::CWindow();
+s3re::game::framework::CWindow* framework::CWindow::Construct() {
+    return ::new (this) framework::CWindow();
 }
 
 framework::CWindow::CWindow() {}
 
 // Purpose: Constructor of the framework's main window class.
-s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self) {
-    return ::new (self) framework::CMainWindow();
+s3re::game::framework::CMainWindow* framework::CMainWindow::Construct() {
+    return ::new (this) framework::CMainWindow();
 }
 
 framework::CMainWindow::CMainWindow() {}
 
 // Purpose: Constructor of the DirectX layer's main window class.
-s3re::game::framework::CDirectXMainWindow* DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self) {
-    return ::new (self) framework::CDirectXMainWindow();
+s3re::game::framework::CDirectXMainWindow* framework::CDirectXMainWindow::Construct() {
+    return ::new (this) framework::CDirectXMainWindow();
 }
 
 framework::CDirectXMainWindow::CDirectXMainWindow() {}
 
 // Purpose: Constructor of the game's main window; remembers it globally.
-s3re::game::framework::CGameMainWindow* DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self) {
-    return ::new (self) framework::CGameMainWindow();
+s3re::game::framework::CGameMainWindow* framework::CGameMainWindow::Construct() {
+    return ::new (this) framework::CGameMainWindow();
 }
 
 framework::CGameMainWindow::CGameMainWindow() {
@@ -138,8 +130,8 @@ framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
 
 // Purpose: Whether two waitable objects are the same object (used when
 // waiting for one of several).
-std::uint32_t Win32_CWin32Waitable_IsSame(framework::CWin32Waitable* self, void* other) {
-    return self == other ? 1 : 0;
+std::uint32_t framework::CWin32Waitable::IsSame(void* other) {
+    return this == other ? 1 : 0;
 }
 
 // Purpose: The framework's wait times (ms) for its thread waits.
@@ -162,7 +154,7 @@ framework::CApplication::~CApplication() noexcept(false) {
 
 // Purpose: A message queue's idle handler that derived classes must
 // replace (asserts).
-void Win32_CMessageQueue_OnIdle(framework::CMessageQueue* /*self*/) {
+void framework::CMessageQueue::OnIdle() {
     Assert(texts::kNearlyPureVirtual, texts::kSynchronizeFile, kLineMessageQueueOnIdle);
 }
 

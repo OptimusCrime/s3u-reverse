@@ -115,7 +115,6 @@ std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self);    
     const framework::CHResult* self, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-const char* String_CStr(const ::s3re::msvc6::String* self);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -267,7 +266,7 @@ void UnwindBody(Frame& f) {
                 }
                 break;
             case kDestroyHandle:
-                Win32_CInternetHandle_Destroy(f.connected.get());  // through a jump
+                f.connected.get()->Destroy();  // through a jump
                 break;
             case kNone:
                 break;
@@ -426,7 +425,7 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     f.patch->Create(f.patches->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
-    const auto text = msvc6::String_CStr(&f.file);
+    const auto text = f.file.CStr();
     String value;
     value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);

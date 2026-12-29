@@ -104,7 +104,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void CListBox_AddItem(ui::CListBox* self, const s3re::msvc6::String* item, std::uint32_t scrollTo);
 // ui/ui_list_selection.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);

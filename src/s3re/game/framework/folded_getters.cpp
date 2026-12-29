@@ -104,12 +104,12 @@ std::uint8_t GetMemberByte68(const DirkPlayer* self) {
 
 // Purpose: Gives three values of a player setup that the savegame and the setup dialogs store
 // (probably start-position data from the map).
-std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, std::uint32_t* a, std::uint32_t* b,
+std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b,
                                                      std::uint32_t* c) {
-    *a = self->saved_values[0];
-    *b = self->saved_values[1];
-    *c = self->saved_values[2];
-    return self->saved_values[2];
+    *a = saved_values[0];
+    *b = saved_values[1];
+    *c = saved_values[2];
+    return saved_values[2];
 }
 
 S3RE_FUNCTION(0x00618250, Folded_GetMember4);
@@ -184,7 +184,7 @@ S3RE_FUNCTION(0x0049f590, GetMemberDword14);
 S3RE_FUNCTION(0x0049f350, GetMemberDword5C);
 S3RE_FUNCTION(0x0049dec0, GetMemberDword70);
 S3RE_FUNCTION(0x0049f580, GetMemberByte68);
-S3RE_FUNCTION(0x0049fed0, DirkPlayer_SavedValues);
+S3RE_METHOD(0x0049fed0, DirkPlayer::SavedValues);
 S3RE_FUNCTION(0x0049f510, GetMemberDword64);
 S3RE_FUNCTION(0x00414030, GetMemberByte189);
 

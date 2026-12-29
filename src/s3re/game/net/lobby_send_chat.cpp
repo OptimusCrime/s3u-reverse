@@ -61,13 +61,7 @@ namespace s3re::game {
 s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                  const ::s3re::msvc6::String* text,
                                                  std::uint32_t d);           // game/net/lobby_messages.cpp
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
-std::uint32_t LobbyClient_CLobbySession_RunChatCommand(lobby::LobbySession* self,
-                                                       const lobby::Group* group,
-                                                       const msvc6::String* text);  // game/net/lobby_chat_command.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -192,13 +186,13 @@ struct SendChatMessageArgs {
 
 void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
-std::uint32_t LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, const lobby::Group* group,
-                                                        const String* text) {
-    RunInFrame(&SendChatMessageBody, self, SendChatMessageArgs{group, text});
+std::uint32_t lobby::LobbySession::SendChatMessage(const lobby::Group* group,
+                                                   const String* text) {
+    RunInFrame(&SendChatMessageBody, this, SendChatMessageArgs{group, text});
     return 0;  // (left over in the original, no caller reads it)
 }
 
-S3RE_FUNCTION(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage);
+S3RE_METHOD(0x005c62b0, lobby::LobbySession::SendChatMessage);
 
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
@@ -234,7 +228,7 @@ void SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendCha
         if (groups->length != 0) {
             if (groups->Find(group, kFindGroupExact, index) != 0) {
                 if (IsCommand(c, frame, copy)) {
-                    LobbyClient_CLobbySession_RunChatCommand(session, group, copy);
+                    session->RunChatCommand(group, copy);
                 } else {
                     ShortenSpaceRuns(c, frame, copy);
                     SendToGroup(c, frame, session, group, copy);

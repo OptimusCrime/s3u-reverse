@@ -59,7 +59,7 @@ ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
     EmptyString(text, kCompleteObjectAllocator);
     style = kTextButtonStyle;
-    framework::UndoOnUnwind([&] { msvc6::String_AssignTextOrEmpty(&text, TextById(Element(), textId)); },
+    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(Element(), textId)); },
                             [&] { msvc6::String_Destroy(&text); });  // state 2
 }
 
@@ -74,20 +74,20 @@ S3RE_CONSTRUCT_PART(ui::CTextButton, CTextButton_ConstructTextIdPart, const Pixe
 S3RE_DESTROY_PART(ui::ElementThis<ui::CTextButton>, CTextButton_DestroyPart);
 
 // Purpose: Builds a button with a text label (most menu buttons).
-s3re::game::ui::CTextButton* CTextButton_Construct(ui::CTextButton* button, const PixelRect* rect,
+s3re::game::ui::CTextButton* ui::CTextButton::Construct(const PixelRect* rect,
                                                 const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
                                                 std::uint32_t mostDerived) {
-    return WithAllocatorByte(button, mostDerived, [&] {
-        CTextButton_ConstructPart(button, rect, text, toggle, file, mostDerived);
+    return WithAllocatorByte(this, mostDerived, [&] {
+        CTextButton_ConstructPart(this, rect, text, toggle, file, mostDerived);
     });
 }
 
 // Purpose: Builds a button labelled with a text from the game's text table.
-s3re::game::ui::CTextButton* CTextButton_ConstructTextId(ui::CTextButton* button, const PixelRect* rect,
+s3re::game::ui::CTextButton* ui::CTextButton::ConstructTextId(const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived) {
-    return WithAllocatorByte(button, mostDerived, [&] {
-        CTextButton_ConstructTextIdPart(button, rect, textId, toggle, file, mostDerived);
+    return WithAllocatorByte(this, mostDerived, [&] {
+        CTextButton_ConstructTextIdPart(this, rect, textId, toggle, file, mostDerived);
     });
 }
 
@@ -96,8 +96,8 @@ void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self) {
     CTextButton_DestroyPart(self);
 }
 
-S3RE_FUNCTION(0x0041b470, CTextButton_Construct);
-S3RE_FUNCTION(0x0041b640, CTextButton_ConstructTextId);
+S3RE_METHOD(0x0041b470, ui::CTextButton::Construct);
+S3RE_METHOD(0x0041b640, ui::CTextButton::ConstructTextId);
 S3RE_FUNCTION(0x0042ab70, CTextButton_Destroy);
 
 }  // namespace s3re::game

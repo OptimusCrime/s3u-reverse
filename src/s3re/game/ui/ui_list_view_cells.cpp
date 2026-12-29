@@ -86,8 +86,6 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
 // ui/ui_list_items.cpp
-void CProgressBar_SetProgress(s3re::game::ui::CProgressBar* self, std::uint32_t maximum,
-                                                  std::uint32_t value);
 // ui/ui_list_vectors.cpp
 std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t n);
 
@@ -102,55 +100,55 @@ constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, in
 }  // namespace
 
 // Purpose: Sets the range and value of the up-down field in a list view cell.
-void CListView_SetCellUpDown(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                             std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
-    if (ColumnBare(self, column).type != kUpDownColumn) {
+void ui::CListView::SetCellUpDown(std::uint32_t line, std::uint32_t column,
+                                  std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value) {
+    if (ColumnBare(this, column).type != kUpDownColumn) {
         return;
     }
-    auto* const spinner = CellAs<CUpDown>(self, CellKey(line, column), type_descriptor::kCUpDown);
+    auto* const spinner = CellAs<CUpDown>(this, CellKey(line, column), type_descriptor::kCUpDown);
     spinner->SetRange(static_cast<std::int32_t>(minimum), static_cast<std::int32_t>(maximum));
     spinner->SetValue(static_cast<std::int32_t>(value));
 }
 
 // Purpose: Sets the progress shown in a list view cell (e.g. a player's loading progress).
-void CListView_SetCellProgress(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                               std::uint32_t maximum, std::uint32_t value) {
-    if (ColumnBare(self, column).type != kProgressColumn) {
+void ui::CListView::SetCellProgress(std::uint32_t line, std::uint32_t column,
+                                    std::uint32_t maximum, std::uint32_t value) {
+    if (ColumnBare(this, column).type != kProgressColumn) {
         return;
     }
-    CellAs<ui::CProgressBar>(self, CellKey(line, column), type_descriptor::kCProgressBar)->SetProgress(maximum, value);
+    CellAs<ui::CProgressBar>(this, CellKey(line, column), type_descriptor::kCProgressBar)->SetProgress(maximum, value);
 }
 
 // Purpose: Gives a list view column (its header and every cell) a tooltip text.
-void CListView_SetColumnTooltip(ui::CListView* self, std::uint32_t column, std::uint32_t textId) {
-    ColumnBare(self, column).SetTooltipTextId(textId);
+void ui::CListView::SetColumnTooltip(std::uint32_t column, std::uint32_t textId) {
+    ColumnBare(this, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < self->lines.length; ++line, key += 0x10000) {
-        CellAs<ui::CControl>(self, key, type_descriptor::kCControl)->SetTooltipTextId(textId);
+    for (std::uint32_t line = 0; line < lines.length; ++line, key += 0x10000) {
+        CellAs<ui::CControl>(this, key, type_descriptor::kCControl)->SetTooltipTextId(textId);
     }
 }
 
 // Purpose: Shows the list view's scroll bar only when not all lines fit,
 // and sizes the client area to match.
-std::uint32_t CListView_UpdateScrollBar(ui::CListView* self) {
-    const std::int32_t elementTop = self->Element()->rect.top;
-    self->scroll_bar.SetRange(self->top_line, static_cast<std::int32_t>(self->lines.length), self->fully_visible_lines);
+std::uint32_t ui::CListView::UpdateScrollBar() {
+    const std::int32_t elementTop = Element()->rect.top;
+    scroll_bar.SetRange(top_line, static_cast<std::int32_t>(lines.length), fully_visible_lines);
     std::int32_t y = elementTop;
-    if (self->headers_shown != 0) {
-        y += static_cast<std::int32_t>(self->header_height);
+    if (headers_shown != 0) {
+        y += static_cast<std::int32_t>(header_height);
     }
     // The element's rect, read afresh each time (as the original).
-    auto rect = [&]() -> const PixelRect& { return self->Element()->rect; };
-    PixelRect& client = self->client;
+    auto rect = [&]() -> const PixelRect& { return Element()->rect; };
+    PixelRect& client = this->client;
     const bool allFit =
-        self->lines.length <= static_cast<std::uint32_t>(self->fully_visible_lines) && self->top_line <= 0;
+        lines.length <= static_cast<std::uint32_t>(fully_visible_lines) && top_line <= 0;
     const std::int32_t left = rect().left;
     client.top = y + kClientInset;
     client.left = left + kClientInset;
     if (allFit) {
         client.right = rect().right - kClientInset;
         const std::int32_t bottom = rect().bottom;
-        self->scroll_bar_shown = 0;
+        scroll_bar_shown = 0;
         client.bottom = bottom - kClientInset;
     } else {
         client.right = rect().right - kClientRightWithBar;
@@ -158,25 +156,25 @@ std::uint32_t CListView_UpdateScrollBar(ui::CListView* self) {
         const std::int32_t right = rect().right;
         const std::int32_t bottom = rect().bottom;
         const PixelRect bar{right - kScrollBarWidth, y, right, bottom};
-        self->scroll_bar.Element()->SetRect(&bar);
-        self->scroll_bar_shown = 1;
+        scroll_bar.Element()->SetRect(&bar);
+        scroll_bar_shown = 1;
     }
-    return self->ShowChild(self->scroll_bar_shown, self->scroll_bar.Element());
+    return ShowChild(scroll_bar_shown, scroll_bar.Element());
 }
 
 // Purpose: Places the column headers of a list view left to right.
-void CListView_LayoutColumns(ui::CListView* self) {
-    const PixelRect& client = self->client;
+void ui::CListView::LayoutColumns() {
+    const PixelRect& client = this->client;
     std::int32_t x = client.left;
     if (x > client.right) {
         return;
     }
-    for (std::uint32_t i = 0; i < self->columns.length; ++i) {
+    for (std::uint32_t i = 0; i < columns.length; ++i) {
         const std::int32_t start = x;
-        x += ColumnBare(self, i).width;
-        ListColumn& column = ColumnBare(self, i);
-        const auto height = static_cast<std::uint32_t>(self->header_height);
-        const std::int32_t top = self->Element()->rect.top;
+        x += ColumnBare(this, i).width;
+        ListColumn& column = ColumnBare(this, i);
+        const auto height = static_cast<std::uint32_t>(header_height);
+        const std::int32_t top = Element()->rect.top;
         column.SetPosition(static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(top), height);
         if (x > client.right) {
             break;
@@ -186,23 +184,23 @@ void CListView_LayoutColumns(ui::CListView* self) {
 
 // Purpose: Sets the text colour of a list view cell (not for the column
 // types 2 and 4).
-void CListView_SetCellTextColor(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                                std::uint32_t colour) {
-    if (ColumnBare(self, column).type == kTextImageButtonColumn) {
+void ui::CListView::SetCellTextColor(std::uint32_t line, std::uint32_t column,
+                                     std::uint32_t colour) {
+    if (ColumnBare(this, column).type == kTextImageButtonColumn) {
         return;
     }
-    if (ColumnBare(self, column).type == kEditColumn) {
+    if (ColumnBare(this, column).type == kEditColumn) {
         return;
     }
-    CellAs<ui::CStaticText>(self, CellKey(line, column), type_descriptor::kCStaticText)->SetColor(colour);
+    CellAs<ui::CStaticText>(this, CellKey(line, column), type_descriptor::kCStaticText)->SetColor(colour);
 }
 
-S3RE_FUNCTION(0x00424780, CListView_SetCellTextColor);
+S3RE_METHOD(0x00424780, ui::CListView::SetCellTextColor);
 
-S3RE_FUNCTION(0x00425150, CListView_LayoutColumns);
-S3RE_FUNCTION(0x00424c70, CListView_SetCellUpDown);
-S3RE_FUNCTION(0x00424d70, CListView_SetCellProgress);
-S3RE_FUNCTION(0x00423fe0, CListView_SetColumnTooltip);
-S3RE_FUNCTION(0x00425b50, CListView_UpdateScrollBar);
+S3RE_METHOD(0x00425150, ui::CListView::LayoutColumns);
+S3RE_METHOD(0x00424c70, ui::CListView::SetCellUpDown);
+S3RE_METHOD(0x00424d70, ui::CListView::SetCellProgress);
+S3RE_METHOD(0x00423fe0, ui::CListView::SetColumnTooltip);
+S3RE_METHOD(0x00425b50, ui::CListView::UpdateScrollBar);
 
 }  // namespace s3re::game

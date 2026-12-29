@@ -72,7 +72,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {

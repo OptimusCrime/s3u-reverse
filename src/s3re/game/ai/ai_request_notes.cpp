@@ -54,7 +54,6 @@ namespace s3re::game {
 
 // ai_helpers.cpp, ai_computer_player.cpp
 void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, std::uint32_t value);
-void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, std::uint32_t type);
 
 using namespace ai;
 
@@ -68,12 +67,9 @@ void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, std::uint32_t type, std
                                                 std::uint32_t y, std::uint32_t value);
 void T_DO_BUILD_HOUSE_NOTE_Init(ai::DoBuildHouseNote* self, std::uint32_t type, std::uint32_t x,
                                                    std::uint32_t y, std::uint32_t value);
-void HOUSE_GROUND_REQUEST_NOTE_Init(s3re::game::ai::HouseGroundRequestNote* self, std::uint32_t buildingType, std::uint32_t x,
-                                    std::uint32_t y, std::uint32_t radius);
 void BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self);
 
 // Our replacements called here.
-void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, std::uint32_t type);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -82,7 +78,7 @@ void SetKind(BlackBoardAgent* self, AgentKind kind) { BLACK_BOARD_AGENT_Init(sel
 // 0x578760 / 0x565470: the four words and two cleared ones after Init.
 void SetRequest(TrackedRequestNote* note, NoteType type, std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                 std::uint32_t value) {
-    BLACK_BOARD_NOTE_Init(note, Value(type));
+    note->BlackBoardNote::Init(Value(type));
     note->building_type = static_cast<std::uint16_t>(buildingType);
     note->x = static_cast<std::uint16_t>(x);
     note->y = static_cast<std::uint16_t>(y);
@@ -154,7 +150,7 @@ S3RE_FUNCTION(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init);
 // request agent's slot 3 from its house request).
 void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, std::uint32_t buildingType,
                                                      std::uint32_t x, std::uint32_t y) {
-    BLACK_BOARD_NOTE_Init(self, Value(NoteType::LocalWareRequest));
+    self->BlackBoardNote::Init(Value(NoteType::LocalWareRequest));
     self->building_type = static_cast<std::uint16_t>(buildingType);
     self->x = static_cast<std::uint16_t>(x);
     self->y = static_cast<std::uint16_t>(y);
@@ -185,27 +181,27 @@ constexpr std::uint16_t kNoValue = 0xffff;
 
 }  // namespace
 
-S3RE_FUNCTION(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init);
+S3RE_METHOD(0x00575d60, ai::HouseGroundRequestNote::Init);
 
 // Purpose: Sets up a request for ground for a building (made by the house
 // request agent's slot 3): where the search for a site starts, how far it
 // may go, and whether the building needs a military site.
-void HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, std::uint32_t buildingType,
-                                    std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
-    note->BlackBoardNote::Init(Value(NoteType::HouseGroundRequest));
-    note->building_type = static_cast<std::uint16_t>(buildingType);
-    note->x = static_cast<std::uint16_t>(x);
-    note->y = static_cast<std::uint16_t>(y);
-    note->value22 = kNoValue;
-    note->state = kNoValue;
-    note->reports = kNoValue;
-    note->spiral.SetSize(g_aiMapSizeX, g_aiMapSizeY);
-    note->spiral.SetPosition(note->x, note->y);
-    note->max_radius = static_cast<std::uint16_t>(radius);
-    note->spiral_ring = 0;
-    note->found = 0;
-    note->skip_check = 0;
-    note->military = ai::SiteKindOf(note->building_type) == kMilitarySite ? 1 : 0;
+void ai::HouseGroundRequestNote::Init(std::uint32_t buildingType,
+                                      std::uint32_t x, std::uint32_t y, std::uint32_t radius) {
+    BlackBoardNote::Init(Value(NoteType::HouseGroundRequest));
+    building_type = static_cast<std::uint16_t>(buildingType);
+    this->x = static_cast<std::uint16_t>(x);
+    this->y = static_cast<std::uint16_t>(y);
+    value22 = kNoValue;
+    state = kNoValue;
+    reports = kNoValue;
+    spiral.SetSize(g_aiMapSizeX, g_aiMapSizeY);
+    spiral.SetPosition(this->x, this->y);
+    max_radius = static_cast<std::uint16_t>(radius);
+    spiral_ring = 0;
+    found = 0;
+    skip_check = 0;
+    military = ai::SiteKindOf(building_type) == kMilitarySite ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- the note classes

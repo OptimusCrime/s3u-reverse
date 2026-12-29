@@ -104,18 +104,16 @@ static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's
 
 void* CConsoleThread_ConstructBody(CConsoleThread* self, void* instance, const char* cmdLine,
                                    std::uint32_t showCmd, std::uint32_t mostDerived);
-void* CConsoleThread_Construct(CConsoleThread* self, void* instance, const char* cmdLine,
-                               std::uint32_t showCmd, std::uint32_t mostDerived);
 
-S3RE_FUNCTION(0x004043d0, CConsoleThread_Construct);
+S3RE_METHOD(0x004043d0, CConsoleThread::Construct);
 
 // Purpose: the entry: saves the stack leftover the original reads as its
 // folder text (see the header), then runs the constructor.
 // In 64 bits there is no such leftover: the text stays empty, what it is in
 // practice.
-void* CConsoleThread_Construct(CConsoleThread* self, void* instance, const char* cmdLine,
-                               std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return CConsoleThread_ConstructBody(self, instance, cmdLine, showCmd, mostDerived);
+void* CConsoleThread::Construct(void* instance, const char* cmdLine,
+                                std::uint32_t showCmd, std::uint32_t mostDerived) {
+    return CConsoleThread_ConstructBody(this, instance, cmdLine, showCmd, mostDerived);
 }
 
 // The game folder's text (0x404569): set, then cut to what the leftover

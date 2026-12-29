@@ -127,9 +127,7 @@
 // The functions called here.
 namespace s3re::game {
 struct CSiedlerMainWindow;
-void CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindow* self);  // 0x45d2a0
 void NoOp();  // 0x59f200
-std::uint32_t DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, SystemWindow* window);  // 0x5b5dc0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 s3re::msvc6::String* ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, std::uint32_t flags);  // 0x44e300
@@ -610,7 +608,7 @@ void CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self) {
 // activation, and marks it inactive unless the mode is 1.
 std::uint32_t CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, std::uint32_t mode,
                                                std::uint32_t active) {
-    CSiedlerMainWindow_ReleaseCursorClip(self);
+    self->ReleaseCursorClip();
     const auto activeByte = static_cast<std::uint8_t>(active);
     self->active = activeByte;
     self->mouse_mode = mode;
@@ -619,8 +617,7 @@ std::uint32_t CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, std::ui
         eax = (eax & 0xffffff00u) | self->close_pending;
         if (self->close_pending != 0) {
             self->close_pending = 0;
-            eax = DirectX_CGameMainWindow_OnClose(
-                self, self->window);
+            eax = self->CGameMainWindow::OnClose(self->window);
         }
     }
     self->signal_queue = self->mouse_mode == 1 ? 0 : 1;
@@ -1131,7 +1128,7 @@ char* WritableAt(msvc6::String* s, std::uint32_t i) {
     }
     const auto count = static_cast<std::uint8_t>(s->ptr[-1]);
     if (count != 0 && count != kFrozenCount) {
-        msvc6::String_Grow(s, s->len, 0);
+        s->Grow(s->len, 0);
     }
     if (s->ptr != nullptr) {
         s->ptr[-1] = static_cast<char>(kFrozenCount);
@@ -1154,7 +1151,7 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, msvc6::String* resul
         // 0x4445e5: the read through _Freeze (operator[]).
         const char* from = g_stringNullBuffer.get();
         if (local.ptr != nullptr) {
-            msvc6::String_Freeze(&local);
+            local.Freeze();
             from = local.ptr + i;
         }
         text[0] = static_cast<unsigned char>(*from);

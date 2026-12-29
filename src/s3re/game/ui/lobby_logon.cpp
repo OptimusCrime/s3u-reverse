@@ -86,10 +86,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, msvc6::String* result);
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -146,7 +144,7 @@ void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
     }
 }
 
-void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
+void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     CopyEditText(&d->name_edit, &d->name, true);
     CopyEditText(&d->password_edit, &d->password, false);
     {
@@ -201,7 +199,7 @@ void CLogonDialog_LogOn(CLogonDialog* self, ui::CScreenElement* sender) {
     String serial{};
     framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
     S3RE_TRY {
-        LogOn(self, &serial, sender);
+        LogOnBody(self, &serial, sender);
     } S3RE_FINALLY {
         msvc6::String_Destroy(&serial);
     } S3RE_END;

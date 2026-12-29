@@ -122,13 +122,11 @@ s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(s3re::game:
 s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
 s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const ::s3re::msvc6::String* msg,
                                                std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
-void Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self);  // game/net/protocol_lifetime.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self);  // game/net/protocol_lifetime.cpp
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
                                             s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self,
@@ -179,37 +177,25 @@ std::uint8_t Al(std::uint32_t eax) { return static_cast<std::uint8_t>(eax & 0xFF
 
 }  // namespace
 
-void Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self);
-std::uint32_t Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, s3re::game::framework::CLMMessageBlock* block,
-                                                 std::uint32_t flag);
-std::uint32_t Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, s3re::game::framework::CLMMessageBlock* out);
 std::uint32_t Lobby_MessagesHaveOnlyIds0And1(void* self, s3re::game::lobby_protocol::MessageVector* messages);
-void Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self);
-void Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self);
-void Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, std::uint32_t value);
-void Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, std::uint32_t accept, std::uint32_t value);
-std::uint32_t Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self);
-void Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self);
-void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, std::uint32_t value,
-                                                                     std::uint32_t flag);
 
-S3RE_FUNCTION(0x006042e0, Lobby_CPlayerProtocol_Reset);
-S3RE_FUNCTION(0x00605970, Lobby_CPlayerProtocol_ReceiveBlock);
-S3RE_FUNCTION(0x00605840, Lobby_CPlayerProtocol_TakeNextBlock);
-S3RE_FUNCTION(0x00604420, Lobby_CPlayerProtocol_Open);
-S3RE_FUNCTION(0x006045c0, Lobby_CPlayerProtocol_Answer);
-S3RE_FUNCTION(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements);
-S3RE_FUNCTION(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages);
-S3RE_FUNCTION(0x00604790, Lobby_CPlayerProtocol_Close);
-S3RE_FUNCTION(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection);
-S3RE_FUNCTION(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection);
+S3RE_METHOD(0x006042e0, lobby_protocol::PlayerProtocol::Reset);
+S3RE_METHOD(0x00605970, lobby_protocol::PlayerProtocol::ReceiveBlock);
+S3RE_METHOD(0x00605840, lobby_protocol::PlayerProtocol::TakeNextBlock);
+S3RE_METHOD(0x00604420, lobby_protocol::PlayerProtocol::Open);
+S3RE_METHOD(0x006045c0, lobby_protocol::PlayerProtocol::Answer);
+S3RE_METHOD(0x00604e70, lobby_protocol::PlayerProtocol::SendAcknowledgements);
+S3RE_METHOD(0x00604ff0, lobby_protocol::PlayerProtocol::SendQueuedMessages);
+S3RE_METHOD(0x00604790, lobby_protocol::PlayerProtocol::Close);
+S3RE_METHOD(0x00605e90, lobby_protocol::PlayerProtocol::ReceivedOpenConnection);
+S3RE_METHOD(0x00606050, lobby_protocol::PlayerProtocol::ReceivedCloseConnection);
 S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 
 // Purpose: Resets a player's protocol state for a new connection: empties
 // its message lists, restarts its timers, picks a new random id and the
 // default timeout.
-void Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self) {
-    PlayerProtocol* const p = self;
+void lobby_protocol::PlayerProtocol::Reset() {
+    PlayerProtocol* const p = this;
     watcom::LobbyMessageVector_BareResize(
         p->sendQueue.Plain(), 0);
     p->sendQueue.length = 0;
@@ -293,9 +279,9 @@ void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
 
 // Purpose: Opens the connection to a player: resets the state and queues
 // the "open connection" message with the player's random id.
-void Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self) {
-    PlayerProtocol* const p = self;
-    self->Reset();
+void lobby_protocol::PlayerProtocol::Open() {
+    PlayerProtocol* const p = this;
+    Reset();
     p->unk29c = 1;
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMOpenConnection (a CLMGeneric)
     framework::CLMGeneric* const built = Lobby_CLMOpenConnection_Construct(
@@ -313,8 +299,8 @@ void Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self) {
 // ("Invalid state", protocol.cpp, 1010). EAX: the state read last.
 // Purpose: Closes the connection to a player (probably): queues the "close
 // connection" message and moves to the matching closed state.
-std::uint32_t Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self) {
-    PlayerProtocol* const p = self;
+std::uint32_t lobby_protocol::PlayerProtocol::Close() {
+    PlayerProtocol* const p = this;
     if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
         return static_cast<std::uint32_t>(p->state);
     }
@@ -355,9 +341,9 @@ std::uint32_t Lobby_CPlayerProtocol_Close(lobby_protocol::PlayerProtocol* self) 
 // Purpose: The player's side of the connection reported an "open
 // connection" (probably): accepts it while opening, otherwise restarts the
 // connection and throws a reparse error so the caller starts over.
-void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, std::uint32_t value,
+void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
                                                                      std::uint32_t flag) {
-    PlayerProtocol* const p = self;
+    PlayerProtocol* const p = this;
     const auto flagByte = static_cast<std::uint8_t>(flag);
     if (p->state == kStateOpening) {
         if (flagByte == 0) {
@@ -372,8 +358,8 @@ void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol
     }
     p->connection
         ->OnConnectionClosed(p->key, kConnectionNotifyArg2, kConnectionNotifyArg3);
-    static_cast<lobby_protocol::PlayerProtocol*>(self)->Reset();
-    self->Answer(1, value);
+    static_cast<lobby_protocol::PlayerProtocol*>(this)->Reset();
+    Answer(1, value);
     lobby::CReparseError* const block = framework::AllocateObject<lobby::CReparseError>(kReparseErrorSize);
     lobby::CReparseError* error = nullptr;
     msvc6::String message{};
@@ -407,13 +393,13 @@ void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol
 // Purpose: The player closed the connection (probably): an open
 // connection waits for the idle check and tells the connection; one this
 // side asked to close is finished.
-void Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtocol* self) {
-    PlayerProtocol* const p = self;
+void lobby_protocol::PlayerProtocol::ReceivedCloseConnection() {
+    PlayerProtocol* const p = this;
     if (p->state != kStateOpen && p->state != kStateCloseMe) {
         protocol::CheckFailed(texts::kStateOpenOrCloseMe, kStateOpenCheckLine);
     }
     if (p->state == kStateOpen) {
-        Lobby_CPlayerProtocol_CheckIdle(self);
+        CheckIdle();
         p->state = kStateClosedByPeer;
         p->connection
             ->OnConnectionClosed(p->key, 0, 0);
@@ -428,13 +414,13 @@ void Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtoco
 
 // Purpose: Answers a player's request to open a connection (probably):
 // accepting queues the "open connection" message, refusing only records it.
-void Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, std::uint32_t accept,
+void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept,
                                                       std::uint32_t value) {
-    PlayerProtocol* const p = self;
+    PlayerProtocol* const p = this;
     if (p->state != kStateIdle) {
         return;
     }
-    self->Reset();
+    Reset();
     const auto accepted = static_cast<std::uint8_t>(accept);
     p->unk29c = accepted;
     if (accepted == 0) {
@@ -452,8 +438,8 @@ void Lobby_CPlayerProtocol_Answer(lobby_protocol::PlayerProtocol* self, std::uin
 
 // Purpose: Sends the player a block acknowledging the ids received
 // (probably) and naming the next id expected.
-void Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self) {
-    PlayerProtocol* const p = self;
+void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
+    PlayerProtocol* const p = this;
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;        // Lobby::CLMMessageBlock
     msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;    // Lobby::CLMAcknowledgeMessages
     msvc6::ObjectBytes<framework::CLMGeneric> minMissing;     // Lobby::CLMMinMissingAcknowledge
@@ -480,8 +466,8 @@ void Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* 
 
 // Purpose: Packs the queued messages into one numbered block, keeps the
 // block until it is acknowledged (probably) and empties the queue.
-void Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, std::uint32_t value) {
-    PlayerProtocol* const p = self;
+void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
+    PlayerProtocol* const p = this;
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     block->Construct(p->key, 0);
     ++p->unk274;
@@ -510,22 +496,22 @@ void Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* se
     sent.value->Destroy();
     const lobby_protocol::CountDict::Pair sendsOfBlock{p->unk274, 0};
     p->sends.Plain()->BaseInsert(&sendsOfBlock);
-    p->sentBytes += Lobby_CLMMessageBlock_GetSize(block.get());
+    p->sentBytes += block.get()->GetSize();
     block->Destroy();
 }
 
 // Purpose: Takes a message block received from a player: answers whether
 // the caller may handle it now; blocks that arrive ahead of their turn are
 // kept in the player's dictionary.
-std::uint32_t Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, s3re::game::framework::CLMMessageBlock* block,
-                                                 std::uint32_t flag) {
-    PlayerProtocol* const p = self;
+std::uint32_t lobby_protocol::PlayerProtocol::ReceiveBlock(s3re::game::framework::CLMMessageBlock* block,
+                                                           std::uint32_t flag) {
+    PlayerProtocol* const p = this;
     std::uint32_t id = block->FirstMessageId();
-    self->SetTimer_6062f0(Now());
+    SetTimer_6062f0(Now());
     if (id == 0) {
         return 1;
     }
-    if (Al(self->IsClosedOrIdle()) != 0) {
+    if (Al(IsClosedOrIdle()) != 0) {
         return 0;
     }
     if (static_cast<std::uint8_t>(flag) != 0) {
@@ -536,9 +522,9 @@ std::uint32_t Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol*
         return 0;
     }
     if (p->pendingBlocks == 0) {
-        return self->TakeInSequence(id);
+        return TakeInSequence(id);
     }
-    if (Al(self->TakeInSequence(id)) != 0) {
+    if (Al(TakeInSequence(id)) != 0) {
         Lobby_MessageBlockDict_Insert(
             &p->blocks, &id, block);
         if (p->pendingBlocks <= id) {
@@ -550,8 +536,8 @@ std::uint32_t Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol*
 
 // Purpose: Hands out the next held-back message block when it is the one
 // in sequence (and forgets the held-back state when none is left).
-std::uint32_t Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, s3re::game::framework::CLMMessageBlock* out) {
-    PlayerProtocol* const p = self;
+std::uint32_t lobby_protocol::PlayerProtocol::TakeNextBlock(s3re::game::framework::CLMMessageBlock* out) {
+    PlayerProtocol* const p = this;
     BlockIterator it(p->blocks);
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {

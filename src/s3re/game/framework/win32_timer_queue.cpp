@@ -49,25 +49,25 @@ constexpr std::uint32_t kHundredNsPerMs = 10000;
 
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
-std::uint32_t Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self) {
-    std::uint32_t result = msvc6::PointerLeftover(self);
-    while (self->ProcessMessage(&result) != kQuit) {
+std::uint32_t framework::CMessageQueue::Run() {
+    std::uint32_t result = msvc6::PointerLeftover(this);
+    while (ProcessMessage(&result) != kQuit) {
     }
     return result;
 }
 
 // Purpose: The message loop of a thread with idle work: runs the idle work
 // whenever no message is waiting.
-std::uint32_t Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self) {
+std::uint32_t framework::CMessageQueue::RunWithIdle() {
     std::uint32_t result = 0;
     for (;;) {
         QueuedMessage message;
         if (LookForMessage(&message, nullptr, 0, 0, kLeaveInQueue) != 0) {
-            if (self->ProcessMessage(&result) == kQuit) {
+            if (ProcessMessage(&result) == kQuit) {
                 return result;
             }
         } else {
-            self->OnIdle();
+            OnIdle();
         }
     }
 }
@@ -93,8 +93,8 @@ std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, st
     return Win32_CTimer_Start(self, &due, ms, 0);
 }
 
-S3RE_FUNCTION(0x0060d6b0, Win32_CMessageQueue_Run);
-S3RE_FUNCTION(0x0060d6d0, Win32_CMessageQueue_RunWithIdle);
+S3RE_METHOD(0x0060d6b0, framework::CMessageQueue::Run);
+S3RE_METHOD(0x0060d6d0, framework::CMessageQueue::RunWithIdle);
 S3RE_FUNCTION(0x0060d040, Win32_CTimer_Create);
 S3RE_FUNCTION(0x0060d3a0, Win32_CTimer_StartPeriodic);
 

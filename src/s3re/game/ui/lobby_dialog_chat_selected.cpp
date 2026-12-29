@@ -55,7 +55,6 @@ namespace s3re::game {
 // net/lobby_player_records.cpp
 msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, msvc6::String* result);
 // ui/ui_dropdown_text.cpp
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text);
 // ui/ui_list_selection.cpp
 
 namespace {
@@ -79,8 +78,6 @@ void DestroyInline(String* s) {
     } S3RE_END;
 }
 
-void Destroy(String* s) { s->Destroy(); }
-
 // "/whisper " + name + ":" into the chat edit control (0x4447f4..0x44494e).
 void PutWhisper(CLobbyDialog* self, String* name) {
     String left;
@@ -92,13 +89,13 @@ void PutWhisper(CLobbyDialog* self, String* name) {
             self->chat_edit.SetText(&line);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
-                Destroy(&line);
+                line.Destroy();
             }
         } S3RE_END;
         DestroyInline(&line);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            Destroy(&left);
+            left.Destroy();
         }
     } S3RE_END;
     DestroyInline(&left);
@@ -125,7 +122,7 @@ std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, std::uintptr
         PutWhisper(self, &name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            Destroy(&name);
+            name.Destroy();
         }
     } S3RE_END;
     DestroyInline(&name);

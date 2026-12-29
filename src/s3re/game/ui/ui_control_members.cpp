@@ -176,14 +176,14 @@ std::uint32_t CControl_Draw(ui::ElementThis<ui::CControl>* self, framework::CSur
 }
 
 // Purpose: Enables or disables a control (buttons, edit fields).
-std::uint32_t CControl_SetEnabled(ui::CControl* self, std::uint32_t enabled) {
-    self->disabled = static_cast<std::uint8_t>(enabled) == 0 ? 1 : 0;
-    return self->disabled;  // (only AL is defined in the original; callers overwrite EAX)
+std::uint32_t ui::CControl::SetEnabled(std::uint32_t enabled) {
+    disabled = static_cast<std::uint8_t>(enabled) == 0 ? 1 : 0;
+    return disabled;  // (only AL is defined in the original; callers overwrite EAX)
 }
 
 // Purpose: Sets the text id of a control's tooltip (0: none).
-void CControl_SetTooltipTextId(ui::CControl* self, std::uint32_t textId) {
-    auto* tooltipText = &self->tooltip_text;
+void ui::CControl::SetTooltipTextId(std::uint32_t textId) {
+    auto* tooltipText = &tooltip_text;
     if (textId == 0) {
         tooltipText->AssignTextOrEmpty(texts::kEmpty.c_str());
         return;
@@ -196,8 +196,8 @@ void CControl_SetTooltipTextId(ui::CControl* self, std::uint32_t textId) {
 }
 
 // Purpose: Whether a screen has UI messages waiting.
-std::uint32_t CScreen_HasQueuedMessages(const ui::CScreen* self) {
-    return self->messages->last != nullptr ? 1 : 0;
+std::uint32_t ui::CScreen::HasQueuedMessages() const {
+    return messages->last != nullptr ? 1 : 0;
 }
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an
@@ -234,8 +234,8 @@ std::uint32_t CDropdown_SetFlag1F(ui::ElementThis<CDropdown>* self, std::uint32_
 }
 
 // Purpose: The height of a list view's header row (0 when hidden).
-std::uint32_t CListView_GetHeaderHeight(const ui::CListView* self) {
-    return self->headers_shown != 0 ? self->header_height : 0;
+std::uint32_t ui::CListView::GetHeaderHeight() const {
+    return headers_shown != 0 ? header_height : 0;
 }
 
 // Purpose: Copy constructors and assignments of the list view's columns and
@@ -269,23 +269,23 @@ ListLine* CLine_Assign(ListLine* self, ListLine* other) {
 }
 
 // Purpose: Whether two list view columns are the same column (by index).
-std::uint32_t CColumn_Equal(const ListColumn* self, const ListColumn* other) {
-    return (self->index & 0xFFFFFF00u) | (self->index == other->index ? 1u : 0u);
+std::uint32_t ListColumn::Equal(const ListColumn* other) const {
+    return (index & 0xFFFFFF00u) | (index == other->index ? 1u : 0u);
 }
 
 // Purpose: Places a list view column (and its header text) at x.
-void CColumn_SetPosition(ListColumn* self, std::uint32_t x, std::uint32_t y,
+void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y,
                                              std::uint32_t height) {
-    self->x = x;
-    if (self->header == nullptr) {
+    this->x = x;
+    if (header == nullptr) {
         return;
     }
     PixelRect rect;
     rect.left = static_cast<std::int32_t>(x);
     rect.top = static_cast<std::int32_t>(y);
-    rect.right = static_cast<std::int32_t>(self->width + x);
+    rect.right = static_cast<std::int32_t>(width + x);
     rect.bottom = static_cast<std::int32_t>(y + height);
-    self->header
+    header
         ->SetRect(&rect);
 }
 
@@ -301,18 +301,17 @@ ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, s
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
 // frame, a colour-indexed frame).
-ui::CStaticImage* CStaticImage_Construct(ui::CStaticImage* self, const PixelRect* rect,
+ui::CStaticImage* ui::CStaticImage::Construct(const PixelRect* rect,
                                                    std::uint32_t image) {
-    return ::new (self) ui::CStaticImage(rect, image);
+    return ::new (this) ui::CStaticImage(rect, image);
 }
-ui::CStaticFrame* CStaticFrame_Construct(ui::CStaticFrame* self, const PixelRect* rect,
+ui::CStaticFrame* ui::CStaticFrame::Construct(const PixelRect* rect,
                                                    std::uint32_t file, std::uint32_t frame) {
-    return ::new (self) ui::CStaticFrame(rect, file, frame);
+    return ::new (this) ui::CStaticFrame(rect, file, frame);
 }
-ui::CStaticColorIndexedFrame* CStaticColorIndexedFrame_Construct(ui::CStaticColorIndexedFrame* self,
-                                                                           const PixelRect* rect, std::uint32_t file,
+ui::CStaticColorIndexedFrame* ui::CStaticColorIndexedFrame::Construct(const PixelRect* rect, std::uint32_t file,
                                                                            std::uint32_t frame, std::uint32_t colour) {
-    return ::new (self) ui::CStaticColorIndexedFrame(rect, file, frame, colour);
+    return ::new (this) ui::CStaticColorIndexedFrame(rect, file, frame, colour);
 }
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
@@ -441,22 +440,22 @@ char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) 
 }
 
 S3RE_FUNCTION(0x004187d0, CControl_Draw);
-S3RE_FUNCTION(0x00418810, CControl_SetEnabled);
-S3RE_FUNCTION(0x00418330, CControl_SetTooltipTextId);
-S3RE_FUNCTION(0x00417f50, CScreen_HasQueuedMessages);
+S3RE_METHOD(0x00418810, ui::CControl::SetEnabled);
+S3RE_METHOD(0x00418330, ui::CControl::SetTooltipTextId);
+S3RE_METHOD(0x00417f50, ui::CScreen::HasQueuedMessages);
 S3RE_FUNCTION(0x00419b30, CEditControl_OnLButtonDown);
 S3RE_FUNCTION(0x0041e9e0, CVScrollBar_OnMoved);
 S3RE_FUNCTION(0x00422490, CDropdown_SetFlag1F);
-S3RE_FUNCTION(0x00424590, CListView_GetHeaderHeight);
+S3RE_METHOD(0x00424590, ui::CListView::GetHeaderHeight);
 S3RE_FUNCTION(0x004275a0, CColumn_CopyConstruct);
 S3RE_FUNCTION(0x00427600, CColumn_Assign);
 S3RE_FUNCTION(0x004277a0, CLine_CopyConstruct);
 S3RE_FUNCTION(0x00427800, CLine_Assign);
-S3RE_FUNCTION(0x00427830, CColumn_Equal);
-S3RE_FUNCTION(0x00427650, CColumn_SetPosition);
-S3RE_FUNCTION(0x0041d7a0, CStaticImage_Construct);
-S3RE_FUNCTION(0x0041d960, CStaticFrame_Construct);
-S3RE_FUNCTION(0x0041db90, CStaticColorIndexedFrame_Construct);
+S3RE_METHOD(0x00427830, ListColumn::Equal);
+S3RE_METHOD(0x00427650, ListColumn::SetPosition);
+S3RE_METHOD(0x0041d7a0, ui::CStaticImage::Construct);
+S3RE_METHOD(0x0041d960, ui::CStaticFrame::Construct);
+S3RE_METHOD(0x0041db90, ui::CStaticColorIndexedFrame::Construct);
 S3RE_FUNCTION(0x00418cf0, UI_MoveWords);
 S3RE_FUNCTION(0x0041e940, CVScrollBar_OnResized);
 S3RE_FUNCTION(0x004224c0, CDropdown_OnResized);

@@ -295,15 +295,12 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
 
 }  // namespace
 
-void MenuCNetThread_CreateSession(menus::CNetThread* self, const msvc6::String* playerName,
-                                                      const String* sessionName, const String* password);
-
-S3RE_FUNCTION(0x004611e0, MenuCNetThread_CreateSession);
+S3RE_METHOD(0x004611e0, menus::CNetThread::CreateSession);
 
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it
 // and, when playing through the lobby, announces the game there.
-void MenuCNetThread_CreateSession(menus::CNetThread* self, const msvc6::String* playerName,
+void menus::CNetThread::CreateSession(const msvc6::String* playerName,
                                                       const String* sessionName, const String* password) {
     const auto allocator = msvc6::AllocatorByteFrom(sessionName, msvc6::LeftoverByte::High);
     String map;
@@ -312,35 +309,35 @@ void MenuCNetThread_CreateSession(menus::CNetThread* self, const msvc6::String* 
     MakeString(&lobbyName, allocator);
     std::uint32_t lobbyId = 0;
     GameDebugLog(texts::kNetCreateSessionBegin);
-    self->shared->BeginNetOperation(0);
+    shared->BeginNetOperation(0);
 
     framework::CRunningSession fresh{};
     fresh.ConstructEmpty();
-    self->chosen.desc = fresh.desc;
-    Assign(&self->chosen.name, &fresh.name);
+    chosen.desc = fresh.desc;
+    Assign(&chosen.name, &fresh.name);
     DestroyString(&fresh.name);
-    Assign(&self->game_name, sessionName);
-    if (self->shared->online != 0) {
+    Assign(&game_name, sessionName);
+    if (shared->online != 0) {
         String text;
         MakeString(&text, allocator);
         const char* const lobbyPassword = texts::kNetLobbyGamePassword.c_str();
         text.AssignChars(lobbyPassword, static_cast<std::uint32_t>(std::strlen(lobbyPassword)));
-        Assign(&self->password, &text);
+        Assign(&this->password, &text);
         text.Tidy(1);
     } else {
-        Assign(&self->password, password);
+        Assign(&this->password, password);
     }
-    const std::int32_t hr = OpenGame(self);
+    const std::int32_t hr = OpenGame(this);
 
     framework::Guid guid = {};
     if (hr >= 0) {
-        if (self->shared->online != 0) {
-            lobbyId = OwnLobbyPlayer(self->shared, &lobbyName);
+        if (shared->online != 0) {
+            lobbyId = OwnLobbyPlayer(shared, &lobbyName);
         }
-        AddLocalPlayer(self, playerName, lobbyId, &lobbyName, &guid);
+        AddLocalPlayer(this, playerName, lobbyId, &lobbyName, &guid);
     }
-    PublishCreated(self, hr, &map, &guid, allocator);
-    self->shared->EndNetOperation(0);
+    PublishCreated(this, hr, &map, &guid, allocator);
+    shared->EndNetOperation(0);
 
     String result{};
     const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, static_cast<std::int32_t>(hr));

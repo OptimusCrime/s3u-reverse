@@ -42,8 +42,6 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // ../watcom/isv_slist.cpp
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);   // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -76,24 +74,22 @@ static_assert(sizeof(BareGameDrawer) == sizeof(CGameDrawer));
 
 }  // namespace
 
-std::uint32_t DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, const framework::DirectDrawDevice* other);
-void* DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, const s3re::game::framework::CDirectDraw* directDraw);
 std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self);
 
-S3RE_FUNCTION(0x005b69c0, DirectX_CDirectDrawDevice_IsEqual);
-S3RE_FUNCTION(0x005b6c80, DirectX_CGameDrawer_Construct);
+S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::IsEqual);
+S3RE_METHOD(0x005b6c80, framework::CGameDrawer::Construct);
 S3RE_FUNCTION(0x005b6f00, DirectX_CGameDrawer_Shutdown);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
-std::uint32_t DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, const framework::DirectDrawDevice* other) {
-    return std::memcmp(self, other, sizeof(framework::Guid)) == 0 ? 1 : 0;
+std::uint32_t framework::DirectDrawDevice::IsEqual(const framework::DirectDrawDevice* other) const {
+    return std::memcmp(this, other, sizeof(framework::Guid)) == 0 ? 1 : 0;
 }
 
 // Purpose: constructor of the framework drawer: its surface and palette
 // lists, the device and display-mode lists, and registration as g_drawer.
-void* DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, const s3re::game::framework::CDirectDraw* directDraw) {
-    ::new (self) BareGameDrawer(directDraw);
-    return self;
+void* framework::CGameDrawer::Construct(const s3re::game::framework::CDirectDraw* directDraw) {
+    ::new (this) BareGameDrawer(directDraw);
+    return this;
 }
 
 framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {

@@ -145,7 +145,7 @@ void FillPlayers(CLobbyDialog* self) {
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
             const String* const got = LobbyPlayer_GetText1c(PlayerAt(self, i), &extra);
-            const bool bb = msvc6::String_CompareText(got, texts::kBb.c_str()) == 0;
+            const bool bb = got->CompareText(texts::kBb.c_str()) == 0;
             EraseAndTidy(&extra);
             if (bb) {
                 list.SetCellTextColor(i, 0, rf::kBbHighlight);

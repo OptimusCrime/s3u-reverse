@@ -79,10 +79,8 @@ std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.
 void NoOp();
 // ui/menu_dialog_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self);
 // ui/ui_list_selection.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 
@@ -182,45 +180,43 @@ std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t
 
 }  // namespace
 
-void CGameSetupDialog_ReadControls(CGameSetupDialog* self);
-
-S3RE_FUNCTION(0x00488ac0, CGameSetupDialog_ReadControls);
+S3RE_METHOD(0x00488ac0, CGameSetupDialog::ReadControls);
 
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
-void CGameSetupDialog_ReadControls(CGameSetupDialog* self) {
-    auto* dialog = self;
-    dialog->goods_choice = CDropdown_GetSelection(&self->goods_dropdown);
-    dialog->timeout_choice = CDropdown_GetSelection(&self->timeout_dropdown);
+void CGameSetupDialog::ReadControls() {
+    auto* dialog = this;
+    dialog->goods_choice = CDropdown_GetSelection(&goods_dropdown);
+    dialog->timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
     dialog->random_amazons =
-        static_cast<std::uint8_t>(self->amazons_button.IsChecked());
+        static_cast<std::uint8_t>(amazons_button.IsChecked());
     dialog->goods_objective =
-        static_cast<std::uint8_t>(self->goods_objective_button.IsChecked());
-    dialog->team_setup = CDropdown_GetSelection(&self->team_setup_dropdown);
-    dialog->team_variant = CDropdown_GetSelection(&self->team_variant_dropdown);
-    dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
-    dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
-    dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());
+        static_cast<std::uint8_t>(goods_objective_button.IsChecked());
+    dialog->team_setup = CDropdown_GetSelection(&team_setup_dropdown);
+    dialog->team_variant = CDropdown_GetSelection(&team_variant_dropdown);
+    dialog->team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
+    dialog->humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
+    dialog->computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());
 
-    ReadGameName(self, dialog);
+    ReadGameName(this, dialog);
 
     // The per-team values (0x488c0c).
     dialog->humans_per_team.Plain()->Resize(0u);
     dialog->humans_per_team.length = 0;
     ClearInline(dialog->computers_per_team.Plain());
     for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
-        std::uint32_t valueA = CellValue(self, team, kColumnA);
+        std::uint32_t valueA = CellValue(this, team, kColumnA);
         watcom::IntVectorOf(dialog->humans_per_team.Plain())->InsertAt(dialog->humans_per_team.length, &valueA);
         AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow,
-                     CellValue(self, team, kColumnB));
+                     CellValue(this, team, kColumnB));
     }
 
     // The two check boxes (0x488d63).
-    const bool either = static_cast<std::uint8_t>(self->duel_button.IsChecked()) != 0 ||
-                        static_cast<std::uint8_t>(self->clan_button.IsChecked()) != 0;
+    const bool either = static_cast<std::uint8_t>(duel_button.IsChecked()) != 0 ||
+                        static_cast<std::uint8_t>(clan_button.IsChecked()) != 0;
     dialog->ladder = either ? 1 : 0;
-    dialog->by_clan = self->clan_button.IsChecked();
+    dialog->by_clan = clan_button.IsChecked();
 }
 
 }  // namespace s3re::game

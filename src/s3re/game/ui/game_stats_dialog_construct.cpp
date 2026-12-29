@@ -185,11 +185,11 @@ S3RE_CONSTRUCT_PART(CGameStatsDialog, CGameStatsDialog_ConstructPart, gfx::CGrap
 // says whether the game was won, and a table with one row per player (row
 // number, colour, name and nine statistics as bars against the best
 // player's value).
-CGameStatsDialog* CGameStatsDialog_Construct(CGameStatsDialog* dialog, gfx::CGraphicsData* graphicsData,
-                                             std::uint32_t mostDerived) {
-    return CGameStatsDialog_ConstructPart(dialog, graphicsData, mostDerived);
+CGameStatsDialog* CGameStatsDialog::Construct(gfx::CGraphicsData* graphicsData,
+                                              std::uint32_t mostDerived) {
+    return CGameStatsDialog_ConstructPart(this, graphicsData, mostDerived);
 }
 
-S3RE_FUNCTION(0x00491820, CGameStatsDialog_Construct);
+S3RE_METHOD(0x00491820, CGameStatsDialog::Construct);
 
 }  // namespace s3re::game

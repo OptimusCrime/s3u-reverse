@@ -69,22 +69,20 @@ void DestroyString(msvc6::String* s) {
 
 }  // namespace
 
-void CMenuSharedData_Destroy(MenuSharedData* self);
-
-S3RE_FUNCTION(0x00467070, CMenuSharedData_Destroy);
+S3RE_METHOD(0x00467070, MenuSharedData::Destroy);
 
 // Purpose: tears down the data the menus share with the menu net thread
 // when the menus close: leaves the lobby if still logged in, deletes the
 // two thread events and destroys every member.
-void CMenuSharedData_Destroy(MenuSharedData* self) {
+void MenuSharedData::Destroy() {
     framework::CLock lock{};
     lock.Lock(static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings)));
     S3RE_TRY {
-        if (self->online != 0 && self->unlinked == 0) {
-            self->DisconnectFromLobby();
+        if (online != 0 && unlinked == 0) {
+            DisconnectFromLobby();
         }
-        DeleteEvent(self->net_to_event);
-        DeleteEvent(self->net_from_event);
+        DeleteEvent(net_to_event);
+        DeleteEvent(net_from_event);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 13
             lock.Unlock();
@@ -92,19 +90,19 @@ void CMenuSharedData_Destroy(MenuSharedData* self) {
     } S3RE_END;
     lock.Unlock();
 
-    watcom::DestroyInPlace(watcom::VectorOf<PatchVersions>(&self->patch_versions));
-    watcom::DestroyInPlace(watcom::VectorOf<PatchFiles>(&self->patch_files));
-    watcom::DestroyInPlace(watcom::VectorOf<PatchServers>(&self->patch_servers));
-    self->lobby_group->Destroy();
-    DestroyString(&self->password);
-    DestroyString(&self->player_name);
-    DestroyString(&self->game_name);
-    DestroyString(&self->session.name);
-    DestroyString(&self->text_bc);
-    self->shortcut->Destroy();
-    watcom::DestroyInPlace(self->players.get());
-    watcom::DestroyInPlace(self->sessions.get());
-    watcom::DestroyInPlace(self->shortcuts.get());
+    watcom::DestroyInPlace(watcom::VectorOf<PatchVersions>(&patch_versions));
+    watcom::DestroyInPlace(watcom::VectorOf<PatchFiles>(&patch_files));
+    watcom::DestroyInPlace(watcom::VectorOf<PatchServers>(&patch_servers));
+    lobby_group->Destroy();
+    DestroyString(&password);
+    DestroyString(&player_name);
+    DestroyString(&game_name);
+    DestroyString(&session.name);
+    DestroyString(&text_bc);
+    shortcut->Destroy();
+    watcom::DestroyInPlace(players.get());
+    watcom::DestroyInPlace(sessions.get());
+    watcom::DestroyInPlace(shortcuts.get());
 }
 
 }  // namespace s3re::game

@@ -109,7 +109,6 @@ std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-std::uint32_t CListView_LayoutCells(ui::CListView* self);
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);
 
@@ -187,75 +186,75 @@ std::uint32_t IsStaticColumn(ui::CListView* self, std::uint32_t column) {
 
 // Purpose: Sets the text of a list view cell (a text button, an edit field
 // or a text label, by the column's type).
-void CListView_SetCellText(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                           const msvc6::String* text) {
+void ui::CListView::SetCellText(std::uint32_t line, std::uint32_t column,
+                                const msvc6::String* text) {
     const std::uint32_t key = CellKey(line, column);
-    if (ColumnChecked(self, column).type == kTextImageButtonColumn) {
-        CellAs<ui::CTextButton>(self, key, type_descriptor::kCTextButton)->SetText(text);
+    if (ColumnChecked(this, column).type == kTextImageButtonColumn) {
+        CellAs<ui::CTextButton>(this, key, type_descriptor::kCTextButton)->SetText(text);
         return;
     }
-    if (ColumnOrdered(self, column).type == kEditColumn) {
-        CellAs<ui::CEditControl>(self, key, type_descriptor::kCEditControl)->SetText(text);
+    if (ColumnOrdered(this, column).type == kEditColumn) {
+        CellAs<ui::CEditControl>(this, key, type_descriptor::kCEditControl)->SetText(text);
         return;
     }
-    auto* label = CellAs<ui::CStaticText>(self, key, type_descriptor::kCStaticText);
+    auto* label = CellAs<ui::CStaticText>(this, key, type_descriptor::kCStaticText);
     msvc6::String copy{};
     copy.AssignSubstr(text, 0, msvc6::detail::Npos());
     CStaticText_SetText(label, copy);
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).
-void CListView_SetCellImage(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                            std::uint32_t image) {
+void ui::CListView::SetCellImage(std::uint32_t line, std::uint32_t column,
+                                 std::uint32_t image) {
     const std::uint32_t key = CellKey(line, column);
-    if (ColumnChecked(self, column).type == kStaticImageColumn) {
-        CellAs<ui::CStaticImage>(self, key, type_descriptor::kCStaticImage)->SetImage(image);
+    if (ColumnChecked(this, column).type == kStaticImageColumn) {
+        CellAs<ui::CStaticImage>(this, key, type_descriptor::kCStaticImage)->SetImage(image);
         return;
     }
-    if (ColumnBare(self, column).type == kImageButtonColumn ||
-        ColumnBare(self, column).type == kTextImageButtonColumn) {
-        CellAs<ui::CImageButton>(self, key, type_descriptor::kCImageButton)->SetGfxFile(image);
+    if (ColumnBare(this, column).type == kImageButtonColumn ||
+        ColumnBare(this, column).type == kTextImageButtonColumn) {
+        CellAs<ui::CImageButton>(this, key, type_descriptor::kCImageButton)->SetGfxFile(image);
     }
 }
 
 // Purpose: Sets the frame (probably its colours) of a frame cell of a list view.
-void CListView_SetCellFrame(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                            std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+void ui::CListView::SetCellFrame(std::uint32_t line, std::uint32_t column,
+                                 std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
-    if (ColumnOrdered(self, column).type == kStaticFrameColumn) {
-        CellAs<ui::CStaticFrame>(self, key, type_descriptor::kCStaticFrame)->SetFrame(a, b);
+    if (ColumnOrdered(this, column).type == kStaticFrameColumn) {
+        CellAs<ui::CStaticFrame>(this, key, type_descriptor::kCStaticFrame)->SetFrame(a, b);
         return;
     }
-    if (ColumnBare(self, column).type == kColorIndexedFrameColumn) {
-        CellAs<ui::CStaticColorIndexedFrame>(self, key, type_descriptor::kCStaticColorIndexedFrame)
+    if (ColumnBare(this, column).type == kColorIndexedFrameColumn) {
+        CellAs<ui::CStaticColorIndexedFrame>(this, key, type_descriptor::kCStaticColorIndexedFrame)
             ->SetFrame(a, b, c);
     }
 }
 
 // Purpose: Selects a list view line (highlights its text cells) and tells
 // the selection listener.
-void CListView_SetSelection(ui::CListView* self, std::uint32_t line) {
-    if (static_cast<std::uint32_t>(self->selection) != kNoLine) {
-        for (std::uint32_t column = 0; column < self->columns.length; ++column) {
-            if (ColumnChecked(self, column).type == kStaticTextColumn) {
-                HighlightLine(self, column, 0);
+void ui::CListView::SetSelection(std::uint32_t line) {
+    if (static_cast<std::uint32_t>(selection) != kNoLine) {
+        for (std::uint32_t column = 0; column < columns.length; ++column) {
+            if (ColumnChecked(this, column).type == kStaticTextColumn) {
+                HighlightLine(this, column, 0);
             }
         }
     }
-    if (line != kNoLine && LineOrdered(self, line).hidden != 0) {
+    if (line != kNoLine && LineOrdered(this, line).hidden != 0) {
         line = kNoLine;
     }
-    self->selection = static_cast<std::int32_t>(line);
-    if (self->no_highlight == 0 && line != kNoLine) {
-        for (std::uint32_t column = 0; column < self->columns.length; ++column) {
-            if (ColumnBare(self, column).type == kStaticTextColumn) {
-                HighlightLine(self, column, 1);
+    selection = static_cast<std::int32_t>(line);
+    if (no_highlight == 0 && line != kNoLine) {
+        for (std::uint32_t column = 0; column < columns.length; ++column) {
+            if (ColumnBare(this, column).type == kStaticTextColumn) {
+                HighlightLine(this, column, 1);
             }
         }
     }
-    ui::IndexCallback* const listener = self->selection_listener;
+    ui::IndexCallback* const listener = selection_listener;
     if (listener != nullptr) {
-        listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->selection));
+        listener->Invoke(Element(), static_cast<std::uint32_t>(selection));
     }
 }
 
@@ -285,24 +284,24 @@ void CListView_OnCellClicked(ui::CListView* self, ui::CScreenElement* cell) {
 }
 
 // Purpose: Places every cell of a list view at its column and line.
-std::uint32_t CListView_LayoutCells(ui::CListView* self) {
-    for (std::uint32_t line = 0; line < self->lines.length; ++line) {
+std::uint32_t ui::CListView::LayoutCells() {
+    for (std::uint32_t line = 0; line < lines.length; ++line) {
         PixelRect rect;
-        rect.top = LineChecked(self, line).y;
-        const ListLine& entry = LineChecked(self, line);
-        rect.bottom = LineChecked(self, line).height + entry.y;
-        for (std::uint32_t column = 0; column < self->columns.length; ++column) {
-            rect.left = ColumnOrdered(self, column).x;
+        rect.top = LineChecked(this, line).y;
+        const ListLine& entry = LineChecked(this, line);
+        rect.bottom = LineChecked(this, line).height + entry.y;
+        for (std::uint32_t column = 0; column < columns.length; ++column) {
+            rect.left = ColumnOrdered(this, column).x;
             const std::uint32_t at =
-                ColumnIndexOrdered(self, column);
+                ColumnIndexOrdered(this, column);
             const std::uint32_t width =
-                ColumnIndexBare(self, column);
-            rect.right = ColumnEntry(self, width).width +
-                         ColumnEntry(self, at).x;
-            LookUpCell(self, CellKey(line, column))->SetRect(&rect);
+                ColumnIndexBare(this, column);
+            rect.right = ColumnEntry(this, width).width +
+                         ColumnEntry(this, at).x;
+            LookUpCell(this, CellKey(line, column))->SetRect(&rect);
         }
     }
-    return self->lines.length;
+    return lines.length;
 }
 
 // Purpose: Handles a left click on a list view: selects the line under the
@@ -384,47 +383,47 @@ std::uint32_t CListView_OnMessage13(ui::ElementThis<ui::CListView>* element, ui:
 
 // Purpose: Removes a column from a list view (its cells too) and lays the
 // rest out again.
-void CListView_RemoveColumn(ui::CListView* self, std::uint32_t column) {
+void ui::CListView::RemoveColumn(std::uint32_t column) {
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < self->lines.length; ++line, key += kNextLineKey) {
-        DeleteCell(self, key);
+    for (std::uint32_t line = 0; line < lines.length; ++line, key += kNextLineKey) {
+        DeleteCell(this, key);
     }
-    RemoveAt(self->columns, static_cast<std::int32_t>(column));
-    self->LayoutColumns();
-    self->LayoutCells();
+    RemoveAt(columns, static_cast<std::int32_t>(column));
+    LayoutColumns();
+    LayoutCells();
 }
 
 // Purpose: Removes a line from a list view (its cells too), fixes the top
 // line and the selection, and lays the rest out again.
-void CListView_RemoveLine(ui::CListView* self, std::uint32_t line) {
+void ui::CListView::RemoveLine(std::uint32_t line) {
     std::uint32_t key = line << 16;
-    for (std::uint32_t column = 0; column < self->columns.length; ++column, ++key) {
-        DeleteCell(self, key);
+    for (std::uint32_t column = 0; column < columns.length; ++column, ++key) {
+        DeleteCell(this, key);
     }
-    auto& top = self->top_line;
+    auto& top = top_line;
     if (top == static_cast<std::int32_t>(line)) {
         const auto above = static_cast<std::int32_t>(static_cast<std::uint32_t>(top) - 1);
         top = above > 0 ? above : 0;
     }
-    if (self->selection >= static_cast<std::int32_t>(line)) {
-        self->selection = kNoLine;
+    if (selection >= static_cast<std::int32_t>(line)) {
+        selection = kNoLine;
     }
-    ui::CScreenGroup* const cells = LineBare(self, line).cells;
-    self->RemoveChild(cells == nullptr ? nullptr : cells->Element());
-    RemoveAt(self->lines, static_cast<std::int32_t>(line));
-    self->LayoutLines();
-    self->LayoutCells();
+    ui::CScreenGroup* const cells = LineBare(this, line).cells;
+    RemoveChild(cells == nullptr ? nullptr : cells->Element());
+    RemoveAt(lines, static_cast<std::int32_t>(line));
+    LayoutLines();
+    LayoutCells();
 }
 
-S3RE_FUNCTION(0x004245c0, CListView_SetCellText);
-S3RE_FUNCTION(0x004248e0, CListView_SetCellImage);
-S3RE_FUNCTION(0x00424ab0, CListView_SetCellFrame);
-S3RE_FUNCTION(0x00426f60, CListView_SetSelection);
+S3RE_METHOD(0x004245c0, ui::CListView::SetCellText);
+S3RE_METHOD(0x004248e0, ui::CListView::SetCellImage);
+S3RE_METHOD(0x00424ab0, ui::CListView::SetCellFrame);
+S3RE_METHOD(0x00426f60, ui::CListView::SetSelection);
 S3RE_FUNCTION(0x00427240, CListView_OnCellClicked);
-S3RE_FUNCTION(0x004258f0, CListView_LayoutCells);
+S3RE_METHOD(0x004258f0, ui::CListView::LayoutCells);
 S3RE_FUNCTION(0x004268d0, CListView_OnLButtonDown);
 S3RE_FUNCTION(0x00426bb0, CListView_OnMessage13);
-S3RE_FUNCTION(0x004242a0, CListView_RemoveColumn);
-S3RE_FUNCTION(0x004243b0, CListView_RemoveLine);
+S3RE_METHOD(0x004242a0, ui::CListView::RemoveColumn);
+S3RE_METHOD(0x004243b0, ui::CListView::RemoveLine);
 
 }  // namespace s3re::game

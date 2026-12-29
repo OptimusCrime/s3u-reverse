@@ -51,17 +51,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::fra
 
 using lobby::LobbySession;
 
-void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
-                                                              std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
-                                                              const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
-                                                              const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10);
-void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
-                                                              const s3re::game::lobby::Group* parent);
-void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
-                                                                 const msvc6::String* a2, s3re::watcom::VectorBase* a3,
-                                                                 std::uint32_t a4, std::uint32_t a5,
-                                                                 std::uint32_t a6);
-
 namespace {
 
 // The message handed to the connection; destroyed when that throws.
@@ -104,39 +93,39 @@ void SendLocked(LobbySession* session, Build build) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005caa90, LobbyClient_CLobbySession_UpdateGroup);
+S3RE_METHOD(0x005caa90, lobby::LobbySession::UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
-void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
+void lobby::LobbySession::UpdateGroup(const s3re::game::lobby::Group* group,
                                                               std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
                                                               const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7,
                                                               const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
-    SendLocked(self, [&](framework::CLMGeneric* message) {
+    SendLocked(this, [&](framework::CLMGeneric* message) {
         return Lobby_CLMUpdateGroup_Construct(message, group->GetId(), a2, a3, a4, a5,
                                               a6, a7, a8, a9, a10);
     });
 }
 
-S3RE_FUNCTION(0x005caf60, LobbyClient_CLobbySession_RemoveGroup);
+S3RE_METHOD(0x005caf60, lobby::LobbySession::RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
-void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
+void lobby::LobbySession::RemoveGroup(const s3re::game::lobby::Group* group,
                                                               const s3re::game::lobby::Group* parent) {
-    SendLocked(self, [&](framework::CLMGeneric* message) {
+    SendLocked(this, [&](framework::CLMGeneric* message) {
         const std::uint32_t parentId = parent->GetId();
         return Lobby_CLMRemoveGroupFromGroup_Construct(message, group->GetId(),
                                                        parentId);
     });
 }
 
-S3RE_FUNCTION(0x005cb000, LobbyClient_CLobbySession_SendGameStatus);
+S3RE_METHOD(0x005cb000, lobby::LobbySession::SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
-void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
+void lobby::LobbySession::SendGameStatus(const s3re::game::lobby::Group* group,
                                                                  const msvc6::String* a2, s3re::watcom::VectorBase* a3,
                                                                  std::uint32_t a4, std::uint32_t a5,
                                                                  std::uint32_t a6) {
-    SendLocked(self, [&](framework::CLMGeneric* message) {
+    SendLocked(this, [&](framework::CLMGeneric* message) {
         return Lobby_CLMGameStatus_Construct(message, group->GetId(), a2, a3, a4, a5,
                                              a6);
     });

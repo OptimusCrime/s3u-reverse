@@ -162,28 +162,26 @@ void ConsiderAmazon(EconomyAgent* agent) {
 
 }  // namespace
 
-void T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self);
-
-S3RE_FUNCTION(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings);
+S3RE_METHOD(0x0056a1a0, ai::EconomyAgent::ConsiderBuildings);
 
 // Purpose: The economy agent's look at every building type its race can
 // use: each type that isn't waiting (countdown) or blocked gets its
 // condition, which may ask for that building.
-void T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self) {
-    ConsiderCommonBeforeResidences(self);
+void ai::EconomyAgent::ConsiderBuildings() {
+    ConsiderCommonBeforeResidences(this);
     bool residencesFree = true;
     for (B type : kResidenceTypes) {
         residencesFree = residencesFree && TypeFree(type);
     }
     if (residencesFree) {
-        T_ECONOMY_AGENT_ConsiderResidences(self);
+        T_ECONOMY_AGENT_ConsiderResidences(this);
     }
-    ConsiderCommonAfterResidences(self);
-    switch (static_cast<std::uint32_t>(self->race)) {
-    case Value(Race::Roman): ConsiderRoman(self); break;
-    case Value(Race::Egyptian): ConsiderEgyptian(self); break;
-    case Value(Race::Asian): ConsiderAsian(self); break;
-    case Value(Race::Amazon): ConsiderAmazon(self); break;
+    ConsiderCommonAfterResidences(this);
+    switch (static_cast<std::uint32_t>(race)) {
+    case Value(Race::Roman): ConsiderRoman(this); break;
+    case Value(Race::Egyptian): ConsiderEgyptian(this); break;
+    case Value(Race::Asian): ConsiderAsian(this); break;
+    case Value(Race::Amazon): ConsiderAmazon(this); break;
     default: break;
     }
 }

@@ -54,8 +54,6 @@ void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; isv_slist.cpp).
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);
-
 
 namespace framework = game::framework;
 namespace lobby = game::lobby;

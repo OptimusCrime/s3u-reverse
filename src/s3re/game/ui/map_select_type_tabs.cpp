@@ -35,7 +35,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -49,37 +48,35 @@ constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
 
 }  // namespace
 
-void CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self);
-
-S3RE_FUNCTION(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs);
+S3RE_METHOD(0x00482d00, CMapSelectDialog::UpdateMapTypeTabs);
 
 // Purpose: Shows the map selection dialog's current map type: checks its
 // tab, shows the random-map settings or the saved-game info, names the
 // random map and picks the background picture.
-void CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self) {
-    CButton* const tabs[] = {&self->tab_random, &self->tab_single, &self->tab_multi, &self->tab_user, &self->tab_saved};
+void CMapSelectDialog::UpdateMapTypeTabs() {
+    CButton* const tabs[] = {&tab_random, &tab_single, &tab_multi, &tab_user, &tab_saved};
     for (std::uint32_t type = 0; type < 5; ++type) {
-        tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == type ? 1 : 0));
+        tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == type ? 1 : 0));
     }
-    ui::CScreenElement* const random = self->random_page.Element();
-    self->ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeRandom ? 1 : 0),
-                    random);
-    ui::CScreenElement* const saved = self->saved_page.Element();
-    self->ShowChild(
-            static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeSavedMulti ? 1 : 0),
+    ui::CScreenElement* const random = random_page.Element();
+    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeRandom ? 1 : 0),
+              random);
+    ui::CScreenElement* const saved = saved_page.Element();
+    ShowChild(
+            static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti ? 1 : 0),
             saved);
 
     gfx::GfxDword picture{};
-    const std::uint32_t type = static_cast<std::uint32_t>(self->map_type);
+    const std::uint32_t type = static_cast<std::uint32_t>(map_type);
     if (type == kTypeRandom) {
         // 0x482df7
-        auto* name = &self->map_name;
+        auto* name = &map_name;
         msvc6::String_AssignSubstr(name, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
-        self->background = *self->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
+        background = *this->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
         return;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
-    self->background = *self->graphics->GuiImagePointer(&picture, id);
+    background = *this->graphics->GuiImagePointer(&picture, id);
 }
 
 }  // namespace s3re::game

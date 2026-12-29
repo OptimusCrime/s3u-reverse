@@ -100,7 +100,7 @@ void Join(CLobbyDialog* self, const Group& game) {
     const Dword cd = (game.entry.flags & kAmazonsGame) != 0 ? kCdAmazons : kCdNormal;
     String answer;
     const String* const got = self->menu_thread->PromptForCD(&answer, cd, 1);
-    const bool given = static_cast<std::uint32_t>(msvc6::String_CompareText(got, texts::kEmpty.c_str())) != 0;
+    const bool given = static_cast<std::uint32_t>(got->CompareText(texts::kEmpty.c_str())) != 0;
     EraseAndTidy(&answer);
     if (!given) {
         return;

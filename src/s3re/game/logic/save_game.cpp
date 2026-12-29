@@ -64,9 +64,6 @@ using fileformats::SaveChunk;
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void CMapFile_WriteChunk(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk);  // fileformats/map_file_io.cpp
-void CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
-void CMapFile_WriteChunkData(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
 std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
@@ -400,7 +397,7 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // Purpose: saves the running game: writes the world, the game setup and the
 // computer players into a savegame file under Save\ (used by the save menu,
 // probably also by the automatic saves).
-bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name) {
+bool CLogicThread::SaveGame(const msvc6::String* name) {
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
     msvc6::ObjectBytes<fileformats::CMapFile> fileBytes;  // built and destroyed explicitly, as the original
     auto* file = fileBytes.get();
@@ -410,11 +407,11 @@ bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name) {
     MakeFolder(texts::kSaveMultiFolder);
     OpenSaveFile(file, name);
 
-    WriteHeader(self->world, file);
+    WriteHeader(this->world, file);
     // 0x50a03c..0x50a060: chunks 0x14, 0x1a, 0x1b, 0x1e (the original pushes
     // the seed as a word; SaveSetup reads only that word).
-    g_gameSettings->SaveSetup(file, self->tick, self->world->random_state[0]);
-    CGameData* world = self->world;
+    g_gameSettings->SaveSetup(file, tick, this->world->random_state[0]);
+    CGameData* world = this->world;
     WriteGeneral(world, file);
     WriteEvents(world, file);
     WriteTiles(world, file);
@@ -434,12 +431,12 @@ bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name) {
     WriteMessages(world, file);
     WriteWarMap(world, file);
     // 0x50a9de..0x50a9ff: the computer players' state.
-    for (ai::ComputerPlayer* const computerPlayer : self->computer_players) {
+    for (ai::ComputerPlayer* const computerPlayer : computer_players) {
         if (computerPlayer != nullptr) {
             AI_SaveGlobals(computerPlayer, file);
         }
     }
-    WriteVersionedChunks(self->world, file);
+    WriteVersionedChunks(this->world, file);
 
     // 0x50abd6..0x50ac15: the result: no file error before or after Close.
     bool ok = true;
@@ -454,6 +451,6 @@ bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name) {
     return ok;
 }
 
-S3RE_FUNCTION(0x00509980, CLogicThread_SaveGame);
+S3RE_METHOD(0x00509980, CLogicThread::SaveGame);
 
 }  // namespace s3re::game

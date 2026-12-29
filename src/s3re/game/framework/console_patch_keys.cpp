@@ -64,17 +64,6 @@ std::int32_t Crt_atoi(const char* text);  // ../msvc6/crt_misc.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, s3re::msvc6::String* result,
-                                                        const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_QueryDword(framework::CRegistryKey* self,
-                                            const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_SetDword(framework::CRegistryKey* self, const s3re::msvc6::String* name,
-                                          std::uint32_t value);     // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_Close(framework::CRegistryKey* self);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, const char* subKey);  // framework/win32_registry.cpp
-framework::CRegistryKey* Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, framework::CRegistryKey* result, std::uint32_t index);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);      // framework/win32_registry.cpp
 
 namespace {
 

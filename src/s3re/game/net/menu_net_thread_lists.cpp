@@ -33,7 +33,7 @@
 //   after the unlock, a non-empty local is sent through the session
 //   (CNetSession::SendTypedKeys 0x471ed0). The local destroyed the same way. EAX: operator
 //   delete's, or 0 without a block.
-// Menu_FtpResponseText (0x004653f0; was Menu_sub_4653f0) (string* result)
+// CFTPThread::ResponseText (0x004653f0; was Menu_sub_4653f0) (string* result)
 //   ret 4: the FTP transfer object's string at +0x94 copied into result
 //   (allocator byte: the low byte of `result`; the inlined
 //   string(const string&): emptied, then assign(x, 0, npos)). Its caller
@@ -95,7 +95,6 @@ std::uint32_t RunningSessionVector_BareResize(::s3re::watcom::VectorBase* self,
                                               std::uint32_t n);  // watcom/running_session_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self);       // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -164,20 +163,15 @@ void ClearPointers(watcom::WCPtrSortedVector<framework::CPlayer>* pointers) {
 
 }  // namespace
 
-void MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self);
-void MenuCNetThread_SendTypedKeys(menus::CNetThread* self);
-void MenuCNetThread_ResetSessions(menus::CNetThread* self, std::uint32_t state);
-String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, String* result);
-
-S3RE_FUNCTION(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);
-S3RE_FUNCTION(0x00462650, MenuCNetThread_SendTypedKeys);
-S3RE_FUNCTION(0x00461a20, MenuCNetThread_ResetSessions);
-S3RE_FUNCTION(0x004653f0, Menu_FtpResponseText);
+S3RE_METHOD(0x00460120, menus::CNetThread::RefreshConnectionShortcuts);
+S3RE_METHOD(0x00462650, menus::CNetThread::SendTypedKeys);
+S3RE_METHOD(0x00461a20, menus::CNetThread::ResetSessions);
+S3RE_METHOD(0x004653f0, menus::CFTPThread::ResponseText);
 
 // Purpose: Fetches the list of available connections (DirectPlay service
 // providers) for the multiplayer menu and stores it in the shared menu data.
-void MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self) {
-    const menus::CNetThread* const thread = self;
+void menus::CNetThread::RefreshConnectionShortcuts() {
+    const menus::CNetThread* const thread = this;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
     S3RE_TRY {
@@ -202,8 +196,8 @@ void MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* self) {
 
 // Purpose: While joining or hosting a network game, sends the keys the
 // local player typed (in the game setup's chat) through the net session.
-void MenuCNetThread_SendTypedKeys(menus::CNetThread* self) {
-    const menus::CNetThread* const thread = self;
+void menus::CNetThread::SendTypedKeys() {
+    const menus::CNetThread* const thread = this;
     KeyVector keys;
     thread->shared->Lock();
     const auto state = static_cast<MenuNetState>(thread->shared->net_state);
@@ -236,8 +230,8 @@ void MenuCNetThread_SendTypedKeys(menus::CNetThread* self) {
 // Purpose: Moves the multiplayer menu's net state to `state` and forgets
 // the listed sessions and the chosen one (used by the menu net thread's step
 // when a connection or session is closed or fails).
-void MenuCNetThread_ResetSessions(menus::CNetThread* self, std::uint32_t state) {
-    const menus::CNetThread* const thread = self;
+void menus::CNetThread::ResetSessions(std::uint32_t state) {
+    const menus::CNetThread* const thread = this;
     framework::CLock lock{};
     lock.Lock(thread->shared->GetLock());
     S3RE_TRY {
@@ -266,12 +260,12 @@ void MenuCNetThread_ResetSessions(menus::CNetThread* self, std::uint32_t state) 
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last
 // response (read when the transfer failed with an extended error).
-String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, String* result) {
+String* menus::CFTPThread::ResponseText(String* result) {
     result->allocator = msvc6::AllocatorByteFrom(result);
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    msvc6::String_AssignSubstr(result, &self->status, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(result, &status, 0, msvc6::detail::Npos());
     return result;
 }
 

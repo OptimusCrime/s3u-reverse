@@ -77,9 +77,6 @@
 // Our replacements called here.
 namespace s3re::game {
 lobby::PlayerVector* LobbyClient_CGroup_GetPlayers(lobby::Group* self);  // game/net/lobby_client_records.cpp
-lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(
-    s3re::game::lobby::ChatMessage* self, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
-    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
 void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // game/net/lobby_private_chat.cpp
 s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);   // game/net/lobby_group.cpp
@@ -205,8 +202,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
         std::swap(playerId, groupId);
     }
     msvc6::ObjectBytes<lobby::ChatMessage> chatMessage{};
-    lobby::ChatMessage* const made = LobbyClient_CChatMessage_ConstructFull(
-        chatMessage.get(), groupId, playerId, textRead, last);
+    lobby::ChatMessage* const made = chatMessage.get()->ConstructFull(groupId, playerId, textRead, last);
     c.Push(&LobbyClient_CChatMessage_Destroy, chatMessage.get());
     session->AddChatMessage(made);
     c.Pop();
@@ -251,8 +247,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
         std::swap(playerId, partner);
     }
     msvc6::ObjectBytes<lobby::ChatMessage> chatMessage{};
-    lobby::ChatMessage* const made = LobbyClient_CChatMessage_ConstructFull(
-        chatMessage.get(), partner, playerId, textRead, 1);
+    lobby::ChatMessage* const made = chatMessage.get()->ConstructFull(partner, playerId, textRead, 1);
     c.Push(&LobbyClient_CChatMessage_Destroy, chatMessage.get());
     session->AddChatMessage(made);
     c.Pop();

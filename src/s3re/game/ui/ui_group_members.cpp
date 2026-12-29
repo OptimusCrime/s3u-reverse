@@ -100,7 +100,6 @@ void NoOp();
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
-std::uint32_t CListBox_UpdateLayout(ui::CListBox* self);
 
 using namespace ui;
 
@@ -124,29 +123,22 @@ std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
 }  // namespace
 
 void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self);
-std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, std::uint32_t show,
-                                               ui::CScreenElement* child);
-std::uint32_t CListBox_UpdateLayout(ui::CListBox* self);
-std::uint32_t CListBox_Clear(ui::CListBox* self);
 std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, const PixelRect* rect, const std::int32_t* delta);
-s3re::game::ListColumn* CColumn_ConstructDefault(s3re::game::ListColumn* self);
-s3re::game::ListLine* CLine_ConstructDefault(s3re::game::ListLine* self);
 void CColumn_Destroy(s3re::game::ListColumn* self);
-void CLine_Destroy(s3re::game::ListLine* self);
 std::uint32_t CImageButton_OnMouseEnter(ui::ElementThis<ui::CImageButton>* self, Message message);
 std::uint32_t CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageButton>* self, Message message);
 std::uint32_t CButton_OnMouseLeave(ui::ElementThis<CButton>* self, Message message);  // ui/ui_button_scroll.cpp
 std::uint32_t CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, ui::CScreenGroup* parent);
 
 S3RE_FUNCTION(0x00416da0, CScreenGroup_Destroy);
-S3RE_FUNCTION(0x00417090, CScreenGroup_ShowChild);
-S3RE_FUNCTION(0x0041f550, CListBox_UpdateLayout);
-S3RE_FUNCTION(0x0041f1e0, CListBox_Clear);
+S3RE_METHOD(0x00417090, ui::CScreenGroup::ShowChild);
+S3RE_METHOD(0x0041f550, ui::CListBox::UpdateLayout);
+S3RE_METHOD(0x0041f1e0, ui::CListBox::Clear);
 S3RE_FUNCTION(0x004204d0, CListBox_OnResized);
-S3RE_FUNCTION(0x004274a0, CColumn_ConstructDefault);
-S3RE_FUNCTION(0x004276b0, CLine_ConstructDefault);
+S3RE_METHOD(0x004274a0, ListColumn::ConstructDefault);
+S3RE_METHOD(0x004276b0, ListLine::ConstructDefault);
 S3RE_FUNCTION(0x004275e0, CColumn_Destroy);
-S3RE_FUNCTION(0x004277d0, CLine_Destroy);
+S3RE_METHOD(0x004277d0, ListLine::Destroy);
 S3RE_FUNCTION(0x0041acf0, CImageButton_OnMouseEnter);
 S3RE_FUNCTION(0x0041ad30, CImageButton_OnMouseLeave);
 S3RE_FUNCTION(0x00427d20, CDialog_SetParent);
@@ -176,52 +168,52 @@ void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self) {
 
 // Purpose: Shows or hides an element in a container: adds it as a child
 // unless it is one already, or removes it.
-std::uint32_t CScreenGroup_ShowChild(ui::CScreenGroup* self, std::uint32_t show,
+std::uint32_t ui::CScreenGroup::ShowChild(std::uint32_t show,
                                                ui::CScreenElement* child) {
     if (show != 0) {
-        if (self->children->length != 0) {
-            if (const std::uint32_t found = FindChild(*self->children, child); found != 0) {
+        if (children->length != 0) {
+            if (const std::uint32_t found = FindChild(*this->children, child); found != 0) {
                 return found;
             }
         }
-        return self->AddChild(child);
+        return AddChild(child);
     }
-    if (self->children->length == 0 || FindChild(*self->children, child) == 0) {
+    if (children->length == 0 || FindChild(*this->children, child) == 0) {
         return 0;
     }
-    return self->RemoveChild(child);
+    return RemoveChild(child);
 }
 
 // Purpose: Lays out a list box: the text area inside its frame, with the
 // scroll bar shown only when the items don't fit.
-std::uint32_t CListBox_UpdateLayout(ui::CListBox* self) {
-    CScreenElement* const scrollBar = self->scroll_bar.Element();
-    if (self->children->length != 0 && FindChild(*self->children, scrollBar) != 0) {
-        self->RemoveChild(scrollBar);
+std::uint32_t ui::CListBox::UpdateLayout() {
+    CScreenElement* const scrollBar = scroll_bar.Element();
+    if (children->length != 0 && FindChild(*this->children, scrollBar) != 0) {
+        RemoveChild(scrollBar);
     }
     const bool scrollBarShown =
-        self->scroll_bar_allowed != 0 && self->items.length > static_cast<std::uint32_t>(self->visible);
+        scroll_bar_allowed != 0 && items.length > static_cast<std::uint32_t>(visible);
     // (the element is looked up for every field, as in the original)
-    self->text_rect.left = self->Element()->rect.left + kTextInset;
-    self->text_rect.top = self->Element()->rect.top + kTextInset;
-    self->text_rect.right = self->Element()->rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
-    self->text_rect.bottom = self->Element()->rect.bottom - kTextInset;
+    text_rect.left = Element()->rect.left + kTextInset;
+    text_rect.top = Element()->rect.top + kTextInset;
+    text_rect.right = Element()->rect.right - (scrollBarShown ? kScrollBarSpace : kTextInset);
+    text_rect.bottom = Element()->rect.bottom - kTextInset;
     if (scrollBarShown) {
-        return self->AddChild(scrollBar);
+        return AddChild(scrollBar);
     }
-    return static_cast<std::uint32_t>(Vbtable(self)[1]);
+    return static_cast<std::uint32_t>(Vbtable(this)[1]);
 }
 
 // Purpose: Removes all items of a list box.
-std::uint32_t CListBox_Clear(ui::CListBox* self) {
-    self->selection = -1;  // no selection
-    watcom::StringVector_Resize(self->items.Plain(), 0);
-    self->items.length = 0;
-    if (self->fixed_range == 0) {
-        self->range = self->items.length;
+std::uint32_t ui::CListBox::Clear() {
+    selection = -1;  // no selection
+    watcom::StringVector_Resize(items.Plain(), 0);
+    items.length = 0;
+    if (fixed_range == 0) {
+        range = items.length;
     }
-    self->scroll_bar.SetRange(0, self->range, self->visible);
-    return self->UpdateLayout();
+    scroll_bar.SetRange(0, range, visible);
+    return UpdateLayout();
 }
 
 // Purpose: Reacts to a list box's new size: how many lines fit, then the
@@ -238,26 +230,26 @@ std::uint32_t CListBox_OnResized(ui::ElementThis<ui::CListBox>* self, const Pixe
 }
 
 // Purpose: Default constructor of a list view column record (no index).
-s3re::game::ListColumn* CColumn_ConstructDefault(ListColumn* column) {
-    column->index = kNoIndex;
-    column->type = 0;
-    column->width = 0;
-    column->image = 0;
-    column->tooltip_text = 0;
-    column->x = 0;
-    column->click_listener = nullptr;
-    column->header = nullptr;
-    return column;
+s3re::game::ListColumn* ListColumn::ConstructDefault() {
+    index = kNoIndex;
+    type = 0;
+    width = 0;
+    image = 0;
+    tooltip_text = 0;
+    x = 0;
+    click_listener = nullptr;
+    header = nullptr;
+    return this;
 }
 
 // Purpose: Default constructor of a list view line record (no index). It
 // leaves `hidden` alone.
-s3re::game::ListLine* CLine_ConstructDefault(ListLine* line) {
-    line->index = kNoIndex;
-    line->height = 0;
-    line->y = 0;
-    line->cells = nullptr;
-    return line;
+s3re::game::ListLine* ListLine::ConstructDefault() {
+    index = kNoIndex;
+    height = 0;
+    y = 0;
+    cells = nullptr;
+    return this;
 }
 
 // Purpose: Destructor of a list view column record: deletes its header
@@ -269,11 +261,11 @@ void CColumn_Destroy(ListColumn* column) {
 
 // Purpose: Destructor of a list view line record: deletes the group that
 // holds its cells.
-void CLine_Destroy(ListLine* line) {
-    if (line->cells != nullptr) {
-        delete line->cells->Element();
+void ListLine::Destroy() {
+    if (cells != nullptr) {
+        delete cells->Element();
     }
-    line->cells = nullptr;
+    cells = nullptr;
 }
 
 namespace {

@@ -86,38 +86,39 @@ struct DirkPlayer {
     std::uint32_t RequestedParty() const;  // party70 (0x49dec0)
     msvc6::String* Name(msvc6::String* result) const;  // text18 (0x5db260)
 
-    // <generated methods: python tools/class_methods.py gen>
     void AddPing(std::uint32_t sent);
-    s3re::game::DirkPlayer* Assign(const s3re::game::DirkPlayer* from);
-    void AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
+    DirkPlayer* Assign(const DirkPlayer* from);
+    void AttachNetPlayer(std::uint32_t id, std::uint32_t b, framework::CPlayer* netPlayer, std::uint32_t flag);
     std::uint32_t Byte60();
-    s3re::msvc6::WString* ChatLine(s3re::msvc6::WString* result);
+    msvc6::WString* ChatLine(msvc6::WString* result);
     std::uint32_t Clan() const;
     std::uint32_t Colour() const;
-    s3re::game::DirkPlayer* Construct();
-    s3re::game::DirkPlayer* CopyConstruct(const s3re::game::DirkPlayer* from);
-    void Destruct();
-    std::uint32_t Equal(const s3re::game::DirkPlayer* other) const;
+    DirkPlayer* Construct();
+    std::uint32_t Equal(const DirkPlayer* other) const;
     std::uint32_t Flag54();
     std::uint32_t LogSlot() const;
-    s3re::game::framework::CPlayer* NetPlayer();
+    framework::CPlayer* NetPlayer();
     std::uint32_t PingBars();
     void ReadNetPlayerData();
     void RefreshSlots();
     void RequestParty(std::uint32_t party);
     std::uint32_t RequestedRace();
     std::uint32_t SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);
-    s3re::game::DirkPlayer* ScalarDeletingDestructor(std::uint32_t flags);
+    DirkPlayer* ScalarDeletingDestructor(std::uint32_t flags);
     void SendSetup();
     void SetFlag54(std::uint32_t flag);
     void SetRace(std::uint32_t race);
     void SetRequestedRace(std::uint32_t race);
     void SetType(std::uint32_t type);
     void SetValue58(std::uint32_t value);
-    void TakePlayer(s3re::game::DirkPlayer* other);
-    s3re::watcom::VectorBase* TakeTypedKeys(s3re::watcom::VectorBase* result);
+    void TakePlayer(DirkPlayer* other);
+    watcom::VectorBase* TakeTypedKeys(watcom::VectorBase* result);
     void TypeChatKey(std::uint32_t ch);
     std::uint32_t Value58();
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::DirkPlayer* CopyConstruct(const s3re::game::DirkPlayer* from);
+    void Destruct();
     std::uint8_t IsLocal() const;
     std::uint32_t GetRequestStamp() const;
     // </generated methods>
@@ -157,14 +158,16 @@ struct CTeam {
                                    //       the team's players
     msvc6::ObjectBytes<PlayerSetupVector> players;  // +0x24 the players waiting for a slot (AddWaitingPlayer)
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddPlayerId(std::int32_t id);
-    void AddWaitingPlayer(const s3re::game::DirkPlayer* player);
+    void AddWaitingPlayer(const DirkPlayer* player);
     void CheckClans(std::uint32_t arg1);
     std::uint32_t FirstClan();
-    std::uint32_t FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers, std::int32_t maxComputers);
+    std::uint32_t FitsPlayerCounts(std::int32_t minHumans, std::int32_t maxHumans, std::int32_t minComputers,
+                                   std::int32_t maxComputers);
     std::int32_t MissingFreeSlots();
     void PlaceWaitingPlayers();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CTeam) == 0x40);
@@ -225,16 +228,11 @@ struct GameSettings {
     // Dirk::CPlayer::RequestedRace (0x49f540).
     std::uint32_t PlayerCount();
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint8_t AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId);
-    void AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player);
     std::uint8_t ByClan() const;
     void ClearSlotInfosRequested();
     std::uint32_t ComputerPlayerCount();
-    s3re::game::GameSettings* Construct();
     void DeleteMapFile();
     void DestroyPlayer(std::uint32_t id, std::uint32_t flag);
-    void Destruct();
     std::uint32_t FindTeamForClan(std::uint32_t clan);
     std::uint32_t FirstSetupHasParty();
     void* GameGuid(std::uint32_t* out);
@@ -242,40 +240,52 @@ struct GameSettings {
     std::uint8_t GoodsObjective() const;
     std::uint32_t HasPlayerId(std::uint32_t id);
     std::uint32_t HumanPlayerCount();
-    std::uint32_t IsHost();
-    std::uint32_t IsMultiplayer();
     std::uint8_t IsSavegame() const;
-    std::uint32_t LoadSaveGame(const s3re::msvc6::String* path, std::uint32_t multiplayer);
     std::uint32_t LocalNetId();
     std::uint32_t LocalPlayerId();
     std::uint32_t LowestFreeNetId();
-    s3re::msvc6::String* MapName(s3re::msvc6::String* result) const;
-    std::uint32_t NetIdOfPlayer(std::uint32_t id);
+    msvc6::String* MapName(msvc6::String* result) const;
     std::uint32_t NextRequestStamp();
     std::uint32_t NgoTimeout() const;
     std::uint8_t Option2A() const;
-    s3re::game::DirkPlayer* PlayerSetup(std::int32_t index);
-    s3re::game::DirkPlayer* PlayerSetupById(std::uint32_t id);
-    void RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry, std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const;
+    DirkPlayer* PlayerSetup(std::int32_t index);
+    DirkPlayer* PlayerSetupById(std::uint32_t id);
+    void RandomMapParams(std::uint32_t* mapSize, std::uint32_t* field0c, std::uint32_t* symmetry,
+                         std::uint32_t* mapSeed, std::uint32_t* settingsSeed) const;
     std::uint32_t RandomMapSize() const;
     std::uint32_t RandomMapSymmetry() const;
     std::uint8_t RandomRaceAmazons() const;
-    std::uint8_t RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan, const s3re::msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+    std::uint8_t RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
+                             const msvc6::String* mapName, std::uint32_t checksum, std::uint32_t startGoods,
+                             std::uint32_t seed, std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry,
+                             std::uint32_t mapSeed, std::uint32_t savegame, const std::uint32_t* guid,
+                             std::uint32_t counter, std::uint32_t savedSeed, std::uint32_t valueC8,
+                             std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
     void RequestSlotInfos();
     void Reset();
     void ResolveTeamRequests();
-    void SaveSetup(s3re::game::fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
+    void SaveSetup(fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);
     void SavedTickAndSeed(std::uint32_t* tick, std::uint16_t* seed);
     void SetPlayerType(std::int32_t index, std::uint32_t type);
-    void SetValue80(s3re::game::net::NetSession* value);
-    void SetupLocalPlayer(s3re::game::framework::CPlayer* netPlayer, std::uint32_t clan);
-    s3re::watcom::WCValSortedVector<int>* SortedPlayerIdsOfType1(s3re::watcom::WCValSortedVector<int>* result);
+    void SetValue80(net::NetSession* value);
+    void SetupLocalPlayer(framework::CPlayer* netPlayer, std::uint32_t clan);
+    watcom::WCValSortedVector<int>* SortedPlayerIdsOfType1(watcom::WCValSortedVector<int>* result);
     std::uint32_t StartGoods() const;
-    s3re::msvc6::String* String18();
+    msvc6::String* String18();
     std::uint32_t TeamCount();
     std::uint32_t TeamLayoutKind();
     void UpdatePlayerFromNet(std::uint32_t id);
     std::uint32_t ValueC8();
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint8_t AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId);
+    void AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player);
+    s3re::game::GameSettings* Construct();
+    void Destruct();
+    std::uint32_t IsHost();
+    std::uint32_t IsMultiplayer();
+    std::uint32_t LoadSaveGame(const s3re::msvc6::String* path, std::uint32_t multiplayer);
+    std::uint32_t NetIdOfPlayer(std::uint32_t id);
     s3re::game::fileformats::CMapFile* GetMapFile() const;
     std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>

@@ -64,19 +64,6 @@ namespace s3re::game {
 std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
-std::uint32_t SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -738,24 +725,22 @@ void QueueWalking(Drawing& d) {
 
 }  // namespace
 
-void CDrawer_QueueSettler(CDrawer* self, const DrawDataView* data, std::uint32_t column,
-                          std::uint32_t row, std::int32_t x, std::int32_t y);
-S3RE_FUNCTION(0x004c85a0, CDrawer_QueueSettler);
+S3RE_METHOD(0x004c85a0, CDrawer::QueueSettler);
 
 // Purpose: Queues the settler standing on a visible map cell for drawing
 // in the frame: its body in the owner's colour (per type, carried good,
 // direction and step, or a work animation with its sound), ships with
 // their passengers or cargo, status and group markers, and the hit areas
 // that let the player click it.
-void CDrawer_QueueSettler(CDrawer* self, const DrawDataView* data, std::uint32_t column,
-                          std::uint32_t row, std::int32_t x, std::int32_t y) {
+void CDrawer::QueueSettler(const DrawDataView* data, std::uint32_t column,
+                           std::uint32_t row, std::int32_t x, std::int32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     if (cell->settler_counter > kMaxSteps) {
         Hooked_DebugLog(texts::kSuspiciousTodoCountLog);
         Hooked_DebugLog(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner,
                         cell->settler_animation, cell->settler_counter);
     }
-    Drawing d{self, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->settler_owner,
+    Drawing d{this, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->settler_owner,
               0};
     if (d.Race() == kRace3) {
         d.raise = kRace3Raise;

@@ -231,13 +231,13 @@ S3RE_CONSTRUCT_PART(CGameLaunchDialog, CGameLaunchDialog_ConstructPart, gfx::CGr
 // Purpose: Builds the multiplayer game launch screen: the player list with
 // its columns (depending on lobby, host and savegame), the race buttons,
 // cancel / warp / start buttons and captions, then fills the player list.
-CGameLaunchDialog* CGameLaunchDialog_Construct(CGameLaunchDialog* dialog, gfx::CGraphicsData* graphicsData,
-                                               menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                               std::uint32_t inLobby, std::uint32_t mostDerived) {
-    return CGameLaunchDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, inLobby,
+CGameLaunchDialog* CGameLaunchDialog::Construct(gfx::CGraphicsData* graphicsData,
+                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                                                std::uint32_t inLobby, std::uint32_t mostDerived) {
+    return CGameLaunchDialog_ConstructPart(this, graphicsData, drawThread, sharedData, inLobby,
                                            mostDerived);
 }
 
-S3RE_FUNCTION(0x0048b8d0, CGameLaunchDialog_Construct);
+S3RE_METHOD(0x0048b8d0, CGameLaunchDialog::Construct);
 
 }  // namespace s3re::game

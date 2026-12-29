@@ -45,9 +45,6 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, s3re::game::lobby::Player* result,
-                                                                         const s3re::game::lobby::SocketAddress* id);
-
 namespace {
 
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
@@ -68,13 +65,12 @@ lobby::PrivateChat* PrivateChatAt(lobby::PrivateChatVector* chats, std::uint32_t
 
 }  // namespace
 
-S3RE_FUNCTION(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner);
+S3RE_METHOD(0x005cb7e0, lobby::LobbySession::GetPrivateChatPartner);
 
 // Purpose: the lobby's private-chat handling: who the other side of the
 // private chat with a given id is (an empty player when there is none).
-s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self,
-                                                                         s3re::game::lobby::Player* result, const s3re::game::lobby::SocketAddress* id) {
-    auto* const session = self;
+s3re::game::lobby::Player* lobby::LobbySession::GetPrivateChatPartner(s3re::game::lobby::Player* result, const s3re::game::lobby::SocketAddress* id) {
+    auto* const session = this;
     auto* const chats = &session->privateChats;
     msvc6::ObjectBytes<lobby::Player> local;
     volatile int stage = -1;

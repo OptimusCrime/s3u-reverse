@@ -33,13 +33,10 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 std::uint32_t Dialog_Color(std::uint32_t index);
 void* Dialog_Font(std::uint32_t index);
 // ui/ui_text_draws.cpp
-DeviceContext CScreenElement_GetClippedDC(ui::CScreenElement*, framework::CSurface* surface, std::int32_t left,
-                                          std::int32_t top, std::int32_t right, std::int32_t bottom);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::gdi {
@@ -74,8 +71,8 @@ inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChe
 inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) { return ddraw::ReleaseDCChecked(surface, dc); }
 
 inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface, const PixelRect& clip) {
-    return CScreenElement_GetClippedDC(element, surface, clip.left, clip.top,
-                                       clip.right, clip.bottom);
+    return element->GetClippedDC(surface, clip.left, clip.top,
+                                 clip.right, clip.bottom);
 }
 
 // A string's characters as the original passes them: its buffer, or the

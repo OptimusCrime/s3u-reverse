@@ -154,9 +154,7 @@ using layout::kPlayers;
 // Our replacements called here.
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
 std::uint32_t AI_TeamHasActivePlayer(std::uint32_t player);  // ai/ai_map_queries.cpp
-void AI_Army_SendHunter(ai::AiGroupOrders*, std::uint32_t player, std::uint32_t prey);  // below
 std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
-std::int32_t AI_Army_FindSpareGroup(ai::AiGroupOrders* self, std::uint32_t player, std::uint32_t building, std::uint8_t anyDelay);  // ai/ai_army_groups.cpp
 std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 std::uint32_t AI_WeakestFrontierMilitaryBuilding(void*, std::uint32_t, std::uint32_t player, std::int32_t region);  // ai/ai_army_orders.cpp
 std::uint32_t AI_NearestInteriorMilitaryBuilding(void*, std::uint32_t player, std::uint32_t x, std::uint32_t y);  // ai/ai_army_orders.cpp
@@ -618,17 +616,14 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 void AI_ArmyState_TickAttackDelays(AiArmyState* self);
 void AI_Army_AttackEnemyCatapults(AiGroupOrders* self, std::uint32_t player);
 void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx);
-void AI_Army_SendHunter(AiGroupOrders* self, std::uint32_t player, std::uint32_t prey);
-void AI_Army_HuntEnemyThieves(AiGroupOrders* self, std::uint32_t player);
-void AI_Army_HuntEnemyMages(AiGroupOrders* self, std::uint32_t player);
 
 void AI_StartAttack(std::uint32_t player, float ratio);
 
 S3RE_FUNCTION(0x00594000, AI_ArmyState_TickAttackDelays);
 S3RE_FUNCTION(0x00593180, AI_Army_AttackEnemyCatapults);
-S3RE_FUNCTION(0x005935b0, AI_Army_SendHunter);
-S3RE_FUNCTION(0x00593ad0, AI_Army_HuntEnemyThieves);
-S3RE_FUNCTION(0x00593bd0, AI_Army_HuntEnemyMages);
+S3RE_METHOD(0x005935b0, ai::AiGroupOrders::SendHunter);
+S3RE_METHOD(0x00593ad0, ai::AiGroupOrders::HuntEnemyThieves);
+S3RE_METHOD(0x00593bd0, ai::AiGroupOrders::HuntEnemyMages);
 S3RE_FUNCTION(0x00594080, AI_StartAttack);
 S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
@@ -692,7 +687,7 @@ void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* /*ecx*/) {
 
 // Purpose: Sends a hunter (a free one, or a soldier taken from a unit
 // group) after an enemy thief or mage in a computer player's land.
-void AI_Army_SendHunter(AiGroupOrders* /*self*/, std::uint32_t player, std::uint32_t prey) {
+void ai::AiGroupOrders::SendHunter(std::uint32_t player, std::uint32_t prey) {
     AiHunterVector& hunters = g_aiHunterVectors.get()[player];
     std::int32_t nearest = kFarthest;
     std::uint32_t freeHunter = 0;
@@ -760,13 +755,13 @@ void AI_Army_SendHunter(AiGroupOrders* /*self*/, std::uint32_t player, std::uint
 }
 
 // Purpose: Sends hunters after enemy thieves in a computer player's land.
-void AI_Army_HuntEnemyThieves(AiGroupOrders* self, std::uint32_t player) {
-    HuntEnemies(self, player, SettlerType::Thief);
+void ai::AiGroupOrders::HuntEnemyThieves(std::uint32_t player) {
+    HuntEnemies(this, player, SettlerType::Thief);
 }
 
 // Purpose: Sends hunters after enemy mages in a computer player's land.
-void AI_Army_HuntEnemyMages(AiGroupOrders* self, std::uint32_t player) {
-    HuntEnemies(self, player, SettlerType::Mage);
+void ai::AiGroupOrders::HuntEnemyMages(std::uint32_t player) {
+    HuntEnemies(this, player, SettlerType::Mage);
 }
 
 // Purpose: The computer player's decision to attack: picks the weakest

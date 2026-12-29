@@ -74,8 +74,8 @@ constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local v
 
 // Purpose: Reads a counted list of texts out of a lobby message at the
 // cursor (a dword count, then the texts).
-VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, VectorBase* result,
-                                          std::int32_t* cursor) {
+VectorBase* framework::CLMGeneric::ReadTextList(VectorBase* result,
+                                                std::int32_t* cursor) {
     VectorBase list;
     String temp;
     bool tempLive = false;
@@ -83,9 +83,9 @@ VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, VectorBas
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
     S3RE_TRY {
-        const auto count = static_cast<std::int32_t>(self->ReadDword(cursor));
+        const auto count = static_cast<std::int32_t>(ReadDword(cursor));
         for (std::int32_t i = count; i > 0; --i) {
-            const msvc6::String* const read = self->ReadString(&temp, cursor);
+            const msvc6::String* const read = ReadString(&temp, cursor);
             tempLive = true;
             watcom::StringVector_InsertAt(
                 &list, list.length,
@@ -126,6 +126,6 @@ VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, VectorBas
     return result;
 }
 
-S3RE_FUNCTION(0x00602e40, Lobby_CLMGeneric_ReadTextList);
+S3RE_METHOD(0x00602e40, framework::CLMGeneric::ReadTextList);
 
 }  // namespace s3re::game

@@ -54,9 +54,9 @@ struct CNetThread : framework::CGameThread {
     std::int32_t poll_countdown;       // +0xf4 PollSession: polls left without waiting
     std::uint32_t poll_time;           // +0xf8 PollSession: the last poll
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::menus::CNetThread* Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
-    void CreateSession(const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
+    CNetThread* Construct(net::NetSession* session, MenuSharedData* shared, std::uint32_t flag);
+    void CreateSession(const msvc6::String* playerName, const msvc6::String* sessionName,
+                       const msvc6::String* password);
     void EnterSession();
     void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
     void PollSession();
@@ -64,6 +64,8 @@ struct CNetThread : framework::CGameThread {
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CNetThread, shared) == 0x44);

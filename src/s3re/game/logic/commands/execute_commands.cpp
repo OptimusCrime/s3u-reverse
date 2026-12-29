@@ -839,7 +839,7 @@ bool ExecuteMessagesGuarded(CLogicThread* thread, FrameLocals* frame, std::uint3
 // Purpose: runs the commands of the next lockstep step (all players' input
 // and the computer players' decisions) and asks the network thread for the
 // step after it; returns 1 when the logic may run a step.
-std::uint32_t CLogicThread_ExecuteCommands(CLogicThread* self) {
+std::uint32_t CLogicThread::ExecuteCommands() {
     commands::FrameLocals frame;
     // 0x5359b3..0x5359e1: the outgoing messages the frame keeps.
     constexpr std::uint8_t kStepMessage[8] = {Value(NetMessage::StepRequest), 0, 8, 0, 0, 0, 0, 0};
@@ -852,13 +852,13 @@ std::uint32_t CLogicThread_ExecuteCommands(CLogicThread* self) {
     frame.garrison_bowmen = 0;
     std::uint32_t stepped = 0;
     commands::CaughtTimeout caught;
-    if (commands::ExecuteMessagesGuarded(self, &frame, &stepped, &caught) && caught.object != nullptr) {
+    if (commands::ExecuteMessagesGuarded(this, &frame, &stepped, &caught) && caught.object != nullptr) {
         // 0x53b823: delete the exception (deleting destructor, vtable slot 0).
         delete caught.object;
     }
     return stepped;
 }
 
-S3RE_FUNCTION(0x00535990, CLogicThread_ExecuteCommands);
+S3RE_METHOD(0x00535990, CLogicThread::ExecuteCommands);
 
 }  // namespace s3re::game

@@ -55,7 +55,6 @@ void Hooked_DebugLog(const char*, ...);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent);
 std::uint32_t Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, const lobby::ImageDescription* other);  // net/lobby_socket_address.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);

@@ -95,8 +95,8 @@ std::uint32_t CTeam_Less(const Team* self, const Team* other) {
 
 // Purpose: Equality of two player setups (by their +0x10 value), for the
 // vector of player setups' searches.
-std::uint32_t DirkPlayer_Equal(const DirkPlayer* self, const DirkPlayer* other) {
-    return WithLowByte(self->value10, self->value10 == other->value10);
+std::uint32_t DirkPlayer::Equal(const DirkPlayer* other) const {
+    return WithLowByte(value10, value10 == other->value10);
 }
 
 // Purpose: Gives a copy of a team's list of player ids (probably; the
@@ -111,6 +111,6 @@ S3RE_FUNCTION(0x004a0200, CTeam_Construct);
 S3RE_FUNCTION(0x004a02d0, CTeam_ConstructId);
 S3RE_FUNCTION(0x004a04d0, CTeam_Destroy);
 S3RE_FUNCTION(0x004a05a0, CTeam_Less);
-S3RE_FUNCTION(0x0049f100, DirkPlayer_Equal);
+S3RE_METHOD(0x0049f100, DirkPlayer::Equal);
 
 }  // namespace s3re::game

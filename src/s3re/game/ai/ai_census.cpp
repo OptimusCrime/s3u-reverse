@@ -30,7 +30,7 @@
 //   ret 0xc: copies dwords from [first, last) to dest, skipping the store
 //   where dest is null (std::uninitialized_copy with construct); EAX = the
 //   dest end.
-// AI_CEvaLand_SumAllCells (0x005546c0): () AI_CEvaLand_GridSumAround(x, y) for every
+// AiLandEvaluation::SumAllCells (0x005546c0): () AiLandEvaluation::GridSumAround(x, y) for every
 //   cell of the land evaluation grid, rows (y) outside, the sizes re-read
 //   after each call. EAX = the grid height.
 
@@ -49,7 +49,6 @@ namespace s3re::game {
 
 // ai_helpers.cpp
 bool AI_IsOnMap(std::int32_t v);
-void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
 std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
 
 using namespace ai;
@@ -80,7 +79,6 @@ std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);
 std::uint32_t AI_PtrVector_Size(PtrVector* self);
 std::uint32_t* AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest);
-void AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self);
 
 S3RE_FUNCTION(0x0055b6b0, AI_Census_Construct);
 
@@ -196,15 +194,15 @@ std::uint32_t* AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::u
     return dest;
 }
 
-S3RE_FUNCTION(0x005546c0, AI_CEvaLand_SumAllCells);
+S3RE_METHOD(0x005546c0, ai::AiLandEvaluation::SumAllCells);
 
 // Purpose: Fills in the neighbourhood sums of every cell of the land
 // evaluation grid.
-void AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self) {
-    const auto* evaluation = self;
+void ai::AiLandEvaluation::SumAllCells() {
+    const auto* evaluation = this;
     for (std::uint32_t y = 0; y < evaluation->height; ++y) {
         for (std::uint32_t x = 0; x < evaluation->width; ++x) {
-            AI_CEvaLand_GridSumAround(self, x, y);
+            GridSumAround(x, y);
         }
     }
 }

@@ -41,21 +41,21 @@ void* Crt_memchr(const void* p, int c, std::size_t n);
 
 // Purpose: Standard string c_str(): the text, or "" for a string without a
 // buffer.
-const char* String_CStr(const String* self) {
-    return detail::CStr(self);
+const char* String::CStr() const {
+    return detail::CStr(this);
 }
 
 // Purpose: Standard string find(text, pos, n): where the first n characters
 // of `s` first occur at or after `pos` (npos if nowhere); the command-line
 // parser looks for its switches with it.
-std::uint32_t String_Find(const String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
-    if (n == 0 && pos <= self->len) {
+std::uint32_t String::Find(const char* s, std::uint32_t pos, std::uint32_t n) const {
+    if (n == 0 && pos <= len) {
         return pos;
     }
-    const std::uint32_t length = self->len;
+    const std::uint32_t length = len;
     if (pos < length && n <= length - pos) {
         std::uint32_t left = length - pos - n + 1;  // candidate positions
-        const char* at = self->ptr + pos;
+        const char* at = ptr + pos;
         for (;;) {
             const char* found =
                 static_cast<const char*>(Crt_memchr(at, static_cast<signed char>(s[0]), left));
@@ -63,7 +63,7 @@ std::uint32_t String_Find(const String* self, const char* s, std::uint32_t pos, 
                 break;
             }
             if (std::memcmp(found, s, n) == 0) {
-                return static_cast<std::uint32_t>(found - self->ptr);
+                return static_cast<std::uint32_t>(found - ptr);
             }
             left = left - static_cast<std::uint32_t>(found - at) - 1;
             at = found + 1;
@@ -79,7 +79,7 @@ std::uint32_t String_FindText(const String* self, const char* s, std::uint32_t p
     if (s == nullptr) {
         s = game::texts::kEmpty.c_str();  // "" (0x7a7868)
     }
-    return String_Find(self, s, pos, detail::Length(s));
+    return self->Find(s, pos, detail::Length(s));
 }
 
 // Purpose: Standard string comparison with C text (null counts as ""):
@@ -99,24 +99,24 @@ std::uint32_t String_NotEqualText(const String* self, const char* text) {
 
 // Purpose: Standard string compare with another string (<0, 0, >0); the
 // lobby code orders its name lists with it.
-std::int32_t String_CompareString(const String* self, const String* other) {
+std::int32_t String::Compare(const String* other) const {
     const char* otherText = other->ptr != nullptr ? other->ptr : detail::CStr(other);
-    const std::uint32_t common = self->len < other->len ? self->len : other->len;
-    const int order = common != 0 ? std::memcmp(self->ptr, otherText, common) : 0;
+    const std::uint32_t common = len < other->len ? len : other->len;
+    const int order = common != 0 ? std::memcmp(ptr, otherText, common) : 0;
     if (order != 0) {
         return order < 0 ? -1 : 1;
     }
-    if (self->len < other->len) {
+    if (len < other->len) {
         return -1;
     }
-    return self->len != other->len ? 1 : 0;
+    return len != other->len ? 1 : 0;
 }
 
-S3RE_FUNCTION(0x00411fc0, String_CStr);
-S3RE_FUNCTION(0x00409b40, String_Find);
+S3RE_METHOD(0x00411fc0, String::CStr);
+S3RE_METHOD(0x00409b40, String::Find);
 S3RE_FUNCTION(0x005d0690, String_FindText);
 S3RE_FUNCTION(0x00413ad0, String_NotEqualText);
-S3RE_FUNCTION(0x00441690, String_CompareString);
+S3RE_METHOD(0x00441690, String::Compare);
 
 // ---------------------------------------------------------------------------
 // operator==(const string&, const char*) (0x00444710, r19-part2; was

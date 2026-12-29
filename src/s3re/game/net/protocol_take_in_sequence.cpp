@@ -76,19 +76,19 @@ void InsertSorted(IdVector* v, const std::uint32_t* value) {
 // advances the in-sequence counter (also over ids that arrived early),
 // remembers ids that arrived ahead of sequence, and queues the id for
 // acknowledgement; tells whether the id was new.
-std::uint32_t Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtocol* self, std::uint32_t msgid) {
+std::uint32_t lobby_protocol::PlayerProtocol::TakeInSequence(std::uint32_t msgid) {
     const std::uint32_t id = msgid;
     if (id >= kMaxId) {
         protocol::CheckFailed(texts::kMsgIdBelowMax, kLineMsgId);
     }
     bool taken = false;
-    IdVector* const early = &self->receivedAhead;
-    if (id == self->nextReceived + 1) {
-        self->nextReceived = id;
+    IdVector* const early = &receivedAhead;
+    if (id == nextReceived + 1) {
+        nextReceived = id;
         taken = true;
         while (early->length != 0) {
             const std::uint32_t first = early->Plain()->Index(0);
-            if ((*early)[first] != self->nextReceived + 1) {
+            if ((*early)[first] != nextReceived + 1) {
                 break;
             }
             if (early->length == 0) {
@@ -97,24 +97,24 @@ std::uint32_t Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtoco
                 const std::uint32_t at = early->Plain()->Index(0);
                 Lobby_DwordVector_RemoveAt_60b1e0(early->Plain(), at);
             }
-            ++self->nextReceived;
+            ++nextReceived;
         }
-    } else if (id > self->nextReceived + 1) {
+    } else if (id > nextReceived + 1) {
         std::int32_t at = 0;
         if (early->length == 0 || early->Find(&id, watcom::FindMode::First, &at) == 0) {
             InsertSorted(early, &id);
             taken = true;
         }
     }
-    if (self->record258.maxReceivedAhead <= early->length) {
-        self->record258.maxReceivedAhead = early->length;
+    if (record258.maxReceivedAhead <= early->length) {
+        record258.maxReceivedAhead = early->length;
     }
     if (taken) {
-        InsertSorted(&self->pending, &id);
+        InsertSorted(&pending, &id);
     }
     return taken ? 1 : 0;
 }
 
-S3RE_FUNCTION(0x00605a40, Lobby_CPlayerProtocol_TakeInSequence);
+S3RE_METHOD(0x00605a40, lobby_protocol::PlayerProtocol::TakeInSequence);
 
 }  // namespace s3re::game

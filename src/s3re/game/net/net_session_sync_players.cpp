@@ -73,8 +73,6 @@ namespace s3re::game {
 std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                          std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 const s3re::game::net::SyncInfoNode* Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self);        // game/net/net_small.cpp
-::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, std::uint32_t id,
-        ::s3re::game::framework::CPlayer* player);  // game/framework/framework_helpers.cpp
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
@@ -145,21 +143,19 @@ void ClearSyncList(net::NetSession* session) {
 
 }  // namespace
 
-void CNetSession_SyncPlayerList(net::NetSession* self, const std::uint8_t* records);
-
-S3RE_FUNCTION(0x00471a60, CNetSession_SyncPlayerList);
+S3RE_METHOD(0x00471a60, net::NetSession::SyncPlayerList);
 
 // Purpose: Brings the session's sync list in line with the game settings'
 // player list: players that joined get an "add" entry, players that left
 // a "delete" entry, and each settings record learns its session player.
-void CNetSession_SyncPlayerList(net::NetSession* self, const std::uint8_t* records) {
+void net::NetSession::SyncPlayerList(const std::uint8_t* records) {
     IdVector gone(kCapacity, kGrow);
     IdVector seen(kCapacity, kGrow);
-    ClearSyncList(self);
-    for (std::uint32_t i = 0; i < self->playerIndex.length; ++i) {
+    ClearSyncList(this);
+    for (std::uint32_t i = 0; i < playerIndex.length; ++i) {
         const std::uint32_t at = watcom::Record8Vector_FixIndex(
-            &self->playerIndex, i);
-        InsertSorted(&gone, self->playerIndex[at].id);
+            &playerIndex, i);
+        InsertSorted(&gone, playerIndex[at].id);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
@@ -172,9 +168,9 @@ void CNetSession_SyncPlayerList(net::NetSession* self, const std::uint8_t* recor
         if (id != 0) {
             InsertSorted(&seen, id);
             framework::SessionPlayerIndex pair;
-            DirectX_CPlayerIndex_ConstructFromId(&pair, id, nullptr);
+            pair.ConstructFromId(id, nullptr);
             std::uint32_t pos = 0;
-            const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, &pair, kModeAny, &pos) != 0;
+            const bool known = playerIndex.length != 0 && Find(&playerIndex, &pair, kModeAny, &pos) != 0;
             if (known) {
                 std::int32_t goneAt = 0;
                 const watcom::UnsignedLong left = id;
@@ -183,24 +179,24 @@ void CNetSession_SyncPlayerList(net::NetSession* self, const std::uint8_t* recor
                     Lobby_DwordVector_RemoveAt_60b1e0(gone.Plain(),
                                                       static_cast<std::uint32_t>(goneAt));
                 }
-                player = self->GetPlayer(id);
-            } else if (!SyncHas(self, id)) {
+                player = GetPlayer(id);
+            } else if (!SyncHas(this, id)) {
                 GameDebugLog(texts::kNetAddingAddSync, id);
-                AddSync(self, id, kSyncAdd, Milliseconds());
+                AddSync(this, id, kSyncAdd, Milliseconds());
             }
         }
         SlotInfo record;
         std::memcpy(&record, entry, sizeof(record));
         GameSettings_ApplySlotInfo(
-            &g_gameSettings.get(), record, player, player == self->local_player ? 1 : 0);
+            &g_gameSettings.get(), record, player, player == local_player ? 1 : 0);
     }
     for (std::uint32_t i = 0; i < gone.length; ++i) {
-        if (SyncHas(self, id)) {
+        if (SyncHas(this, id)) {
             continue;
         }
         GameDebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[gone.Plain()->Index(i)]));
         const std::uint32_t time = Milliseconds();
-        AddSync(self, gone[gone.Plain()->Index(i)], kSyncDelete, time);
+        AddSync(this, gone[gone.Plain()->Index(i)], kSyncDelete, time);
     }
 }
 

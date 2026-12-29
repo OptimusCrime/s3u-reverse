@@ -56,11 +56,9 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-void CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self);  // ai/ai_computer_player.cpp
 void AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
 void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
 void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
 ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
 ai::AiLandEvaluation* AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
@@ -118,12 +116,8 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 
 }  // namespace
 
-ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, s3re::game::CGameData* world,
-                                          s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
-void CComputerPlayer_Init(ComputerPlayer* self);
-
-S3RE_FUNCTION(0x00550900, CComputerPlayer_Construct);
-S3RE_FUNCTION(0x00550a30, CComputerPlayer_Init);
+S3RE_METHOD(0x00550900, ai::ComputerPlayer::Construct);
+S3RE_METHOD(0x00550a30, ai::ComputerPlayer::Init);
 
 ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
                                    std::uint32_t first) {
@@ -147,37 +141,37 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
 
 // Purpose: Makes a computer player at the start of a game (or when a human
 // player drops out of a network game).
-ComputerPlayer* CComputerPlayer_Construct(ComputerPlayer* self, s3re::game::CGameData* world,
-                                          s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
-    return ::new (self) ComputerPlayer(world, queue, player, first);
+ComputerPlayer* ai::ComputerPlayer::Construct(s3re::game::CGameData* world,
+                                              s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
+    return ::new (this) ComputerPlayer(world, queue, player, first);
 }
 
 // Purpose: Sets a computer player up: empty blackboard, its agents, the
 // shared land evaluation with a record per economy area it owns, and the
 // starting transport and production settings of those areas.
-void CComputerPlayer_Init(ComputerPlayer* self) {
-    const auto playerWord = static_cast<std::uint16_t>(self->player);
-    self->timer274 = 0;
+void ai::ComputerPlayer::Init() {
+    const auto playerWord = static_cast<std::uint16_t>(player);
+    timer274 = 0;
     // A word store: the player number and the byte after it.
-    self->player_number = static_cast<std::uint8_t>(playerWord);
-    self->unk273 = static_cast<std::uint8_t>(playerWord >> 8);
-    self->unk276 = 0;
-    self->timer278 = 0;
-    self->unk27a = 0;
-    self->timer27c = 0;
-    AI_SetCurrentPlayer(self);
-    std::fill(std::begin(self->handlers), std::end(self->handlers), kNoAgent);
-    std::fill(std::begin(self->notes), std::end(self->notes), nullptr);
-    std::fill(std::begin(self->agents), std::end(self->agents), nullptr);
-    std::fill(std::begin(self->root_notes), std::end(self->root_notes), kNoNote);
-    self->root_note_count = 0;
-    std::fill(std::begin(self->pending_notes), std::end(self->pending_notes), kNoNote);
-    self->pending_note_count = 0;
-    std::fill(std::begin(self->active_notes), std::end(self->active_notes), kNoNote);
-    self->active_note_count = 0;
-    self->active_cursor = 0;
-    std::fill(std::begin(self->doomed_notes), std::end(self->doomed_notes), kNoNote);
-    self->doomed_note_count = 0;
+    player_number = static_cast<std::uint8_t>(playerWord);
+    unk273 = static_cast<std::uint8_t>(playerWord >> 8);
+    unk276 = 0;
+    timer278 = 0;
+    unk27a = 0;
+    timer27c = 0;
+    AI_SetCurrentPlayer(this);
+    std::fill(std::begin(handlers), std::end(handlers), kNoAgent);
+    std::fill(std::begin(notes), std::end(notes), nullptr);
+    std::fill(std::begin(agents), std::end(agents), nullptr);
+    std::fill(std::begin(root_notes), std::end(root_notes), kNoNote);
+    root_note_count = 0;
+    std::fill(std::begin(pending_notes), std::end(pending_notes), kNoNote);
+    pending_note_count = 0;
+    std::fill(std::begin(active_notes), std::end(active_notes), kNoNote);
+    active_note_count = 0;
+    active_cursor = 0;
+    std::fill(std::begin(doomed_notes), std::end(doomed_notes), kNoNote);
+    doomed_note_count = 0;
 
     // 0x550b01: the agents. CX holds the kind; the register's upper half is
     // the table's second word after the first (dword) read, then `this`'s
@@ -185,25 +179,25 @@ void CComputerPlayer_Init(ComputerPlayer* self) {
     std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
         ai::BlackBoardAgent* const agent = AI_CreateAgent(upper | g_aiAgentKinds[k]);
-        upper = msvc6::WordOverLeftover(self, 0);
-        self->AddAgent(agent);
+        upper = msvc6::WordOverLeftover(this, 0);
+        AddAgent(agent);
     }
-    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());
+    land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
     for (std::uint32_t area = 0; g_aiWorld.get()->area_high_water != kNoArea &&
                                  area < g_aiWorld.get()->area_high_water + 1;
          ++area) {
-        if (g_aiWorld.get()->areas[area].player == self->player) {
-            StartArea(*self, area);
+        if (g_aiWorld.get()->areas[area].player == player) {
+            StartArea(*this, area);
         }
     }
     if (g_aiMarkBuildingTypesPending == 1) {
         AI_MarkBuildingTypesInLandGrid();
         g_aiMarkBuildingTypesPending = 0;
     }
-    self->area = kNoArea;
+    this->area = kNoArea;
 }
 
 }  // namespace s3re::game

@@ -56,11 +56,10 @@ Tile& TileRecord(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Whether a settler may step onto a tile: it must not be blocked or occupied, and ordinary
 // settlers must stay on their own player's land (soldiers and some others may leave it).
-std::uint32_t CGameData_CanSettlerEnterTile(CGameData* world,
-                                            std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t player,
-                                            std::uint32_t settlerType) {
-    const Tile& tile = TileRecord(world, x, y);
+std::uint32_t CGameData::CanSettlerEnterTile(std::uint32_t x, std::uint32_t y,
+                                             std::uint32_t player,
+                                             std::uint32_t settlerType) {
+    const Tile& tile = TileRecord(this, x, y);
     if ((tile.flags & layout::kTileBlocked) != 0 || tile.settler != 0) {
         return 0;
     }
@@ -72,9 +71,8 @@ std::uint32_t CGameData_CanSettlerEnterTile(CGameData* world,
 
 // Purpose: Sorts a settler into a broad group (for example civilians, soldiers, special units). Probably
 // used to decide which rules apply to it, e.g. how it moves or what it may enter.
-std::uint32_t CGameData_SettlerGroup(CGameData* world,
-                                     std::uint32_t settler) {
-    const Settler& record = world->settlers[settler];
+std::uint32_t CGameData::SettlerGroup(std::uint32_t settler) {
+    const Settler& record = settlers[settler];
     if (record.art == SettlerType::Catapult) {
         return kGroup3;
     }
@@ -89,7 +87,7 @@ std::uint32_t CGameData_SettlerGroup(CGameData* world,
     return (job == SettlerJob::WalkToOwnArea || job == SettlerJob::SeekOwnArea) ? kGroup2 : kGroup1;
 }
 
-S3RE_FUNCTION(0x00503760, CGameData_CanSettlerEnterTile);
-S3RE_FUNCTION(0x005038e0, CGameData_SettlerGroup);
+S3RE_METHOD(0x00503760, CGameData::CanSettlerEnterTile);
+S3RE_METHOD(0x005038e0, CGameData::SettlerGroup);
 
 }  // namespace s3re::game

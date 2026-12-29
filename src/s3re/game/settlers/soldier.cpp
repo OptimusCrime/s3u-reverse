@@ -41,7 +41,7 @@
 //     / SetOwnerOfFreeTile, RecalculateTerritory 0x519a90, the attacker
 //     moves in; events, notifications 7/8, DebugLogs), else the target
 //     gets job 175 (0xaf); a catapult (type 41, seven tiles) is freed with
-//     its parts and a MapEffects_Spawn_544f80; others die (event 1,
+//     its parts and a MapEffectTable::Spawn_544f80; others die (event 1,
 //     RemoveSettlerFromLists, job 54 (0x36), animation 70 (0x46)).
 //   Phase 2 (approach), when nothing was attacked and the settler isn't
 //   in a tower job (174/140) or flag 0x20: within distance 18
@@ -86,29 +86,10 @@ namespace s3re::game {
 // map/territory.cpp
 
 std::uint8_t GetMemberByte189(const GameConfig* self);
-void CGameData_SetSettlerAnimation(CGameData* world, std::uint32_t settler,
-                                                       std::uint32_t kind);
-std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, std::uint32_t player,
-                                          std::uint32_t type, std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_IsOtherPlayerNear(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                          std::uint32_t radius, std::uint32_t player);
 std::uint32_t CGameData_TileScreenX(CGameData* world, std::uint32_t x, std::uint32_t y);
 std::uint32_t CGameData_TileScreenY(CGameData* world, std::uint32_t x, std::uint32_t y);
-void CGameData_QueuePendingEvent(CGameData* world, std::uint32_t type,
-                                                     std::uint32_t a, std::uint32_t b);
-std::uint32_t CGameData_FindNearbyOwnCatapult(CGameData* world, std::uint32_t settler,
-                                                           std::uint32_t x, std::uint32_t y);
-void CGameData_ClearSettlerJob(CGameData* world, std::uint32_t settler);
-void CGameData_SetOwnerOfFreeTile(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                                      std::uint32_t owner);
 std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
-void MapEffects_SpawnArrow(layout::MapEffectTable* self, std::uint32_t, std::uint32_t,
-                                               std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                               std::uint32_t, std::uint32_t, std::uint32_t);
-void MapEffects_Spawn_544f80(layout::MapEffectTable* self, std::uint32_t a1,
-                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                 std::uint32_t a5);
 
 namespace {
 
@@ -254,7 +235,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     auto* const effects = &world->map_effects;
     auto melee = [&](std::uint32_t animation, std::uint32_t base, std::uint32_t strong) {
         damage = base;
-        CGameData_SetSettlerAnimation(world, settler, direction + animation);
+        world->SetSettlerAnimation(settler, direction + animation);
         if ((s.flags & kFlagStrongHit) != 0) {
             damage = strong;
             s.counter = static_cast<std::uint16_t>((static_cast<std::uint32_t>(s.counter) * 5) / 8);
@@ -276,7 +257,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t toX = CGameData_TileScreenX(world, ex, ey);
         const std::uint32_t fromY = CGameData_TileScreenY(world, sx, sy) + offsetY - kArrowHeight;
         const std::uint32_t fromX = CGameData_TileScreenX(world, sx, sy) + offsetX;
-        MapEffects_SpawnArrow(effects, tick, fromX, fromY, sx, sy, toX, toY, ex, ey);
+        effects->SpawnArrow(tick, fromX, fromY, sx, sy, toX, toY, ex, ey);
     };
     auto arrow = [&](bool fromTarget) {
         const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
@@ -285,8 +266,8 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         const std::uint32_t fromY = CGameData_TileScreenY(world, sx, sy) - kArrowHeight;
         const std::uint32_t fromX = CGameData_TileScreenX(world, sx, sy);
         // Bowmen 2 and 3 pass the target's tile as the arrow's start tile (the original's pushes).
-        MapEffects_SpawnArrow(effects, tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
-                              toY, ex, ey);
+        effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
+                            toY, ex, ey);
     };
     switch (s.art) {
     case S::Swordsman1: melee(34, 10, 15); break;
@@ -294,7 +275,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     case S::Swordsman3: melee(58, 20, 30); break;
     case S::Bowman1:
         damage = 5;
-        CGameData_SetSettlerAnimation(world, settler, direction + 40);
+        world->SetSettlerAnimation(settler, direction + 40);
         if (s.job == Job::BowmanInTower) {
             towerArrow();
         } else {
@@ -305,7 +286,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     case S::Bowman3: {
         const bool second = s.art == S::Bowman2;
         damage = second ? 6 : 7;
-        CGameData_SetSettlerAnimation(world, settler, direction + (second ? 52 : 64));
+        world->SetSettlerAnimation(settler, direction + (second ? 52 : 64));
         if (s.job == Job::BowmanInTower) {
             towerArrow();
         } else {
@@ -313,9 +294,9 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         }
         break;
     }
-    case S::Pikeman1: damage = 4; CGameData_SetSettlerAnimation(world, settler, direction + 137); break;
-    case S::Pikeman2: damage = 5; CGameData_SetSettlerAnimation(world, settler, direction + 143); break;
-    case S::Pikeman3: damage = 6; CGameData_SetSettlerAnimation(world, settler, direction + 149); break;
+    case S::Pikeman1: damage = 4; world->SetSettlerAnimation(settler, direction + 137); break;
+    case S::Pikeman2: damage = 5; world->SetSettlerAnimation(settler, direction + 143); break;
+    case S::Pikeman3: damage = 6; world->SetSettlerAnimation(settler, direction + 149); break;
     default: break;
     }
 
@@ -340,8 +321,8 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         damage = (damage * 3) >> 2;
     }
     if (world->settlers[t].job == Job::GuardHeal) {
-        CGameData_QueueEvent(world, kEventTowerAttacked, world->settlers[t].building, world->settlers[t].owner,
-                             s.owner);
+        world->QueueEvent(kEventTowerAttacked, world->settlers[t].building, world->settlers[t].owner,
+                          s.owner);
     }
     if (damage == 0) {
         damage = 1;
@@ -351,11 +332,11 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     // catapult nearby (FindNearbyOwnCatapult).
     std::uint32_t victimNumber = t;
     if (world->settlers[t].job == Job::SevenTileUnitPart) {
-        CGameData_NotifyLocalPlayer(world, world->settlers[t].owner, kNoticeUnderAttack, s.x, s.y);
-        victimNumber = CGameData_FindNearbyOwnCatapult(world, t, s.x, s.y);
+        world->NotifyLocalPlayer(world->settlers[t].owner, kNoticeUnderAttack, s.x, s.y);
+        victimNumber = world->FindNearbyOwnCatapult(t, s.x, s.y);
     } else {
-        CGameData_NotifyLocalPlayer(world, world->settlers[t].owner, kNoticeUnderAttack, world->settlers[t].x,
-                                    world->settlers[t].y);
+        world->NotifyLocalPlayer(world->settlers[t].owner, kNoticeUnderAttack, world->settlers[t].x,
+                                 world->settlers[t].y);
     }
     Settler& victim = world->settlers[victimNumber];
     if (victim.job == Job::DonkeyWalkToMarket) {
@@ -414,7 +395,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
     if (victim.art == S::Catapult) {
         // A seven-tile unit: all its parts go.
-        CGameData_RemoveSettlerFromLists(world, victimNumber);
+        world->RemoveSettlerFromLists(victimNumber);
         static constexpr std::int32_t kParts[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
         for (const auto& p : kParts) {
             world->settlers[TileAt(world, victim.x + p[0], victim.y + p[1]).settler].owner = kNoOwner;
@@ -425,21 +406,21 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         g_playerInfo[s.owner].stats.kills += kSevenTileKillScore;
         const std::uint32_t screenY = CGameData_TileScreenY(world, victim.x, victim.y);
         const std::uint32_t screenX = CGameData_TileScreenX(world, victim.x, victim.y);
-        MapEffects_Spawn_544f80(effects, g_gameTick, screenX, screenY, victim.x, victim.y);
+        effects->Spawn_544f80(g_gameTick, screenX, screenY, victim.x, victim.y);
         return;
     }
     ++g_playerInfo[s.owner].stats.kills;
-    CGameData_QueueEvent(world, kEventSettlerDied, victimNumber, Value(victim.art), victim.owner);
-    CGameData_RemoveSettlerFromLists(world, victimNumber);
+    world->QueueEvent(kEventSettlerDied, victimNumber, Value(victim.art), victim.owner);
+    world->RemoveSettlerFromLists(victimNumber);
     victim.job = Job::SettlerDies;
-    CGameData_SetSettlerAnimation(world, victimNumber, kDyingAnimation);
+    world->SetSettlerAnimation(victimNumber, kDyingAnimation);
 }
 
 // A tower's guard or garrison soldier dies (0x50f7a0..): it leaves the
 // garrison; if the building is then empty, the attacker takes it over.
 void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber) {
     Settler& s = world->settlers[settler];
-    CGameData_NotifyLocalPlayer(world, victim.owner, kNoticeTowerSoldierDied, victim.x, victim.y);
+    world->NotifyLocalPlayer(victim.owner, kNoticeTowerSoldierDied, victim.x, victim.y);
     const std::uint32_t tower = victim.building;
     if (victim.job == Job::GuardBuilding) {
         std::uint16_t& head = world->buildings[tower].garrison;  // the garrison list
@@ -459,7 +440,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     Building& b = world->buildings[tower];
     if (b.garrison != 0) {
         victim.job = Job::GarrisonSoldierDies;
-        CGameData_SetSettlerAnimation(world, victimNumber, kDyingAnimation);
+        world->SetSettlerAnimation(victimNumber, kDyingAnimation);
         return;
     }
 
@@ -474,7 +455,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
         const Job job = r.job;
         if (job == Job::WalkToWork || job == Job::ArriveAtWork || job == Job::SwordsmanEnterTower ||
             job == Job::BowmanEnterTower || job == Job::PikemanEnterTower) {
-            CGameData_ClearSettlerJob(world, i);
+            world->ClearSettlerJob(i);
             --left;
         }
     }
@@ -484,12 +465,12 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
 
     // The attacker takes the tower.
     UnlinkIdle(world, s);
-    CGameData_RemoveSettlerFromLists(world, settler);
+    world->RemoveSettlerFromLists(settler);
     GameDebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
-    CGameData_NotifyLocalPlayer(world, s.owner, kNoticeTowerWon, s.x, s.y);
-    CGameData_NotifyLocalPlayer(world, victim.owner, kNoticeTowerLost, victim.x, victim.y);
-    CGameData_QueuePendingEvent(world, kPendingEventTowerCaptured, tower, b.owner);
-    CGameData_QueueEvent(world, kEventTowerCaptured, tower, b.owner, s.owner);
+    world->NotifyLocalPlayer(s.owner, kNoticeTowerWon, s.x, s.y);
+    world->NotifyLocalPlayer(victim.owner, kNoticeTowerLost, victim.x, victim.y);
+    world->QueuePendingEvent(kPendingEventTowerCaptured, tower, b.owner);
+    world->QueueEvent(kEventTowerCaptured, tower, b.owner, s.owner);
     b.owner = s.owner;
     // A new guard (type 37, class 99) at the dead one's place.
     const std::uint32_t guard = CGameData_CreateSettler(world, victim.x, victim.y, Value(S::Type37), s.owner);
@@ -508,8 +489,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
         // The original reads the building's position again for each call.
         const std::uint32_t x = world->buildings[tower].x + pair[0], y = world->buildings[tower].y + pair[1];
         world->ClearTileOwner(x, y);
-        CGameData_SetOwnerOfFreeTile(world, world->buildings[tower].x + pair[0],
-                                     world->buildings[tower].y + pair[1], s.owner);
+        world->SetOwnerOfFreeTile(world->buildings[tower].x + pair[0],
+                                  world->buildings[tower].y + pair[1], s.owner);
     };
     while (item[0] != kLayoutEnd2) {
         reown(item);
@@ -555,7 +536,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     s.next = 0;
     world->RecalculateTerritory(world->buildings[tower].x, world->buildings[tower].y);
     victim.job = Job::SettlerDies;
-    CGameData_SetSettlerAnimation(world, victimNumber, kDyingAnimation);
+    world->SetSettlerAnimation(victimNumber, kDyingAnimation);
 }
 
 // Whether `e` is a valid target (phase 1 and 2 differ for classes 20..29).
@@ -600,7 +581,7 @@ bool AttackInReach(CGameData* world, std::uint32_t settler, std::int32_t range, 
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if ((s.flags & kFlagNoFight) != 0 || CGameData_IsOtherPlayerNear(world, x, y, range, s.owner) == 0 ||
+    if ((s.flags & kFlagNoFight) != 0 || world->IsOtherPlayerNear(x, y, range, s.owner) == 0 ||
         world->offsets[1].distance > range) {
         return false;
     }
@@ -665,7 +646,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if (CGameData_IsOtherPlayerNear(world, x, y, kApproachRadius, s.owner) == 0 ||
+    if (world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) == 0 ||
         world->offsets[1].distance > kApproachRadius) {
         return;
     }
@@ -713,7 +694,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
             if (spot.settler != 0 && ClassOf(e) != SettlerClass::Catapult) {
                 continue;
             }
-            CGameData_SetSettlerTarget(world, settler, nx, ny);
+            world->SetSettlerTarget(settler, nx, ny);
             sent = true;
         }
         if (!sent) {
@@ -730,8 +711,8 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 // Purpose: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking
 // an enemy tower when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if
 // it attacked.
-std::uint32_t CGameData_UpdateSoldier(CGameData* world, std::uint32_t settler) {
-    Settler& s = world->settlers[settler];
+std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
+    Settler& s = settlers[settler];
     std::int32_t range = 0, minimum = 0;  // minimum: uninitialized in the original for other classes
     switch (ClassOf(s)) {
     case SettlerClass::Swordsman:
@@ -752,16 +733,16 @@ std::uint32_t CGameData_UpdateSoldier(CGameData* world, std::uint32_t settler) {
         break;
     default: break;
     }
-    if (AttackInReach(world, settler, range, minimum)) {
+    if (AttackInReach(this, settler, range, minimum)) {
         return 1;
     }
     if (s.job == Job::GuardBuilding || s.job == Job::BowmanInTower || (s.flags & kFlagNoFight) != 0) {
         return 0;
     }
-    ApproachEnemy(world, settler);
+    ApproachEnemy(this, settler);
     return 0;
 }
 
-S3RE_FUNCTION(0x0050e9f0, CGameData_UpdateSoldier);
+S3RE_METHOD(0x0050e9f0, CGameData::UpdateSoldier);
 
 }  // namespace s3re::game

@@ -343,16 +343,13 @@ void StartName(Cleanups& c, String* name) {
 // AddChatMessage
 // ---------------------------------------------------------------------------
 
-void LobbyClient_CLobbySession_AddChatMessage(LobbySession* self,
-                                                                  s3re::game::lobby::ChatMessage* message);
-
-S3RE_FUNCTION(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage);
+S3RE_METHOD(0x005cbd00, lobby::LobbySession::AddChatMessage);
 
 // Purpose: keeps a chat line (sent, received or a status text) in the lobby
 // session and writes it to the chat log file when the log is on (otherwise
 // into the backlog of the last 100 lines).
-void LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, s3re::game::lobby::ChatMessage* message) {
-    LobbySession* const session = self;
+void lobby::LobbySession::AddChatMessage(s3re::game::lobby::ChatMessage* message) {
+    LobbySession* const session = this;
     Cleanups c;
     String groupName{};
     String sender{};
@@ -454,11 +451,11 @@ struct ToggleChatLogArgs {
 
 void ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
 
-void LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, const lobby::Group* group) {
-    RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, self, ToggleChatLogArgs{group});
+void lobby::LobbySession::ToggleChatLog(const lobby::Group* group) {
+    RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, this, ToggleChatLogArgs{group});
 }
 
-S3RE_FUNCTION(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog);
+S3RE_METHOD(0x005c8e50, lobby::LobbySession::ToggleChatLog);
 
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so

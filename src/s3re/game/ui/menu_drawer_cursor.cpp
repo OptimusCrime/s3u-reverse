@@ -49,15 +49,11 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
 std::uint32_t GetMemberDword90(const GameConfig* self);
 // graphics/gfx_images.cpp
-s3re::game::gfx::Point16* Point16_Negate(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out);
 
 namespace {
 
@@ -126,19 +122,19 @@ framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self) {
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's
 // surface, or posted to the window as a Windows cursor.
-std::uint32_t MenuDrawer_SetCursor(CDrawer* self, std::int32_t cursor) {
+std::uint32_t menus::CDrawer::SetCursor(std::int32_t cursor) {
     std::uint32_t result = 0;
-    if (self->mouse_surface == nullptr) {
-        result = PostWindowsCursor(self, cursor);
+    if (mouse_surface == nullptr) {
+        result = PostWindowsCursor(this, cursor);
     } else if (cursor == kNoCursor) {
-        result = self->mouse_surface->Hide();
+        result = mouse_surface->Hide();
     } else {
-        result = DrawSoftwareCursor(self, cursor);
+        result = DrawSoftwareCursor(this, cursor);
     }
-    self->cursor = cursor;
+    this->cursor = cursor;
     return result;
 }
 
-S3RE_FUNCTION(0x004986b0, MenuDrawer_SetCursor);
+S3RE_METHOD(0x004986b0, menus::CDrawer::SetCursor);
 
 }  // namespace s3re::game

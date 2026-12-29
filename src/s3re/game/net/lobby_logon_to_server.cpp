@@ -70,8 +70,6 @@ std::uint32_t LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self,
                                             std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(
-    s3re::game::lobby::SocketAddress* self, const ::s3re::msvc6::String* text);  // game/net/lobby_address_parse.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

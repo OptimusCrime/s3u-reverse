@@ -106,7 +106,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
 TextRect* CTextSurface_DrawText(CTextSurface* self, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
@@ -273,11 +272,7 @@ constexpr std::uint32_t kFontsLevels = 8;
 
 }  // namespace
 
-s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self);
-void CTextSurface_Destroy(s3re::game::CTextSurface* self);
-void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self);
-
-S3RE_FUNCTION(0x004a77c0, CTextSurface_Construct);
+S3RE_METHOD(0x004a77c0, CTextSurface::Construct);
 
 CTextSurface::CTextSurface() {
     ::new (fonts.get()) FontDict(kFontsProbability, kFontsLevels);
@@ -289,11 +284,11 @@ CTextSurface::CTextSurface() {
 
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
-s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self) {
-    return ::new (self) CTextSurface();
+s3re::game::CTextSurface* CTextSurface::Construct() {
+    return ::new (this) CTextSurface();
 }
 
-S3RE_FUNCTION(0x004a7860, CTextSurface_Destroy);
+S3RE_METHOD(0x004a7860, CTextSurface::Destroy);
 
 CTextSurface::~CTextSurface() noexcept(false) {
     if (bitmap != nullptr) {
@@ -303,16 +298,16 @@ CTextSurface::~CTextSurface() noexcept(false) {
 }
 
 // Purpose: destructor of the text surface (frees the bitmap and the fonts).
-void CTextSurface_Destroy(s3re::game::CTextSurface* self) {
-    self->CTextSurface::~CTextSurface();
+void CTextSurface::Destroy() {
+    this->CTextSurface::~CTextSurface();
 }
 
-S3RE_FUNCTION(0x004a7d30, CTextSurface_DestroyBitmapAndFonts);
+S3RE_METHOD(0x004a7d30, CTextSurface::DestroyBitmapAndFonts);
 
 // Purpose: deletes the surface's bitmap and every font it created, and
 // empties the font dictionary.
-void CTextSurface_DestroyBitmapAndFonts(CTextSurface* self) {
-    CTextSurface* const surface = self;
+void CTextSurface::DestroyBitmapAndFonts() {
+    CTextSurface* const surface = this;
     DropDrawingObject(surface->bitmap);
     surface->bitmap = nullptr;
     for (const watcom::SkipLinks* links = surface->fonts->header->next[0]; links != nullptr;) {
@@ -345,12 +340,12 @@ TextRect* CTextSurface_DrawWideText(CTextSurface* self, TextRect* result, std::i
     return result;
 }
 
-S3RE_FUNCTION(0x004a78f0, CTextSurface_Create);
+S3RE_METHOD(0x004a78f0, CTextSurface::Create);
 
 // Purpose: creates the surface's bitmap for the screen size (called when
 // the drawer creates its surfaces).
-void CTextSurface_Create(CTextSurface* self, std::int32_t width, std::int32_t height) {
-    CTextSurface* const surface = self;
+void CTextSurface::Create(std::int32_t width, std::int32_t height) {
+    CTextSurface* const surface = this;
     OneBitInfo info{};
     info.size = 40;
     info.width = width;
@@ -377,11 +372,11 @@ void CTextSurface_Create(CTextSurface* self, std::int32_t width, std::int32_t he
     surface->pitch = static_cast<std::uint32_t>(dwords) * 4;
 }
 
-S3RE_FUNCTION(0x004a7df0, CTextSurface_AddFont);
+S3RE_METHOD(0x004a7df0, CTextSurface::AddFont);
 
 // Purpose: creates one of the surface's fonts (face, height, bold, italic)
 // and files it under its id; the drawer sets up its panel fonts with it.
-void CTextSurface_AddFont(CTextSurface* self, std::int32_t font, const String* face,
+void CTextSurface::AddFont(std::int32_t font, const String* face,
                                               std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
@@ -402,28 +397,28 @@ void CTextSurface_AddFont(CTextSurface* self, std::int32_t font, const String* f
         created = defaultFont;
     }
     // A failed insert (null) makes the original write to address 0.
-    *self->fonts->ValueOf(font) = static_cast<SystemFont*>(created);
+    *this->fonts->ValueOf(font) = static_cast<SystemFont*>(created);
 }
 
-S3RE_FUNCTION(0x004a8bd0, CTextSurface_Lock);
+S3RE_METHOD(0x004a8bd0, CTextSurface::Lock);
 
 // Purpose: gives the panel text code the surface's pixels after GDI has
 // finished drawing into them (GdiFlush), and marks the surface busy.
-std::uint8_t* CTextSurface_Lock(CTextSurface* self) {
+std::uint8_t* CTextSurface::Lock() {
     if (FinishDrawing() == 0) {
         ThrowVerify(texts::kGdiFlush, kLineGdiFlush, 0);
     }
-    CTextSurface* const surface = self;
+    CTextSurface* const surface = this;
     std::uint8_t* const bits = surface->bits;
     surface->busy = 1;
     return bits;
 }
 
-S3RE_FUNCTION(0x004a8e00, CTextSurface_Unlock);
+S3RE_METHOD(0x004a8e00, CTextSurface::Unlock);
 
 // Purpose: ends a Lock (the panel text code is done with the pixels).
-void CTextSurface_Unlock(CTextSurface* self) {
-    self->busy = 0;
+void CTextSurface::Unlock() {
+    busy = 0;
 }
 
 S3RE_FUNCTION(0x004a8090, CTextSurface_DrawText);

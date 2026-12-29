@@ -119,14 +119,13 @@ void Insert(Senders* senders, lobby::SocketAddress* entry) {
 
 }  // namespace
 
-s3re::game::lobby::SocketAddress* Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, const lobby::SocketAddress* address);
-S3RE_FUNCTION(0x005ee8a0, Lobby_CUDPSession_AddSender);
+S3RE_METHOD(0x005ee8a0, lobby::CUDPSession::AddSender);
 
 // Purpose: Returns the session's entry for a sender address, adding a copy
 // of the address to the sorted sender list first when it is not there yet
 // (probably called for each datagram received from a lobby peer).
-s3re::game::lobby::SocketAddress* Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, const lobby::SocketAddress* address) {
-    Senders* const senders = &self->senders;
+s3re::game::lobby::SocketAddress* lobby::CUDPSession::AddSender(const lobby::SocketAddress* address) {
+    Senders* const senders = &this->senders;
     std::int32_t index = 0;
     const lobby::SocketAddress* const key = address;
     if (senders->length == 0 || senders->Find(&key, kFindExact, &index) == 0) {
@@ -145,7 +144,7 @@ s3re::game::lobby::SocketAddress* Lobby_CUDPSession_AddSender(s3re::game::lobby:
     if (senders->Find(&lookupKey, kFindExact, &index) == 0) {
         return 0;
     }
-    return self->senders.Elements()[index];
+    return this->senders.Elements()[index];
 }
 
 }  // namespace s3re::game

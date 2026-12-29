@@ -58,7 +58,6 @@ using framework::CLandscapeSurface;
 
 // Our replacements called here.
 std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, std::uint32_t colour);  // graphics/landscape_colours.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 

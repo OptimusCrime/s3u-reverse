@@ -149,22 +149,20 @@ bool DrawFrameGuarded(CGameDrawThread* thread, framework::CException** caught) {
 
 }  // namespace
 
-std::uint32_t DirectX_CGameThread_Start(framework::CGameThread* self);
 void DirectX_CGameThread_OnActivate(framework::CGameThread* self, std::uint32_t active);
-s3re::game::framework::CGameDrawThread* DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self);
 std::uint32_t DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread* self, void* window);
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);
 void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);
 
-S3RE_FUNCTION(0x005b6130, DirectX_CGameThread_Start);
+S3RE_METHOD(0x005b6130, framework::CGameThread::Start);
 S3RE_FUNCTION(0x005b6520, DirectX_CGameThread_OnActivate);
-S3RE_FUNCTION(0x005b6530, DirectX_CGameDrawThread_Construct);
+S3RE_METHOD(0x005b6530, framework::CGameDrawThread::Construct);
 S3RE_FUNCTION(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow);
 S3RE_FUNCTION(0x005b65d0, DirectX_CGameDrawThread_OnStart);
 S3RE_FUNCTION(0x005b6670, DirectX_CGameDrawThread_OnExit);
 
 // Purpose: starts a game thread, with the application as its parent.
-std::uint32_t DirectX_CGameThread_Start(framework::CGameThread* self) {
+std::uint32_t framework::CGameThread::Start() {
     framework::CApplication* const app = g_app;
     framework::CThread* parent = 0;
     if (app != nullptr) {
@@ -172,7 +170,7 @@ std::uint32_t DirectX_CGameThread_Start(framework::CGameThread* self) {
         parent = app;
     }
 
-    return self->CThread::Start(parent);
+    return CThread::Start(parent);
 }
 
 // Purpose: records whether the application is active (the game threads
@@ -187,8 +185,8 @@ void framework::CGameThread::OnActivate(std::uint32_t active_) {
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
-s3re::game::framework::CGameDrawThread* DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self) {
-    return ::new (self) GameDrawThreadPart;
+s3re::game::framework::CGameDrawThread* framework::CGameDrawThread::Construct() {
+    return ::new (this) GameDrawThreadPart;
 }
 
 framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {

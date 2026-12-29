@@ -77,13 +77,8 @@ namespace s3re::game {
 s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
-::s3re::msvc6::String* Lobby_CSocketAddress_GetText(
-    lobby::SocketAddress* self, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);  // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -243,22 +238,17 @@ void CopyVector(VectorBase* target, VectorBase* from, ResizeFn resize, CopyPartF
 
 }  // namespace
 
-std::uint32_t LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, std::uint32_t a,
-                                                      std::uint32_t b, std::uint32_t c,
-                                                      watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                      watcom::VectorBase* ids, std::uint32_t* dword);
-
-S3RE_FUNCTION(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos);
+S3RE_METHOD(0x005c50a0, lobby::LobbySession::GetPatchInfos);
 
 // Purpose: asks the lobby's index servers which patches exist for this
 // version of the game (a CheckFileVersion request to every server address)
 // and, on a later call, hands back their answer: probably the patch files,
 // their versions and ids.
-std::uint32_t LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, std::uint32_t a,
-                                                      std::uint32_t b, std::uint32_t c,
-                                                      watcom::VectorBase* files, watcom::VectorBase* versions,
-                                                      watcom::VectorBase* ids, std::uint32_t* dword) {
-    LobbySession* const session = self;
+std::uint32_t lobby::LobbySession::GetPatchInfos(std::uint32_t a,
+                                                 std::uint32_t b, std::uint32_t c,
+                                                 watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                 watcom::VectorBase* ids, std::uint32_t* dword) {
+    LobbySession* const session = this;
     const std::uint32_t version[3] = {a, b, c};
     const auto allocator = static_cast<std::uint8_t>(c >> 24);  // [ebp+13h]
     Cleanups cleanups;

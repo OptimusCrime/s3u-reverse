@@ -171,18 +171,16 @@ S3RE_CONSTRUCT_PART(CGameAppDraw, GameAppDraw_ConstructPart, void* instance, con
                     std::uint32_t showCommand, std::uint32_t mostDerived);
 }
 
-CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, std::uint32_t a,
-                                                 std::uint32_t b, std::uint32_t mostDerived);
 CApplication* Win32_CApplication_Construct(CApplication* self, void* instance,
                                            std::uint32_t mostDerived);
 
-S3RE_FUNCTION(0x0060f290, Win32_CMessagedThread_Construct);
+S3RE_METHOD(0x0060f290, framework::CMessagedThread::Construct);
 S3RE_FUNCTION(0x0060ec50, Win32_CApplication_Construct);
 
 // Purpose: constructor of a thread with a message queue.
-CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, std::uint32_t a,
-                                                 std::uint32_t b, std::uint32_t mostDerived) {
-    return MessagedThread_ConstructPart(self, a, b, mostDerived);
+CMessagedThread* framework::CMessagedThread::Construct(std::uint32_t a,
+                                                       std::uint32_t b, std::uint32_t mostDerived) {
+    return MessagedThread_ConstructPart(this, a, b, mostDerived);
 }
 
 // Purpose: constructor of the (one) application object: remembers it in

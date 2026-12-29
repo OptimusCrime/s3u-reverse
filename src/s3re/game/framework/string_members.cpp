@@ -102,9 +102,6 @@ void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self);
 void SetStringMember14_412130(s3re::game::GameConfig* self, const String* x);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
 lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x);
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_Assign(s3re::game::framework::CRunningSession* self, const s3re::game::framework::CRunningSession* x);
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructFromDescription(s3re::game::framework::CRunningSession* self, const s3re::game::framework::SessionDescription* desc);
 framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
                                              const char* name);
 s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(s3re::game::framework::CRegistryValueInfo* self, String name, std::uint32_t value);
@@ -209,50 +206,50 @@ lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription
     return self;
 }
 
-S3RE_FUNCTION(0x005be000, DirectX_CRunningSession_Assign);
+S3RE_METHOD(0x005be000, framework::CRunningSession::Assign);
 
 // Purpose: Copies a network session description (operator=): the 80-byte
 // DirectPlay record and the session name string.
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_Assign(CRunningSession* to, const s3re::game::framework::CRunningSession* x) {
+s3re::game::framework::CRunningSession* framework::CRunningSession::Assign(const s3re::game::framework::CRunningSession* x) {
     const CRunningSession* const from = x;
-    to->desc = from->desc;
-    AssignMember(&to->name, &from->name);
-    return to;
+    desc = from->desc;
+    AssignMember(&name, &from->name);
+    return this;
 }
 
-S3RE_FUNCTION(0x005ed590, LobbyRecord_Assign_5ed590);
+S3RE_METHOD(0x005ed590, lobby::SocketAddress::Assign);
 
 // Purpose: Copies a lobby socket address (Lobby::CSocketAddress::operator=;
 // Dirk/Lobby.cpp): the sockaddr_in at +4 and the host name at +0x14, nothing
 // when assigned to itself; the vtable stays.
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x) {
-    if (self != x) {
-        CopyDwords(&self->family, &x->family, 4);  // the sockaddr_in
-        AssignMember(&self->host, &x->host);
+s3re::game::lobby::SocketAddress* lobby::SocketAddress::Assign(const s3re::game::lobby::SocketAddress* x) {
+    if (this != x) {
+        CopyDwords(&family, &x->family, 4);  // the sockaddr_in
+        AssignMember(&host, &x->host);
     }
-    return self;
+    return this;
 }
 
 // ---------------------------------------------------------------------------
 // Constructors
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription);
+S3RE_METHOD(0x005bb0b0, framework::CRunningSession::ConstructFromDescription);
 
 // Purpose: Builds a network session description from a DirectPlay one
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, const s3re::game::framework::SessionDescription* desc) {
+s3re::game::framework::CRunningSession* framework::CRunningSession::ConstructFromDescription(const s3re::game::framework::SessionDescription* desc) {
     const auto low = msvc6::AllocatorByteFrom(desc);
-    String* name = &session->name;
+    String* name = &this->name;
     name->allocator = low;
     sd::Clear(name);
     if (desc == nullptr) {
-        session->desc.size = 0;
-        return session;
+        this->desc.size = 0;
+        return this;
     }
-    session->desc = *desc;
-    const char* text = session->desc.name;
+    this->desc = *desc;
+    const char* text = this->desc.name;
     if (text != nullptr) {
         String temporary{};
         temporary.allocator = low;
@@ -265,7 +262,7 @@ s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructFromDes
         const char* empty = texts::kEmpty;
         msvc6::String_AssignChars(name, empty, sd::Length(empty));
     }
-    return session;
+    return this;
 }
 
 S3RE_FUNCTION(0x005b6790, CDirectDrawDevice_Construct);

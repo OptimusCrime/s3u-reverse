@@ -70,20 +70,16 @@ const char* TextOf(const msvc6::String* text) {
 
 }  // namespace
 
-std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework::CRunningSession* session,
-                                   const msvc6::String* name, const msvc6::String* password,
-                                   std::uint32_t isPrivate);
-
-S3RE_FUNCTION(0x0046ff80, CNetSession_OpenGame);
+S3RE_METHOD(0x0046ff80, net::NetSession::OpenGame);
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework::CRunningSession* session,
-                                   const msvc6::String* name, const msvc6::String* password,
-                                   std::uint32_t isPrivate) {
+std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session,
+                                        const msvc6::String* name, const msvc6::String* password,
+                                        std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
-    self->DPGetCaps(&caps, kGetCapsFlags);
+    DPGetCaps(&caps, kGetCapsFlags);
     framework::SessionDescription desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
@@ -96,7 +92,7 @@ std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework:
     desc.build[1] = g_buildInfo.get()[1];
     desc.version = static_cast<std::uint32_t>(g_versionNumber.get());
     desc.options = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
-    const auto* const netSession = self;
+    const auto* const netSession = this;
     if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }
@@ -104,10 +100,10 @@ std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework:
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return self->Open(&desc, kOpenCreate);
+        return Open(&desc, kOpenCreate);
     }
     std::memcpy(&desc.instance, session->GetInstance(), sizeof(desc.instance));
-    return self->Open(&desc, kOpenJoin);
+    return Open(&desc, kOpenJoin);
 }
 
 }  // namespace s3re::game

@@ -8,32 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::net::CRequestType* CRequestType_Construct(s3re::game::net::CRequestType* self, std::uint8_t* packet, std::uint32_t value);
-s3re::game::net::CRequestType* CRequestType_ConstructKey(s3re::game::net::CRequestType* self, std::uint32_t a, std::uint32_t b);
-void CRequestType_Destroy(s3re::game::net::CRequestType* self);
-std::uint32_t CRequestType_Equal(s3re::game::net::CRequestType* self, s3re::game::net::CRequestType* other);
-s3re::game::net::CRequestType* CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, std::uint32_t flags);
-
-}  // namespace s3re::game
-
 namespace s3re::game::net {
 
-__forceinline s3re::game::net::CRequestType* CRequestType::Construct(std::uint8_t* packet, std::uint32_t value) {
-    return s3re::game::CRequestType_Construct(this, packet, value);
-}
-__forceinline s3re::game::net::CRequestType* CRequestType::ConstructKey(std::uint32_t a, std::uint32_t b) {
-    return s3re::game::CRequestType_ConstructKey(this, a, b);
-}
-__forceinline void CRequestType::Destroy() {
-    return s3re::game::CRequestType_Destroy(this);
-}
-__forceinline std::uint32_t CRequestType::Equal(s3re::game::net::CRequestType* other) {
-    return s3re::game::CRequestType_Equal(this, other);
-}
-__forceinline s3re::game::net::CRequestType* CRequestType::ScalarDeletingDestructor(std::uint32_t flags) {
-    return s3re::game::CRequestType_ScalarDeletingDestructor(this, flags);
-}
 
 }  // namespace s3re::game::net

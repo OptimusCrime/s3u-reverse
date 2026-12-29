@@ -8,48 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::menus::CNetThread* MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag);
-void MenuCNetThread_CreateSession(s3re::game::menus::CNetThread* self, const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
-void MenuCNetThread_EnterSession(s3re::game::menus::CNetThread* self);
-void MenuCNetThread_LeaveSession(s3re::game::menus::CNetThread* self, std::uint32_t state, std::uint32_t setRequest);
-void MenuCNetThread_PollSession(s3re::game::menus::CNetThread* self);
-void MenuCNetThread_RefreshConnectionShortcuts(s3re::game::menus::CNetThread* self);
-void MenuCNetThread_RefreshSessionLists(s3re::game::menus::CNetThread* self);
-void MenuCNetThread_ResetSessions(s3re::game::menus::CNetThread* self, std::uint32_t state);
-void MenuCNetThread_SendTypedKeys(s3re::game::menus::CNetThread* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::menus {
 
-__forceinline s3re::game::menus::CNetThread* CNetThread::Construct(s3re::game::net::NetSession* session, s3re::game::MenuSharedData* shared, std::uint32_t flag) {
-    return s3re::game::MenuCNetThread_Construct(this, session, shared, flag);
-}
-__forceinline void CNetThread::CreateSession(const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password) {
-    return s3re::game::MenuCNetThread_CreateSession(this, playerName, sessionName, password);
-}
-__forceinline void CNetThread::EnterSession() {
-    return s3re::game::MenuCNetThread_EnterSession(this);
-}
-__forceinline void CNetThread::LeaveSession(std::uint32_t state, std::uint32_t setRequest) {
-    return s3re::game::MenuCNetThread_LeaveSession(this, state, setRequest);
-}
-__forceinline void CNetThread::PollSession() {
-    return s3re::game::MenuCNetThread_PollSession(this);
-}
-__forceinline void CNetThread::RefreshConnectionShortcuts() {
-    return s3re::game::MenuCNetThread_RefreshConnectionShortcuts(this);
-}
-__forceinline void CNetThread::RefreshSessionLists() {
-    return s3re::game::MenuCNetThread_RefreshSessionLists(this);
-}
-__forceinline void CNetThread::ResetSessions(std::uint32_t state) {
-    return s3re::game::MenuCNetThread_ResetSessions(this, state);
-}
-__forceinline void CNetThread::SendTypedKeys() {
-    return s3re::game::MenuCNetThread_SendTypedKeys(this);
-}
 
 }  // namespace s3re::game::menus

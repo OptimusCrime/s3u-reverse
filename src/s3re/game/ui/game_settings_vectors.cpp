@@ -264,8 +264,6 @@ std::uint32_t TeamVector_InsertAt(TeamVector* self, std::int32_t index, const CT
 void PlayerBareVector_CopyContents(PlayerSetupVector* self, const PlayerSetupVector* from);
 CTeam* CTeam_CopyConstruct(CTeam* self, const CTeam* from);
 CTeam* CTeam_Assign(CTeam* self, const CTeam* from);
-std::uint32_t CTeam_AddPlayerId(CTeam* self, std::int32_t id);
-std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self);
 
 S3RE_FUNCTION(0x00437820, PlayerVector_Resize);
 S3RE_FUNCTION(0x00437d00, TeamVector_Resize);
@@ -274,8 +272,8 @@ S3RE_FUNCTION(0x00438090, TeamVector_InsertAt);
 S3RE_FUNCTION(0x004a13d0, PlayerBareVector_CopyContents);
 S3RE_FUNCTION(0x004a03a0, CTeam_CopyConstruct);
 S3RE_FUNCTION(0x004a05c0, CTeam_Assign);
-S3RE_FUNCTION(0x004a06d0, CTeam_AddPlayerId);
-S3RE_FUNCTION(0x004a01c0, DirkPlayer_LogSlot);
+S3RE_METHOD(0x004a06d0, CTeam::AddPlayerId);
+S3RE_METHOD(0x004a01c0, DirkPlayer::LogSlot);
 
 // Purpose: Changes how many player setups a vector of them has room for
 // (the game settings' setup and load code), keeping the ones that fit.
@@ -352,8 +350,8 @@ CTeam* CTeam_Assign(CTeam* self, const CTeam* from) {
 
 // Purpose: Adds a player id to a team's sorted list of player ids (the game
 // settings when they build the teams).
-std::uint32_t CTeam_AddPlayerId(CTeam* self, std::int32_t id) {
-    VectorBase* ids = self->player_ids->Plain();
+std::uint32_t CTeam::AddPlayerId(std::int32_t id) {
+    VectorBase* ids = player_ids->Plain();
     std::int32_t index = 0;
     if (ids->length > 0) {
         ids->Find(&id, kFindInsertPosition, &index);
@@ -393,13 +391,13 @@ std::uint32_t CTeam_AddPlayerId(CTeam* self, std::int32_t id) {
 
 // Purpose: Writes one player's setup to the debug log ("SLOT: Ids: ...")
 // when the game settings are built or loaded.
-std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self) {
+std::uint32_t DirkPlayer::LogSlot() const {
     std::uint32_t clan;
-    clan = self->clan;
-    const char* name = self->textBC.ptr != nullptr ? self->textBC.ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kSlotLog, self->value10, self->id04, self->version, self->party, self->type, self->race,
+    clan = this->clan;
+    const char* name = textBC.ptr != nullptr ? textBC.ptr : g_stringNullBuffer.get();
+    GameDebugLog(texts::kSlotLog, value10, id04, version, party, type, race,
                  clan, name);
-    return self->value10;  // (DebugLog is a bare `ret`)
+    return value10;  // (DebugLog is a bare `ret`)
 }
 
 // ---------------------------------------------------------------------------

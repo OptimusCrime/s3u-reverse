@@ -3,9 +3,9 @@
 // computer players, reference counted through two globals:
 //   0x7e0568 the reference count, 0x7e056c the instance.
 // Layout used here: +0 an array of 20 lists of 12 bytes (element destructor
-// 0x5591e0, which frees the nodes), +0x158 the grid (AI_CEvaLand_FreeGrid).
+// 0x5591e0, which frees the nodes), +0x158 the grid (AiLandEvaluation::FreeGrid).
 //
-// AI_CEvaLand_Destroy (0x00553fe0): () the destructor: AI_CEvaLand_FreeGrid (0x554040),
+// AiLandEvaluation::Destroy (0x00553fe0): () the destructor: AiLandEvaluation::FreeGrid (0x554040),
 //   global 0x7e3134 = 0, then the CRT's `eh vector destructor iterator`
 //   (0x61f18a, stdcall) runs 0x5591e0 on the 20 lists (12 bytes each,
 //   from the last). EAX: not used.
@@ -39,19 +39,17 @@ void DestroyList(void* element) { AI_AreaList_Destruct(static_cast<AiList*>(elem
 }  // namespace
 
 // ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
-void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self);
 
-void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self);
 std::uint32_t AI_CEvaLand_Release();
 
-S3RE_FUNCTION(0x00553fe0, AI_CEvaLand_Destroy);
+S3RE_METHOD(0x00553fe0, ai::AiLandEvaluation::Destroy);
 
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
-void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self) {
-    AI_CEvaLand_FreeGrid(self);
+void ai::AiLandEvaluation::Destroy() {
+    FreeGrid();
     g_aiLandEvaluation = nullptr;
-    msvc6::EhDestroyObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
+    msvc6::EhDestroyObjects(lists, sizeof(AiList), static_cast<std::int32_t>(std::size(lists)),
                             &DestroyList);
 }
 
@@ -67,7 +65,7 @@ std::uint32_t AI_CEvaLand_Release() {
     std::uint32_t result = 0;
     void* instance = g_aiEvaLand.get();
     if (instance != nullptr) {
-        AI_CEvaLand_Destroy(static_cast<s3re::game::ai::AiLandEvaluation*>(instance));
+        static_cast<s3re::game::ai::AiLandEvaluation*>(instance)->Destroy();
         result = msvc6::GameOperatorDelete(instance);
     }
     g_aiEvaLand = nullptr;

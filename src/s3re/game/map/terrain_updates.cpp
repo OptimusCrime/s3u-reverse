@@ -46,7 +46,7 @@ constexpr std::uint32_t kStepY = kTileBytes;
 
 // Purpose: Recomputes how light the tile and its six neighbours are drawn after the tile's height
 // changed (e.g. while diggers level a building site).
-void CGameData_UpdateShadeAround(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void CGameData::UpdateShadeAround(std::uint32_t x, std::uint32_t y) {
     struct Step {
         std::int32_t dx, dy;
     };
@@ -55,8 +55,8 @@ void CGameData_UpdateShadeAround(CGameData* world, std::uint32_t x, std::uint32_
     for (const Step& step : kOrder) {
         const std::uint32_t tx = x + static_cast<std::uint32_t>(step.dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(step.dy);
-        shade = CGameData_TileShade(world, tx, ty);
-        TileAtOffset(world, TileOffset(tx, ty)).shade = static_cast<std::uint8_t>(shade);
+        shade = TileShade(tx, ty);
+        TileAtOffset(this, TileOffset(tx, ty)).shade = static_cast<std::uint8_t>(shade);
     }
 }
 
@@ -70,9 +70,9 @@ bool IsGrassVariant(std::uint8_t terrain) {
 
 // Purpose: A farmer, rice farmer or winegrower turns a grass tile whose surroundings are all grass into a
 // field (terrain 0x16), making the grass variants around it plain grass.
-void CGameData_MakeFieldTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void CGameData::MakeFieldTile(std::uint32_t x, std::uint32_t y) {
     const std::uint32_t tile = TileOffset(x, y);
-    Tile& centre = TileAtOffset(world, tile);
+    Tile& centre = TileAtOffset(this, tile);
     if (centre.terrain != kTerrainGrass && !IsGrassVariant(centre.terrain)) {
         return;
     }
@@ -80,7 +80,7 @@ void CGameData_MakeFieldTile(CGameData* world, std::uint32_t x, std::uint32_t y)
                                                     kStepX + kStepY, 0u - kStepX - kStepY};
     std::uint32_t accepted = 0;
     for (std::uint32_t k = 1; k <= std::size(kNeighbours); ++k) {
-        Tile& neighbour = TileAtOffset(world, tile + kNeighbours[k - 1]);
+        Tile& neighbour = TileAtOffset(this, tile + kNeighbours[k - 1]);
         const std::uint8_t terrain = neighbour.terrain;
         if (terrain == kTerrainGrass || terrain == kTerrainField) {
             accepted = k;
@@ -97,7 +97,7 @@ void CGameData_MakeFieldTile(CGameData* world, std::uint32_t x, std::uint32_t y)
     centre.draw_flags |= layout::kTileDrawRedraw;
 }
 
-S3RE_FUNCTION(0x00519670, CGameData_UpdateShadeAround);
-S3RE_FUNCTION(0x0051ba00, CGameData_MakeFieldTile);
+S3RE_METHOD(0x00519670, CGameData::UpdateShadeAround);
+S3RE_METHOD(0x0051ba00, CGameData::MakeFieldTile);
 
 }  // namespace s3re::game

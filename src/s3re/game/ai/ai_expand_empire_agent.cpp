@@ -88,7 +88,6 @@ using namespace ai;
 std::uint32_t AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
 std::uint32_t AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
 std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp

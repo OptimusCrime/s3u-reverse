@@ -146,41 +146,41 @@ using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
 
 // Purpose: Takes a player's "max execute to" message: up to which step the
 // player may run, and its current step (lockstep pacing in multiplayer).
-void CNetThread_OnMaxExecuteTo(net::NetThread* self, const s3re::game::net::MaxExecuteToMessage* message,
+void net::NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message,
                                                    std::uint32_t player) {
     const std::uint32_t executeTo = message->execute_to;
     const std::uint32_t step = message->step;
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetMaxExecuteToReceived, executeTo, step);
     }
-    self->max_execute_received[player] = 1;
-    self->max_execute_to[player] = message->execute_to;
-    self->player_steps[player] = message->step;
-    self->BroadcastCorrectExecuteTo();
+    max_execute_received[player] = 1;
+    max_execute_to[player] = message->execute_to;
+    player_steps[player] = message->step;
+    BroadcastCorrectExecuteTo();
 }
 
 // Purpose: Reacts to a new session host: the local player tells the host
 // (or, being the host, itself) how far it may execute.
-void CNetThread_OnNetNewHost(net::NetThread* self, const net::NewHostMessage*, std::uint32_t player) {
+void net::NetThread::OnNetNewHost(const net::NewHostMessage*, std::uint32_t player) {
     net::MaxExecuteToMessage message{{kMessageMaxExecuteTo, 0, static_cast<std::uint8_t>(kMaxExecuteToBytes), 0}, 0, 0};
-    self->host_player = nullptr;
-    self->ttp_refused = 1;
-    self->new_host_time = self->now;
-    self->host_index = 0xFFFFFFFFu;
-    GameDebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(self->is_host));
-    message.execute_to = self->last_step;
-    message.step = self->player_steps[self->local_index];
-    if (self->is_host != 0) {
-        self->host_index = self->local_index;
-        self->OnMaxExecuteTo(&message, self->local_index);
+    host_player = nullptr;
+    ttp_refused = 1;
+    new_host_time = now;
+    host_index = 0xFFFFFFFFu;
+    GameDebugLog(texts::kNetOnNetNewHost, player, static_cast<std::uint32_t>(is_host));
+    message.execute_to = last_step;
+    message.step = player_steps[local_index];
+    if (is_host != 0) {
+        host_index = local_index;
+        OnMaxExecuteTo(&message, local_index);
         return;
     }
-    self->host_player = self->session->PlayerOfId(player);
-    self->host_index = g_gameSettings->NetIdOfPlayer(self->host_player->id);
+    host_player = session->PlayerOfId(player);
+    host_index = g_gameSettings->NetIdOfPlayer(host_player->id);
     std::uint32_t packet[1 + kMaxExecuteToDwords];
     std::memcpy(&packet[1], &message, sizeof(message));
-    packet[0] = self->Crc32(&packet[1], kMaxExecuteToDwords);
-    self->local_player->Send(self->host_player, kSendGuaranteed, packet, kPacketBytes);
+    packet[0] = Crc32(&packet[1], kMaxExecuteToDwords);
+    local_player->Send(host_player, kSendGuaranteed, packet, kPacketBytes);
 }
 
 net::BounceThread::~BounceThread() noexcept(false) {
@@ -192,28 +192,28 @@ net::BounceThread::~BounceThread() noexcept(false) {
 }
 
 // Purpose: Sets the session's player limit (never below its minimum).
-void CNetSession_SetMaxPlayers(net::NetSession* self, std::uint32_t count) {
+void net::NetSession::SetMaxPlayers(std::uint32_t count) {
     SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(&buffer.desc, &size);
+    DPGetSessionDesc(&buffer.desc, &size);
     auto* const desc = &buffer.desc;
     if (desc->max_players == count) {
         return;
     }
-    const std::uint32_t floor = self->playerIndex.length;
+    const std::uint32_t floor = playerIndex.length;
     desc->max_players = floor > count ? floor : count;
-    self->DPSetSessionDesc(&buffer.desc, 0);
+    DPSetSessionDesc(&buffer.desc, 0);
 }
 
 // Purpose: Takes the lobby's connection settings (a game launched from a
 // lobby, probably): the player's names, then the session made a 20-player
 // session that keeps alive and migrates its host.
-std::uint32_t CNetSession_ReadConnectionSettings(net::NetSession* self) {
+std::uint32_t net::NetSession::ReadConnectionSettings() {
     ConnectionBuffer buffer;
     std::uint32_t size = kConnectionBytes;
-    self->DPLGetConnectionSettings(0, buffer.bytes, &size);
+    DPLGetConnectionSettings(0, buffer.bytes, &size);
     const auto* const settings = &buffer.settings;
-    net::NetSession* const session = self;
+    net::NetSession* const session = this;
     (&session->short_name)
         ->AssignTextOrEmpty(
             settings->player_name->shortName);
@@ -224,23 +224,23 @@ std::uint32_t CNetSession_ReadConnectionSettings(net::NetSession* self) {
         settings->session_desc;
     desc->flags = kSessionFlagsLobby;
     desc->max_players = kLobbyMaxPlayers;
-    return self->DPLSetConnectionSettings(0, 0, buffer.bytes);
+    return DPLSetConnectionSettings(0, 0, buffer.bytes);
 }
 
 // Purpose: Closes the session to new players (the game is starting,
 // probably).
-void CNetSession_CloseJoining(net::NetSession* self) {
+void net::NetSession::CloseJoining() {
     SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(&buffer.desc, &size);
+    DPGetSessionDesc(&buffer.desc, &size);
     auto* const desc = &buffer.desc;
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
-    self->DPSetSessionDesc(&buffer.desc, 0);
-    self->SendPlayerSetups(1);
+    DPSetSessionDesc(&buffer.desc, 0);
+    SendPlayerSetups(1);
     watcom::ErrorHook(&g_gameSettings.get());
-    self->closed = 1;
-    watcom::ErrorHook(self);
+    closed = 1;
+    watcom::ErrorHook(this);
 }
 
 std::uint32_t CNetSession_SetPlayerData(net::NetSession* self, const std::uint32_t* message);
@@ -296,9 +296,9 @@ framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::u
 
 // Purpose: Combines the flags of all synchronisation entries (with a log
 // line per entry).
-std::uint32_t CNetSession_CombinedSyncFlags(net::NetSession* self) {
+std::uint32_t net::NetSession::CombinedSyncFlags() {
     std::uint32_t flags = 0;
-    for (const watcom::SkipLinks* links = self->sync_list->header->next[0]; links != nullptr; links = links->next[0]) {
+    for (const watcom::SkipLinks* links = sync_list->header->next[0]; links != nullptr; links = links->next[0]) {
         const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
         GameDebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
         flags |= node->pair.value.flags;
@@ -321,14 +321,14 @@ std::uint32_t SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, s3re
     return msvc6::GameOperatorDelete(node);
 }
 
-S3RE_FUNCTION(0x0046d7c0, CNetThread_OnMaxExecuteTo);
-S3RE_FUNCTION(0x0046d6a0, CNetThread_OnNetNewHost);
-S3RE_FUNCTION(0x00471850, CNetSession_SetMaxPlayers);
-S3RE_FUNCTION(0x004700e0, CNetSession_ReadConnectionSettings);
-S3RE_FUNCTION(0x00471510, CNetSession_CloseJoining);
+S3RE_METHOD(0x0046d7c0, net::NetThread::OnMaxExecuteTo);
+S3RE_METHOD(0x0046d6a0, net::NetThread::OnNetNewHost);
+S3RE_METHOD(0x00471850, net::NetSession::SetMaxPlayers);
+S3RE_METHOD(0x004700e0, net::NetSession::ReadConnectionSettings);
+S3RE_METHOD(0x00471510, net::NetSession::CloseJoining);
 S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
 S3RE_FUNCTION(0x00470d50, CNetSession_CreateRemotePlayer);
-S3RE_FUNCTION(0x00471df0, CNetSession_CombinedSyncFlags);
+S3RE_METHOD(0x00471df0, net::NetSession::CombinedSyncFlags);
 using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
 S3RE_FUNCTION(0x004a8f10, SkipListUInt_DestroyNode);
 

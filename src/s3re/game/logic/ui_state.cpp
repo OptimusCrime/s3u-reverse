@@ -100,52 +100,50 @@ std::uint32_t ScreenRows(std::uint32_t shift) {
 
 // Purpose: Whether the user interface is in a given selection mode (e.g. building placement). The UI state
 // happens to live inside the world object.
-std::uint32_t CGameData_IsUiSelectionMode(CGameData* world, std::uint32_t mode) {
-    return U32(world->ui_selection_mode) == mode ? 1 : 0;
+std::uint32_t CGameData::IsUiSelectionMode(std::uint32_t mode) {
+    return U32(ui_selection_mode) == mode ? 1 : 0;
 }
 
 // Purpose: Whether a UI state field (meaning unknown) has a given value.
-std::uint32_t CGameData_IsUiField298(CGameData* world, std::uint32_t value) {
-    return U32(world->ui_special_menu) == value ? 1 : 0;
+std::uint32_t CGameData::IsUiField298(std::uint32_t value) {
+    return U32(ui_special_menu) == value ? 1 : 0;
 }
 
 // Purpose: Whether the first parameter of the current UI selection (e.g. which building type) has a given
 // value.
-std::uint32_t CGameData_IsUiSelectionParam1(CGameData* world,
-                                            std::uint32_t value) {
-    return U32(world->ui_selection_param1) == value ? 1 : 0;
+std::uint32_t CGameData::IsUiSelectionParam1(std::uint32_t value) {
+    return U32(ui_selection_param1) == value ? 1 : 0;
 }
 
 // Purpose: Whether the second parameter of the current UI selection has a given value.
-std::uint32_t CGameData_IsUiSelectionParam2(CGameData* world,
-                                            std::uint32_t value) {
-    return U32(world->ui_selection_param2) == value ? 1 : 0;
+std::uint32_t CGameData::IsUiSelectionParam2(std::uint32_t value) {
+    return U32(ui_selection_param2) == value ? 1 : 0;
 }
 
 // Purpose: Whether the UI is in selection mode 4 with a particular sub-state. A shortcut check used by the
 // UI.
-std::uint32_t CGameData_IsUiSelectionMode4Field298Is2(CGameData* world) {
-    return (U32(world->ui_selection_mode) == 4 && U32(world->ui_special_menu) == 2) ? 1 : 0;
+std::uint32_t CGameData::IsUiSelectionMode4Field298Is2() {
+    return (U32(ui_selection_mode) == 4 && U32(ui_special_menu) == 2) ? 1 : 0;
 }
 
 // Purpose: Whether the game has ended with outcome 1 (probably 'won'). Queried by the user interface.
-std::uint32_t CGameData_IsGameOutcome1(CGameData*, std::uint32_t) {
+std::uint32_t CGameData::IsGameOutcome1(std::uint32_t) {
     return g_gameOutcome == 1 ? 1 : 0;
 }
 
 // Purpose: Which tile is at the centre of the screen (x). Used e.g. to know where the player is looking.
-std::uint32_t CGameData_ScreenCenterTileX(CGameData* world) {
-    const std::uint32_t rowsBelowTop = 100u - CameraRow(world);
-    const std::uint32_t skew = (world->map_size + rowsBelowTop * 2u) >> 1;
+std::uint32_t CGameData::ScreenCenterTileX() {
+    const std::uint32_t rowsBelowTop = 100u - CameraRow(this);
+    const std::uint32_t skew = (map_size + rowsBelowTop * 2u) >> 1;
     const std::uint32_t width = g_screenWidth;
     const std::uint32_t halfColumns = (DivideTruncating(width + 0x17u, 16) + 0xau) >> 1;
-    const std::uint32_t column = DivideTruncating(U32(world->camera_x) - 0xd0u, 16);
+    const std::uint32_t column = DivideTruncating(U32(camera_x) - 0xd0u, 16);
     return column + (ScreenRows(2) - skew + halfColumns);
 }
 
 // Purpose: Which tile is at the centre of the screen (y).
-std::uint32_t CGameData_ScreenCenterTileY(CGameData* world) {
-    return ScreenRows(1) + CameraRow(world) * 2u - 200u;
+std::uint32_t CGameData::ScreenCenterTileY() {
+    return ScreenRows(1) + CameraRow(this) * 2u - 200u;
 }
 
 // Purpose: Keeps the camera inside the map after it has been moved.
@@ -174,12 +172,12 @@ std::uint32_t CGameData_ClampCamera(CGameData* world) {
 
 // Purpose: Queues a small notification from the game for the drawing/sound side (probably sounds or
 // messages for the player). The queue holds up to ten.
-std::uint32_t CGameData_PushUiFeedback(CGameData* world, std::uint32_t value) {
-    std::uint32_t& count = world->ui_feedback_count;
+std::uint32_t CGameData::PushUiFeedback(std::uint32_t value) {
+    std::uint32_t& count = ui_feedback_count;
     if (count == kUiFeedbackCapacity) {
         return count;
     }
-    world->ui_feedback[count] = value;  // (a count above 10 indexes past the list, as in the original)
+    ui_feedback[count] = value;  // (a count above 10 indexes past the list, as in the original)
     count = count + 1;
     return count;
 }
@@ -203,7 +201,7 @@ std::uint32_t CGameData_CenterCameraOnTile(CGameData* world, std::uint32_t x,
 // thread.
 std::uint32_t CLogicThread_PushUiFeedback(CLogicThread* self, std::uint32_t value) {
     CGameData* world = self->world;
-    return CGameData_PushUiFeedback(world, value);
+    return world->PushUiFeedback(value);
 }
 
 // Purpose: Moves the camera to the local player's home position (probably their castle), e.g. at the start
@@ -236,16 +234,16 @@ S3RE_FUNCTION(0x0053f560, CLogicThread_PushUiFeedback);
 // Each change sets +0x2d27c = 1 (probably "redraw the menu"). Counts and
 // types are compared as zero-extended words / bytes, the player byte with
 // the full dword +0x2d2d4. EAX = the world pointer on every path. ret 4.
-S3RE_FUNCTION(0x005157b0, CGameData_IsUiSelectionMode);
-S3RE_FUNCTION(0x005157d0, CGameData_IsUiField298);
-S3RE_FUNCTION(0x005157f0, CGameData_IsUiSelectionParam1);
-S3RE_FUNCTION(0x00515810, CGameData_IsUiSelectionParam2);
-S3RE_FUNCTION(0x00515830, CGameData_IsUiSelectionMode4Field298Is2);
-S3RE_FUNCTION(0x00515ad0, CGameData_IsGameOutcome1);
-S3RE_FUNCTION(0x005158f0, CGameData_ScreenCenterTileX);
-S3RE_FUNCTION(0x00515980, CGameData_ScreenCenterTileY);
+S3RE_METHOD(0x005157b0, CGameData::IsUiSelectionMode);
+S3RE_METHOD(0x005157d0, CGameData::IsUiField298);
+S3RE_METHOD(0x005157f0, CGameData::IsUiSelectionParam1);
+S3RE_METHOD(0x00515810, CGameData::IsUiSelectionParam2);
+S3RE_METHOD(0x00515830, CGameData::IsUiSelectionMode4Field298Is2);
+S3RE_METHOD(0x00515ad0, CGameData::IsGameOutcome1);
+S3RE_METHOD(0x005158f0, CGameData::ScreenCenterTileX);
+S3RE_METHOD(0x00515980, CGameData::ScreenCenterTileY);
 S3RE_FUNCTION(0x0051b4d0, CGameData_ClampCamera);
-S3RE_FUNCTION(0x004febe0, CGameData_PushUiFeedback);
+S3RE_METHOD(0x004febe0, CGameData::PushUiFeedback);
 
 namespace {
 
@@ -372,11 +370,11 @@ constexpr std::int32_t kNoneYet = 0x7fffffff;
 
 // Purpose: Whether the tutorial's wait before the next lesson is over
 // (counting it down on each call).
-std::uint32_t CGameData_TutorialWaitDone(CGameData* world) {
-    if (world->tutorial_wait == 0) {
+std::uint32_t CGameData::TutorialWaitDone() {
+    if (tutorial_wait == 0) {
         return 1;
     }
-    world->tutorial_wait = world->tutorial_wait - 1;
+    tutorial_wait = tutorial_wait - 1;
     return 0;
 }
 
@@ -413,7 +411,7 @@ std::uint32_t CGameData_PickHitArea(CGameData* world, std::int32_t x, std::int32
     return 0;
 }
 
-S3RE_FUNCTION(0x00515b00, CGameData_TutorialWaitDone);
+S3RE_METHOD(0x00515b00, CGameData::TutorialWaitDone);
 S3RE_FUNCTION(0x004ff0a0, CGameData_PickHitArea);
 
 // ---------------------------------------------------------------------------
@@ -562,10 +560,10 @@ constexpr std::int32_t kTutorialWaitTicks = 100000;
 }  // namespace
 
 // Purpose: Starts the pause before the tutorial's next lesson.
-void CGameData_StartTutorialWait(CGameData* world) {
-    world->tutorial_wait = kTutorialWaitTicks;
+void CGameData::StartTutorialWait() {
+    tutorial_wait = kTutorialWaitTicks;
 }
 
-S3RE_FUNCTION(0x00515af0, CGameData_StartTutorialWait);
+S3RE_METHOD(0x00515af0, CGameData::StartTutorialWait);
 
 }  // namespace s3re::game

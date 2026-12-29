@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_Construct(s3re::game::framework::CPrimaryBuffer* self);
-s3re::game::framework::DirectSoundBuffer* DirectX_CPrimaryBuffer_Create(s3re::game::framework::CPrimaryBuffer* self);
-s3re::game::framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, std::uint32_t flags);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CPrimaryBuffer* CPrimaryBuffer::Construct() {
-    return s3re::game::DirectX_CPrimaryBuffer_Construct(this);
-}
-__forceinline s3re::game::framework::DirectSoundBuffer* CPrimaryBuffer::Create() {
-    return s3re::game::DirectX_CPrimaryBuffer_Create(this);
-}
-__forceinline s3re::game::framework::CPrimaryBuffer* CPrimaryBuffer::DeletingDestroy(std::uint32_t flags) {
-    return s3re::game::DirectX_CPrimaryBuffer_DeletingDestroy(this, flags);
-}
 
 }  // namespace s3re::game::framework

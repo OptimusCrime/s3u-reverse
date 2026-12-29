@@ -73,9 +73,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self);  // framework/main_window_input.cpp
-void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self,
-                                    const framework::DirectInputEvent* data);  // framework/main_window.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 
 namespace {
@@ -143,7 +140,7 @@ void HandleInputError(CConsoleThread* thread, const CaughtInput& caught) {
     auto* const exception = caught.object;
     if (exception->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
-        CSiedlerMainWindow_ReleaseCursorClip(thread->main_window);
+        thread->main_window->ReleaseCursorClip();
         return;
     }
     if (exception->GetCode() == kNotAcquired) {
@@ -209,7 +206,7 @@ std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>*
             thread->main_window->FlushMouseDelta();
             while (AlOf(QueueOf(thread)->HasPendingMessage())) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
-                    CSiedlerMainWindow_ReleaseCursorClip(thread->main_window);
+                    thread->main_window->ReleaseCursorClip();
                     PostQuit(static_cast<std::int32_t>(code));
                 }
             }

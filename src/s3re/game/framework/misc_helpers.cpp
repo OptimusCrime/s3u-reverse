@@ -1,6 +1,6 @@
 // Small helpers from several files that don't fit elsewhere yet.
 //
-// GameSettings_GameGuid (0x00437400): (out) thiscall, ret 4: copies the four
+// GameSettings::GameGuid (0x00437400): (out) thiscall, ret 4: copies the four
 //   dwords at this+0xb0 to out; EAX = out. Unnamed file between
 //   Dirk\GameParams.cpp and Dirk\LobbyDialogs.cpp; called by CNetSession and
 //   the savegame code: the game's GUID (NewGame stores it; SaveGameToSlot
@@ -34,18 +34,17 @@ void HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 
 namespace s3re::game {
 
-void* GameSettings_GameGuid(GameSettings* self, std::uint32_t* out);
 const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
 std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, const s3re::game::framework::LobbyIdObject* other);
 void png_free(const void* a, void* b);
 
-S3RE_FUNCTION(0x00437400, GameSettings_GameGuid);
+S3RE_METHOD(0x00437400, GameSettings::GameGuid);
 
 // Purpose: Returns a copy of four values stored at +0xb0 of a settings-like
 // object (probably a rectangle), used by the network session and savegames.
-void* GameSettings_GameGuid(GameSettings* self, std::uint32_t* out) {
+void* GameSettings::GameGuid(std::uint32_t* out) {
     // Called on g_gameSettings (0x7a7a18).
-    const GameSettings* const settings = self;
+    const GameSettings* const settings = this;
     for (std::size_t k = 0; k < 4; ++k) {
         out[k] = settings->game_guid[k];
     }

@@ -10,16 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::CGameStatsDialog* CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
 void CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline s3re::game::CGameStatsDialog* CGameStatsDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived) {
-    return CGameStatsDialog_Construct(this, graphicsData, mostDerived);
-}
 __forceinline void CGameStatsDialog::Destroy() {
     return CGameStatsDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }

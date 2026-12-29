@@ -83,26 +83,24 @@ std::uint32_t MoveSettlerToBuildingTile(CGameData* world, std::uint32_t settlerI
 
 // Purpose: Removes a building from the map: its tiles no longer point to it and it no longer belongs to a
 // player. Used when a building is destroyed or torn down. CGameData::RemoveBuildingFromTiles (0x4d9940).
-void CGameData_RemoveBuildingFromTiles(CGameData* world,
-                                                           std::uint32_t buildingId) {
-    Building& building = world->buildings[buildingId];
-    TileAt(world, building.x, building.y).object_number = 0;
-    TileAt(world, building.door_x, building.door_y).object = 0;
-    TileAt(world, building.x, building.y).flags &= static_cast<std::uint8_t>(~layout::kTileHasBuilding);
+void CGameData::RemoveBuildingFromTiles(std::uint32_t buildingId) {
+    Building& building = buildings[buildingId];
+    TileAt(this, building.x, building.y).object_number = 0;
+    TileAt(this, building.door_x, building.door_y).object = 0;
+    TileAt(this, building.x, building.y).flags &= static_cast<std::uint8_t>(~layout::kTileHasBuilding);
     building.owner = kUnusedRecord;
 }
 
 // Purpose: A settler that was inside a building (in one of its slots) leaves it and appears on the
 // building's exit tile. CGameData::LeaveBuildingSlot (0x50cc10).
-void CGameData_LeaveBuildingSlot(CGameData* world,
-                                                     std::uint32_t settlerId) {
-    Settler& settler = world->settlers[settlerId];
+void CGameData::LeaveBuildingSlot(std::uint32_t settlerId) {
+    Settler& settler = settlers[settlerId];
     if ((settler.flags & kSettlerInSlot) == 0) {
         return;
     }
-    const Building& building = world->buildings[settler.building];
+    const Building& building = buildings[settler.building];
     const std::uint32_t slotX = building.x + (settler.slot & kSlotOffsetMask) + 1;
-    TileAt(world, slotX, building.y).settler = 0;
+    TileAt(this, slotX, building.y).settler = 0;
     settler.flags &= static_cast<std::uint8_t>(~kSettlerInSlot);
     settler.x = building.door_x;
     settler.y = building.door_y;
@@ -111,21 +109,19 @@ void CGameData_LeaveBuildingSlot(CGameData* world,
 
 // Purpose: Moves a settler onto the first of the two special tiles of its building (probably the building's
 // main tile, where work happens). CGameData::MoveSettlerToBuildingTileA (0x50de90).
-void CGameData_MoveSettlerToBuildingTileA(CGameData* world,
-                                                              std::uint32_t settler) {
-    MoveSettlerToBuildingTile(world, settler, kTileA);
+void CGameData::MoveSettlerToBuildingTileA(std::uint32_t settler) {
+    MoveSettlerToBuildingTile(this, settler, kTileA);
 }
 
 // Purpose: Moves a settler onto the second special tile of its building (probably the door/flag tile).
 // CGameData::MoveSettlerToBuildingTileB (0x50df40).
-void CGameData_MoveSettlerToBuildingTileB(CGameData* world,
-                                                              std::uint32_t settler) {
-    MoveSettlerToBuildingTile(world, settler, kTileB);
+void CGameData::MoveSettlerToBuildingTileB(std::uint32_t settler) {
+    MoveSettlerToBuildingTile(this, settler, kTileB);
 }
 
-S3RE_FUNCTION(0x004d9940, CGameData_RemoveBuildingFromTiles);
-S3RE_FUNCTION(0x0050cc10, CGameData_LeaveBuildingSlot);
-S3RE_FUNCTION(0x0050de90, CGameData_MoveSettlerToBuildingTileA);
-S3RE_FUNCTION(0x0050df40, CGameData_MoveSettlerToBuildingTileB);
+S3RE_METHOD(0x004d9940, CGameData::RemoveBuildingFromTiles);
+S3RE_METHOD(0x0050cc10, CGameData::LeaveBuildingSlot);
+S3RE_METHOD(0x0050de90, CGameData::MoveSettlerToBuildingTileA);
+S3RE_METHOD(0x0050df40, CGameData::MoveSettlerToBuildingTileB);
 
 }  // namespace s3re::game

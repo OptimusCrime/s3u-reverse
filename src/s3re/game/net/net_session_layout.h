@@ -70,27 +70,29 @@ struct NetSession : framework::CGameNetSession {
     // local_player (0x424580, folded with CListView::GetLineCount).
     framework::CLocalPlayer* LocalPlayer();
 
-    // <generated methods: python tools/class_methods.py gen>
     void CloseJoining();
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
-    s3re::game::net::NetSession* Construct();
-    s3re::game::framework::CLocalPlayer* CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, s3re::msvc6::String* text);
+    NetSession* Construct();
+    framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
     void Destroy();
-    s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
+    watcom::VectorBase* GetUsableConnections(watcom::VectorBase* result);
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
+    std::uint32_t OpenGame(framework::CRunningSession* session, const msvc6::String* name,
+                           const msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
-    void RememberRemotePlayer(s3re::game::framework::CPlayer* player);
-    s3re::game::framework::CPlayer* RemotePlayer();
-    s3re::game::net::NetSession* ScalarDeletingDestructor(std::uint32_t flags);
+    void RememberRemotePlayer(framework::CPlayer* player);
+    framework::CPlayer* RemotePlayer();
+    NetSession* ScalarDeletingDestructor(std::uint32_t flags);
     void SendAliveToPlayers();
-    void SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
+    void SendKillPlayer(framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     void SendPlayerSetups(std::uint32_t closed);
-    void SendTypedKeys(const s3re::watcom::VectorBase* keys);
+    void SendTypedKeys(const watcom::VectorBase* keys);
     void SetMaxPlayers(std::uint32_t count);
     void SyncPlayerList(const std::uint8_t* records);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);

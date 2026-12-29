@@ -113,14 +113,11 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const msvc6::String* location);
 // ui/game_settings_local_player.cpp
-void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPlayer,
-                                                       std::uint32_t clan);
 // ui/game_settings_players.cpp
 std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
                                  std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                  std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-std::uint32_t CTeam_AddPlayerId(CTeam* self, std::int32_t id);
 std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, std::int32_t index, const DirkPlayer* value);
 std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
 std::uint32_t TeamVector_InsertAt(TeamVector* self, std::int32_t index, const CTeam* value);
@@ -261,7 +258,7 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     std::uint32_t id = netId;
     watcom::IntVectorOf(self->net_ids.get())->InsertAt(self->net_ids->length, &id);
     const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
-    CTeam_AddPlayerId(teams->Elements() + teamIndex, static_cast<std::int32_t>(slot));
+    (teams->Elements() + teamIndex)->AddPlayerId(static_cast<std::int32_t>(slot));
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;

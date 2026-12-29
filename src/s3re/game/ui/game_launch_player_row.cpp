@@ -67,7 +67,7 @@ constexpr std::int32_t kNoPlayer = -1;
 // Purpose: Finds the player shown in a given row of the game launch
 // dialog's player list (-1 for a team row), for the cell handlers that
 // remove a player, close a slot or chat.
-std::int32_t CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, std::uint32_t row) {
+std::int32_t CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
     GameSettings* settings = &g_gameSettings;
     watcom::WCValSortedVector<int> ids;
     std::uint32_t first = 0;
@@ -94,6 +94,6 @@ std::int32_t CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, std::uint32_t 
     return kNoPlayer;
 }
 
-S3RE_FUNCTION(0x004916d0, CGameLaunchDialog_PlayerIdForRow);
+S3RE_METHOD(0x004916d0, CGameLaunchDialog::PlayerIdForRow);
 
 }  // namespace s3re::game

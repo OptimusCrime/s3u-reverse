@@ -142,13 +142,12 @@ void SetName(String* name, std::uint32_t player) {
 
 }  // namespace
 
-void CGameData_InitPlayerInfo(CGameData* world);
-S3RE_FUNCTION(0x004fd0d0, CGameData_InitPlayerInfo);
+S3RE_METHOD(0x004fd0d0, CGameData::InitPlayerInfo);
 
 // Purpose: Fills the table of player names and values that the statistics
 // and the end-of-game screen show (human, lobby or computer names), and
 // counts the players taking part.
-void CGameData_InitPlayerInfo(CGameData* world) {
+void CGameData::InitPlayerInfo() {
     g_activePlayerCount = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];
@@ -156,14 +155,14 @@ void CGameData_InitPlayerInfo(CGameData* world) {
         info.rank = 0;
         AssignText(&info.name, texts::kEmpty.c_str());
         SetName(&info.name, p);
-        layout::Player& player = world->players[p];
+        layout::Player& player = players[p];
         info.stats.team = player.team;
         info.stats.player = static_cast<std::int32_t>(p);
         for (std::int32_t* counter = &info.stats.score; counter <= &info.stats.kills; ++counter) {
             *counter = 0;
         }
         if (player.active != 0) {
-            world->LogPlayerLandResources(p);
+            LogPlayerLandResources(p);
             player.chat_recipient = 1;
             g_activePlayerCount = g_activePlayerCount + 1;
         } else {

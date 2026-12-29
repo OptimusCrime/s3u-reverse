@@ -79,48 +79,43 @@ const Tile& SettlerTile(CGameData* world, const Settler& settler) {
 }  // namespace
 
 // Purpose: Counts a player's buildings of one type. Used by mission goals and the AI.
-std::uint32_t CGameData_CountBuildings(CGameData* world,
-                                       std::uint32_t player, std::uint32_t type) {
-    return CountBuildingsWhere(world, [&](const Building& b) { return b.owner == player && Value(b.art) == type; });
+std::uint32_t CGameData::CountBuildings(std::uint32_t player, std::uint32_t type) {
+    return CountBuildingsWhere(this, [&](const Building& b) { return b.owner == player && Value(b.art) == type; });
 }
 
 // Purpose: Counts a player's finished (not under construction) buildings of one type.
-std::uint32_t CGameData_CountBuildingsWithFlag21Clear(CGameData* world,
-                                                      std::uint32_t player,
-                                                      std::uint32_t type) {
-    return CountBuildingsWhere(world, [&](const Building& b) {
+std::uint32_t CGameData::CountBuildingsWithFlag21Clear(std::uint32_t player,
+                                                       std::uint32_t type) {
+    return CountBuildingsWhere(this, [&](const Building& b) {
         return b.owner == player && Value(b.art) == type && b.buildup == 0;
     });
 }
 
 // Purpose: Counts a player's finished buildings of one type that have a certain field set (meaning unknown;
 // probably 'occupied/working').
-std::uint32_t CGameData_CountBuildingsWithWord8(CGameData* world,
-                                                std::uint32_t player,
-                                                std::uint32_t type) {
-    return CountBuildingsWhere(world, [&](const Building& b) {
+std::uint32_t CGameData::CountBuildingsWithWord8(std::uint32_t player,
+                                                 std::uint32_t type) {
+    return CountBuildingsWhere(this, [&](const Building& b) {
         return b.owner == player && Value(b.art) == type && b.buildup == 0 && b.worker != 0;
     });
 }
 
 // Purpose: Counts a player's settlers of one type. Used by mission goals and the AI.
-std::uint32_t CGameData_CountSettlers(CGameData* world,
-                                      std::uint32_t player, std::uint32_t type) {
-    return CountSettlersWhere(world, [&](const Settler& s) { return s.owner == player && Value(s.art) == type; });
+std::uint32_t CGameData::CountSettlers(std::uint32_t player, std::uint32_t type) {
+    return CountSettlersWhere(this, [&](const Settler& s) { return s.owner == player && Value(s.art) == type; });
 }
 
 // Purpose: Counts a player's settlers that currently do one job.
-std::uint32_t CGameData_CountSettlersWithJob(CGameData* world,
-                                             std::uint32_t player, std::uint32_t job) {
-    return CountSettlersWhere(world,
+std::uint32_t CGameData::CountSettlersWithJob(std::uint32_t player, std::uint32_t job) {
+    return CountSettlersWhere(this,
                               [&](const Settler& s) { return s.owner == player && Value(s.job) == job; });
 }
 
-S3RE_FUNCTION(0x00515850, CGameData_CountBuildings);
-S3RE_FUNCTION(0x005158a0, CGameData_CountBuildingsWithFlag21Clear);
-S3RE_FUNCTION(0x005159d0, CGameData_CountBuildingsWithWord8);
-S3RE_FUNCTION(0x00515a30, CGameData_CountSettlers);
-S3RE_FUNCTION(0x00515a80, CGameData_CountSettlersWithJob);
+S3RE_METHOD(0x00515850, CGameData::CountBuildings);
+S3RE_METHOD(0x005158a0, CGameData::CountBuildingsWithFlag21Clear);
+S3RE_METHOD(0x005159d0, CGameData::CountBuildingsWithWord8);
+S3RE_METHOD(0x00515a30, CGameData::CountSettlers);
+S3RE_METHOD(0x00515a80, CGameData::CountSettlersWithJob);
 
 namespace {
 
@@ -146,18 +141,18 @@ std::uint32_t CountAreaSettlersWhere(CGameData* world, std::uint32_t area, Match
 
 // Purpose: How many civilian settlers (not soldiers or special units) of an area's player stand inside
 // the area; probably used by the economy to see how many workers/carriers an area has.
-std::uint32_t CGameData_CountAreaSettlersOfClass0(CGameData* world, std::uint32_t area) {
-    return CountAreaSettlersWhere(world, area,
+std::uint32_t CGameData::CountAreaSettlersOfClass0(std::uint32_t area) {
+    return CountAreaSettlersWhere(this, area,
                                   [](const Settler& s) { return ClassOf(s) == SettlerClass::Civilian; });
 }
 
 // Purpose: How many settlers of one type (e.g. carriers) of an area's player stand inside the area.
-std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, std::uint32_t area,
-                                                std::uint32_t type) {
-    return CountAreaSettlersWhere(world, area, [&](const Settler& s) { return Value(s.art) == type; });
+std::uint32_t CGameData::CountAreaSettlersOfType(std::uint32_t area,
+                                                 std::uint32_t type) {
+    return CountAreaSettlersWhere(this, area, [&](const Settler& s) { return Value(s.art) == type; });
 }
 
-S3RE_FUNCTION(0x0050e750, CGameData_CountAreaSettlersOfClass0);
-S3RE_FUNCTION(0x0050e820, CGameData_CountAreaSettlersOfType);
+S3RE_METHOD(0x0050e750, CGameData::CountAreaSettlersOfClass0);
+S3RE_METHOD(0x0050e820, CGameData::CountAreaSettlersOfType);
 
 }  // namespace s3re::game

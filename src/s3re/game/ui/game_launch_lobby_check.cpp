@@ -170,27 +170,25 @@ void EmptyString(String* target, const std::uint8_t* allocator) {
 
 }  // namespace
 
-void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self);
-
-S3RE_FUNCTION(0x00490f30, CGameLaunchDialog_CheckLobbyConnection);
+S3RE_METHOD(0x00490f30, CGameLaunchDialog::CheckLobbyConnection);
 
 // Purpose: While the game launch screen waits for a lobby game, notices
 // that the lobby server connection was lost: tells the player, leaves the
 // lobby and the session, forgets the stored lobby login and ends the
 // screen.
-void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self) {
+void CGameLaunchDialog::CheckLobbyConnection() {
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     S3RE_TRY {
         LobbyClient_CStatusMessage_ConstructEmpty(&frame.status);
-        frame.lock1.Lock(self->shared->GetLock());
+        frame.lock1.Lock(shared->GetLock());
         state = 0;
-        if (self->shared->online == 0) {
+        if (shared->online == 0) {
             S3RE_LEAVE;
         }
         for (;;) {  // 0x490f85
-            if ((self->shared->lobby_manager->TakeStatusMessage(&frame.status) & 0xff) == 0) {
+            if ((shared->lobby_manager->TakeStatusMessage(&frame.status) & 0xff) == 0) {
                 S3RE_LEAVE;
             }
             if (frame.status.GetKind() == kNetPlayerLost &&
@@ -199,21 +197,21 @@ void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self) {
             }
         }
         // 0x490fbe: the message.
-        const auto* lost = self->graphics->TextAddress(kLobbyLostText, kTextAnyLanguage);
+        const auto* lost = graphics->TextAddress(kLobbyLostText, kTextAnyLanguage);
         EmptyString(&frame.message, &allocator);
         state = 1;
         BuildString(&frame.message, &frame.text, &frame.copy, lost, &allocator, state, 2);
         state = 4;
-        self->draw_thread->ShowMessageBox(&frame.message, 1);
+        draw_thread->ShowMessageBox(&frame.message, 1);
         state = 5;
         msvc6::String_Erase(&frame.message, 0, msvc6::detail::Npos());
         state = 0;
         msvc6::String_Tidy(&frame.message, 1);
         // 0x4910ad: leave the lobby.
-        frame.lock2.Lock(self->shared->GetLock());
+        frame.lock2.Lock(shared->GetLock());
         state = 6;
-        self->shared->DisconnectFromLobby();
-        self->shared->RequestLeaveSession();
+        shared->DisconnectFromLobby();
+        shared->RequestLeaveSession();
         EmptyString(&frame.name, &allocator);
         state = 7;
         BuildString(&frame.name, &frame.text, &frame.copy, texts::kEmpty.c_str(), &allocator, state, 8);
@@ -229,7 +227,7 @@ void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self) {
         msvc6::String_Erase(&frame.name, 0, msvc6::detail::Npos());
         state = 6;
         msvc6::String_Tidy(&frame.name, 1);
-        self->Element()->PostCommand(kCommandLobbyLost, 0);
+        Element()->PostCommand(kCommandLobbyLost, 0);
         state = 0;
         frame.lock2.Unlock();
     } S3RE_FINALLY {

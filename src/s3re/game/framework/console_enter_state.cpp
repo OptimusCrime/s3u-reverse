@@ -128,14 +128,9 @@ MessageQueue* CEventQueue_Construct(MessageQueue* self,
 CSiedlerMainWindow* CSiedlerMainWindow_Construct(
     CSiedlerMainWindow* self, s3re::game::CConsoleThread* consoleThread,
     s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
-std::uint32_t Win32_CCDAudio_Init(framework::CCDAudio* self, void* instance,
-                                  void* notifyWindow);            // framework/win32_cdaudio_init.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
                                  framework::CDIMouse* mouse);  // framework/main_window_members.cpp
-void CConsoleThread_EnterMenus(CConsoleThread* self,
-                               std::uint32_t flag);               // framework/console_thread_small.cpp
-void CConsoleThread_EnterGame(CConsoleThread* self);  // framework/console_thread_small.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                            // framework/win32_errors.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -264,7 +259,7 @@ void CreateWindowWithTitle(CConsoleThread* self) {
 }
 
 // 0x404c48..0x404dd4.
-void CreateMainWindow(CConsoleThread* self) {
+void CreateMainWindowBody(CConsoleThread* self) {
     if (self->main_window != 0) {
         return;
     }
@@ -278,7 +273,7 @@ void CreateMainWindow(CConsoleThread* self) {
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
     const WindowHandle window = self->main_window->GetHandle();
-    Win32_CCDAudio_Init(&g_cdAudio.get(), cdArgument, window);
+    g_cdAudio->Init(cdArgument, window);
 
 }
 
@@ -418,26 +413,26 @@ std::uint8_t CreateNetSession(CConsoleThread* self) {
 // queue, main window, DirectDraw in full screen, the DirectInput mouse,
 // the lobby client and manager, the network session), ending the game when
 // DirectX 3 is missing.
-void CConsoleThread_EnterState(CConsoleThread* self) {
+void CConsoleThread::EnterState() {
     std::uint8_t lobbyConnected = 0;
-    CheckDevices(self);
-    CreateConsoleQueue(self);
-    CreateMainWindow(self);
-    CreateDirectDraw(self);
-    CreateMouse(self);
-    if (self->network_b2 != 0) {
-        if (self->winsock_b3 != 0) {
-            CreateLobby(self);
+    CheckDevices(this);
+    CreateConsoleQueue(this);
+    CreateMainWindowBody(this);
+    CreateDirectDraw(this);
+    CreateMouse(this);
+    if (network_b2 != 0) {
+        if (winsock_b3 != 0) {
+            CreateLobby(this);
         }
-        if (self->network_b2 != 0 && self->net_session == 0) {
-            lobbyConnected = CreateNetSession(self);
+        if (network_b2 != 0 && net_session == 0) {
+            lobbyConnected = CreateNetSession(this);
         }
     }
-    switch (self->game_state) {
+    switch (game_state) {
     case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
-        self->EnterMenus(lobbyConnected);
+        EnterMenus(lobbyConnected);
         return;
-    case kStateGame: self->EnterGame();
+    case kStateGame: EnterGame();
     return;
     default: {
         using Fn = std::uint32_t (*)(const char*, const char*, std::uint32_t);
@@ -447,7 +442,7 @@ void CConsoleThread_EnterState(CConsoleThread* self) {
     }
 }
 
-S3RE_FUNCTION(0x00404b60, CConsoleThread_EnterState);
+S3RE_METHOD(0x00404b60, CConsoleThread::EnterState);
 
 std::uint32_t CConsoleThread::Initialize() {
     EnterState();

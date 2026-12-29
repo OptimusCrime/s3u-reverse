@@ -10,9 +10,6 @@
 
 namespace s3re::game {
 
-std::uint32_t CGameLaunchDialog_CanStartGame(s3re::game::CGameLaunchDialog* self);
-void CGameLaunchDialog_CheckLobbyConnection(s3re::game::CGameLaunchDialog* self);
-s3re::game::CGameLaunchDialog* CGameLaunchDialog_Construct(s3re::game::CGameLaunchDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
 void CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self);
 void CGameLaunchDialog_OnCancel(s3re::game::CGameLaunchDialog* self, s3re::game::ui::CScreenElement* arg1);
 std::uint32_t CGameLaunchDialog_OnChatCell(s3re::game::CGameLaunchDialog* self, std::uintptr_t arg1, std::uint32_t row, std::uint32_t cell);
@@ -26,22 +23,11 @@ std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(s3re::game::CGameLaunchDialog
 void CGameLaunchDialog_OnStartGame(s3re::game::CGameLaunchDialog* self, std::uintptr_t arg1);
 void CGameLaunchDialog_OnTeamCell(s3re::game::CGameLaunchDialog* self, std::uintptr_t column, std::uint32_t row, std::uint32_t c);
 void CGameLaunchDialog_OnWarp(s3re::game::CGameLaunchDialog* self, std::uintptr_t arg1);
-std::int32_t CGameLaunchDialog_PlayerIdForRow(s3re::game::CGameLaunchDialog* self, std::uint32_t row);
-void CGameLaunchDialog_UpdatePlayerList(s3re::game::CGameLaunchDialog* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline std::uint32_t CGameLaunchDialog::CanStartGame() {
-    return CGameLaunchDialog_CanStartGame(this);
-}
-__forceinline void CGameLaunchDialog::CheckLobbyConnection() {
-    return CGameLaunchDialog_CheckLobbyConnection(this);
-}
-__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived) {
-    return CGameLaunchDialog_Construct(this, graphicsData, drawThread, sharedData, inLobby, mostDerived);
-}
 __forceinline void CGameLaunchDialog::Destroy() {
     return CGameLaunchDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }
@@ -80,12 +66,6 @@ __forceinline void CGameLaunchDialog::OnTeamCell(std::uintptr_t column, std::uin
 }
 __forceinline void CGameLaunchDialog::OnWarp(std::uintptr_t arg1) {
     return CGameLaunchDialog_OnWarp(this, arg1);
-}
-__forceinline std::int32_t CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {
-    return CGameLaunchDialog_PlayerIdForRow(this, row);
-}
-__forceinline void CGameLaunchDialog::UpdatePlayerList() {
-    return CGameLaunchDialog_UpdatePlayerList(this);
 }
 
 }  // namespace s3re::game

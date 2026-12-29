@@ -35,9 +35,8 @@ std::uint32_t CGameData_IsOnMap(CGameData* world, std::uint32_t x,
 
 // Purpose: Checks that a tile is inside the map and not on its outermost ring, so that all six of its
 // neighbours exist too.
-std::uint32_t CGameData_IsInsideMapBorder(CGameData* world,
-                                          std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t last = MapSize(world) - 1;
+std::uint32_t CGameData::IsInsideMapBorder(std::uint32_t x, std::uint32_t y) {
+    const std::uint32_t last = MapSize(this) - 1;
     return (x >= 1 && x < last && y >= 1 && y < last) ? 1 : 0;
 }
 
@@ -58,7 +57,7 @@ std::uint32_t CGameData_TileScreenY(CGameData* world, std::uint32_t x,
 }
 
 S3RE_FUNCTION(0x005194e0, CGameData_IsOnMap);
-S3RE_FUNCTION(0x00519510, CGameData_IsInsideMapBorder);
+S3RE_METHOD(0x00519510, CGameData::IsInsideMapBorder);
 S3RE_FUNCTION(0x00519610, CGameData_TileScreenX);
 S3RE_FUNCTION(0x00519640, CGameData_TileScreenY);
 

@@ -125,31 +125,28 @@ void Unwind(Frame& frame, int state) {
 
 }  // namespace
 
-void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, const String* directory,
-                                                        const String* name, s3re::game::fileformats::CMapFile* map);
-
-S3RE_FUNCTION(0x00481ae0, CMapSelectDialog_SetCurrentMap);
+S3RE_METHOD(0x00481ae0, CMapSelectDialog::SetCurrentMap);
 
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)
 // in the controls, fills the map list and selects the map in it.
-void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, const String* directory,
+void CMapSelectDialog::SetCurrentMap(const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map) {
-    self->unk263c = 1;
-    self->map_type = MapType(directory);
-    msvc6::String_AssignSubstr(&self->directory, directory, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&self->map_name, name, 0, msvc6::detail::Npos());
-    self->map2654 = map;
+    unk263c = 1;
+    map_type = MapType(directory);
+    msvc6::String_AssignSubstr(&this->directory, directory, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&map_name, name, 0, msvc6::detail::Npos());
+    map2654 = map;
     const auto* const chunk = static_cast<const fileformats::RandomMapChunk*>(
         map->GetChunk(kChunkId, 0));
     if (chunk != nullptr) {
-        self->random_chunk = *chunk;
+        random_chunk = *chunk;
     }
     char number[16];
-    std::snprintf(number, sizeof(number), "%u", self->random_chunk.seed);
-    self->size_dropdown.SetSelection((self->random_chunk.map_size - kChunkABase) >> kChunkAShift);
-    self->detail_dropdown.SetSelection(self->random_chunk.field0c);
-    self->symmetry_dropdown.SetSelection(self->random_chunk.symmetry);
+    std::snprintf(number, sizeof(number), "%u", random_chunk.seed);
+    size_dropdown.SetSelection((random_chunk.map_size - kChunkABase) >> kChunkAShift);
+    detail_dropdown.SetSelection(random_chunk.field0c);
+    symmetry_dropdown.SetSelection(random_chunk.symmetry);
 
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
@@ -170,7 +167,7 @@ void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, const String* direct
         msvc6::String_Tidy(&frame.copy, 1);
         msvc6::String_Tidy(&frame.text, 1);
         state = 3;
-        self->seed_edit.SetText(&frame.result);
+        seed_edit.SetText(&frame.result);
         state = 4;
         msvc6::String_Destroy(&frame.result);  // the inlined erase() and _Tidy(true)
         state = -1;
@@ -179,11 +176,11 @@ void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, const String* direct
             Unwind(frame, state);
         }
     } S3RE_END;
-    self->FillMapList();
-    self->UpdateMapTypeTabs();
-    self->map_list.SelectString(&self->map_name, 1);
-    self->OpenSelectedMap();
-    self->unk263c = 0;
+    FillMapList();
+    UpdateMapTypeTabs();
+    map_list.SelectString(&map_name, 1);
+    OpenSelectedMap();
+    unk263c = 0;
 }
 
 }  // namespace s3re::game

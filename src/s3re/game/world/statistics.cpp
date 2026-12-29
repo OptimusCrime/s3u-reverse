@@ -61,36 +61,36 @@ std::uint8_t* History(CGameData* world, std::uint32_t player, std::uint32_t cate
 
 // Purpose: Fills in the small table of weights used to smooth the curves in the statistics screen. Done
 // once when the world is set up.
-void CGameData_InitStatisticsKernel(CGameData* world) {
+void CGameData::InitStatisticsKernel() {
     static constexpr std::int32_t kKernel[13] = {3, 6, 8, 9, 9, 10, 10, 10, 9, 9, 8, 6, 3};
-    static_assert(sizeof(kKernel) == sizeof(world->statistics_kernel));
-    std::memcpy(world->statistics_kernel, kKernel, sizeof(kKernel));
+    static_assert(sizeof(kKernel) == sizeof(statistics_kernel));
+    std::memcpy(statistics_kernel, kKernel, sizeof(kKernel));
 }
 
-S3RE_FUNCTION(0x004ff4c0, CGameData_InitStatisticsKernel);
+S3RE_METHOD(0x004ff4c0, CGameData::InitStatisticsKernel);
 
 // Purpose: Moves every player's statistics history one sample back to make room for a new sample. This is
 // what makes the statistics graphs scroll over time.
-void CGameData_ShiftStatistics(CGameData* world) {
+void CGameData::ShiftStatistics() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        if (world->players[player].active == 0) {
+        if (players[player].active == 0) {
             continue;
         }
         for (std::uint32_t category = 0; category < kGoodsTypes; ++category) {
-            std::uint8_t* samples = History(world, player, category);
+            std::uint8_t* samples = History(this, player, category);
             std::memmove(samples + 1, samples, kStatisticsSamples - 1);
             samples[0] = 0;
         }
     }
 }
 
-S3RE_FUNCTION(0x004ff470, CGameData_ShiftStatistics);
+S3RE_METHOD(0x004ff470, CGameData::ShiftStatistics);
 
 // Purpose: Adds to the current statistics sample of a player (e.g. goods produced), capped at 100. Feeds
 // the statistics screen.
-void CGameData_AddStatistic(CGameData* world, std::uint32_t player,
-                            std::uint32_t category, std::uint32_t amount) {
-    std::uint8_t& sample = *History(world, player, category);
+void CGameData::AddStatistic(std::uint32_t player,
+                             std::uint32_t category, std::uint32_t amount) {
+    std::uint8_t& sample = *History(this, player, category);
     if (sample + amount > 100u) {
         sample = 100;
     } else {
@@ -98,7 +98,7 @@ void CGameData_AddStatistic(CGameData* world, std::uint32_t player,
     }
 }
 
-S3RE_FUNCTION(0x004ff510, CGameData_AddStatistic);
+S3RE_METHOD(0x004ff510, CGameData::AddStatistic);
 
 namespace {
 
@@ -122,10 +122,10 @@ std::int32_t AxisLimit(std::int32_t top) {
 
 // Purpose: Prepares the curve and the axis of the statistics window for one
 // player and category (smoothed history of the last 256 samples).
-std::uint32_t CGameData_BuildStatisticsChart(CGameData* world, std::uint32_t player,
-                                             std::uint32_t category) {
-    std::memset(world->chart, 0, sizeof(world->chart));
-    const std::uint8_t* samples = History(world, player, category);
+std::uint32_t CGameData::BuildStatisticsChart(std::uint32_t player,
+                                              std::uint32_t category) {
+    std::memset(chart, 0, sizeof(chart));
+    const std::uint8_t* samples = History(this, player, category);
     for (std::uint32_t i = 0; i < kStatisticsSamples; ++i) {
         if (samples[i] == 0) {
             continue;
@@ -134,8 +134,8 @@ std::uint32_t CGameData_BuildStatisticsChart(CGameData* world, std::uint32_t pla
             const std::uint32_t target = i + static_cast<std::uint32_t>(k - kKernelCentre);
             if (target < kStatisticsSamples) {
                 // 16-bit multiply of the sample by the weight's low word.
-                const auto weight = static_cast<std::uint16_t>(world->statistics_kernel[k]);
-                world->chart[target] = static_cast<std::uint16_t>(world->chart[target] + samples[i] * weight);
+                const auto weight = static_cast<std::uint16_t>(statistics_kernel[k]);
+                chart[target] = static_cast<std::uint16_t>(chart[target] + samples[i] * weight);
             }
         }
     }
@@ -143,32 +143,32 @@ std::uint32_t CGameData_BuildStatisticsChart(CGameData* world, std::uint32_t pla
     for (std::int32_t j = 0; j < kKernelCentre; ++j) {
         std::uint32_t weights = kKernelTotal;
         for (std::int32_t k = 0; k < kKernelCentre - j; ++k) {
-            weights -= static_cast<std::uint32_t>(world->statistics_kernel[k]);
+            weights -= static_cast<std::uint32_t>(statistics_kernel[k]);
         }
-        world->chart[j] = static_cast<std::uint16_t>(world->chart[j] * 100u / weights);
+        chart[j] = static_cast<std::uint16_t>(chart[j] * 100u / weights);
     }
-    world->chart_max = 0;
-    for (const std::uint16_t value : world->chart) {
-        if (value > world->chart_max) {
-            world->chart_max = value;
+    chart_max = 0;
+    for (const std::uint16_t value : chart) {
+        if (value > chart_max) {
+            chart_max = value;
         }
     }
     // 0x4ff63d: the first scale whose top fits.
     const std::int32_t* scales = &g_chartAxisScales[0][0];
     std::size_t scale = 0;
-    while (scale < kAxisScales && world->chart_max > AxisLimit(scales[scale * kAxisValues])) {
+    while (scale < kAxisScales && chart_max > AxisLimit(scales[scale * kAxisValues])) {
         ++scale;
     }
     if (scale == 0) {
-        world->chart_max = static_cast<std::uint16_t>(AxisUnits(scales[0]));
+        chart_max = static_cast<std::uint16_t>(AxisUnits(scales[0]));
     }
     // (scale 14 reads past the table, as the original.)
     for (std::size_t v = 0; v < kAxisValues; ++v) {
-        world->chart_axis[v] = AxisUnits(scales[scale * kAxisValues + v]);
+        chart_axis[v] = AxisUnits(scales[scale * kAxisValues + v]);
     }
     return 0;
 }
 
-S3RE_FUNCTION(0x004ff550, CGameData_BuildStatisticsChart);
+S3RE_METHOD(0x004ff550, CGameData::BuildStatisticsChart);
 
 }  // namespace s3re::game

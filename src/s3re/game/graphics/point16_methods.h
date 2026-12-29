@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::gfx::Point16* Point16_Add(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* other);
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y);
-s3re::game::gfx::Point16* Point16_Negate(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out);
-
-}  // namespace s3re::game
-
 namespace s3re::game::gfx {
 
-__forceinline s3re::game::gfx::Point16* Point16::Add(s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* other) {
-    return s3re::game::Point16_Add(this, out, other);
-}
-__forceinline s3re::game::gfx::Point16* Point16::Construct(std::uint32_t x, std::uint32_t y) {
-    return s3re::game::Point16_Construct(this, x, y);
-}
-__forceinline s3re::game::gfx::Point16* Point16::Negate(s3re::game::gfx::Point16* out) {
-    return s3re::game::Point16_Negate(this, out);
-}
 
 }  // namespace s3re::game::gfx

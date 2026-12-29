@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self);
-std::uint32_t Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, s3re::SystemWindow* hwnd);
-std::uintptr_t Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CMainWindow* CMainWindow::Construct() {
-    return s3re::game::Win32_CMainWindow_Construct(this);
-}
-__forceinline std::uint32_t CMainWindow::OnDestroy(s3re::SystemWindow* hwnd) {
-    return s3re::game::Win32_CMainWindow_OnDestroy(this, hwnd);
-}
-__forceinline std::uintptr_t CMainWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return s3re::game::Win32_CMainWindow_WindowProc(this, hwnd, message, wParam, lParam);
-}
 
 }  // namespace s3re::game::framework

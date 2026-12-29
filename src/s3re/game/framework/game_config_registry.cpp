@@ -155,8 +155,6 @@ std::uint32_t WordVectorInsertAt(VectorBase* self, std::int32_t index,
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);  // framework/win32_registry.cpp
-std::uint32_t Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, const char* name, std::uint32_t type, const void* data, std::uint32_t size);  // framework/win32_registry.cpp
 std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, const s3re::msvc6::String* name,
                                            msvc6::String value,
                                            std::uint32_t expand);      // framework/win32_registry.cpp
@@ -179,7 +177,6 @@ constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD se
 // The allocator byte the original takes from an uninitialized byte of its
 // frame (never copied into the configuration).
 constexpr std::uint8_t kFrameAllocator = 0;
-
 
 // The inlined c_str(): the text, or the static empty string.
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
@@ -273,7 +270,7 @@ void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed)
 // after _Freeze, or the static empty string.
 char* DecodeSlot(String* s, std::uint32_t i) {
     if (s->len >= i && s->ptr != nullptr) {
-        msvc6::String_Freeze(s);
+        s->Freeze();
         return s->ptr + i;
     }
     return g_stringNullBuffer.get();
@@ -361,8 +358,8 @@ void GameConfig_WriteSerial(GameConfig* self) {
             const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
             std::uint32_t keystream = seed;
             for (std::uint32_t i = 0; i < quad.len; ++i) {
-                char* target = msvc6::String_At(&quad, i);
-                const char* source = msvc6::String_At(&quad, i);
+                char* target = quad.At(i);
+                const char* source = quad.At(i);
                 *target = static_cast<char>(*source ^ static_cast<std::uint8_t>(keystream));
                 keystream *= kKeystreamMultiplier;
             }
@@ -371,7 +368,7 @@ void GameConfig_WriteSerial(GameConfig* self) {
             MakeName(&name, CStr(g_serialValueName.get()));
             nameLive = true;
             String value;  // the by-value argument; SetString frees it
-            msvc6::String_FromSubstrDefault(&value, &quad, 0, 0xFFFFFFFFu);
+            value.FromSubstrDefault(&quad, 0, 0xFFFFFFFFu);
             using SetStringFn = std::uint32_t (*)(framework::CRegistryKey*, std::uint32_t name, String value,
                                                   std::uint32_t expand);
             Win32_CRegistryKey_SetString(key.get(), &name, value, 0);
@@ -787,7 +784,7 @@ void GameConfig_WriteSettings(GameConfig* self) {
         MakeName(&name, CStr(g_playerNameValueName.get()));
         nameLive = true;
         String playerName;  // the by-value argument; SetString frees it
-        msvc6::String_FromSubstrDefault(&playerName, &self->player_name, 0, 0xFFFFFFFFu);
+        playerName.FromSubstrDefault(&self->player_name, 0, 0xFFFFFFFFu);
         Win32_CRegistryKey_SetString(key.get(), &name, playerName, 0);
         nameLive = false;
         framework::CallEraseAndFree(&name);

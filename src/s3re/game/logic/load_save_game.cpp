@@ -301,14 +301,14 @@ void DropUnusedSectors(CGameData* world) {
 
 // Purpose: loads a savegame: copies its chunks back into the world and the
 // game's globals, so the game continues where it was saved.
-void CLogicThread_LoadSaveGame(CLogicThread* self, CMapFile* file) {
+void CLogicThread::LoadSaveGame(CMapFile* file) {
     const auto* header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
-    LoadGeneral(self->world, file);
-    LoadEvents(self->world, file);
-    LoadTiles(self->world, file);
-    LoadSectors(self->world, file);
-    LoadPlayers(self->world, file);
-    CGameData* world = self->world;
+    LoadGeneral(this->world, file);
+    LoadEvents(this->world, file);
+    LoadTiles(this->world, file);
+    LoadSectors(this->world, file);
+    LoadPlayers(this->world, file);
+    CGameData* world = this->world;
     LoadTable(file, SaveChunk::Settlers, world->settler_high_water, world->settlers);
     LoadTable(file, SaveChunk::Buildings, world->building_high_water, world->buildings);
     LoadTable(file, SaveChunk::Piles, world->pile_high_water, world->piles);
@@ -325,6 +325,6 @@ void CLogicThread_LoadSaveGame(CLogicThread* self, CMapFile* file) {
     world->minimap_ready = 1;
 }
 
-S3RE_FUNCTION(0x00508fa0, CLogicThread_LoadSaveGame);
+S3RE_METHOD(0x00508fa0, CLogicThread::LoadSaveGame);
 
 }  // namespace s3re::game

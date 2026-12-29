@@ -311,7 +311,7 @@ void CopyTexts(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    msvc6::WString_AssignCopy(&draw->message_header.text, &self->chat_text);
+    draw->message_header.text.AssignCopy(&self->chat_text);
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
     draw->message_header.unk10 = 0;

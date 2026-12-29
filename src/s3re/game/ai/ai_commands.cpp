@@ -215,19 +215,6 @@ void AI_SendSetBuildingWorking(const void* player, const void* building, const v
 void AI_SendToolSetting10(const void* player, const void* area, const void* value);
 void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good,
                                                      const void* op);
-void AI_SendCastSpell(AiCommandSender* self, std::uint32_t player,
-                                          std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-void AI_SendMoveSettler(AiCommandSender* self, std::uint32_t player,
-                                            std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-void AI_SendPatrolSettler(AiCommandSender* self, std::uint32_t player,
-                                              std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-void AI_QueueChangeGarrison(AiCommandSender* self, std::uint32_t player,
-                                                std::uint32_t building, std::uint32_t op);
-void AI_SendConvertCarriers(AiCommandSender* self, std::uint32_t player,
-                                                std::uint32_t kind, std::uint32_t count, std::uint32_t x,
-                                                std::uint32_t y);
-void AI_SendMoveGroup(AiCommandSender* self, std::uint32_t player, std::uint32_t group,
-                                          std::uint32_t x, std::uint32_t y);
 
 S3RE_FUNCTION(0x0058e220, AI_SendSetWorkArea);
 S3RE_FUNCTION(0x0058e5c0, AI_SendDestroyBuilding);
@@ -241,12 +228,12 @@ S3RE_FUNCTION(0x0058ea30, AI_SendSetAreaCondition);
 S3RE_FUNCTION(0x0058eac0, AI_SendSetBuildingWorking);
 S3RE_FUNCTION(0x0058eb40, AI_SendToolSetting10);
 S3RE_FUNCTION(0x0058ebc0, AI_SendChangeTransportOrder);
-S3RE_FUNCTION(0x00590990, AI_SendCastSpell);
-S3RE_FUNCTION(0x00590a30, AI_SendMoveSettler);
-S3RE_FUNCTION(0x00590af0, AI_SendPatrolSettler);
-S3RE_FUNCTION(0x00590bb0, AI_QueueChangeGarrison);
-S3RE_FUNCTION(0x00590c10, AI_SendConvertCarriers);
-S3RE_FUNCTION(0x00590c80, AI_SendMoveGroup);
+S3RE_METHOD(0x00590990, ai::AiCommandSender::SendCastSpell);
+S3RE_METHOD(0x00590a30, ai::AiCommandSender::SendMoveSettler);
+S3RE_METHOD(0x00590af0, ai::AiCommandSender::SendPatrolSettler);
+S3RE_METHOD(0x00590bb0, ai::AiCommandSender::QueueChangeGarrison);
+S3RE_METHOD(0x00590c10, ai::AiCommandSender::SendConvertCarriers);
+S3RE_METHOD(0x00590c80, ai::AiCommandSender::SendMoveGroup);
 
 namespace {
 
@@ -389,18 +376,18 @@ void AI_SendChangeTransportOrder(const void* player, const void* area, const voi
 
 // Purpose: Has a computer player's priest cast one of its race's battle
 // spells at a place.
-void AI_SendCastSpell(AiCommandSender* self, std::uint32_t player,
+void ai::AiCommandSender::SendCastSpell(std::uint32_t player,
                                           std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
                                           std::uint32_t y) {
     const std::uint32_t race = Value(g_aiMapWorld.get()->settlers[priest].race);  // (not range-checked)
-    std::uint8_t* message = self->message;
+    std::uint8_t* message = this->message;
     Header(message, CommandId::CastSpell, kLongCommand);
     message[4] = Low(player);
-    message[5] = (&self->battle_spells[0][0])[race * 3 + slot];  // (not range-checked)
+    message[5] = (&battle_spells[0][0])[race * 3 + slot];  // (not range-checked)
     PutWord(&message[6], x);
     PutWord(&message[8], y);
     PutWord(&message[10], priest);
-    SendFromSender(self);
+    SendFromSender(this);
 }
 
 namespace {
@@ -430,49 +417,49 @@ void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player,
 
 // Purpose: Sends a single settler of a computer player (e.g. a hunter
 // after an enemy thief) to a place.
-void AI_SendMoveSettler(AiCommandSender* self, std::uint32_t player,
+void ai::AiCommandSender::SendMoveSettler(std::uint32_t player,
                                             std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    MoveOneSettler(self, CommandId::MoveUnits, player, settler, x, y);
+    MoveOneSettler(this, CommandId::MoveUnits, player, settler, x, y);
 }
 
 // Purpose: The same with the second movement mode (probably patrolling or
 // a forced march).
-void AI_SendPatrolSettler(AiCommandSender* self, std::uint32_t player,
+void ai::AiCommandSender::SendPatrolSettler(std::uint32_t player,
                                               std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    MoveOneSettler(self, CommandId::MoveUnitsMode2, player, settler, x, y);
+    MoveOneSettler(this, CommandId::MoveUnitsMode2, player, settler, x, y);
 }
 
 // Purpose: Changes the soldiers a computer player wants in a tower or
 // castle (from the military AI).
-void AI_QueueChangeGarrison(AiCommandSender* self, std::uint32_t player,
+void ai::AiCommandSender::QueueChangeGarrison(std::uint32_t player,
                                                 std::uint32_t building, std::uint32_t op) {
-    std::uint8_t* message = self->message;
+    std::uint8_t* message = this->message;
     Header(message, CommandId::ChangeGarrison, kShortCommand);
     PutWord(&message[4], building);
     message[6] = Low(player);
     message[7] = Low(op);
-    SendFromSender(self);
+    SendFromSender(this);
 }
 
 // Purpose: Turns some of a computer player's carriers into specialists
 // (geologists, thieves, pioneers) near a place.
-void AI_SendConvertCarriers(AiCommandSender* self, std::uint32_t player,
+void ai::AiCommandSender::SendConvertCarriers(std::uint32_t player,
                                                 std::uint32_t kind, std::uint32_t count, std::uint32_t x,
                                                 std::uint32_t y) {
-    std::uint8_t* message = self->message;
+    std::uint8_t* message = this->message;
     Header(message, CommandId::ConvertCarriers, kLongCommand);
     message[4] = Low(kind);
     message[5] = Low(player);
     PutWord(&message[6], x);
     PutWord(&message[8], y);
     message[10] = Low(count);
-    SendFromSender(self);
+    SendFromSender(this);
 }
 
 // Purpose: Sends a computer player's unit group to a place, attacking on
 // the way when it goes for a building (or defends); a defending group stays
 // while enemy bowmen are near.
-void AI_SendMoveGroup(AiCommandSender* self, std::uint32_t player,
+void ai::AiCommandSender::SendMoveGroup(std::uint32_t player,
                                           std::uint32_t group, std::uint32_t x, std::uint32_t y) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;  // (not range-checked)
@@ -495,13 +482,13 @@ void AI_SendMoveGroup(AiCommandSender* self, std::uint32_t player,
             return;
         }
     }
-    std::uint8_t* message = self->message;
+    std::uint8_t* message = this->message;
     Header(message, attack ? CommandId::MoveUnitsMode3 : CommandId::MoveUnits, kLongCommand);
     message[4] = Low(player);
     message[5] = Low(group);
     PutWord(&message[6], x);
     PutWord(&message[8], y);
-    SendFromSender(self);
+    SendFromSender(this);
 }
 
 }  // namespace s3re::game

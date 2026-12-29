@@ -89,16 +89,13 @@ T* NewConstructed(T*(* constructor)(T* self)) {
 
 }  // namespace
 
-void* CDrawer_Construct(CDrawer* self, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
-void CDrawer_Destroy(CDrawer* self);
-
-S3RE_FUNCTION(0x0042c820, CDrawer_Construct);
-S3RE_FUNCTION(0x0042ca00, CDrawer_Destroy);
+S3RE_METHOD(0x0042c820, CDrawer::Construct);
+S3RE_METHOD(0x0042ca00, CDrawer::Destroy);
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
-void* CDrawer_Construct(CDrawer* self, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
-    return ::new (self) CDrawer(thread, directDraw, lobby);
+void* CDrawer::Construct(gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
+    return ::new (this) CDrawer(thread, directDraw, lobby);
 }
 
 CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag)
@@ -145,8 +142,8 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
 
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
-void CDrawer_Destroy(CDrawer* self) {
-    self->CDrawer::~CDrawer();
+void CDrawer::Destroy() {
+    this->CDrawer::~CDrawer();
 }
 
 CDrawer::~CDrawer() noexcept(false) {

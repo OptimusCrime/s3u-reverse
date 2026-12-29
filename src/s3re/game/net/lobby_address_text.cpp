@@ -46,14 +46,12 @@ char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);         
 
 namespace s3re::game {
 
-void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self);  // lobby_socket_error.cpp
 std::uint32_t Lobby_Winsock_ntohs(std::uint32_t value);
 char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
 using msvc6::String;
 
-String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, String* result, std::uint32_t withPort);
-S3RE_FUNCTION(0x005ecee0, Lobby_CSocketAddress_GetText);
+S3RE_METHOD(0x005ecee0, lobby::SocketAddress::GetText);
 
 namespace {
 
@@ -134,7 +132,7 @@ void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2
             String joined;
             msvc6::String_ConcatChars(&joined, &colon, port);
             framework::UndoOnUnwind(  // state 7
-                [&] { msvc6::String_AppendSubstr(text, &joined, 0, msvc6::detail::Npos()); },
+                [&] { text->AppendSubstr(&joined, 0, msvc6::detail::Npos()); },
                 [&] { DestroyOnUnwind(&joined); });
             EraseAndFree(&joined);  // state 8
         },
@@ -142,7 +140,7 @@ void AppendPort(SocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2
     EraseAndFree(&colon);  // state 9
 }
 
-String* GetText(SocketAddress* a, String* result, std::uint32_t withPort, String* text) {
+String* BuildText(SocketAddress* a, String* result, std::uint32_t withPort, String* text) {
     const std::uint8_t u1 = 0;  // (uninitialized bytes of the original's frame;
     const std::uint8_t u2 = 0;  //  only the result's is visible, see above)
     MakeEmpty(text, u1);
@@ -167,9 +165,9 @@ String* GetText(SocketAddress* a, String* result, std::uint32_t withPort, String
 
 // Purpose: the lobby address as text ("a.b.c.d", or the unresolved host
 // name), optionally with ":port".
-String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, String* result, std::uint32_t withPort) {
+String* lobby::SocketAddress::GetText(String* result, std::uint32_t withPort) {
     String text;
-    return GetText(self, result, withPort, &text);
+    return BuildText(this, result, withPort, &text);
 }
 
 }  // namespace s3re::game

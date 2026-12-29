@@ -59,20 +59,6 @@ namespace s3re::game {
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-std::uint32_t CGameData_CountBuildings(CGameData* world, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t CGameData_CountBuildingsWithFlag21Clear(CGameData* world, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t CGameData_TutorialWaitDone(CGameData* world);  // logic/ui_state.cpp
-std::uint32_t CGameData_ScreenCenterTileY(CGameData* world);  // logic/ui_state.cpp
-std::uint32_t CGameData_ScreenCenterTileX(CGameData* world);  // logic/ui_state.cpp
-std::uint32_t CGameData_IsUiSelectionMode(CGameData* world, std::uint32_t mode);  // logic/ui_state.cpp
-std::uint32_t CGameData_IsUiSelectionParam1(CGameData* world, std::uint32_t value);  // logic/ui_state.cpp
-std::uint32_t CGameData_IsUiSelectionParam2(CGameData* world, std::uint32_t value);  // logic/ui_state.cpp
-std::uint32_t CGameData_CountBuildingsWithWord8(CGameData* world, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t CGameData_CountSettlers(CGameData* world, std::uint32_t player, std::uint32_t type);  // world/counting.cpp
-std::uint32_t CGameData_CountSettlersWithJob(CGameData* world, std::uint32_t player, std::uint32_t job);  // world/counting.cpp
-std::uint32_t CGameData_IsUiSelectionMode4Field298Is2(CGameData* world);  // logic/ui_state.cpp
-std::uint32_t CGameData_IsUiField298(CGameData* world, std::uint32_t value);  // logic/ui_state.cpp
-std::uint32_t CGameData_IsGameOutcome1(CGameData*, std::uint32_t);  // logic/ui_state.cpp
 
 namespace {
 
@@ -104,13 +90,11 @@ void DestroyWide(WString* s) {
 
 }  // namespace
 
-void CLogicThread_ShowTutorialText(CLogicThread* self, const WString* text, std::int32_t kind);
 void CLogicThread_AdvanceTutorialStep(CLogicThread* self);
-void CLogicThread_UpdateTutorial(CLogicThread* self);
 
-S3RE_FUNCTION(0x00540400, CLogicThread_ShowTutorialText);
+S3RE_METHOD(0x00540400, CLogicThread::ShowTutorialText);
 S3RE_FUNCTION(0x0053f950, CLogicThread_AdvanceTutorialStep);
-S3RE_FUNCTION(0x0053fbb0, CLogicThread_UpdateTutorial);
+S3RE_METHOD(0x0053fbb0, CLogicThread::UpdateTutorial);
 
 namespace {
 
@@ -121,10 +105,10 @@ constexpr std::uint32_t kCameraMovedTiles = 30;
 constexpr std::uint32_t kStrengthGoal = 170;
 
 std::uint32_t Buildings(CGameData* world, BuildingType type) {
-    return CGameData_CountBuildings(world, kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return world->CountBuildings(kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 std::uint32_t BuildingsFlag21Clear(CGameData* world, BuildingType type) {
-    return CGameData_CountBuildingsWithFlag21Clear(world, kTutorialPlayer, static_cast<std::uint32_t>(type));
+    return world->CountBuildingsWithFlag21Clear(kTutorialPlayer, static_cast<std::uint32_t>(type));
 }
 // Medium, small and large residences (in that order, as the original).
 std::uint32_t Residences(CGameData* world) {
@@ -134,7 +118,7 @@ std::uint32_t Residences(CGameData* world) {
     return count;
 }
 bool WaitDone(CGameData* world) {
-    return CGameData_TutorialWaitDone(world) != 0;
+    return world->TutorialWaitDone() != 0;
 }
 
 // Whether the goal of tutorial step `step` is reached (the checks of
@@ -148,19 +132,19 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
             return WaitDone(world);
         case 22: {
             // The camera moved at least 30 tiles away from the start.
-            const std::uint32_t y = CGameData_ScreenCenterTileY(world);
-            const std::uint32_t x = CGameData_ScreenCenterTileX(self->world);
+            const std::uint32_t y = world->ScreenCenterTileY();
+            const std::uint32_t x = self->world->ScreenCenterTileX();
             const auto& player = world->players[kTutorialPlayer];
             return TileDistance(static_cast<std::uint32_t>(player.start_x), static_cast<std::uint32_t>(player.start_y), x, y) >=
                    kCameraMovedTiles;
         }
         case 40:
-            return CGameData_IsUiSelectionMode(world, 1) != 0;
+            return world->IsUiSelectionMode(1) != 0;
         case 50:
-            return CGameData_IsUiSelectionParam1(world, 1) != 0;
+            return world->IsUiSelectionParam1(1) != 0;
         case 55:
-            return CGameData_IsUiSelectionParam1(world, 1) != 0 &&
-                   CGameData_IsUiSelectionParam2(self->world, 1) != 0;
+            return world->IsUiSelectionParam1(1) != 0 &&
+                   self->world->IsUiSelectionParam2(1) != 0;
         case 60:
             return Buildings(world, BuildingType::Woodcutter) != 0;
         case 70:
@@ -176,13 +160,13 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 130:
             return Buildings(world, BuildingType::Forester) != 0;
         case 135:
-            return CGameData_CountBuildingsWithWord8(world, kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >= 4;
+            return world->CountBuildingsWithWord8(kTutorialPlayer, static_cast<std::uint32_t>(BuildingType::SmallTower)) >= 4;
         case 140:
             return Buildings(world, BuildingType::Woodcutter) >= 2;
         case 160:
-            return CGameData_CountSettlers(world, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
+            return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Geologist)) >= 3;
         case 190:
-            return CGameData_CountSettlersWithJob(world, kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
+            return world->CountSettlersWithJob(kTutorialPlayer, static_cast<std::uint32_t>(SettlerJob::GeologistWork)) != 0;
         case 220:
             return Buildings(world, BuildingType::CoalMine) != 0 && Buildings(self->world, BuildingType::IronMine) != 0;
         case 225:
@@ -204,10 +188,10 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 350:
             return BuildingsFlag21Clear(world, BuildingType::Waterworks) != 0;
         case 355:
-            return CGameData_IsUiSelectionMode4Field298Is2(world) != 0;
+            return world->IsUiSelectionMode4Field298Is2() != 0;
         case 390:
-            return CGameData_IsUiSelectionMode(world, 4) != 0 &&
-                   CGameData_IsUiField298(self->world, 1) != 0;
+            return world->IsUiSelectionMode(4) != 0 &&
+                   self->world->IsUiField298(1) != 0;
         case 400:
             return Buildings(world, BuildingType::Farm) != 0 && Buildings(self->world, BuildingType::Mill) != 0 &&
                    Buildings(self->world, BuildingType::Bakery) != 0;
@@ -216,11 +200,11 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
         case 505:
             return Residences(world) >= 3;
         case 520:
-            return CGameData_CountSettlers(world, kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
+            return world->CountSettlers(kTutorialPlayer, static_cast<std::uint32_t>(SettlerType::Thief)) >= 1;
         case 570:
             return world->players[kTutorialPlayer].soldier_strength >= kStrengthGoal;
         case 590:
-            return CGameData_IsGameOutcome1(world, 0) != 0;
+            return world->IsGameOutcome1(0) != 0;
         default:
             return false;
     }
@@ -230,18 +214,18 @@ bool TutorialGoalReached(CLogicThread* self, std::int32_t step) {
 
 // Purpose: The tutorial's progress: goes on to the next step (and its
 // text) once the player did what the current step asks.
-void CLogicThread_UpdateTutorial(CLogicThread* self) {
-    const std::int32_t step = self->world->tutorial_step;
-    if (step == 0 || TutorialGoalReached(self, step)) {
-        self->AdvanceTutorialStep();
+void CLogicThread::UpdateTutorial() {
+    const std::int32_t step = world->tutorial_step;
+    if (step == 0 || TutorialGoalReached(this, step)) {
+        AdvanceTutorialStep();
     }
 }
 
 // Purpose: Shows a tutorial text in the message area: cut into lines of at
 // most 75 characters at spaces, the first four lines shown.
-void CLogicThread_ShowTutorialText(CLogicThread* self, const WString* text,
-                                   std::int32_t kind) {
-    self->ClearMessages();
+void CLogicThread::ShowTutorialText(const WString* text,
+                                    std::int32_t kind) {
+    ClearMessages();
     std::uint32_t length = text->len;
     std::int32_t line = 0;
     for (std::uint32_t pos = 0; pos < length; ++line) {
@@ -263,7 +247,7 @@ void CLogicThread_ShowTutorialText(CLogicThread* self, const WString* text,
             WString part;
             const std::uint8_t allocator = 0;
             part.SubstrConstruct(text, pos, end - pos, &allocator);
-            CLogicThread_ShowMessage(self, part, lineKind);
+            CLogicThread_ShowMessage(this, part, lineKind);
         }
         length = text->len;
         pos = end;

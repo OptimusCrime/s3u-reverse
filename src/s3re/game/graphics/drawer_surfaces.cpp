@@ -78,10 +78,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::gfx::Point16* Point16_Negate(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-void CGraphicsData_Close(gfx::CGraphicsData* self);  // graphics/gfx_files.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
@@ -136,13 +132,12 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t id) {
 
 }  // namespace
 
-std::uint32_t CDrawer_SetMouseCursor(CDrawer* self, std::int32_t id);
 std::uint32_t CDrawer_RestoreSurfaces(CDrawer* self);
 void CDrawer_ReleaseSurfaces(CDrawer* self, std::uint32_t keepGraphics);
 std::uint32_t CDrawer_CreateSurfaces(CDrawer* self, std::uint32_t flag);
 std::uint32_t CDrawer_SetConfiguredDisplayMode(CDrawer* self);
 
-S3RE_FUNCTION(0x0042cb60, CDrawer_SetMouseCursor);
+S3RE_METHOD(0x0042cb60, CDrawer::SetMouseCursor);
 S3RE_FUNCTION(0x0042cb30, CDrawer_RestoreSurfaces);
 S3RE_FUNCTION(0x0042caa0, CDrawer_ReleaseSurfaces);
 S3RE_FUNCTION(0x0042ca90, CDrawer_CreateSurfaces);
@@ -151,15 +146,15 @@ S3RE_FUNCTION(0x0042ca70, CDrawer_SetConfiguredDisplayMode);
 // Purpose: changes the mouse cursor (pointer, wait, building placement,
 // ...): drawn into the software cursor's surface, or as the Windows cursor
 // the game window's thread sets.
-std::uint32_t CDrawer_SetMouseCursor(CDrawer* self, std::int32_t id) {
-    if (self->cursor_id == id) {
+std::uint32_t CDrawer::SetMouseCursor(std::int32_t id) {
+    if (cursor_id == id) {
         return static_cast<std::uint32_t>(id);
     }
-    self->cursor_id = id;
-    if (self->software_cursor != 0) {
-        return DrawSoftwareCursor(self, id);
+    cursor_id = id;
+    if (software_cursor != 0) {
+        return DrawSoftwareCursor(this, id);
     }
-    return PostWindowsCursor(self, id);
+    return PostWindowsCursor(this, id);
 }
 
 // Purpose: after the surfaces were lost (e.g. the game was switched away

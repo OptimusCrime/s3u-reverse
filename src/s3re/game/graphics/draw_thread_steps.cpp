@@ -85,9 +85,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-void* CDrawer_Construct(CDrawer* self, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);  // graphics/drawer_lifetime.cpp
 void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.cpp
-std::uint32_t CDrawer_DrawFrame(CDrawer* self, DrawDataView* data, std::uint32_t fullRedraw);  // graphics/frame_drawer.cpp
 
 namespace {
 
@@ -146,23 +144,18 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 
 }  // namespace
 
-s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self);
-std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
-                                s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
-                                std::uint32_t startWParam, std::uint32_t lobby);
 void CDrawThread_OnExit(gfx::CDrawThread* self);
 std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, std::uint32_t fullRedraw);
-void CDrawThread_FetchDrawData(gfx::CDrawThread* self);
 
-S3RE_FUNCTION(0x0042c2d0, CDrawThread_Construct);
-S3RE_FUNCTION(0x0042c350, CDrawThread_Setup);
+S3RE_METHOD(0x0042c2d0, gfx::CDrawThread::Construct);
+S3RE_METHOD(0x0042c350, gfx::CDrawThread::Setup);
 S3RE_FUNCTION(0x0042c670, CDrawThread_OnExit);
 S3RE_FUNCTION(0x0042c710, CDrawThread_Draw);
-S3RE_FUNCTION(0x0042c780, CDrawThread_FetchDrawData);
+S3RE_METHOD(0x0042c780, gfx::CDrawThread::FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
-s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self) {
-    return ::new (self) CDrawThread;
+s3re::game::gfx::CDrawThread* gfx::CDrawThread::Construct() {
+    return ::new (this) CDrawThread;
 }
 
 gfx::CDrawThread::CDrawThread()
@@ -180,17 +173,17 @@ gfx::CDrawThread::CDrawThread()
 
 // Purpose: hands the draw thread the objects it shares with the logic
 // thread (the draw-data slot and the two events) and its options.
-std::uint32_t CDrawThread_Setup(gfx::CDrawThread* self, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
-                                s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
-                                std::uint32_t startWParam, std::uint32_t lobby) {
-    self->shared_slot = static_cast<DrawDataView**>(slot);
-    self->producer = producer;
-    self->frame_done = frameDone;
-    self->drawer_arg = drawerArg;
-    self->no_drawer = static_cast<std::uint8_t>(noDrawer);
-    self->start_wparam = startWParam;
-    self->lobby = static_cast<std::uint8_t>(lobby);
-    return msvc6::ByteOverLeftover(frameDone, self->lobby);
+std::uint32_t gfx::CDrawThread::Setup(void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
+                                      s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
+                                      std::uint32_t startWParam, std::uint32_t lobby) {
+    shared_slot = static_cast<DrawDataView**>(slot);
+    this->producer = producer;
+    frame_done = frameDone;
+    drawer_arg = drawerArg;
+    no_drawer = static_cast<std::uint8_t>(noDrawer);
+    start_wparam = startWParam;
+    this->lobby = static_cast<std::uint8_t>(lobby);
+    return msvc6::ByteOverLeftover(frameDone, this->lobby);
 }
 
 // Purpose: the draw thread's shutdown: frees its draw data, then the
@@ -246,9 +239,9 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 
 // Purpose: waits (with a timeout) for the logic thread's next draw data
 // and takes it, leaving the old one in the shared slot for refilling.
-void CDrawThread_FetchDrawData(gfx::CDrawThread* self) {
+void gfx::CDrawThread::FetchDrawData() {
     framework::CException* caught = nullptr;
-    if (FetchGuarded(self, &caught)) {
+    if (FetchGuarded(this, &caught)) {
         return;
     }
     LogNoDrawData();

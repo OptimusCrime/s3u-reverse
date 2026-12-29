@@ -105,25 +105,21 @@ void ResizeInline(VectorBase* vector, std::uint32_t n) {
 
 }  // namespace
 
-std::uint32_t CMapFile_ReadPartySetup(CMapFile* self, std::uint32_t subIndex,
-                                      VectorBase* parties, VectorBase* computers,
-                                      std::uint8_t* hasComputer);
-
-S3RE_FUNCTION(0x004a67c0, CMapFile_ReadPartySetup);
+S3RE_METHOD(0x004a67c0, fileformats::CMapFile::ReadPartySetup);
 
 // Purpose: Reads a map's team setup: how many player slots each party has
 // and how many of them are computer players, so the game setup can show
 // and fill the teams.
-std::uint32_t CMapFile_ReadPartySetup(CMapFile* self, std::uint32_t subIndex,
-                                      VectorBase* parties, VectorBase* computers,
-                                      std::uint8_t* hasComputer) {
+std::uint32_t fileformats::CMapFile::ReadPartySetup(std::uint32_t subIndex,
+                                                    VectorBase* parties, VectorBase* computers,
+                                                    std::uint8_t* hasComputer) {
     const auto getChunk = &CMapFile_GetChunk;
     const auto releaseChunk = &CMapFile_ReleaseChunk;
-    const auto* const header = static_cast<const fileformats::MapInfoChunk*>(getChunk(self, kHeaderChunk, 0));
+    const auto* const header = static_cast<const fileformats::MapInfoChunk*>(getChunk(this, kHeaderChunk, 0));
     const auto slotCount = static_cast<std::int32_t>(header->slot_count);
-    releaseChunk(self, kHeaderChunk, 0);
+    releaseChunk(this, kHeaderChunk, 0);
     const auto* const setup =
-        static_cast<const fileformats::MapTeamSetupChunk*>(getChunk(self, kPartySetupChunk, subIndex));
+        static_cast<const fileformats::MapTeamSetupChunk*>(getChunk(this, kPartySetupChunk, subIndex));
 
     // Step 3: one zero per slot in both vectors.
     parties->Resize(0);
@@ -158,7 +154,7 @@ std::uint32_t CMapFile_ReadPartySetup(CMapFile* self, std::uint32_t subIndex,
     ResizeInline(parties, used);
     ResizeInline(computers, used);
 
-    const std::uint32_t released = releaseChunk(self, kPartySetupChunk, subIndex);
+    const std::uint32_t released = releaseChunk(this, kPartySetupChunk, subIndex);
     return (released & 0xFFFFFF00u) | 1;  // AL = true
 }
 

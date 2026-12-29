@@ -63,29 +63,25 @@ constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
 constexpr std::uint32_t kFindMode = 3;
 
-std::uint32_t GetSize(framework::CLMGeneric* message) {
-    return (message)->GetSize();
-}
-
 }  // namespace
 
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
-VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, VectorBase* result) {
+VectorBase* framework::CLMGeneric::ReadDwordList(VectorBase* result) {
     watcom::IntVector list;
     bool resultBegun = false;
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
     list.unk04 = kSortedTag;
     S3RE_TRY {
-        if ((GetSize(self) & 3) != 0) {
+        if ((GetSize() & 3) != 0) {
             protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
         }
-        GetSize(self);
-        for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize(self));
+        GetSize();
+        for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize());
              pos += 4) {
             std::uint32_t value;
-            std::memcpy(&value, self->GetData()->CheckedAt(pos), sizeof(value));
+            std::memcpy(&value, GetData()->CheckedAt(pos), sizeof(value));
             std::uint32_t index = 0;
             if (list.length != 0) {
                 list.Find(&value, kFindMode, &index);
@@ -110,6 +106,6 @@ VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, VectorBa
     return result;
 }
 
-S3RE_FUNCTION(0x00603580, Lobby_CLMGeneric_ReadDwordList);
+S3RE_METHOD(0x00603580, framework::CLMGeneric::ReadDwordList);
 
 }  // namespace s3re::game

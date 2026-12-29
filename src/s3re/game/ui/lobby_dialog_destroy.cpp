@@ -26,7 +26,7 @@
 //      GameConfig::SetLobbyLogin(0, &b, &a, 0) (0x412380 on g_config) and
 //      freed (erase(0, npos), _Tidy(1)): the stored login is cleared.
 //   5. The transfer object at 0x250 (a vbptr at +0), when set:
-//      Menu_FtpCloseHandle (0x4653d0), slot 0 (5000, 1) of its virtual
+//      CFTPThread::CloseConnection (0x4653d0), slot 0 (5000, 1) of its virtual
 //      base (probably "stop, waiting up to 5 s"), then deleted through
 //      slot 0 (1) of object + 4 + the displacement (re-read), and 0 stored.
 //   6. The members: the status message vector at 0x23c

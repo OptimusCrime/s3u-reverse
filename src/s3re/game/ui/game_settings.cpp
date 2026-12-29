@@ -49,28 +49,28 @@ namespace s3re::game {
 // framework/framework_helpers.cpp
 
 // Purpose: Tells the town placement how many goods and settlers the players start with.
-std::uint32_t GameSettings_StartGoods(const GameSettings* self) {
-    return self->start_goods;
+std::uint32_t GameSettings::StartGoods() const {
+    return start_goods;
 }
 
 // Purpose: Tells the game start how many minutes the "new game objectives" run.
-std::uint32_t GameSettings_NgoTimeout(const GameSettings* self) {
-    return self->ngo_timeout;
+std::uint32_t GameSettings::NgoTimeout() const {
+    return ngo_timeout;
 }
 
 // Purpose: Tells the map loading which colour a player has.
-std::uint32_t DirkPlayer_Colour(const DirkPlayer* self) {
-    return self->colour;
+std::uint32_t DirkPlayer::Colour() const {
+    return colour;
 }
 
 // Purpose: Gives the name of the map being played (written into savegames
 // and shown in the game launch dialog and the lobby; probably the map name).
-msvc6::String* GameSettings_MapName(const GameSettings* self, msvc6::String* result) {
+msvc6::String* GameSettings::MapName(msvc6::String* result) const {
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
     // 0x436a7e: the inlined assign takes min(length, 0xffffffff) characters,
     // the whole name, as assign(x, 0, npos) does.
-    msvc6::String_AssignSubstr(result, &self->map_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(result, &map_name, 0, msvc6::detail::Npos());
     return result;
 }
 
@@ -93,33 +93,32 @@ std::uint32_t RandomMapValue(const GameSettings* self) {
 
 // Purpose: The size of the random map being started (0 for a map file), for
 // the game launch dialog.
-std::uint32_t GameSettings_RandomMapSize(const GameSettings* self) {
-    return RandomMapValue<&fileformats::RandomMapChunk::map_size>(self);
+std::uint32_t GameSettings::RandomMapSize() const {
+    return RandomMapValue<&fileformats::RandomMapChunk::map_size>(this);
 }
 
 // Purpose: The symmetry of the random map being started (0 for a map file),
 // for the game launch dialog.
-std::uint32_t GameSettings_RandomMapSymmetry(const GameSettings* self) {
-    return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(self);
+std::uint32_t GameSettings::RandomMapSymmetry() const {
+    return RandomMapValue<&fileformats::RandomMapChunk::symmetry>(this);
 }
 
 // Purpose: Destroys a player setup and frees it when asked (the deleting
 // destructor the vector code calls).
-DirkPlayer* DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self,
-                                                                     std::uint32_t flags) {
-    self->Destruct();
+DirkPlayer* DirkPlayer::ScalarDeletingDestructor(std::uint32_t flags) {
+    Destruct();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x00436ff0, GameSettings_RandomMapSize);
-S3RE_FUNCTION(0x00437020, GameSettings_RandomMapSymmetry);
-S3RE_FUNCTION(0x00437fc0, DirkPlayer_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x00412300, GameSettings_StartGoods);
-S3RE_FUNCTION(0x00437470, GameSettings_NgoTimeout);
-S3RE_FUNCTION(0x0049fec0, DirkPlayer_Colour);
-S3RE_FUNCTION(0x00436a60, GameSettings_MapName);
+S3RE_METHOD(0x00436ff0, GameSettings::RandomMapSize);
+S3RE_METHOD(0x00437020, GameSettings::RandomMapSymmetry);
+S3RE_METHOD(0x00437fc0, DirkPlayer::ScalarDeletingDestructor);
+S3RE_METHOD(0x00412300, GameSettings::StartGoods);
+S3RE_METHOD(0x00437470, GameSettings::NgoTimeout);
+S3RE_METHOD(0x0049fec0, DirkPlayer::Colour);
+S3RE_METHOD(0x00436a60, GameSettings::MapName);
 
 }  // namespace s3re::game

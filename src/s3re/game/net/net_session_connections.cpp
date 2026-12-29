@@ -138,21 +138,19 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
 
 }  // namespace
 
-VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, VectorBase* result);
-
-S3RE_FUNCTION(0x0046fca0, CNetSession_GetUsableConnections);
+S3RE_METHOD(0x0046fca0, net::NetSession::GetUsableConnections);
 
 // Purpose: The connection types (DirectPlay service providers) the
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, VectorBase* result) {
+VectorBase* net::NetSession::GetUsableConnections(VectorBase* result) {
     VectorBase list;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
             bool connected = false;
-            const watcom::VectorBase* const from = self->GetConnections();
+            const watcom::VectorBase* const from = GetConnections();
             if (&list != from) {
                 WCValOrderedVector_CConnectionShortcut_resize(
                     &list, 0);
@@ -167,17 +165,17 @@ VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, VectorBase* 
                 }
             }
             // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-            auto* const directPlay = self;
+            auto* const directPlay = this;
             if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
                 if (directPlay->play == nullptr) {
                     connected = true;
-                    self->DPConnect();
+                    DPConnect();
                 }
                 for (std::uint32_t i = 0; i < list.length;) {
-                    self->Connect(ElementAt(&list, i));
+                    Connect(ElementAt(&list, i));
                     DpCaps caps{};
                     caps.size = kCapsBytes;
-                    self->DPGetCaps(&caps, kGetCapsGuaranteed);
+                    DPGetCaps(&caps, kGetCapsGuaranteed);
                     if ((caps.flags & kCapsGuaranteedSupported) != 0) {
                         ++i;
                     } else {
@@ -185,7 +183,7 @@ VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, VectorBase* 
                     }
                 }
                 if (connected) {
-                    self->DPDisconnect();
+                    DPDisconnect();
                 }
             }
             // 0x46fefb: the result built as a copy of the local.

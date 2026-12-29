@@ -29,8 +29,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/prompt_for_cd.cpp
-msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
 namespace {

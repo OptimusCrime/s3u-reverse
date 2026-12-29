@@ -37,7 +37,7 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 // Purpose: The height of one line of list box text (rows of text views,
 // list views and the game launch dialog).
-std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, std::uint32_t) {
+std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
     if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {
@@ -52,6 +52,6 @@ std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, std::uint32_t) {
     return height;
 }
 
-S3RE_FUNCTION(0x004168d0, CScreenElement_GetLineHeight);
+S3RE_METHOD(0x004168d0, ui::CScreenElement::GetLineHeight);
 
 }  // namespace s3re::game

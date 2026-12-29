@@ -170,7 +170,7 @@ JobResult WalkHome(SettlerContext& ctx, Job job) {
     return JobResult::Next;
 }
 
-// Spawns the work effect (MapEffects_Spawn_5449f0) at the building's
+// Spawns the work effect (MapEffectTable::Spawn_5449f0) at the building's
 // position: TileScreenY, then TileScreenX, as the original.
 // The coordinates are read before the handler's other calls (the original
 // keeps them in [esp+48h] / [esp+4Ch]); the race at the spawn.
@@ -429,7 +429,7 @@ JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t input
 }
 
 // Jobs 0x9e / 0xa2 (0x4f23a9, 0x4f261f, identical): the miller grinds:
-// grain, the mill's sails (MapEffects_Spawn_544dc0) and two sound / effect
+// grain, the mill's sails (MapEffectTable::Spawn_544dc0) and two sound / effect
 // records (AddTimer) whose values come per race from the
 // table 0x658adc.
 JobResult MillerGrind(SettlerContext& ctx) {

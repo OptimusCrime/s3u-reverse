@@ -63,19 +63,20 @@ struct SocketAddress : CAddress, CWinsockLoader {
     std::uint8_t zero[8];   // +0x0c sockaddr_in's padding
     msvc6::String host;     // +0x14 the host name until resolved
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::lobby::SocketAddress* Assign(const s3re::game::lobby::SocketAddress* x);
+    SocketAddress* Assign(const SocketAddress* x);
     void* Construct(std::uint32_t address, std::uint32_t port);
-    s3re::game::lobby::SocketAddress* ConstructFromSockAddr(const void* sockaddr);
-    s3re::game::lobby::SocketAddress* ConstructFromText(const s3re::msvc6::String* text);
-    s3re::game::lobby::SocketAddress* Copy(const s3re::game::lobby::SocketAddress* other);
+    SocketAddress* ConstructFromSockAddr(const void* sockaddr);
+    SocketAddress* ConstructFromText(const msvc6::String* text);
+    SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
-    std::uint32_t Equal(const s3re::game::lobby::SocketAddress* other);
+    std::uint32_t Equal(const SocketAddress* other);
     void* GetSockAddr();
-    s3re::msvc6::String* GetText(s3re::msvc6::String* result, std::uint32_t withPort);
-    std::uint32_t Less(const s3re::game::lobby::SocketAddress* other);
+    msvc6::String* GetText(msvc6::String* result, std::uint32_t withPort);
+    std::uint32_t Less(const SocketAddress* other);
     void Resolve();
     void SetPortNumber(std::uint32_t port);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 // The 16 bytes of the sockaddr_in are sent in lobby messages.

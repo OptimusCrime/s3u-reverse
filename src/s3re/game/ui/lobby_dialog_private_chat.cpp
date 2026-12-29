@@ -65,9 +65,9 @@ void DestroyString(void* element) { msvc6::String_Destroy(static_cast<msvc6::Str
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
 void AssignInline(msvc6::String* s, const char* text) {
     const auto n = static_cast<std::uint32_t>(std::strlen(text));
-    if (msvc6::String_Grow(s, n, 1)) {
+    if (s->Grow(n, 1)) {
         std::memcpy(s->ptr, text, n);
-        msvc6::String_Eos(s, n);
+        s->Eos(n);
     }
 }
 

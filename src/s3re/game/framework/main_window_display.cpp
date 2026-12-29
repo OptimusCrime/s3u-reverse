@@ -104,38 +104,31 @@ void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t a
 
 }  // namespace
 
-void* CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindow* self, SystemWindow* hwnd,
-                                                            std::uint32_t bits, std::uint32_t width,
-                                                            std::uint32_t height);
+S3RE_METHOD(0x0045b0d0, CSiedlerMainWindow::OnDisplayChange);
 
-S3RE_FUNCTION(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange);
-
-void CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindow* self, SystemWindow* hwnd,
-                                                          std::uint32_t id);
-
-S3RE_FUNCTION(0x0045c3a0, CSiedlerMainWindow_SetGameCursor);
+S3RE_METHOD(0x0045c3a0, CSiedlerMainWindow::SetGameCursor);
 
 // Purpose: the screen mode changed (e.g. the game switched to full screen):
 // loads the Windows cursor again and sets it, unless the game draws its own.
-void* CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindow* self, SystemWindow*, std::uint32_t bits,
+void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
-    if (self->mouse_surface == nullptr) {
-        self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
-        if (self->cursor == nullptr) {
+    if (mouse_surface == nullptr) {
+        cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
+        if (cursor == nullptr) {
             String location;
             framework::MakeEmpty(&location, allocator);
             framework::AssignThroughConstructors(&location, texts::kEmpty.c_str(), &allocator);
             ThrowCursorVerify(kLineArrow, &location);
             framework::CallEraseAndFree(&location);  // not reached
         }
-        SetPointerPicture(self->cursor);
-        if (self->unk28 != kNoCursorResource) {
+        SetPointerPicture(cursor);
+        if (unk28 != kNoCursorResource) {
             void* const instance = g_app.get()->instance;
-            const char* const resource = ResourceName(self->unk28);
-            self->cursor = LoadPointerPicture(instance, resource);
-            if (self->cursor == nullptr) {
+            const char* const resource = ResourceName(unk28);
+            cursor = LoadPointerPicture(instance, resource);
+            if (cursor == nullptr) {
                 String location;
                 framework::MakeEmpty(&location, allocator);
                 AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), allocator);
@@ -144,43 +137,43 @@ void* CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindow* self, SystemWindow*
             }
         }
     }
-    return SetPointerPicture(self->cursor);
+    return SetPointerPicture(cursor);
 }
 
 // Purpose: switches the mouse pointer to one of the game's cursor shapes
 // (loaded once and cached), or hides it; with the game's own drawn cursor it
 // only remembers the shape.
-void CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindow* self, SystemWindow*, std::uint32_t id) {
-    if (self->mouse_surface != nullptr) {
-        self->unk28 = id;
+void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
+    if (mouse_surface != nullptr) {
+        unk28 = id;
         return;
     }
     const auto allocator = static_cast<std::uint8_t>(id);
-    self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
-    if (self->cursor == nullptr) {
+    cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
+    if (cursor == nullptr) {
         String location;
         framework::MakeEmpty(&location, allocator);
         framework::AssignThroughConstructors(&location, texts::kEmpty.c_str(), &allocator);
         ThrowCursorVerify(kLineSetArrow, &location);
         framework::CallEraseAndFree(&location);  // not reached
     }
-    SetPointerPicture(self->cursor);
-    if (self->unk28 == kNoCursorResource) {
+    SetPointerPicture(cursor);
+    if (unk28 == kNoCursorResource) {
         CountPointerShown(1);
     }
     if (id == kNoCursorResource) {
         CountPointerShown(0);
-        self->unk28 = id;
+        unk28 = id;
         return;
     }
-    self->cursor_cache.last.key = id;
-    if (self->cursor_cache.BaseFind(&self->cursor_cache.last) == nullptr) {
+    cursor_cache.last.key = id;
+    if (cursor_cache.BaseFind(&cursor_cache.last) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = g_app.get()->instance;
         const char* const resource = ResourceName(id);
         const watcom::KeyValue<void*> pair{id, LoadPointerPicture(instance, resource)};
-        self->cursor_cache.BaseInsert(&pair);
-        if (*framework::ValueOf(&self->cursor_cache, id) == nullptr) {
+        cursor_cache.BaseInsert(&pair);
+        if (*framework::ValueOf(&cursor_cache, id) == nullptr) {
             String location;
             framework::MakeEmpty(&location, allocator);
             AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), allocator);
@@ -188,9 +181,9 @@ void CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindow* self, SystemWindow*, s
             framework::CallEraseAndFree(&location);  // not reached
         }
     }
-    self->cursor = *framework::ValueOf(&self->cursor_cache, id);
-    SetPointerPicture(self->cursor);
-    self->unk28 = id;
+    cursor = *framework::ValueOf(&cursor_cache, id);
+    SetPointerPicture(cursor);
+    unk28 = id;
 }
 
 }  // namespace s3re::game

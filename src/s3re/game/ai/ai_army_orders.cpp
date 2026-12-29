@@ -147,9 +147,6 @@ std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // 
 std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);  // ai/ai_helpers.cpp
 std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
 void AI_NextSparseMapOffset(std::int32_t* index, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
-void AI_SendMoveSettler(ai::AiCommandSender* self, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-void AI_SendMoveGroup(ai::AiCommandSender* self, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-void AI_SendPatrolSettler(ai::AiCommandSender* self, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 
 namespace {
 

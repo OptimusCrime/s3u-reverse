@@ -118,36 +118,36 @@ void AssignFromLocal(WString& text, WString& local) {
 
 // Purpose: Sets an edit field's (wide) text, cut to its maximum length, and
 // puts the cursor at the end.
-std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, const WString* text) {
-    WString& current = self->text;
+std::uint32_t ui::CEditControl::SetTextW(const WString* text) {
+    WString& current = this->text;
     if (current.CompareChars(0, current.len, CharsOf(*text),
                                                               text->len) == 0) {
         return 0;
     }
     AssignSubstr(&current, text, 0, g_wstringNpos);
-    const std::uint32_t maximum = self->max_length;
+    const std::uint32_t maximum = max_length;
     if (current.len > maximum) {
         WString tail = EmptyLocal(msvc6::AllocatorByteFrom(text));
         AssignSubstr(&tail, &current, current.len - maximum, kWholeRest);
         AssignSubstr(&current, &tail, 0, g_wstringNpos);
         DestroyLocal(tail);
     }
-    self->cursor = current.len;
-    self->first_visible = 0;
-    self->ScrollToCursor();
-    ui::CScreenElement* const element = self->Element();
+    cursor = current.len;
+    first_visible = 0;
+    ScrollToCursor();
+    ui::CScreenElement* const element = Element();
     return element->Invalidate();
 }
 
 // Purpose: Sets how many characters an edit field takes (player names, the
 // logon dialog); a longer text keeps its last characters.
-void CEditControl_SetMaxLength(ui::CEditControl* self, std::uint32_t n) {
-    std::uint32_t& maximum = self->max_length;
+void ui::CEditControl::SetMaxLength(std::uint32_t n) {
+    std::uint32_t& maximum = max_length;
     if (maximum == n) {
         return;
     }
     maximum = n;
-    WString& text = self->text;
+    WString& text = this->text;
     if (text.len <= n) {
         return;
     }
@@ -157,7 +157,7 @@ void CEditControl_SetMaxLength(ui::CEditControl* self, std::uint32_t n) {
     DestroyLocal(tail);
 }
 
-S3RE_FUNCTION(0x00418d40, CEditControl_SetTextW);
-S3RE_FUNCTION(0x00418e50, CEditControl_SetMaxLength);
+S3RE_METHOD(0x00418d40, ui::CEditControl::SetTextW);
+S3RE_METHOD(0x00418e50, ui::CEditControl::SetMaxLength);
 
 }  // namespace s3re::game

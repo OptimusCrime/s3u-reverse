@@ -10,42 +10,26 @@
 
 namespace s3re::game {
 
-s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(s3re::game::lobby::Player* self, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self);
 s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, std::uint32_t id);
-s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(s3re::game::lobby::Player* self, const s3re::game::lobby::Player* other);
 void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self);
-s3re::game::lobby::SocketAddress* LobbyClient_CPlayer_GetAddress(s3re::game::lobby::Player* self);
 s3re::msvc6::String* LobbyClient_CPlayer_GetName(s3re::game::lobby::Player* self, s3re::msvc6::String* result);
-std::uint32_t LobbyClient_CPlayer_GetUnk50(s3re::game::lobby::Player* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::lobby {
 
-__forceinline s3re::game::lobby::Player* Player::Assign(const s3re::game::lobby::Player* other) {
-    return s3re::game::LobbyClient_CPlayer_Assign(this, other);
-}
 __forceinline s3re::game::lobby::Player* Player::Construct() {
     return s3re::game::LobbyClient_CPlayer_Construct(this);
 }
 __forceinline s3re::game::lobby::Player* Player::ConstructWithId(std::uint32_t id) {
     return s3re::game::LobbyClient_CPlayer_ConstructWithId(this, id);
 }
-__forceinline s3re::game::lobby::Player* Player::Copy(const s3re::game::lobby::Player* other) {
-    return s3re::game::LobbyClient_CPlayer_Copy(this, other);
-}
 __forceinline void Player::Destroy() {
     return s3re::game::LobbyClient_CPlayer_Destroy(this);
 }
-__forceinline s3re::game::lobby::SocketAddress* Player::GetAddress() {
-    return s3re::game::LobbyClient_CPlayer_GetAddress(this);
-}
 __forceinline s3re::msvc6::String* Player::GetName(s3re::msvc6::String* result) {
     return s3re::game::LobbyClient_CPlayer_GetName(this, result);
-}
-__forceinline std::uint32_t Player::GetUnk50() {
-    return s3re::game::LobbyClient_CPlayer_GetUnk50(this);
 }
 
 }  // namespace s3re::game::lobby

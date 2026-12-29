@@ -171,76 +171,76 @@ void BuildString(String* result, const char* text) {
 
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
-void CListBox_SetItems(ui::CListBox* self, const s3re::watcom::VectorBase* items) {
-    watcom::VectorBase& own = *self->items.Plain();
-    self->selection = static_cast<std::int32_t>(kNoSelection);
+void ui::CListBox::SetItems(const s3re::watcom::VectorBase* items) {
+    watcom::VectorBase& own = *this->items.Plain();
+    selection = static_cast<std::int32_t>(kNoSelection);
     if (&own != items) {
         AssignItems(own, *items);
     }
-    if (self->max_items != kNoMaximum) {
-        while (own.length > self->max_items) {
+    if (max_items != kNoMaximum) {
+        while (own.length > max_items) {
             if (own.length != 0) {
                 watcom::StringVector_RemoveAt(
                     &own, static_cast<std::int32_t>(FirstIndex(own.length)));
             }
         }
     }
-    UpdateRange(self, 0);
-    self->UpdateLayout();
+    UpdateRange(this, 0);
+    UpdateLayout();
 }
 
 // Purpose: Appends an item to a list box (chat lines, messages), dropping
 // the oldest beyond its maximum, and optionally scrolls it into view.
-void CListBox_AddItem(ui::CListBox* self, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
-    auto index = static_cast<std::int32_t>(self->items.length);
+void ui::CListBox::AddItem(const s3re::msvc6::String* item, std::uint32_t scrollTo) {
+    auto index = static_cast<std::int32_t>(items.length);
     watcom::StringVector_InsertAt(
-        self->items.Plain(), static_cast<std::uint32_t>(index), item);
-    const std::uint32_t maximum = self->max_items;
-    if (maximum != kNoMaximum && self->items.length > maximum) {
-        RemoveFirstItem(*self->items.Plain());
+        items.Plain(), static_cast<std::uint32_t>(index), item);
+    const std::uint32_t maximum = max_items;
+    if (maximum != kNoMaximum && items.length > maximum) {
+        RemoveFirstItem(*this->items.Plain());
         --index;
     }
-    UpdateRange(self, static_cast<std::uint32_t>(self->first_visible));
+    UpdateRange(this, static_cast<std::uint32_t>(first_visible));
     if (static_cast<std::uint8_t>(scrollTo) != 0) {
-        const std::int32_t position = self->first_visible;
-        const std::int32_t page = self->visible;
+        const std::int32_t position = first_visible;
+        const std::int32_t page = visible;
         const auto end = static_cast<std::int32_t>(static_cast<std::uint32_t>(position) + static_cast<std::uint32_t>(page));
         if (index < position || index >= end) {
             const std::int32_t margin = page > kScrollMargin ? kScrollMargin : page;
             const auto target =
                 static_cast<std::int32_t>(static_cast<std::uint32_t>(index) - static_cast<std::uint32_t>(margin));
-            CListBox_ScrollTo(self,
+            CListBox_ScrollTo(this,
                               target < 0 ? 0u : static_cast<std::uint32_t>(target));
         }
     }
-    self->UpdateLayout();
+    UpdateLayout();
 }
 
 // Purpose: Selects an entry of a dropdown (map size, race, ...) and shows it
 // in its field.
-void CDropdown_SetSelection(CDropdown* self, std::uint32_t index) {
-    self->list.SetSelection(index, 1);
-    const std::uint32_t selection = self->list.GetSelection();
-    auto& items = *self->list.GetItems();
+void CDropdown::SetSelection(std::uint32_t index) {
+    list.SetSelection(index, 1);
+    const std::uint32_t selection = list.GetSelection();
+    auto& items = *this->list.GetItems();
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection),
                                         &watcom::StringVector_Resize, Resize::kBare);
-    self->edit.SetText(ItemAt(items, i));
+    edit.SetText(ItemAt(items, i));
 }
 
 // Purpose: Fills a dropdown's list and shows its first entry (or nothing).
-void CDropdown_SetItems(CDropdown* self, watcom::VectorBase* items) {
-    self->list.SetItems(items);
-    self->list.listener = &self->list_callback;
-    self->arrow.click_functor = &self->arrow_callback;
+void CDropdown::SetItems(watcom::VectorBase* items) {
+    list.SetItems(items);
+    list.listener = &list_callback;
+    arrow.click_functor = &arrow_callback;
     watcom::VectorBase& entries = *items;
     const std::uint32_t count = entries.length;
     if (count != 0) {
         const std::uint32_t height =
-            self->Element()->GetLineHeight(kLineHeightFont);
-        self->list_height = static_cast<std::int32_t>(height * count);
+            Element()->GetLineHeight(kLineHeightFont);
+        list_height = static_cast<std::int32_t>(height * count);
         const std::uint32_t first = InlineIndex(entries, 0, &watcom::StringVector_Resize, Resize::kBare);
-        self->edit.SetText(ItemAt(entries, first));
-        self->list.SetSelection(0, 1);
+        edit.SetText(ItemAt(entries, first));
+        list.SetSelection(0, 1);
         return;
     }
     String empty{};
@@ -248,30 +248,30 @@ void CDropdown_SetItems(CDropdown* self, watcom::VectorBase* items) {
     // the empty allocator share the argument's stack slot).
     empty.allocator = msvc6::AllocatorByteFrom(items);
     BuildString(&empty, texts::kEmpty.c_str());
-    self->edit.SetText(&empty);
+    edit.SetText(&empty);
     empty.Destroy();
     const std::uint32_t height =
-        self->Element()->GetLineHeight(kLineHeightFont);
-    self->list_height = static_cast<std::int32_t>(height * kEmptyListLines);
+        Element()->GetLineHeight(kLineHeightFont);
+    list_height = static_cast<std::int32_t>(height * kEmptyListLines);
 }
 
 // Purpose: Shows a progress bar's value (and its number); the bar fills
 // value / maximum.
-void CProgressBar_SetProgress(ui::CProgressBar* bar, std::uint32_t maximum,
+void ui::CProgressBar::SetProgress(std::uint32_t maximum,
                                                   std::uint32_t value) {
-    bar->value = value;
-    bar->maximum = maximum;
+    this->value = value;
+    this->maximum = maximum;
     char buffer[kTextBufferSize];
     msvc6::Sprintf(buffer, texts::kIntFormat.c_str(), value);
     String argument{};
     BuildString(&argument, buffer);
-    CStaticText_SetText(&bar->text, argument);
+    CStaticText_SetText(&text, argument);
 }
 
-S3RE_FUNCTION(0x0041f0f0, CListBox_SetItems);
-S3RE_FUNCTION(0x0041f250, CListBox_AddItem);
-S3RE_FUNCTION(0x00422120, CDropdown_SetSelection);
-S3RE_FUNCTION(0x004221d0, CDropdown_SetItems);
-S3RE_FUNCTION(0x00423160, CProgressBar_SetProgress);
+S3RE_METHOD(0x0041f0f0, ui::CListBox::SetItems);
+S3RE_METHOD(0x0041f250, ui::CListBox::AddItem);
+S3RE_METHOD(0x00422120, CDropdown::SetSelection);
+S3RE_METHOD(0x004221d0, CDropdown::SetItems);
+S3RE_METHOD(0x00423160, ui::CProgressBar::SetProgress);
 
 }  // namespace s3re::game

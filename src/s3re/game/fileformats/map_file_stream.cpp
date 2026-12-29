@@ -239,9 +239,9 @@ CMapFileStream* CMapFileStream_Construct(CMapFileStream* self, std::uint32_t ret
 
 // Purpose: opens a map or savegame file for reading (loading, the map and
 // savegame lists) or writing (saving); a missing file becomes error 2.
-std::uint32_t CMapFileStream_Open(CMapFileStream* self, const msvc6::String* path,
-                                  std::uint32_t mode) {
-    if (self->error == 0) {
+std::uint32_t fileformats::CMapFileStream::Open(const msvc6::String* path,
+                                                std::uint32_t mode) {
+    if (error == 0) {
         std::uint32_t access = 0;
         std::uint32_t creation = 0;
         std::uint32_t share = 0;
@@ -256,49 +256,49 @@ std::uint32_t CMapFileStream_Open(CMapFileStream* self, const msvc6::String* pat
             share = 0;
         }
         const char* name = path->ptr != nullptr ? path->ptr : static_cast<const char*>(g_stringNullBuffer);
-        FilterState state{self, true, {}};
+        FilterState state{this, true, {}};
         if (!GuardedOpen(&state, name, access, share, creation)) {
-            FinishCatch(self, state.caught);
+            FinishCatch(this, state.caught);
         }
     }
-    return self->error == 0 ? 1 : 0;
+    return error == 0 ? 1 : 0;
 }
 
 // Purpose: closes the file of a map or savegame and forgets a pending
 // error.
-std::uint32_t CMapFileStream_Close(CMapFileStream* self) {
-    if (self->error == 0) {
-        FilterState state{self, false, {}};
+std::uint32_t fileformats::CMapFileStream::Close() {
+    if (this->error == 0) {
+        FilterState state{this, false, {}};
         if (!GuardedClose(&state)) {
-            FinishCatch(self, state.caught);
+            FinishCatch(this, state.caught);
         }
     }
-    const std::uint32_t error = self->error;
-    self->error = 0;
+    const std::uint32_t error = this->error;
+    this->error = 0;
     return (error & 0xffffff00u) | (error == 0 ? 1 : 0);  // sete al over the error in EAX
 }
 
 // Purpose: reads bytes of a map or savegame (chunk headers and chunks,
 // the checksum pass); -1 once an error is pending.
-std::int32_t CMapFileStream_Read(CMapFileStream* self, void* buffer, std::uint32_t size) {
-    return Transfer(self, Direction::Read, buffer, size);
+std::int32_t fileformats::CMapFileStream::Read(void* buffer, std::uint32_t size) {
+    return Transfer(this, Direction::Read, buffer, size);
 }
 
 // Purpose: writes bytes of a savegame (header and chunks); -1 once an
 // error is pending.
-std::int32_t CMapFileStream_Write(CMapFileStream* self, const void* buffer,
-                                  std::uint32_t size) {
-    return Transfer(self, Direction::Write, const_cast<void*>(buffer), size);
+std::int32_t fileformats::CMapFileStream::Write(const void* buffer,
+                                                std::uint32_t size) {
+    return Transfer(this, Direction::Write, const_cast<void*>(buffer), size);
 }
 
 // Purpose: moves within a map or savegame file (over chunk headers and
 // chunks, back to the start for the checksum).
-std::uint32_t CMapFileStream_Seek(CMapFileStream* self, std::int32_t offset,
-                                  std::uint32_t origin) {
+std::uint32_t fileformats::CMapFileStream::Seek(std::int32_t offset,
+                                                std::uint32_t origin) {
     std::uint32_t position = 0;
-    FilterState state{self, false, {}};
+    FilterState state{this, false, {}};
     if (!GuardedSeek(&state, offset, origin, &position)) {
-        FinishCatch(self, state.caught);
+        FinishCatch(this, state.caught);
         return kSeekCatchContinuation;
     }
     return position;
@@ -306,27 +306,27 @@ std::uint32_t CMapFileStream_Seek(CMapFileStream* self, std::int32_t offset,
 
 // Purpose: the size of a map or savegame file, which bounds the checksum
 // pass.
-std::uint32_t CMapFileStream_GetSize(CMapFileStream* self) {
+std::uint32_t fileformats::CMapFileStream::GetSize() {
     std::uint32_t size = 0;
-    FilterState state{self, false, {}};
+    FilterState state{this, false, {}};
     if (!GuardedGetSize(&state, &size)) {
-        FinishCatch(self, state.caught);
+        FinishCatch(this, state.caught);
         // -1 below, since the catch left an error. (Its code is 0 only for a
         // file of exactly 0xffffffff bytes; then the original returns the
         // leftover pointer to the caught exception, 0x4a5a34, and ours 0.)
     }
-    if (self->error != 0) {
+    if (error != 0) {
         return 0xffffffffu;  // -1: also for an error pending before the call
     }
     return size;
 }
 
 S3RE_FUNCTION(0x004a55e0, CMapFileStream_Construct);
-S3RE_FUNCTION(0x004a5600, CMapFileStream_Open);
-S3RE_FUNCTION(0x004a5710, CMapFileStream_Close);
-S3RE_FUNCTION(0x004a57b0, CMapFileStream_Read);
-S3RE_FUNCTION(0x004a5870, CMapFileStream_Write);
-S3RE_FUNCTION(0x004a5930, CMapFileStream_Seek);
-S3RE_FUNCTION(0x004a59d0, CMapFileStream_GetSize);
+S3RE_METHOD(0x004a5600, fileformats::CMapFileStream::Open);
+S3RE_METHOD(0x004a5710, fileformats::CMapFileStream::Close);
+S3RE_METHOD(0x004a57b0, fileformats::CMapFileStream::Read);
+S3RE_METHOD(0x004a5870, fileformats::CMapFileStream::Write);
+S3RE_METHOD(0x004a5930, fileformats::CMapFileStream::Seek);
+S3RE_METHOD(0x004a59d0, fileformats::CMapFileStream::GetSize);
 
 }  // namespace s3re::game

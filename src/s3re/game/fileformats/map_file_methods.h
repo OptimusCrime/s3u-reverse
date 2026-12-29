@@ -11,19 +11,10 @@
 namespace s3re::game {
 
 void CMapFile_AddChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
-void CMapFile_Close(s3re::game::fileformats::CMapFile* self);
 s3re::game::fileformats::CMapFile* CMapFile_Construct(s3re::game::fileformats::CMapFile* self, std::uint32_t rethrow);
-void CMapFile_Destruct(s3re::game::fileformats::CMapFile* self);
-std::uint32_t CMapFile_GetChecksum(s3re::game::fileformats::CMapFile* self);
 s3re::game::fileformats::ChunkHeader* CMapFile_GetChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex);
-std::uint32_t CMapFile_GetError(s3re::game::fileformats::CMapFile* self);
-void CMapFile_Open(s3re::game::fileformats::CMapFile* self, const s3re::msvc6::String* path, std::uint32_t mode);
-std::uint32_t CMapFile_ReadPartySetup(s3re::game::fileformats::CMapFile* self, std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer);
 std::uint32_t CMapFile_ReleaseChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex);
 void CMapFile_SetMemoryOnly(s3re::game::fileformats::CMapFile* self);
-void CMapFile_WriteChunk(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk);
-void CMapFile_WriteChunkData(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
-void CMapFile_WriteChunkWithTail(s3re::game::fileformats::CMapFile* self, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
 
 }  // namespace s3re::game
 
@@ -32,44 +23,17 @@ namespace s3re::game::fileformats {
 __forceinline void CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data) {
     return s3re::game::CMapFile_AddChunk(this, type, subIndex, data);
 }
-__forceinline void CMapFile::Close() {
-    return s3re::game::CMapFile_Close(this);
-}
 __forceinline s3re::game::fileformats::CMapFile* CMapFile::Construct(std::uint32_t rethrow) {
     return s3re::game::CMapFile_Construct(this, rethrow);
 }
-__forceinline void CMapFile::Destruct() {
-    return s3re::game::CMapFile_Destruct(this);
-}
-__forceinline std::uint32_t CMapFile::GetChecksum() {
-    return s3re::game::CMapFile_GetChecksum(this);
-}
 __forceinline s3re::game::fileformats::ChunkHeader* CMapFile::GetChunk(std::uint32_t type, std::uint32_t subIndex) {
     return s3re::game::CMapFile_GetChunk(this, type, subIndex);
-}
-__forceinline std::uint32_t CMapFile::GetError() {
-    return s3re::game::CMapFile_GetError(this);
-}
-__forceinline void CMapFile::Open(const s3re::msvc6::String* path, std::uint32_t mode) {
-    return s3re::game::CMapFile_Open(this, path, mode);
-}
-__forceinline std::uint32_t CMapFile::ReadPartySetup(std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer) {
-    return s3re::game::CMapFile_ReadPartySetup(this, subIndex, parties, computers, hasComputer);
 }
 __forceinline std::uint32_t CMapFile::ReleaseChunk(std::uint32_t type, std::uint32_t subIndex) {
     return s3re::game::CMapFile_ReleaseChunk(this, type, subIndex);
 }
 __forceinline void CMapFile::SetMemoryOnly() {
     return s3re::game::CMapFile_SetMemoryOnly(this);
-}
-__forceinline void CMapFile::WriteChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk) {
-    return s3re::game::CMapFile_WriteChunk(this, type, subIndex, chunk);
-}
-__forceinline void CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data) {
-    return s3re::game::CMapFile_WriteChunkData(this, type, subIndex, size, data);
-}
-__forceinline void CMapFile::WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail) {
-    return s3re::game::CMapFile_WriteChunkWithTail(this, type, subIndex, chunk, tailSize, tail);
 }
 
 }  // namespace s3re::game::fileformats

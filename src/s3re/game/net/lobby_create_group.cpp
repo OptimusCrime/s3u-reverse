@@ -61,11 +61,7 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);              // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -92,14 +88,11 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 }  // namespace
 
-void LobbyClient_CLobbySession_CreateGroup(LobbySession* self, const s3re::game::lobby::Group* group,
-                                                               const s3re::game::lobby::Group* parent);
-
-S3RE_FUNCTION(0x005cab50, LobbyClient_CLobbySession_CreateGroup);
+S3RE_METHOD(0x005cab50, lobby::LobbySession::CreateGroup);
 
 // Purpose: asks the lobby server to add a group (probably a new game or
 // chat room) to a parent group.
-void LobbyClient_CLobbySession_CreateGroup(LobbySession* self, const s3re::game::lobby::Group* group,
+void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
                                                                const s3re::game::lobby::Group* parent) {
     Cleanups c;
     framework::CLock lock{};
@@ -109,10 +102,10 @@ void LobbyClient_CLobbySession_CreateGroup(LobbySession* self, const s3re::game:
     lobby::GroupRecord info{};
     msvc6::ObjectBytes<framework::CLMGeneric> message{};
     Guarded(c, [&] {
-        lock.Lock(self->lock);
+        lock.Lock(this->lock);
         c.Push(&Win32_CLock_Destroy, &lock);
         if (static_cast<std::uint8_t>(
-                self->IsConnectionLost()) != 0) {
+                IsConnectionLost()) != 0) {
             c.Pop();
             lock.Unlock();
             return;
@@ -128,7 +121,7 @@ void LobbyClient_CLobbySession_CreateGroup(LobbySession* self, const s3re::game:
         framework::CLMGeneric* const made = Lobby_CLMAddGroupToGroup_Construct(
             message.get(), groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
         c.Push(MessageUnwind(), message.get());
-        self->connection->SendProtocolMessage(self->server, made, 0);
+        connection->SendProtocolMessage(server, made, 0);
         c.Pop();
         message->Destroy();
         c.Pop();

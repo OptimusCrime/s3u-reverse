@@ -63,58 +63,55 @@ std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-void CNetThread_BundleNetDataClient(net::NetThread* self, std::uint32_t unused1,
-                                                        const net::PingInfoMessage* unused2);
-
-S3RE_FUNCTION(0x0046b940, CNetThread_BundleNetDataClient);
+S3RE_METHOD(0x0046b940, net::NetThread::BundleNetDataClient);
 
 // Purpose: A client's packet to the host: its current step and the packets
 // it still has to deliver or repeat, checksummed and sent twice.
-void CNetThread_BundleNetDataClient(net::NetThread* self, std::uint32_t, const net::PingInfoMessage*) {
-    if (self->ttp_refused != 0) {
+void net::NetThread::BundleNetDataClient(std::uint32_t, const net::PingInfoMessage*) {
+    if (ttp_refused != 0) {
         return;
     }
     net::BundlePacket packet;
     const std::uint8_t header[4] = {kClientMessageType, 0, 8, 1};
     std::memcpy(packet.bytes + 4, header, 4);
-    packet.dwords[2] = self->player_steps[self->local_index];
-    ++self->bundles_sent;
+    packet.dwords[2] = player_steps[local_index];
+    ++bundles_sent;
     std::uint32_t count = (header[2] >> 2) + 1;
     const std::uint32_t start = count;
 
     // 0x46b9d1: the outgoing packets.
     std::uint32_t index = 0;
-    for (; index < self->outgoing.length; ++index) {
+    for (; index < outgoing.length; ++index) {
         if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
             break;
         }
-        ++OutgoingPacket(self, index)[3];
-        const std::uint8_t* const sizePacket = OutgoingPacket(self, index);
-        const std::uint8_t* const source = OutgoingPacket(self, index);
+        ++OutgoingPacket(this, index)[3];
+        const std::uint8_t* const sizePacket = OutgoingPacket(this, index);
+        const std::uint8_t* const source = OutgoingPacket(this, index);
         std::memcpy(packet.bytes + 4 * count, source, sizePacket[2]);
-        count += OutgoingPacket(self, index)[2] >> 2;
+        count += OutgoingPacket(this, index)[2] >> 2;
     }
-    if (self->debug_log != 0 && index < self->outgoing.length) {
+    if (debug_log != 0 && index < outgoing.length) {
         GameDebugLog(texts::kNetUnsentAnnounces,
-                                                        self->outgoing.length - index);
+                                                        outgoing.length - index);
     }
     // 0x46baab: the packets to repeat, all of them.
-    for (std::uint32_t i = 0; i < self->acknowledge_vector.length; ++i) {
-        ++RepeatedPacket(self, i)[3];
-        const std::uint8_t* const repeated = RepeatedPacket(self, i);
+    for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
+        ++RepeatedPacket(this, i)[3];
+        const std::uint8_t* const repeated = RepeatedPacket(this, i);
         std::memcpy(packet.bytes + 4 * count, repeated, repeated[2]);
-        count += RepeatedPacket(self, i)[2] >> 2;
+        count += RepeatedPacket(this, i)[2] >> 2;
     }
     // 0x46bcc0: checksum and send.
-    packet.dwords[0] = self->Crc32(packet.bytes + 4, count - 1);
+    packet.dwords[0] = Crc32(packet.bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
-    self->bytes_sent += size;
+    bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        self->local_player->Send(self->host_player, 0, packet.dwords, size);
+        local_player->Send(host_player, 0, packet.dwords, size);
     }
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetBundleClientLog,
-                                                        self->player_steps[self->local_index], size);
+                                                        player_steps[local_index], size);
     }
 }
 

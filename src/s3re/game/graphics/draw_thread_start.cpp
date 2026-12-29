@@ -56,7 +56,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self);  // framework/directx_draw_thread.cpp
 

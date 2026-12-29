@@ -44,11 +44,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self,
-                                                      s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self);  // game/net/protocol_players.cpp
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr,
-                                         const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self);          // game/net/lobby_socket_address.cpp
 void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept,
@@ -132,12 +127,12 @@ std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t 
 // Purpose: Handles a lobby player's request to open a connection: a new
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
-void Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAddress* key,
                                                                framework::CLMGeneric* message, std::uint32_t accept) {
-    auto* const p = self;
+    auto* const p = this;
     PlayerIndexVector* const players = &p->players;
     const bool known =
-        static_cast<std::uint8_t>(self->HasPlayer(key)) != 0;
+        static_cast<std::uint8_t>(HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
         msvc6::ObjectBytes<PlayerIndex> probe;
         probe->Construct(key);
@@ -167,6 +162,6 @@ void Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, 
         ->ReceivedOpenConnection(value, accept);
 }
 
-S3RE_FUNCTION(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection);
+S3RE_METHOD(0x00609600, lobby_protocol::LobbyProtocol::OnOpenConnection);
 
 }  // namespace s3re::game

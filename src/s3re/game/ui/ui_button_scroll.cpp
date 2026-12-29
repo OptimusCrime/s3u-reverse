@@ -83,8 +83,6 @@ namespace s3re::game {
 std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 std::uint32_t CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-std::uint32_t CScreenElement_KillFocus(ui::CScreenElement* self);
-std::uint32_t CScreenElement_SetRect(ui::CScreenElement* self, const PixelRect* rect);
 std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
                                 const PixelRect* rectB);
 // ui/ui_constant_slots.cpp
@@ -125,37 +123,37 @@ void CloseIfNotCurrent(CDropdown* dropdown) {
 }  // namespace
 
 // Purpose: Whether a button is being held down.
-std::uint32_t CButton_IsPressed(const CButton* self) {
-    return self->pressed;
+std::uint32_t CButton::IsPressed() const {
+    return pressed;
 }
 
 // Purpose: A button was clicked: toggles a toggle button, tells its click
 // listener and posts its command to the screen.
-void CButton_Click(CButton* self) {
-    if (self->toggle != 0) {
-        self->checked = self->checked == 0 ? 1 : 0;
+void CButton::Click() {
+    if (toggle != 0) {
+        checked = checked == 0 ? 1 : 0;
     }
-    if (self->click_functor != 0) {
-        self->click_functor->Invoke(self->Element());
+    if (click_functor != 0) {
+        click_functor->Invoke(Element());
     }
-    if (self->command_id == 0) {
+    if (command_id == 0) {
         return;
     }
     Message message{};  // (only the type byte and the id are set in the original)
     message.type = kCommandMessage;
-    message.command = self->command_id;
-    self->Element()->QueueMessage(message);
+    message.command = command_id;
+    Element()->QueueMessage(message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
-void CButton_SetChecked(CButton* self, std::uint32_t checked) {
-    if (self->toggle == 0) {
+void CButton::SetChecked(std::uint32_t checked) {
+    if (toggle == 0) {
         return;
     }
-    if (self->checked == static_cast<std::uint8_t>(checked)) {
+    if (this->checked == static_cast<std::uint8_t>(checked)) {
         return;
     }
-    self->Click();
+    Click();
 }
 
 // Purpose: A button loses the focus: a held button is released without a
@@ -222,46 +220,46 @@ std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
 }  // namespace
 
 // Purpose: Scrolls a scroll bar by some steps, kept inside its range.
-std::uint32_t CVScrollBar_ScrollBy(CVScrollBar* self, std::int32_t delta) {
-    if (delta > 0 && self->position >= self->range - self->page) {
+std::uint32_t CVScrollBar::ScrollBy(std::int32_t delta) {
+    if (delta > 0 && this->position >= range - page) {
         return static_cast<std::uint32_t>(delta);
     }
-    self->position += delta;
-    const std::int32_t end = self->range - self->page;
-    std::int32_t position = self->position < end ? self->position : end;
-    self->position = position;
+    this->position += delta;
+    const std::int32_t end = range - page;
+    std::int32_t position = this->position < end ? this->position : end;
+    this->position = position;
     if (position <= 0) {
         position = 0;
     }
-    self->position = position;
-    return ScrollChanged(self, position);
+    this->position = position;
+    return ScrollChanged(this, position);
 }
 
 // Purpose: Moves a scroll bar to a position (no clamping).
-void CVScrollBar_SetPosition(CVScrollBar* self, std::int32_t position) {
-    if (self->position == position) {
+void CVScrollBar::SetPosition(std::int32_t position) {
+    if (this->position == position) {
         return;
     }
-    self->position = position;
-    ScrollChanged(self, position);
+    this->position = position;
+    ScrollChanged(this, position);
 }
 
 // Purpose: Sets a scroll bar's position, range and page size (after the
 // list's contents changed).
-void CVScrollBar_SetRange(CVScrollBar* self, std::int32_t position, std::int32_t range,
+void CVScrollBar::SetRange(std::int32_t position, std::int32_t range,
                                               std::int32_t page) {
-    if (self->range == range && self->position == position && self->page == page) {
+    if (this->range == range && this->position == position && this->page == page) {
         return;
     }
-    self->page = page;
-    self->range = range;
-    self->position = position;
-    ScrollChanged(self, position);
+    this->page = page;
+    this->range = range;
+    this->position = position;
+    ScrollChanged(this, position);
 }
 
 // Purpose: A scroll bar's position.
-std::uint32_t CVScrollBar_GetPosition(const CVScrollBar* self) {
-    return static_cast<std::uint32_t>(self->position);
+std::uint32_t CVScrollBar::GetPosition() const {
+    return static_cast<std::uint32_t>(position);
 }
 
 // Purpose: The dropdown's arrow was clicked: opens the list below the field
@@ -297,17 +295,17 @@ std::uint32_t CDropdown_Draw(ui::ElementThis<CDropdown>* self, framework::CSurfa
     return dropdown->CScreenGroup::Draw(surface, a, b);
 }
 
-S3RE_FUNCTION(0x0041a990, CButton_IsPressed);
-S3RE_FUNCTION(0x0041a9b0, CButton_Click);
-S3RE_FUNCTION(0x0041aa20, CButton_SetChecked);
+S3RE_METHOD(0x0041a990, CButton::IsPressed);
+S3RE_METHOD(0x0041a9b0, CButton::Click);
+S3RE_METHOD(0x0041aa20, CButton::SetChecked);
 S3RE_FUNCTION(0x0041aa40, CButton_KillFocus);
 S3RE_FUNCTION(0x0041aaa0, CButton_OnLButtonDown);
 S3RE_FUNCTION(0x0041ab10, CButton_OnLButtonUp);
 S3RE_FUNCTION(0x0041ab70, CButton_OnMouseLeave);
-S3RE_FUNCTION(0x0041e290, CVScrollBar_ScrollBy);
-S3RE_FUNCTION(0x0041e330, CVScrollBar_SetPosition);
-S3RE_FUNCTION(0x0041e380, CVScrollBar_SetRange);
-S3RE_FUNCTION(0x0041e400, CVScrollBar_GetPosition);
+S3RE_METHOD(0x0041e290, CVScrollBar::ScrollBy);
+S3RE_METHOD(0x0041e330, CVScrollBar::SetPosition);
+S3RE_METHOD(0x0041e380, CVScrollBar::SetRange);
+S3RE_METHOD(0x0041e400, CVScrollBar::GetPosition);
 S3RE_FUNCTION(0x00422590, CDropdown_OnArrowClicked);
 S3RE_FUNCTION(0x00422770, CDropdown_OnFocusChanged);
 S3RE_FUNCTION(0x004227d0, CDropdown_Draw);

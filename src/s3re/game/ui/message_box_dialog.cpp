@@ -138,12 +138,12 @@ S3RE_CONSTRUCT_PART(CMessageBox, CMessageBox_ConstructPart, gfx::CGraphicsData* 
 // Purpose: Builds the menus' message box: a title text, optionally an OK
 // and a Cancel button and an input field whose text OK writes back into
 // the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-s3re::game::CMessageBox* CMessageBox_Construct(CMessageBox* dialog, gfx::CGraphicsData* graphics,
+s3re::game::CMessageBox* CMessageBox::Construct(gfx::CGraphicsData* graphics,
                                                 const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived) {
-    return CMessageBox_ConstructPart(dialog, graphics, title, text, flags, mostDerived);
+    return CMessageBox_ConstructPart(this, graphics, title, text, flags, mostDerived);
 }
 
-S3RE_FUNCTION(0x004927e0, CMessageBox_Construct);
+S3RE_METHOD(0x004927e0, CMessageBox::Construct);
 
 }  // namespace s3re::game

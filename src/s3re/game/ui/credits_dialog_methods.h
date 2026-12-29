@@ -10,7 +10,6 @@
 
 namespace s3re::game {
 
-s3re::game::CCreditsDialog* CCreditsDialog_Construct(s3re::game::CCreditsDialog* self, s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
 void CCreditsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self);
 std::uint32_t CCreditsDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
 std::uint32_t CCreditsDialog_OnMessage20(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, s3re::game::ui::Message arg1);
@@ -19,9 +18,6 @@ std::uint32_t CCreditsDialog_OnMessage20(s3re::game::ui::ElementThis<s3re::game:
 
 namespace s3re::game {
 
-__forceinline s3re::game::CCreditsDialog* CCreditsDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived) {
-    return CCreditsDialog_Construct(this, graphics, mostDerived);
-}
 __forceinline void CCreditsDialog::Destroy() {
     return CCreditsDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }

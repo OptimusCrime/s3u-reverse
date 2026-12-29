@@ -133,7 +133,7 @@ namespace s3re::watcom {
 using game::framework::CSoundEffectBuffer;
 template <>
 void ClassValue<CSoundEffectBuffer>::Construct(CSoundEffectBuffer* value) {
-    game::DirectX_CSoundEffectBuffer_Construct(value, nullptr);
+    value->Construct(nullptr);
 }
 template <>
 void ClassValue<CSoundEffectBuffer>::CopyIntoNode(CSoundEffectBuffer* to, const CSoundEffectBuffer& from,
@@ -159,13 +159,8 @@ s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Co
     std::uint32_t mostDerived);                                                     // framework/directx_sound_files.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
-void DirectX_CSoundEffect_Unload(framework::CSoundEffect* self);  // framework/directx_sound_effect.cpp
-framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self,
-                                                          s3re::game::framework::CSoundEffectBuffer* dest);  // framework/directx_sound_effect.cpp
 framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self,
                                         const std::int32_t* key);  // framework/directx_sound_effect.cpp
-std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(
-    framework::CSoundEffect* self);  // framework/directx_sound_effect.cpp
 watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity,
                                                std::uint32_t b);  // framework/framework_small.cpp
 
@@ -334,17 +329,6 @@ bool ApplicationActive() {
 
 }  // namespace
 
-framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self);
-void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self);
-void DirectX_CSoundEffect_Unload(framework::CSoundEffect* self);
-void DirectX_CSoundEffect_Load(framework::CSoundEffect* self, framework::CSoundFile* file, std::uint32_t unused);
-std::uint32_t DirectX_CSoundEffect_Restore(framework::CSoundEffect* self);
-std::int32_t DirectX_CSoundEffect_Play(framework::CSoundEffect* self, std::int32_t volume, std::int32_t pan,
-                                       std::uint32_t flags);
-std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self);
-std::uint32_t DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self);
-std::uint32_t DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self);
-framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, s3re::game::framework::CSoundEffectBuffer* dest);
 watcom::SkipLinks* EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, const void* pair, std::uint32_t level);
 std::uint32_t EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, watcom::SkipLinks* node,
                                            std::uint32_t level);
@@ -355,45 +339,45 @@ s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::Sk
 // CSoundEffect
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005c2aa0, DirectX_CSoundEffect_Construct);
+S3RE_METHOD(0x005c2aa0, framework::CSoundEffect::Construct);
 
 // Purpose: constructor of a sound effect (no sample loaded yet).
-framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self) {
-    return ::new (self) CSoundEffect();
+framework::CSoundEffect* framework::CSoundEffect::Construct() {
+    return ::new (this) CSoundEffect();
 }
 
 framework::CSoundEffect::CSoundEffect()
     : duplicates(kDictProbability, kDictLevels), master(this), bytes(0), lastPurge(0) {
 }
 
-S3RE_FUNCTION(0x005c2b00, DirectX_CSoundEffect_Destroy);
+S3RE_METHOD(0x005c2b00, framework::CSoundEffect::Destroy);
 
 // Purpose: destructor of a sound effect: releases its buffers and file.
-void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self) {
-    self->~CSoundEffect();
+void framework::CSoundEffect::Destroy() {
+    this->~CSoundEffect();
 }
 
 framework::CSoundEffect::~CSoundEffect() noexcept(false) {
     CSoundEffect::Unload();
 }
 
-S3RE_FUNCTION(0x005c2ce0, DirectX_CSoundEffect_Unload);
+S3RE_METHOD(0x005c2ce0, framework::CSoundEffect::Unload);
 
 // Purpose: releases the effect's buffers and deletes its sound file.
-void DirectX_CSoundEffect_Unload(framework::CSoundEffect* self) {
-    self->duplicates.Clear();
-    self->master.Release();
-    delete self->file;
-    self->file = nullptr;
-    self->bytes = 0;
+void framework::CSoundEffect::Unload() {
+    duplicates.Clear();
+    master.Release();
+    delete file;
+    file = nullptr;
+    bytes = 0;
 }
 
-S3RE_FUNCTION(0x005c2ba0, DirectX_CSoundEffect_Load);
+S3RE_METHOD(0x005c2ba0, framework::CSoundEffect::Load);
 
 // Purpose: loads a sample from a sound file into the effect's own
 // DirectSound buffer (the effect keeps the file for restoring).
-void DirectX_CSoundEffect_Load(framework::CSoundEffect* self, framework::CSoundFile* file, std::uint32_t /*unused*/) {
-    CSoundEffect* const effect = self;
+void framework::CSoundEffect::Load(framework::CSoundFile* file, std::uint32_t /*unused*/) {
+    CSoundEffect* const effect = this;
     effect->file = file;
     effect->file->Open();
     effect->file->GetFormat(&effect->format, &effect->bytes);
@@ -409,12 +393,12 @@ void DirectX_CSoundEffect_Load(framework::CSoundEffect* self, framework::CSoundF
     msvc6::GameOperatorDelete(block);
 }
 
-S3RE_FUNCTION(0x005c2d20, DirectX_CSoundEffect_Restore);
+S3RE_METHOD(0x005c2d20, framework::CSoundEffect::Restore);
 
 // Purpose: refills the effect's buffers from its file after DirectSound
 // lost their memory.
-std::uint32_t DirectX_CSoundEffect_Restore(framework::CSoundEffect* self) {
-    CSoundEffect* const effect = self;
+std::uint32_t framework::CSoundEffect::Restore() {
+    CSoundEffect* const effect = this;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
     effect->file->Open();
@@ -442,14 +426,14 @@ std::uint32_t DirectX_CSoundEffect_Restore(framework::CSoundEffect* self) {
     return 0;  // callers ignore EAX
 }
 
-S3RE_FUNCTION(0x005c2fc0, DirectX_CSoundEffect_Play);
+S3RE_METHOD(0x005c2fc0, framework::CSoundEffect::Play);
 
 // Purpose: plays the effect with a volume and pan: on its own buffer if
 // that is idle, else on a stopped duplicate, else on a new duplicate.
 // Returns the key of the buffer used (0 for the effect's own).
-std::int32_t DirectX_CSoundEffect_Play(framework::CSoundEffect* self, std::int32_t volume, std::int32_t pan,
-                                       std::uint32_t flags) {
-    CSoundEffect* const effect = self;
+std::int32_t framework::CSoundEffect::Play(std::int32_t volume, std::int32_t pan,
+                                           std::uint32_t flags) {
+    CSoundEffect* const effect = this;
     EffectBufferDict& dict = effect->duplicates;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
@@ -478,13 +462,13 @@ std::int32_t DirectX_CSoundEffect_Play(framework::CSoundEffect* self, std::int32
     return key;
 }
 
-S3RE_FUNCTION(0x005c3210, DirectX_CSoundEffect_PurgeStoppedDuplicates);
+S3RE_METHOD(0x005c3210, framework::CSoundEffect::PurgeStoppedDuplicates);
 
 // Purpose: at most every 2.5 s, deletes the duplicate buffers that have
 // stopped; true when the effect is idle (no duplicates, its own buffer
 // stopped), so that the sound data may delete it.
-std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffect* self) {
-    CSoundEffect* const effect = self;
+std::uint32_t framework::CSoundEffect::PurgeStoppedDuplicates() {
+    CSoundEffect* const effect = this;
     EffectBufferDict& dict = effect->duplicates;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
@@ -516,42 +500,42 @@ std::uint32_t DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::CSoundEffec
 // CSoundEffectBuffer, CDirectSound: restoring
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005c28e0, DirectX_CSoundEffectBuffer_Restore);
+S3RE_METHOD(0x005c28e0, framework::CSoundEffectBuffer::Restore);
 
 // Purpose: a lost effect buffer: refills its effect if the game is the
 // active application, else throws "application not active".
-std::uint32_t DirectX_CSoundEffectBuffer_Restore(CSoundEffectBuffer* self) {
+std::uint32_t framework::CSoundEffectBuffer::Restore() {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
-    return self->effect->Restore();
+    return effect->Restore();
 }
 
 std::uint32_t framework::CSoundEffectBuffer::RestoreAll() {
     return Restore();
 }
 
-S3RE_FUNCTION(0x005c1dc0, DirectX_CDirectSound_RestoreIfActive);
+S3RE_METHOD(0x005c1dc0, framework::CDirectSound::RestoreIfActive);
 
 // Purpose: restores every sound buffer (the subclass's slot 3, CSoundData::
 // Restore) if the game is the active application, else throws.
-std::uint32_t DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self) {
+std::uint32_t framework::CDirectSound::RestoreIfActive() {
     if (!ApplicationActive()) {
         framework::ThrowAppNotActive();
     }
-    return self->Restore();
+    return Restore();
 }
 
-S3RE_FUNCTION(0x005c2a60, DirectX_CSoundEffectBuffer_DuplicateInto);
+S3RE_METHOD(0x005c2a60, framework::CSoundEffectBuffer::DuplicateInto);
 
 // Purpose: makes `dest` a duplicate of this buffer (a second DirectSound
 // buffer on the same sample memory).
-framework::CSoundEffect* DirectX_CSoundEffectBuffer_DuplicateInto(CSoundEffectBuffer* source, s3re::game::framework::CSoundEffectBuffer* dest) {
-    *dest = *source;
+framework::CSoundEffect* framework::CSoundEffectBuffer::DuplicateInto(s3re::game::framework::CSoundEffectBuffer* dest) {
+    *dest = *this;
     dest->buffer->Release();
-    g_directSound.get()->DSDuplicateSoundBuffer(source->buffer, &dest->buffer);
-    dest->effect = source->effect;
-    return source->effect;
+    g_directSound.get()->DSDuplicateSoundBuffer(buffer, &dest->buffer);
+    dest->effect = effect;
+    return effect;
 }
 
 // ---------------------------------------------------------------------------

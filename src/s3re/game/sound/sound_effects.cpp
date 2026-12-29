@@ -152,18 +152,14 @@ std::uint32_t KeyAt(watcom::IntVector* keys, std::uint32_t i) {
 
 }  // namespace
 
-framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant);
-void CSoundData_PurgeEffects(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant,
-                             std::uint32_t keep);
-
-S3RE_FUNCTION(0x005ff700, CSoundData_PurgeEffects);
+S3RE_METHOD(0x005ff700, sound::CSoundData::PurgeEffects);
 
 // Purpose: deletes sound effects that have stopped playing (all of them
 // about once a minute, or the variants of one sound), to free the memory of
 // their DirectSound buffers.
-void CSoundData_PurgeEffects(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant,
-                             std::uint32_t keep) {
-    CSoundData* const sound = self;
+void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant,
+                                     std::uint32_t keep) {
+    CSoundData* const sound = this;
     const std::uint32_t now = Milliseconds();
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
@@ -238,15 +234,15 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ff4f0, CSoundData_GetEffect);
+S3RE_METHOD(0x005ff4f0, sound::CSoundData::GetEffect);
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.
-framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, std::uint32_t id, std::uint32_t variant) {
+framework::CSoundEffect* sound::CSoundData::GetEffect(std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
     CSoundEffect* effect = nullptr;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
-        [&] { effect = GetEffectBody(self, id, variant, &logged); },
+        [&] { effect = GetEffectBody(this, id, variant, &logged); },
         [&] { GameDebugLog(texts::kGetEffectException, logged); });
     return effect;
 }

@@ -118,23 +118,20 @@ void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, co
 
 }  // namespace
 
-void CGameData_DumpTableToFile(CGameData* world, const std::uint8_t* start,
-                               const std::uint8_t* end, std::uint32_t kind);
-
-S3RE_FUNCTION(0x004ff6d0, CGameData_DumpTableToFile);
+S3RE_METHOD(0x004ff6d0, CGameData::DumpTableToFile);
 
 // Purpose: Writes one of the world's tables (tiles, areas, trade, players,
 // piles, settlers, buildings) as text to a debug file on drive D:, to find
 // out why the players' games went out of sync.
-void CGameData_DumpTableToFile(CGameData* world, const std::uint8_t* start,
-                               const std::uint8_t* end, std::uint32_t kind) {
+void CGameData::DumpTableToFile(const std::uint8_t* start,
+                                const std::uint8_t* end, std::uint32_t kind) {
     char text[kTextBytes];
     char path[kPathBytes];
     std::memset(text, 0, sizeof(text));
     std::memset(path, 0, sizeof(path));
     std::uint32_t recordSize = 0;
     const std::uint32_t table = kind & 0xffff;
-    PrepareHeader(world, table, path, text, &recordSize);
+    PrepareHeader(this, table, path, text, &recordSize);
     msvc6::Msvc6File* file = msvc6::HostCrt_Fopen(path, texts::kWriteMode.c_str());
     if (file == nullptr) {
         return;
@@ -143,7 +140,7 @@ void CGameData_DumpTableToFile(CGameData* world, const std::uint8_t* start,
     if (table != kWorldDump) {
         DumpBytes(file, text, start, end, recordSize);
     } else {
-        DumpTiles(world, file, text);
+        DumpTiles(this, file, text);
     }
     msvc6::HostCrt_Fclose(file);
 }

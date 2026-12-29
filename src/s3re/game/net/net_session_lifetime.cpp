@@ -103,13 +103,9 @@ void ResetPlayerFields(net::NetSession* session) {
 
 }  // namespace
 
-s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self);
-void CNetSession_CloseSession(net::NetSession* self);
-
-S3RE_FUNCTION(0x0046f9c0, CNetSession_Construct);
-void CNetSession_Destroy(net::NetSession* self);
-S3RE_FUNCTION(0x0046fad0, CNetSession_Destroy);
-S3RE_FUNCTION(0x00470170, CNetSession_CloseSession);
+S3RE_METHOD(0x0046f9c0, net::NetSession::Construct);
+S3RE_METHOD(0x0046fad0, net::NetSession::Destroy);
+S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
 net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
     ResetPlayerFields(this);
@@ -121,8 +117,8 @@ net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
 
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
-s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self) {
-    return ::new (self) net::NetSession();
+s3re::game::net::NetSession* net::NetSession::Construct() {
+    return ::new (this) net::NetSession();
 }
 
 namespace {
@@ -144,8 +140,8 @@ net::NetSession::~NetSession() noexcept(false) {
 
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
-void CNetSession_Destroy(net::NetSession* self) {
-    self->NetSession::~NetSession();
+void net::NetSession::Destroy() {
+    this->NetSession::~NetSession();
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -189,7 +185,7 @@ void CloseUnderLock(net::NetSession* self) {
 
 }  // namespace
 
-void CNetSession_CloseSession(net::NetSession* self) {
+void net::NetSession::CloseSession() {
     framework::CLock lock{};  // Win32::CLock (its critical section)
     framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
     lock.Lock(settings);
@@ -197,7 +193,7 @@ void CNetSession_CloseSession(net::NetSession* self) {
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so
     // the settings' lock is released.
     S3RE_TRY {
-        CloseUnderLock(self);
+        CloseUnderLock(this);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             lock.Unlock();

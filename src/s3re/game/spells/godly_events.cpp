@@ -44,7 +44,7 @@ static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 namespace {
 
 template <bool kSigned>
-std::uint32_t HasManaForSpell(CGameData* world, std::uint32_t player, std::uint32_t spell) {
+std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t spell) {
     Player& record = world->players[player];  // player is not checked
     const auto race = static_cast<std::uint32_t>(record.race);
     // The original walks from g_raceSpells[race] (32-bit address arithmetic).
@@ -66,14 +66,14 @@ std::uint32_t HasManaForSpell(CGameData* world, std::uint32_t player, std::uint3
 
 // Purpose: Whether a player has enough mana (collected through their temples) to cast a given spell ('god
 // event'). Used by the computer players before they cast.
-std::uint32_t CGameData_HasManaForSpell(CGameData* world, std::uint32_t player,
-                                        std::uint32_t spell) {
-    return HasManaForSpell<false>(world, player, spell);
+std::uint32_t CGameData::HasManaForSpell(std::uint32_t player,
+                                         std::uint32_t spell) {
+    return HasManaFor<false>(this, player, spell);
 }
 
 // Purpose: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
-void CGameData_PayForSpell(CGameData* world, std::uint32_t player, std::uint32_t spell) {
-    Player& record = world->players[player];
+void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
+    Player& record = players[player];
     const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
     std::uint32_t slot = 0;
     while (slot < kSpellSlots && spells[slot] != spell) {
@@ -86,7 +86,7 @@ void CGameData_PayForSpell(CGameData* world, std::uint32_t player, std::uint32_t
     cost = static_cast<std::int32_t>(((needed - 1) >> 2) + 1 + needed);
 }
 
-S3RE_FUNCTION(0x0054b2b0, CGameData_PayForSpell);
-S3RE_FUNCTION(0x0054b240, CGameData_HasManaForSpell);
+S3RE_METHOD(0x0054b2b0, CGameData::PayForSpell);
+S3RE_METHOD(0x0054b240, CGameData::HasManaForSpell);
 
 }  // namespace s3re::game

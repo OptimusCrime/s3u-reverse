@@ -47,51 +47,51 @@ constexpr std::int32_t kObjectivesMenu = 11;          // ui_selection_mode with 
 // Purpose: Puts the user interface state into its start state once the
 // world of a new or loaded game is ready (nothing selected, no groups, the
 // effect grid sized for the map).
-std::uint32_t CGameData_FinishInitialising(CGameData* world) {
+std::uint32_t CGameData::FinishInitialising() {
     g_unk7dfd40 = 0;
-    world->refresh_ui = 1;
-    world->draw_flag_2d280 = 1;
+    refresh_ui = 1;
+    draw_flag_2d280 = 1;
     std::memset(&g_minimapSliceDirty.get(), 0, sizeof(g_minimapSliceDirty.get()));
-    world->landscape_y = 0;
-    world->last_search_x = -1;
-    world->last_search_y = -1;
-    world->ui_cursor_mode = kStartCursorMode;
-    world->landscape_x = 0;
-    world->landscape_step = kStartLandscapeStep;
+    landscape_y = 0;
+    last_search_x = -1;
+    last_search_y = -1;
+    ui_cursor_mode = kStartCursorMode;
+    landscape_x = 0;
+    landscape_step = kStartLandscapeStep;
     // +0x2d284 .. +0x2d2c8: selection mode and parameters, special menu, ...
-    world->ui_selection_mode = 0;
-    world->ui_selection_param1 = 0;
-    world->ui_selection_param2 = 0;
-    std::memset(world->ui_2d290, 0, sizeof(world->ui_2d290));
-    world->ui_special_menu = 0;
-    world->ui_2d29c = 0;
-    world->ui_2d2a0 = 0;
-    std::memset(world->ui_2d2a4, 0, sizeof(world->ui_2d2a4));
-    world->notification_blink = 0;
-    std::memset(world->ui_2d268, 0, sizeof(world->ui_2d268));
+    ui_selection_mode = 0;
+    ui_selection_param1 = 0;
+    ui_selection_param2 = 0;
+    std::memset(ui_2d290, 0, sizeof(ui_2d290));
+    ui_special_menu = 0;
+    ui_2d29c = 0;
+    ui_2d2a0 = 0;
+    std::memset(ui_2d2a4, 0, sizeof(ui_2d2a4));
+    notification_blink = 0;
+    std::memset(ui_2d268, 0, sizeof(ui_2d268));
     g_hitAreaReadCount = 0;
     g_hitAreaDrawCount = 0;
     g_hitAreaReadHalf = 0;
-    world->search_generation = 1;
-    world->draw_call_counter = 0;
+    search_generation = 1;
+    draw_call_counter = 0;
     g_dragSelecting = 0;
     g_lastMouseX = 0;
     g_lastMouseY = 0;
-    world->jump_return_x = 0;
-    world->jump_return_y = 0;
-    world->jump_tick = 0;
+    jump_return_x = 0;
+    jump_return_y = 0;
+    jump_tick = 0;
     std::memset(&g_settlerGroupChanged.get(), 0, sizeof(g_settlerGroupChanged.get()));
     std::memset(GlobalSettlerGroups().counts, 0, sizeof(GlobalSettlerGroups().counts));
     g_currentSettlerGroup = 0;
-    world->map_effects.SetMapSize(static_cast<std::int32_t>(world->map_size), kEffectMargin);
-    world->chart_max = 0;
-    if (world->objectives_enabled != 0) {
-        world->ui_selection_mode = kObjectivesMenu;
+    map_effects.SetMapSize(static_cast<std::int32_t>(map_size), kEffectMargin);
+    chart_max = 0;
+    if (objectives_enabled != 0) {
+        ui_selection_mode = kObjectivesMenu;
     }
     GameDebugLog(texts::kGameDataInitialisingDone);
     return 0;
 }
 
-S3RE_FUNCTION(0x004fce90, CGameData_FinishInitialising);
+S3RE_METHOD(0x004fce90, CGameData::FinishInitialising);
 
 }  // namespace s3re::game

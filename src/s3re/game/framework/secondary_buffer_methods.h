@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CSecondaryBuffer* DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CSecondaryBuffer* self);
-s3re::game::framework::DirectSoundBuffer* DirectX_CSecondaryBuffer_Create(s3re::game::framework::CSecondaryBuffer* self, s3re::game::framework::WaveFormat* format, std::uint32_t bytes);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CSecondaryBuffer* CSecondaryBuffer::Construct() {
-    return s3re::game::DirectX_CSecondaryBuffer_Construct(this);
-}
-__forceinline s3re::game::framework::DirectSoundBuffer* CSecondaryBuffer::Create(s3re::game::framework::WaveFormat* format, std::uint32_t bytes) {
-    return s3re::game::DirectX_CSecondaryBuffer_Create(this, format, bytes);
-}
 
 }  // namespace s3re::game::framework

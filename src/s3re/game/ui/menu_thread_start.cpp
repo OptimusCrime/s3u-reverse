@@ -111,12 +111,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 s3re::watcom::SLink* Net_LinkInit(s3re::watcom::SLink* self, void* const* source);
 // sound/sound_data.cpp
 // ui/game_stats_dialog_construct.cpp
-s3re::game::CGameStatsDialog* CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, gfx::CGraphicsData* graphicsData,
-                                                     std::uint32_t mostDerived);
 // ui/load_game_dialog_construct.cpp
 // ui/main_menu_construct.cpp
-s3re::game::CMainMenu* CMainMenu_Construct(s3re::game::CMainMenu* self, gfx::CGraphicsData* graphicsData,
-                                              menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 // ui/menu_drawer_cursor.cpp
 // ui/ui_dialog_setters.cpp
 
@@ -245,33 +241,33 @@ void AddWaitables(CDrawThread* thread) {
 // Purpose: start-up of the menu thread: loads the graphics and sound data,
 // creates the first menu screen (main menu, load game, or the statistics
 // after a game), starts the update timer and shows the mouse cursor.
-void MenuDrawThread_OnStart(CDrawThread* self) {
+void menus::CDrawThread::OnStart() {
     msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
-    self->graphics =
+    this->graphics =
         NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
-    VerifyThere(self->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
-    self->sound =
+    VerifyThere(this->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
+    this->sound =
         NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
-    VerifyThere(self->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
-    DirectX_CGameDrawThread_OnStart(self);
-    gfx::CGraphicsData* const graphics = self->graphics;
-    self->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
+    VerifyThere(this->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
+    DirectX_CGameDrawThread_OnStart(this);
+    gfx::CGraphicsData* const graphics = this->graphics;
+    InitDialogs(static_cast<menus::CDrawer*>(this->drawer)->GetBackSurface(), graphics);
 
-    self->current_screen = FirstScreen(self);
-    VerifyThere(self->current_screen != nullptr, texts::kActualScreenPtr, kLineActualScreen);
-    self->AddChild(ui::ElementOrNull(self->current_screen));
+    current_screen = FirstScreen(this);
+    VerifyThere(current_screen != nullptr, texts::kActualScreenPtr, kLineActualScreen);
+    AddChild(ui::ElementOrNull(current_screen));
 
-    framework::CTimer* const timer = self->timer;
+    framework::CTimer* const timer = this->timer;
     Win32_CTimer_Create(timer, 0, 0, 0);
     Win32_CTimer_StartPeriodic(timer, kTimerPeriod);
-    AddWaitables(self);
+    AddWaitables(this);
 
     auto* drawer =
-        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
+        msvc6::DynamicCast<menus::CDrawer>(this->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
     static_cast<menus::CDrawer*>(drawer)->SetCursor(static_cast<std::uint32_t>(kDefaultCursor));
     GameDebugLog(texts::kMenuDrawInitDone);
 }
 
-S3RE_FUNCTION(0x004932e0, MenuDrawThread_OnStart);
+S3RE_METHOD(0x004932e0, menus::CDrawThread::OnStart);
 
 }  // namespace s3re::game

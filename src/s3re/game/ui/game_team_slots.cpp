@@ -92,9 +92,9 @@ std::uint32_t TypeOf(std::int32_t id) {
 // Purpose: How many of a team's waiting players find no free (human) slot
 // in the team (negative: slots left over); probably used when players
 // switch teams in the game setup.
-std::int32_t CTeam_MissingFreeSlots(CTeam* self) {
-    watcom::VectorBase& ids = *self->player_ids->Plain();
-    std::uint32_t count = self->players->length;
+std::int32_t CTeam::MissingFreeSlots() {
+    watcom::VectorBase& ids = *this->player_ids->Plain();
+    std::uint32_t count = players->length;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i),
                                                 &watcom::PtrVector_Resize, Resize::kBare);
@@ -107,10 +107,10 @@ std::int32_t CTeam_MissingFreeSlots(CTeam* self) {
 
 // Purpose: Whether a team's humans and computers are within the given
 // bounds (the team layouts of the game setup).
-std::uint32_t CTeam_FitsPlayerCounts(CTeam* self, std::int32_t minHumans,
-                                     std::int32_t maxHumans, std::int32_t minComputers,
-                                     std::int32_t maxComputers) {
-    watcom::VectorBase& ids = *self->player_ids->Plain();
+std::uint32_t CTeam::FitsPlayerCounts(std::int32_t minHumans,
+                                      std::int32_t maxHumans, std::int32_t minComputers,
+                                      std::int32_t maxComputers) {
+    watcom::VectorBase& ids = *this->player_ids->Plain();
     std::int32_t humans = 0;
     std::int32_t computers = 0;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
@@ -140,8 +140,8 @@ std::uint32_t CTeam_FitsPlayerCounts(CTeam* self, std::int32_t minHumans,
 
 // Purpose: Puts a player on a team's waiting list (team changes in the
 // game setup).
-void CTeam_AddWaitingPlayer(CTeam* self, const DirkPlayer* player) {
-    PlayerSetupVector& players = *self->players;
+void CTeam::AddWaitingPlayer(const DirkPlayer* player) {
+    PlayerSetupVector& players = *this->players;
     PlayerVector_InsertAt(&players,
                                  players.length,
                                  player);
@@ -149,9 +149,9 @@ void CTeam_AddWaitingPlayer(CTeam* self, const DirkPlayer* player) {
 
 // Purpose: Moves a team's waiting players into its free (human) slots,
 // then empties the waiting list.
-void CTeam_PlaceWaitingPlayers(CTeam* self) {
-    watcom::VectorBase& ids = *self->player_ids->Plain();
-    PlayerSetupVector& players = *self->players;
+void CTeam::PlaceWaitingPlayers() {
+    watcom::VectorBase& ids = *this->player_ids->Plain();
+    PlayerSetupVector& players = *this->players;
     for (std::uint32_t j = 0; j < players.length; ++j) {
         std::uint32_t slot = 0;
         for (; slot < ids.length; ++slot) {
@@ -174,9 +174,9 @@ void CTeam_PlaceWaitingPlayers(CTeam* self) {
     players.length = 0;
 }
 
-S3RE_FUNCTION(0x004a0890, CTeam_MissingFreeSlots);
-S3RE_FUNCTION(0x004a0950, CTeam_FitsPlayerCounts);
-S3RE_FUNCTION(0x004a0ad0, CTeam_AddWaitingPlayer);
-S3RE_FUNCTION(0x004a0af0, CTeam_PlaceWaitingPlayers);
+S3RE_METHOD(0x004a0890, CTeam::MissingFreeSlots);
+S3RE_METHOD(0x004a0950, CTeam::FitsPlayerCounts);
+S3RE_METHOD(0x004a0ad0, CTeam::AddWaitingPlayer);
+S3RE_METHOD(0x004a0af0, CTeam::PlaceWaitingPlayers);
 
 }  // namespace s3re::game

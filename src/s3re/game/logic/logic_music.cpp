@@ -127,28 +127,28 @@ void CLogicThread_PlayNextMusicTrack(CLogicThread* self) {
 
 // Purpose: Starts the CD music when a game begins, with the playlist of the
 // local player's race (or all playlists in turn for -1).
-void CLogicThread_StartMusic(CLogicThread* self, std::int32_t playlist) {
+void CLogicThread::StartMusic(std::int32_t playlist) {
     if (!MusicEnabled()) {
         return;
     }
-    self->music_fixed_playlist = playlist;
-    self->music_playlist = playlist;
-    self->music_stopped = 0;
-    self->music_track = kNoTrack;
-    CallPlayNextMusicTrack(self);
+    music_fixed_playlist = playlist;
+    music_playlist = playlist;
+    music_stopped = 0;
+    music_track = kNoTrack;
+    CallPlayNextMusicTrack(this);
 }
 
 // Purpose: Stops the CD music when the game ends.
-void CLogicThread_StopMusic(CLogicThread* self) {
+void CLogicThread::StopMusic() {
     if (!MusicEnabled()) {
         return;
     }
-    self->music_stopped = 1;
+    music_stopped = 1;
     CdStop();
 }
 
 S3RE_FUNCTION(0x0053f5f0, CLogicThread_PlayNextMusicTrack);
-S3RE_FUNCTION(0x0053f580, CLogicThread_StartMusic);
-S3RE_FUNCTION(0x0053f5c0, CLogicThread_StopMusic);
+S3RE_METHOD(0x0053f580, CLogicThread::StartMusic);
+S3RE_METHOD(0x0053f5c0, CLogicThread::StopMusic);
 
 }  // namespace s3re::game

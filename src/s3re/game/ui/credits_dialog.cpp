@@ -75,11 +75,11 @@ S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphics
 // Purpose: Builds the credits screen: a full-screen background with the
 // scrolling credits view, one invisible button over the whole screen that
 // closes it, and starts the credits music on the CD audio.
-s3re::game::CCreditsDialog* CCreditsDialog_Construct(CCreditsDialog* dialog, gfx::CGraphicsData* graphics,
+s3re::game::CCreditsDialog* CCreditsDialog::Construct(gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived) {
-    return CCreditsDialog_ConstructPart(dialog, graphics, mostDerived);
+    return CCreditsDialog_ConstructPart(this, graphics, mostDerived);
 }
 
-S3RE_FUNCTION(0x004923d0, CCreditsDialog_Construct);
+S3RE_METHOD(0x004923d0, CCreditsDialog::Construct);
 
 }  // namespace s3re::game

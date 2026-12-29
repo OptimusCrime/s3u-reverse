@@ -66,12 +66,9 @@ void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String*
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp
-std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self, std::uint32_t providerIndex,
-                                                    const msvc6::String* address);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 

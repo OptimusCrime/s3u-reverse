@@ -29,7 +29,6 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 

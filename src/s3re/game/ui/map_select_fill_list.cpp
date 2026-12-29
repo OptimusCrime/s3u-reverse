@@ -371,13 +371,11 @@ void Body(CMapSelectDialog* self, Locals& l) {
 
 }  // namespace
 
-void CMapSelectDialog_FillMapList(CMapSelectDialog* self);
-
-S3RE_FUNCTION(0x004821a0, CMapSelectDialog_FillMapList);
+S3RE_METHOD(0x004821a0, CMapSelectDialog::FillMapList);
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
-void CMapSelectDialog_FillMapList(CMapSelectDialog* self) {
+void CMapSelectDialog::FillMapList() {
     static_assert(offsetof(Locals, found) == sizeof(String));
     Locals l;
     int constructed = 0;  // the EH state + 1
@@ -391,7 +389,7 @@ void CMapSelectDialog_FillMapList(CMapSelectDialog* self) {
         constructed = 3;
         ::new (l.times.get()) watcom::WCValOrderedVector<watcom::Long>();
         constructed = 4;
-        Body(self, l);
+        Body(this, l);
         constructed = 3;
         watcom::DestroyInPlace(l.times.get());
         constructed = 2;

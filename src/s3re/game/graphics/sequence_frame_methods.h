@@ -8,48 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);
-s3re::game::gfx::GfxDword* SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);
-s3re::game::gfx::SequenceFrame* SequenceFrame_Construct(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record);
-s3re::game::gfx::SequenceFrame* SequenceFrame_ConstructEmpty(s3re::game::gfx::SequenceFrame* self);
-std::uint32_t SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self);
-std::uint32_t SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self);
-s3re::game::gfx::GfxDword* SequenceFrame_ShadowImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);
-std::uint32_t SequenceFrame_SoundHighByte(s3re::game::gfx::SequenceFrame* self);
-std::uint32_t SequenceFrame_SoundId(s3re::game::gfx::SequenceFrame* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::gfx {
 
-__forceinline s3re::game::gfx::GfxDword* SequenceFrame::BodyImage(s3re::game::gfx::GfxDword* out) {
-    return s3re::game::SequenceFrame_BodyImage(this, out);
-}
-__forceinline s3re::game::gfx::GfxDword* SequenceFrame::ColorIndexedImage(s3re::game::gfx::GfxDword* out) {
-    return s3re::game::SequenceFrame_ColorIndexedImage(this, out);
-}
-__forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::Construct(s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record) {
-    return s3re::game::SequenceFrame_Construct(this, gfx, record);
-}
-__forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::ConstructEmpty() {
-    return s3re::game::SequenceFrame_ConstructEmpty(this);
-}
-__forceinline std::uint32_t SequenceFrame::OffsetX() {
-    return s3re::game::SequenceFrame_OffsetX(this);
-}
-__forceinline std::uint32_t SequenceFrame::OffsetY() {
-    return s3re::game::SequenceFrame_OffsetY(this);
-}
-__forceinline s3re::game::gfx::GfxDword* SequenceFrame::ShadowImage(s3re::game::gfx::GfxDword* out) {
-    return s3re::game::SequenceFrame_ShadowImage(this, out);
-}
-__forceinline std::uint32_t SequenceFrame::SoundHighByte() {
-    return s3re::game::SequenceFrame_SoundHighByte(this);
-}
-__forceinline std::uint32_t SequenceFrame::SoundId() {
-    return s3re::game::SequenceFrame_SoundId(this);
-}
 
 }  // namespace s3re::game::gfx

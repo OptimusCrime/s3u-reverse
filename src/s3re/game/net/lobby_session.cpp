@@ -53,10 +53,6 @@ namespace s3re::game {
 using lobby::LobbySession;
 using lobby::StatusMessage;
 
-void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, framework::CException* error);
-s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, s3re::game::lobby::Player* result);
-std::uint32_t LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, s3re::game::lobby::StatusMessage* message);
-
 namespace {
 
 constexpr std::uint32_t kStatusConnectionError = 6;  // the status message's first value ...
@@ -64,13 +60,12 @@ constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lo
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError);
+S3RE_METHOD(0x005c4fe0, lobby::LobbySession::ReportConnectionError);
 
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
-void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self,
-                                                                        framework::CException* error) {
-    LobbySession* const session = self;
+void lobby::LobbySession::ReportConnectionError(framework::CException* error) {
+    LobbySession* const session = this;
     session->connectionLost = 1;
     const std::uint32_t code = error->GetCode();
     StatusMessage message;
@@ -87,12 +82,12 @@ void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self,
     list->last = link;
 }
 
-S3RE_FUNCTION(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer);
+S3RE_METHOD(0x005c6110, lobby::LobbySession::GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
-s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, s3re::game::lobby::Player* result) {
-    const lobby::Player* const own = self->ownPlayer;
+s3re::game::lobby::Player* lobby::LobbySession::GetOwnPlayer(s3re::game::lobby::Player* result) {
+    const lobby::Player* const own = ownPlayer;
     if (own != 0) {
         result->Copy(own);
     } else {
@@ -101,13 +96,12 @@ s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySe
     return result;
 }
 
-S3RE_FUNCTION(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage);
+S3RE_METHOD(0x005cbc70, lobby::LobbySession::TakeStatusMessage);
 
 // Purpose: takes the oldest queued status message (connection errors,
 // server notices) for the lobby screens; false when there is none.
-std::uint32_t LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self,
-                                                                    s3re::game::lobby::StatusMessage* message) {
-    LobbySession* const session = self;
+std::uint32_t lobby::LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
+    LobbySession* const session = this;
     StatusMessage* const out = message;
     StatusMessage value;
     if (session->statusList->count == 0) {

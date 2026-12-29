@@ -53,22 +53,22 @@ std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const 
     } else {
         edx = msvc6::LeftoverAs<void>(pair.value);
     }
-    return WCSkipNonTempBase_BaseInsert(self, &pair) != nullptr ? 1 : 0;
+    return self->BaseInsert(&pair) != nullptr ? 1 : 0;
 }
 
 }  // namespace
 
 // Purpose: Constructor of the skip-list base of every Watcom dictionary.
-SkipNonTempBase* WCSkipNonTempBase_Construct(SkipNonTempBase* self, std::uint32_t probability,
-                                             std::uint32_t levels, std::uint32_t allowDuplicates) {
-    self->unk04 = 0;
-    self->allocate = 0;
-    self->deallocate = 0;
-    self->level = 0;
-    self->count = 0;
-    self->allowDuplicates = allowDuplicates;
-    self->BaseInit(probability, levels);
-    return self;
+SkipNonTempBase* SkipNonTempBase::Construct(std::uint32_t probability,
+                                            std::uint32_t levels, std::uint32_t allowDuplicates) {
+    unk04 = 0;
+    allocate = 0;
+    deallocate = 0;
+    level = 0;
+    count = 0;
+    this->allowDuplicates = allowDuplicates;
+    BaseInit(probability, levels);
+    return this;
 }
 
 // Purpose: Constructor of the CD audio's dictionary of windows.
@@ -88,7 +88,7 @@ std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, const s
     return InsertPair(self, key, value);
 }
 
-S3RE_FUNCTION(0x0060b9f0, WCSkipNonTempBase_Construct);
+S3RE_METHOD(0x0060b9f0, SkipNonTempBase::Construct);
 S3RE_FUNCTION(0x00616020, SkipDictConstructor_616020);
 S3RE_FUNCTION(0x004a6aa0, SkipInsertPair_4a6aa0);
 S3RE_FUNCTION(0x004a6ba0, SkipInsertPair_4a6ba0);

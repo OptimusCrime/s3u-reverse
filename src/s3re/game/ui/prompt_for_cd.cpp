@@ -323,16 +323,13 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
 
 }  // namespace
 
-String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, String* result, std::uint32_t fileKind,
-                                           std::uint32_t embeddedCheck);
-
-S3RE_FUNCTION(0x00497040, MenuDrawThread_PromptForCD);
+S3RE_METHOD(0x00497040, menus::CDrawThread::PromptForCD);
 
 // Purpose: Makes sure the CD a file kind needs is in a drive: looks for
 // it, asks the player to insert it until it is found or the player cancels,
 // runs the embedded copy protection check for the Amazons CD, and returns
 // the CD's path (empty when cancelled).
-String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, String* result, std::uint32_t fileKind,
+String* menus::CDrawThread::PromptForCD(String* result, std::uint32_t fileKind,
                                            std::uint32_t embeddedCheck) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
@@ -355,29 +352,29 @@ String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, String* result, std
         while (!cancelled) {
             found = LookForCD(frame, which, state);
             if (!found) {
-                if (AskWithText(self, insertText, frame.message, frame.text, frame.copy, state, 8)) {
+                if (AskWithText(this, insertText, frame.message, frame.text, frame.copy, state, 8)) {
                     cancelled = true;
                 }
                 continue;
             }
             // 0x4974e7
-            GameDebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(self->unk148));
-            if (which == kAmazonsCD && self->unk148 == 0 &&
+            GameDebugLog(texts::kCdCheck1, which, static_cast<std::uint32_t>(unk148));
+            if (which == kAmazonsCD && unk148 == 0 &&
                 static_cast<std::uint8_t>(embeddedCheck) != 0) {
                 GameDebugLog(texts::kCdCheck2, which, 0);
                 const String& marker = g_amazonsCdMarker.get();
                 const char* markerText = marker.ptr != nullptr ? marker.ptr : &g_stringNullBuffer.get()[0];
                 found = static_cast<std::uint32_t>(ProtectCD_RunEmbeddedCheck(markerText, kProtectCookie)) != 0;
                 const std::uint32_t foundFlag = found ? 1u : 0u;
-                GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(self->unk148),
+                GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(unk148),
                              foundFlag);
                 if (found) {
-                    self->unk148 = 1;
-                } else if (AskWithText(self, kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
+                    unk148 = 1;
+                } else if (AskWithText(this, kEmbeddedCheckFailedText, frame.message2, frame.text2, frame.copy2,
                                        state, 13)) {
                     cancelled = true;
                 }
-                GameDebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(self->unk148),
+                GameDebugLog(texts::kCdCheck4, kAmazonsCD, static_cast<std::uint32_t>(unk148),
                              foundFlag);
             }
             if (found) {

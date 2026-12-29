@@ -131,8 +131,8 @@ constexpr Steps kSpells[kSpellCount] = {
 
 // Purpose: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising
 // lights and the like, different per spell).
-void CGameData_SpawnSpellEffects(CGameData* world, U, std::int32_t x, std::int32_t y, U, U spell) {
-    const auto size = static_cast<std::int32_t>(world->map_size);
+void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell) {
+    const auto size = static_cast<std::int32_t>(map_size);
     if (x < 0) {
         x = 0;
     }
@@ -151,12 +151,12 @@ void CGameData_SpawnSpellEffects(CGameData* world, U, std::int32_t x, std::int32
     const auto screenX = &CGameData_TileScreenX;
     const auto screenY = &CGameData_TileScreenY;
     const auto add = &MapEffects_Add;
-    MapEffectTable* table = &world->map_effects;
+    MapEffectTable* table = &map_effects;
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
         const Step& s = steps.steps[i];
-        const U sy = screenY(world, static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
-        const U sx = screenX(world, static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
+        const U sy = screenY(this, static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
+        const U sx = screenX(this, static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
         const std::uint32_t tick = g_gameTick + s.delay;
         MapEffect effect;
         const U tx = static_cast<U>(x + s.dx);
@@ -174,6 +174,6 @@ void CGameData_SpawnSpellEffects(CGameData* world, U, std::int32_t x, std::int32
     }
 }
 
-S3RE_FUNCTION(0x005474e0, CGameData_SpawnSpellEffects);
+S3RE_METHOD(0x005474e0, CGameData::SpawnSpellEffects);
 
 }  // namespace s3re::game

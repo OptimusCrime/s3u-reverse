@@ -249,11 +249,11 @@ S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* grap
 // (tutorial, campaigns, single player, LAN, options, help, credits, quit and
 // others; the Amazon add-on or another graphics set re-skins them), the
 // handlers behind them and the version text.
-s3re::game::CMainMenu* CMainMenu_Construct(CMainMenu* dialog, gfx::CGraphicsData* graphicsData,
+s3re::game::CMainMenu* CMainMenu::Construct(gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return CMainMenu_ConstructPart(dialog, graphicsData, drawThread, mostDerived);
+    return CMainMenu_ConstructPart(this, graphicsData, drawThread, mostDerived);
 }
 
-S3RE_FUNCTION(0x00474010, CMainMenu_Construct);
+S3RE_METHOD(0x00474010, CMainMenu::Construct);
 
 }  // namespace s3re::game

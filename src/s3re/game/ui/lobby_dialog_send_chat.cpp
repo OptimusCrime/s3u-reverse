@@ -60,7 +60,7 @@ void CLobbyDialog_OnSendChat(CLobbyDialog* self, ui::CScreenElement*) {
         String typed;
         text.AssignSubstr(self->chat_edit.GetText(&typed), 0, msvc6::detail::Npos());
         EraseAndTidy(&typed);
-        if (static_cast<std::uint32_t>(msvc6::String_CompareChars(&text, 0, text.len, texts::kEmpty.c_str(), 0)) != 0) {
+        if (static_cast<std::uint32_t>(text.CompareChars(0, text.len, texts::kEmpty.c_str(), 0)) != 0) {
             self->shared->lobby_manager->SendGroupChat(&text);
         }
         String empty;

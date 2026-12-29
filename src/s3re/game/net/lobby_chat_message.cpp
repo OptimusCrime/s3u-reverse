@@ -29,9 +29,6 @@ namespace s3re::game {
 using lobby::ChatMessage;
 using msvc6::String;
 
-lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, std::uint32_t unk04,
-                                                            std::uint32_t unk08, const String* text,
-                                                            std::uint32_t unk1c);
 void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);
 
 namespace {
@@ -53,16 +50,16 @@ void DestroyText(String* text) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005dc210, LobbyClient_CChatMessage_ConstructFull);
+S3RE_METHOD(0x005dc210, lobby::ChatMessage::ConstructFull);
 S3RE_FUNCTION(0x005dc350, LobbyClient_CChatMessage_Destroy);
 
 // Purpose: builds a lobby chat message record (a line of chat text and
 // its sender/channel fields).
-lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, std::uint32_t unk04,
+lobby::ChatMessage* lobby::ChatMessage::ConstructFull(std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
                                                             std::uint32_t unk1c) {
-    ::new (self) lobby::ChatMessage(unk04, unk08, text, unk1c);
-    return self;
+    ::new (this) lobby::ChatMessage(unk04, unk08, text, unk1c);
+    return this;
 }
 
 lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, const String* text_,

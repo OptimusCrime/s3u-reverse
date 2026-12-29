@@ -97,13 +97,11 @@
 // Our replacements called here.
 namespace s3re::game {
 std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);           // game/net/lobby_socket_address.cpp
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
 void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 namespace {

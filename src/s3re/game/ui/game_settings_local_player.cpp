@@ -91,7 +91,6 @@ namespace s3re::msvc6 {
 // Our replacements called here.
 // msvc6/string.cpp
 // msvc6/wstring.cpp
-bool WString_Grow(WString* self, std::uint32_t n, std::uint32_t trim);
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -104,22 +103,12 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/directx_play.cpp
-const msvc6::String* DirectX_CPlayer_GetName(framework::CPlayer* self);
 // framework/framework_small.cpp
 watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // net/net_player_setup.cpp
-void DirkPlayer_RefreshSlots(DirkPlayer*);
 // ui/game_player_setup_net_data.cpp
-void DirkPlayer_ReadNetPlayerData(DirkPlayer* self);
 // ui/game_settings_load.cpp
 // ui/game_settings_local_player.cpp
-void CTeam_CheckClans(CTeam* self, std::uint32_t);
-std::uint32_t CTeam_FirstClan(CTeam* self);
-void DirkPlayer_AttachNetPlayer(DirkPlayer* self, std::uint32_t id, std::uint32_t b,
-                                                    s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
-std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t clan);
-std::uint32_t GameSettings_LowestFreeNetId(GameSettings* self);
-void DirkPlayer_SetType(DirkPlayer* self, std::uint32_t type);
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
 std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, std::uint32_t n);
@@ -207,61 +196,50 @@ void CopyRaceAndParty(DirkPlayer* setup) {
 
 }  // namespace
 
-void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPlayer,
-                                                       std::uint32_t clan);
-std::uint32_t GameSettings_LowestFreeNetId(GameSettings* self);
-std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t clan);
-std::uint32_t CTeam_FirstClan(CTeam* self);
-void CTeam_CheckClans(CTeam* self, std::uint32_t clan);
-void DirkPlayer_SetType(DirkPlayer* self, std::uint32_t type);
-void DirkPlayer_AttachNetPlayer(DirkPlayer* self, std::uint32_t id,
-                                                         std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
-std::uint32_t DirkPlayer_Clan(const DirkPlayer* self);
-
-S3RE_FUNCTION(0x00433e50, GameSettings_SetupLocalPlayer);
-S3RE_FUNCTION(0x00433c80, GameSettings_LowestFreeNetId);
-S3RE_FUNCTION(0x00433a90, GameSettings_FindTeamForClan);
-S3RE_FUNCTION(0x004a0cd0, CTeam_FirstClan);
-S3RE_FUNCTION(0x004a0e10, CTeam_CheckClans);
-S3RE_FUNCTION(0x0049f360, DirkPlayer_SetType);
-S3RE_FUNCTION(0x0049f190, DirkPlayer_AttachNetPlayer);
-S3RE_FUNCTION(0x004a01b0, DirkPlayer_Clan);
+S3RE_METHOD(0x00433e50, GameSettings::SetupLocalPlayer);
+S3RE_METHOD(0x00433c80, GameSettings::LowestFreeNetId);
+S3RE_METHOD(0x00433a90, GameSettings::FindTeamForClan);
+S3RE_METHOD(0x004a0cd0, CTeam::FirstClan);
+S3RE_METHOD(0x004a0e10, CTeam::CheckClans);
+S3RE_METHOD(0x0049f360, DirkPlayer::SetType);
+S3RE_METHOD(0x0049f190, DirkPlayer::AttachNetPlayer);
+S3RE_METHOD(0x004a01b0, DirkPlayer::Clan);
 
 // Purpose: Decides which player slot of a new or loaded game is the one
 // played on this computer, gives it a free network id and marks it as the
 // local player (the net player object, if any, is attached to it).
-void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPlayer,
+void GameSettings::SetupLocalPlayer(framework::CPlayer* netPlayer,
                                                        std::uint32_t clan) {
-    GameLock lock(&self->lock);
-    PlayerSetupVector* const players = self->player_setups.get();
+    GameLock lock(&this->lock);
+    PlayerSetupVector* const players = player_setups.get();
     std::int32_t slot = 0;
-    auto inRange = [self](std::int32_t i) { return static_cast<std::uint32_t>(i) < self->player_setups->length; };
-    if (self->is_savegame != 0) {
-        GameDebugLog(texts::kSearchingForNetId, self->local_net_id);
+    auto inRange = [this](std::int32_t i) { return static_cast<std::uint32_t>(i) < player_setups->length; };
+    if (is_savegame != 0) {
+        GameDebugLog(texts::kSearchingForNetId, local_net_id);
         for (; inRange(slot); ++slot) {
-            if (IntAt(self->net_ids->Plain(), slot) == self->local_net_id) {
+            if (IntAt(net_ids->Plain(), slot) == local_net_id) {
                 break;
             }
         }
-    } else if (self->by_clan == 0) {
+    } else if (by_clan == 0) {
         for (; inRange(slot); ++slot) {
             if (SetupAt(players, slot)->type == kHuman) {
                 break;
             }
         }
     } else {
-        const std::uint32_t team = self->FindTeamForClan(clan);
+        const std::uint32_t team = FindTeamForClan(clan);
         for (; inRange(slot); ++slot) {
             if (SetupAt(players, slot)->type == kHuman && SetupAt(players, slot)->party == team) {
                 break;
             }
         }
         const std::uint32_t party = SetupAt(players, slot)->party;
-        TeamAt(self->teams.get(), static_cast<std::int32_t>(party))->CheckClans(clan);
+        TeamAt(teams.get(), static_cast<std::int32_t>(party))->CheckClans(clan);
     }
 
-    const std::uint32_t id = self->LowestFreeNetId();
-    self->local_player_id = id;
+    const std::uint32_t id = LowestFreeNetId();
+    local_player_id = id;
     SetupAt(players, slot)->SetType(kLocalPlayer);
     // The net player's +8 is read before the index check (0x433ff8).
     const std::uint32_t b = netPlayer != nullptr ? netPlayer->id : 0;
@@ -276,11 +254,11 @@ void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPl
 
 // Purpose: The lowest network id no player setup uses yet (given to the
 // local player).
-std::uint32_t GameSettings_LowestFreeNetId(GameSettings* self) {
-    GameLock lock(&self->lock);
+std::uint32_t GameSettings::LowestFreeNetId() {
+    GameLock lock(&this->lock);
     watcom::WCValSortedVector<int> ids;
-    PlayerSetupVector* const players = self->player_setups.get();
-    for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < self->player_setups->length; ++i) {
+    PlayerSetupVector* const players = player_setups.get();
+    for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < player_setups->length; ++i) {
         if (SetupAt(players, i)->value10 == kNoNetId) {
             continue;
         }
@@ -303,11 +281,11 @@ std::uint32_t GameSettings_LowestFreeNetId(GameSettings* self) {
 // Purpose: The party the local player joins in a game set up by clans:
 // the party of the setup with that clan, else the first team without a
 // clan, else -1.
-std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t clan) {
+std::uint32_t GameSettings::FindTeamForClan(std::uint32_t clan) {
     std::uint32_t team = static_cast<std::uint32_t>(kNoTeam);
-    PlayerSetupVector* const players = self->player_setups.get();
+    PlayerSetupVector* const players = player_setups.get();
     std::int32_t i = 0;
-    while (static_cast<std::uint32_t>(i) < self->player_setups->length && team == static_cast<std::uint32_t>(kNoTeam)) {
+    while (static_cast<std::uint32_t>(i) < player_setups->length && team == static_cast<std::uint32_t>(kNoTeam)) {
         const std::int32_t index = CheckedVectorIndex(players, i, &GrowWithResizeClamp);
         if ((players->Elements() + index)->clan != clan) {
             ++i;
@@ -319,8 +297,8 @@ std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t cla
     if (team != static_cast<std::uint32_t>(kNoTeam)) {
         return team;
     }
-    for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < self->teams->length;) {
-        if (TeamAt(self->teams.get(), t)->FirstClan() == 0) {
+    for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < teams->length;) {
+        if (TeamAt(teams.get(), t)->FirstClan() == 0) {
             return static_cast<std::uint32_t>(t);
         }
         ++t;
@@ -330,97 +308,97 @@ std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t cla
 
 // Purpose: The first clan set among a team's players (0: none), so that a
 // team without one can be offered to a clan.
-std::uint32_t CTeam_FirstClan(CTeam* self) {
+std::uint32_t CTeam::FirstClan() {
     std::uint32_t last = 0;
-    return ScanClans(self, &last);
+    return ScanClans(this, &last);
 }
 
 // Purpose: Probably a check of a team's clans that does nothing in the
 // release build: it looks at every player's clan and keeps nothing.
-void CTeam_CheckClans(CTeam* self, std::uint32_t /*clan: unused*/) {
+void CTeam::CheckClans(std::uint32_t /*clan: unused*/) {
     std::uint32_t last = 0;
-    ScanClans(self, &last);
+    ScanClans(this, &last);
 }
 
 // Purpose: Changes what kind of player a setup slot is (human, the local
 // player, computer, ...); a slot that stops being the local player loses
 // its network identity.
-void DirkPlayer_SetType(DirkPlayer* self, std::uint32_t type) {
-    if (self->type == type) {
+void DirkPlayer::SetType(std::uint32_t type) {
+    if (this->type == type) {
         return;
     }
-    if (self->type == kLocalPlayer) {
-        self->value10 = kNoNetId;
-        self->id04 = 0;
-        self->net_player = nullptr;
-        self->value58 = 0;
-        self->is_local = 0;
-        AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
-            return msvc6::WString_Grow(text, n, 1);  // (inlined in the original)
+    if (this->type == kLocalPlayer) {
+        value10 = kNoNetId;
+        id04 = 0;
+        net_player = nullptr;
+        value58 = 0;
+        is_local = 0;
+        AssignSetupWideText(&wtext28, [](msvc6::WString* text, std::uint32_t n) {
+            return text->Grow(n, 1);  // (inlined in the original)
         });
-        if (self->race_byte == 0 && type != kType3) {
-            self->race = kRandomRace;
+        if (race_byte == 0 && type != kType3) {
+            race = kRandomRace;
         }
-        CopyRaceAndParty(self);
+        CopyRaceAndParty(this);
         if (type != kType3) {
-            self->text18.AssignTextOrEmpty(texts::kEmpty.c_str());
+            text18.AssignTextOrEmpty(texts::kEmpty.c_str());
         }
-        self->ping_count = 0;
-        self->ping_next = 0;
-        self->clan = 0;
+        ping_count = 0;
+        ping_next = 0;
+        clan = 0;
     }
-    self->type = type;
+    this->type = type;
     if (type != kLocalPlayer && type != kType3) {
-        self->flag54 = 1;
-        if (self->race_byte == 0) {
-            self->race = kRandomRace;
+        flag54 = 1;
+        if (race_byte == 0) {
+            race = kRandomRace;
         }
     }
     if ((g_gameSettings.get().IsHost() & 0xff) != 0) {
-        self->RefreshSlots();
+        RefreshSlots();
     }
 }
 
 // Purpose: Connects a player setup slot with a network player (or with
 // none) and gives it its network id; the slot takes the net player's name.
-void DirkPlayer_AttachNetPlayer(DirkPlayer* self, std::uint32_t id,
+void DirkPlayer::AttachNetPlayer(std::uint32_t id,
                                                          std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
-    const framework::CPlayer* const previous = self->net_player;
-    self->is_local = static_cast<std::uint8_t>(flag);
-    self->id04 = b;
-    self->value10 = id;
-    self->net_player = netPlayer;
+    const framework::CPlayer* const previous = net_player;
+    is_local = static_cast<std::uint8_t>(flag);
+    id04 = b;
+    value10 = id;
+    net_player = netPlayer;
     if (netPlayer == nullptr || netPlayer != previous) {
-        self->flag54 = netPlayer == nullptr ? 1 : 0;
-        AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
+        flag54 = netPlayer == nullptr ? 1 : 0;
+        AssignSetupWideText(&wtext28, [](msvc6::WString* text, std::uint32_t n) {
             return (text->Grow(n, 1) & 0xff) != 0;
         });
-        CopyRaceAndParty(self);
-        self->ping_count = 0;
-        self->ping_next = 0;
-        self->value58 = 0;
-        self->version = 0;
-        self->clan = 0;
+        CopyRaceAndParty(this);
+        ping_count = 0;
+        ping_next = 0;
+        value58 = 0;
+        version = 0;
+        clan = 0;
     }
-    if (self->net_player == nullptr) {
+    if (net_player == nullptr) {
         return;
     }
-    const msvc6::String* const name = DirectX_CPlayer_GetName(self->net_player);
+    const msvc6::String* const name = net_player->GetName();
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
-    msvc6::String_AssignSubstr(&self->text18, name, 0, static_cast<std::uint32_t>(g_stringNpos));
-    const char* text = self->text18.ptr != nullptr ? self->text18.ptr : g_stringNullBuffer.get();
+    msvc6::String_AssignSubstr(&text18, name, 0, static_cast<std::uint32_t>(g_stringNpos));
+    const char* text = text18.ptr != nullptr ? text18.ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kReadingName, id, text);
-    self->ReadNetPlayerData();
-    if (self->is_local == 0) {
+    ReadNetPlayerData();
+    if (is_local == 0) {
         return;
     }
-    self->version = self->net_player->GetDirectPlayVersion();
+    version = net_player->GetDirectPlayVersion();
 }
 
 // Purpose: The clan a player setup belongs to (0: none).
-std::uint32_t DirkPlayer_Clan(const DirkPlayer* self) {
-    return self->clan;
+std::uint32_t DirkPlayer::Clan() const {
+    return clan;
 }
 
 }  // namespace s3re::game

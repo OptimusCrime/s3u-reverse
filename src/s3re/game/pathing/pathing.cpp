@@ -272,7 +272,7 @@ std::int32_t Pathing_TileCost(CGameData* world, PathState* state, std::int32_t x
     }
     if (static_cast<std::uint8_t>(blockBusy) != 0 && tile.settler != 0 &&
         static_cast<std::uint8_t>(
-            CGameData_IsStationaryJob(world, Value(SettlerAt(world, tile.settler).job))) != 0) {
+            world->IsStationaryJob(Value(SettlerAt(world, tile.settler).job))) != 0) {
         return kBlocked;
     }
     if (static_cast<std::uint8_t>(withCost) == 0) {
@@ -728,7 +728,7 @@ std::uint32_t Pathing_ResolveBlocker(CGameData* world, PathState* state, std::ui
     const Tile& next = TileAt(world, StepX(s.x, first), StepY(s.y, first));
     if (next.settler != 0 &&
         static_cast<std::uint8_t>(
-            CGameData_IsSettlerJob01Or37(world, Value(SettlerAt(world, next.settler).job))) != 0 &&
+            world->IsSettlerJob01Or37(Value(SettlerAt(world, next.settler).job))) != 0 &&
         next.area == ownArea) {
         return direction | kPathSwap;
     }
@@ -746,7 +746,7 @@ std::uint32_t Pathing_ResolveBlocker(CGameData* world, PathState* state, std::ui
             return direction | kPathWait;
         }
         const Settler& other = SettlerAt(world, number);
-        if (static_cast<std::uint8_t>(CGameData_IsWalkingJob(world, Value(other.job))) == 0) {
+        if (static_cast<std::uint8_t>(world->IsWalkingJob(Value(other.job))) == 0) {
             return direction | kPathWait;
         }
         if ((other.path_mode & layout::kPathWaiting) == 0 && number != static_cast<std::uint32_t>(s.settler)) {
@@ -774,7 +774,7 @@ std::uint32_t Pathing_ResolveBlocker(CGameData* world, PathState* state, std::ui
         }
     }
     // A queue: try the six directions from a random one.
-    std::int32_t random = static_cast<std::int32_t>(CGameData_RandomBelow6(world));
+    std::int32_t random = static_cast<std::int32_t>(world->RandomBelow6());
     for (int i = 0; i < kDirections; ++i) {
         if (NeighbourCost(world, state, s.x, s.y, random, 1, 1) < kBlocked) {
             return static_cast<std::uint32_t>(random) | kStepRandom;
@@ -1440,7 +1440,7 @@ std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number) {
     s.axis_a_x = s.axis_b_x = s.axis_a_y = s.axis_b_y = kUnset;
     s.chosen = kUnset;
     s.sextant = kUnset;
-    const std::uint32_t sector = CGameData_SettlerGroup(world, number);
+    const std::uint32_t sector = world->SettlerGroup(number);
     s.sector_type = sector;
     constexpr std::int32_t kNoDirection = 1000;
     s.turn = settler.direction < kDirectionCount ? static_cast<std::int32_t>(settler.direction) : kNoDirection;

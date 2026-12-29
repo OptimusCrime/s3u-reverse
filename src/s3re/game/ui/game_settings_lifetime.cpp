@@ -77,7 +77,6 @@ std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // framework/win32_synchronize.cpp
 // framework/win32_thread_destructors.cpp
 // ui/game_settings_lifetime.cpp
-void GameSettings_Reset(GameSettings* self);
 // ui/game_settings_vectors.cpp
 std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, std::uint32_t n);
 std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
@@ -104,40 +103,40 @@ void AssignText(msvc6::String* target, const char* text) {
 
 // Purpose: Puts the settings back to "no game set up": default texts, no
 // teams or players, no map file, no network ids.
-void GameSettings_Reset(GameSettings* self) {
-    GameLock lock(&self->lock);
-    AssignText(&self->string18, texts::kSiedler3Evt.c_str());
-    AssignText(&self->map_name, texts::kEmpty.c_str());
-    self->is_savegame = 0;
-    self->multiplayer = 0;
-    self->option2a = 0;
-    self->by_clan = 0;
-    TeamVector_Resize(self->teams.get(), 0);
-    self->teams->length = 0;
-    PlayerVector_Resize(self->player_setups.get(), 0);
-    self->player_setups->length = 0;
-    self->start_goods = 0;
-    self->local_player_id = kNoPlayer;
-    self->is_host = 0;
-    self->slot_infos_requested = 0;
-    delete self->map_file;  // slot 0, the deleting destructor, with flags 1
-    self->map_file = nullptr;
+void GameSettings::Reset() {
+    GameLock lock(&this->lock);
+    AssignText(&string18, texts::kSiedler3Evt.c_str());
+    AssignText(&map_name, texts::kEmpty.c_str());
+    is_savegame = 0;
+    multiplayer = 0;
+    option2a = 0;
+    by_clan = 0;
+    TeamVector_Resize(teams.get(), 0);
+    teams->length = 0;
+    PlayerVector_Resize(player_setups.get(), 0);
+    player_setups->length = 0;
+    start_goods = 0;
+    local_player_id = kNoPlayer;
+    is_host = 0;
+    slot_infos_requested = 0;
+    delete map_file;  // slot 0, the deleting destructor, with flags 1
+    map_file = nullptr;
     // 0x4339eb: the net-id vector emptied in place (its block freed, even
     // a null one; a negative fill count is kept).
-    watcom::WCValOrderedVector<int>& netIds = *self->net_ids;
+    watcom::WCValOrderedVector<int>& netIds = *this->net_ids;
     const std::int32_t filled = netIds.filled < 0 ? netIds.filled : 0;
     msvc6::GameOperatorDelete(netIds.data);
     netIds.filled = filled;
     netIds.data = nullptr;
     netIds.capacity = 0;
     netIds.length = 0;
-    self->local_net_id = kNoPlayer;
-    std::memcpy(self->game_guid, &g_guidNull.get(), sizeof(self->game_guid));
-    self->saved_tick = 0;
-    self->saved_seed = 0;
-    self->valueC8 = 0;
-    self->randomRaceAmazons = 0;
-    self->goods_objective = 0;
+    local_net_id = kNoPlayer;
+    std::memcpy(game_guid, &g_guidNull.get(), sizeof(game_guid));
+    saved_tick = 0;
+    saved_seed = 0;
+    valueC8 = 0;
+    randomRaceAmazons = 0;
+    goods_objective = 0;
 }
 
 // Purpose: Builds the global game settings object at program start.
@@ -168,7 +167,7 @@ void GameSettings_Destruct(GameSettings* self) {
     self->lock.Destroy();
 }
 
-S3RE_FUNCTION(0x00433810, GameSettings_Reset);
+S3RE_METHOD(0x00433810, GameSettings::Reset);
 S3RE_FUNCTION(0x00431780, GameSettings_Construct);
 S3RE_FUNCTION(0x0040cf10, GameSettings_Destruct);
 

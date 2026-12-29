@@ -55,12 +55,6 @@ namespace s3re::game {
 // Our replacements called here.
 std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -414,20 +408,18 @@ void QueueFinished(const Drawing& d) {
 
 }  // namespace
 
-void CDrawer_QueueBuilding(CDrawer* self, const DrawDataView* data, std::uint32_t column,
-                           std::uint32_t row, std::uint32_t x, std::uint32_t y);
-S3RE_FUNCTION(0x004a9960, CDrawer_QueueBuilding);
+S3RE_METHOD(0x004a9960, CDrawer::QueueBuilding);
 
 // Purpose: Queues a building of a visible map cell (finished or under
 // construction, with its workers, smoke and stock) and its hit areas for
 // drawing in the frame.
-void CDrawer_QueueBuilding(CDrawer* self, const DrawDataView* data, std::uint32_t column,
-                           std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column,
+                            std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
-    const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
+    const Drawing d{this, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
     if (cell->pile_or_building == static_cast<std::uint32_t>(g_selectedBuilding)) {
-        self->QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0),
-                          kParamMenuMarker);
+        QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0),
+                    kParamMenuMarker);
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {

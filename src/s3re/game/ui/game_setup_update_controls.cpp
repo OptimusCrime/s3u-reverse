@@ -94,7 +94,6 @@ msvc6::String* StringDictIter_Value(const watcom::SkipListIterBase* self, msvc6:
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
 // ui/ui_list_items.cpp
-void CDropdown_SetItems(CDropdown* self, watcom::VectorBase* items);
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
@@ -338,75 +337,73 @@ void SetChecked(CButton& box, bool checked) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self);
-
-S3RE_FUNCTION(0x00488dc0, CGameSetupDialog_UpdateControls);
+S3RE_METHOD(0x00488dc0, CGameSetupDialog::UpdateControls);
 
 // Purpose: Shows the game setup dialog's settings in its controls: the
 // team setup and its variants, the team count and team sizes, the per-team
 // table, the texts and the check boxes; controls the map or the host fixed
 // are disabled.
-std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self) {
+std::uint32_t CGameSetupDialog::UpdateControls() {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     S3RE_TRY {
         ::new (f.items.get()) watcom::WCValOrderedVector<String>();
         state = 0;
-        watcom::ConstructIteratorOf<int, String>(&f.iter, self->team_setups.Plain());
+        watcom::ConstructIteratorOf<int, String>(&f.iter, team_setups.Plain());
         state = 1;
-        self->updating = 1;
-        self->goods_dropdown.SetSelection(self->goods_choice);
-        self->timeout_dropdown.SetSelection(self->timeout_choice);
-        self->amazons_button.SetChecked(static_cast<std::uint32_t>(self->random_amazons));
+        updating = 1;
+        goods_dropdown.SetSelection(goods_choice);
+        timeout_dropdown.SetSelection(timeout_choice);
+        amazons_button.SetChecked(static_cast<std::uint32_t>(random_amazons));
         watcom::StringVectorOf(f.items.get())->Clear();
-        FillVariants(self, f, state);
+        FillVariants(this, f, state);
 
         // 0x48973e: the dropdowns and up-downs.
-        const bool locked = self->teams_locked != 0;
-        self->team_variant_dropdown.SetItems(f.items->Plain());
-        Enable(&self->goods_dropdown, !locked);
-        self->team_setup_dropdown.SetSelection(self->team_setup);
-        Enable(&self->team_setup_dropdown, self->teams_locked == 0);
-        self->team_variant_dropdown.SetSelection(self->team_variant);
-        Enable(&self->team_variant_dropdown, self->teams_locked == 0);
-        self->team_count_updown.SetValue(static_cast<std::uint32_t>(self->team_count));
-        Enable(&self->team_count_updown, self->humans_locked == 0);
-        const std::int32_t count = self->team_count;
-        const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(self->team_count) + self->max_players - 1u);
+        const bool locked = teams_locked != 0;
+        team_variant_dropdown.SetItems(f.items->Plain());
+        Enable(&goods_dropdown, !locked);
+        team_setup_dropdown.SetSelection(team_setup);
+        Enable(&team_setup_dropdown, teams_locked == 0);
+        team_variant_dropdown.SetSelection(team_variant);
+        Enable(&team_variant_dropdown, teams_locked == 0);
+        team_count_updown.SetValue(static_cast<std::uint32_t>(team_count));
+        Enable(&team_count_updown, humans_locked == 0);
+        const std::int32_t count = team_count;
+        const auto rounded = static_cast<std::int32_t>(static_cast<std::uint32_t>(team_count) + max_players - 1u);
         const std::int32_t perTeam = rounded / count;  // idiv
-        self->humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
-        self->humans_updown.SetValue(self->humans_default);
-        Enable(&self->humans_updown, self->humans_locked == 0);
-        self->computers_updown.SetRange(0u, self->humans_default);
-        self->computers_updown.SetValue(self->computers_default);
-        Enable(&self->computers_updown, self->computers_locked == 0);
-        self->name_edit.SetText(&self->game_name);
+        humans_updown.SetRange(1u, static_cast<std::uint32_t>(perTeam));
+        humans_updown.SetValue(humans_default);
+        Enable(&humans_updown, humans_locked == 0);
+        computers_updown.SetRange(0u, humans_default);
+        computers_updown.SetValue(computers_default);
+        Enable(&computers_updown, computers_locked == 0);
+        name_edit.SetText(&game_name);
 
         // 0x48985a: the team list.
-        const bool rebuild = static_cast<std::uint32_t>(self->team_count) != static_cast<std::uint32_t>(self->shown_team_count);
+        const bool rebuild = static_cast<std::uint32_t>(team_count) != static_cast<std::uint32_t>(shown_team_count);
         if (rebuild) {
-            self->shown_team_count = static_cast<std::uint32_t>(self->team_count);
-            self->team_list.RemoveAllLines();
+            shown_team_count = static_cast<std::uint32_t>(team_count);
+            team_list.RemoveAllLines();
         }
-        for (std::int32_t team = 0; team < self->team_count; ++team) {
-            FillTeamRow(self, team, rebuild);
+        for (std::int32_t team = 0; team < team_count; ++team) {
+            FillTeamRow(this, team, rebuild);
         }
 
         // 0x489e7f: the texts.
         f.argument = &f.argumentStorage;
         EmptyTidy(f.argument);
-        msvc6::String_AssignSubstr(f.argument, &self->map_name, 0, kAll);
-        SetStatic(self->map_folder_text, *f.argument);
-        SetTitle(self, f, state);
+        msvc6::String_AssignSubstr(f.argument, &map_name, 0, kAll);
+        SetStatic(map_folder_text, *f.argument);
+        SetTitle(this, f, state);
 
         // 0x48a053: the check boxes.
-        const bool c4 = self->ladder != 0;
-        self->goods_objective_button.SetChecked(static_cast<std::uint32_t>(self->goods_objective));
-        SetChecked(self->fixed_setup_button, !c4 && self->goods_objective == 0);
-        SetChecked(self->duel_button, self->ladder != 0 && self->by_clan == 0);
-        self->clan_button.SetChecked(static_cast<std::uint32_t>(self->by_clan));
-        self->updating = 0;
+        const bool c4 = ladder != 0;
+        goods_objective_button.SetChecked(static_cast<std::uint32_t>(goods_objective));
+        SetChecked(fixed_setup_button, !c4 && goods_objective == 0);
+        SetChecked(duel_button, ladder != 0 && by_clan == 0);
+        clan_button.SetChecked(static_cast<std::uint32_t>(by_clan));
+        updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).
         watcom::DestroyIteratorOf<int, String>(&f.iter);

@@ -60,8 +60,6 @@ void Hooked_DebugLog(const char*, ...);
 // ui/game_settings_load.cpp
 // ui/game_settings_players.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_group_children.cpp
 
 namespace {

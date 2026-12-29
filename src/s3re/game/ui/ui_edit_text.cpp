@@ -97,7 +97,6 @@ std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/string.cpp
 // msvc6/wstring.cpp
 WString* WString_Concat(WString* result, const WString* left, const WString* right);
-void WString_Tidy(WString* self, std::uint32_t built);
 // msvc6/host_crt_locale.cpp
 std::int32_t HostCrt_Iswascii(std::uint32_t wide);
 std::int32_t HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
@@ -117,7 +116,6 @@ framework::CSurface* Dialog_Surface();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_edit_text.cpp
-void CEditControl_ScrollToCursor(ui::CEditControl* self);
 
 namespace {
 
@@ -316,7 +314,7 @@ std::int32_t FittingChars(DeviceContext dc, const WString& text, std::int32_t wi
 
 // Purpose: Scrolls the edit control's text so that the cursor is visible,
 // in steps of three characters.
-void CEditControl_ScrollToCursor(ui::CEditControl* self) {
+void ui::CEditControl::ScrollToCursor() {
     using namespace ui::gdi;
     DeviceContext dc = nullptr;
     framework::CSurface* surface = Dialog_Surface();
@@ -325,16 +323,16 @@ void CEditControl_ScrollToCursor(ui::CEditControl* self) {
     if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineEditFont, 1);
     }
-    std::int32_t& first = self->first_visible;
-    const auto cursor = [self] { return static_cast<std::int32_t>(self->cursor); };
+    std::int32_t& first = first_visible;
+    const auto cursor = [this] { return static_cast<std::int32_t>(this->cursor); };
     if (first > cursor()) {
         const std::int32_t back = cursor() - kScrollStep;
         first = back < 0 ? 0 : back;
     }
-    if (self->text.len == 0) {
+    if (text.len == 0) {
         first = 0;
     } else {
-        const PixelRect& rect = self->Element()->rect;
+        const PixelRect& rect = Element()->rect;
         bool again = true;
         while (again) {
             WString visible;
@@ -345,7 +343,7 @@ void CEditControl_ScrollToCursor(ui::CEditControl* self) {
             UnwindDestroy<msvc6::String> drawGuard{&draw, &DestroyNarrow};
             const std::int32_t width = rect.right - rect.left;
             const std::int32_t fit =
-                FittingChars(dc, self->text, width, static_cast<std::uint32_t>(first), &visible, &draw);
+                FittingChars(dc, text, width, static_cast<std::uint32_t>(first), &visible, &draw);
             const std::int32_t at = cursor();
             std::int32_t distance = at - first;
             distance = distance < 0 ? -distance : distance;
@@ -546,7 +544,7 @@ std::uint32_t CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, ui::M
 }
 
 S3RE_FUNCTION(0x00419b80, CEditControl_Draw);
-S3RE_FUNCTION(0x00419630, CEditControl_ScrollToCursor);
+S3RE_METHOD(0x00419630, ui::CEditControl::ScrollToCursor);
 S3RE_FUNCTION(0x00419280, CEditControl_OnChar);
 S3RE_FUNCTION(0x00418fe0, CEditControl_OnKeyDown);
 

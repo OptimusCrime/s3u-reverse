@@ -84,7 +84,6 @@ namespace s3re::game {
 // Our replacements called here.
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self);
 // ui/ui_image_draws.cpp
 std::uint32_t CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, framework::CSurface* surface, const PixelRect* clip,
                                 const PixelRect* b);
@@ -170,8 +169,8 @@ void DrawLabelText(DeviceContext dc, const ui::CStaticText* label, PixelRect* bo
 
 // Purpose: Gets the dialog surface's device context, clipped to the area
 // being redrawn, for drawing a control's text with GDI.
-DeviceContext CScreenElement_GetClippedDC(ui::CScreenElement*, framework::CSurface* surface, std::int32_t left,
-                                          std::int32_t top, std::int32_t right, std::int32_t bottom) {
+DeviceContext ui::CScreenElement::GetClippedDC(framework::CSurface* surface, std::int32_t left,
+                                               std::int32_t top, std::int32_t right, std::int32_t bottom) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(surface, &dc);
     void* region = NewDrawingArea(left, top, right, bottom);
@@ -398,7 +397,7 @@ std::int32_t CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, framework:
     return element->ReleaseDC(surface, dc);
 }
 
-S3RE_FUNCTION(0x00415cd0, CScreenElement_GetClippedDC);
+S3RE_METHOD(0x00415cd0, ui::CScreenElement::GetClippedDC);
 S3RE_FUNCTION(0x004212b0, CTextView_Draw);
 S3RE_FUNCTION(0x0041f700, CListBox_Draw);
 S3RE_FUNCTION(0x0041b980, CTextButton_Draw);

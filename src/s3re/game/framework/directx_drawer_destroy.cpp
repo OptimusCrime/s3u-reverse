@@ -85,15 +85,13 @@ void ShutdownIfConnected(CGameDrawer* drawer) {
 
 }  // namespace
 
-void DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self);
-
-S3RE_FUNCTION(0x005b6d70, DirectX_CGameDrawer_Destroy);
+S3RE_METHOD(0x005b6d70, framework::CGameDrawer::Destroy);
 
 // Purpose: destructor of the framework drawer: shuts DirectDraw down if it
 // is still connected, unregisters the drawer and frees its surface and
 // palette lists and its device and display-mode lists.
-void DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self) {
-    self->CGameDrawer::~CGameDrawer();
+void framework::CGameDrawer::Destroy() {
+    this->CGameDrawer::~CGameDrawer();
 }
 
 framework::CGameDrawer::~CGameDrawer() noexcept(false) {

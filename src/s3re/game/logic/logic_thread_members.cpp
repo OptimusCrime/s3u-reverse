@@ -66,10 +66,10 @@ constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no gr
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
-void CLogicThread_Setup(CLogicThread* self, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
+void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
                                             s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
                                             s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10) {
-    CLogicThread* thread = self;
+    CLogicThread* thread = this;
     thread->ui_events = a1;
     thread->toNet = a2;
     thread->fromNet = a3;
@@ -84,8 +84,8 @@ void CLogicThread_Setup(CLogicThread* self, s3re::game::MessageQueue* a1, s3re::
 
 // Purpose: Removes all messages from the screen (their lines expire at once
 // and are redrawn).
-void CLogicThread_ClearMessages(CLogicThread* self) {
-    CLogicThread* thread = self;
+void CLogicThread::ClearMessages() {
+    CLogicThread* thread = this;
     for (MessageLine& line : thread->messages) {
         line.lifetime = 0;
         line.dirty = 1;
@@ -95,8 +95,8 @@ void CLogicThread_ClearMessages(CLogicThread* self) {
 
 // Purpose: Counts down the time the on-screen messages stay visible, once per
 // game tick.
-std::uint32_t CLogicThread_AgeMessages(CLogicThread* self) {
-    for (MessageLine& line : self->messages) {
+std::uint32_t CLogicThread::AgeMessages() {
+    for (MessageLine& line : messages) {
         if (line.lifetime > 0) {
             line.lifetime = line.lifetime - 1;
             line.dirty = 1;
@@ -177,9 +177,9 @@ DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint
     return self;
 }
 
-S3RE_FUNCTION(0x0053c970, CLogicThread_Setup);
-S3RE_FUNCTION(0x0051e650, CLogicThread_ClearMessages);
-S3RE_FUNCTION(0x0051e680, CLogicThread_AgeMessages);
+S3RE_METHOD(0x0053c970, CLogicThread::Setup);
+S3RE_METHOD(0x0051e650, CLogicThread::ClearMessages);
+S3RE_METHOD(0x0051e680, CLogicThread::AgeMessages);
 S3RE_FUNCTION(0x00542630, CLogicThread_ClearSelection);
 S3RE_FUNCTION(0x00542820, CLogicThread_StoreSettlerGroup);
 S3RE_FUNCTION(0x00542d40, CLogicThread_GoodsPriorityPosition);

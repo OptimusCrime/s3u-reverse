@@ -473,7 +473,7 @@ void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
         return;
     }
     view.Clear();
-    const bool noText = static_cast<std::uint32_t>(msvc6::String_CompareChars(&l.text, 0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
+    const bool noText = static_cast<std::uint32_t>(l.text.CompareChars(0, l.text.len, texts::kEmpty.c_str(), 0)) == 0;
     if (noText && l.strings.length == 0) {
         SetCaption(self, Text(self, oi::kNothingSelectedText));
     } else {

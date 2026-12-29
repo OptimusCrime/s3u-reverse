@@ -124,8 +124,8 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 
 // Purpose: Appends a column without a caption to a list view (a cell in
 // every line, its header if headers are shown).
-void CListView_AddColumn(ui::CListView* self, std::uint32_t type, std::uint32_t width,
-                         std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
+                              std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(a);
     String empty = EmptyString(a);
     AssignText(&empty, texts::kEmpty.c_str());
@@ -135,14 +135,14 @@ void CListView_AddColumn(ui::CListView* self, std::uint32_t type, std::uint32_t 
     msvc6::String_AssignSubstr(&caption, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, 1);
     msvc6::String_Tidy(&empty, 1);
-    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
+    const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
     DestroyCaption(&caption);
-    FinishColumn(self, index, listener);
+    FinishColumn(this, index, listener);
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
-void CListView_AddColumnWithTextId(ui::CListView* self, std::uint32_t textId, std::uint32_t type,
-                                   std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type,
+                                        std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
     String caption = EmptyString(textId);
     auto* graphics = Dialog_GraphicsData();
     const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
@@ -154,12 +154,12 @@ void CListView_AddColumnWithTextId(ui::CListView* self, std::uint32_t textId, st
     } else {
         AssignText(&caption, texts::kEmpty.c_str());
     }
-    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
-    FinishColumn(self, index, listener);
+    const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
+    FinishColumn(this, index, listener);
     DestroyCaption(&caption);
 }
 
-S3RE_FUNCTION(0x00423ab0, CListView_AddColumn);
-S3RE_FUNCTION(0x00423d30, CListView_AddColumnWithTextId);
+S3RE_METHOD(0x00423ab0, ui::CListView::AddColumn);
+S3RE_METHOD(0x00423d30, ui::CListView::AddColumnWithTextId);
 
 }  // namespace s3re::game

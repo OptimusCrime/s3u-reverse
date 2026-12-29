@@ -336,26 +336,19 @@ bool IsRandomMapName(GameSettings* self) {
 
 }  // namespace
 
-std::uint8_t GameSettings_RemoteSetup(
-    GameSettings* self, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
-    const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
-    std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
-    std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
-    std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
-S3RE_FUNCTION(0x004322e0, GameSettings_RemoteSetup);
+S3RE_METHOD(0x004322e0, GameSettings::RemoteSetup);
 
 // Purpose: On a client of a network game, takes the game setup the host
 // sent (map or savegame, options, the number of players) into the game
 // settings and opens the same map file (or the saved game, or builds the
 // same random map); false when the file is missing or differs.
-std::uint8_t GameSettings_RemoteSetup(
-    GameSettings* self, std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
+std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t option2a, std::uint32_t byClan,
     const String* mapName, std::uint32_t checksum, std::uint32_t startGoods, std::uint32_t seed,
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(&self->lock);
+    lock.Lock(&this->lock);
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {
@@ -365,21 +358,21 @@ std::uint8_t GameSettings_RemoteSetup(
                          mapName->ptr != nullptr ? mapName->ptr : static_cast<const char*>(g_stringNullBuffer.get()));
             const std::uint32_t amazonsByte = amazons & 0xff;
             GameDebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
-            self->multiplayer = 1;
-            self->is_host = 0;
-            self->map_name.AssignSubstr(mapName, 0, Npos());
-            self->option2a = static_cast<std::uint8_t>(option2a);
-            self->by_clan = static_cast<std::uint8_t>(byClan);
-            self->start_goods = startGoods;
-            self->valueC8 = valueC8;
+            multiplayer = 1;
+            is_host = 0;
+            map_name.AssignSubstr(mapName, 0, Npos());
+            this->option2a = static_cast<std::uint8_t>(option2a);
+            by_clan = static_cast<std::uint8_t>(byClan);
+            start_goods = startGoods;
+            this->valueC8 = valueC8;
             // A dword store over the seed word and the two bytes after it.
-            std::memcpy(&self->seed, &seed, sizeof(seed));
-            std::memcpy(self->game_guid, guid, sizeof(self->game_guid));
-            self->saved_seed = static_cast<std::uint16_t>(savedSeed);
-            self->saved_tick = counter;
-            self->randomRaceAmazons = static_cast<std::uint8_t>(amazons);
-            self->goods_objective = static_cast<std::uint8_t>(goodsObjective);
-            self->ngo_timeout = ngoTimeout;
+            std::memcpy(&this->seed, &seed, sizeof(seed));
+            std::memcpy(game_guid, guid, sizeof(game_guid));
+            saved_seed = static_cast<std::uint16_t>(savedSeed);
+            saved_tick = counter;
+            randomRaceAmazons = static_cast<std::uint8_t>(amazons);
+            goods_objective = static_cast<std::uint8_t>(goodsObjective);
+            ngo_timeout = ngoTimeout;
             GameDebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
             // Step 2.
@@ -392,7 +385,7 @@ std::uint8_t GameSettings_RemoteSetup(
                     },
                     [&] { msvc6::GameOperatorDelete(block); });
             }
-            self->map_file = file;
+            map_file = file;
             if (file == nullptr) {
                 Win32_ThrowOutOfMemory(
                     texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
@@ -401,11 +394,11 @@ std::uint8_t GameSettings_RemoteSetup(
             // Step 3.
             bool failed = false;
             if ((savegame & 0xff) != 0) {
-                failed = OpenSavegame(self);
-            } else if (IsRandomMapName(self)) {
-                MakeRandomMap(self, mapSize, field0c, symmetry, mapSeed);
+                failed = OpenSavegame(this);
+            } else if (IsRandomMapName(this)) {
+                MakeRandomMap(this, mapSize, field0c, symmetry, mapSeed);
             } else {
-                failed = OpenMap(self, checksum);
+                failed = OpenMap(this, checksum);
             }
 
             // Step 4 (0x432a20..0x432a63).
@@ -416,15 +409,15 @@ std::uint8_t GameSettings_RemoteSetup(
                 framework::UndoOnUnwind(                                // state 20
                     [&] {
                         PlayerVector_InsertAt(
-                            self->player_setups.get(),
-                            static_cast<std::int32_t>(self->player_setups->length), constructed);
+                            player_setups.get(),
+                            static_cast<std::int32_t>(player_setups->length), constructed);
                     },
                     [&] { setup.Destruct(); });
                 setup.Destruct();
             }
 
             // Step 5.
-            ok = !failed && self->map_file->GetError() == 0;
+            ok = !failed && map_file->GetError() == 0;
         },
         [&] { lock.Unlock(); });
     lock.Unlock();

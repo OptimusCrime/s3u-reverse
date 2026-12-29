@@ -1333,38 +1333,38 @@ void DistributeAreaGoods(CGameData* world) {
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
 // and of the buildings (workers, goods requests, output), phase 17
 // distributes goods in every area.
-std::uint32_t CGameData_UpdateEconomy(CGameData* world) {
-    if (world->counter_110a57c == 0) {
-        StartEconomyCycle(world);
+std::uint32_t CGameData::UpdateEconomy() {
+    if (counter_110a57c == 0) {
+        StartEconomyCycle(this);
     }
-    const std::uint32_t phase = world->counter_110a57c;
+    const std::uint32_t phase = counter_110a57c;
     if (phase >= 1 && phase <= kLastBuildingPhase) {
-        if (phase <= world->settler_high_water) {
-            MarkMilitaryPresence(world, phase);
+        if (phase <= settler_high_water) {
+            MarkMilitaryPresence(this, phase);
         }
-        for (std::uint32_t n = world->counter_110a57c; n <= world->building_high_water; n += 16) {
-            const Building& building = BuildingAt(world, n);
+        for (std::uint32_t n = counter_110a57c; n <= building_high_water; n += 16) {
+            const Building& building = BuildingAt(this, n);
             if (building.owner == kFree) {
                 continue;
             }
             if (building.buildup != 0) {
-                UpdateConstructionSite(world, n);
+                UpdateConstructionSite(this, n);
             } else {
-                UpdateFinishedBuilding(world, n);
+                UpdateFinishedBuilding(this, n);
             }
         }
     }
-    if (world->counter_110a57c == kDistributionPhase) {
-        DistributeAreaGoods(world);
+    if (counter_110a57c == kDistributionPhase) {
+        DistributeAreaGoods(this);
     }
-    const std::uint32_t next = world->counter_110a57c + 1;
-    world->counter_110a57c = next;
+    const std::uint32_t next = counter_110a57c + 1;
+    counter_110a57c = next;
     if (next == kPhases) {
-        world->counter_110a57c = 0;
+        counter_110a57c = 0;
     }
     return next;
 }
 
-S3RE_FUNCTION(0x004e05e0, CGameData_UpdateEconomy);
+S3RE_METHOD(0x004e05e0, CGameData::UpdateEconomy);
 
 }  // namespace s3re::game

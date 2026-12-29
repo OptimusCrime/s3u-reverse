@@ -10,7 +10,6 @@
 
 namespace s3re::game {
 
-s3re::game::CConnectionDialog* CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
 void CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self);
 std::uint32_t CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, std::uintptr_t arg1, std::uint32_t index);
 std::uint32_t CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, std::uintptr_t arg1);
@@ -24,9 +23,6 @@ s3re::game::CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(s3re::
 
 namespace s3re::game {
 
-__forceinline s3re::game::CConnectionDialog* CConnectionDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived) {
-    return CConnectionDialog_Construct(this, graphicsData, drawThread, sharedData, mostDerived);
-}
 __forceinline void CConnectionDialog::Destroy() {
     return CConnectionDialog_Destroy(s3re::game::ui::ElementPlace(this));
 }

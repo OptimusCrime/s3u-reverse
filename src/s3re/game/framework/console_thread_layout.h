@@ -81,25 +81,26 @@ struct CConsoleThread : framework::CGameAppDraw {
     framework::CMutex mutex_c0;  // +0xc0
                                   // (+0xd4 the virtual bases follow)
 
-    // <generated methods: python tools/class_methods.py gen>
     void* Construct(void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
     std::uint32_t CountStartupStep(std::uint32_t value);
-    void DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key);
     void EnterGame();
     void EnterMenus(std::uint32_t flag);
     void EnterState();
-    void InstallMissionCDGraphics();
     void LeaveGame();
     void LeaveMenus();
     void LeaveState();
     void ParseCommandLine();
     void ReleaseDirectDraw();
-    void RenameOldMultiplayerMaps();
     void RunPatches();
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
-    s3re::game::CSiedlerMainWindow* vf06(std::uint8_t* out) const;
-    s3re::game::framework::CGameDrawThread* vf07() const;
+    CSiedlerMainWindow* vf06(std::uint8_t* out) const;
+    framework::CGameDrawThread* vf07() const;
+
+    // <generated methods: python tools/class_methods.py gen>
+    void DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key);
+    void InstallMissionCDGraphics();
+    void RenameOldMultiplayerMaps();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, game_state) == 0x44);

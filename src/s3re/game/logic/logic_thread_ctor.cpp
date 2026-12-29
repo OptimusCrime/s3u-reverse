@@ -87,7 +87,6 @@ msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self);  // logic/dra
 framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, std::uint32_t resolution);  // framework/win32_timer.cpp
 void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self);  // framework/win32_app_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 
 namespace {
 

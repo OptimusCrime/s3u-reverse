@@ -92,59 +92,56 @@ void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t lin
 
 }  // namespace
 
-MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, s3re::game::lobby::LobbyClient* lobbyClient,
-                                          s3re::game::CLobbyManager* lobbyManager);
-
-S3RE_FUNCTION(0x00466dd0, CMenuSharedData_Construct);
+S3RE_METHOD(0x00466dd0, MenuSharedData::Construct);
 
 // Purpose: builds the data the menus share with the menu net thread: empty
 // lists and strings, the two thread events, and (when the game was started
 // from the lobby) the logon to the lobby game.
-MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, s3re::game::lobby::LobbyClient* lobbyClient,
+MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyClient,
                                           s3re::game::CLobbyManager* lobbyManager) {
-    self->net_to_event = nullptr;
-    self->net_from_event = nullptr;
-    self->net_state = 0;
-    self->requested_state = 0;
-    self->processing_request = kNoRequestProcessed;
-    self->busy = 0;
-    ::new (self->shortcuts.get()) watcom::WCValOrderedVector<framework::CConnectionShortcut>();
-    ::new (self->sessions.get()) watcom::WCValSortedVector<framework::CRunningSession>();
-    ::new (self->players.get()) watcom::WCPtrSortedVector<framework::CPlayer>();
-    self->last_error = 0;
-    self->error_flag = 0;
-    self->unk074 = 0;
-    self->status_text = kStatusTextNone;
-    self->shortcut->ConstructEmpty();
+    net_to_event = nullptr;
+    net_from_event = nullptr;
+    net_state = 0;
+    requested_state = 0;
+    processing_request = kNoRequestProcessed;
+    busy = 0;
+    ::new (shortcuts.get()) watcom::WCValOrderedVector<framework::CConnectionShortcut>();
+    ::new (sessions.get()) watcom::WCValSortedVector<framework::CRunningSession>();
+    ::new (players.get()) watcom::WCPtrSortedVector<framework::CPlayer>();
+    last_error = 0;
+    error_flag = 0;
+    unk074 = 0;
+    status_text = kStatusTextNone;
+    shortcut->ConstructEmpty();
 
     const auto allocator = msvc6::AllocatorByteFrom(lobbyClient);  // the reused argument slot's low byte
-    ConstructString(&self->text_bc, allocator);
-    self->session.ConstructEmpty();
-    ConstructString(&self->game_name, allocator);
-    ConstructString(&self->player_name, allocator);
-    ConstructString(&self->password, allocator);
-    self->online = 0;
-    self->unlinked = 0;
-    self->lobby_manager = lobbyManager;
-    self->lobby_client = lobbyClient;
-    self->lobby_group->Construct();
-    ::new (watcom::VectorOf<PatchServers>(&self->patch_servers)) PatchServers();
-    ::new (watcom::VectorOf<PatchFiles>(&self->patch_files)) PatchFiles();
-    ::new (watcom::VectorOf<PatchVersions>(&self->patch_versions)) PatchVersions();
+    ConstructString(&text_bc, allocator);
+    session.ConstructEmpty();
+    ConstructString(&game_name, allocator);
+    ConstructString(&player_name, allocator);
+    ConstructString(&password, allocator);
+    online = 0;
+    unlinked = 0;
+    lobby_manager = lobbyManager;
+    lobby_client = lobbyClient;
+    lobby_group->Construct();
+    ::new (watcom::VectorOf<PatchServers>(&patch_servers)) PatchServers();
+    ::new (watcom::VectorOf<PatchFiles>(&patch_files)) PatchFiles();
+    ::new (watcom::VectorOf<PatchVersions>(&patch_versions)) PatchVersions();
 
-    self->net_to_event = NewEvent();
-    CheckAndCreate(self->net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
-    self->net_from_event = NewEvent();
-    CheckAndCreate(self->net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
+    net_to_event = NewEvent();
+    CheckAndCreate(net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
+    net_from_event = NewEvent();
+    CheckAndCreate(net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
 
-    if (self->lobby_client != nullptr &&
-        static_cast<std::uint8_t>(self->lobby_client->IsLoggedIn()) != 0) {
+    if (lobby_client != nullptr &&
+        static_cast<std::uint8_t>(lobby_client->IsLoggedIn()) != 0) {
         const std::uint32_t value = g_config.get().Dword28();
-        self->lobby_manager->Start(&self->player_name, value, 0u);
-        self->online = 1;
-        self->lobby_group->Clear();
+        lobby_manager->Start(&player_name, value, 0u);
+        online = 1;
+        lobby_group->Clear();
     }
-    return self;
+    return this;
 }
 
 }  // namespace s3re::game

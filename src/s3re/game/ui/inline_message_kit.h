@@ -26,7 +26,6 @@ namespace s3re::game {
 // graphics/graphics_helpers.cpp
 const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {

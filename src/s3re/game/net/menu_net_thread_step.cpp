@@ -96,14 +96,11 @@ void MenuCNetThread_OpenSession(menus::CNetThread* self, framework::CRunningSess
                                                     const msvc6::String* playerName, const msvc6::String* password,
                                                     std::uint32_t lobby);  // game/net/menu_net_thread_open.cpp
 std::uint32_t DirectX_CLocalPlayer_HasMessages(s3re::game::framework::CLocalPlayer* self);  // game/framework/directx_play_players.cpp
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self,
-                                             const s3re::game::framework::CRunningSession* other);  // game/net/menu_net_thread.cpp
 s3re::game::framework::CConnectionShortcut* DirectX_CTCPConnectionShortcut_Construct(
     s3re::game::framework::CConnectionShortcut* self, msvc6::String host);  // game/framework/directx_netsession_game.cpp
 void Menu_LeaveSessionState(s3re::game::menus::CNetThread* self);  // game/net/net_small.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

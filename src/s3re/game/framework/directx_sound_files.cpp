@@ -84,7 +84,6 @@ namespace s3re::game {
 // Our replacements called here.
 msvc6::String* DirectX_CDirectSoundException_Describe(
     s3re::game::framework::CDirectSoundException* self, msvc6::String* result);             // framework/directx_sound_files.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
 
@@ -205,12 +204,6 @@ void ApplyConversion(CMemorySoundFile* file) {
 }  // namespace
 
 s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, const String* name);
-framework::CMemorySoundFile* DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, const void* format, const void* data,
-                                                    std::uint32_t bytes, std::uint32_t mode);
-void DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self);
-void DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, WaveFormat* format,
-                                                            std::uint32_t* bytes);
-void* DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, std::uint32_t count, void* dest);
 s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where,
                                                          std::uint32_t mostDerived);
 String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, String* result);
@@ -250,15 +243,15 @@ framework::CSoundFile::~CSoundFile() noexcept(false) {
     game::EraseAndFree(&name);
 }
 
-S3RE_FUNCTION(0x005c24e0, DirectX_CMemorySoundFile_Construct);
+S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::Construct);
 
 // Purpose: constructor of the sound source that reads a sample from memory
 // (a sample of the mapped SND files), optionally converted to 8 bits and
 // half the rate for slower machines.
-framework::CMemorySoundFile* DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, const void* format, const void* data,
+framework::CMemorySoundFile* framework::CMemorySoundFile::Construct(const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode) {
-    ::new (self) CMemorySoundFile(format, data, bytes, mode);
-    return self;
+    ::new (this) CMemorySoundFile(format, data, bytes, mode);
+    return this;
 }
 
 framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
@@ -269,39 +262,39 @@ framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const vo
     ApplyConversion(this);
 }
 
-S3RE_FUNCTION(0x005c27b0, DirectX_CMemorySoundFile_Rewind);
+S3RE_METHOD(0x005c27b0, framework::CMemorySoundFile::Rewind);
 
 // Purpose: Open and Close of a sample in memory: start reading from its
 // beginning.
-void DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self) {
-    self->position = 0;
+void framework::CMemorySoundFile::Rewind() {
+    position = 0;
 }
 
-S3RE_FUNCTION(0x005c27c0, DirectX_CMemorySoundFile_GetFormat);
+S3RE_METHOD(0x005c27c0, framework::CMemorySoundFile::GetFormat);
 
 // Purpose: tells the effect the sample's format and size (to create its
 // DirectSound buffer).
-void DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, WaveFormat* format,
+void framework::CMemorySoundFile::GetFormat(WaveFormat* format,
                                                             std::uint32_t* bytes) {
-    CMemorySoundFile* const file = self;
+    CMemorySoundFile* const file = this;
     std::memcpy(format, &file->format, sizeof(WaveFormat));
     *bytes = file->bytes;
 }
 
-S3RE_FUNCTION(0x005c2800, DirectX_CMemorySoundFile_Read);
+S3RE_METHOD(0x005c2800, framework::CMemorySoundFile::Read);
 
 // Purpose: delivers the next `count` bytes of the sample, converted to 8
 // bits in modes 2 and 4.
-void* DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, std::uint32_t count, void* dest) {
-    CMemorySoundFile* const file = self;
+void* framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
+    CMemorySoundFile* const file = this;
     auto* out = static_cast<std::uint8_t*>(dest);
     if (file->mode == kModeCopy) {
         std::memcpy(out, file->data + file->position, count);
         file->position += count;
-        return self;
+        return this;
     }
     if (file->mode != kModeTo8Bit && file->mode != kModeTo8BitHalfRate) {
-        return self;
+        return this;
     }
     const std::uint32_t step = file->mode;  // bytes per input sample: 2, or 4 to skip every other one
     for (std::uint32_t i = 0; i < count; ++i) {
@@ -309,7 +302,7 @@ void* DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, std::uint
         out[i] = static_cast<std::uint8_t>(file->data[file->position + 1] + kSignFlip);
         file->position += step;
     }
-    return self;
+    return this;
 }
 
 // ---------------------------------------------------------------------------

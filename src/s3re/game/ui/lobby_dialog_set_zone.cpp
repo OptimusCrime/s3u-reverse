@@ -84,13 +84,13 @@ void CLobbyDialog_SetZone(CLobbyDialog* self, std::uint32_t zone) {
         text.allocator = static_cast<std::uint8_t>(zone);
         msvc6::String_Tidy(&text, 0);  // (from "" through two empty temporaries)
         self->chat_edit.SetText(&text);
-        msvc6::String_Split(&text);
+        text.Split();
         const std::uint32_t npos = g_stringNpos.get();
         const std::uint32_t n = text.len < npos ? text.len : npos;
         if (n != 0) {
             msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
             const std::uint32_t rest = text.len - n;
-            if (msvc6::String_Grow(&text, rest, 0)) {
+            if (text.Grow(rest, 0)) {
                 text.len = rest;
                 text.ptr[rest] = 0;
             }

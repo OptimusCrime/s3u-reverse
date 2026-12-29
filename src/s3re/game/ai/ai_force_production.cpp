@@ -118,9 +118,6 @@ void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 void AI_SendSetBuildingWorking(const void* player, const void* building, const void* working);  // ai/ai_commands.cpp
 void AI_SendPrioritizeSite(const std::uint32_t*, const std::uint8_t*);  // ai/ai_prioritize_site.cpp
-void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
-std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, std::uint32_t bits);  // ai/ai_computer_player.cpp
-void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, std::uint32_t result, std::uint32_t value);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -473,7 +470,7 @@ std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/,
 
 std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
     auto* const note = static_cast<RequestNote*>(wareRequest);
-    CComputerPlayer_DeactivateNoteOf(g_aiPlayer, note);
+    g_aiPlayer->DeactivateNoteOf(note);
     note->SetFlags(kNoteFlagWorkedOn);
     const std::uint32_t found = LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(this, note);
     note->ReportToRequester(found != 0 ? kToolFound : 0, 0);

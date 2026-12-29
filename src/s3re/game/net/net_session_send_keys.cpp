@@ -69,13 +69,11 @@ static_assert(offsetof(KeysMessage, keys) == offsetof(KeysMessage, type) + kHead
 
 }  // namespace
 
-void CNetSession_SendTypedKeys(net::NetSession* self, const VectorBase* keys);
-
-S3RE_FUNCTION(0x00471ed0, CNetSession_SendTypedKeys);
+S3RE_METHOD(0x00471ed0, net::NetSession::SendTypedKeys);
 
 // Purpose: Sends the keys the local player typed in the network game setup
 // (its chat line) to the other players as a message of type 0x1b.
-void CNetSession_SendTypedKeys(net::NetSession* self, const VectorBase* keys) {
+void net::NetSession::SendTypedKeys(const VectorBase* keys) {
     KeysMessage message{};
     message.type = kMessageTypedKeys;
     message.size = static_cast<std::uint8_t>((static_cast<std::uint8_t>(keys->length) + 2) * 2);
@@ -84,7 +82,7 @@ void CNetSession_SendTypedKeys(net::NetSession* self, const VectorBase* keys) {
         message.keys[i] = static_cast<const std::uint16_t*>(keys->data)[i];
     }
     const std::uint32_t count = keys->length;
-    self->local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
+    local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
 }
 
 }  // namespace s3re::game

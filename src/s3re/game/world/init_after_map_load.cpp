@@ -31,25 +31,24 @@ constexpr std::uint32_t kSpellsPerRace = 8;
 
 }  // namespace
 
-void CGameData_InitAfterMapLoad(CGameData* world);
-S3RE_FUNCTION(0x004fd020, CGameData_InitAfterMapLoad);
+S3RE_METHOD(0x004fd020, CGameData::InitAfterMapLoad);
 
 // Purpose: Finishes a world built from a map: shades, fog of war, minimap,
 // the players' info and start mana, the camera on the local player.
-void CGameData_InitAfterMapLoad(CGameData* world) {
-    world->InitTileShadesAndMapEdge();
-    world->RebuildFogOfWar();
-    world->RebuildFogOfWar();
-    world->BuildMinimap();
-    world->ClearPlayerListLengths();
-    world->InitPlayerInfo();
-    world->counter_110a57c = 0;
-    world->camera_drawn_x = kCameraNotDrawn;
-    world->camera_drawn_y = kCameraNotDrawn;
-    world->CenterCameraOnLocalPlayer();
-    world->fog_cycle = 0;
-    world->minimap_cycle = kMinimapCycleStart;
-    for (layout::Player& player : world->players) {
+void CGameData::InitAfterMapLoad() {
+    InitTileShadesAndMapEdge();
+    RebuildFogOfWar();
+    RebuildFogOfWar();
+    BuildMinimap();
+    ClearPlayerListLengths();
+    InitPlayerInfo();
+    counter_110a57c = 0;
+    camera_drawn_x = kCameraNotDrawn;
+    camera_drawn_y = kCameraNotDrawn;
+    CenterCameraOnLocalPlayer();
+    fog_cycle = 0;
+    minimap_cycle = kMinimapCycleStart;
+    for (layout::Player& player : players) {
         if (player.active == 0) {
             continue;
         }

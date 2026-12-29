@@ -48,34 +48,35 @@ struct String {
     std::uint8_t& ReferenceCount() const { return StringBlockOf(ptr).references; }
     void* Block() const { return ptr - 1; }
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::msvc6::String* AppendSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-    s3re::msvc6::String* AssignChars(const char* s, std::uint32_t n);
-    s3re::msvc6::String* AssignRepeat(std::uint32_t n, std::uint32_t c);
-    s3re::msvc6::String* AssignSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-    s3re::msvc6::String* AssignText(const char* s);
-    s3re::msvc6::String* AssignTextOrEmpty(const char* s);
+    String* AppendSubstr(const String* x, std::uint32_t pos, std::uint32_t n);
+    String* AssignRepeat(std::uint32_t n, std::uint32_t c);
+    String* AssignText(const char* s);
+    String* AssignTextOrEmpty(const char* s);
     char* At(std::uint32_t pos);
     const char* CStr() const;
     std::int32_t CompareChars(std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count) const;
-    std::int32_t Compare(const s3re::msvc6::String* other) const;
+    std::int32_t Compare(const String* other) const;
     std::int32_t CompareText(const char* s) const;
     void Copy(std::uint32_t n);
-    s3re::msvc6::String* Default(const std::uint8_t* allocator);
-    void Destroy();
     void Eos(std::uint32_t n);
-    s3re::msvc6::String* Erase(std::uint32_t pos, std::uint32_t n);
     std::uint32_t Find(const char* s, std::uint32_t pos, std::uint32_t n) const;
     void Freeze();
-    s3re::msvc6::String* FromChars(const char* s, std::uint32_t n);
-    s3re::msvc6::String* FromRepeat(std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
-    s3re::msvc6::String* FromSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-    s3re::msvc6::String* FromSubstrDefault(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-    s3re::msvc6::String* FromText(const char* s, const std::uint8_t* allocator);
+    String* FromRepeat(std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
+    String* FromSubstrDefault(const String* x, std::uint32_t pos, std::uint32_t n);
     bool Grow(std::uint32_t n, std::uint32_t trim);
     const char* IndexConst(std::uint32_t pos) const;
     std::uint32_t MaxSize() const;
     void Split();
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::msvc6::String* AssignChars(const char* s, std::uint32_t n);
+    s3re::msvc6::String* AssignSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
+    s3re::msvc6::String* Default(const std::uint8_t* allocator);
+    void Destroy();
+    s3re::msvc6::String* Erase(std::uint32_t pos, std::uint32_t n);
+    s3re::msvc6::String* FromChars(const char* s, std::uint32_t n);
+    s3re::msvc6::String* FromSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
+    s3re::msvc6::String* FromText(const char* s, const std::uint8_t* allocator);
     void Tidy(std::uint32_t built);
     void TidyFree();
     // </generated methods>
@@ -83,7 +84,6 @@ struct String {
 static_assert(sizeof(void*) != 4 || sizeof(String) == 16, "must match the MSVC 6.0 layout");
 
 // _Eos(n): set the length to n and write the terminating zero (0x00401f60).
-void String_Eos(String* self, std::uint32_t n);
 
 // _Tidy(built) (0x00402170): release the buffer if `built`, then empty.
 void String_Tidy(String* self, std::uint32_t built);
@@ -92,18 +92,14 @@ void String_Tidy(String* self, std::uint32_t built);
 void String_TidyFree(String* self);
 
 // max_size() (0x00402260): 0xFFFFFFFD.
-std::uint32_t String_MaxSize(const String* self);
 
 // _Copy(n) (0x00402270): move the text into a new, unshared buffer of
 // capacity n | 31.
-void String_Copy(String* self, std::uint32_t n);
 
 // _Grow(n, trim) (0x00401f80): make room for n characters in an unshared
 // buffer; false if the string is empty afterwards (n == 0).
-bool String_Grow(String* self, std::uint32_t n, std::uint32_t trim);
 
 // _Split() (0x004020a0): give a shared string its own copy of the text.
-void String_Split(String* self);
 
 // assign(const char* s, n) (0x004021c0).
 String* String_AssignChars(String* self, const char* s, std::uint32_t n);
@@ -143,41 +139,30 @@ String* String_FromSubstr(String* self, const String* x, std::uint32_t pos,
 // the same as String_FromSubstr, but the allocator byte is the low byte of
 // x's address (the compiler let the empty allocator argument share the
 // stack slot of x). thiscall, ret 0Ch.
-String* String_FromSubstrDefault(String* self, const String* x, std::uint32_t pos,
-                                 std::uint32_t n);
 
 // string(const char* s, const allocator&) (0x00407a50).
 String* String_FromText(String* self, const char* s,
                         const std::uint8_t* allocator);
 
 // string(n, c, const allocator&) (0x005f3bf0).
-String* String_FromRepeat(String* self, std::uint32_t n, std::uint32_t c,
-                          const std::uint8_t* allocator);
 
 // erase(pos, n) (0x00407b10).
 String* String_Erase(String* self, std::uint32_t pos, std::uint32_t n);
 
 // operator=(const char* s) (0x00409a90).
-String* String_AssignText(String* self, const char* s);
 
 // assign(n, c) (0x0041f430).
-String* String_AssignRepeat(String* self, std::uint32_t n, std::uint32_t c);
 
 // Assigns s, or the empty text at 0x7a7868 when s is null (0x00413d70).
-String* String_AssignTextOrEmpty(String* self, const char* s);
 
 // operator[](pos), the non-const one that freezes the buffer (0x004142d0).
-char* String_At(String* self, std::uint32_t pos);
 
 // operator[](pos) const (0x00414370): c_str() + pos when there is a buffer,
 // else the static empty string (pos ignored).
-const char* String_IndexConst(const String* self, std::uint32_t pos);
 
 // append(x, pos, n) (0x0042f920).
-String* String_AppendSubstr(String* self, const String* x, std::uint32_t pos, std::uint32_t n);
 
 // _Freeze() (0x00414490).
-void String_Freeze(String* self);
 
 // operator+(const string&, const string&) (0x00409e60), __cdecl with the
 // result object as hidden first argument.

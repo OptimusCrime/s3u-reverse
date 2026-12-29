@@ -48,12 +48,15 @@ struct CFTPThread : framework::CMessagedThread {
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
     void Delete() { delete static_cast<framework::CThread*>(this); }
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::menus::CFTPThread* ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
-    s3re::game::menus::CFTPThread* ConstructFiles(const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
+    CFTPThread* ConstructFile(const msvc6::String* url, std::uint32_t value, std::uint32_t owner,
+                              std::uint32_t mostDerived);
+    CFTPThread* ConstructFiles(const msvc6::String* url, const watcom::VectorBase* files,
+                               const watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
     void CloseConnection();
     std::uint32_t Position();
-    s3re::msvc6::String* ResponseText(s3re::msvc6::String* result);
+    msvc6::String* ResponseText(msvc6::String* result);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetError() const;
     std::uint8_t IsDone() const;
     // </generated methods>
@@ -75,13 +78,6 @@ namespace s3re::game {
 // The download thread for a list of files on one server (url: its folder),
 // and for one file given by its full address. `mostDerived` builds the
 // virtual bases too.
-menus::CFTPThread* CFTPThread_ConstructFiles(menus::CFTPThread* self, const msvc6::String* url,
-                                             const watcom::VectorBase* files,
-                                             const watcom::VectorBase* sizes, std::uint32_t owner,
-                                             std::uint32_t mostDerived);
-menus::CFTPThread* CFTPThread_ConstructFile(menus::CFTPThread* self, const msvc6::String* url,
-                                            std::uint32_t value, std::uint32_t owner,
-                                            std::uint32_t mostDerived);
 
 }  // namespace s3re::game
 #include "game/net/ftp_thread_methods.h"

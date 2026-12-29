@@ -72,9 +72,6 @@ void JmpThunk_5befd0();                                             // msvc6/thu
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam,
-    std::uintptr_t lParam);                                                 // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

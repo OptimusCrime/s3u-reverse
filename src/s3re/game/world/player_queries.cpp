@@ -55,11 +55,10 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
 
 // Purpose: Finds the active player whose index/team field matches a value. Probably used to map between a
 // player's slot and their in-game number.
-std::uint32_t CGameData_FindPlayerByField0C(CGameData* world,
-                                            std::uint32_t value) {
+std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
     // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        const Player& record = world->players[player];
+        const Player& record = players[player];
         if (record.active != 0 && record.town_placed == 0 &&
             static_cast<std::uint32_t>(record.team) == value) {
             return player;
@@ -102,21 +101,21 @@ std::uint32_t SurveyWeight(std::uint32_t index) {
 
 // Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
 // player's start position. Probably a leftover from tuning the maps or the computer players.
-void CGameData_LogPlayerLandResources(CGameData* world, std::uint32_t player) {
-    const Player& record = world->players[player];  // player is not checked
+void CGameData::LogPlayerLandResources(std::uint32_t player) {
+    const Player& record = players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
     const auto py = static_cast<std::uint32_t>(record.start_y);
     std::uint32_t land = 0, trees = 0, stone = 0, coal = 0, iron = 0, gold = 0, sulfur = 0, gems = 0, fish = 0,
                   swamp = 0, stream = 0;
     for (std::uint32_t i = 0; i < kSurveyEntries; ++i) {
         const std::uint32_t weight = SurveyWeight(i);
-        const std::uint32_t x = static_cast<std::uint32_t>(world->offsets[i].dx) + px;
-        const std::uint32_t y = static_cast<std::uint32_t>(world->offsets[i].dy) + py;
-        const std::uint32_t size = world->map_size;  // re-read every entry, like the original
+        const std::uint32_t x = static_cast<std::uint32_t>(offsets[i].dx) + px;
+        const std::uint32_t y = static_cast<std::uint32_t>(offsets[i].dy) + py;
+        const std::uint32_t size = map_size;  // re-read every entry, like the original
         if (x >= size || y >= size) {
             continue;
         }
-        const layout::Tile& tile = world->tiles[x][y];
+        const layout::Tile& tile = tiles[x][y];
         const std::uint32_t terrain = tile.terrain;
         if ((terrain & kTerrainClassMask) == kTerrainClassGrass) {
             land += weight;
@@ -151,8 +150,8 @@ void CGameData_LogPlayerLandResources(CGameData* world, std::uint32_t player) {
                  sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
 }
 
-S3RE_FUNCTION(0x00507f60, CGameData_LogPlayerLandResources);
-S3RE_FUNCTION(0x00507f10, CGameData_FindPlayerByField0C);
+S3RE_METHOD(0x00507f60, CGameData::LogPlayerLandResources);
+S3RE_METHOD(0x00507f10, CGameData::FindPlayerByField0C);
 S3RE_FUNCTION(0x004ffd60, GoodAllowedForRace);
 
 }  // namespace s3re::game

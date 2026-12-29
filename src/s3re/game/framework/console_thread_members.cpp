@@ -82,7 +82,6 @@ void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self);        // framework/console_thread_members.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
@@ -162,9 +161,9 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 // game) before it changes to another; when the program is exiting, also
 // destroys the window, DirectDraw, the mouse, the lobby and the network
 // session objects.
-void CConsoleThread_LeaveState(CConsoleThread* self) {
-    CConsoleThread* const thread = self;
-    switch (self->game_state) {
+void CConsoleThread::LeaveState() {
+    CConsoleThread* const thread = this;
+    switch (game_state) {
     case kStateMenus:
         thread->LeaveMenus();
         break;
@@ -177,36 +176,36 @@ void CConsoleThread_LeaveState(CConsoleThread* self) {
         break;
     }
     }
-    if (self->exiting_b1 == 0) {
+    if (exiting_b1 == 0) {
         return;
     }
-    if (self->mouse != 0) {
-        self->mouse->DIUnacquire();
+    if (mouse != 0) {
+        mouse->DIUnacquire();
     }
-    if (self->mouse != 0) {
-        delete self->mouse;
+    if (mouse != 0) {
+        delete mouse;
     }
-    if (self->direct_draw != 0) {
+    if (direct_draw != 0) {
         thread->ReleaseDirectDraw();
     }
-    if (self->lobby_manager != 0) {
-        delete self->lobby_manager;
+    if (lobby_manager != 0) {
+        delete lobby_manager;
     }
-    self->lobby_manager = 0;
-    if (self->lobby != nullptr) {
-        delete self->lobby;
+    lobby_manager = 0;
+    if (lobby != nullptr) {
+        delete lobby;
     }
-    self->lobby = nullptr;
-    delete self->main_window;
-    self->main_window = 0;
-    if (self->console_queue != 0) {
-        delete self->console_queue;
+    lobby = nullptr;
+    delete main_window;
+    main_window = 0;
+    if (console_queue != 0) {
+        delete console_queue;
     }
-    self->console_queue = 0;
-    if (self->net_session != 0) {
-        delete self->net_session;
+    console_queue = 0;
+    if (net_session != 0) {
+        delete net_session;
     }
-    self->net_session = 0;
+    net_session = 0;
 }
 
 std::uint32_t CConsoleThread::Shutdown() {
@@ -216,29 +215,29 @@ std::uint32_t CConsoleThread::Shutdown() {
 
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
-void CConsoleThread_ReleaseDirectDraw(CConsoleThread* self) {
+void CConsoleThread::ReleaseDirectDraw() {
     WindowHandle window = nullptr;
-    if (self->main_window != 0) {
-        window = self->main_window->GetHandle();
+    if (main_window != 0) {
+        window = main_window->GetHandle();
     }
-    RestoreDisplayMode(self->direct_draw);
+    RestoreDisplayMode(direct_draw);
     const std::int32_t hr =
-        self->direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
+        direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
-    delete self->direct_draw;
-    self->direct_draw = 0;
+    delete direct_draw;
+    direct_draw = 0;
 }
 
 // Purpose: Switches the screen to the resolution of a screen layout (0:
 // 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-std::uint32_t CConsoleThread_SetDisplayMode(CConsoleThread* self, std::uint32_t mode) {
+std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
     const std::int32_t hr =
-        self->direct_draw->directDraw
+        direct_draw->directDraw
             ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
     using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     const std::uint32_t result =
@@ -260,9 +259,9 @@ void DrawData_Destroy(DrawDataView* self) {
     });
 }
 
-S3RE_FUNCTION(0x00405380, CConsoleThread_LeaveState);
-S3RE_FUNCTION(0x00405b40, CConsoleThread_ReleaseDirectDraw);
-S3RE_FUNCTION(0x00405c80, CConsoleThread_SetDisplayMode);
+S3RE_METHOD(0x00405380, CConsoleThread::LeaveState);
+S3RE_METHOD(0x00405b40, CConsoleThread::ReleaseDirectDraw);
+S3RE_METHOD(0x00405c80, CConsoleThread::SetDisplayMode);
 S3RE_FUNCTION(0x00405a50, DrawData_Destroy);
 
 }  // namespace s3re::game

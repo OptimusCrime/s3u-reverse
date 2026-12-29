@@ -85,16 +85,12 @@ namespace s3re::game {
 // graphics/directx_surface.cpp
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 // graphics/gfx_draw.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
-void DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, s3re::game::framework::CDirectDraw* owner);
 s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
 std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t);
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
@@ -103,11 +99,7 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
                            const msvc6::String* location);
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
-std::uint32_t CGraphicsData_LanguageCount(gfx::CGraphicsData* self);
-void CGraphicsData_SetLanguage(gfx::CGraphicsData* self, std::uint32_t language);
 // graphics/gfx_loader.cpp
-void CGraphicsData_Open(gfx::CGraphicsData* self, const void* format, const msvc6::String* basePath,
-                        std::uint32_t detachMode, std::uint32_t groupSet);
 // graphics/graphics_helpers.cpp
 // net/net_help_types.cpp
 // sound/sound_data.cpp
@@ -170,7 +162,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     if (primary == nullptr) {
         OutOfMemory(texts::kLpPrimary, kLinePrimary);
     }
-    DirectX_CSimpleSurface_SetDirectDraw(primary, self);
+    primary->SetDirectDraw(self);
     DirectX_CPrimarySurface_Create(primary);
     self->CGameDrawer::SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
@@ -188,7 +180,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     if (back == nullptr) {
         OutOfMemory(texts::kLpBack, kLineBack);
     }
-    DirectX_CSimpleSurface_SetDirectDraw(back, self);
+    back->SetDirectDraw(self);
     back->Create(desc->width, desc->height);
     self->CGameDrawer::AddSurface(back);
 }
@@ -297,7 +289,7 @@ bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     if (mouse == nullptr) {
         OutOfMemory(texts::kLpMouse, kLineMouse);
     }
-    DirectX_CSimpleSurface_SetDirectDraw(mouse, self);
+    mouse->SetDirectDraw(self);
     if ((mouse->IsOverlaySupported() & 0xff) == 0) {
         DeleteMouseSurface(self);
         return false;

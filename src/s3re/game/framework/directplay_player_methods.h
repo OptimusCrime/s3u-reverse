@@ -8,44 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CPlayer* DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self);
-void DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self);
-std::uint32_t DirectX_CPlayer_Equals(s3re::game::framework::CPlayer* self, const s3re::game::framework::CPlayer* other);
-std::uint32_t DirectX_CPlayer_GetDirectPlayVersion(s3re::game::framework::CPlayer* self);
-const s3re::msvc6::String* DirectX_CPlayer_GetName(s3re::game::framework::CPlayer* self);
-std::uint32_t DirectX_CPlayer_Less(s3re::game::framework::CPlayer* self, const s3re::game::framework::CPlayer* other);
-void DirectX_CPlayer_SetDirectPlay(s3re::game::framework::CPlayer* self, s3re::game::framework::CDirectPlay* directPlay);
-void DirectX_CPlayer_SetPlayerData(s3re::game::framework::CPlayer* self, const void* data, std::uint32_t size, std::uint32_t flags);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CPlayer* CPlayer::ConstructDefault() {
-    return s3re::game::DirectX_CPlayer_ConstructDefault(this);
-}
-__forceinline void CPlayer::Destroy() {
-    return s3re::game::DirectX_CPlayer_Destroy(this);
-}
-__forceinline std::uint32_t CPlayer::Equals(const s3re::game::framework::CPlayer* other) {
-    return s3re::game::DirectX_CPlayer_Equals(this, other);
-}
-__forceinline std::uint32_t CPlayer::GetDirectPlayVersion() {
-    return s3re::game::DirectX_CPlayer_GetDirectPlayVersion(this);
-}
-__forceinline const s3re::msvc6::String* CPlayer::GetName() {
-    return s3re::game::DirectX_CPlayer_GetName(this);
-}
-__forceinline std::uint32_t CPlayer::Less(const s3re::game::framework::CPlayer* other) {
-    return s3re::game::DirectX_CPlayer_Less(this, other);
-}
-__forceinline void CPlayer::SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay) {
-    return s3re::game::DirectX_CPlayer_SetDirectPlay(this, directPlay);
-}
-__forceinline void CPlayer::SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags) {
-    return s3re::game::DirectX_CPlayer_SetPlayerData(this, data, size, flags);
-}
 
 }  // namespace s3re::game::framework

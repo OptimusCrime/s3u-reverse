@@ -75,20 +75,18 @@ void AssignThroughAssignAndCopy(String* target, const char* text, const std::uin
 
 }  // namespace
 
-void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self);
-
-S3RE_FUNCTION(0x006157c0, Win32_CCDAudio_CreateCallbackWindow);
+S3RE_METHOD(0x006157c0, framework::CCDAudio::CreateCallbackWindow);
 
 // Purpose: creates the hidden window the CD music player's commands and
 // notifications go through.
-void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self) {
+void framework::CCDAudio::CreateCallbackWindow() {
     SizedWindowClass windowClass;
     windowClass.bytes = sizeof(SizedWindowClass);
     windowClass.style = 0;
     windowClass.procedure = &Win32_CCDAudio_CallbackWindowProc;
     windowClass.class_extra_bytes = 0;
     windowClass.window_extra_bytes = 0;
-    windowClass.program = self->instance;
+    windowClass.program = instance;
     windowClass.icon = nullptr;
     windowClass.cursor = nullptr;
     windowClass.background = nullptr;
@@ -103,10 +101,10 @@ void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self) {
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
-    self->window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
+    window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
                                                  0, kAnyPlace, kAnyPlace, kAnyPlace, kAnyPlace,
-                                                 nullptr, nullptr, self->instance, self);
-    if (self->window == nullptr) {
+                                                 nullptr, nullptr, instance, this);
+    if (window == nullptr) {
         String location;
         framework::MakeEmpty(&location, allocator);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), &allocator);

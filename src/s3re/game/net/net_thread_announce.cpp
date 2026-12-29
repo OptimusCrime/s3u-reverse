@@ -96,8 +96,6 @@ namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
 lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(lobby::StatusMessage* self, std::uint32_t a,
                                                            std::uint32_t b, std::uint32_t c);
-::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, std::uint32_t id,
-        ::s3re::game::framework::CPlayer* player);
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -241,8 +239,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 // whether none was found (`missed`).
 bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
     net::CRequestType* const request = NewObject<net::CRequestType>(kRequestTypeBytes, [packet](void* block) {
-        return CRequestType_ConstructKey(
-            static_cast<net::CRequestType*>(block), packet[kPacketSender], packet[kPacketSequence]);
+        return static_cast<net::CRequestType*>(block)->ConstructKey(packet[kPacketSender], packet[kPacketSequence]);
     });
     if (request == nullptr) {
         ThrowOutOfMemory(texts::kNetLpReq, kLineRequest);

@@ -60,17 +60,6 @@
 
 namespace s3re::game {
 // Our replacements called here.
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other);  // net/lobby_memory_block.cpp
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self,
-                                                  const s3re::game::framework::CMemoryBlock* other);  // framework/framework_small.cpp
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr,
-                                         const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
-s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(s3re::game::lobby_protocol::PlayerIndex* selfPtr,
-                                           const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // net/protocol_player_index_copy.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self,
-                                                    const s3re::game::framework::CLMMessageBlock* other);  // framework/framework_small.cpp
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self,
-                                                      const s3re::game::framework::CLMMessageBlock* other);  // net/protocol_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::watcom {
@@ -94,15 +83,15 @@ T* ElementAt(const VectorBase* self, std::uint32_t index) {
 
 // The inlined CLMGeneric copy constructor.
 void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    game::Lobby_MemoryBlock_Copy(to->block.get(), from->block.get());
+    to->block.get()->Copy(from->block.get());
     ::new (to) CLMGeneric(CLMGeneric::BlockIsBuilt{});
 }
 
 void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    game::Lobby_CPlayerIndex_Copy(to, from);
+    to->Copy(from);
 }
 void CopyMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
-    game::Lobby_CLMMessageBlock_Copy(to, from);
+    to->Copy(from);
 }
 
 template <typename T>
@@ -244,13 +233,13 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, voi
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
 void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    game::Lobby_MemoryBlock_Assign(to->block.get(), from->block.get());
+    to->block.get()->Assign(from->block.get());
 }
 void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
-    game::Lobby_CPlayerIndex_Assign(to, from);
+    to->Assign(from);
 }
 void AssignMessageBlock(CLMMessageBlock* to, const CLMMessageBlock* from) {
-    game::Lobby_CLMMessageBlock_Assign(to, from);
+    to->Assign(from);
 }
 
 }  // namespace

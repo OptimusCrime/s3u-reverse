@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::ui::CStaticColorIndexedFrame* CStaticColorIndexedFrame_Construct(s3re::game::ui::CStaticColorIndexedFrame* self, const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
-std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-void CStaticColorIndexedFrame_SetFrame(s3re::game::ui::CStaticColorIndexedFrame* self, std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CStaticColorIndexedFrame* CStaticColorIndexedFrame::Construct(const s3re::PixelRect* rect, std::uint32_t file, std::uint32_t frame, std::uint32_t colour) {
-    return s3re::game::CStaticColorIndexedFrame_Construct(this, rect, file, frame, colour);
-}
-__forceinline std::uint32_t CStaticColorIndexedFrame::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CStaticColorIndexedFrame_Draw(this, surface, clip, b);
-}
-__forceinline void CStaticColorIndexedFrame::SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour) {
-    return s3re::game::CStaticColorIndexedFrame_SetFrame(this, file, frame, colour);
-}
 
 }  // namespace s3re::game::ui

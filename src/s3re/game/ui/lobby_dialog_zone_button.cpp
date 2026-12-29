@@ -102,7 +102,7 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
     if (n != 0) {
         msvc6::Crt_memmove(text.ptr, text.ptr + n, text.len - n);
         const std::uint32_t rest = text.len - n;
-        if (msvc6::String_Grow(&text, rest, 0)) {
+        if (text.Grow(rest, 0)) {
             text.len = rest;
             text.ptr[rest] = 0;
         }

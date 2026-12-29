@@ -160,17 +160,17 @@ void GameConfig_Destruct(GameConfig* self) {
 }
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
-msvc6::String* GameConfig_FontName(const GameConfig* self, msvc6::String* out) {
+msvc6::String* GameConfig::FontName(msvc6::String* out) const {
     out->allocator = msvc6::AllocatorByteFrom(out);
     msvc6::detail::Clear(out);
-    msvc6::String_AssignSubstr(out, &self->font_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(out, &font_name, 0, msvc6::detail::Npos());
     return out;
 }
 
 // Purpose: Whether an id is in the configuration's sorted id list
 // (probably a campaign mission that was won; the load dialog asks).
-std::uint32_t GameConfig_HasCampaignId(GameConfig* self, std::int32_t id) {
-    watcom::VectorBase* ids = &self->campaign_ids;
+std::uint32_t GameConfig::HasCampaignId(std::int32_t id) {
+    watcom::VectorBase* ids = &campaign_ids;
     std::int32_t index = 0;
     if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
         return 1;
@@ -180,8 +180,8 @@ std::uint32_t GameConfig_HasCampaignId(GameConfig* self, std::int32_t id) {
 
 // Purpose: Adds an id to the configuration's sorted id list or removes it
 // (probably marks a campaign mission as won), noting that it changed.
-void GameConfig_SetCampaignId(GameConfig* self, std::int32_t id, std::uint32_t add) {
-    watcom::VectorBase* ids = &self->campaign_ids;
+void GameConfig::SetCampaignId(std::int32_t id, std::uint32_t add) {
+    watcom::VectorBase* ids = &campaign_ids;
     std::int32_t index = 0;
     if ((add & 0xff) != 0) {
         if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
@@ -192,7 +192,7 @@ void GameConfig_SetCampaignId(GameConfig* self, std::int32_t id, std::uint32_t a
             Find(ids, &id, kFindInsertPosition, &index);
         }
         watcom::IntVectorOf(ids)->InsertAt(index, &id);
-        self->campaign_ids_changed = 1;
+        campaign_ids_changed = 1;
         return;
     }
     if (ids->length == 0 || Find(ids, &id, kFindAny, &index) == 0) {
@@ -208,7 +208,7 @@ void GameConfig_SetCampaignId(GameConfig* self, std::int32_t id, std::uint32_t a
         ids->length -= 1;
         ids->filled -= 1;
     }
-    self->campaign_ids_changed = 1;
+    campaign_ids_changed = 1;
 }
 
 using ConstructFn = GameConfig* (*)(GameConfig* self);
@@ -218,9 +218,9 @@ using HasIdFn = std::uint32_t (*)(GameConfig* self, std::int32_t id);
 using SetIdFn = void (*)(GameConfig* self, std::int32_t id, std::uint32_t add);
 S3RE_FUNCTION(0x0040d170, GameConfig_Construct);
 S3RE_FUNCTION(0x0040d470, GameConfig_Destruct);
-S3RE_FUNCTION(0x00413070, GameConfig_FontName);
-S3RE_FUNCTION(0x00413ee0, GameConfig_HasCampaignId);
-S3RE_FUNCTION(0x00413f20, GameConfig_SetCampaignId);
+S3RE_METHOD(0x00413070, GameConfig::FontName);
+S3RE_METHOD(0x00413ee0, GameConfig::HasCampaignId);
+S3RE_METHOD(0x00413f20, GameConfig::SetCampaignId);
 
 namespace {
 

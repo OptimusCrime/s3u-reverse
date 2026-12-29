@@ -110,13 +110,8 @@ namespace s3re::game {
 // Our replacements called here; the lobby records'
 // members in net/lobby_player_records.cpp, lobby_group.cpp,
 // lobby_private_chat.cpp and lobby_client_records.cpp.
-s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(game::lobby::Player* self, const s3re::game::lobby::Player* other);
 s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);
-s3re::game::lobby::Group* LobbyClient_CGroup_Copy(game::lobby::Group* self, const s3re::game::lobby::Group* other);
 void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
-s3re::game::lobby::Group* LobbyClient_CGroup_Assign(game::lobby::Group* self, const s3re::game::lobby::Group* other);
-std::uint32_t LobbyClient_CGroup_Less(game::lobby::Group* self, lobby::Group* other);
-s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, const s3re::game::lobby::PrivateChat* other);
 std::uint32_t LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, const s3re::game::lobby::StatusMessage* other);
 }  // namespace s3re::game
 

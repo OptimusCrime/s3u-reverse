@@ -176,7 +176,7 @@ S3RE_CONSTANT(g_table659654, 0x659654, const std::int32_t[4]);
 S3RE_CONSTANT(g_table658ee4, 0x658ee4, const std::int32_t[]);
 
 // ------------------------------------------------------------ effects and spells
-// Per variant 0..3 the x and y offsets of MapEffects_Spawn_544dc0.
+// Per variant 0..3 the x and y offsets of MapEffectTable::Spawn_544dc0.
 S3RE_CONSTANT(g_spawnOffsetsX, 0x65a19c, const std::uint32_t[4]);
 S3RE_CONSTANT(g_spawnOffsetsY, 0x65a1ac, const std::uint32_t[4]);
 // Flight-time factors of projectiles (sqrt(distance) * factor).

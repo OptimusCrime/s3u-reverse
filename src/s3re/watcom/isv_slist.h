@@ -52,16 +52,17 @@ struct IsvSList : IsvListBase {
     Allocator allocator;      // +0x10 makes a link, or 0: operator new
     Deallocator deallocator;  // +0x14 frees one, or 0: operator delete
 
+    SLink* BeforeFind(std::int32_t index);
+    std::uint32_t Clear();
+    std::uint32_t ClearAndDestroy();
+    SLink* Get(std::int32_t index);
+    std::int32_t IndexCheck(std::int32_t index);
+    SLink* Next(SLink* link, std::uint32_t reset);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
     std::uint32_t Insert(s3re::watcom::SLink* node);
-    s3re::watcom::SLink* BeforeFind(std::int32_t index);
-    std::uint32_t Clear();
-    std::uint32_t ClearAndDestroy();
     s3re::watcom::SLink* Find(std::uint32_t index);
-    s3re::watcom::SLink* Get(std::int32_t index);
-    std::int32_t IndexCheck(std::int32_t index);
-    s3re::watcom::SLink* Next(s3re::watcom::SLink* link, std::uint32_t reset);
     // </generated methods>
 };
 
@@ -85,8 +86,9 @@ struct IsvSListIter : WCIterExcept {
     SLink* current;       // +0x0c 0: before the first
     std::uint32_t state;  // +0x10 bit 0: before the first, bit 1: past the end
 
+    SLink* Advance(std::int32_t steps);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::watcom::SLink* Advance(std::int32_t steps);
     // </generated methods>
 };
 inline IsvSListIter::~IsvSListIter() noexcept(false) {}

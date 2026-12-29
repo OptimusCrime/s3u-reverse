@@ -61,36 +61,34 @@ std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom:
 
 }  // namespace
 
-void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self);
-
-S3RE_FUNCTION(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions);
+S3RE_METHOD(0x004887d0, CGameSetupDialog::UpdateGameTypeOptions);
 
 // Purpose: Checks which game types the chosen map's team setup allows and
 // sets the game type flags again where they are still possible.
-void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self) {
-    const bool hadTeams = self->by_clan != 0;
-    const bool hadLadder = self->ladder != 0;
-    const bool hadCoop = self->goods_objective != 0;
+void CGameSetupDialog::UpdateGameTypeOptions() {
+    const bool hadTeams = by_clan != 0;
+    const bool hadLadder = ladder != 0;
+    const bool hadCoop = goods_objective != 0;
     bool optionA = true;
     bool optionB = true;
     bool optionC = true;
-    self->team_setup = kProbeKind;
-    self->team_variant = kProbeIndex;
-    self->ApplyTeamSetup();
-    if (self->goods_objective != 0) {
+    team_setup = kProbeKind;
+    team_variant = kProbeIndex;
+    ApplyTeamSetup();
+    if (goods_objective != 0) {
         optionA = false;
         optionB = false;
     }
-    if (self->ladder != 0) {
+    if (ladder != 0) {
         optionC = false;
     }
-    if (self->team_count != kTwoTeams) {
+    if (team_count != kTwoTeams) {
         optionA = false;
         optionB = false;
         optionC = false;
     } else {
-        watcom::PtrVector& players = *self->humans_per_team.Plain();
-        watcom::PtrVector& computers = *self->computers_per_team.Plain();
+        watcom::PtrVector& players = *this->humans_per_team.Plain();
+        watcom::PtrVector& computers = *this->computers_per_team.Plain();
         const std::int32_t* first = EntryChecked(players, 0);
         const std::int32_t* second = EntryChecked(players, 1);
         if (*first != *second) {
@@ -116,15 +114,15 @@ void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self) {
     if (hadLadder) {
         if (!hadTeams) {
             if (optionA) {
-                self->ladder = 1;
+                ladder = 1;
             }
         } else if (optionB) {
-            self->ladder = 1;
-            self->by_clan = 1;
+            ladder = 1;
+            by_clan = 1;
         }
     }
     if (hadCoop && optionC) {
-        self->goods_objective = 1;
+        goods_objective = 1;
     }
 }
 

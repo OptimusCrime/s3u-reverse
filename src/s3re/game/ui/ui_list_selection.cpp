@@ -58,10 +58,7 @@ namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListView_ScrollTo(ui::CListView* self, std::uint32_t line);
 // ui/ui_list_selection.cpp
-void CListBox_SetSelection(ui::CListBox* self, std::uint32_t index,
-                                               std::uint32_t ensureVisible);
 // ui/ui_list_view_setters.cpp
-void CListView_SetSelection(ui::CListView* self, std::uint32_t line);
 
 // ui/ui_dialog_setters.cpp
 std::uint32_t CListBox_ScrollTo(ui::CListBox* self, std::uint32_t line);
@@ -96,70 +93,70 @@ void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const 
 }  // namespace
 
 // Purpose: The edit field in a list view cell (null if the cell is another control).
-ui::CEditControl* CListView_GetCellEdit(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CEditControl>(self, CellKey(line, column), type_descriptor::kCEditControl);
+ui::CEditControl* ui::CListView::GetCellEdit(std::uint32_t line, std::uint32_t column) {
+    return CellAs<ui::CEditControl>(this, CellKey(line, column), type_descriptor::kCEditControl);
 }
 
 // Purpose: The text in a list view cell (null if the cell is another control).
-ui::CStaticText* CListView_GetCellStaticText(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CStaticText>(self, CellKey(line, column), type_descriptor::kCStaticText);
+ui::CStaticText* ui::CListView::GetCellStaticText(std::uint32_t line, std::uint32_t column) {
+    return CellAs<ui::CStaticText>(this, CellKey(line, column), type_descriptor::kCStaticText);
 }
 
 // Purpose: The image button in a list view cell (null if the cell is another control).
-ui::CImageButton* CListView_GetCellImageButton(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CImageButton>(self, CellKey(line, column), type_descriptor::kCImageButton);
+ui::CImageButton* ui::CListView::GetCellImageButton(std::uint32_t line, std::uint32_t column) {
+    return CellAs<ui::CImageButton>(this, CellKey(line, column), type_descriptor::kCImageButton);
 }
 
 // Purpose: The sprite frame in a list view cell (null if the cell is another control).
-ui::CStaticFrame* CListView_GetCellStaticFrame(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
-    return CellAs<ui::CStaticFrame>(self, CellKey(line, column), type_descriptor::kCStaticFrame);
+ui::CStaticFrame* ui::CListView::GetCellStaticFrame(std::uint32_t line, std::uint32_t column) {
+    return CellAs<ui::CStaticFrame>(this, CellKey(line, column), type_descriptor::kCStaticFrame);
 }
 
 // Purpose: The up-down number field in a list view cell (null if the cell is another control).
-CUpDown* CListView_GetCellUpDown(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
-    return CellAs<CUpDown>(self, CellKey(line, column), type_descriptor::kCUpDown);
+CUpDown* ui::CListView::GetCellUpDown(std::uint32_t line, std::uint32_t column) {
+    return CellAs<CUpDown>(this, CellKey(line, column), type_descriptor::kCUpDown);
 }
 
 // Purpose: Selects a line of a list view and optionally scrolls it into view.
-void CListView_SelectLine(ui::CListView* self, std::uint32_t line, std::uint32_t scroll) {
-    self->SetSelection(line);
+void ui::CListView::SelectLine(std::uint32_t line, std::uint32_t scroll) {
+    SetSelection(line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
-        EnsureVisible(self->selection, self->top_line, self->visible_lines,
-                      [&](std::uint32_t top) { self->ScrollTo(top); });
+        EnsureVisible(selection, top_line, visible_lines,
+                      [&](std::uint32_t top) { ScrollTo(top); });
     }
-    self->Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
-void CListBox_SetSelection(ui::CListBox* self, std::uint32_t index,
+void ui::CListBox::SetSelection(std::uint32_t index,
                                                std::uint32_t ensureVisible) {
-    self->selection = index;
+    selection = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
-        EnsureVisible(self->selection, self->first_visible, self->visible,
-                      [&](std::uint32_t top) { CListBox_ScrollTo(self, top); });
+        EnsureVisible(selection, first_visible, visible,
+                      [&](std::uint32_t top) { CListBox_ScrollTo(this, top); });
     }
-    self->Element()->Invalidate();
+    Element()->Invalidate();
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
-void CListBox_SelectString(ui::CListBox* self, const msvc6::String* text,
+void ui::CListBox::SelectString(const msvc6::String* text,
                                                std::uint32_t ensureVisible) {
     std::uint32_t index = 0;
     std::uint32_t found = 0;
-    if (self->items.length != 0) {
-        found = watcom::StringVectorOf(&self->items)->Find(text, 1, &index);
+    if (items.length != 0) {
+        found = watcom::StringVectorOf(&items)->Find(text, 1, &index);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
-    self->SetSelection(selection, ensureVisible);
+    SetSelection(selection, ensureVisible);
 }
 
-S3RE_FUNCTION(0x00424eb0, CListView_GetCellEdit);
-S3RE_FUNCTION(0x00424f10, CListView_GetCellStaticText);
-S3RE_FUNCTION(0x00424f70, CListView_GetCellImageButton);
-S3RE_FUNCTION(0x00424fd0, CListView_GetCellStaticFrame);
-S3RE_FUNCTION(0x00425030, CListView_GetCellUpDown);
-S3RE_FUNCTION(0x00425090, CListView_SelectLine);
-S3RE_FUNCTION(0x0041f3b0, CListBox_SetSelection);
-S3RE_FUNCTION(0x0041f4f0, CListBox_SelectString);
+S3RE_METHOD(0x00424eb0, ui::CListView::GetCellEdit);
+S3RE_METHOD(0x00424f10, ui::CListView::GetCellStaticText);
+S3RE_METHOD(0x00424f70, ui::CListView::GetCellImageButton);
+S3RE_METHOD(0x00424fd0, ui::CListView::GetCellStaticFrame);
+S3RE_METHOD(0x00425030, ui::CListView::GetCellUpDown);
+S3RE_METHOD(0x00425090, ui::CListView::SelectLine);
+S3RE_METHOD(0x0041f3b0, ui::CListBox::SetSelection);
+S3RE_METHOD(0x0041f4f0, ui::CListBox::SelectString);
 
 }  // namespace s3re::game

@@ -187,14 +187,14 @@ void CGameData_SetPromotionCost(CGameData* world, std::uint32_t player) {
 
 // Purpose: Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and
 // gets the line marker.
-void CGameData_OpenDockLineTile(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                std::uint32_t player) {
-    Tile& tile = TileAt(world, x, y);
+void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t player) {
+    Tile& tile = TileAt(this, x, y);
     if (tile.owner != kFree) {
-        world->ClearTileOwner(x, y);
+        ClearTileOwner(x, y);
     }
-    world->SetOwnerOfFreeTile(x, y, player);
-    world->UnblockTile(x, y);
+    SetOwnerOfFreeTile(x, y, player);
+    UnblockTile(x, y);
     tile.object = kObjectDockLine;
 }
 
@@ -359,7 +359,7 @@ S3RE_FUNCTION(0x004deec0, CGameData_RecallBuildingCarriers);
 S3RE_FUNCTION(0x004df8e0, CGameData_RecallCarriersOfOtherSites);
 S3RE_FUNCTION(0x004dfb40, CGameData_ChangePileGood);
 S3RE_FUNCTION(0x00508450, CGameData_SetPromotionCost);
-S3RE_FUNCTION(0x004dbab0, CGameData_OpenDockLineTile);
+S3RE_METHOD(0x004dbab0, CGameData::OpenDockLineTile);
 S3RE_FUNCTION(0x004db710, CGameData_PlaceDockLine);
 S3RE_FUNCTION(0x0051bc20, CGameData_ResetAreaConditionCounters);
 

@@ -61,19 +61,6 @@ using framework::CWindowBase;
 
 }  // namespace
 
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self);
-framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, std::uint32_t flags);
-s3re::game::framework::CWin32Handle* Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* handle, std::uint32_t b);
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle, std::uint32_t b);
-s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self);
-s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, SystemWindow* window);
-s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self);
-s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, framework::CDirectDraw* a, ddraw::Surface* b,
-                                                   ddraw::Surface* c, std::uint32_t d);
-s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Construct(s3re::game::framework::CDirectSoundBuffer* self);
-s3re::game::framework::CSurface* DirectX_CSurface_Construct(s3re::game::framework::CSurface* self);
-
 framework::CObject::CObject() {
 }
 
@@ -83,32 +70,32 @@ framework::CObject::CObject(const CObject& /*other*/) {
 framework::CObject::~CObject() noexcept(false) {
 }
 
-S3RE_FUNCTION(0x00610320, Win32_CObject_Construct);
+S3RE_METHOD(0x00610320, framework::CObject::Construct);
 
 // Purpose: Constructor of the root class of the game's Win32 framework
 // (threads, handles, windows, exceptions and the world object derive from it).
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self) {
-    return ::new (self) CObject();
+s3re::game::framework::CObject* framework::CObject::Construct() {
+    return ::new (this) CObject();
 }
 
-S3RE_FUNCTION(0x00610330, Win32_CObject_Destroy);
+S3RE_METHOD(0x00610330, framework::CObject::Destroy);
 
 // Purpose: Destructor of the framework root class; the last step of every
 // framework object's destruction.
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self) {
-    self->CObject::~CObject();
+void framework::CObject::Destroy() {
+    this->CObject::~CObject();
 }
 
-S3RE_FUNCTION(0x0060bfc0, Win32_CObject_DeletingDestroy);
+S3RE_METHOD(0x0060bfc0, framework::CObject::DeletingDestroy);
 
 // Purpose: The compiler-generated "delete this object" entry of the root
 // class's vtable: destroys the object and frees it if asked to.
-framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, std::uint32_t flags) {
-    Win32_CObject_Destroy(self);
+framework::CObject* framework::CObject::DeletingDestroy(std::uint32_t flags) {
+    CObject::Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {
@@ -121,48 +108,48 @@ framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t own
     CWin32Handle* const handlePart = this;
 }
 
-S3RE_FUNCTION(0x0060be60, Win32_CWin32Handle_Construct);
+S3RE_METHOD(0x0060be60, framework::CWin32Handle::Construct);
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
-s3re::game::framework::CWin32Handle* Win32_CWin32Handle_Construct(CWin32Handle* object, void* handle, std::uint32_t b) {
-    return ::new (object) CWin32Handle(handle, b);
+s3re::game::framework::CWin32Handle* framework::CWin32Handle::Construct(void* handle, std::uint32_t b) {
+    return ::new (this) CWin32Handle(handle, b);
 }
 
-S3RE_FUNCTION(0x0060bf50, Win32_CWin32Waitable_Construct);
+S3RE_METHOD(0x0060bf50, framework::CWin32Waitable::Construct);
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(CWin32Waitable* object, void* handle, std::uint32_t b) {
-    return ::new (object) CWin32Waitable(handle, b);
+s3re::game::framework::CWin32Waitable* framework::CWin32Waitable::Construct(void* handle, std::uint32_t b) {
+    return ::new (this) CWin32Waitable(handle, b);
 }
 
-S3RE_FUNCTION(0x0060f960, Win32_CWindowBase_Construct);
+S3RE_METHOD(0x0060f960, framework::CWindowBase::Construct);
 
 // Purpose: Constructor of the base class of the game's windows (no window
 // handle yet).
-s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(CWindowBase* self) {
-    return ::new (self) CWindowBase();
+s3re::game::framework::CWindowBase* framework::CWindowBase::Construct() {
+    return ::new (this) CWindowBase();
 }
 
 framework::CWindowBase::CWindowBase() : window(nullptr) {}
 
-S3RE_FUNCTION(0x0060d690, Win32_CMessageQueue_Construct);
+S3RE_METHOD(0x0060d690, framework::CMessageQueue::Construct);
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
-s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(CMessageQueue* self, SystemWindow* window) {
-    return ::new (self) CMessageQueue(window);
+s3re::game::framework::CMessageQueue* framework::CMessageQueue::Construct(SystemWindow* window) {
+    return ::new (this) CMessageQueue(window);
 }
 
 framework::CMessageQueue::CMessageQueue(SystemWindow* ownerWindow) : window(ownerWindow) {
 }
 
-S3RE_FUNCTION(0x005befb0, DirectX_CSimpleSurface_Construct);
+S3RE_METHOD(0x005befb0, framework::CSimpleSurface::Construct);
 
 // Purpose: Default constructor of a DirectDraw surface wrapper (no surface
 // yet).
-s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct(CSimpleSurface* object) {
-    return ::new (object) CSimpleSurface();
+s3re::game::framework::CSimpleSurface* framework::CSimpleSurface::Construct() {
+    return ::new (this) CSimpleSurface();
 }
 
 framework::CSimpleSurface::CSimpleSurface() {
@@ -171,13 +158,13 @@ framework::CSimpleSurface::CSimpleSurface() {
     owner = nullptr;
 }
 
-S3RE_FUNCTION(0x005befe0, DirectX_CSimpleSurface_Construct4);
+S3RE_METHOD(0x005befe0, framework::CSimpleSurface::Construct4);
 
 // Purpose: Constructor of a DirectDraw surface wrapper from its four fields
 // (owner, created interface, drawing interface, interface version).
-s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, framework::CDirectDraw* a, ddraw::Surface* b,
+s3re::game::framework::CSimpleSurface* framework::CSimpleSurface::Construct4(framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d) {
-    return ::new (object) CSimpleSurface(a, b, c, d);
+    return ::new (this) CSimpleSurface(a, b, c, d);
 }
 
 framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
@@ -185,22 +172,22 @@ framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surfac
     : createdInterface(created), surface(drawing), owner(directDraw), version(interfaceVersion) {
 }
 
-S3RE_FUNCTION(0x005c1f70, DirectX_CDirectSoundBuffer_Construct);
+S3RE_METHOD(0x005c1f70, framework::CDirectSoundBuffer::Construct);
 
 // Purpose: Constructor of a DirectSound buffer wrapper (no buffer yet).
-s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Construct(CDirectSoundBuffer* object) {
-    return ::new (object) CDirectSoundBuffer();
+s3re::game::framework::CDirectSoundBuffer* framework::CDirectSoundBuffer::Construct() {
+    return ::new (this) CDirectSoundBuffer();
 }
 
 framework::CDirectSoundBuffer::CDirectSoundBuffer() : buffer(nullptr), createFlags(0) {
 }
 
-S3RE_FUNCTION(0x005bf200, DirectX_CSurface_Construct);
+S3RE_METHOD(0x005bf200, framework::CSurface::Construct);
 
 // Purpose: Default constructor of DirectX::CSurface, a CSimpleSurface with
 // more state (+0x14, +0x18 and +0x48 start at 0; meaning unknown).
-s3re::game::framework::CSurface* DirectX_CSurface_Construct(CSurface* object) {
-    return ::new (object) CSurface();
+s3re::game::framework::CSurface* framework::CSurface::Construct() {
+    return ::new (this) CSurface();
 }
 
 framework::CSurface::CSurface() {

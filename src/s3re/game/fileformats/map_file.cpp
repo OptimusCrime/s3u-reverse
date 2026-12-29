@@ -61,7 +61,6 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                          // framework/win32_errors.cpp
-bool CMapFileStream_HasError(fileformats::CMapFileStream* self);  // below
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -156,8 +155,8 @@ ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
 
 // Purpose: tells whether a read, write or seek of a map or savegame file
 // failed (the chunk scan stops then).
-bool CMapFileStream_HasError(CMapFileStream* self) {
-    return self->error != 0;
+bool fileformats::CMapFileStream::HasError() {
+    return error != 0;
 }
 
 // Purpose: marks a map file as living in memory only (the random map
@@ -169,17 +168,17 @@ void CMapFile_SetMemoryOnly(CMapFile* self) {
 
 // Purpose: the error code of the last file operation (0 when it worked);
 // the menus and the loaders check it after opening a map or savegame.
-std::uint32_t CMapFile_GetError(CMapFile* self) {
-    if (self->memory_only != 0) {
+std::uint32_t fileformats::CMapFile::GetError() {
+    if (memory_only != 0) {
         return 0;
     }
-    return self->stream.error;
+    return stream.error;
 }
 
 // Purpose: the checksum stored in the file, probably compared between the
 // players of a network game to make sure everyone has the same map.
-std::uint32_t CMapFile_GetChecksum(CMapFile* self) {
-    return self->checksum;
+std::uint32_t fileformats::CMapFile::GetChecksum() {
+    return checksum;
 }
 
 // Purpose: gives the loaders one chunk of a map or savegame (terrain,
@@ -250,10 +249,10 @@ void CMapFile_AddChunk(CMapFile* self, std::uint32_t type, std::uint32_t subInde
     *self->chunks->ValueOf(key) = buffer;
 }
 
-S3RE_FUNCTION(0x004a5a60, CMapFileStream_HasError);
+S3RE_METHOD(0x004a5a60, fileformats::CMapFileStream::HasError);
 S3RE_FUNCTION(0x004a60c0, CMapFile_SetMemoryOnly);
-S3RE_FUNCTION(0x004a60d0, CMapFile_GetError);
-S3RE_FUNCTION(0x004a6a30, CMapFile_GetChecksum);
+S3RE_METHOD(0x004a60d0, fileformats::CMapFile::GetError);
+S3RE_METHOD(0x004a6a30, fileformats::CMapFile::GetChecksum);
 S3RE_FUNCTION(0x004a60f0, CMapFile_GetChunk);
 S3RE_FUNCTION(0x004a6310, CMapFile_ReleaseChunk);
 S3RE_FUNCTION(0x004a63f0, CMapFile_AddChunk);

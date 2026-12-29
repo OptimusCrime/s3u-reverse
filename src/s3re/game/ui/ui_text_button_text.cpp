@@ -27,12 +27,12 @@ constexpr std::int32_t kText = 0x5c;
 }  // namespace
 
 // Purpose: Changes a text button's caption and redraws it.
-std::uint32_t CTextButton_SetText(ui::CTextButton* self, const String* text) {
-    msvc6::String_AssignSubstr(&self->text, text, 0, msvc6::detail::Npos());
-    ui::CScreenElement* const element = self->Element();
+std::uint32_t ui::CTextButton::SetText(const String* text) {
+    msvc6::String_AssignSubstr(&this->text, text, 0, msvc6::detail::Npos());
+    ui::CScreenElement* const element = Element();
     return element->Invalidate();
 }
 
-S3RE_FUNCTION(0x0041b810, CTextButton_SetText);
+S3RE_METHOD(0x0041b810, ui::CTextButton::SetText);
 
 }  // namespace s3re::game

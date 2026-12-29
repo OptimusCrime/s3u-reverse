@@ -169,8 +169,8 @@ void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVe
 
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
-VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, VectorBase* result) {
-    framework::CMemoryBlock* const block = self->block.get();
+VectorBase* framework::CLMMessageBlock::GetMessages(VectorBase* result) {
+    framework::CMemoryBlock* const block = this->block.get();
     msvc6::ObjectBytes<MessageVector> list;
     msvc6::ObjectBytes<CLMGeneric> message;
     bool resultBegun = false;
@@ -201,7 +201,7 @@ VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, 
     return result;
 }
 
-S3RE_FUNCTION(0x00601810, Lobby_CLMMessageBlock_GetMessages);
+S3RE_METHOD(0x00601810, framework::CLMMessageBlock::GetMessages);
 
 // ===========================================================================
 // Lobby::priv::CPlayerProtocol::HoldBackMessagesFrom (0x00605600; was
@@ -241,9 +241,9 @@ std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
-void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, s3re::game::framework::CLMMessageBlock* block,
-                                                std::uint32_t index) {
-    auto* const fields = self;
+void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block,
+                                                          std::uint32_t index) {
+    auto* const fields = this;
     msvc6::ObjectBytes<framework::CLMMessageBlock> out;
     msvc6::ObjectBytes<MessageVector> list;
     msvc6::ObjectBytes<MessageVector> temporary;
@@ -292,6 +292,6 @@ void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* 
     } S3RE_END;
 }
 
-S3RE_FUNCTION(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
+S3RE_METHOD(0x00605600, lobby_protocol::PlayerProtocol::HoldBackMessagesFrom);
 
 }  // namespace s3re::game

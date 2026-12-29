@@ -82,7 +82,6 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
@@ -104,7 +103,6 @@ using framework::ThreadThis;
 // Our replacements called here.
 void NoOp();                                                                // ai/ai_constant_slots.cpp
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);  // framework/framework_small.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self);           // framework/win32_classes.cpp
 void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self);          // framework/win32_thread_destructors.cpp
 
 void Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self);

@@ -118,15 +118,13 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
 
 }  // namespace
 
-void CNetSession_SendPlayerSetups(net::NetSession* self, std::uint32_t closed);
-
-S3RE_FUNCTION(0x004718b0, CNetSession_SendPlayerSetups);
+S3RE_METHOD(0x004718b0, net::NetSession::SendPlayerSetups);
 
 // Purpose: sends every player's setup (race, team, colour, ...) to all
 // players in one message, probably so the joined players' game launch
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
-void CNetSession_SendPlayerSetups(net::NetSession* self, std::uint32_t closed) {
+void net::NetSession::SendPlayerSetups(std::uint32_t closed) {
     static_assert(sizeof(void*) != 4 || sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     DirkPlayer* const setup = &frame.setup;
@@ -148,7 +146,7 @@ void CNetSession_SendPlayerSetups(net::NetSession* self, std::uint32_t closed) {
     } S3RE_END;
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    self->local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);
+    local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);
     setup->Destruct();
 }
 

@@ -122,8 +122,8 @@ void SplitUrl(CFTPThread* ftp, const String* url, std::uint8_t allocator) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x00464a10, CFTPThread_ConstructFiles);
-S3RE_FUNCTION(0x00464df0, CFTPThread_ConstructFile);
+S3RE_METHOD(0x00464a10, menus::CFTPThread::ConstructFiles);
+S3RE_METHOD(0x00464df0, menus::CFTPThread::ConstructFile);
 
 namespace menus {
 
@@ -228,18 +228,18 @@ S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, 
 // Purpose: Sets up the lobby's FTP download thread for a list of files on
 // one server (the download dialog): splits the ftp:// address into host
 // and directory and remembers the file names and their sizes.
-CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, const String* url, const VectorBase* files,
-                                      const VectorBase* sizes, std::uint32_t owner,
-                                      std::uint32_t mostDerived) {
-    return FTPThread_ConstructFilesPart(ftp, url, files, sizes, owner, mostDerived);
+CFTPThread* menus::CFTPThread::ConstructFiles(const String* url, const VectorBase* files,
+                                              const VectorBase* sizes, std::uint32_t owner,
+                                              std::uint32_t mostDerived) {
+    return FTPThread_ConstructFilesPart(this, url, files, sizes, owner, mostDerived);
 }
 
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
-CFTPThread* CFTPThread_ConstructFile(CFTPThread* ftp, const String* url, std::uint32_t value,
-                                     std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const self = FTPThread_ConstructFilePart(ftp, url, value, owner, mostDerived);
+CFTPThread* menus::CFTPThread::ConstructFile(const String* url, std::uint32_t value,
+                                             std::uint32_t owner, std::uint32_t mostDerived) {
+    CFTPThread* const self = FTPThread_ConstructFilePart(this, url, value, owner, mostDerived);
     self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
     return self;
 }

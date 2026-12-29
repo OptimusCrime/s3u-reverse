@@ -10,35 +10,18 @@
 
 namespace s3re::game {
 
-void CButton_Click(s3re::game::CButton* self);
-s3re::game::CButton* CButton_Construct(s3re::game::CButton* self, s3re::PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
 void CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self);
-std::uint8_t CButton_IsChecked(s3re::game::CButton* self);
-std::uint32_t CButton_IsPressed(const s3re::game::CButton* self);
 std::uint32_t CButton_KillFocus(s3re::game::ui::ElementThis<s3re::game::CButton>* self);
 std::uint32_t CButton_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CButton>* self, s3re::game::ui::Message message);
 std::uint32_t CButton_OnLButtonUp(s3re::game::ui::ElementThis<s3re::game::CButton>* self, s3re::game::ui::Message arg1);
 std::uint32_t CButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::CButton>* self, s3re::game::ui::Message message);
-void CButton_SetChecked(s3re::game::CButton* self, std::uint32_t checked);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline void CButton::Click() {
-    return CButton_Click(this);
-}
-__forceinline s3re::game::CButton* CButton::Construct(s3re::PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived) {
-    return CButton_Construct(this, rect, toggle, mostDerived);
-}
 __forceinline void CButton::Destroy() {
     return CButton_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint8_t CButton::IsChecked() {
-    return CButton_IsChecked(this);
-}
-__forceinline std::uint32_t CButton::IsPressed() const {
-    return CButton_IsPressed(this);
 }
 __forceinline std::uint32_t CButton::KillFocus() {
     return CButton_KillFocus(s3re::game::ui::ElementPlace(this));
@@ -51,9 +34,6 @@ __forceinline std::uint32_t CButton::OnLButtonUp(s3re::game::ui::Message arg1) {
 }
 __forceinline std::uint32_t CButton::OnMouseLeave(s3re::game::ui::Message message) {
     return CButton_OnMouseLeave(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline void CButton::SetChecked(std::uint32_t checked) {
-    return CButton_SetChecked(this, checked);
 }
 
 }  // namespace s3re::game

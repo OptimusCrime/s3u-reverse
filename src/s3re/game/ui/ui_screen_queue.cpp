@@ -86,15 +86,15 @@ std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
 
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
-void CScreen_ProcessQueuedMessage(ui::CScreen* self) {
+void ui::CScreen::ProcessQueuedMessage() {
     const std::uint32_t queued =
-        self->HasQueuedMessages();
+        HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
         return;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
-    TakeMessage(*self->messages.get(), message);
-    Dispatch(self->Element(), message);
+    TakeMessage(*this->messages.get(), message);
+    Dispatch(Element(), message);
 }
 
 // Purpose: A screen's message handler: first the messages its elements
@@ -113,36 +113,36 @@ std::uintptr_t CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, Message mes
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
-void CScreenGroup_PopModal(ui::CScreenGroup* self, s3re::game::ui::CScreenElement* child) {
+void ui::CScreenGroup::PopModal(s3re::game::ui::CScreenElement* child) {
     ui::CScreenElement* captured = nullptr;
-    if (watcom::SLink* const link = TakeFirst(*self->saved_captured.get()); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(*this->saved_captured.get()); link != nullptr) {
         captured = static_cast<ui::CScreenElement*>(link->element);
-        DeleteLink(*self->saved_captured.get(), link);
+        DeleteLink(*this->saved_captured.get(), link);
     }
-    self->captured = captured;
+    this->captured = captured;
 
-    if (watcom::SLink* const link = TakeFirst(*self->saved_added.get()); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(*this->saved_added.get()); link != nullptr) {
         const auto added = static_cast<std::uint8_t>(link->data);
-        DeleteLink(*self->saved_added.get(), link);
+        DeleteLink(*this->saved_added.get(), link);
         if (added != 0) {
-            self->RemoveChild(child);
+            RemoveChild(child);
         }
     }
 
-    watcom::SLink* const link = TakeFirst(*self->saved_focus.get());
+    watcom::SLink* const link = TakeFirst(*this->saved_focus.get());
     if (link == nullptr) {
         return;
     }
     auto* const focus = static_cast<ui::CScreenElement*>(link->element);
-    DeleteLink(*self->saved_focus.get(), link);
+    DeleteLink(*this->saved_focus.get(), link);
     if (focus == nullptr) {
         return;
     }
     focus->SetFocus(nullptr);
 }
 
-S3RE_FUNCTION(0x00417df0, CScreen_ProcessQueuedMessage);
+S3RE_METHOD(0x00417df0, ui::CScreen::ProcessQueuedMessage);
 S3RE_FUNCTION(0x00417e70, CScreen_OnMessage);
-S3RE_FUNCTION(0x00417a30, CScreenGroup_PopModal);
+S3RE_METHOD(0x00417a30, ui::CScreenGroup::PopModal);
 
 }  // namespace s3re::game

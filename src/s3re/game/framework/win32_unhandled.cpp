@@ -80,9 +80,6 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam,
-    std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 

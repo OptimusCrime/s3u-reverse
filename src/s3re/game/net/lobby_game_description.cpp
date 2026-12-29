@@ -33,9 +33,6 @@ namespace s3re::game {
 
 namespace s3re::game {
 
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
-                                                            std::uint32_t size, std::int32_t maxSize);
 void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 namespace {

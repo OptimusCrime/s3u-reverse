@@ -43,7 +43,6 @@ namespace s3re::game {
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
 // ui/ui_text_reflow.cpp
-void DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, DeviceContext dc);
 
 namespace {
 
@@ -98,15 +97,15 @@ framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 // Purpose: Releases a surface's GDI device context (repeated once when the
 // surface was lost).
-void DirectX_CSurface_ReleaseDC(framework::CSurface* self, DeviceContext dc) {
-    SurfaceReleaseDC(self, dc);
+void framework::CSurface::ReleaseDC(DeviceContext dc) {
+    SurfaceReleaseDC(this, dc);
 }
 
 // Purpose: Counts the lines of a text view's text at its width; with a line
 // limit, drops the oldest lines until the text fits it (a log window).
-std::int32_t CTextView_Reflow(ui::CTextView* self) {
-    PixelRect box{self->client.left, 0, self->client.right, kMeasureHeight};
-    auto* text = &self->text;
+std::int32_t ui::CTextView::Reflow() {
+    PixelRect box{client.left, 0, client.right, kMeasureHeight};
+    auto* text = &this->text;
     for (;;) {
         DeviceContext dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
@@ -114,24 +113,23 @@ std::int32_t CTextView_Reflow(ui::CTextView* self) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);
         }
         const std::int32_t height = DrawTextInside(dc, Chars(*text), kWholeText, &box,
-                                                            self->format | kCalcRect);
-        DirectX_CSurface_ReleaseDC(
-            DialogSurface(), dc);
-        const std::int32_t lineHeight = self->line_height;
+                                                            format | kCalcRect);
+        DialogSurface()->ReleaseDC(dc);
+        const std::int32_t lineHeight = line_height;
         // lea eax, [ecx + esi - 1] wraps; idiv is signed.
         const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(lineHeight) +
                                                    static_cast<std::uint32_t>(height) - 1);
-        self->line_count = sum / lineHeight;
-        const std::int32_t limit = static_cast<std::int32_t>(self->max_lines);
-        if (limit == kNoLimit || self->line_count <= limit) {
+        line_count = sum / lineHeight;
+        const std::int32_t limit = static_cast<std::int32_t>(max_lines);
+        if (limit == kNoLimit || line_count <= limit) {
             break;
         }
         DropFirstLine(text);
     }
-    return static_cast<std::int32_t>(self->max_lines);
+    return static_cast<std::int32_t>(max_lines);
 }
 
-S3RE_FUNCTION(0x00421210, DirectX_CSurface_ReleaseDC);
-S3RE_FUNCTION(0x00420eb0, CTextView_Reflow);
+S3RE_METHOD(0x00421210, framework::CSurface::ReleaseDC);
+S3RE_METHOD(0x00420eb0, ui::CTextView::Reflow);
 
 }  // namespace s3re::game

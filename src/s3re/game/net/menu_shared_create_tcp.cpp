@@ -79,10 +79,7 @@ void DestroyInline(msvc6::String& s) {
 
 }  // namespace
 
-std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, const s3re::msvc6::String* gameName,
-                                                      const s3re::msvc6::String* playerName);
-
-S3RE_FUNCTION(0x00467c80, CMenuSharedData_RequestCreateSessionTCP);
+S3RE_METHOD(0x00467c80, MenuSharedData::RequestCreateSessionTCP);
 
 namespace {
 
@@ -121,11 +118,11 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
 // Purpose: Hosts a new multiplayer game over TCP/IP: makes a TCP connection
 // shortcut (no address: this machine) the current one, then requests the
 // session as for the other connection types.
-std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, const s3re::msvc6::String* gameName,
+std::uint32_t MenuSharedData::RequestCreateSessionTCP(const s3re::msvc6::String* gameName,
                                                       const s3re::msvc6::String* playerName) {
     // The shortcut's string allocator byte: the low byte of playerName's
     // address (a leftover register value in the original).
-    return RequestCreateSessionTcp(self, gameName, playerName,
+    return RequestCreateSessionTcp(this, gameName, playerName,
                                    msvc6::AllocatorByteFrom(playerName));
 }
 

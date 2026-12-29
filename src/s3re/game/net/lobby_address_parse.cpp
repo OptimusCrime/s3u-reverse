@@ -51,8 +51,7 @@ std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 
 using msvc6::String;
 
-lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, const String* text);
-S3RE_FUNCTION(0x005eca70, Lobby_CSocketAddress_ConstructFromText);
+S3RE_METHOD(0x005eca70, lobby::SocketAddress::ConstructFromText);
 
 namespace {
 
@@ -105,7 +104,7 @@ lobby::SocketAddress::SocketAddress(const String* text) {
             WithStringLive(&portText, [&] {  // state 2
                 String separator;
                 const std::uint8_t uninitialized = 0;  // (an uninitialized byte of the original's frame; the string is freed)
-                msvc6::String_FromRepeat(&separator, 1, static_cast<std::uint8_t>(kSeparator), &uninitialized);
+                separator.FromRepeat(1, static_cast<std::uint8_t>(kSeparator), &uninitialized);
                 std::uint32_t pos = 0;
                 WithStringLive(&separator, [&] {  // state 3
                     pos = text->Find(msvc6::detail::CStr(&separator), 0, separator.len);
@@ -135,8 +134,8 @@ lobby::SocketAddress::SocketAddress(const String* text) {
 
 // Purpose: makes a lobby socket address from "host:port" text (the host
 // either a dotted IPv4 address or a name resolved later).
-lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, const String* text) {
-    return ::new (self) lobby::SocketAddress(text);
+lobby::SocketAddress* lobby::SocketAddress::ConstructFromText(const String* text) {
+    return ::new (this) lobby::SocketAddress(text);
 }
 
 }  // namespace s3re::game

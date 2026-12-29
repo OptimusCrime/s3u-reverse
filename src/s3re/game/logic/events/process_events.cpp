@@ -180,12 +180,12 @@ void Run_(CLogicThread* thread, FrameLocals& frame) {
 // Purpose: handles the player's input for this step: keys, clicks on the
 // panel and the map, mouse moves and the chat input; changes the UI state
 // and sends the resulting commands to the network.
-void CLogicThread_ProcessEvents(CLogicThread* self) {
+void CLogicThread::ProcessEvents() {
     events::FrameLocals frame;
     std::memset(&frame, 0, sizeof(frame));
-    events::Run_(self, frame);
+    events::Run_(this, frame);
 }
 
-S3RE_FUNCTION(0x00524fa0, CLogicThread_ProcessEvents);
+S3RE_METHOD(0x00524fa0, CLogicThread::ProcessEvents);
 
 }  // namespace s3re::game

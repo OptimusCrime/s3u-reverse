@@ -10,32 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CDrawer* MenuDrawer_Construct(s3re::game::menus::CDrawer* self, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
-std::uint32_t MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, s3re::game::ui::CScreenElement* element);
-std::uint32_t MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, const s3re::msvc6::String* file);
-std::uint32_t MenuDrawer_SetCursor(s3re::game::menus::CDrawer* self, std::int32_t cursor);
-void MenuDrawer_StopVideo(s3re::game::menus::CDrawer* self);
 s3re::game::framework::CSurface* MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::menus {
 
-__forceinline s3re::game::menus::CDrawer* CDrawer::Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c) {
-    return s3re::game::MenuDrawer_Construct(this, a, graphics, c);
-}
-__forceinline std::uint32_t CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
-    return s3re::game::MenuDrawer_DrawAndFlip(this, element);
-}
-__forceinline std::uint32_t CDrawer::PlayVideo(const s3re::msvc6::String* file) {
-    return s3re::game::MenuDrawer_PlayVideo(this, file);
-}
-__forceinline std::uint32_t CDrawer::SetCursor(std::int32_t cursor) {
-    return s3re::game::MenuDrawer_SetCursor(this, cursor);
-}
-__forceinline void CDrawer::StopVideo() {
-    return s3re::game::MenuDrawer_StopVideo(this);
-}
 __forceinline s3re::game::framework::CSurface* CDrawer::GetBackSurface() const {
     return s3re::game::MenuDrawer_BackSurface(this);
 }

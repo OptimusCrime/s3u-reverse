@@ -65,11 +65,9 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/ui_group_members.cpp
-void CLine_Destroy(s3re::game::ListLine* self);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
-std::uint32_t CListView_LayoutLines(ui::CListView* self);
 // ui/ui_list_view_setters.cpp
 
 namespace {
@@ -93,37 +91,37 @@ void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
 // Purpose: Places the lines of a list view from its top line down, shows
 // those that fit (and are not hidden), hides the rest, and updates the
 // scroll bar.
-std::uint32_t CListView_LayoutLines(ui::CListView* self) {
-    PixelRect& client = self->client;
-    if (self->headers_shown != 0) {
-        client.top = self->Element()->rect.top + static_cast<std::int32_t>(self->header_height) + kClientInset;
+std::uint32_t ui::CListView::LayoutLines() {
+    PixelRect& client = this->client;
+    if (headers_shown != 0) {
+        client.top = Element()->rect.top + static_cast<std::int32_t>(header_height) + kClientInset;
     } else {
-        client.top = self->Element()->rect.top + kClientInset;
+        client.top = Element()->rect.top + kClientInset;
     }
-    client.bottom = self->Element()->rect.bottom - kClientInset;
-    client.left = self->Element()->rect.left + kClientInset;
-    client.right = self->Element()->rect.right - kClientInset;
+    client.bottom = Element()->rect.bottom - kClientInset;
+    client.left = Element()->rect.left + kClientInset;
+    client.right = Element()->rect.right - kClientInset;
 
     PixelRect r{0, 0, 0, 0};
-    const auto topLine = [&] { return static_cast<std::uint32_t>(self->top_line); };
-    for (std::uint32_t line = 0; line < (topLine() < self->lines.length ? topLine() : self->lines.length); ++line) {
-        LineChecked(self, line).y = r.top;
-        LineChecked(self, line).cells->Element()->SetRect(&r);
-        ShowLine(self, 0, LineOrdered(self, line));
+    const auto topLine = [&] { return static_cast<std::uint32_t>(top_line); };
+    for (std::uint32_t line = 0; line < (topLine() < lines.length ? topLine() : lines.length); ++line) {
+        LineChecked(this, line).y = r.top;
+        LineChecked(this, line).cells->Element()->SetRect(&r);
+        ShowLine(this, 0, LineOrdered(this, line));
     }
 
     std::uint32_t line = topLine();
     r = PixelRect{client.left, client.top, client.right, client.top};
-    auto& visible = self->visible_lines;
+    auto& visible = visible_lines;
     visible = 0;
     if (client.top <= client.bottom) {
-        while (line < self->lines.length) {
+        while (line < lines.length) {
             r.top = r.bottom;
-            r.bottom = LineOrdered(self, line).height + r.top;
-            LineOrdered(self, line).y = r.top;
-            LineOrdered(self, line).cells->Element()->SetRect(&r);
-            const bool hidden = LineOrdered(self, line).hidden != 0;
-            ShowLine(self, hidden ? 0 : 1, LineBare(self, line));
+            r.bottom = LineOrdered(this, line).height + r.top;
+            LineOrdered(this, line).y = r.top;
+            LineOrdered(this, line).cells->Element()->SetRect(&r);
+            const bool hidden = LineOrdered(this, line).hidden != 0;
+            ShowLine(this, hidden ? 0 : 1, LineBare(this, line));
             ++visible;
             ++line;
             if (r.bottom > client.bottom) {
@@ -131,13 +129,13 @@ std::uint32_t CListView_LayoutLines(ui::CListView* self) {
             }
         }
     }
-    for (; line < self->lines.length; ++line) {
-        ShowLine(self, 0, LineBare(self, line));
+    for (; line < lines.length; ++line) {
+        ShowLine(this, 0, LineBare(this, line));
     }
 
     const std::int32_t bottom = client.bottom;
     if (r.bottom < bottom) {
-        const auto height = static_cast<std::int32_t>(self->default_line_height);
+        const auto height = static_cast<std::int32_t>(default_line_height);
         const auto rest = static_cast<std::int32_t>(static_cast<std::uint32_t>(bottom) -
                                                     static_cast<std::uint32_t>(r.bottom) - 1);
         const std::int32_t more = rest / height + 1;
@@ -145,29 +143,29 @@ std::uint32_t CListView_LayoutLines(ui::CListView* self) {
         r.bottom = static_cast<std::int32_t>(static_cast<std::uint32_t>(r.bottom) +
                                              static_cast<std::uint32_t>(more) * static_cast<std::uint32_t>(height));
     }
-    self->fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
-    return self->UpdateScrollBar();
+    fully_visible_lines = r.bottom <= bottom ? visible : visible - 1;
+    return UpdateScrollBar();
 }
 
 // Purpose: Appends a line to a list view (with a cell for every column) and
 // lays the view out again.
-void CListView_AddLine(ui::CListView* self, std::uint32_t height, std::uint32_t flag) {
+void ui::CListView::AddLine(std::uint32_t height, std::uint32_t flag) {
     if (height == kDefaultHeight) {
-        height = self->default_line_height;
+        height = default_line_height;
     }
-    const std::uint32_t newLine = self->lines.length;
+    const std::uint32_t newLine = this->lines.length;
     ListLine temporary;  // built by CLine's constructor
     ListLine* const added = &temporary;
     CListView_CLine_CLine(added, newLine, height, flag);
 
-    LineVector& lines = self->lines;
+    LineVector& lines = this->lines;
     auto index = static_cast<std::int32_t>(lines.length);
     if (index < 0) {
         index = 0;
     }
     bool room = true;
     if (lines.length == lines.capacity) {
-        const std::uint32_t step = self->lines.grow;
+        const std::uint32_t step = this->lines.grow;
         const std::uint32_t capacity = step + lines.capacity;
         room = step != 0 && WCBareVectorBase_CLine_resize(&lines, capacity) != 0;
         if (room && lines.length > capacity) {
@@ -197,14 +195,14 @@ void CListView_AddLine(ui::CListView* self, std::uint32_t height, std::uint32_t 
         ++lines.filled;
     }
     added->Destroy();
-    for (std::uint32_t column = 0; column < self->columns.length; ++column) {
-        self->CreateCell(newLine, column);
+    for (std::uint32_t column = 0; column < columns.length; ++column) {
+        CreateCell(newLine, column);
     }
-    self->LayoutLines();
-    self->LayoutCells();
+    LayoutLines();
+    LayoutCells();
 }
 
-S3RE_FUNCTION(0x004252c0, CListView_LayoutLines);
-S3RE_FUNCTION(0x004240f0, CListView_AddLine);
+S3RE_METHOD(0x004252c0, ui::CListView::LayoutLines);
+S3RE_METHOD(0x004240f0, ui::CListView::AddLine);
 
 }  // namespace s3re::game

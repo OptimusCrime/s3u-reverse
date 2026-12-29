@@ -168,7 +168,6 @@ namespace s3re::game {
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);           // game/net/lobby_socket_address.cpp
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);    // game/framework/framework_helpers.cpp
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);  // game/framework/framework_helpers.cpp
-void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self);     // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self,
@@ -187,17 +186,9 @@ using watcom::VectorBase;
 
 s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self);
 void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self);
-void LobbyClient_CGroup_RemovePlayer(lobby::Group* self, lobby::Player* player);
-std::uint32_t LobbyClient_CGroup_AssignTextIds(lobby::Group* self, const s3re::watcom::VectorBase* other);
-s3re::game::lobby::GroupVector* LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, lobby::GroupVector* result);
-msvc6::String* LobbyClient_CGroup_GetName(lobby::Group* self, msvc6::String* result);
 s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(s3re::game::lobby::Group* self, std::uint32_t id, std::uint32_t unk28,
                                                          const s3re::msvc6::String* name, const s3re::msvc6::String* text, std::uint32_t unk2c,
                                                          const s3re::game::lobby::GroupRecord* entry, const void* data, std::uint32_t size);
-s3re::game::lobby::Group* LobbyClient_CGroup_Copy(lobby::Group* self, const s3re::game::lobby::Group* other);
-s3re::game::lobby::Group* LobbyClient_CGroup_Assign(lobby::Group* self, const s3re::game::lobby::Group* other);
-void LobbyClient_CGroup_Clear(lobby::Group* self);
-msvc6::String* LobbyClient_CGroup_GetText(lobby::Group* self, msvc6::String* result);
 
 namespace {
 
@@ -344,7 +335,7 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
     host->Tidy(1);
     // The text.
     *state = 9;
-    msvc6::String_Split(&group->description);
+    group->description.Split();
     msvc6::detail::Erase(&group->description, 0, msvc6::detail::Npos());
     *state = 0;
     group->description.Tidy(1);
@@ -358,9 +349,9 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
 
 S3RE_FUNCTION(0x005da750, LobbyClient_CGroup_Construct);
 S3RE_FUNCTION(0x005dac50, LobbyClient_CGroup_Destroy);
-S3RE_FUNCTION(0x005db7e0, LobbyClient_CGroup_RemovePlayer);
-S3RE_FUNCTION(0x005dbe30, LobbyClient_CGroup_AssignTextIds);
-S3RE_FUNCTION(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
+S3RE_METHOD(0x005db7e0, lobby::Group::RemovePlayer);
+S3RE_METHOD(0x005dbe30, lobby::Group::AssignTextIds);
+S3RE_METHOD(0x005dd3d0, lobby::LobbyClient::GetGroups);
 
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
@@ -399,8 +390,8 @@ lobby::Group::~Group() noexcept(false) {
 
 // Purpose: removes a player from the group's player list (probably when
 // the server reports that the player left the group).
-void LobbyClient_CGroup_RemovePlayer(lobby::Group* self, lobby::Player* player) {
-    lobby::PlayerVector* const players = &self->players;
+void lobby::Group::RemovePlayer(lobby::Player* player) {
+    lobby::PlayerVector* const players = &this->players;
     std::int32_t index = 0;
     if (players->length == 0) {
         return;
@@ -420,8 +411,8 @@ void LobbyClient_CGroup_RemovePlayer(lobby::Group* self, lobby::Player* player) 
 
 // Purpose: replaces the group's list of unsigned ints at +0xd4 (probably
 // player or game ids) by a copy of another list.
-std::uint32_t LobbyClient_CGroup_AssignTextIds(lobby::Group* self, const s3re::watcom::VectorBase* other) {
-    watcom::IntVector* const ids = &self->text_ids;
+std::uint32_t lobby::Group::AssignTextIds(const s3re::watcom::VectorBase* other) {
+    watcom::IntVector* const ids = &text_ids;
     const VectorBase* const from = other;
     if (ids == from) {
         return 0;
@@ -463,9 +454,9 @@ std::uint32_t LobbyClient_CGroup_AssignTextIds(lobby::Group* self, const s3re::w
 
 // Purpose: returns a copy of the lobby's group list (empty without a
 // session), probably for the lobby dialogs.
-s3re::game::lobby::GroupVector* LobbyClient_CLobbyClient_GetGroups(lobby::LobbyClient* self, lobby::GroupVector* result) {
+s3re::game::lobby::GroupVector* lobby::LobbyClient::GetGroups(lobby::GroupVector* result) {
     auto* const out = watcom::VectorOf<GroupList>(result);
-    lobby::LobbySession* const session = self->session;
+    lobby::LobbySession* const session = this->session;
     if (session == nullptr) {
         ::new (out) GroupList();
         return result;
@@ -484,8 +475,8 @@ s3re::game::lobby::GroupVector* LobbyClient_CLobbyClient_GetGroups(lobby::LobbyC
     return result;
 }
 
-S3RE_FUNCTION(0x005db130, LobbyClient_CGroup_GetName);
-S3RE_FUNCTION(0x005db260, LobbyClient_CGroup_GetText);
+S3RE_METHOD(0x005db130, lobby::Group::GetName);
+S3RE_METHOD(0x005db260, lobby::Group::GetText);
 
 namespace {
 
@@ -502,14 +493,14 @@ msvc6::String* CopyString(const String* from, msvc6::String* result) {
 }  // namespace
 
 // Purpose: a copy of the group's name.
-msvc6::String* LobbyClient_CGroup_GetName(lobby::Group* self, msvc6::String* result) {
-    return CopyString(&self->name, result);
+msvc6::String* lobby::Group::GetName(msvc6::String* result) {
+    return CopyString(&name, result);
 }
 
 // Purpose: a copy of the group's second text (probably its description or
 // password).
-msvc6::String* LobbyClient_CGroup_GetText(lobby::Group* self, msvc6::String* result) {
-    return CopyString(&self->description, result);
+msvc6::String* lobby::Group::GetText(msvc6::String* result) {
+    return CopyString(&description, result);
 }
 
 // Purpose: a copy of a game player's name (the same code as GetText, which
@@ -617,7 +608,7 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
 }  // namespace
 
 S3RE_FUNCTION(0x005da8a0, LobbyClient_CGroup_ConstructFull);
-S3RE_FUNCTION(0x005daa50, LobbyClient_CGroup_Copy);
+S3RE_METHOD(0x005daa50, lobby::Group::Copy);
 
 // Purpose: builds a lobby group record from the server's data (id, name,
 // text, flags, its entry and an optional data block).
@@ -645,9 +636,9 @@ lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String*
 }
 
 // Purpose: copies a lobby group record.
-s3re::game::lobby::Group* LobbyClient_CGroup_Copy(lobby::Group* self, const s3re::game::lobby::Group* other) {
-    ::new (self) Group(*other);
-    return self;
+s3re::game::lobby::Group* lobby::Group::Copy(const s3re::game::lobby::Group* other) {
+    ::new (this) Group(*other);
+    return this;
 }
 
 lobby::Group::Group(const Group& other) {
@@ -805,21 +796,21 @@ void FreeImages(ImageVector* images) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005db590, LobbyClient_CGroup_Assign);
-S3RE_FUNCTION(0x005dadf0, LobbyClient_CGroup_Clear);
+S3RE_METHOD(0x005db590, lobby::Group::Assign);
+S3RE_METHOD(0x005dadf0, lobby::Group::Clear);
 
 // Purpose: assignment of a lobby group record.
-s3re::game::lobby::Group* LobbyClient_CGroup_Assign(lobby::Group* self, const s3re::game::lobby::Group* other) {
-    if (self != other) {
-        AssignGroup(self, other);
+s3re::game::lobby::Group* lobby::Group::Assign(const s3re::game::lobby::Group* other) {
+    if (this != other) {
+        AssignGroup(this, other);
     }
-    return self;
+    return this;
 }
 
 // Purpose: resets a lobby group record to an empty group (used by the
 // constructor and when the lobby leaves or releases a group).
-void LobbyClient_CGroup_Clear(lobby::Group* self) {
-    auto* const group = self;
+void lobby::Group::Clear() {
+    auto* const group = this;
     group->id = 0;
     AssignFromEmptyLocal(&group->name);
     AssignFromEmptyLocal(&group->description);

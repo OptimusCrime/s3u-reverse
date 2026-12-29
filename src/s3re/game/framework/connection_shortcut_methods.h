@@ -10,46 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_Assign(s3re::game::framework::CConnectionShortcut* self, const s3re::game::framework::CConnectionShortcut* other);
-void* DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
-const s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_ConstructEmpty(s3re::game::framework::CConnectionShortcut* self);
-s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, const s3re::game::framework::CConnectionShortcut* other);
 void DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self);
-s3re::game::framework::Guid* DirectX_CConnectionShortcut_GetServiceProvider(s3re::game::framework::CConnectionShortcut* self);
-s3re::msvc6::String* DirectX_CConnectionShortcut_GetShortName(s3re::game::framework::CConnectionShortcut* self);
-bool DirectX_CConnectionShortcut_SameConnection(s3re::game::framework::CConnectionShortcut* self, const s3re::game::framework::CConnectionShortcut* other);
-s3re::game::framework::CConnectionShortcut* DirectX_CConnectionShortcut_ScalarDeletingDestructor(s3re::game::framework::CConnectionShortcut* self, std::uint32_t flags);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CConnectionShortcut* CConnectionShortcut::Assign(const s3re::game::framework::CConnectionShortcut* other) {
-    return s3re::game::DirectX_CConnectionShortcut_Assign(this, other);
-}
-__forceinline void* CConnectionShortcut::Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags) {
-    return s3re::game::DirectX_CConnectionShortcut_Construct(this, provider, data, size, name, flags);
-}
-__forceinline const s3re::game::framework::CConnectionShortcut* CConnectionShortcut::ConstructEmpty() {
-    return s3re::game::DirectX_CConnectionShortcut_ConstructEmpty(this);
-}
-__forceinline s3re::game::framework::CConnectionShortcut* CConnectionShortcut::CopyConstruct(const s3re::game::framework::CConnectionShortcut* other) {
-    return s3re::game::DirectX_CConnectionShortcut_CopyConstruct(this, other);
-}
 __forceinline void CConnectionShortcut::Destroy() {
     return s3re::game::DirectX_CConnectionShortcut_Destroy(this);
-}
-__forceinline s3re::game::framework::Guid* CConnectionShortcut::GetServiceProvider() {
-    return s3re::game::DirectX_CConnectionShortcut_GetServiceProvider(this);
-}
-__forceinline s3re::msvc6::String* CConnectionShortcut::GetShortName() {
-    return s3re::game::DirectX_CConnectionShortcut_GetShortName(this);
-}
-__forceinline bool CConnectionShortcut::SameConnection(const s3re::game::framework::CConnectionShortcut* other) {
-    return s3re::game::DirectX_CConnectionShortcut_SameConnection(this, other);
-}
-__forceinline s3re::game::framework::CConnectionShortcut* CConnectionShortcut::ScalarDeletingDestructor(std::uint32_t flags) {
-    return s3re::game::DirectX_CConnectionShortcut_ScalarDeletingDestructor(this, flags);
 }
 
 }  // namespace s3re::game::framework

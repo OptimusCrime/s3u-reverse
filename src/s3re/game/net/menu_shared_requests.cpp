@@ -312,7 +312,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     return 0;
 }
 
-std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t providerIndex, const String* address) {
+std::uint32_t RequestOpenConnectionBody(MenuSharedData* self, std::uint32_t providerIndex, const String* address) {
     MenuSharedData& shared = *self;
     OpenFrame f;
     f.pulse.flags = 0;
@@ -416,7 +416,7 @@ void BuildEmptyArgument(CreateFrame& f, String* argument, volatile int& state) {
     msvc6::String_Tidy(&f.pulse.text, 1);
 }
 
-std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName, const String* password) {
+std::uint32_t RequestCreateSessionBody(MenuSharedData* self, const String* gameName, const String* password) {
     MenuSharedData& shared = *self;
     CreateFrame f;
     f.pulse.flags = 0;
@@ -498,7 +498,7 @@ void UnwindJoin(JoinFrame& f, int state) {
     }
 }
 
-std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, const String* password) {
+std::uint32_t RequestJoinLobbyGameBody(MenuSharedData* self, lobby::Group* game, const String* password) {
     MenuSharedData& shared = *self;
     JoinFrame f;
     f.pulse.flags = 0;
@@ -558,37 +558,30 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
 
 }  // namespace
 
-std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self,
-                                                    std::uint32_t providerIndex, const String* address);
-void CMenuSharedData_RequestCreateSession(MenuSharedData* self, const String* gameName,
-                                                              const String* password);
-void CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game,
-                                                              const String* password);
-
-S3RE_FUNCTION(0x00467390, CMenuSharedData_RequestOpenConnection);
-S3RE_FUNCTION(0x00467900, CMenuSharedData_RequestCreateSession);
-S3RE_FUNCTION(0x00467e00, CMenuSharedData_RequestJoinLobbyGame);
+S3RE_METHOD(0x00467390, MenuSharedData::RequestOpenConnection);
+S3RE_METHOD(0x00467900, MenuSharedData::RequestCreateSession);
+S3RE_METHOD(0x00467e00, MenuSharedData::RequestJoinLobbyGame);
 
 // Purpose: Asks the menu net thread to open the connection the player
 // picked in the connection dialog (for TCP/IP with the typed address),
 // forgetting any chosen session.
-std::uint32_t CMenuSharedData_RequestOpenConnection(MenuSharedData* self, std::uint32_t providerIndex,
+std::uint32_t MenuSharedData::RequestOpenConnection(std::uint32_t providerIndex,
                                                     const String* address) {
-    return RequestOpenConnection(self, providerIndex, address);
+    return RequestOpenConnectionBody(this, providerIndex, address);
 }
 
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
-void CMenuSharedData_RequestCreateSession(MenuSharedData* self, const String* gameName,
+void MenuSharedData::RequestCreateSession(const String* gameName,
                                                               const String* password) {
-    RequestCreateSession(self, gameName, password);
+    RequestCreateSessionBody(this, gameName, password);
 }
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
-void CMenuSharedData_RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game,
+void MenuSharedData::RequestJoinLobbyGame(lobby::Group* game,
                                                               const String* password) {
-    RequestJoinLobbyGame(self, game, password);
+    RequestJoinLobbyGameBody(this, game, password);
 }
 
 }  // namespace s3re::game

@@ -26,7 +26,7 @@
 // Lobby_ScaleBy4_44c450 (0x0044c450): stdcall (out, a, b, c, d) ret 14h
 //   (ECX unused): out = {a * 4, b * 4, c * 4, d * 4}; EAX = out. 21
 //   callers (probably a rectangle in map units to pixels).
-// Win32_CWin32Handle_Set (0x0060bf00): (handle, owned) ret 8: +4 = handle,
+// CWin32Handle::Set (0x0060bf00): (handle, owned) ret 8: +4 = handle,
 //   +8 = owned; EAX = handle. 11 callers.
 // Lobby::CMemoryBlock::operator= (0x00600e80): (other) ret 4: unless the
 //   same object: FreeBlock (0x601250), Append(other) (0x601170). EAX = this.
@@ -68,12 +68,9 @@
 namespace s3re::game {
 
 // win32_classes.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle, std::uint32_t b);
 // framework_helpers.cpp
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 // lobby_memory_block.cpp
-void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, const framework::CMemoryBlock* other);
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other);
 
 namespace {
 
@@ -92,15 +89,9 @@ PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t 
                                               std::uint32_t d);
 std::uint32_t WCUIntVector_Destroy(watcom::VectorBase* self);
 watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uint32_t capacity);
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, const s3re::game::framework::CLMMessageBlock* other);
-void* Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* handle, std::uint32_t owned);
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other);
-s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self);
 s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);
 char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
 std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
-s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 
 S3RE_FUNCTION(0x0060b5a0, WCIsvListBase_Destroy);
 
@@ -156,17 +147,17 @@ watcom::VectorBase* WCIntVector_ConstructBare(watcom::VectorBase* self, std::uin
     return watcom::ConstructBareVectorOf<int>(self, capacity);
 }
 
-S3RE_FUNCTION(0x00601470, Lobby_CLMMessageBlock_Copy);
+S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, const s3re::game::framework::CLMMessageBlock* other) {
-    ::new (self) CLMMessageBlock(*other);
-    return self;
+s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Copy(const s3re::game::framework::CLMMessageBlock* other) {
+    ::new (this) CLMMessageBlock(*other);
+    return this;
 }
 
 framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) {
-    Lobby_MemoryBlock_Copy(block.get(), other.block.get());
+    block.get()->Copy(other.block.get());
     key = other.key;
     firstSent = other.firstSent;
     resendAt = other.resendAt;
@@ -186,31 +177,31 @@ PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t 
     return out;
 }
 
-S3RE_FUNCTION(0x0060bf00, Win32_CWin32Handle_Set);
+S3RE_METHOD(0x0060bf00, framework::CWin32Handle::Set);
 
 // Purpose: Sets a Windows handle wrapper's handle and whether it owns it.
-void* Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* handle, std::uint32_t owned) {
-    self->handle = handle;
-    self->owned = owned;
+void* framework::CWin32Handle::Set(void* handle, std::uint32_t owned) {
+    this->handle = handle;
+    this->owned = owned;
     return handle;
 }
 
-S3RE_FUNCTION(0x00600e80, Lobby_MemoryBlock_Assign);
+S3RE_METHOD(0x00600e80, framework::CMemoryBlock::Assign);
 
 // Purpose: Assignment of a protocol buffer (copies the other's bytes).
-s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, const s3re::game::framework::CMemoryBlock* other) {
-    if (self != other) {
-        Lobby_FreeBlock_601250(self);
-        Lobby_MemoryBlock_Append(self, other);
+s3re::game::framework::CMemoryBlock* framework::CMemoryBlock::Assign(const s3re::game::framework::CMemoryBlock* other) {
+    if (this != other) {
+        Lobby_FreeBlock_601250(this);
+        Append(other);
     }
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x00616430, Win32_CRegistryKey_Construct);
+S3RE_METHOD(0x00616430, framework::CRegistryKey::Construct);
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
-s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Construct(CRegistryKey* self) {
-    return ::new (self) CRegistryKey();
+s3re::game::framework::CRegistryKey* framework::CRegistryKey::Construct() {
+    return ::new (this) CRegistryKey();
 }
 
 framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
@@ -245,28 +236,28 @@ std::uint32_t std_wstring_Eos(msvc6::WString* string, std::uint32_t n) {
     return n;
 }
 
-S3RE_FUNCTION(0x005fac70, CGraphicsData_GuiImagePointer);
+S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 
 // Purpose: The address of a GUI image (menus, buttons) in the loaded
 // graphics (group << 16 | index).
-s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id) {
+s3re::game::gfx::GfxDword* gfx::CGraphicsData::GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
-    const gfx::CGraphicsData* const gfx = self;
+    const gfx::CGraphicsData* const gfx = this;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
     out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
 
-S3RE_FUNCTION(0x005faaf0, CGraphicsData_AnimationPointer);
+S3RE_METHOD(0x005faaf0, gfx::CGraphicsData::AnimationPointer);
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out,
+s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out,
                                                          std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
-    const gfx::CGraphicsData* const gfx = self;
+    const gfx::CGraphicsData* const gfx = this;
     if (frame >= gfx->animationTables[group]->count) {
         GameDebugLog(texts::kAnimationNotFound, group, frame);
     }

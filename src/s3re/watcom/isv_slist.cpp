@@ -45,114 +45,107 @@ namespace s3re::watcom {
 constexpr std::uint32_t kPastEnd = 2;
 constexpr std::uint32_t kLinkBytes = sizeof(SLink);
 
-SLink* WCIsvSListBase_Next(IsvSList* self, SLink* link, std::uint32_t reset);
-std::int32_t WCIsvSListBase_IndexCheck(IsvSList* self, std::int32_t index);
-SLink* WCIsvSListBase_BeforeFind(IsvSList* self, std::int32_t index);
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);
-std::uint32_t WCIsvSListBase_Clear(IsvSList* self);
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);
-SLink* WCIsvSListIter_Advance(IsvSListIter* self, std::int32_t steps);
 SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
 
-S3RE_FUNCTION(0x0060b400, WCIsvSListBase_Next);
+S3RE_METHOD(0x0060b400, IsvSList::Next);
 
 // Purpose: Steps through a list (the first link, or the one after `link`);
 // used by every walk over the game's pointer lists (threads, surfaces,
 // screen elements).
-SLink* WCIsvSListBase_Next(IsvSList* self, SLink* link, std::uint32_t reset) {
+SLink* IsvSList::Next(SLink* link, std::uint32_t reset) {
     if (reset != 0) {
-        return self->last != nullptr ? self->last->next : nullptr;
+        return last != nullptr ? last->next : nullptr;
     }
-    return link == self->last ? nullptr : link->next;
+    return link == last ? nullptr : link->next;
 }
 
-S3RE_FUNCTION(0x0060b460, WCIsvSListBase_IndexCheck);
+S3RE_METHOD(0x0060b460, IsvSList::IndexCheck);
 
 // Purpose: Clamps a list index into range (the library reports a bad index
 // through its error hook and goes on with the nearest end).
-std::int32_t WCIsvSListBase_IndexCheck(IsvSList* self, std::int32_t index) {
-    const std::int32_t last = self->count - 1;
+std::int32_t IsvSList::IndexCheck(std::int32_t index) {
+    const std::int32_t last = count - 1;
     if (index >= 0 && index <= last) {
         return index;
     }
     return index < 0 ? 0 : last;
 }
 
-S3RE_FUNCTION(0x0060b4b0, WCIsvSListBase_BeforeFind);
+S3RE_METHOD(0x0060b4b0, IsvSList::BeforeFind);
 
 // Purpose: The link before the one at an index (for unlinking it).
-SLink* WCIsvSListBase_BeforeFind(IsvSList* self, std::int32_t index) {
-    const std::int32_t steps = self->IndexCheck(index);
-    SLink* link = self->last;
+SLink* IsvSList::BeforeFind(std::int32_t index) {
+    const std::int32_t steps = IndexCheck(index);
+    SLink* link = last;
     for (std::int32_t i = 0; i < steps; ++i) {
         link = link->next;
     }
     return link;
 }
 
-S3RE_FUNCTION(0x0060b500, WCIsvSListBase_Get);
+S3RE_METHOD(0x0060b500, IsvSList::Get);
 
 // Purpose: Removes the link at an index from a list and returns it (Watcom's
 // get; the game takes threads, surfaces and palettes off their lists with
 // get(0)).
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index) {
-    SLink* const before = self->BeforeFind(index);
+SLink* IsvSList::Get(std::int32_t index) {
+    SLink* const before = BeforeFind(index);
     if (before == nullptr) {
         return nullptr;
     }
     SLink* const link = before->next;
     if (link == before) {  // the only link
-        self->last = nullptr;
+        last = nullptr;
     } else {
         before->next = link->next;
-        if (link == self->last) {
-            self->last = before;
+        if (link == last) {
+            last = before;
         }
     }
-    --self->count;
+    --count;
     return link;
 }
 
-S3RE_FUNCTION(0x0060b550, WCIsvSListBase_Clear);
+S3RE_METHOD(0x0060b550, IsvSList::Clear);
 
 // Purpose: Forgets all links of a list (without freeing them).
-std::uint32_t WCIsvSListBase_Clear(IsvSList* self) {
-    self->last = nullptr;
-    self->count = 0;
+std::uint32_t IsvSList::Clear() {
+    last = nullptr;
+    count = 0;
     return 0;
 }
 
-S3RE_FUNCTION(0x0060b560, WCIsvSListBase_ClearAndDestroy);
+S3RE_METHOD(0x0060b560, IsvSList::ClearAndDestroy);
 
 // Purpose: Destroys every link of a list (through the list's own virtual
 // "destroy link") and empties it; used by the list destructors.
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self) {
-    SLink* link = self->Next(nullptr, 1);
+std::uint32_t IsvSList::ClearAndDestroy() {
+    SLink* link = Next(nullptr, 1);
     while (link != nullptr) {
-        SLink* const following = self->Next(link, 0);
-        self->DestroyLink(link);  // slot 1 (+0x04)
+        SLink* const following = Next(link, 0);
+        DestroyLink(link);  // slot 1 (+0x04)
         link = following;
     }
-    return self->Clear();
+    return Clear();
 }
 
-S3RE_FUNCTION(0x0060b5f0, WCIsvSListIter_Advance);
+S3RE_METHOD(0x0060b5f0, IsvSListIter::Advance);
 
 // Purpose: Advances an iterator over a list by n links (the game's walks
 // over its surface, palette and thread lists use += 1); 0 at the end.
-SLink* WCIsvSListIter_Advance(IsvSListIter* self, std::int32_t steps) {
-    if (self->list == nullptr || (self->state & kPastEnd) != 0) {
+SLink* IsvSListIter::Advance(std::int32_t steps) {
+    if (list == nullptr || (state & kPastEnd) != 0) {
         return nullptr;  // (error hook)
     }
     if (steps < 1) {
         steps = 1;  // (error hook)
     }
-    SLink* const last = self->list->last;
-    SLink* link = self->current;
+    SLink* const last = list->last;
+    SLink* link = current;
     if (link != last) {
         if (link == nullptr) {  // before the first: start at the last, so the first step reaches the first
             link = last;
-            self->state = 0;
+            state = 0;
         }
         for (; steps > 0; --steps) {
             link = link->next;
@@ -162,14 +155,14 @@ SLink* WCIsvSListIter_Advance(IsvSListIter* self, std::int32_t steps) {
             }
         }
         if (steps == 0) {
-            self->current = link;
+            current = link;
             return link;
         }
     }
     // Past the end: current 0, state "past the end" (more steps left than
     // one: the error hook).
-    self->current = nullptr;
-    self->state = kPastEnd;
+    current = nullptr;
+    state = kPastEnd;
     return nullptr;
 }
 

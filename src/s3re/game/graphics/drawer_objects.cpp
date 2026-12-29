@@ -46,9 +46,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
 
 namespace {
 
@@ -63,14 +60,12 @@ std::uint32_t AnimationId(std::uint32_t index) {
 
 }  // namespace
 
-void CDrawer_QueueCellObject(CDrawer* self, const DrawDataView* data, std::uint32_t column,
-                             std::uint32_t row, std::uint32_t x, std::uint32_t y);
-S3RE_FUNCTION(0x004d5a50, CDrawer_QueueCellObject);
+S3RE_METHOD(0x004d5a50, CDrawer::QueueCellObject);
 
 // Purpose: Queues the shadow and the sprite of an animated object of a map
 // cell (from the draw data) for drawing in the frame.
-void CDrawer_QueueCellObject(CDrawer* self, const DrawDataView* data, std::uint32_t column,
-                             std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+void CDrawer::QueueCellObject(const DrawDataView* data, std::uint32_t column,
+                              std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     // The draw data's cell (32-bit index, as the original).
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
     const std::uint32_t frames = cell.pile_or_building & kFrameMask;
@@ -87,16 +82,16 @@ void CDrawer_QueueCellObject(CDrawer* self, const DrawDataView* data, std::uint3
     const std::uint32_t screenY = y - cell.lift;
 
     // The shadow.
-    const std::uint32_t k = Render_Entry204(self, owner);
-    const gfx::GfxDword shadows = gfx::ShadowAnimation(self->graphics, AnimationId(typeBase + k));
+    const std::uint32_t k = Render_Entry204(this, owner);
+    const gfx::GfxDword shadows = gfx::ShadowAnimation(graphics, AnimationId(typeBase + k));
     const gfx::GfxDword shadow = gfx::ListImageChecked(shadows, static_cast<std::uint32_t>(frame));
-    self->QueueShadow(2 * row, x, screenY, shadow);
+    QueueShadow(2 * row, x, screenY, shadow);
 
     // The sprite (the frame's image inlined).
-    const std::uint32_t k2 = Render_Entry204(self, owner);
+    const std::uint32_t k2 = Render_Entry204(this, owner);
     const gfx::GfxDword sprites =
-        gfx::Animation(self->graphics, AnimationId(typeBase + kSpriteAnimations + k2));
-    self->QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
+        gfx::Animation(graphics, AnimationId(typeBase + kSpriteAnimations + k2));
+    QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
 }
 
 }  // namespace s3re::game

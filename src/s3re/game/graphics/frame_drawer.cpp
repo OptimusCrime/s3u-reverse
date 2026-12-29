@@ -122,21 +122,8 @@ void Std_Xlen();  // msvc6/std_xthrow.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t CDrawer_ChangeDisplayMode(CDrawer* self, const DrawDataView* data);  // graphics/drawer_display_mode.cpp
-void CDrawer_QueueLandscapeObject(CDrawer* self, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
-void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-void CDrawer_RenderMessageTexts(CDrawer* self, const DrawDataView* data);  // graphics/text_panels.cpp
-void CDrawer_DrawPanel(CDrawer* self, DrawDataView* data);  // graphics/panel_drawer.cpp
-std::uint32_t CDrawer_PlayAmbientSounds(CDrawer* self, const DrawDataView* data);  // graphics/screen_layout.cpp
-void CDrawer_BlitMessageTexts(CDrawer* self, const DrawDataView* data);  // graphics/text_panels.cpp
 void CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, const DrawDataView* data);  // graphics/landscape_render.cpp
 void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self);  // graphics/landscape_blit.cpp
-void CDrawer_QueueCellObject(CDrawer* self, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_objects.cpp
-void CDrawer_QueueBuilding(CDrawer* self, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_buildings.cpp
-void CDrawer_QueueSettler(CDrawer* self, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);  // graphics/drawer_settlers.cpp
 
 namespace {
 
@@ -223,9 +210,9 @@ void EraseAll(msvc6::String* s) {
         // _Split: a shared buffer is copied first.
         msvc6::String_Tidy(s, 1);
         const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(ptr));
-        if (msvc6::String_Grow(s, length, 1)) {
+        if (s->Grow(length, 1)) {
             std::memcpy(s->ptr, ptr, length);
-            msvc6::String_Eos(s, length);
+            s->Eos(length);
         }
         erase = g_stringNpos;
         ptr = s->ptr;
@@ -238,7 +225,7 @@ void EraseAll(msvc6::String* s) {
     }
     msvc6::Crt_memmove(ptr, ptr + erase, s->len - erase);
     const std::uint32_t length = s->len - erase;
-    if (msvc6::String_MaxSize(s) < length) {
+    if (s->MaxSize() < length) {
         msvc6::Std_Xlen();
     }
     ptr = s->ptr;
@@ -251,7 +238,7 @@ void EraseAll(msvc6::String* s) {
     } else {
         if (length == 0) {
             if (ptr != nullptr) {
-                msvc6::String_Eos(s, 0);
+                s->Eos(0);
             }
             return;
         }
@@ -261,7 +248,7 @@ void EraseAll(msvc6::String* s) {
             return;
         }
     }
-    msvc6::String_Copy(s, length);
+    s->Copy(length);
     s->len = length;
     s->ptr[length] = 0;
 }
@@ -866,7 +853,7 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     for (std::int32_t i = 0; i < kSoundKindObjects; ++i) {
         self->ambient_count[i] = self->ambient_right[i] + self->ambient_left[i];
     }
-    CDrawer_PlayAmbientSounds(self, data);
+    self->PlayAmbientSounds(data);
     if (g_victoryProtectActive != 0) {
         DrawPlayTime(self);
     }
@@ -888,16 +875,14 @@ void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint
 
 }  // namespace
 
-std::uint32_t CDrawer_DrawFrame(CDrawer* self, DrawDataView* data, std::uint32_t fullRedraw);
-
-S3RE_FUNCTION(0x004b26c0, CDrawer_DrawFrame);
+S3RE_METHOD(0x004b26c0, CDrawer::DrawFrame);
 
 // Purpose: draws one in-game frame: the terrain, the minimap, the side
 // panel, every object, building and settler of the visible cells, texts,
 // the play time, and shows it.
-std::uint32_t CDrawer_DrawFrame(CDrawer* self, DrawDataView* data, std::uint32_t fullRedraw) {
-    self->draw_thread->SignalFrameDone();
-    self->race_table = data->race_table;
+std::uint32_t CDrawer::DrawFrame(DrawDataView* data, std::uint32_t fullRedraw) {
+    draw_thread->SignalFrameDone();
+    race_table = data->race_table;
     if (fullRedraw != 0) {
         data->redraw_minimap = 1;
         data->redraw_panel = 1;
@@ -905,21 +890,20 @@ std::uint32_t CDrawer_DrawFrame(CDrawer* self, DrawDataView* data, std::uint32_t
         data->drawn_view_x = kFullRedrawPosition;
         data->drawn_view_y = kFullRedrawPosition;
     }
-    const std::uint32_t changed = CDrawer_ChangeDisplayMode(
-        self, data);
+    const std::uint32_t changed = ChangeDisplayMode(data);
     if (static_cast<std::uint8_t>(changed) != 0) {
         return changed;
     }
     MarkBuildSites(data);
-    CLandscapeSurface_RenderTerrain(self->surface_5f6cc, data);
-    CLandscapeSurface_BlitVisibleArea(self->surface_5f6cc);
-    std::memset(&self->surface_descriptor, 0, sizeof(self->surface_descriptor));
-    self->surface_descriptor.size = sizeof(self->surface_descriptor);
-    self->draw_surface->Lock(nullptr, &self->surface_descriptor, 0);
+    CLandscapeSurface_RenderTerrain(surface_5f6cc, data);
+    CLandscapeSurface_BlitVisibleArea(surface_5f6cc);
+    std::memset(&surface_descriptor, 0, sizeof(surface_descriptor));
+    surface_descriptor.size = sizeof(surface_descriptor);
+    draw_surface->Lock(nullptr, &surface_descriptor, 0);
     // The original's string temporaries take their allocator byte from the high byte of `data`.
-    DrawLockedUnlockingOnException(self, data, msvc6::AllocatorByteFrom(data, msvc6::LeftoverByte::High));
-    UnlockDrawSurface(self);
-    return self->DoFlip();
+    DrawLockedUnlockingOnException(this, data, msvc6::AllocatorByteFrom(data, msvc6::LeftoverByte::High));
+    UnlockDrawSurface(this);
+    return DoFlip();
 }
 
 }  // namespace s3re::game

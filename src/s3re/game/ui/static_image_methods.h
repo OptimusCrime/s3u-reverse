@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::ui::CStaticImage* CStaticImage_Construct(s3re::game::ui::CStaticImage* self, const s3re::PixelRect* rect, std::uint32_t image);
-std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-void CStaticImage_SetImage(s3re::game::ui::CStaticImage* self, std::uint32_t image);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CStaticImage* CStaticImage::Construct(const s3re::PixelRect* rect, std::uint32_t image) {
-    return s3re::game::CStaticImage_Construct(this, rect, image);
-}
-__forceinline std::uint32_t CStaticImage::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CStaticImage_Draw(this, surface, clip, b);
-}
-__forceinline void CStaticImage::SetImage(std::uint32_t image) {
-    return s3re::game::CStaticImage_SetImage(this, image);
-}
 
 }  // namespace s3re::game::ui

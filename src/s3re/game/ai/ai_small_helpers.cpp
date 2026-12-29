@@ -3,18 +3,18 @@
 // ai_helpers.cpp: 0x7e3408 the world, 0x7e3412 / 0x7e3414 the map size (y /
 // x, uint16 copies).
 //
-// CComputerPlayer_DoomNoteId (0x00551780): (id) thiscall, ret 4:
-//   CComputerPlayer_DoomNote(id). EAX = its result. Was
+// ComputerPlayer::DoomNoteId (0x00551780): (id) thiscall, ret 4:
+//   ComputerPlayer::DoomNote(id). EAX = its result. Was
 //   AI_List32AddValue_551780.
-// CComputerPlayer_DoomNoteOf (0x00551760): (note) thiscall, ret 4: passes
+// ComputerPlayer::DoomNoteOf (0x00551760): (note) thiscall, ret 4: passes
 //   the note's id (word +8) to 0x551780 (was AI_List32AddWord8_551760).
 //   The original loads it with `mov dx`, so the upper half of the pushed
 //   dword is the caller's EDX (ours gets it as the EDX parameter);
 //   AI_WordListInsert stores only the low word.
 //   EAX = 0x551780's result.
-// AI_CEvaLand_ResetGrid (0x00554070): () +0x140, +0x144, +0x148,
+// AiLandEvaluation::ResetGrid (0x00554070): () +0x140, +0x144, +0x148,
 //   +0x14c, +0x158 = 0 (grid width, height, two more sizes, grid pointer of
-//   the land evaluation, see AI_CEvaLand_GridCellWrapped); EAX = 0.
+//   the land evaluation, see AiLandEvaluation::GridCellWrapped); EAX = 0.
 // AI_TileCentre_554880 (0x00554880): (x, y, u16* outX, u16* outY) ret 0x10,
 //   ECX unused: *outX = x * 8 + 4, *outY = y * 8 + 4 (the centre of an
 //   8x8 block in tiles). EAX = y (the register keeps the last loaded
@@ -29,8 +29,8 @@
 // AI_CellCentreOwner (0x00554850): (bx, by) ret 8, ECX unused:
 //   AI_TileOwner of (bx * 8 + 4, by * 8 + 4) (dwords stored over its own
 //   arguments). EAX as above, where the caller's EAX is bx * 8 + 4.
-// AI_CEvaLand_GridCellOfTile (0x00554770): (x, y) thiscall, ret 8:
-//   AI_CEvaLand_GridCellWrapped(x / 8, y / 8) (low words only). EAX = the cell.
+// AiLandEvaluation::GridCellOfTile (0x00554770): (x, y) thiscall, ret 8:
+//   AiLandEvaluation::GridCellWrapped(x / 8, y / 8) (low words only). EAX = the cell.
 // AI_BuildingIfUsed_58e1c0 (0x0058e1c0): fastcall (ECX = id; low word): the
 //   building record (world + 0x1499e64 + id * 0x3a) if id <= the building
 //   count (+0x1499e60, unsigned) and its first byte is not 0xff (unused
@@ -62,8 +62,6 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, std::uint32_t value);
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
 
 using namespace ai;
 
@@ -83,38 +81,34 @@ std::uint32_t TileOwnerOrNone(std::uint16_t x, std::uint16_t y, std::uint32_t ca
 
 }  // namespace
 
-void CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, std::uint32_t value);
-void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* record);
-void AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self);
 std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
 std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
-S3RE_FUNCTION(0x00551780, CComputerPlayer_DoomNoteId);
+S3RE_METHOD(0x00551780, ai::ComputerPlayer::DoomNoteId);
 
 // Purpose: Marks a computer player's blackboard note for deletion by its id
-// (a thin wrapper of CComputerPlayer_DoomNote).
-void CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, std::uint32_t id) {
-    CComputerPlayer_DoomNote(self, id);
+// (a thin wrapper of ComputerPlayer::DoomNote).
+void ai::ComputerPlayer::DoomNoteId(std::uint32_t id) {
+    DoomNote(id);
 }
 
-S3RE_FUNCTION(0x00551760, CComputerPlayer_DoomNoteOf);
+S3RE_METHOD(0x00551760, ai::ComputerPlayer::DoomNoteOf);
 
 // Purpose: Marks a computer player's blackboard note for deletion (by the
 // note's id).
-void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note) {
-    CComputerPlayer_DoomNoteId(self, note->id);
+void ai::ComputerPlayer::DoomNoteOf(s3re::game::ai::BlackBoardNote* note) {
+    DoomNoteId(note->id);
 }
 
-S3RE_FUNCTION(0x00554070, AI_CEvaLand_ResetGrid);
+S3RE_METHOD(0x00554070, ai::AiLandEvaluation::ResetGrid);
 
 // Purpose: Forgets the land evaluation grid of a computer player (sizes and
 // pointer to 0, after the grid was freed).
-void AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self) {
-    auto* evaluation = self;
+void ai::AiLandEvaluation::ResetGrid() {
+    auto* evaluation = this;
     evaluation->width = 0;
     evaluation->height = 0;
     evaluation->cell_count = 0;
@@ -151,11 +145,11 @@ std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* /*self*/, std::uint32_t b
     return TileOwnerOrNone(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), x & 0xffff0000u);
 }
 
-S3RE_FUNCTION(0x00554770, AI_CEvaLand_GridCellOfTile);
+S3RE_METHOD(0x00554770, ai::AiLandEvaluation::GridCellOfTile);
 
 // Purpose: The land evaluation grid cell (8x8 tiles) that contains a tile.
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y) {
-    return AI_CEvaLand_GridCellWrapped(self, (x & 0xffff) >> 3, (y & 0xffff) >> 3);
+s3re::game::ai::AiGridCell* ai::AiLandEvaluation::GridCellOfTile(std::uint32_t x, std::uint32_t y) {
+    return GridCellWrapped((x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
 S3RE_FUNCTION(0x0058e1c0, AI_BuildingIfUsed_58e1c0);

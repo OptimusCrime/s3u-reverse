@@ -117,16 +117,14 @@ bool PlayersAreReady(CGameLaunchDialog* self) {
 
 }  // namespace
 
-std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self);
-
-S3RE_FUNCTION(0x004912d0, CGameLaunchDialog_CanStartGame);
+S3RE_METHOD(0x004912d0, CGameLaunchDialog::CanStartGame);
 
 // Purpose: Before a multiplayer game starts, checks that every player is
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
-std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self) {
+std::uint32_t CGameLaunchDialog::CanStartGame() {
     watcom::WCValSortedVector<int> unused;
-    return PlayersAreReady(self) ? 1u : 0u;
+    return PlayersAreReady(this) ? 1u : 0u;
 }
 
 }  // namespace s3re::game

@@ -84,9 +84,6 @@ s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* c
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t CNetSession_OpenGame(net::NetSession* self, s3re::game::framework::CRunningSession* session,
-                                   const msvc6::String* name, const msvc6::String* password,
-                                   std::uint32_t isPrivate);  // game/net/net_session_open.cpp
 msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr,
@@ -179,7 +176,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     desc.application = g_applicationGuid.get();
     desc.password = password != nullptr ? password : g_stringNullBuffer.get();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
-    if (DirectX_CGameNetSession_FindSession(thread->session, &desc, kFindFlags) ==
+    if (thread->session->FindSession(&desc, kFindFlags) ==
         0) {
         return kSessionNotFound;
     }

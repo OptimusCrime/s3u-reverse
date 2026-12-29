@@ -40,7 +40,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
 s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEvent* self);  // framework/framework_small.cpp
 void* Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self);  // framework/win32_synchronize.cpp
 

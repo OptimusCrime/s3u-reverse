@@ -103,8 +103,6 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::msvc6::String* Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, s3re::msvc6::String* result,
-                                                        const s3re::msvc6::String* name);  // framework/win32_registry.cpp
 std::uint32_t Win32_CRegistryKey_SetString(framework::CRegistryKey* self, const s3re::msvc6::String* name,
                                            msvc6::String value,
                                            std::uint32_t expand);  // framework/win32_registry.cpp
@@ -133,7 +131,6 @@ constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
 std::uint32_t Npos() { return msvc6::detail::Npos(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
-void Destroy(String* s) { s->Destroy(); }
 void TidyFree(String* s) { s->TidyFree(); }
 // The out-of-line erase (0x407b10), then _Tidy(true).
 void EraseAndFree(String* s) {
@@ -176,14 +173,14 @@ int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
 // _Tidy_free while it is erased: the original's unwind actions).
 void ReadString(framework::CRegistryKey* key, const String& name, String* target) {
     String temp{};
-    Win32_CRegistryKey_QueryString(key, &temp, ValueName(name));
+    key->QueryString(&temp, ValueName(name));
     S3RE_TRY {
         if (target != nullptr) {
             Assign(target, &temp);
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
-            Destroy(&temp);
+            temp.Destroy();
         }
     } S3RE_END;
     S3RE_TRY {
@@ -338,7 +335,7 @@ void FindPendingPatch(Runner* r) {
         Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
                                           texts::kConsoleFile, line, error, &location);
     } S3RE_FINALLY {
-        Destroy(&location);
+        location.Destroy();
     } S3RE_END;
     S3RE_UNREACHABLE();
 }
@@ -400,8 +397,8 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     EraseAndFree(&game.named);
     EraseAndFree(&game.quote);
     EraseAndFree(&fileConvert.full);
-    Destroy(&fileConvert.named);
-    Destroy(&fileConvert.quote);
+    fileConvert.named.Destroy();
+    fileConvert.quote.Destroy();
     AskUser(nullptr, texts::kFileConvertError, texts::kSiedler3PatchInfo, kBoxError);
     Exit(kExitFailure);
 }
@@ -495,13 +492,13 @@ void RunWithStrings(Runner* r) {
                 r->convertNumber = 0;
                 RunWithLocals(r);
             } S3RE_FINALLY {
-                Destroy(&r->convertValue);
+                r->convertValue.Destroy();
             } S3RE_END;
         } S3RE_FINALLY {
-            Destroy(&r->folder);
+            r->folder.Destroy();
         } S3RE_END;
     } S3RE_FINALLY {
-        Destroy(&r->keyName);
+        r->keyName.Destroy();
     } S3RE_END;
 }
 
@@ -511,9 +508,9 @@ void RunWithStrings(Runner* r) {
 // Update.exe, or FileConvert.exe when the registry asks for a graphics
 // conversion, and handles an update that failed; the game ends when one
 // is started.
-void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self) {
+void CConsoleThread::RunPatches() {
     Runner r{};
-    r.self = self;
+    r.self = this;
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     framework::MakeEmpty(&r.fileName, allocator);
     S3RE_TRY {
@@ -530,10 +527,10 @@ void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self) {
             r.patches->Destroy();
         } S3RE_END;
     } S3RE_FINALLY {
-        Destroy(&r.fileName);
+        r.fileName.Destroy();
     } S3RE_END;
 }
 
-S3RE_FUNCTION(0x00407c30, CConsoleThread_RunPatches);
+S3RE_METHOD(0x00407c30, CConsoleThread::RunPatches);
 
 }  // namespace s3re::game

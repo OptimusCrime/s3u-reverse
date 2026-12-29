@@ -10,30 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::lobby::ChatMessage* LobbyClient_CChatMessage_Construct(s3re::game::lobby::ChatMessage* self);
-s3re::game::lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
 void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);
-std::uint32_t LobbyClient_CChatMessage_Equal(s3re::game::lobby::ChatMessage* self, const s3re::game::lobby::ChatMessage* other);
-std::uint32_t LobbyClient_CChatMessage_GetUnk1c(s3re::game::lobby::ChatMessage* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::lobby {
 
-__forceinline s3re::game::lobby::ChatMessage* ChatMessage::Construct() {
-    return s3re::game::LobbyClient_CChatMessage_Construct(this);
-}
-__forceinline s3re::game::lobby::ChatMessage* ChatMessage::ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c) {
-    return s3re::game::LobbyClient_CChatMessage_ConstructFull(this, unk04, unk08, text, unk1c);
-}
 __forceinline void ChatMessage::Destroy() {
     return s3re::game::LobbyClient_CChatMessage_Destroy(this);
-}
-__forceinline std::uint32_t ChatMessage::Equal(const s3re::game::lobby::ChatMessage* other) {
-    return s3re::game::LobbyClient_CChatMessage_Equal(this, other);
-}
-__forceinline std::uint32_t ChatMessage::GetUnk1c() {
-    return s3re::game::LobbyClient_CChatMessage_GetUnk1c(this);
 }
 
 }  // namespace s3re::game::lobby

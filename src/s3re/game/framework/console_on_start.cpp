@@ -94,8 +94,6 @@ namespace s3re::game {
 void Win32_CMutex_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                                              std::uint32_t initialOwner,
                                              const char* name);            // framework/win32_synchronize.cpp
-std::uint32_t Win32_CThread_SetPriority(framework::CThread* self,
-                                        std::uint32_t priority);      // framework/win32_synchronize.cpp
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
 void DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self);  // framework/directx_game_app.cpp

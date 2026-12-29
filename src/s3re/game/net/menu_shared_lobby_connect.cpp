@@ -105,15 +105,13 @@ void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
 
 }  // namespace
 
-void CMenuSharedData_ConnectToLobby(MenuSharedData* self);
-
-S3RE_FUNCTION(0x004676e0, CMenuSharedData_ConnectToLobby);
+S3RE_METHOD(0x004676e0, MenuSharedData::ConnectToLobby);
 
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
-void CMenuSharedData_ConnectToLobby(MenuSharedData* self) {
+void MenuSharedData::ConnectToLobby() {
     ServerVector servers;
-    LogOnToLobby(self, servers);
+    LogOnToLobby(this, servers);
 }
 
 }  // namespace s3re::game

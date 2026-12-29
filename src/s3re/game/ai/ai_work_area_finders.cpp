@@ -91,7 +91,6 @@ std::uint32_t AI_BuildingRecordArea(const layout::Building* building);  // ai/ai
 std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 ai::SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree*, ai::SiteTreeNode* parent, std::uint32_t color);  // ai/ai_field_map.cpp
-s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
 namespace {
 

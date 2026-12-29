@@ -75,13 +75,10 @@ constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
 }  // namespace
 
 AiGroupOrders* AI_Army_Reset(AiGroupOrders* self);
-std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* self, std::uint32_t player,
-                                              std::uint32_t group, std::int32_t percent);
-void AI_Army_PruneHunters(AiGroupOrders* self, std::uint32_t player);
 
 S3RE_FUNCTION(0x00591e00, AI_Army_Reset);
-S3RE_FUNCTION(0x00593040, AI_Army_GroupFightingShareAbove);
-S3RE_FUNCTION(0x005934a0, AI_Army_PruneHunters);
+S3RE_METHOD(0x00593040, ai::AiGroupOrders::GroupFightingShareAbove);
+S3RE_METHOD(0x005934a0, ai::AiGroupOrders::PruneHunters);
 
 // Purpose: Resets the computer players' military orders (unit groups,
 // targets, gather points, hunters) at game start, when the AI state is
@@ -114,9 +111,8 @@ AiGroupOrders* AI_Army_Reset(AiGroupOrders* self) {
 
 // Purpose: Whether more than a given share of a computer player's unit
 // group is fighting, for the military AI's decision to gather or attack.
-std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/,
-                                              std::uint32_t player, std::uint32_t group,
-                                              std::int32_t percent) {
+std::uint32_t ai::AiGroupOrders::GroupFightingShareAbove(std::uint32_t player, std::uint32_t group,
+                                                         std::int32_t percent) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
     const auto length = static_cast<std::uint32_t>((&world->active_settler_counts[0][0])[index]);
@@ -136,7 +132,7 @@ std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/,
 
 // Purpose: Drops the hunters of a computer player whose prey is gone or
 // has left the player's land, so that they can get new orders.
-void AI_Army_PruneHunters(AiGroupOrders* self, std::uint32_t player) {
+void ai::AiGroupOrders::PruneHunters(std::uint32_t player) {
     AiHunterVector& hunters = g_aiHunterVectors.get()[player];
     HunterEntry* entry = hunters.begin;
     if (hunters.begin >= hunters.end) {
@@ -154,9 +150,9 @@ void AI_Army_PruneHunters(AiGroupOrders* self, std::uint32_t player) {
         }
         const std::uint32_t hunter = entry->hunter;
         if (hunter >= kOrderBits) {
-            msvc6::Bitset_Xran_596570(self->settlers_with_orders);
+            msvc6::Bitset_Xran_596570(settlers_with_orders);
         }
-        self->settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
+        settlers_with_orders[hunter >> 5] &= ~(1u << (hunter & 31));
         // The vector's erase(entry): the rest moves down one place.
         const HunterEntry* const end = hunters.end;
         for (HunterEntry* moved = entry + 1; moved != end; ++moved) {

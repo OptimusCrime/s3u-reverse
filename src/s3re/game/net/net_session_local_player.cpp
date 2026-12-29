@@ -67,55 +67,52 @@ void CopyText(char* to, const char* from) {
 
 }  // namespace
 
-framework::CLocalPlayer* CNetSession_CreateLocalPlayer(net::NetSession* self, const s3re::msvc6::String* name,
-                                                       std::uint32_t clan, msvc6::String* text);
-
-S3RE_FUNCTION(0x00470250, CNetSession_CreateLocalPlayer);
+S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others
 // receive; the host also sets up its own player slot.
-framework::CLocalPlayer* CNetSession_CreateLocalPlayer(net::NetSession* self, const s3re::msvc6::String* name,
-                                                       std::uint32_t clan, msvc6::String* text) {
+framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::String* name,
+                                                            std::uint32_t clan, msvc6::String* text) {
     msvc6::ObjectBytes<framework::CLMGeneric> playerdata;  // a Dirk::priv::CLMPlayerdata
     CLMPlayerdata_Construct(playerdata.get(), 0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
-    if (self->lobbyConnected != 0) {
-        CopyText(self->short_text, TextOf(&self->short_name));
-        longText = TextOf(&self->long_name);
+    if (lobbyConnected != 0) {
+        CopyText(short_text, TextOf(&short_name));
+        longText = TextOf(&long_name);
     } else {
         const auto* const given = name;
-        CopyText(self->short_text, TextOf(given));
+        CopyText(short_text, TextOf(given));
         longText = TextOf(given);
     }
-    CopyText(self->long_text, longText);
-    dpname.shortName = self->short_text;
-    dpname.longName = self->long_text;
-    GameDebugLog(texts::kNetNames, self->short_text, self->long_text);
+    CopyText(long_text, longText);
+    dpname.shortName = short_text;
+    dpname.longName = long_text;
+    GameDebugLog(texts::kNetNames, short_text, long_text);
     framework::CLocalPlayer* player = static_cast<framework::CLocalPlayer*>(msvc6::Crt_OperatorNew(kLocalPlayerBytes));
     if (player != 0) {
         player = static_cast<framework::CLocalPlayer *>(DirectX_CGameLocalPlayer_Construct(
             player));
     }
-    self->local_player = player;
+    local_player = player;
     if (player == 0) {
         Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,
                                kLineLocalPlayer);
     }
-    self->local_player->SetDirectPlay(
-        self);
+    local_player->SetDirectPlay(
+        this);
     const std::uint32_t size = playerdata->GetSize();
     const std::uint8_t* const bytes = playerdata->GetData()->GetData();
     DirectX_CLocalPlayer_CreateWithDefaultFlags(
-        self->local_player,
+        local_player,
         &dpname, bytes,
         size);
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
-        g_gameSettings->SetupLocalPlayer(self->local_player, clan);
+        g_gameSettings->SetupLocalPlayer(local_player, clan);
     }
-    framework::CLocalPlayer* const result = self->local_player;
+    framework::CLocalPlayer* const result = local_player;
     playerdata->Destroy();
     return result;
 }

@@ -26,11 +26,12 @@ struct CObject {
     CObject& operator=(const CObject&) = delete;
     virtual ~CObject() noexcept(false);     // 0x610330; slot 0: 0x60bfc0
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CObject* Construct();
+    CObject* Construct();
     void* CopyConstruct(const void* other);
-    s3re::game::framework::CObject* DeletingDestroy(std::uint32_t flags);
+    CObject* DeletingDestroy(std::uint32_t flags);
     void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);

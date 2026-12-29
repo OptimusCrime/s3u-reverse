@@ -128,7 +128,6 @@ void Lobby_ThrowSyncError(const ::s3re::msvc6::String* text, const ::s3re::msvc6
                           std::int32_t line);  // game/framework/win32_exceptions.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self,
                                         const s3re::game::lobby::GroupRecord* other);            // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);   // game/net/lobby_socket_address.cpp
 std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);   // game/net/lobby_socket_address.cpp
 void Lobby_SetSessionFields(s3re::game::lobby::Group* selfPtr, std::uint32_t flags, const ::s3re::msvc6::String* a,
@@ -430,15 +429,13 @@ std::uint32_t Find(watcom::VectorBase* vector, const lobby::Group* value, std::u
 
 }  // namespace
 
-void LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, lobby::Group* group);
-
-S3RE_FUNCTION(0x005db880, LobbyClient_CGroup_AddVisibleGroup);
+S3RE_METHOD(0x005db880, lobby::Group::AddVisibleGroup);
 
 // Purpose: adds a group to this group's sorted list of visible groups
 // (asserting that it isn't there yet); used by the lobby protocol's group
 // list handlers (vf07 / vf08).
-void LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, lobby::Group* group) {
-    watcom::VectorBase* const groups = &self->groups;
+void lobby::Group::AddVisibleGroup(lobby::Group* group) {
+    watcom::VectorBase* const groups = &this->groups;
     if (groups->length != 0) {
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {

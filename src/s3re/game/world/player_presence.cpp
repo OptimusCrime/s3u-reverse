@@ -33,17 +33,17 @@ static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 
 // Purpose: Whether any other player is present near a tile, using a coarse map of who is where. Probably
 // used for military or territory decisions.
-std::uint32_t CGameData_IsOtherPlayerNear(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                          std::uint32_t radius, std::uint32_t player) {
-    if (!CGameData_IsOnMap(world, x, y)) {
+std::uint32_t CGameData::IsOtherPlayerNear(std::uint32_t x, std::uint32_t y,
+                                           std::uint32_t radius, std::uint32_t player) {
+    if (!CGameData_IsOnMap(this, x, y)) {
         return 0;
     }
-    const std::uint32_t size = world->map_size;
+    const std::uint32_t size = map_size;
     const std::uint32_t x0 = x >= radius ? x - radius : 0;
     const std::uint32_t x1 = x < size - radius ? x + radius : size - 1;
     const std::uint32_t y0 = y >= radius ? y - radius : 0;
     const std::uint32_t y1 = y < size - radius ? y + radius : size - 1;
-    const auto own = static_cast<std::uint32_t>(world->players[player].team);
+    const auto own = static_cast<std::uint32_t>(players[player].team);
     // The original walks the blocks with y outermost and checks for a find
     // before each block; the scan has no side effects, so any order gives
     // the same answer.
@@ -51,8 +51,8 @@ std::uint32_t CGameData_IsOtherPlayerNear(CGameData* world, std::uint32_t x, std
         for (std::uint32_t bx = x0 >> 4; bx <= x1 >> 4; ++bx) {
             // index runs up to warmap_max_player (re-read each step), which
             // may lie past the block's 20 bytes; the original reads on.
-            const std::uint8_t* block = world->warmap_a[bx][by].player;
-            for (std::uint32_t index = 0; index <= world->warmap_max_player; ++index) {
+            const std::uint8_t* block = warmap_a[bx][by].player;
+            for (std::uint32_t index = 0; index <= warmap_max_player; ++index) {
                 if (index != own && block[index] != 0) {
                     return 1;
                 }
@@ -62,6 +62,6 @@ std::uint32_t CGameData_IsOtherPlayerNear(CGameData* world, std::uint32_t x, std
     return 0;
 }
 
-S3RE_FUNCTION(0x00510650, CGameData_IsOtherPlayerNear);
+S3RE_METHOD(0x00510650, CGameData::IsOtherPlayerNear);
 
 }  // namespace s3re::game

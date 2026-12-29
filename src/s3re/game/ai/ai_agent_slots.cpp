@@ -43,7 +43,6 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here.
-std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, s3re::game::ai::BlackBoardNote* note);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -57,7 +56,7 @@ std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
 // active. AX = 0 (the upper half is ActivateNoteOf's).
 std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) {
     note->handler = agent.kind;
-    return CComputerPlayer_ActivateNoteOf(g_aiPlayer, note) & 0xffff0000u;
+    return g_aiPlayer->ActivateNoteOf(note) & 0xffff0000u;
 }
 
 }  // namespace

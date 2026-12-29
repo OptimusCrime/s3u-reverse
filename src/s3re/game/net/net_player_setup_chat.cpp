@@ -94,12 +94,12 @@ constexpr char16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 
 // assign(x, pos, n) on a 16-bit string.
-void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
+void AssignPart(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
     self->AssignSubstr(x, pos, n);
 }
 // The inlined assign(const wstring&): assign(x, 0, npos).
 void AssignWhole(WString* self, const WString* x) {
-    Assign(self, x, 0, g_wstringNpos.get());
+    AssignPart(self, x, 0, g_wstringNpos.get());
 }
 // An empty string with the given allocator byte (the inlined constructor).
 void InitEmpty(WString* s, std::uint8_t allocator) {
@@ -133,22 +133,18 @@ void CopyKeys(VectorBase* to, const VectorBase* from) {
 
 }  // namespace
 
-WString* DirkPlayer_ChatLine(DirkPlayer* self, WString* result);
 WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
-void DirkPlayer_TypeChatKey(DirkPlayer* self, std::uint32_t ch);
-VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, VectorBase* result);
-void DirkPlayer_SendSetup(DirkPlayer* self);
 
-S3RE_FUNCTION(0x0049f620, DirkPlayer_ChatLine);
+S3RE_METHOD(0x0049f620, DirkPlayer::ChatLine);
 S3RE_FUNCTION(0x004a1240, WString_PlusChar);
-S3RE_FUNCTION(0x0049f750, DirkPlayer_TypeChatKey);
-S3RE_FUNCTION(0x0049f9d0, DirkPlayer_TakeTypedKeys);
-S3RE_FUNCTION(0x0049fdf0, DirkPlayer_SendSetup);
+S3RE_METHOD(0x0049f750, DirkPlayer::TypeChatKey);
+S3RE_METHOD(0x0049f9d0, DirkPlayer::TakeTypedKeys);
+S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString* DirkPlayer_ChatLine(DirkPlayer* self, WString* result) {
-    const WString& line = self->wtext28;
+WString* DirkPlayer::ChatLine(WString* result) {
+    const WString& line = wtext28;
     InitEmpty(result, line.allocator);
     AssignWhole(result, &line);
     return result;
@@ -159,7 +155,7 @@ WString* DirkPlayer_ChatLine(DirkPlayer* self, WString* result) {
 WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
     WString local;
     InitEmpty(&local, left->allocator);
-    Assign(&local, left, 0, g_wstringNpos.get());
+    AssignPart(&local, left, 0, g_wstringNpos.get());
     if (0xFFFFFFFFu - local.len <= 1) {
         msvc6::Std_Xlen();
     }
@@ -186,8 +182,8 @@ WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to
 // send them to the others. The line keeps its last 100 characters.
-void DirkPlayer_TypeChatKey(DirkPlayer* self, std::uint32_t ch) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::TypeChatKey(std::uint32_t ch) {
+    DirkPlayer* const setup = this;
     WString& line = setup->wtext28;
     VectorBase* const keys = Keys(setup);
     const auto key = static_cast<char16_t>(ch);
@@ -210,7 +206,7 @@ void DirkPlayer_TypeChatKey(DirkPlayer* self, std::uint32_t ch) {
             WString shorter;
             shorter.allocator = localAllocator;
             (&shorter)->Tidy(0);
-            Assign(&shorter, &line, 0, length - 1);
+            AssignPart(&shorter, &line, 0, length - 1);
             AssignWhole(&line, &shorter);
             Release(&shorter);
         }
@@ -234,15 +230,15 @@ void DirkPlayer_TypeChatKey(DirkPlayer* self, std::uint32_t ch) {
     const std::uint32_t start = static_cast<std::int32_t>(length - kMaxChatChars) >= 0 ? length - kMaxChatChars : 0;
     WString tail;
     InitEmpty(&tail, localAllocator);
-    Assign(&tail, &line, start, count);
+    AssignPart(&tail, &line, start, count);
     AssignWhole(&line, &tail);
     Release(&tail);
 }
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, VectorBase* result) {
-    VectorBase* const keys = Keys(self);
+VectorBase* DirkPlayer::TakeTypedKeys(VectorBase* result) {
+    VectorBase* const keys = Keys(this);
     KeyVector local(0, 0);
     CopyKeys(local.Plain(), keys);
     watcom::UShortVectorBareResize(keys,
@@ -255,8 +251,8 @@ VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, VectorBase* result) {
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
-void DirkPlayer_SendSetup(DirkPlayer* self) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::SendSetup() {
+    DirkPlayer* const setup = this;
     if (setup->net_player == nullptr) {
         return;
     }

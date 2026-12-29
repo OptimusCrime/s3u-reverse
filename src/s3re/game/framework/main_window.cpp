@@ -128,8 +128,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self);  // framework/main_window_input.cpp
-void CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self);  // framework/main_window_input.cpp
 s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
 
@@ -199,13 +197,13 @@ void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint3
 
 // Purpose: The main window's window procedure: notes the message and the
 // nesting depth for the time the message switch handles it.
-std::uintptr_t CSiedlerMainWindow_WindowProc(CSiedlerMainWindow* self, SystemWindow* hwnd,
+std::uintptr_t CSiedlerMainWindow::WindowProc(SystemWindow* hwnd,
                                                        std::uint32_t message, std::uintptr_t wParam,
                                                        std::uintptr_t lParam) {
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
     g_windowProcMessage.get() = message;
     g_windowProcDepth.get() = depth;
-    const std::uintptr_t result = self->OnMessage(hwnd, message, wParam, lParam);
+    const std::uintptr_t result = OnMessage(hwnd, message, wParam, lParam);
     --g_windowProcDepth.get();
     return result;
 }
@@ -253,7 +251,7 @@ std::uint32_t SignedWord(std::uint32_t value) {
 // Purpose: The main window's message switch: hands each window message the
 // game handles to its handler with the arguments unpacked, the others to the
 // framework's window procedure.
-std::uintptr_t CSiedlerMainWindow_OnMessage(CSiedlerMainWindow* self, SystemWindow* hwnd,
+std::uintptr_t CSiedlerMainWindow::OnMessage(SystemWindow* hwnd,
                                                       std::uint32_t message, std::uintptr_t wParam,
                                                       std::uintptr_t lParam) {
     // The numbers a message carries are 32 bits (also a window or device
@@ -265,159 +263,159 @@ std::uintptr_t CSiedlerMainWindow_OnMessage(CSiedlerMainWindow* self, SystemWind
     const std::uint32_t x = SignedWord(packed);
     const std::uint32_t y = SignedWord(hi);
     switch (message) {
-    case wm::kActivateApp: self->OnActivateApp(hwnd, value, packed); return 0;
-    case wm::kSetCursor: return self->OnSetCursor(hwnd, value, lo, hi);
-    case wm::kDisplayChange: self->OnDisplayChange(hwnd, value, lo, hi); return 0;
-    case wm::kNcPaint: self->OnNcPaint(hwnd, value); return 0;
-    case wm::kNcActivate: return self->OnNcActivate(hwnd, value, 0, 0);
-    case wm::kNcMouseMove: self->OnNcMouseMove(hwnd, x, y, value); return 0;
-    case wm::kNcLButtonDown: self->OnNcLButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kNcLButtonDblClk: self->OnNcLButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kNcLButtonUp: self->OnNcLButtonUp(hwnd, x, y, value); return 0;
-    case wm::kNcRButtonDown: self->OnNcRButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kNcRButtonDblClk: self->OnNcRButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kNcRButtonUp: self->OnNcRButtonUp(hwnd, x, y, value); return 0;
-    case wm::kKeyDown: self->OnKey(hwnd, value, 1, x, hi); return 0;
-    case wm::kKeyUp: self->OnKey(hwnd, value, 0, x, hi); return 0;
-    case wm::kChar: self->OnChar(hwnd, value, x); return 0;
-    case wm::kSysKeyDown: self->OnSysKey(hwnd, value, 1, x, hi); return 0;
-    case wm::kSysKeyUp: self->OnSysKey(hwnd, value, 0, x, hi); return 0;
-    case wm::kMouseMove: self->OnMouseMove(hwnd, x, y, value); return 0;
-    case wm::kLButtonDown: self->OnLButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kLButtonDblClk: self->OnLButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kLButtonUp: self->OnLButtonUp(hwnd, x, y, value); return 0;
-    case wm::kRButtonDown: self->OnRButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kRButtonDblClk: self->OnRButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kRButtonUp: self->OnRButtonUp(hwnd, x, y, value); return 0;
-    case wm::kMciNotify: self->OnMciNotify(hwnd, value, packed); return 0;
-    case wm::kGameCursor: self->SetGameCursor(hwnd, value); return 0;
+    case wm::kActivateApp: OnActivateApp(hwnd, value, packed); return 0;
+    case wm::kSetCursor: return OnSetCursor(hwnd, value, lo, hi);
+    case wm::kDisplayChange: OnDisplayChange(hwnd, value, lo, hi); return 0;
+    case wm::kNcPaint: OnNcPaint(hwnd, value); return 0;
+    case wm::kNcActivate: return OnNcActivate(hwnd, value, 0, 0);
+    case wm::kNcMouseMove: OnNcMouseMove(hwnd, x, y, value); return 0;
+    case wm::kNcLButtonDown: OnNcLButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kNcLButtonDblClk: OnNcLButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kNcLButtonUp: OnNcLButtonUp(hwnd, x, y, value); return 0;
+    case wm::kNcRButtonDown: OnNcRButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kNcRButtonDblClk: OnNcRButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kNcRButtonUp: OnNcRButtonUp(hwnd, x, y, value); return 0;
+    case wm::kKeyDown: OnKey(hwnd, value, 1, x, hi); return 0;
+    case wm::kKeyUp: OnKey(hwnd, value, 0, x, hi); return 0;
+    case wm::kChar: OnChar(hwnd, value, x); return 0;
+    case wm::kSysKeyDown: OnSysKey(hwnd, value, 1, x, hi); return 0;
+    case wm::kSysKeyUp: OnSysKey(hwnd, value, 0, x, hi); return 0;
+    case wm::kMouseMove: OnMouseMove(hwnd, x, y, value); return 0;
+    case wm::kLButtonDown: OnLButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kLButtonDblClk: OnLButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kLButtonUp: OnLButtonUp(hwnd, x, y, value); return 0;
+    case wm::kRButtonDown: OnRButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kRButtonDblClk: OnRButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kRButtonUp: OnRButtonUp(hwnd, x, y, value); return 0;
+    case wm::kMciNotify: OnMciNotify(hwnd, value, packed); return 0;
+    case wm::kGameCursor: SetGameCursor(hwnd, value); return 0;
     case wm::kMessage803:
-        self->SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam));
+        SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam));
         return 0;
     case wm::kDisplayMode:
-        return self->console_thread->SetDisplayMode(value) & 0xff;
+        return console_thread->SetDisplayMode(value) & 0xff;
     default:
-        return self->CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
+        return CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
     }
 }
 
 // Purpose: Closing the main window: shuts the game's display down and
 // closes, unless the window is inactive with the clipped mouse (then it
 // only notes the request).
-std::uint32_t CSiedlerMainWindow_OnClose(CSiedlerMainWindow* self, SystemWindow* hwnd) {
-    if (self->mouse_mode == kMouseModeClip && self->active == 0) {
-        self->close_pending = 1;
+std::uint32_t CSiedlerMainWindow::OnClose(SystemWindow* hwnd) {
+    if (mouse_mode == kMouseModeClip && active == 0) {
+        close_pending = 1;
         return 1;
     }
-    self->console_thread->StopThreads();
-    self->console_thread->ReleaseDirectDraw();
-    return self->CGameMainWindow::OnClose(hwnd);
+    console_thread->StopThreads();
+    console_thread->ReleaseDirectDraw();
+    return CGameMainWindow::OnClose(hwnd);
 }
 
 // Purpose: The mouse moved over the window's frame: moves the software
 // cursor and posts a mouse-move input message.
-void CSiedlerMainWindow_OnNcMouseMove(CSiedlerMainWindow* self, SystemWindow* hwnd,
-                                      std::uint32_t x, std::uint32_t y, std::uint32_t) {
-    if (self->mouse_surface != nullptr) {
-        MoveSoftwareCursor(self, hwnd, x, y);
+void CSiedlerMainWindow::OnNcMouseMove(SystemWindow* hwnd,
+                                       std::uint32_t x, std::uint32_t y, std::uint32_t) {
+    if (mouse_surface != nullptr) {
+        MoveSoftwareCursor(this, hwnd, x, y);
     }
-    if (self->active != 0) {
-        PostAt(self, input::kMouseMove, x, y);
+    if (active != 0) {
+        PostAt(this, input::kMouseMove, x, y);
     }
 }
 
 // Purpose: The left mouse button went down (or double-clicked) over the
 // window's frame: posts the input message.
-void CSiedlerMainWindow_OnNcLButtonDown(CSiedlerMainWindow* self, SystemWindow*,
-                                        std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
-                                        std::uint32_t) {
-    if (self->active != 0) {
-        PostAt(self, static_cast<std::uint8_t>(input::kLeftDown + (doubleClick != 0 ? 1 : 0)), x, y);
+void CSiedlerMainWindow::OnNcLButtonDown(SystemWindow*,
+                                         std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
+                                         std::uint32_t) {
+    if (active != 0) {
+        PostAt(this, static_cast<std::uint8_t>(input::kLeftDown + (doubleClick != 0 ? 1 : 0)), x, y);
     }
 }
 
 // Purpose: The left mouse button went up over the window's frame.
-void CSiedlerMainWindow_OnNcLButtonUp(CSiedlerMainWindow* self, SystemWindow*, std::uint32_t x,
-                                      std::uint32_t y, std::uint32_t) {
-    if (self->active != 0) {
-        PostAt(self, input::kLeftUp, x, y);
+void CSiedlerMainWindow::OnNcLButtonUp(SystemWindow*, std::uint32_t x,
+                                       std::uint32_t y, std::uint32_t) {
+    if (active != 0) {
+        PostAt(this, input::kLeftUp, x, y);
     }
 }
 
 // Purpose: The right mouse button went down (or double-clicked) over the
 // window's frame; with the clipped mouse also the clipping code.
-void CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindow* self, SystemWindow*,
-                                        std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
-                                        std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnNcRButtonDown(SystemWindow*,
+                                         std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
+                                         std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    PostAt(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), x, y);
-    if (self->mouse_mode == kMouseModeClip) {
-        CSiedlerMainWindow_ClipCursorToPoint(self);
+    PostAt(this, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), x, y);
+    if (mouse_mode == kMouseModeClip) {
+        ClipCursorToPoint();
     }
 }
 
 // Purpose: The right mouse button went up over the window's frame; with the
 // clipped mouse also the clipping code.
-void CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindow* self, SystemWindow*, std::uint32_t x,
-                                      std::uint32_t y, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnNcRButtonUp(SystemWindow*, std::uint32_t x,
+                                       std::uint32_t y, std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    PostAt(self, input::kRightUp, x, y);
-    if (self->mouse_mode == kMouseModeClip) {
-        CSiedlerMainWindow_ReleaseCursorClip(self);
+    PostAt(this, input::kRightUp, x, y);
+    if (mouse_mode == kMouseModeClip) {
+        ReleaseCursorClip();
     }
 }
 
 // Purpose: An MCI notification (probably the CD music track ended): posts
 // it as an input message.
-void CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindow* self, SystemWindow*,
-                                    std::uint32_t flags, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnMciNotify(SystemWindow*,
+                                     std::uint32_t flags, std::uint32_t) {
+    if (active == 0) {
         return;
     }
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
     replay::Hooked_MessageQueue_Push(
-        self->console_queue, &message, kMessageDwords,
-        static_cast<std::int32_t>(self->signal_queue));
+        console_queue, &message, kMessageDwords,
+        static_cast<std::int32_t>(signal_queue));
 }
 
 // Purpose: Collects the DirectInput mouse movement and, when asked, posts
 // what was collected as one input message.
-void CSiedlerMainWindow_PostMouseDelta(CSiedlerMainWindow* self, std::int32_t dx,
-                                       std::int32_t dy, std::uint32_t post) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx,
+                                        std::int32_t dy, std::uint32_t post) {
+    if (active == 0) {
         return;
     }
-    self->mouse_dx += dx;
-    self->mouse_dy += dy;
-    if ((post & 0xff) == 0 || (self->mouse_dy == 0 && self->mouse_dx == 0)) {
+    mouse_dx += dx;
+    mouse_dy += dy;
+    if ((post & 0xff) == 0 || (mouse_dy == 0 && mouse_dx == 0)) {
         return;
     }
-    PostAt(self, input::kMouseDelta, static_cast<std::uint32_t>(self->mouse_dx),
-           static_cast<std::uint32_t>(self->mouse_dy));
-    self->mouse_dx = 0;
-    self->mouse_dy = 0;
+    PostAt(this, input::kMouseDelta, static_cast<std::uint32_t>(mouse_dx),
+           static_cast<std::uint32_t>(mouse_dy));
+    mouse_dx = 0;
+    mouse_dy = 0;
 }
 
 // Purpose: Posts the mouse movement collected so far.
-void CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindow* self) {
-    self->PostMouseDelta(0, 0, 1);
+void CSiedlerMainWindow::FlushMouseDelta() {
+    PostMouseDelta(0, 0, 1);
 }
 
 // Purpose: One record of the DirectInput mouse's buffered data: the X and
 // Y movements are collected, the wheel and the buttons ignored.
-void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, const framework::DirectInputEvent* data) {
+void CSiedlerMainWindow::OnMouseData(const framework::DirectInputEvent* data) {
     const std::uint32_t offset = data->offset;
     const std::uint32_t value = data->value;
     if (offset == kOffsetX) {
-        self->PostMouseDelta(value, 0, 0);
+        PostMouseDelta(value, 0, 0);
     } else if (offset == kOffsetY) {
-        self->PostMouseDelta(0, value, 0);
+        PostMouseDelta(0, value, 0);
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
         // nothing
     } else {
@@ -426,17 +424,17 @@ void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, const framework::D
     }
 }
 
-S3RE_FUNCTION(0x0045c820, CSiedlerMainWindow_WindowProc);
-S3RE_FUNCTION(0x0045c860, CSiedlerMainWindow_OnMessage);
-S3RE_FUNCTION(0x0045c2c0, CSiedlerMainWindow_OnClose);
-S3RE_FUNCTION(0x0045c200, CSiedlerMainWindow_OnNcMouseMove);
-S3RE_FUNCTION(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown);
-S3RE_FUNCTION(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp);
-S3RE_FUNCTION(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown);
-S3RE_FUNCTION(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp);
-S3RE_FUNCTION(0x0045c350, CSiedlerMainWindow_OnMciNotify);
-S3RE_FUNCTION(0x0045cea0, CSiedlerMainWindow_PostMouseDelta);
-S3RE_FUNCTION(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta);
-S3RE_FUNCTION(0x0045ce10, CSiedlerMainWindow_OnMouseData);
+S3RE_METHOD(0x0045c820, CSiedlerMainWindow::WindowProc);
+S3RE_METHOD(0x0045c860, CSiedlerMainWindow::OnMessage);
+S3RE_METHOD(0x0045c2c0, CSiedlerMainWindow::OnClose);
+S3RE_METHOD(0x0045c200, CSiedlerMainWindow::OnNcMouseMove);
+S3RE_METHOD(0x0045c0a0, CSiedlerMainWindow::OnNcLButtonDown);
+S3RE_METHOD(0x0045c0f0, CSiedlerMainWindow::OnNcLButtonUp);
+S3RE_METHOD(0x0045c140, CSiedlerMainWindow::OnNcRButtonDown);
+S3RE_METHOD(0x0045c1a0, CSiedlerMainWindow::OnNcRButtonUp);
+S3RE_METHOD(0x0045c350, CSiedlerMainWindow::OnMciNotify);
+S3RE_METHOD(0x0045cea0, CSiedlerMainWindow::PostMouseDelta);
+S3RE_METHOD(0x0045ce90, CSiedlerMainWindow::FlushMouseDelta);
+S3RE_METHOD(0x0045ce10, CSiedlerMainWindow::OnMouseData);
 
 }  // namespace s3re::game

@@ -84,15 +84,10 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/graphics_helpers.cpp
 // ui/briefing_dialog_construct.cpp
-s3re::game::CBriefingDialog* CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
-                                                    std::uint32_t mostDerived);
 // ui/game_settings_load.cpp
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
 // ui/menu_thread_screens.cpp
-void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, std::uint32_t state,
-                                                        ui::CDialog* screen);
 // ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
 std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
@@ -316,45 +311,45 @@ std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
 
 // Purpose: Switches the menus to another screen: closes the current one and
 // shows the given one (or the default screen of the new menu state).
-void MenuDrawThread_SetActualScreen(menus::CDrawThread* self, std::uint32_t state,
+void menus::CDrawThread::SetActualScreen(std::uint32_t state,
                                                         ui::CDialog* screen) {
-    self->menuState = state;
-    self->RemoveChild(ui::ElementOrNull(self->current_screen));
-    if (self->current_screen != nullptr) {
-        delete self->current_screen->Element();
+    menuState = state;
+    RemoveChild(ui::ElementOrNull(current_screen));
+    if (current_screen != nullptr) {
+        delete current_screen->Element();
     }
     if (screen == nullptr) {
-        screen = DefaultScreen(self);
+        screen = DefaultScreen(this);
     }
-    self->current_screen = screen;
+    current_screen = screen;
     if (screen == nullptr) {
         Win32_ThrowOutOfMemory(texts::kActualScreenPtr.c_str(),
                                texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
-    self->AddChild(ui::ElementOrNull(self->current_screen));
+    AddChild(ui::ElementOrNull(current_screen));
 }
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
 // main menu, or start the game (through the map's briefing if it has one).
-std::uint32_t MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* self, std::uint32_t,
-                                                std::uint32_t, std::uint32_t, std::uint32_t code,
-                                                std::uint32_t) {
+std::uint32_t menus::CDrawThread::OnGameLaunchResult(std::uint32_t,
+                                                     std::uint32_t, std::uint32_t, std::uint32_t code,
+                                                     std::uint32_t) {
     switch (code) {
     case kResultBack:
-        if (self->lobby_origin == kOriginMainMenu) {
-            self->SetActualScreen(kStateMainMenu, NewMainMenu(self));
-        } else if (self->lobby_origin == kOriginConnection) {
+        if (lobby_origin == kOriginMainMenu) {
+            SetActualScreen(kStateMainMenu, NewMainMenu(this));
+        } else if (lobby_origin == kOriginConnection) {
             auto* const dialog =
-                NewScreen<CConnectionDialog>(self->graphics, self, self->shared);
-            self->SetActualScreen(kStateConnection, dialog);
+                NewScreen<CConnectionDialog>(graphics, this, shared);
+            SetActualScreen(kStateConnection, dialog);
         } else {
-            auto* const dialog = NewScreen<CLobbyDialog>(self->graphics, self, self->shared);
-            self->SetActualScreen(kStateLobby, dialog);
+            auto* const dialog = NewScreen<CLobbyDialog>(graphics, this, shared);
+            SetActualScreen(kStateLobby, dialog);
         }
         return 1;
     case kResultMainMenu:
-        self->SetActualScreen(kStateConnection,
-              NewMainMenu(self));  // state 2, as the original
+        SetActualScreen(kStateConnection,
+              NewMainMenu(this));  // state 2, as the original
         return 1;
     case kResultStart: {
         if (static_cast<std::uint8_t>(
@@ -363,13 +358,13 @@ std::uint32_t MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* self, std::u
             const auto* const briefingChunk =
                 static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefing, 0));
             if (briefingChunk != nullptr) {
-                ShowBriefing(self, map, briefingChunk);
+                ShowBriefing(this, map, briefingChunk);
                 return 1;
             }
         }
-        if (static_cast<std::uint8_t>(self->IsCDPresent(static_cast<std::uint32_t>(g_installedCdCopy0))) != 0) {
-            self->menuState = kStateStartGame;
-            self->ExitMenus(1);
+        if (static_cast<std::uint8_t>(IsCDPresent(static_cast<std::uint32_t>(g_installedCdCopy0))) != 0) {
+            menuState = kStateStartGame;
+            ExitMenus(1);
         }
         return 1;
     }
@@ -520,64 +515,64 @@ void StartIfCD(CDrawThread* self, std::uint32_t cd, std::int32_t mission) {
 
 // Purpose: A main menu button was chosen: quit, the campaigns, the intro
 // video, a new game, network play, loading a game or the credits.
-std::uint32_t MenuDrawThread_OnMainMenuResult(menus::CDrawThread* self, std::uint32_t, std::uint32_t,
-                                              std::uint32_t, std::uint32_t code, std::uint32_t) {
+std::uint32_t menus::CDrawThread::OnMainMenuResult(std::uint32_t, std::uint32_t,
+                                                   std::uint32_t, std::uint32_t code, std::uint32_t) {
     switch (code) {
     case kMainQuit:
-        self->menuState = kStateQuit;
-        self->ExitMenus(2);
+        menuState = kStateQuit;
+        ExitMenus(2);
         return 1;
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
         const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
-        auto* const dialog = NewScreen<CNationSelectDialog>(self->graphics, self, variant);
-        self->SetActualScreen(kStateNationSelect, dialog);
+        auto* const dialog = NewScreen<CNationSelectDialog>(graphics, this, variant);
+        SetActualScreen(kStateNationSelect, dialog);
         return 1;
     }
     case kMainAmazonsIntro:
-        PlayAmazonsIntro(self);
+        PlayAmazonsIntro(this);
         return 1;
     case kMainGameSetup: {
-        self->unk144 = kNoMission;
-        self->lobby_origin = kOriginMainMenu;
+        unk144 = kNoMission;
+        lobby_origin = kOriginMainMenu;
         auto* const dialog =
-            NewScreen<CGameSetupDialog>(self->graphics, self, self->shared, 1);
-        self->SetActualScreen(kStateGameSetup, dialog);
+            NewScreen<CGameSetupDialog>(graphics, this, shared, 1);
+        SetActualScreen(kStateGameSetup, dialog);
         return 1;
     }
     case kMainConnection: {
-        self->unk144 = kNoMission;
+        unk144 = kNoMission;
         auto* const dialog =
-            NewScreen<CConnectionDialog>(self->graphics, self, self->shared);
-        self->SetActualScreen(kStateConnection, dialog);
+            NewScreen<CConnectionDialog>(graphics, this, shared);
+        SetActualScreen(kStateConnection, dialog);
         return 1;
     }
     case kMainLogon:
-        ShowLogon(self);
+        ShowLogon(this);
         return 1;
     case kMainSavegameLoaded:
-        StartIfCD(self,
+        StartIfCD(this,
                   static_cast<std::uint32_t>((g_installedCdCopy1 & g_installedCdCopy3) | g_installedCdCopy4), kNoMission);
         return 1;
     case kMainLoadGame:
-        self->unk144 = kNoMission;
-        self->SetActualScreen(kStateLoadGame, 0);
+        unk144 = kNoMission;
+        SetActualScreen(kStateLoadGame, 0);
         return 1;
     case kMainAmazonsCampaign:
-        StartIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kAmazonsCampaignMission);
+        StartIfCD(this, static_cast<std::uint32_t>(g_installedCd & g_installedCdCopy4), kAmazonsCampaignMission);
         return 1;
     case kMainCredits:
-        self->SetActualScreen(kStateCredits, 0);
+        SetActualScreen(kStateCredits, 0);
         return 1;
     default:
         return (code - 1) & 0xffffff00u;
     }
 }
 
-S3RE_FUNCTION(0x00494990, MenuDrawThread_OnMainMenuResult);
+S3RE_METHOD(0x00494990, menus::CDrawThread::OnMainMenuResult);
 
 S3RE_FUNCTION(0x00494260, MenuDrawThread_OnResultMessage);
-S3RE_FUNCTION(0x00494550, MenuDrawThread_SetActualScreen);
-S3RE_FUNCTION(0x004955b0, MenuDrawThread_OnGameLaunchResult);
+S3RE_METHOD(0x00494550, menus::CDrawThread::SetActualScreen);
+S3RE_METHOD(0x004955b0, menus::CDrawThread::OnGameLaunchResult);
 
 }  // namespace s3re::game

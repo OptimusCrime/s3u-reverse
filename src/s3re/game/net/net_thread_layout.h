@@ -150,27 +150,26 @@ struct NetThread : NetThreadBase {
     std::uint32_t last_status;      // +0xe74 when PostStatus last posted
     std::uint32_t crc_table[256];   // +0xe78
 
-    // <generated methods: python tools/class_methods.py gen>
     void BroadcastCorrectExecuteTo();
-    void BundleNetDataClient(std::uint32_t arg1, const s3re::game::net::PingInfoMessage* arg2);
-    void BundleNetDataServer(std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status);
+    void BundleNetDataClient(std::uint32_t arg1, const PingInfoMessage* arg2);
+    void BundleNetDataServer(std::uint32_t id, const ExecuteToMessage* message, std::uint32_t withStatus,
+                             const PingInfoMessage* status);
     std::uint32_t CheckPlayersOverdue();
-    s3re::game::net::NetThread* Construct();
-    std::uint32_t CorrectExecuteTo(const s3re::game::net::ExecuteToMessage* message);
+    NetThread* Construct();
+    std::uint32_t CorrectExecuteTo(const ExecuteToMessage* message);
     std::uint32_t Crc32(const void* data, std::int32_t dwords);
-    void FillPingInfo(s3re::game::net::PingInfoMessage* message);
+    void FillPingInfo(PingInfoMessage* message);
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);
-    std::uint32_t MinActivePlayerStep();
-    void OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
+    void OnMaxExecuteTo(const MaxExecuteToMessage* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
-    void OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
-    void OnNetExecuteTo(const s3re::game::net::ExecuteToMessage* message);
-    void OnNetNewHost(const s3re::game::net::NewHostMessage* arg1, std::uint32_t player);
+    void OnNetCurrentStep(const CurrentStepMessage* message, std::uint32_t player);
+    void OnNetExecuteTo(const ExecuteToMessage* message);
+    void OnNetNewHost(const NewHostMessage* arg1, std::uint32_t player);
     void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
     void PassToLogic(const std::uint8_t* packet, std::uint32_t arg2);
     void PlayEventsFromFile();
-    void PostStatus(const s3re::game::net::PingInfoMessage* message);
+    void PostStatus(const PingInfoMessage* message);
     void ProcessLogicMessages();
     void ReceivePackets();
     void ReportBadPacket(std::uint32_t index);
@@ -178,6 +177,9 @@ struct NetThread : NetThreadBase {
     void SendStepMessages();
     void SetTimesFromPing();
     void UpdatePlayerPresence();
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t MinActivePlayerStep();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);

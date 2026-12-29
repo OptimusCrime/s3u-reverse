@@ -71,36 +71,35 @@ void WriteDiagonals(CGameData* world, std::uint32_t flags, std::uint8_t value) {
 // The original reads only the low byte of the argument.
 // Purpose: Map setup: marks the tiles along the map's diagonals (the map is drawn as a diamond, so these
 // are probably its visible edges).
-void CGameData_SetDiagonalTileByteB(CGameData* world, std::uint32_t flags) {
-    WriteDiagonals(world, flags & 0xff, 0xff);
+void CGameData::SetDiagonalTileByteB(std::uint32_t flags) {
+    WriteDiagonals(this, flags & 0xff, 0xff);
 }
 
 // Purpose: Map setup: clears the diagonal marks set by SetDiagonalTileByteB.
-void CGameData_ClearDiagonalTileByteB(CGameData* world, std::uint32_t flags) {
-    WriteDiagonals(world, flags & 0xff, 0);
+void CGameData::ClearDiagonalTileByteB(std::uint32_t flags) {
+    WriteDiagonals(this, flags & 0xff, 0);
 }
 
 // Purpose: Clears one field (probably a resource or effect value) in every eighth row of the map. The
 // landscape update does one slice per step so the work is spread over time.
-void CGameData_ClearSightSlice(CGameData* world,
-                                                        std::uint32_t first) {
-    if (first >= MapSize(world)) {
+void CGameData::ClearSightSlice(std::uint32_t first) {
+    if (first >= MapSize(this)) {
         return;
     }
     std::uint32_t x = 0;
     std::uint32_t row = TileOffset(0, first);  // 32-bit tile offsets, stepped like the original
-    for (std::uint32_t y = first; y < MapSize(world); y += kSliceRows) {
+    for (std::uint32_t y = first; y < MapSize(this); y += kSliceRows) {
         std::uint32_t tile = row;
-        for (x = 0; x < MapSize(world); ++x) {
-            TileAtOffset(world, tile).sight = 0;
+        for (x = 0; x < MapSize(this); ++x) {
+            TileAtOffset(this, tile).sight = 0;
             tile += kTileRowBytes;
         }
         row += kSliceRows * kTileBytes;
     }
 }
 
-S3RE_FUNCTION(0x00518d10, CGameData_SetDiagonalTileByteB);
-S3RE_FUNCTION(0x00518dc0, CGameData_ClearDiagonalTileByteB);
-S3RE_FUNCTION(0x00518ec0, CGameData_ClearSightSlice);
+S3RE_METHOD(0x00518d10, CGameData::SetDiagonalTileByteB);
+S3RE_METHOD(0x00518dc0, CGameData::ClearDiagonalTileByteB);
+S3RE_METHOD(0x00518ec0, CGameData::ClearSightSlice);
 
 }  // namespace s3re::game

@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CFTPSession* Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* handle);
-std::uint32_t Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self, const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
-std::uint32_t Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, std::uint32_t status, const void* info, std::uint32_t length);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CFTPSession* CFTPSession::Construct(void* handle) {
-    return s3re::game::Win32_CFTPSession_Construct(this, handle);
-}
-__forceinline std::uint32_t CFTPSession::GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags) {
-    return s3re::game::Win32_CFTPSession_GetFile(this, remote, local, failIfExists, attributes, flags);
-}
-__forceinline std::uint32_t CFTPSession::OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length) {
-    return s3re::game::Win32_CFTPSession_OnStatusCallback(this, status, info, length);
-}
 
 }  // namespace s3re::game::framework

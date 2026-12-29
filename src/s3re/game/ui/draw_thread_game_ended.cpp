@@ -348,16 +348,13 @@ void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& stat
 
 }  // namespace
 
-std::uint32_t MenuDrawThread_OnGameEnded(menus::CDrawThread* self, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t c, std::uint32_t d, std::uint32_t e);
-
-S3RE_FUNCTION(0x00496190, MenuDrawThread_OnGameEnded);
+S3RE_METHOD(0x00496190, menus::CDrawThread::OnGameEnded);
 
 // Purpose: After a game has ended, decides where the menus go: back to the
 // lobby logon after online play, to the main menu, or on in the campaign
 // (asking for the mission's CD, playing the campaign video between
 // missions, or the campaign end screen).
-std::uint32_t MenuDrawThread_OnGameEnded(menus::CDrawThread* self, std::uint32_t, std::uint32_t,
+std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
                                                  std::uint32_t, std::uint32_t, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(Frame) - sizeof(frame.text));
@@ -379,29 +376,29 @@ std::uint32_t MenuDrawThread_OnGameEnded(menus::CDrawThread* self, std::uint32_t
             state = 3;
             CLogonDialog* dialog = nullptr;
             if (block != nullptr) {
-                dialog = block->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
+                dialog = block->Construct(graphics, this, shared, 0, static_cast<std::uint32_t>(online),
                                           &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
             }
             state = 2;
-            self->SetActualScreen(kStateLogon, dialog);
-        } else if (self->menuState != kStateCampaignGame) {
-            self->SetActualScreen(kStateNotCampaign, 0);
+            SetActualScreen(kStateLogon, dialog);
+        } else if (menuState != kStateCampaignGame) {
+            SetActualScreen(kStateNotCampaign, 0);
         } else {
-            const std::int32_t mission = self->unk144;
+            const std::int32_t mission = unk144;
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
-                self->unk144 = kNoMission;
+                unk144 = kNoMission;
                 auto* const block = static_cast<CMainMenu*>(msvc6::Crt_OperatorNew(kMainMenuBytes));
                 frame.allocation = block;
                 state = 4;
                 CMainMenu* menu = nullptr;
                 if (block != nullptr) {
-                    menu = block->Construct(self->graphics, self, 1);
+                    menu = block->Construct(graphics, this, 1);
                 }
                 state = 2;
-                self->SetActualScreen(kStateMainMenu, menu);
+                SetActualScreen(kStateMainMenu, menu);
             } else {
-                ContinueCampaign(self, frame, state);
+                ContinueCampaign(this, frame, state);
             }
         }
         // 0x496b9a

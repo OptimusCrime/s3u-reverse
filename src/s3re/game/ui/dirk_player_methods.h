@@ -10,37 +10,8 @@
 
 namespace s3re::game {
 
-void DirkPlayer_AddPing(s3re::game::DirkPlayer* self, std::uint32_t sent);
-s3re::game::DirkPlayer* DirkPlayer_Assign(s3re::game::DirkPlayer* self, const s3re::game::DirkPlayer* from);
-void DirkPlayer_AttachNetPlayer(s3re::game::DirkPlayer* self, std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
-std::uint32_t DirkPlayer_Byte60(s3re::game::DirkPlayer* self);
-s3re::msvc6::WString* DirkPlayer_ChatLine(s3re::game::DirkPlayer* self, s3re::msvc6::WString* result);
-std::uint32_t DirkPlayer_Clan(const s3re::game::DirkPlayer* self);
-std::uint32_t DirkPlayer_Colour(const s3re::game::DirkPlayer* self);
-s3re::game::DirkPlayer* DirkPlayer_Construct(s3re::game::DirkPlayer* self);
 s3re::game::DirkPlayer* DirkPlayer_CopyConstruct(s3re::game::DirkPlayer* self, const s3re::game::DirkPlayer* from);
 void DirkPlayer_Destruct(s3re::game::DirkPlayer* self);
-std::uint32_t DirkPlayer_Equal(const s3re::game::DirkPlayer* self, const s3re::game::DirkPlayer* other);
-std::uint32_t DirkPlayer_Flag54(s3re::game::DirkPlayer* self);
-std::uint32_t DirkPlayer_LogSlot(const s3re::game::DirkPlayer* self);
-s3re::game::framework::CPlayer* DirkPlayer_NetPlayer(s3re::game::DirkPlayer* self);
-std::uint32_t DirkPlayer_PingBars(s3re::game::DirkPlayer* self);
-void DirkPlayer_ReadNetPlayerData(s3re::game::DirkPlayer* self);
-void DirkPlayer_RefreshSlots(s3re::game::DirkPlayer* self);
-void DirkPlayer_RequestParty(s3re::game::DirkPlayer* self, std::uint32_t party);
-std::uint32_t DirkPlayer_RequestedRace(s3re::game::DirkPlayer* self);
-std::uint32_t DirkPlayer_SavedValues(s3re::game::DirkPlayer* self, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);
-s3re::game::DirkPlayer* DirkPlayer_ScalarDeletingDestructor(s3re::game::DirkPlayer* self, std::uint32_t flags);
-void DirkPlayer_SendSetup(s3re::game::DirkPlayer* self);
-void DirkPlayer_SetFlag54(s3re::game::DirkPlayer* self, std::uint32_t flag);
-void DirkPlayer_SetRace(s3re::game::DirkPlayer* self, std::uint32_t race);
-void DirkPlayer_SetRequestedRace(s3re::game::DirkPlayer* self, std::uint32_t race);
-void DirkPlayer_SetType(s3re::game::DirkPlayer* self, std::uint32_t type);
-void DirkPlayer_SetValue58(s3re::game::DirkPlayer* self, std::uint32_t value);
-void DirkPlayer_TakePlayer(s3re::game::DirkPlayer* self, s3re::game::DirkPlayer* other);
-s3re::watcom::VectorBase* DirkPlayer_TakeTypedKeys(s3re::game::DirkPlayer* self, s3re::watcom::VectorBase* result);
-void DirkPlayer_TypeChatKey(s3re::game::DirkPlayer* self, std::uint32_t ch);
-std::uint32_t DirkPlayer_Value58(s3re::game::DirkPlayer* self);
 std::uint8_t DirkPlayer_IsLocal(const s3re::game::DirkPlayer* self);
 std::uint32_t DirkPlayer_GetRequestStamp(const s3re::game::DirkPlayer* self);
 
@@ -48,98 +19,11 @@ std::uint32_t DirkPlayer_GetRequestStamp(const s3re::game::DirkPlayer* self);
 
 namespace s3re::game {
 
-__forceinline void DirkPlayer::AddPing(std::uint32_t sent) {
-    return DirkPlayer_AddPing(this, sent);
-}
-__forceinline s3re::game::DirkPlayer* DirkPlayer::Assign(const s3re::game::DirkPlayer* from) {
-    return DirkPlayer_Assign(this, from);
-}
-__forceinline void DirkPlayer::AttachNetPlayer(std::uint32_t id, std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag) {
-    return DirkPlayer_AttachNetPlayer(this, id, b, netPlayer, flag);
-}
-__forceinline std::uint32_t DirkPlayer::Byte60() {
-    return DirkPlayer_Byte60(this);
-}
-__forceinline s3re::msvc6::WString* DirkPlayer::ChatLine(s3re::msvc6::WString* result) {
-    return DirkPlayer_ChatLine(this, result);
-}
-__forceinline std::uint32_t DirkPlayer::Clan() const {
-    return DirkPlayer_Clan(this);
-}
-__forceinline std::uint32_t DirkPlayer::Colour() const {
-    return DirkPlayer_Colour(this);
-}
-__forceinline s3re::game::DirkPlayer* DirkPlayer::Construct() {
-    return DirkPlayer_Construct(this);
-}
 __forceinline s3re::game::DirkPlayer* DirkPlayer::CopyConstruct(const s3re::game::DirkPlayer* from) {
     return DirkPlayer_CopyConstruct(this, from);
 }
 __forceinline void DirkPlayer::Destruct() {
     return DirkPlayer_Destruct(this);
-}
-__forceinline std::uint32_t DirkPlayer::Equal(const s3re::game::DirkPlayer* other) const {
-    return DirkPlayer_Equal(this, other);
-}
-__forceinline std::uint32_t DirkPlayer::Flag54() {
-    return DirkPlayer_Flag54(this);
-}
-__forceinline std::uint32_t DirkPlayer::LogSlot() const {
-    return DirkPlayer_LogSlot(this);
-}
-__forceinline s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() {
-    return DirkPlayer_NetPlayer(this);
-}
-__forceinline std::uint32_t DirkPlayer::PingBars() {
-    return DirkPlayer_PingBars(this);
-}
-__forceinline void DirkPlayer::ReadNetPlayerData() {
-    return DirkPlayer_ReadNetPlayerData(this);
-}
-__forceinline void DirkPlayer::RefreshSlots() {
-    return DirkPlayer_RefreshSlots(this);
-}
-__forceinline void DirkPlayer::RequestParty(std::uint32_t party) {
-    return DirkPlayer_RequestParty(this, party);
-}
-__forceinline std::uint32_t DirkPlayer::RequestedRace() {
-    return DirkPlayer_RequestedRace(this);
-}
-__forceinline std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b, std::uint32_t* c) {
-    return DirkPlayer_SavedValues(this, a, b, c);
-}
-__forceinline s3re::game::DirkPlayer* DirkPlayer::ScalarDeletingDestructor(std::uint32_t flags) {
-    return DirkPlayer_ScalarDeletingDestructor(this, flags);
-}
-__forceinline void DirkPlayer::SendSetup() {
-    return DirkPlayer_SendSetup(this);
-}
-__forceinline void DirkPlayer::SetFlag54(std::uint32_t flag) {
-    return DirkPlayer_SetFlag54(this, flag);
-}
-__forceinline void DirkPlayer::SetRace(std::uint32_t race) {
-    return DirkPlayer_SetRace(this, race);
-}
-__forceinline void DirkPlayer::SetRequestedRace(std::uint32_t race) {
-    return DirkPlayer_SetRequestedRace(this, race);
-}
-__forceinline void DirkPlayer::SetType(std::uint32_t type) {
-    return DirkPlayer_SetType(this, type);
-}
-__forceinline void DirkPlayer::SetValue58(std::uint32_t value) {
-    return DirkPlayer_SetValue58(this, value);
-}
-__forceinline void DirkPlayer::TakePlayer(s3re::game::DirkPlayer* other) {
-    return DirkPlayer_TakePlayer(this, other);
-}
-__forceinline s3re::watcom::VectorBase* DirkPlayer::TakeTypedKeys(s3re::watcom::VectorBase* result) {
-    return DirkPlayer_TakeTypedKeys(this, result);
-}
-__forceinline void DirkPlayer::TypeChatKey(std::uint32_t ch) {
-    return DirkPlayer_TypeChatKey(this, ch);
-}
-__forceinline std::uint32_t DirkPlayer::Value58() {
-    return DirkPlayer_Value58(this);
 }
 __forceinline std::uint8_t DirkPlayer::IsLocal() const {
     return DirkPlayer_IsLocal(this);

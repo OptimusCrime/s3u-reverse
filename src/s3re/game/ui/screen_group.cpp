@@ -91,11 +91,11 @@ S3RE_CONSTRUCT_PART(ui::CScreenGroup, CScreenGroup_ConstructPart, const PixelRec
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
 // yet, room for ten, placed at `rect`.
-s3re::game::ui::CScreenGroup* CScreenGroup_Construct(ui::CScreenGroup* group, const PixelRect* rect,
+s3re::game::ui::CScreenGroup* ui::CScreenGroup::Construct(const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
-    return CScreenGroup_ConstructPart(group, rect, mostDerived);
+    return CScreenGroup_ConstructPart(this, rect, mostDerived);
 }
 
-S3RE_FUNCTION(0x00416c70, CScreenGroup_Construct);
+S3RE_METHOD(0x00416c70, ui::CScreenGroup::Construct);
 
 }  // namespace s3re::game

@@ -182,7 +182,6 @@ framework::CStructuredException* Win32_CStructuredException_CopyConstruct(s3re::
                                                           std::uint32_t mostDerived);
 String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, String* result);
 void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self);
-void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, const void* other);
 
 // ~ios with the EAX it leaves (the unwinding code gets it).
 
@@ -200,7 +199,7 @@ S3RE_FUNCTION(0x00614610, Win32_CStructuredException_Construct);
 S3RE_FUNCTION(0x006103c0, Win32_CStructuredException_CopyConstruct);
 S3RE_FUNCTION(0x00614870, Win32_CStructuredException_Describe);
 S3RE_FUNCTION(0x00614c40, OstrstreamCompleteDestructor);
-S3RE_FUNCTION(0x00610800, Win32_CObject_CopyConstruct);
+S3RE_METHOD(0x00610800, framework::CObject::CopyConstruct);
 
 // Purpose: the framework threads' translator of Windows structured
 // exceptions: throws them as a C++ CStructuredException (with the record and
@@ -319,8 +318,8 @@ void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self) {
 
 // Purpose: copies the root class part of an exception (its vtable; used
 // when a CStructuredException is caught as a CObject by value).
-void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, const void* other) {
-    return ::new (self) framework::CObject(*static_cast<const framework::CObject*>(other));
+void* framework::CObject::CopyConstruct(const void* other) {
+    return ::new (this) framework::CObject(*static_cast<const framework::CObject*>(other));
 }
 
 }  // namespace s3re::game

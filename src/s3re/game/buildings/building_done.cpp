@@ -74,8 +74,6 @@
 
 namespace s3re::game {
 
-std::uint32_t CGameData_AllocBuildingExtra(CGameData* world, std::uint32_t value);
-
 namespace {
 
 using layout::Building;
@@ -100,7 +98,7 @@ constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
 constexpr std::uint32_t kEventBuildingDone = 1;
 
 std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t good, PileKind kind) {
-    return CGameData_CreatePile(world, x, y, good, 0, Value(kind));
+    return world->CreatePile(x, y, good, 0, Value(kind));
 }
 
 std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, Good good, PileKind kind) {
@@ -194,7 +192,7 @@ void CreateStorePiles(CGameData* world, std::uint32_t buildingId, const std::int
         }
         previous = pile;
     }
-    building.trade = static_cast<std::uint16_t>(CGameData_AllocBuildingExtra(world, building.owner));
+    building.trade = static_cast<std::uint16_t>(world->AllocBuildingExtra(building.owner));
 }
 
 // A large temple adds mana unless the player's flag bit 0 is set.
@@ -355,19 +353,17 @@ void CreateInputPiles(CGameData* world, Building& building) {
 
 }  // namespace
 
-void CGameData_RemovePileFromTile(CGameData* world, std::uint32_t pile);
-
 // Purpose: Turns a finished construction site into a working building: resets
 // its construction state, puts the garrison's first soldier into a military
 // building, and creates the building's goods piles (output, input and
 // storage piles, by type and race). CGameData::BuildingDone (0x4dbc50).
 void CGameData_BuildingDone(CGameData* world, std::uint32_t buildingId) {
-    CGameData_QueuePendingEvent(world, kEventBuildingDone, buildingId, 0);
+    world->QueuePendingEvent(kEventBuildingDone, buildingId, 0);
     Building& building = world->buildings[buildingId];
     ResetSite(building);
     const std::int32_t race = Value(world->players[building.owner].race);
-    CGameData_RemovePileFromTile(world, building.piles[0]);  // the site's material piles
-    CGameData_RemovePileFromTile(world, building.piles[1]);
+    world->RemovePileFromTile(building.piles[0]);  // the site's material piles
+    world->RemovePileFromTile(building.piles[1]);
 
     switch (building.art) {
     case B::SmallTower: FinishMilitaryBuilding(world, buildingId, building, 0); break;

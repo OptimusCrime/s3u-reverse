@@ -144,37 +144,35 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
 
 }  // namespace
 
-void CNetThread_PlayEventsFromFile(net::NetThread* self);
-
-S3RE_FUNCTION(0x0046b080, CNetThread_PlayEventsFromFile);
+S3RE_METHOD(0x0046b080, net::NetThread::PlayEventsFromFile);
 
 // Purpose: The -play option: replays the packets recorded by -record, each
 // handed to the network code as if it had just arrived, up to 300 steps
 // ahead of the slowest player.
-void CNetThread_PlayEventsFromFile(net::NetThread* self) {
-    if (self->playing == 0) {
+void net::NetThread::PlayEventsFromFile() {
+    if (playing == 0) {
         return;
     }
-    if (self->play_next_step != 0) {
-        const std::uint32_t step = self->MinActivePlayerStep();
-        if (self->play_next_step - step <= kLookAheadSteps) {
+    if (play_next_step != 0) {
+        const std::uint32_t step = MinActivePlayerStep();
+        if (play_next_step - step <= kLookAheadSteps) {
             return;
         }
     }
     for (;;) {
-        std::uint8_t* const packet = self->event_file->ReadEvent();
+        std::uint8_t* const packet = event_file->ReadEvent();
         if (packet == nullptr) {
             return;
         }
-        self->play_next_step = ExecuteStepOf(packet);
-        if (self->debug_log != 0) {
+        play_next_step = ExecuteStepOf(packet);
+        if (debug_log != 0) {
             GameDebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
-        InsertSorted(self->pending, NewPendingPacket(self, packet));
+        InsertSorted(pending, NewPendingPacket(this, packet));
         S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-            self, packet);
-        self->step_changed = 1;
-        const std::uint32_t limit = self->MinActivePlayerStep() + kLookAheadSteps;
+            this, packet);
+        step_changed = 1;
+        const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;
         if (ExecuteStepOf(packet) > limit) {
             return;
         }

@@ -79,8 +79,8 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
-void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self) {
-    lobby_protocol::PlayerIndexVector& players = self->players;
+void lobby_protocol::LobbyProtocol::UpdatePlayers() {
+    lobby_protocol::PlayerIndexVector& players = this->players;
     const std::uint32_t now = Milliseconds();
     std::uint32_t i = 0;
     while (i < players.length) {
@@ -101,7 +101,7 @@ void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self) {
         });
         const PlayerIndex* const closed = &players[q];
         auto* const listener =
-            self->listener;
+            this->listener;
         const std::uint32_t kind = players[p].protocol
                                        ->CloseKind();
         listener->OnConnectionClosed(closed->key, 1, kind);
@@ -116,6 +116,6 @@ void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self) {
     }
 }
 
-S3RE_FUNCTION(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers);
+S3RE_METHOD(0x00607390, lobby_protocol::LobbyProtocol::UpdatePlayers);
 
 }  // namespace s3re::game

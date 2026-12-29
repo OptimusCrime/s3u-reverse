@@ -105,8 +105,8 @@ void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
 
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
-std::uint32_t CScreenGroup_AddChild(ui::CScreenGroup* self, ui::CScreenElement* child) {
-    ui::ChildVector& children = *self->children;
+std::uint32_t ui::CScreenGroup::AddChild(ui::CScreenElement* child) {
+    ui::ChildVector& children = *this->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
         index = 0;
@@ -144,20 +144,20 @@ std::uint32_t CScreenGroup_AddChild(ui::CScreenGroup* self, ui::CScreenElement* 
         ++children.length;
         ++children.filled;
     }
-    child->SetParent(self);
-    return self->Element()->Invalidate();
+    child->SetParent(this);
+    return Element()->Invalidate();
 }
 
 // Purpose: Takes a child element out of a UI group (dropping the focus if
 // it had it) and redraws the group.
-std::uint32_t CScreenGroup_RemoveChild(ui::CScreenGroup* self, ui::CScreenElement* child) {
-    if (self->focus == child) {
+std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
+    if (focus == child) {
         child->KillFocus();
-        self->Element()->SetFocus(nullptr);
+        Element()->SetFocus(nullptr);
     }
-    ui::ChildVector& children = *self->children;
+    ui::ChildVector& children = *this->children;
     std::int32_t index = 0;
-    if (children.length != 0 && FindChild(self, &child, ui::kFindChildMode, &index) != 0) {
+    if (children.length != 0 && FindChild(this, &child, ui::kFindChildMode, &index) != 0) {
         // The inlined removeAt(index).
         for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
             children[static_cast<std::uint32_t>(i)] = children[static_cast<std::uint32_t>(i + 1)];
@@ -166,42 +166,42 @@ std::uint32_t CScreenGroup_RemoveChild(ui::CScreenGroup* self, ui::CScreenElemen
         --children.filled;
     }
     child->SetParent(0);
-    return self->Element()->Invalidate();
+    return Element()->Invalidate();
 }
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
-void CScreenGroup_PushModal(ui::CScreenGroup* self, ui::CScreenElement* element) {
-    PushElement(*self->saved_focus.get(), self->focus);
-    PushElement(*self->saved_captured.get(), self->captured);
-    const ui::ChildVector& children = *self->children;
+void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
+    PushElement(*this->saved_focus.get(), focus);
+    PushElement(*this->saved_captured.get(), captured);
+    const ui::ChildVector& children = *this->children;
     std::int32_t index = 0;
     std::uint8_t added;
-    if (children.length != 0 && FindChild(self, &element, watcom::FindMode::First, &index) != 0) {
+    if (children.length != 0 && FindChild(this, &element, watcom::FindMode::First, &index) != 0) {
         added = 0;
     } else {
-        self->AddChild(element);
+        AddChild(element);
         added = 1;
     }
-    PushFlag(*self->saved_added.get(), added);
+    PushFlag(*this->saved_added.get(), added);
     const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
     element->SetFocus(group->focus);
-    self->captured = element;
+    captured = element;
 }
 
 // Purpose: Sends a command notification (a type 0x40 message with two
 // values) up to the screen's message queue.
-std::uint32_t CScreenElement_PostCommand(ui::CScreenElement* self, std::uint32_t a, std::uint32_t b) {
+std::uint32_t ui::CScreenElement::PostCommand(std::uint32_t a, std::uint32_t b) {
     ui::Message message;  // bytes 1..11 uninitialized, as in the original
     message.type = ui::message_type::kCommand;
     message.command = a;
     message.argument = b;
-    return self->QueueMessage(message);
+    return QueueMessage(message);
 }
 
-S3RE_FUNCTION(0x00416f10, CScreenGroup_AddChild);
-S3RE_FUNCTION(0x00416fe0, CScreenGroup_RemoveChild);
-S3RE_FUNCTION(0x00417920, CScreenGroup_PushModal);
-S3RE_FUNCTION(0x00416140, CScreenElement_PostCommand);
+S3RE_METHOD(0x00416f10, ui::CScreenGroup::AddChild);
+S3RE_METHOD(0x00416fe0, ui::CScreenGroup::RemoveChild);
+S3RE_METHOD(0x00417920, ui::CScreenGroup::PushModal);
+S3RE_METHOD(0x00416140, ui::CScreenElement::PostCommand);
 
 }  // namespace s3re::game

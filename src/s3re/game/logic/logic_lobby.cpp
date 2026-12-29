@@ -203,7 +203,6 @@ void WString_Destroy(WString* self);  // msvc6/wstring.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint8_t GameSettings_Option2A(const GameSettings* self);  // ui/game_settings_access.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
@@ -639,16 +638,14 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
 
 }  // namespace
 
-void CLogicThread_CheckLobbyConnections(CLogicThread* self);
-
-S3RE_FUNCTION(0x005411b0, CLogicThread_CheckLobbyConnections);
+S3RE_METHOD(0x005411b0, CLogicThread::CheckLobbyConnections);
 
 // Purpose: After a player left a ladder game: when no player is connected
 // to the lobby any more, tells the player that the game no longer counts
 // for the ladder.
-void CLogicThread_CheckLobbyConnections(CLogicThread* self) {
+void CLogicThread::CheckLobbyConnections() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        if (self->player_flags[player] == kConnectedToLobby) {
+        if (player_flags[player] == kConnectedToLobby) {
             return;
         }
     }
@@ -659,47 +656,41 @@ void CLogicThread_CheckLobbyConnections(CLogicThread* self) {
     msvc6::Sprintf(buffer, GfxText(kTextLadderConnectionsLost));
     String message;
     BuildMessageString(&message, buffer);
-    const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
-    ShowMessageString(self, &message, colour);
+    const std::uint32_t colour = g_playerColourIndex[world->local_player];
+    ShowMessageString(this, &message, colour);
     EraseAndFreeMessage(&message);
 }
 
-void CLogicThread_PollLobbyChat(CLogicThread* self);
-
-S3RE_FUNCTION(0x00540f40, CLogicThread_PollLobbyChat);
+S3RE_METHOD(0x00540f40, CLogicThread::PollLobbyChat);
 
 // Purpose: Every step of a lobby game: shows the lobby server's new chat
 // messages ("[Server]: ...") in the message list; other players' chat
 // messages are dropped here.
-void CLogicThread_PollLobbyChat(CLogicThread* self) {
+void CLogicThread::PollLobbyChat() {
     Cleanups c;
-    lobby_frames::Guarded(c, [&] { PollChat(c, self); });
+    lobby_frames::Guarded(c, [&] { PollChat(c, this); });
 }
 
-void CLogicThread_PollLobbyStatus(CLogicThread* self);
-
-S3RE_FUNCTION(0x00540980, CLogicThread_PollLobbyStatus);
+S3RE_METHOD(0x00540980, CLogicThread::PollLobbyStatus);
 
 // Purpose: Every step of a lobby game: handles the lobby server's status
 // answers: in a ladder game it says whether the game result was stored;
 // when the lobby connection is lost it says so and tells the other players
 // (through the command ClearPlayerFlag) that this player left the lobby.
-void CLogicThread_PollLobbyStatus(CLogicThread* self) {
+void CLogicThread::PollLobbyStatus() {
     Cleanups c;
-    lobby_frames::Guarded(c, [&] { PollStatus(c, self); });
+    lobby_frames::Guarded(c, [&] { PollStatus(c, this); });
 }
 
-void CLogicThread_SendGameStatusToLobby(CLogicThread* self, std::uint32_t force);
-
-S3RE_FUNCTION(0x00540500, CLogicThread_SendGameStatusToLobby);
+S3RE_METHOD(0x00540500, CLogicThread::SendGameStatusToLobby);
 
 // Purpose: Reports a lobby game's state to the lobby server: the players
 // (lobby ids, teams, races), the winning team (the only one with military
 // buildings) and whether the game counts for the ladder; at the start of
 // the game and when a player has won or lost.
-void CLogicThread_SendGameStatusToLobby(CLogicThread* self, std::uint32_t force) {
+void CLogicThread::SendGameStatusToLobby(std::uint32_t force) {
     Cleanups c;
-    lobby_frames::Guarded(c, [&] { SendStatus(c, self, static_cast<std::uint8_t>(force)); });
+    lobby_frames::Guarded(c, [&] { SendStatus(c, this, static_cast<std::uint8_t>(force)); });
 }
 
 }  // namespace s3re::game

@@ -98,11 +98,8 @@ struct SLink;
 struct IsvSList;
 struct IsvSListIter;
 struct SkipListIterBase;
-SLink* WCIsvSListIter_Advance(IsvSListIter* self,
-                              std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* WCPtrListBase_NewLink(IsvSList* self,
                              void* const* value);  // ../watcom/isv_slist.cpp
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here.
@@ -356,7 +353,7 @@ std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDra
         framework::MakeEmpty(&title, allocator);
         framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str(), allocator);
         app->mainWindow->Create(&title);
-        msvc6::String_Split(&title);
+        title.Split();
         framework::EraseAndFree(&title);
     }
     app->mainWindow->Show();

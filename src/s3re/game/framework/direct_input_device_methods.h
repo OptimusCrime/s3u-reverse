@@ -10,54 +10,18 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CDirectInputDevice* DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self);
-std::uint32_t DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, const s3re::game::framework::Guid* guid);
 std::int32_t DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self);
-std::int32_t DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, std::uint32_t size, s3re::game::framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
-std::int32_t DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, s3re::WindowHandle window, std::uint32_t flags);
-std::int32_t DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* event);
-std::int32_t DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, s3re::game::framework::PropertyId property, const s3re::game::framework::DirectInputPropertyHeader* header);
 std::int32_t DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self);
-void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self);
-std::uint32_t DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self);
-std::int32_t DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, const s3re::game::framework::DirectInputDataFormat* format);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CDirectInputDevice* CDirectInputDevice::Construct() {
-    return s3re::game::DirectX_CDirectInputDevice_Construct(this);
-}
-__forceinline std::uint32_t CDirectInputDevice::Create(const s3re::game::framework::Guid* guid) {
-    return s3re::game::DirectX_CDirectInputDevice_Create(this, guid);
-}
 __forceinline std::int32_t CDirectInputDevice::DIAcquire() {
     return s3re::game::DirectX_CDirectInputDevice_DIAcquire(this);
 }
-__forceinline std::int32_t CDirectInputDevice::DIGetDeviceData(std::uint32_t size, s3re::game::framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags) {
-    return s3re::game::DirectX_CDirectInputDevice_DIGetDeviceData(this, size, data, count, flags);
-}
-__forceinline std::int32_t CDirectInputDevice::DISetCooperativeLevel(s3re::WindowHandle window, std::uint32_t flags) {
-    return s3re::game::DirectX_CDirectInputDevice_DISetCooperativeLevel(this, window, flags);
-}
-__forceinline std::int32_t CDirectInputDevice::DISetEventNotification(void* event) {
-    return s3re::game::DirectX_CDirectInputDevice_DISetEventNotification(this, event);
-}
-__forceinline std::int32_t CDirectInputDevice::DISetProperty(s3re::game::framework::PropertyId property, const s3re::game::framework::DirectInputPropertyHeader* header) {
-    return s3re::game::DirectX_CDirectInputDevice_DISetProperty(this, property, header);
-}
 __forceinline std::int32_t CDirectInputDevice::DIUnacquire() {
     return s3re::game::DirectX_CDirectInputDevice_DIUnacquire(this);
-}
-__forceinline void CDirectInputDevice::Destroy() {
-    return s3re::game::DirectX_CDirectInputDevice_Destroy(this);
-}
-__forceinline std::uint32_t CDirectInputDevice::Release() {
-    return s3re::game::DirectX_CDirectInputDevice_Release(this);
-}
-__forceinline std::int32_t CDirectInputDevice::DISetDataFormat(const s3re::game::framework::DirectInputDataFormat* format) {
-    return s3re::game::DirectX_CDirectInputFormat_DISetDataFormat(this, format);
 }
 
 }  // namespace s3re::game::framework

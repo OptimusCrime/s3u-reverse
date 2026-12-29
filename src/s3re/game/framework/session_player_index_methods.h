@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void* DirectX_CPlayerIndex_Construct(s3re::game::framework::SessionPlayerIndex* self, s3re::game::framework::CPlayer* player);
-s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(s3re::game::framework::SessionPlayerIndex* self, std::uint32_t id, s3re::game::framework::CPlayer* player);
-void DirectX_CPlayerIndex_DeletePlayer(s3re::game::framework::SessionPlayerIndex* self);
-std::uint32_t DirectX_CPlayerIndex_Less(s3re::game::framework::SessionPlayerIndex* self, const s3re::game::framework::SessionPlayerIndex* other);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void* SessionPlayerIndex::Construct(s3re::game::framework::CPlayer* player) {
-    return s3re::game::DirectX_CPlayerIndex_Construct(this, player);
-}
-__forceinline s3re::game::framework::SessionPlayerIndex* SessionPlayerIndex::ConstructFromId(std::uint32_t id, s3re::game::framework::CPlayer* player) {
-    return s3re::game::DirectX_CPlayerIndex_ConstructFromId(this, id, player);
-}
-__forceinline void SessionPlayerIndex::DeletePlayer() {
-    return s3re::game::DirectX_CPlayerIndex_DeletePlayer(this);
-}
-__forceinline std::uint32_t SessionPlayerIndex::Less(const s3re::game::framework::SessionPlayerIndex* other) {
-    return s3re::game::DirectX_CPlayerIndex_Less(this, other);
-}
 
 }  // namespace s3re::game::framework

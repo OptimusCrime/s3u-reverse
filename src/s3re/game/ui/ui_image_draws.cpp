@@ -73,25 +73,14 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
-                                     gfx::ClipRect clip, std::uint32_t brightness);
 // framework/directx_draw.cpp
 // framework/framework_constant_slots.cpp
 // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-s3re::game::gfx::GfxDword* CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // graphics/gfx_images.cpp
-s3re::game::gfx::SequenceFrame* CGraphicsData_GetSequenceFrame(gfx::CGraphicsData* self, s3re::game::gfx::SequenceFrame* out, std::uint32_t id,
-                                                        std::uint32_t frame);
-s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, s3re::game::gfx::GfxDword* out);
 // graphics/graphics_helpers.cpp
-s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, const std::uint8_t* value);
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self);
 
 namespace {
 
@@ -265,38 +254,38 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 }  // namespace
 
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, framework::CSurface* surface, const PixelRect* clip,
-                                const PixelRect* b) {
-    ControlDrawState<CStaticImage> state{{surface, clip}, self};
-    BeginDraw(state, self);
+std::uint32_t ui::CStaticImage::Draw(framework::CSurface* surface, const PixelRect* clip,
+                                     const PixelRect* b) {
+    ControlDrawState<CStaticImage> state{{surface, clip}, this};
+    BeginDraw(state, this);
     LockSurface(state);
     GuardedBody(state, &StaticImageBody);
-    return EndStatic(state, self, b);
+    return EndStatic(state, this, b);
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
-std::uint32_t CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, framework::CSurface* surface, const PixelRect* clip,
-                                const PixelRect* b) {
-    ControlDrawState<CStaticFrame> state{{surface, clip}, self};
-    BeginDraw(state, self);
+std::uint32_t ui::CStaticFrame::Draw(framework::CSurface* surface, const PixelRect* clip,
+                                     const PixelRect* b) {
+    ControlDrawState<CStaticFrame> state{{surface, clip}, this};
+    BeginDraw(state, this);
     LockSurface(state);
     GuardedBody(state, &StaticFrameBody);
-    return EndStatic(state, self, b);
+    return EndStatic(state, this, b);
 }
 
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
-std::uint32_t CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, framework::CSurface* surface,
-                                            const PixelRect* clip, const PixelRect* b) {
-    ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, self};
-    BeginDraw(state, self);
+std::uint32_t ui::CStaticColorIndexedFrame::Draw(framework::CSurface* surface,
+                                                 const PixelRect* clip, const PixelRect* b) {
+    ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, this};
+    BeginDraw(state, this);
     state.nothingDrawn = false;
     gfx::GfxDword unused[2];  // two locals of the original, never drawn
     unused[0].Construct(0);
     unused[1].Construct(0);
     LockSurface(state);
     GuardedBody(state, &ColorIndexedFrameBody);
-    return EndStatic(state, self, b);
+    return EndStatic(state, this, b);
 }
 
 // Purpose: Draws an animated button's current animation frame.
@@ -321,9 +310,9 @@ std::uint32_t CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, framewo
     return EndButton(state, button, b);
 }
 
-S3RE_FUNCTION(0x0041d7d0, CStaticImage_Draw);
-S3RE_FUNCTION(0x0041d9e0, CStaticFrame_Draw);
-S3RE_FUNCTION(0x0041dbe0, CStaticColorIndexedFrame_Draw);
+S3RE_METHOD(0x0041d7d0, ui::CStaticImage::Draw);
+S3RE_METHOD(0x0041d9e0, ui::CStaticFrame::Draw);
+S3RE_METHOD(0x0041dbe0, ui::CStaticColorIndexedFrame::Draw);
 S3RE_FUNCTION(0x0041b2b0, CAnimatedButton_Draw);
 S3RE_FUNCTION(0x0041ad70, CImageButton_Draw);
 

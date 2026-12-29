@@ -86,20 +86,17 @@ framework::CWin32Waitable* PlayerLink(const menus::CNetThread* thread) {
 
 }  // namespace
 
-void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
-                                                     std::uint32_t setRequest);
-
-S3RE_FUNCTION(0x00461c00, MenuCNetThread_LeaveSession);
+S3RE_METHOD(0x00461c00, menus::CNetThread::LeaveSession);
 
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,
 // tells the lobby when a lobby game was running and closes the session.
-void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
+void menus::CNetThread::LeaveSession(std::uint32_t state,
                                                      std::uint32_t setRequest) {
-    self->shared->BeginNetOperation(setRequest);
-    watcom::WCPtrSList<framework::CWin32Waitable>* const list = self->waits.get();
-    if (FindPlayer(list, PlayerLink(self)) != 0xffffffffu) {
-        const std::uint32_t index = FindPlayer(list, PlayerLink(self));
+    this->shared->BeginNetOperation(setRequest);
+    watcom::WCPtrSList<framework::CWin32Waitable>* const list = waits.get();
+    if (FindPlayer(list, PlayerLink(this)) != 0xffffffffu) {
+        const std::uint32_t index = FindPlayer(list, PlayerLink(this));
         watcom::SLink* const link = list->Get(static_cast<std::int32_t>(index));
         if (link != nullptr) {
             list->DestroyLink(link);
@@ -109,15 +106,15 @@ void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
     // 0x461ce3: the shared state.
     {
         framework::CLock lock{};  // Win32::CLock (one dword)
-        lock.Lock(self->shared->GetLock());
+        lock.Lock(this->shared->GetLock());
         S3RE_TRY {
-            auto* const shared = self->shared;
+            auto* const shared = this->shared;
             shared->net_state = static_cast<std::int32_t>(state);
             if ((setRequest & 0xff) != 0) {
                 shared->requested_state = static_cast<std::int32_t>(state);
             }
             shared->unk074 = 0;
-            self->local_player = nullptr;
+            local_player = nullptr;
             shared->players->Plain()->Resize(0);
             shared->players->length = 0;
             shared->last_error = 0;
@@ -132,9 +129,9 @@ void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
 
     // 0x461d5a: tell the lobby.
     framework::CLock lock{};
-    lock.Lock(self->shared->GetLock());
+    lock.Lock(this->shared->GetLock());
     S3RE_TRY {
-        auto* const shared = self->shared;
+        auto* const shared = this->shared;
         if (shared->online != 0 &&
             shared->lobby_manager->GetState() == kManagerInGame) {
             msvc6::String text{};
@@ -178,8 +175,8 @@ void MenuCNetThread_LeaveSession(menus::CNetThread* self, std::uint32_t state,
         }
     } S3RE_END;
     lock.Unlock();
-    self->session->CloseSession();
-    (self->shared)
+    session->CloseSession();
+    (this->shared)
         ->EndNetOperation(setRequest);
 }
 

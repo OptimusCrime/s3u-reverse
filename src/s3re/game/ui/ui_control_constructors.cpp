@@ -160,9 +160,9 @@ S3RE_CONSTRUCT_PART(ui::CDialog, CDialog_ConstructPart, PixelRect place, gfx::Gf
 
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
-s3re::game::ui::CDialog* CDialog_Construct(ui::CDialog* control, PixelRect rect, gfx::GfxDword background,
+s3re::game::ui::CDialog* ui::CDialog::Construct(PixelRect rect, gfx::GfxDword background,
                                             std::uint32_t mostDerived) {
-    return CDialog_ConstructPart(control, rect, background, mostDerived);
+    return CDialog_ConstructPart(this, rect, background, mostDerived);
 }
 
 // A member that throws is not there yet: the compiler destroys the members
@@ -184,9 +184,9 @@ ui::CProgressBar::CProgressBar(const PixelRect* place)
 S3RE_CONSTRUCT_PART(ui::CProgressBar, CProgressBar_ConstructPart, const PixelRect* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a progress bar (a bar with its number as text).
-s3re::game::ui::CProgressBar* CProgressBar_Construct(ui::CProgressBar* control, const PixelRect* rect,
+s3re::game::ui::CProgressBar* ui::CProgressBar::Construct(const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
-    return CProgressBar_ConstructPart(control, rect, mostDerived);
+    return CProgressBar_ConstructPart(this, rect, mostDerived);
 }
 
 CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t maximum)
@@ -215,9 +215,9 @@ S3RE_CONSTRUCT_PART(CUpDown, CUpDown_ConstructPart, const PixelRect* place, std:
 
 // Purpose: Builds a number spinner (a text and up / down buttons) with its
 // range; the value starts at the minimum.
-s3re::game::CUpDown* CUpDown_Construct(CUpDown* control, const PixelRect* rect, std::uint32_t minimum,
+s3re::game::CUpDown* CUpDown::Construct(const PixelRect* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived) {
-    return CUpDown_ConstructPart(control, rect, minimum, maximum, mostDerived);
+    return CUpDown_ConstructPart(this, rect, minimum, maximum, mostDerived);
 }
 
 ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint32_t lineHeight)
@@ -260,9 +260,9 @@ S3RE_CONSTRUCT_PART(ui::CListView, CListView_ConstructPart, const PixelRect* pla
 
 // Purpose: Builds a list view (a table of typed cells with a header row and
 // a scroll bar); no columns or lines yet.
-s3re::game::ui::CListView* CListView_Construct(ui::CListView* control, const PixelRect* rect, std::uint32_t flags,
+s3re::game::ui::CListView* ui::CListView::Construct(const PixelRect* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived) {
-    return CListView_ConstructPart(control, rect, flags, lineHeight, mostDerived);
+    return CListView_ConstructPart(this, rect, flags, lineHeight, mostDerived);
 }
 
 CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
@@ -295,15 +295,15 @@ S3RE_CONSTRUCT_PART(CVScrollBar, CVScrollBar_ConstructPart, const PixelRect* pla
 
 // Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
 // track between them); no range yet.
-s3re::game::CVScrollBar* CVScrollBar_Construct(CVScrollBar* control, const PixelRect* rect, std::uint32_t unused,
+s3re::game::CVScrollBar* CVScrollBar::Construct(const PixelRect* rect, std::uint32_t unused,
                                                 std::uint32_t mostDerived) {
-    return CVScrollBar_ConstructPart(control, rect, unused, mostDerived);
+    return CVScrollBar_ConstructPart(this, rect, unused, mostDerived);
 }
 
-S3RE_FUNCTION(0x00427850, CDialog_Construct);
-S3RE_FUNCTION(0x00422ef0, CProgressBar_Construct);
-S3RE_FUNCTION(0x00422830, CUpDown_Construct);
-S3RE_FUNCTION(0x0041df70, CVScrollBar_Construct);
-S3RE_FUNCTION(0x00423540, CListView_Construct);
+S3RE_METHOD(0x00427850, ui::CDialog::Construct);
+S3RE_METHOD(0x00422ef0, ui::CProgressBar::Construct);
+S3RE_METHOD(0x00422830, CUpDown::Construct);
+S3RE_METHOD(0x0041df70, CVScrollBar::Construct);
+S3RE_METHOD(0x00423540, ui::CListView::Construct);
 
 }  // namespace s3re::game

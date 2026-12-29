@@ -123,10 +123,8 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // fileformats/map_file_io.cpp
-void CMapFile_Open(game::fileformats::CMapFile* self, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
 // framework/game_config.cpp
-msvc6::String* GameConfig_StartMap(const GameConfig* self, msvc6::String* out);
 // framework/game_config_cd.cpp
 // framework/game_config_fields.cpp
 // framework/wait_times.cpp
@@ -139,10 +137,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // ui/menu_drawer_video.cpp
 // ui/menu_thread_members.cpp
 void MenuDrawThread_ExitMenus(menus::CDrawThread* self, std::uint32_t code);
-std::uint32_t MenuDrawThread_IsCDPresent(menus::CDrawThread*, std::uint32_t value);
-std::uint32_t MenuDrawThread_OnVideoFinished(menus::CDrawThread* self);
-ui::Message* MenuDrawThread_PopEvent(menus::CDrawThread* self, ui::Message* out);
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp

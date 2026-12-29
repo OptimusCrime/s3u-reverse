@@ -70,10 +70,10 @@ JobResult RunJob(SettlerContext& ctx) {
 // Purpose: Moves every settler on by one step of its current job: walking,
 // working in its building, carrying, building, fighting, sailing. This is
 // where almost everything the settlers do happens.
-std::uint32_t CGameData_UpdateSettlers(CGameData* world) {
+std::uint32_t CGameData::UpdateSettlers() {
     FrameSlots frame;
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        Settler& settler = SettlerAt(world, n);
+    for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+        Settler& settler = SettlerAt(this, n);
         if (settler.owner == kFree) {
             continue;
         }
@@ -92,15 +92,15 @@ std::uint32_t CGameData_UpdateSettlers(CGameData* world) {
         if (job > kLastJob) {
             continue;
         }
-        SettlerContext ctx{world, n, settler, job, type, typeClass, frame};
+        SettlerContext ctx{this, n, settler, job, type, typeClass, frame};
         const JobResult result = RunJob(ctx);
         if (result == JobResult::Again) {
             --n;  // 0x4f9214
         }
     }
-    return world->settler_high_water;
+    return settler_high_water;
 }
 
-S3RE_FUNCTION(0x004e9670, CGameData_UpdateSettlers);
+S3RE_METHOD(0x004e9670, CGameData::UpdateSettlers);
 
 }  // namespace s3re::game

@@ -10,33 +10,14 @@
 
 namespace s3re::msvc6 {
 
-s3re::msvc6::String* String_AppendSubstr(s3re::msvc6::String* self, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
 s3re::msvc6::String* String_AssignChars(s3re::msvc6::String* self, const char* s, std::uint32_t n);
-s3re::msvc6::String* String_AssignRepeat(s3re::msvc6::String* self, std::uint32_t n, std::uint32_t c);
 s3re::msvc6::String* String_AssignSubstr(s3re::msvc6::String* self, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
-s3re::msvc6::String* String_AssignText(s3re::msvc6::String* self, const char* s);
-s3re::msvc6::String* String_AssignTextOrEmpty(s3re::msvc6::String* self, const char* s);
-char* String_At(s3re::msvc6::String* self, std::uint32_t pos);
-const char* String_CStr(const s3re::msvc6::String* self);
-std::int32_t String_CompareChars(const s3re::msvc6::String* self, std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count);
-std::int32_t String_CompareString(const s3re::msvc6::String* self, const s3re::msvc6::String* other);
-std::int32_t String_CompareText(const s3re::msvc6::String* self, const char* s);
-void String_Copy(s3re::msvc6::String* self, std::uint32_t n);
 s3re::msvc6::String* String_Default(s3re::msvc6::String* self, const std::uint8_t* allocator);
 void String_Destroy(s3re::msvc6::String* self);
-void String_Eos(s3re::msvc6::String* self, std::uint32_t n);
 s3re::msvc6::String* String_Erase(s3re::msvc6::String* self, std::uint32_t pos, std::uint32_t n);
-std::uint32_t String_Find(const s3re::msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n);
-void String_Freeze(s3re::msvc6::String* self);
 s3re::msvc6::String* String_FromChars(s3re::msvc6::String* self, const char* s, std::uint32_t n);
-s3re::msvc6::String* String_FromRepeat(s3re::msvc6::String* self, std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator);
 s3re::msvc6::String* String_FromSubstr(s3re::msvc6::String* self, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator);
-s3re::msvc6::String* String_FromSubstrDefault(s3re::msvc6::String* self, const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n);
 s3re::msvc6::String* String_FromText(s3re::msvc6::String* self, const char* s, const std::uint8_t* allocator);
-bool String_Grow(s3re::msvc6::String* self, std::uint32_t n, std::uint32_t trim);
-const char* String_IndexConst(const s3re::msvc6::String* self, std::uint32_t pos);
-std::uint32_t String_MaxSize(const s3re::msvc6::String* self);
-void String_Split(s3re::msvc6::String* self);
 void String_Tidy(s3re::msvc6::String* self, std::uint32_t built);
 void String_TidyFree(s3re::msvc6::String* self);
 
@@ -44,41 +25,11 @@ void String_TidyFree(s3re::msvc6::String* self);
 
 namespace s3re::msvc6 {
 
-__forceinline s3re::msvc6::String* String::AppendSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
-    return String_AppendSubstr(this, x, pos, n);
-}
 __forceinline s3re::msvc6::String* String::AssignChars(const char* s, std::uint32_t n) {
     return String_AssignChars(this, s, n);
 }
-__forceinline s3re::msvc6::String* String::AssignRepeat(std::uint32_t n, std::uint32_t c) {
-    return String_AssignRepeat(this, n, c);
-}
 __forceinline s3re::msvc6::String* String::AssignSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
     return String_AssignSubstr(this, x, pos, n);
-}
-__forceinline s3re::msvc6::String* String::AssignText(const char* s) {
-    return String_AssignText(this, s);
-}
-__forceinline s3re::msvc6::String* String::AssignTextOrEmpty(const char* s) {
-    return String_AssignTextOrEmpty(this, s);
-}
-__forceinline char* String::At(std::uint32_t pos) {
-    return String_At(this, pos);
-}
-__forceinline const char* String::CStr() const {
-    return String_CStr(this);
-}
-__forceinline std::int32_t String::CompareChars(std::uint32_t pos, std::uint32_t n0, const char* s, std::uint32_t count) const {
-    return String_CompareChars(this, pos, n0, s, count);
-}
-__forceinline std::int32_t String::Compare(const s3re::msvc6::String* other) const {
-    return String_CompareString(this, other);
-}
-__forceinline std::int32_t String::CompareText(const char* s) const {
-    return String_CompareText(this, s);
-}
-__forceinline void String::Copy(std::uint32_t n) {
-    return String_Copy(this, n);
 }
 __forceinline s3re::msvc6::String* String::Default(const std::uint8_t* allocator) {
     return String_Default(this, allocator);
@@ -86,44 +37,17 @@ __forceinline s3re::msvc6::String* String::Default(const std::uint8_t* allocator
 __forceinline void String::Destroy() {
     return String_Destroy(this);
 }
-__forceinline void String::Eos(std::uint32_t n) {
-    return String_Eos(this, n);
-}
 __forceinline s3re::msvc6::String* String::Erase(std::uint32_t pos, std::uint32_t n) {
     return String_Erase(this, pos, n);
-}
-__forceinline std::uint32_t String::Find(const char* s, std::uint32_t pos, std::uint32_t n) const {
-    return String_Find(this, s, pos, n);
-}
-__forceinline void String::Freeze() {
-    return String_Freeze(this);
 }
 __forceinline s3re::msvc6::String* String::FromChars(const char* s, std::uint32_t n) {
     return String_FromChars(this, s, n);
 }
-__forceinline s3re::msvc6::String* String::FromRepeat(std::uint32_t n, std::uint32_t c, const std::uint8_t* allocator) {
-    return String_FromRepeat(this, n, c, allocator);
-}
 __forceinline s3re::msvc6::String* String::FromSubstr(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n, const std::uint8_t* allocator) {
     return String_FromSubstr(this, x, pos, n, allocator);
 }
-__forceinline s3re::msvc6::String* String::FromSubstrDefault(const s3re::msvc6::String* x, std::uint32_t pos, std::uint32_t n) {
-    return String_FromSubstrDefault(this, x, pos, n);
-}
 __forceinline s3re::msvc6::String* String::FromText(const char* s, const std::uint8_t* allocator) {
     return String_FromText(this, s, allocator);
-}
-__forceinline bool String::Grow(std::uint32_t n, std::uint32_t trim) {
-    return String_Grow(this, n, trim);
-}
-__forceinline const char* String::IndexConst(std::uint32_t pos) const {
-    return String_IndexConst(this, pos);
-}
-__forceinline std::uint32_t String::MaxSize() const {
-    return String_MaxSize(this);
-}
-__forceinline void String::Split() {
-    return String_Split(this);
 }
 __forceinline void String::Tidy(std::uint32_t built) {
     return String_Tidy(this, built);

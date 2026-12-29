@@ -52,7 +52,6 @@ std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Me
 // ui/ui_group_members.cpp
 // ui/ui_text_reflow.cpp
 // ui/ui_text_view_layout.cpp
-std::uint32_t CTextView_UpdateLayout(ui::CTextView* self);
 
 namespace {
 
@@ -77,18 +76,18 @@ void SetScrollRange(ui::CTextView* view) {
 
 // Purpose: Fits a text view's client area and scroll bar to its rectangle
 // (the bar only when the text is longer than the view) and rewraps the text.
-std::uint32_t CTextView_UpdateLayout(ui::CTextView* self) {
+std::uint32_t ui::CTextView::UpdateLayout() {
     // (the element is looked up for every field, as in the original)
-    const bool showBar = self->line_count > self->visible_lines;
-    PixelRect& client = self->client;
-    client.left = self->Element()->rect.left + kClientInset;
-    client.top = self->Element()->rect.top + kClientInset;
-    client.right = self->Element()->rect.right - (showBar ? kClientRightWithBar : kClientInset);
-    client.bottom = self->Element()->rect.bottom - kClientInset;
-    self->ShowChild(showBar ? 1 : 0, self->scroll_bar.Element());
-    self->Reflow();
-    SetScrollRange(self);
-    return self->Element()->Invalidate();
+    const bool showBar = line_count > visible_lines;
+    PixelRect& client = this->client;
+    client.left = Element()->rect.left + kClientInset;
+    client.top = Element()->rect.top + kClientInset;
+    client.right = Element()->rect.right - (showBar ? kClientRightWithBar : kClientInset);
+    client.bottom = Element()->rect.bottom - kClientInset;
+    ShowChild(showBar ? 1 : 0, scroll_bar.Element());
+    Reflow();
+    SetScrollRange(this);
+    return Element()->Invalidate();
 }
 
 // Purpose: Lays a text view out for its new size; a view that showed the
@@ -139,7 +138,7 @@ std::uint32_t CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, Messag
     return (list->Element()->Invalidate() & 0xffffff00u) | 1;
 }
 
-S3RE_FUNCTION(0x00420d90, CTextView_UpdateLayout);
+S3RE_METHOD(0x00420d90, ui::CTextView::UpdateLayout);
 S3RE_FUNCTION(0x00421bb0, CTextView_OnResized);
 S3RE_FUNCTION(0x004203f0, CListBox_OnLButtonDown);
 

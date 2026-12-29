@@ -83,12 +83,13 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     std::uint8_t unk045[3];
     watcom::SkipListDict<void*> cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors by id
 
-    // <generated methods: python tools/class_methods.py gen>
     void ClipCursorToPoint();
     void FlushMouseDelta();
-    void OnMouseData(const s3re::game::framework::DirectInputEvent* data);
+    void OnMouseData(const framework::DirectInputEvent* data);
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     void ReleaseCursorClip();
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>

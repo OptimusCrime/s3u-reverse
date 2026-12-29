@@ -72,7 +72,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/framework_helpers.cpp
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self);
 // framework/game_config.cpp
 // framework/string_members.cpp
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
@@ -81,12 +80,9 @@ void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String*
 // framework/win32_synchronize.cpp
 // net/menu_shared_data.cpp
 // ui/prompt_for_cd.cpp
-msvc6::String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
-msvc6::String* CEditControl_GetText(ui::CEditControl* self, msvc6::String* result);
 
 namespace {
 

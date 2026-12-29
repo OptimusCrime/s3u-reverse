@@ -61,20 +61,19 @@ constexpr std::uint8_t kLastCountedPileKind = 8;
 
 // Purpose: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked
 // constantly by settlers deciding what to do next.
-std::uint32_t CGameData_BuildingPileHasGoods(CGameData* world,
-                                             std::uint32_t building,
-                                             std::uint32_t slot) {
+std::uint32_t CGameData::BuildingPileHasGoods(std::uint32_t building,
+                                              std::uint32_t slot) {
     slot &= 0xff;  // the original compares only the low byte
     if (slot < 1 || slot > kPileSlots) {
         return 0;
     }
-    const std::uint16_t pile = world->buildings[building].piles[slot - 1];
-    return pile != 0 && world->piles[pile].amount > 0 ? 1 : 0;
+    const std::uint16_t pile = buildings[building].piles[slot - 1];
+    return pile != 0 && piles[pile].amount > 0 ? 1 : 0;
 }
 
 namespace {
 
-std::uint32_t RecountPlayerGoods(CGameData* world, std::uint8_t lastCountedKind) {
+std::uint32_t RecountPlayerGoodsBody(CGameData* world, std::uint8_t lastCountedKind) {
     for (layout::Player& player : world->players) {
         // The original clears the 36 goods words as 18 dwords (same bytes).
         for (std::uint16_t& goods : player.goods) {
@@ -104,21 +103,20 @@ std::uint32_t RecountPlayerGoods(CGameData* world, std::uint8_t lastCountedKind)
 
 // Purpose: Recounts from scratch how much of each kind of goods every player has, by adding up all goods
 // piles on their land. Done once at game start.
-void CGameData_RecountPlayerGoods(CGameData* world) {
-    RecountPlayerGoods(world, kLastCountedPileKind);
+void CGameData::RecountPlayerGoods() {
+    RecountPlayerGoodsBody(this, kLastCountedPileKind);
 }
 
 // Purpose: Finds the building next to a goods pile and returns the low byte of its word +0xe: for a
 // storehouse, the goods type its piles hold (TakeGoodFromPile gives an emptied storehouse pile that type
 // back).
-std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world,
-                                                   std::uint32_t pile) {
-    const Pile& p = world->piles[pile];
+std::uint32_t CGameData::PileNeighbourBuildingByteE(std::uint32_t pile) {
+    const Pile& p = piles[pile];
     std::uint32_t building = 0;
     for (std::uint32_t i = 0; i < kNeighbourCount && building == 0; ++i) {
-        const layout::MapOffset& offset = world->offsets[i];
+        const layout::MapOffset& offset = offsets[i];
         // 32-bit coordinates (the neighbour can lie off the map): tile offset as in the original.
-        const Tile& tile = TileAtOffset(world, TileOffset(p.x + static_cast<std::uint32_t>(offset.dx),
+        const Tile& tile = TileAtOffset(this, TileOffset(p.x + static_cast<std::uint32_t>(offset.dx),
                                                           p.y + static_cast<std::uint32_t>(offset.dy)));
         const std::uint16_t found = tile.object_number;
         if (found != 0 && (tile.flags & kTileHasBuilding) != 0) {
@@ -129,12 +127,12 @@ std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world,
         return kNoBuilding;  // the original: loop counter 19 (0x13) | 0xff
     }
     // The original reads only the low byte of the word +0xe (pile_ring).
-    const std::uint8_t byteE = static_cast<std::uint8_t>(world->buildings[building].pile_ring);
+    const std::uint8_t byteE = static_cast<std::uint8_t>(buildings[building].pile_ring);
     return ((building * 7) & 0xffffff00u) | byteE;  // upper bytes: the original's index arithmetic
 }
 
-S3RE_FUNCTION(0x004df9b0, CGameData_BuildingPileHasGoods);
-S3RE_FUNCTION(0x004ffa50, CGameData_RecountPlayerGoods);
-S3RE_FUNCTION(0x00505fd0, CGameData_PileNeighbourBuildingByteE);
+S3RE_METHOD(0x004df9b0, CGameData::BuildingPileHasGoods);
+S3RE_METHOD(0x004ffa50, CGameData::RecountPlayerGoods);
+S3RE_METHOD(0x00505fd0, CGameData::PileNeighbourBuildingByteE);
 
 }  // namespace s3re::game

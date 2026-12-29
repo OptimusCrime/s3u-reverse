@@ -26,17 +26,15 @@ constexpr std::uint32_t kTextOffsets[3] = {0x6c, 0x80, 0x90};
 
 }  // namespace
 
-void LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, const String* a, const String* b,
-                                       const String* c);
-S3RE_FUNCTION(0x005dce50, LobbyClient_CLobbyClient_SetTexts);
+S3RE_METHOD(0x005dce50, lobby::LobbyClient::SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login
 // name, password and a third login field).
-void LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, const String* a, const String* b,
-                                       const String* c) {
-    msvc6::String_AssignSubstr(&self->logon6c, a, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&self->logon80, b, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&self->logon90, c, 0, msvc6::detail::Npos());
+void lobby::LobbyClient::SetTexts(const String* a, const String* b,
+                                  const String* c) {
+    msvc6::String_AssignSubstr(&logon6c, a, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&logon80, b, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&logon90, c, 0, msvc6::detail::Npos());
 }
 
 }  // namespace s3re::game

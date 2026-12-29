@@ -39,16 +39,18 @@ struct CConnectionShortcut {
     msvc6::String longName;          // +0x2c the DPNAME's long name
     std::uint32_t flags;             // +0x3c EnumConnections' flags
 
+    CConnectionShortcut* Assign(const CConnectionShortcut* other);
+    void* Construct(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
+                    std::uint32_t flags);
+    const CConnectionShortcut* ConstructEmpty();
+    CConnectionShortcut* CopyConstruct(const CConnectionShortcut* other);
+    Guid* GetServiceProvider();
+    msvc6::String* GetShortName();
+    bool SameConnection(const CConnectionShortcut* other);
+    CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CConnectionShortcut* Assign(const s3re::game::framework::CConnectionShortcut* other);
-    void* Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
-    const s3re::game::framework::CConnectionShortcut* ConstructEmpty();
-    s3re::game::framework::CConnectionShortcut* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
     void Destroy();
-    s3re::game::framework::Guid* GetServiceProvider();
-    s3re::msvc6::String* GetShortName();
-    bool SameConnection(const s3re::game::framework::CConnectionShortcut* other);
-    s3re::game::framework::CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, connection) == 0x14);
@@ -108,16 +110,17 @@ struct CRunningSession {
     SessionDescription desc;  // +0x00
     msvc6::String name;       // +0x50
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CRunningSession* Assign(const s3re::game::framework::CRunningSession* x);
-    void* Construct(const s3re::game::framework::Guid* instance);
-    s3re::game::framework::CRunningSession* ConstructEmpty();
-    s3re::game::framework::CRunningSession* ConstructFromDescription(const s3re::game::framework::SessionDescription* desc);
-    s3re::game::framework::CRunningSession* CopyConstruct(const s3re::game::framework::CRunningSession* other);
-    bool Equals(const s3re::game::framework::CRunningSession* other);
+    CRunningSession* Assign(const CRunningSession* x);
+    void* Construct(const Guid* instance);
+    CRunningSession* ConstructEmpty();
+    CRunningSession* ConstructFromDescription(const SessionDescription* desc);
+    CRunningSession* CopyConstruct(const CRunningSession* other);
+    bool Equals(const CRunningSession* other);
     const void* GetInstance();
-    s3re::msvc6::String* GetName(s3re::msvc6::String* out);
-    bool Less(const s3re::game::framework::CRunningSession* other);
+    msvc6::String* GetName(msvc6::String* out);
+    bool Less(const CRunningSession* other);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRunningSession) == 0x60);

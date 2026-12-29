@@ -55,13 +55,12 @@ bool CountersFrozen(CGameData* world, std::uint32_t player) {
 // EAX: `player` when nothing is done, else the counter's address.
 // Purpose: Adds to one of a player's per-goods counters (how much of each kind of goods the player has).
 // Used when goods are produced or picked up.
-void CGameData_AddPlayerCounter(CGameData* world,
-                                                    std::uint32_t player, std::uint32_t index,
+void CGameData::AddPlayerCounter(std::uint32_t player, std::uint32_t index,
                                                     std::uint32_t amount) {
-    if (CountersFrozen(world, player)) {
+    if (CountersFrozen(this, player)) {
         return;
     }
-    std::uint16_t* counter = Counter(world, player, index);
+    std::uint16_t* counter = Counter(this, player, index);
     *counter = static_cast<std::uint16_t>(*counter + amount);
 }
 
@@ -90,12 +89,12 @@ std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world,
 
 // Purpose: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for
 // all players, at the start of a game.
-void CGameData_ClearPlayerListLengths(CGameData* world) {
-    std::memset(world->active_settler_counts, 0, sizeof(world->active_settler_counts));
+void CGameData::ClearPlayerListLengths() {
+    std::memset(active_settler_counts, 0, sizeof(active_settler_counts));
 }
 
-S3RE_FUNCTION(0x004ffb00, CGameData_AddPlayerCounter);
+S3RE_METHOD(0x004ffb00, CGameData::AddPlayerCounter);
 S3RE_FUNCTION(0x004ffb40, CGameData_SubtractPlayerCounter);
-S3RE_FUNCTION(0x0050c9c0, CGameData_ClearPlayerListLengths);
+S3RE_METHOD(0x0050c9c0, CGameData::ClearPlayerListLengths);
 
 }  // namespace s3re::game

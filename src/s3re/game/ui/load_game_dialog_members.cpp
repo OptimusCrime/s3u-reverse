@@ -41,9 +41,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/load_game_dialog_members.cpp
-void CLoadGameDialog_FillList(CLoadGameDialog* self);
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self);
 
 namespace {
 
@@ -55,15 +53,15 @@ using Member1 = void (*)(std::uintptr_t self, std::uint32_t argument);
 
 // Purpose: Fills the load game dialog's list with the campaigns or the
 // savegames, whichever tab is active.
-void CLoadGameDialog_FillList(CLoadGameDialog* self) {
-    if (self->campaign_tab != 0) {
-        self->FillCampaignList();
+void CLoadGameDialog::FillList() {
+    if (campaign_tab != 0) {
+        FillCampaignList();
     } else {
-        self->FillSaveGameList();
+        FillSaveGameList();
     }
 }
 
-S3RE_FUNCTION(0x0047a7b0, CLoadGameDialog_FillList);
+S3RE_METHOD(0x0047a7b0, CLoadGameDialog::FillList);
 
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.

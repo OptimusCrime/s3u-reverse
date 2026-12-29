@@ -19,7 +19,7 @@
 //   EAX = this. When a callee throws, the text (~string, around
 //   GraphicsData / TextAddress), then the CStaticControl part
 //   (~CStaticControl 0x41d9b0) are destroyed (framework::UndoOnUnwind).
-// CStaticText_SetFontType (0x0041ca60, our name; was SetStyle): (font type)
+// CStaticText::SetFontType (0x0041ca60, our name; was SetStyle): (font type)
 //   ret 4: +0x40 (font_type) = it; EAX = it.
 // CStaticText::~CStaticText (0x0041c580): the text's ~string inlined (as
 //   0x401b60: split a shared buffer, erase, release), then
@@ -59,7 +59,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-void CScreenElement_Destroy(s3re::game::ui::CScreenElement* self);
 
 // screen_element.cpp
 
@@ -75,12 +74,7 @@ using ui::CStaticText;
 
 }  // namespace
 
-ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, const PixelRect* rect, const String* text,
-                                       std::uint32_t font);
-void CStaticText_SetFontType(ui::CStaticText* self, std::uint32_t fontType);
-
-void CStaticText_Destroy(s3re::game::ui::CStaticText* self);
-S3RE_FUNCTION(0x0041c580, CStaticText_Destroy);
+S3RE_METHOD(0x0041c580, ui::CStaticText::Destroy);
 
 ui::CStaticText::~CStaticText() noexcept(false) {
     msvc6::String_Destroy(&text);
@@ -88,11 +82,11 @@ ui::CStaticText::~CStaticText() noexcept(false) {
 
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
-void CStaticText_Destroy(s3re::game::ui::CStaticText* self) {
-    self->CStaticText::~CStaticText();
+void ui::CStaticText::Destroy() {
+    this->CStaticText::~CStaticText();
 }
 
-S3RE_FUNCTION(0x0041c3e0, CStaticText_Construct);
+S3RE_METHOD(0x0041c3e0, ui::CStaticText::Construct);
 
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
@@ -105,9 +99,9 @@ ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::u
 }
 
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, const PixelRect* rect, const String* text,
-                                       std::uint32_t font) {
-    return ::new (self) CStaticText(rect, text, font);
+ui::CStaticText* ui::CStaticText::Construct(const PixelRect* rect, const String* text,
+                                            std::uint32_t font) {
+    return ::new (this) CStaticText(rect, text, font);
 }
 
 ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
@@ -117,24 +111,24 @@ ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     flag1f = 1;
-    framework::UndoOnUnwind([&] { msvc6::String_AssignTextOrEmpty(&text, TextById(this, textId)); },
+    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(this, textId)); },
                             [&] { msvc6::String_Destroy(&text); });  // state 1
 }
 
 // Purpose: Builds a text label showing a text from the game's text table.
-ui::CStaticText* CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, const PixelRect* rect,
+ui::CStaticText* ui::CStaticText::ConstructTextId(const PixelRect* rect,
                                                       std::uint32_t textId, std::uint32_t font) {
-    return ::new (self) CStaticText(rect, textId, font);
+    return ::new (this) CStaticText(rect, textId, font);
 }
 
-S3RE_FUNCTION(0x0041c680, CStaticText_ConstructTextId);
+S3RE_METHOD(0x0041c680, ui::CStaticText::ConstructTextId);
 
-S3RE_FUNCTION(0x0041ca60, CStaticText_SetFontType);
+S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 
 // Purpose: Sets a text label's font type (the Dialog font and colour index;
 // the tooltip uses 0xc).
-void CStaticText_SetFontType(ui::CStaticText* self, std::uint32_t fontType) {
-    self->font_type = fontType;
+void ui::CStaticText::SetFontType(std::uint32_t fontType) {
+    font_type = fontType;
 }
 
 void CStaticText_SetText(ui::CStaticText* self, String text);

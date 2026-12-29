@@ -84,17 +84,16 @@ constexpr std::uint32_t kArmyStateBytes = 0x51c;
 
 }  // namespace
 
-void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self);
 std::uint32_t AI_SaveState(CMapFile* file);
 
-S3RE_FUNCTION(0x00551b80, CComputerPlayer_InitAiGlobals);
+S3RE_METHOD(0x00551b80, ai::ComputerPlayer::InitAiGlobals);
 S3RE_FUNCTION(0x00596330, AI_SaveState);
 
 // Purpose: Points the computer players' globals at the game's world when a
 // computer player is made (map size, no current player or land evaluation
 // yet) and resets the shared land evaluation's bookkeeping.
-void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self) {
-    const auto* computer = self;
+void ai::ComputerPlayer::InitAiGlobals() {
+    const auto* computer = this;
     g_aiWorld = computer->world;
     const auto size = static_cast<std::uint16_t>(computer->world->map_size);
     g_aiMapSizeX = size;

@@ -62,7 +62,6 @@ PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t 
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 // graphics/directx_surface.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 
 namespace {

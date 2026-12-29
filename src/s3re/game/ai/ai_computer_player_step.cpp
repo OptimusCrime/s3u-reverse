@@ -114,60 +114,58 @@ std::uint32_t WordSlot(std::uint32_t value) {
 
 }  // namespace
 
-void CComputerPlayer_Step(ComputerPlayer* self);
-
-S3RE_FUNCTION(0x00550f80, CComputerPlayer_Step);
+S3RE_METHOD(0x00550f80, ai::ComputerPlayer::Step);
 
 // Purpose: One logic step of a computer player: keeps its land evaluation
 // current, then works on one of its economy areas in turn (the blackboard
 // agents, the next building), with slower periodic checks (resources,
 // foresters, tools, mine food) staggered between the computer players.
-void CComputerPlayer_Step(ComputerPlayer* self) {
-    ++self->steps;
-    ++self->timer274;
-    if (self->timer274 > self->player + kCountdownPeriod) {
-        self->timer274 = static_cast<std::uint16_t>(self->player);
-        CountDownCandidates(self);
+void ai::ComputerPlayer::Step() {
+    ++steps;
+    ++timer274;
+    if (timer274 > this->player + kCountdownPeriod) {
+        timer274 = static_cast<std::uint16_t>(this->player);
+        CountDownCandidates(this);
     }
-    LandOf(self)->UpdateNextCells();
-    if (LandOf(self)->ProcessPendingEvents() != 0) {
+    LandOf(this)->UpdateNextCells();
+    if (LandOf(this)->ProcessPendingEvents() != 0) {
         return;
     }
-    if (LandOf(self)->lists[self->player].count == 0) {
+    if (LandOf(this)->lists[this->player].count == 0) {
         // 0x55103a: without land a computer player can only fight.
-        AI_SetCurrentPlayer(self);
-        BlackBoardAgent* attack = self->agents[Value(AgentKind::Attack)];
+        AI_SetCurrentPlayer(this);
+        BlackBoardAgent* attack = agents[Value(AgentKind::Attack)];
         attack->Run();
         return;
     }
-    MoveToNextNode(self);
-    AI_SetCurrentPlayer(self);
+    MoveToNextNode(this);
+    AI_SetCurrentPlayer(this);
 
-    ++self->timer278;
-    if (self->timer278 > self->player + kResourcePeriod) {
+    ++timer278;
+    if (timer278 > this->player + kResourcePeriod) {
         // 0x551108
-        self->timer278 = static_cast<std::uint16_t>(self->player + kResourceStart);
-        const std::uint32_t ecx = ((self->player + kResourcePeriod) & 0xffff0000) | (self->player & 0xffff);
+        timer278 = static_cast<std::uint16_t>(this->player + kResourceStart);
+        const std::uint32_t ecx = ((this->player + kResourcePeriod) & 0xffff0000) | (this->player & 0xffff);
         AI_DiscountExploitedResources(ecx);
-        const std::uint32_t area = WordSlot(self->area);
-        const std::uint32_t player = WordSlot(self->player);
+        const std::uint32_t area = WordSlot(this->area);
+        const std::uint32_t player = WordSlot(this->player);
         AI_SetForestersWorking(ai::LowWord(area), ai::LowWord(player));
         return;
     }
-    self->UpdateBlackboard();
-    self->StartBestBuilding();
-    ++self->timer27c;
-    if (self->timer27c > self->player + kEconomyPeriod) {
+    UpdateBlackboard();
+    StartBestBuilding();
+    ++timer27c;
+    if (timer27c > this->player + kEconomyPeriod) {
         // 0x55117e
-        self->timer27c = static_cast<std::uint16_t>(self->player + kEconomyStart);
-        const std::uint32_t player = WordSlot(self->player);
-        const std::uint32_t area = WordSlot(self->area);
+        timer27c = static_cast<std::uint16_t>(this->player + kEconomyStart);
+        const std::uint32_t player = WordSlot(this->player);
+        const std::uint32_t area = WordSlot(this->area);
         AI_OrderMissingTools(ai::LowWord(player), ai::LowWord(area));
         COMP_FoodForMines(ai::LowWord(player), ai::LowWord(area));
-        AI_CheckBasicEconomy(ai::LowWord(player), self->data);
+        AI_CheckBasicEconomy(ai::LowWord(player), data);
     }
-    self->RaiseBuildPriorities();
-    ++self->data->value.steps_since_expansion;
+    RaiseBuildPriorities();
+    ++data->value.steps_since_expansion;
 }
 
 }  // namespace s3re::game

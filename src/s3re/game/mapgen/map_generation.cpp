@@ -116,8 +116,8 @@ bool CanPlaceObject(CGameData* world, std::int32_t x, std::int32_t y, std::uint3
                     std::uint32_t blockMode, std::uint32_t extra) {
     const auto ux = static_cast<std::uint32_t>(x);
     const auto uy = static_cast<std::uint32_t>(y);
-    return CGameData_IsNeighbourhoodTerrain(world, ux, uy, required) != 0 &&
-           CGameData_AreOffsetTilesClear(world, ux, uy, blockMode + extra == 3 ? 19 : 7) != 0;
+    return world->IsNeighbourhoodTerrain(ux, uy, required) != 0 &&
+           world->AreOffsetTilesClear(ux, uy, blockMode + extra == 3 ? 19 : 7) != 0;
 }
 
 void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
@@ -134,55 +134,55 @@ void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
 
 // Purpose: Map generation: scatters clusters of a resource value over suitable land (probably the hidden
 // resources a geologist finds: coal, iron, gold, stone).
-void CGameData_ScatterTileByte11(CGameData* world, std::uint32_t base,
+void CGameData::ScatterTileByte11(std::uint32_t base,
                                                      std::uint32_t density) {
-    for (std::uint32_t round = 0; round < BlockArea(world, density) >> 3; ++round) {
-        const std::int32_t x = RandomCoordinate(world, MapSize(world));
-        const std::int32_t y = RandomCoordinate(world, MapSize(world));
-        const std::uint32_t count = (CGameData_Random(world) & 0x3fu) + kMinClusterEntries;
-        const std::uint32_t threshold = (CGameData_Random(world) & 0x7fffu) + kMinFillThreshold;
+    for (std::uint32_t round = 0; round < BlockArea(this, density) >> 3; ++round) {
+        const std::int32_t x = RandomCoordinate(this, MapSize(this));
+        const std::int32_t y = RandomCoordinate(this, MapSize(this));
+        const std::uint32_t count = (CGameData_Random(this) & 0x3fu) + kMinClusterEntries;
+        const std::uint32_t threshold = (CGameData_Random(this) & 0x7fffu) + kMinFillThreshold;
         for (std::uint32_t entry = 0; entry < count; ++entry) {
-            const std::int32_t tx = OffsetX(world, entry) + x;
-            const std::int32_t ty = OffsetY(world, entry) + y;
-            if (!StrictlyInside(world, tx, ty)) {
+            const std::int32_t tx = OffsetX(this, entry) + x;
+            const std::int32_t ty = OffsetY(this, entry) + y;
+            if (!StrictlyInside(this, tx, ty)) {
                 continue;
             }
             const std::uint32_t tile = TileOffsetXY(tx, ty);
-            const std::uint8_t terrainClass = TileAt(world, tile).terrain & kTerrainClassMask;
+            const std::uint8_t terrainClass = TileAt(this, tile).terrain & kTerrainClassMask;
             if ((terrainClass != kTerrainClassMountain && terrainClass != kTerrainClassSnow) ||
-                TileAt(world, tile).resources != 0) {
+                TileAt(this, tile).resources != 0) {
                 continue;
             }
-            if (Random16(world) < threshold) {
-                TileAt(world, tile).resources =
-                    static_cast<std::uint8_t>(Random16(world) % kResourceMaxAmount + base + 1);
+            if (Random16(this) < threshold) {
+                TileAt(this, tile).resources =
+                    static_cast<std::uint8_t>(Random16(this) % kResourceMaxAmount + base + 1);
             }
         }
     }
 }
 
 // Purpose: Map generation: sprinkles patches of a terrain type into another terrain, to vary the landscape.
-void CGameData_ScatterTerrainNear(CGameData* world, std::uint32_t required,
+void CGameData::ScatterTerrainNear(std::uint32_t required,
                                                       std::uint32_t terrain, std::uint32_t density) {
-    auto rounds = [&] { return static_cast<std::int32_t>(BlockArea(world, density)) / 8; };
+    auto rounds = [&] { return static_cast<std::int32_t>(BlockArea(this, density)) / 8; };
     if (rounds() <= 0) {
         return;
     }
     std::int32_t round = 0;
     do {
-        const std::int32_t x = RandomCoordinate(world, MapSize(world));
-        const std::int32_t y = RandomCoordinate(world, MapSize(world));
+        const std::int32_t x = RandomCoordinate(this, MapSize(this));
+        const std::int32_t y = RandomCoordinate(this, MapSize(this));
         for (int i = 0; i < 8; ++i) {
-            const std::int32_t tx = static_cast<std::int32_t>(CGameData_Random(world) & 0x1fu) + x - 16;
-            const std::int32_t ty = static_cast<std::int32_t>(CGameData_Random(world) & 0x1fu) + y - 16;
-            if (!StrictlyInside(world, tx, ty)) {
+            const std::int32_t tx = static_cast<std::int32_t>(CGameData_Random(this) & 0x1fu) + x - 16;
+            const std::int32_t ty = static_cast<std::int32_t>(CGameData_Random(this) & 0x1fu) + y - 16;
+            if (!StrictlyInside(this, tx, ty)) {
                 continue;
             }
             const std::uint32_t tile = TileOffsetXY(tx, ty);
-            if (TileAt(world, tile).object == 0 &&
-                CGameData_IsNeighbourhoodTerrain(world, static_cast<std::uint32_t>(tx),
-                                                 static_cast<std::uint32_t>(ty), required) != 0) {
-                TileAt(world, tile).terrain = static_cast<std::uint8_t>(terrain);
+            if (TileAt(this, tile).object == 0 &&
+                IsNeighbourhoodTerrain(static_cast<std::uint32_t>(tx),
+                                              static_cast<std::uint32_t>(ty), required) != 0) {
+                TileAt(this, tile).terrain = static_cast<std::uint8_t>(terrain);
             }
         }
         ++round;
@@ -191,54 +191,54 @@ void CGameData_ScatterTerrainNear(CGameData* world, std::uint32_t required,
 
 // Purpose: Map generation: places single objects (probably trees, stones and decorations) on random
 // suitable tiles, optionally making them block movement.
-std::uint32_t CGameData_ScatterObjects(CGameData* world, std::uint32_t required,
-                                       std::uint32_t object, std::uint32_t density,
-                                       std::uint32_t blockMode, std::uint32_t extra) {
-    for (std::uint32_t round = 0; round < BlockArea(world, density) >> 1; ++round) {
-        const std::int32_t x = RandomCoordinate(world, MapSize(world) - 2) + 1;
-        const std::int32_t y = RandomCoordinate(world, MapSize(world) - 2) + 1;
-        if (!CanPlaceObject(world, x, y, required, blockMode, extra)) {
+std::uint32_t CGameData::ScatterObjects(std::uint32_t required,
+                                        std::uint32_t object, std::uint32_t density,
+                                        std::uint32_t blockMode, std::uint32_t extra) {
+    for (std::uint32_t round = 0; round < BlockArea(this, density) >> 1; ++round) {
+        const std::int32_t x = RandomCoordinate(this, MapSize(this) - 2) + 1;
+        const std::int32_t y = RandomCoordinate(this, MapSize(this) - 2) + 1;
+        if (!CanPlaceObject(this, x, y, required, blockMode, extra)) {
             continue;
         }
         const std::uint32_t tile = TileOffsetXY(x, y);
-        TileAt(world, tile).object = static_cast<std::uint8_t>(object);
-        BlockTiles(world, tile, blockMode);
+        TileAt(this, tile).object = static_cast<std::uint8_t>(object);
+        BlockTiles(this, tile, blockMode);
     }
     return 0;
 }
 
 // Purpose: Map generation: places groups of objects around random centres (probably forests or rock
 // fields), each object picked from a range of types.
-void CGameData_ScatterObjectGroups(CGameData* world, std::uint32_t required,
+void CGameData::ScatterObjectGroups(std::uint32_t required,
                                                        std::uint32_t low, std::uint32_t high, std::uint32_t density,
                                                        std::uint32_t blockMode, std::uint32_t extra) {
-    for (std::uint32_t round = 0; round < BlockArea(world, density) >> 4; ++round) {
-        const std::int32_t x = RandomCoordinate(world, MapSize(world) - 2) + 1;
-        const std::int32_t y = RandomCoordinate(world, MapSize(world) - 2) + 1;
-        const std::uint32_t count = (CGameData_Random(world) & 0xfu) + 4u;
+    for (std::uint32_t round = 0; round < BlockArea(this, density) >> 4; ++round) {
+        const std::int32_t x = RandomCoordinate(this, MapSize(this) - 2) + 1;
+        const std::int32_t y = RandomCoordinate(this, MapSize(this) - 2) + 1;
+        const std::uint32_t count = (CGameData_Random(this) & 0xfu) + 4u;
         for (std::uint32_t i = 0; i < count; ++i) {
-            const std::uint32_t entry = CGameData_Random(world) & 0x1ffu;
-            const std::int32_t tx = OffsetX(world, entry) + x;
-            const std::int32_t ty = OffsetY(world, entry) + y;
-            const std::int32_t size = MapSize(world);
+            const std::uint32_t entry = CGameData_Random(this) & 0x1ffu;
+            const std::int32_t tx = OffsetX(this, entry) + x;
+            const std::int32_t ty = OffsetY(this, entry) + y;
+            const std::int32_t size = MapSize(this);
             if (tx < 0 || tx >= size || ty < 0 || ty >= size) {
                 continue;
             }
-            if (!CanPlaceObject(world, tx, ty, required, blockMode, extra)) {
+            if (!CanPlaceObject(this, tx, ty, required, blockMode, extra)) {
                 continue;
             }
             const std::uint32_t tile = TileOffsetXY(tx, ty);
-            const std::uint32_t spread = (Random16(world) * (high - low + 1u)) >> 16;
-            TileAt(world, tile).object = static_cast<std::uint8_t>(spread + low);
-            BlockTiles(world, tile, blockMode);
+            const std::uint32_t spread = (Random16(this) * (high - low + 1u)) >> 16;
+            TileAt(this, tile).object = static_cast<std::uint8_t>(spread + low);
+            BlockTiles(this, tile, blockMode);
         }
     }
 }
 
-S3RE_FUNCTION(0x0051ad40, CGameData_ScatterTileByte11);
-S3RE_FUNCTION(0x0051aed0, CGameData_ScatterTerrainNear);
-S3RE_FUNCTION(0x0051b010, CGameData_ScatterObjects);
-S3RE_FUNCTION(0x0051b1a0, CGameData_ScatterObjectGroups);
+S3RE_METHOD(0x0051ad40, CGameData::ScatterTileByte11);
+S3RE_METHOD(0x0051aed0, CGameData::ScatterTerrainNear);
+S3RE_METHOD(0x0051b010, CGameData::ScatterObjects);
+S3RE_METHOD(0x0051b1a0, CGameData::ScatterObjectGroups);
 
 // ---------------------------------------------------------------------------
 // CGameData::ReplaceTerrainNextTo (0x00519270): (terrain, neighbour,
@@ -255,19 +255,19 @@ S3RE_FUNCTION(0x0051b1a0, CGameData_ScatterObjectGroups);
 
 // Purpose: Map generation: turns tiles of one terrain into another where they border a third (probably to
 // add transition terrain, e.g. shore along water).
-void CGameData_ReplaceTerrainNextTo(CGameData* world, std::uint32_t terrain, std::uint32_t neighbour,
-                                    std::uint32_t replacement) {
+void CGameData::ReplaceTerrainNextTo(std::uint32_t terrain, std::uint32_t neighbour,
+                                     std::uint32_t replacement) {
     // mapSize re-read per step.
-    for (std::int32_t x = 1; x < MapSize(world) - 1; ++x) {
-        for (std::int32_t y = 1; y < MapSize(world) - 1; ++y) {
+    for (std::int32_t x = 1; x < MapSize(this) - 1; ++x) {
+        for (std::int32_t y = 1; y < MapSize(this) - 1; ++y) {
             const std::uint32_t tile = TileOffsetXY(x, y);
-            if (TileAt(world, tile).terrain != terrain) {
+            if (TileAt(this, tile).terrain != terrain) {
                 continue;
             }
             static constexpr std::int32_t kNeighbours[] = {kRow, -kRow, -kColumn, kColumn, kRow + kColumn, -kRow - kColumn};
             for (const std::int32_t step : kNeighbours) {
-                if (TileAt(world, tile + static_cast<std::uint32_t>(step)).terrain == neighbour) {
-                    TileAt(world, tile).terrain = static_cast<std::uint8_t>(replacement);
+                if (TileAt(this, tile + static_cast<std::uint32_t>(step)).terrain == neighbour) {
+                    TileAt(this, tile).terrain = static_cast<std::uint8_t>(replacement);
                     break;
                 }
             }
@@ -275,7 +275,7 @@ void CGameData_ReplaceTerrainNextTo(CGameData* world, std::uint32_t terrain, std
     }
 }
 
-S3RE_FUNCTION(0x00519270, CGameData_ReplaceTerrainNextTo);
+S3RE_METHOD(0x00519270, CGameData::ReplaceTerrainNextTo);
 
 // ---------------------------------------------------------------------------
 // CGameData::ExpandTerrain (0x00519440): (terrain, into): one growth step:
@@ -304,34 +304,34 @@ constexpr std::int32_t kSixNeighbours[] = {-kRow, kRow, -kColumn, kColumn, kRow 
 
 // Purpose: Map generation: lets a terrain (e.g. mountains, desert) grow by one tile into a neighbouring
 // terrain all along its border.
-void CGameData_ExpandTerrain(CGameData* world, std::uint32_t terrain, std::uint32_t into) {
-    CGameData_ReplaceTerrainNextTo(world, into, terrain, kGrowthMark);
-    CGameData_ReplaceTerrainType(world, kGrowthMark, terrain);
+void CGameData::ExpandTerrain(std::uint32_t terrain, std::uint32_t into) {
+    ReplaceTerrainNextTo(into, terrain, kGrowthMark);
+    ReplaceTerrainType(kGrowthMark, terrain);
 }
 
 // Purpose: Map generation: marks the outer edge of a terrain (tiles bordering another terrain) so that a
 // later step can turn the edge into transition terrain.
-void CGameData_MarkTerrainEdge(CGameData* world, std::uint32_t terrain) {
+void CGameData::MarkTerrainEdge(std::uint32_t terrain) {
     // mapSize re-read per step.
-    for (std::int32_t x = 1; x < MapSize(world) - 1; ++x) {
-        for (std::int32_t y = 1; y < MapSize(world) - 1; ++y) {
+    for (std::int32_t x = 1; x < MapSize(this) - 1; ++x) {
+        for (std::int32_t y = 1; y < MapSize(this) - 1; ++y) {
             const std::uint32_t tile = TileOffsetXY(x, y);
-            if (TileAt(world, tile).terrain != terrain) {
+            if (TileAt(this, tile).terrain != terrain) {
                 continue;
             }
             for (const std::int32_t step : kSixNeighbours) {
-                const std::uint32_t neighbour = TileAt(world, tile + static_cast<std::uint32_t>(step)).terrain;
+                const std::uint32_t neighbour = TileAt(this, tile + static_cast<std::uint32_t>(step)).terrain;
                 if (neighbour != terrain && neighbour != kEdgeMark) {
-                    TileAt(world, tile).terrain = static_cast<std::uint8_t>(kEdgeMark);
+                    TileAt(this, tile).terrain = static_cast<std::uint8_t>(kEdgeMark);
                     break;
                 }
             }
         }
     }
-    static_cast<std::uint32_t>(MapSize(world) - 1);
+    static_cast<std::uint32_t>(MapSize(this) - 1);
 }
 
-S3RE_FUNCTION(0x00519440, CGameData_ExpandTerrain);
-S3RE_FUNCTION(0x0051a2e0, CGameData_MarkTerrainEdge);
+S3RE_METHOD(0x00519440, CGameData::ExpandTerrain);
+S3RE_METHOD(0x0051a2e0, CGameData::MarkTerrainEdge);
 
 }  // namespace s3re::game

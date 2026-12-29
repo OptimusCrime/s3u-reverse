@@ -64,7 +64,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::gfx::Point16* Point16_Add(s3re::game::gfx::Point16* self, s3re::game::gfx::Point16* out, const s3re::game::gfx::Point16* otherAddress);  // graphics/gfx_images.cpp
 void SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
 void ShadowSpan_Dither(std::uint16_t** dst, std::uint16_t* dstEnd, std::uint32_t* phase, std::uint32_t parity);  // graphics/gfx_spans.cpp
 void ShadowSpan_Halve(std::uint16_t** dst, std::uint16_t* dstEnd, std::uint32_t* phase, std::uint32_t parity);  // graphics/gfx_spans.cpp
@@ -72,11 +71,6 @@ void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::ui
 void ColorIndexedSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle, std::uint16_t** dst);  // graphics/gfx_rle.cpp
 void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom);  // graphics/gfx_rle.cpp
 void ShadowSkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // graphics/gfx_rle.cpp
-s3re::game::gfx::Point16* GfxDword_PointAt4(s3re::game::gfx::GfxDword* self, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
-const std::uint8_t* GfxDword_SpriteRleData16(s3re::game::gfx::GfxDword* self);  // graphics/gfx_images.cpp
-s3re::game::gfx::Point16* GfxDword_PointAt0(s3re::game::gfx::GfxDword* self, s3re::game::gfx::Point16* out);  // graphics/gfx_images.cpp
-const std::uint8_t* GfxDword_GuiRleData(s3re::game::gfx::GfxDword* self);  // graphics/gfx_images.cpp
-const std::uint8_t* GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self);  // graphics/gfx_images.cpp
 
 // The blitters the Draw methods choose from (graphics/gfx_rle.cpp and below).
 void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, gfx::SurfaceDesc desc, std::uint32_t pos,
@@ -204,26 +198,17 @@ bool OverlapsClip(std::int32_t x, std::int32_t y, std::int32_t width, std::int32
 // Draw methods
 // ---------------------------------------------------------------------------
 
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                         const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
-                           ClipRect clip, std::uint32_t brightness);
-void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc,
-                               const s3re::game::gfx::Point16* pos, const ClipRect* clip, const std::uint16_t* palette);
-void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                         const ClipRect* clip, std::int32_t shift, std::uint32_t fraction);
-
-S3RE_FUNCTION(0x005fadb0, GfxDword_DrawSprite);
+S3RE_METHOD(0x005fadb0, gfx::GfxDword::DrawSprite);
 
 // Purpose: draws a 16-bit sprite (buildings, settlers, objects) at a
 // position and brightness, clipped, optionally only partly (a building
 // under construction rising from the ground).
-void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                         const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
+void gfx::GfxDword::DrawSprite(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+                               const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
     SelectBrightnessSpans(brightness);
-    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
+    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*this)->offset;
     std::uint32_t position = AddPoints(*pos, offset);
-    std::uint32_t size = SpriteSize(self);
+    std::uint32_t size = SpriteSize(this);
     const std::int32_t height = PointY(size);
     std::int32_t visible;
     std::int32_t hidden;
@@ -255,29 +240,29 @@ void GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, const SurfaceDesc* des
         blitter = (brightness & ~7u) == kFullBrightness ? &BlitRle16_FullBright : &BlitRle16_Shaded;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint8_t* const rle = self->SpriteRleData16();
+    const std::uint8_t* const rle = SpriteRleData16();
     blitter(visible, hidden, *desc, position, size, rle, clipCopy);
 }
 
-S3RE_FUNCTION(0x005f64c0, GfxDword_DrawGuiImage);
+S3RE_METHOD(0x005f64c0, gfx::GfxDword::DrawGuiImage);
 
 // Purpose: draws a GUI image (menus, buttons, panels) at a position and
 // brightness, clipped.
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
-                           ClipRect clip, std::uint32_t brightness) {
+void gfx::GfxDword::DrawGuiImage(const SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
+                                 ClipRect clip, std::uint32_t brightness) {
     MakePoint(0, 0);
     gfx::Point16 offset;
-    self->PointAt4(&offset);  // (a GUI image has its offset there)
+    PointAt4(&offset);  // (a GUI image has its offset there)
     const std::uint32_t position = AddPoints(pos, offset);
     SelectBrightnessSpans(brightness);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
-    if (x >= clip.right || x + PointX(GuiSize(self)) < clip.left || y >= clip.bottom ||
-        y + PointY(GuiSize(self)) < clip.top) {
+    if (x >= clip.right || x + PointX(GuiSize(this)) < clip.left || y >= clip.bottom ||
+        y + PointY(GuiSize(this)) < clip.top) {
         return;
     }
     Blit16Fn blitter;
-    const std::int32_t width = PointX(GuiSize(self));
+    const std::int32_t width = PointX(GuiSize(this));
     if (x < clip.left) {
         blitter = x + width < clip.right ? &BlitRle16_ClipLeft : &BlitRle16_ClipBoth;
     } else if (x + width >= clip.right) {
@@ -286,53 +271,53 @@ void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const SurfaceDesc* d
         blitter = (brightness & ~7u) == kFullBrightness ? &BlitRle16_FullBright : &BlitRle16_Shaded;
     }
     const ClipRect clipCopy = clip;
-    const std::uint8_t* const rle = self->GuiRleData();
-    const std::int32_t visible = PointY(GuiSize(self)) + kDissolveRows;
-    const std::uint32_t size = GuiSize(self);
+    const std::uint8_t* const rle = GuiRleData();
+    const std::int32_t visible = PointY(GuiSize(this)) + kDissolveRows;
+    const std::uint32_t size = GuiSize(this);
     blitter(visible, 0, *desc, position, size, rle, clipCopy);
 }
 
-S3RE_FUNCTION(0x005fc5f0, GfxDword_DrawColorIndexed);
+S3RE_METHOD(0x005fc5f0, gfx::GfxDword::DrawColorIndexed);
 
 // Purpose: draws the player-colour layer of a sprite (8-bit indexes into a
 // palette of the player's colours).
-void GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc,
-                               const s3re::game::gfx::Point16* pos, const ClipRect* clip, const std::uint16_t* palette) {
+void gfx::GfxDword::DrawColorIndexed(const SurfaceDesc* desc,
+                                     const s3re::game::gfx::Point16* pos, const ClipRect* clip, const std::uint16_t* palette) {
     MakePoint(0, 0);
-    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
+    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*this)->offset;
     std::uint32_t position = AddPoints(*pos, offset);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
-    if (x >= clip->right || PointX(SpriteSize(self)) + x < clip->left || y >= clip->bottom ||
-        PointY(SpriteSize(self)) + y < clip->top) {
+    if (x >= clip->right || PointX(SpriteSize(this)) + x < clip->left || y >= clip->bottom ||
+        PointY(SpriteSize(this)) + y < clip->top) {
         return;
     }
     ColorBlitFn blitter;
     if (x < clip->left) {
         blitter = &BlitColorIndexed_ClipLeft;
-    } else if (PointX(SpriteSize(self)) + x >= clip->right) {
+    } else if (PointX(SpriteSize(this)) + x >= clip->right) {
         blitter = &BlitColorIndexed_ClipRight;
     } else {
         blitter = &BlitColorIndexed_Unclipped;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint8_t* const rle = self->SpriteRleData();
-    const std::uint32_t size = SpriteSize(self);
+    const std::uint8_t* const rle = SpriteRleData();
+    const std::uint32_t size = SpriteSize(this);
     blitter(rle, palette, *desc, position, size, clipCopy);
 }
 
-S3RE_FUNCTION(0x005fcdc0, GfxDword_DrawShadow);
+S3RE_METHOD(0x005fcdc0, gfx::GfxDword::DrawShadow);
 
 // Purpose: draws a sprite's shadow (darkens what is below it), clipped,
 // optionally only its bottom part (construction).
-void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                         const ClipRect* clip, std::int32_t shift, std::uint32_t fraction) {
+void gfx::GfxDword::DrawShadow(const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
+                               const ClipRect* clip, std::int32_t shift, std::uint32_t fraction) {
     MakePoint(0, 0);
     MakePoint(0, 0);
     MakePoint(0, 0);
-    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
+    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*this)->offset;
     std::uint32_t position = AddPoints(*pos, offset);
-    std::uint32_t size = SpriteSize(self);
+    std::uint32_t size = SpriteSize(this);
     std::int32_t hidden = 0;
     if (fraction != kWholeSprite && fraction != 0) {
         const std::uint32_t kept = (static_cast<std::uint32_t>(static_cast<std::int32_t>(PointY(size))) * fraction) >> 16;
@@ -356,7 +341,7 @@ void GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, const SurfaceDesc* des
         blitter = &BlitShadow_Unclipped;
     }
     const ClipRect clipCopy = *clip;
-    const std::uint8_t* const rle = self->SpriteRleData();
+    const std::uint8_t* const rle = SpriteRleData();
     blitter(hidden, rle, *desc, position, size, clipCopy, origin);
 }
 

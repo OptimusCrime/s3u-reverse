@@ -39,8 +39,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint32_t CNetThread_CorrectExecuteTo(
-    net::NetThread* self, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
 }  // namespace s3re::game
 namespace s3re::game {
 
@@ -58,14 +56,12 @@ constexpr std::uint32_t kSendGuaranteed = 1;
 
 }  // namespace
 
-void CNetThread_BroadcastCorrectExecuteTo(NetThread* self);
-
-S3RE_FUNCTION(0x0046f250, CNetThread_BroadcastCorrectExecuteTo);
+S3RE_METHOD(0x0046f250, net::NetThread::BroadcastCorrectExecuteTo);
 
 // Purpose: Once every network player has reported how far it may execute,
 // fixes the step all may run to (the largest reported) and announces it
 // to everyone.
-void CNetThread_BroadcastCorrectExecuteTo(NetThread* self) {
+void net::NetThread::BroadcastCorrectExecuteTo() {
     bool allReported = true;
     net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::WCValSortedVector<int> ids;
@@ -73,21 +69,21 @@ void CNetThread_BroadcastCorrectExecuteTo(NetThread* self) {
     std::uint32_t step = 0;
     for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
         const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
-        if (self->max_execute_received[ids[at]] == 0) {
+        if (max_execute_received[ids[at]] == 0) {
             allReported = false;
             continue;
         }
-        if (step <= self->max_execute_to[ids[i]]) {
-            step = self->max_execute_to[ids[i]];
+        if (step <= max_execute_to[ids[i]]) {
+            step = max_execute_to[ids[i]];
         }
     }
     if (allReported) {
         message.step = step;
-        CNetThread_CorrectExecuteTo(self, &message);
+        CorrectExecuteTo(&message);
         std::uint32_t packet[1 + kMessageDwords];
         std::memcpy(&packet[1], &message, sizeof(message));
-        packet[0] = self->Crc32(&packet[1], kMessageDwords);
-        self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
+        packet[0] = Crc32(&packet[1], kMessageDwords);
+        local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
 }
 

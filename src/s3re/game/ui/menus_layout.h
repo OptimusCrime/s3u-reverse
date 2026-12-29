@@ -82,18 +82,19 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint8_t unk148;         // +0x148
     std::uint8_t unk149[3];
 
+    std::uint32_t IsCDPresent(std::uint32_t value);
+    std::uint32_t OnVideoFinished();
+    ui::Message* PopEvent(ui::Message* out);
+    msvc6::String* PromptForCD(msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
+    std::uint32_t RunModalDialog(ui::CDialog* dialog);
+    void SetActualScreen(std::uint32_t state, ui::CDialog* screen);
+    std::uint32_t SetCursor(std::uint32_t cursor);
+    std::uint32_t ShowMessageBox(const msvc6::String* a, std::uint32_t c);
+    std::uint32_t ShowMessageBox3(const msvc6::String* a, msvc6::String* b, std::uint32_t c);
+
     // <generated methods: python tools/class_methods.py gen>
     void ExitMenus(std::uint32_t code);
-    std::uint32_t IsCDPresent(std::uint32_t value);
     std::uint32_t OnSkipVideoMessage(s3re::game::ui::Message message);
-    std::uint32_t OnVideoFinished();
-    s3re::game::ui::Message* PopEvent(s3re::game::ui::Message* out);
-    s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
-    std::uint32_t RunModalDialog(s3re::game::ui::CDialog* dialog);
-    void SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
-    std::uint32_t SetCursor(std::uint32_t cursor);
-    std::uint32_t ShowMessageBox(const s3re::msvc6::String* a, std::uint32_t c);
-    std::uint32_t ShowMessageBox3(const s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint32_t c);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer) == 0x44);
@@ -132,12 +133,13 @@ struct CDrawer : framework::CGameDrawer {
     sound::CSoundData* sound;         // +0x9c the menus' sound data; constructor argument 3
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::menus::CDrawer* Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
-    std::uint32_t DrawAndFlip(s3re::game::ui::CScreenElement* element);
-    std::uint32_t PlayVideo(const s3re::msvc6::String* file);
+    CDrawer* Construct(const framework::CDirectDraw* a, gfx::CGraphicsData* graphics, sound::CSoundData* c);
+    std::uint32_t DrawAndFlip(ui::CScreenElement* element);
+    std::uint32_t PlayVideo(const msvc6::String* file);
     std::uint32_t SetCursor(std::int32_t cursor);
     void StopVideo();
+
+    // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CSurface* GetBackSurface() const;
     // </generated methods>
 };

@@ -105,8 +105,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self);        // framework/directx_play_players.cpp
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);                     // framework/framework_helpers.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle,
-                                           std::uint32_t b);               // framework/win32_classes.cpp
 void DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self);  // framework/directx_play_players.cpp
 
 namespace framework {

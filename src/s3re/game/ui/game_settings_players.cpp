@@ -139,8 +139,6 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // framework/framework_helpers.cpp
 // ui/game_settings_players.cpp
-DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, const DirkPlayer* from);
-DirkPlayer* DirkPlayer_Construct(DirkPlayer* self);
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
 DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, const DirkPlayer* from);
 
@@ -231,8 +229,7 @@ void WriteChunk(CMapFile* file, SaveChunk type, const fileformats::ChunkHeader* 
 
 }  // namespace
 
-DirkPlayer* DirkPlayer_Construct(DirkPlayer* self);
-S3RE_FUNCTION(0x0049e8f0, DirkPlayer_Construct);
+S3RE_METHOD(0x0049e8f0, DirkPlayer::Construct);
 
 namespace {
 
@@ -260,33 +257,33 @@ void ConstructShorts(watcom::VectorBase* shorts) {
 
 // Purpose: Sets up an empty player setup record (no strings, random race,
 // no start position).
-DirkPlayer* DirkPlayer_Construct(DirkPlayer* self) {
-    self->net_player = nullptr;
-    self->id04 = 0;
-    self->version = 0;
-    self->value10 = kUnset;
-    self->party = kUnset;
-    EmptyString(&self->text18);
-    EmptyString(&self->wtext28);
-    ConstructShorts(&self->keys);
-    self->flag54 = 0;
-    self->value58 = 0;
-    self->type = 0;
-    self->byte60 = 0;
-    self->race = kRandomRace;
-    self->race_byte = 0;
-    self->race6c = kUnset;
-    self->party70 = kUnset;
-    self->request74 = 0;
-    self->ping_count = 0;
-    self->ping_next = 0;
-    self->saved_values[0] = kUnset;
-    self->saved_values[1] = kUnset;
-    self->saved_values[2] = kUnset;
-    self->colour = kUnset;
-    self->clan = 0;
-    EmptyString(&self->textBC);
-    return self;
+DirkPlayer* DirkPlayer::Construct() {
+    net_player = nullptr;
+    id04 = 0;
+    version = 0;
+    value10 = kUnset;
+    party = kUnset;
+    EmptyString(&text18);
+    EmptyString(&wtext28);
+    ConstructShorts(&keys);
+    flag54 = 0;
+    value58 = 0;
+    type = 0;
+    byte60 = 0;
+    race = kRandomRace;
+    race_byte = 0;
+    race6c = kUnset;
+    party70 = kUnset;
+    request74 = 0;
+    ping_count = 0;
+    ping_next = 0;
+    saved_values[0] = kUnset;
+    saved_values[1] = kUnset;
+    saved_values[2] = kUnset;
+    colour = kUnset;
+    clan = 0;
+    EmptyString(&textBC);
+    return this;
 }
 
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
@@ -296,7 +293,7 @@ S3RE_FUNCTION(0x0049e9f0, DirkPlayer_ConstructId);
 // Purpose: Sets up an empty player setup record for a given player id (the
 // network and game settings code).
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id) {
-    DirkPlayer_Construct(self);
+    self->Construct();
     self->value10 = id;
     const auto allocator = static_cast<std::uint8_t>(id);  // (id's stack slot)
     self->text18.allocator = allocator;
@@ -345,9 +342,8 @@ void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) 
 
 DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self,
                                                           const DirkPlayer* from);
-DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, const DirkPlayer* from);
 S3RE_FUNCTION(0x0049eaf0, DirkPlayer_CopyConstruct);
-S3RE_FUNCTION(0x0049edf0, DirkPlayer_Assign);
+S3RE_METHOD(0x0049edf0, DirkPlayer::Assign);
 
 // Purpose: Copies a player setup into a new record (the player-setup
 // vector's growth, the game settings dialogs); the strings are shared or
@@ -373,15 +369,15 @@ DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self,
 
 // Purpose: Copies one player setup over another (GameSettings::SaveSetup's
 // local copy, the setup dialogs); the vector at +0x38 is not copied.
-DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, const DirkPlayer* from) {
-    if (self == from) {
-        return self;
+DirkPlayer* DirkPlayer::Assign(const DirkPlayer* from) {
+    if (this == from) {
+        return this;
     }
-    CopyPlainFields(self, from);
-    AssignWide(&self->wtext28, &from->wtext28, g_wstringNpos);
-    AssignString(&self->text18, &from->text18, g_stringNpos);
-    AssignString(&self->textBC, &from->textBC, g_stringNpos);
-    return self;
+    CopyPlainFields(this, from);
+    AssignWide(&wtext28, &from->wtext28, g_wstringNpos);
+    AssignString(&text18, &from->text18, g_stringNpos);
+    AssignString(&textBC, &from->textBC, g_stringNpos);
+    return this;
 }
 
 std::uint32_t DirkPlayer_Set(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
@@ -434,23 +430,17 @@ std::uint32_t GameSettings_PlayerCount(const GameSettings* self) {
     return self->player_setups->length;
 }
 
-DirkPlayer* GameSettings_PlayerSetup(GameSettings* self, std::int32_t index);
-void GameSettings_SaveSetup(GameSettings* self, CMapFile* file, std::uint32_t tick,
-                            std::uint32_t seed);
-
-S3RE_FUNCTION(0x004351e0, GameSettings_PlayerSetup);
-S3RE_FUNCTION(0x00433490, GameSettings_SaveSetup);
-DirkPlayer* GameSettings_PlayerSetupById(GameSettings* self, std::uint32_t id);
-std::uint32_t GameSettings_HasPlayerId(GameSettings* self, std::uint32_t id);
-S3RE_FUNCTION(0x00435590, GameSettings_HasPlayerId);
-S3RE_FUNCTION(0x00435390, GameSettings_PlayerSetupById);
+S3RE_METHOD(0x004351e0, GameSettings::PlayerSetup);
+S3RE_METHOD(0x00433490, GameSettings::SaveSetup);
+S3RE_METHOD(0x00435590, GameSettings::HasPlayerId);
+S3RE_METHOD(0x00435390, GameSettings::PlayerSetupById);
 
 // Purpose: Gives one player's setup of the game being started (colour,
 // race, party...); the map loading, the game start and the setup dialogs
 // read the players through it.
-DirkPlayer* GameSettings_PlayerSetup(GameSettings* self, std::int32_t index) {
-    GameLock lock(&self->lock);
-    return PlayerSetupAt(self->player_setups.get(), index);
+DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
+    GameLock lock(&this->lock);
+    return PlayerSetupAt(player_setups.get(), index);
 }
 
 namespace {
@@ -475,26 +465,26 @@ bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, watcom::FindMode
 
 // Purpose: Finds the setup of the player with a network id (the first
 // setup when there is none).
-DirkPlayer* GameSettings_PlayerSetupById(GameSettings* self, std::uint32_t id) {
+DirkPlayer* GameSettings::PlayerSetupById(std::uint32_t id) {
     constexpr watcom::FindMode kMode{1};  // (an ordered vector ignores it)
     constexpr std::int32_t kNotFound = -1;
-    GameLock lock(&self->lock);
+    GameLock lock(&this->lock);
     std::int32_t index = 0;
-    const std::int32_t found = FindSetupById(self->player_setups.get(), id, kMode, &index) ? index : kNotFound;
-    return PlayerSetupAt(self->player_setups.get(), found);
+    const std::int32_t found = FindSetupById(player_setups.get(), id, kMode, &index) ? index : kNotFound;
+    return PlayerSetupAt(player_setups.get(), found);
 }
 
 // Purpose: Whether a player with this network id is in the game setup.
-std::uint32_t GameSettings_HasPlayerId(GameSettings* self, std::uint32_t id) {
-    GameLock lock(&self->lock);
+std::uint32_t GameSettings::HasPlayerId(std::uint32_t id) {
+    GameLock lock(&this->lock);
     std::int32_t index = 0;
-    return FindSetupById(self->player_setups.get(), id, watcom::FindMode::First, &index) ? 1 : 0;
+    return FindSetupById(player_setups.get(), id, watcom::FindMode::First, &index) ? 1 : 0;
 }
 
 // Purpose: Writes the game setup (the players, the local player, the game's
 // id, the start goods and the other options) into a savegame.
-void GameSettings_SaveSetup(GameSettings* self, CMapFile* file, std::uint32_t tick,
-                            std::uint32_t seed) {
+void GameSettings::SaveSetup(CMapFile* file, std::uint32_t tick,
+                             std::uint32_t seed) {
     alignas(void*) DirkPlayer localBytes;
     DirkPlayer* local =
         localBytes.Construct();
@@ -503,23 +493,23 @@ void GameSettings_SaveSetup(GameSettings* self, CMapFile* file, std::uint32_t ti
     fileformats::SaveSetupPlayersChunk players;
     std::memset(&players, 0, sizeof(players));
     InitChunkHeader(players, SaveChunk::SetupPlayers);
-    players.count = self->player_setups->length;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {  // the length is re-read each time
-        DirkPlayer* setup = PlayerSetupAt(self->player_setups.get(), static_cast<std::int32_t>(i));
+    players.count = player_setups->length;
+    for (std::uint32_t i = 0; i < player_setups->length; ++i) {  // the length is re-read each time
+        DirkPlayer* setup = PlayerSetupAt(player_setups.get(), static_cast<std::int32_t>(i));
         local->Assign(setup);
         if (i < fileformats::kSavedPlayerSetups) {
             FillSavedPlayer(players.players[i], *local, i);
         }
     }
     WriteChunk(file, SaveChunk::SetupPlayers, &players);
-    GameDebugLog(texts::kSavingLocalPlayerId, self->local_player_id);
+    GameDebugLog(texts::kSavingLocalPlayerId, local_player_id);
 
     fileformats::SaveSetup1AChunk setup1A;
     std::memset(&setup1A, 0, sizeof(setup1A));
     InitChunkHeader(setup1A, SaveChunk::Setup1A);
-    setup1A.local_player_id = self->local_player_id;
+    setup1A.local_player_id = local_player_id;
     for (std::uint32_t k = 0; k < 4; ++k) {
-        setup1A.game_guid[k] = self->game_guid[k];
+        setup1A.game_guid[k] = game_guid[k];
     }
     setup1A.tick = tick;
     setup1A.seed = static_cast<std::uint16_t>(seed);
@@ -527,14 +517,14 @@ void GameSettings_SaveSetup(GameSettings* self, CMapFile* file, std::uint32_t ti
 
     fileformats::SaveSetup1BChunk setup1B;
     InitChunkHeader(setup1B, SaveChunk::Setup1B);
-    setup1B.valueC8 = self->valueC8;
-    setup1B.start_goods = self->start_goods;
+    setup1B.valueC8 = valueC8;
+    setup1B.start_goods = start_goods;
     WriteChunk(file, SaveChunk::Setup1B, &setup1B);
 
     fileformats::SaveSetup1EChunk setup1E;
     InitChunkHeader(setup1E, SaveChunk::Setup1E);
-    setup1E.random_race_amazons = self->randomRaceAmazons;
-    setup1E.goods_objective = self->goods_objective;
+    setup1E.random_race_amazons = randomRaceAmazons;
+    setup1E.goods_objective = goods_objective;
     WriteChunk(file, SaveChunk::Setup1E, &setup1E);
 
     DestroySetup(local);

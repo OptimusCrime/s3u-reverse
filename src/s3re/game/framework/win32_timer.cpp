@@ -80,8 +80,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
                         std::uint32_t code);  // framework/win32_throwers.cpp
-s3re::game::framework::CWin32Waitable* Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* handle,
-                                           std::uint32_t b);                 // framework/win32_classes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                   // framework/win32_errors.cpp
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
@@ -147,12 +145,11 @@ CTimer* Win32_CTimer_Construct(CTimer* self, std::uint32_t resolution);
 std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period,
                                  std::uint32_t resume);
 std::uint32_t Win32_CTimer_Stop(CTimer* self);
-std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, std::uint32_t* quitCode);
 
 S3RE_FUNCTION(0x0060cc70, Win32_CTimer_Construct);
 S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
 S3RE_FUNCTION(0x0060d3e0, Win32_CTimer_Stop);
-S3RE_FUNCTION(0x0060d740, Win32_CMessageQueue_ProcessMessage);
+S3RE_METHOD(0x0060d740, framework::CMessageQueue::ProcessMessage);
 
 // Purpose: builds a timer the game's threads wait on (the logic, drawing
 // and network threads each have one): a waitable timer where Windows has
@@ -292,9 +289,9 @@ std::uint32_t Win32_CTimer_Stop(CTimer* self) {
 
 // Purpose: waits for the thread's next Windows message and handles it;
 // returns 1 when the quit message came.
-std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, std::uint32_t* quitCode) {
+std::uint32_t framework::CMessageQueue::ProcessMessage(std::uint32_t* quitCode) {
     QueuedMessage message;
-    const int result = NextMessage(&message, self->window, 0, 0);
+    const int result = NextMessage(&message, window, 0, 0);
     if (result == -1) {
         ThrowLastError(texts::kVerifyGetMessage, kLineGetMessage);
     }
@@ -306,7 +303,7 @@ std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessage
     }
     MakeCharacters(&message);
     if (message.window == nullptr) {
-        self->OnThreadMessage(message.message, message.w, static_cast<std::uintptr_t>(message.l));
+        OnThreadMessage(message.message, message.w, static_cast<std::uintptr_t>(message.l));
     }
     DeliverMessage(&message);
     return 0;

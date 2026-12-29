@@ -73,35 +73,35 @@ constexpr std::int32_t kAssertLineGroup61 = 0x67a;
 }  // namespace
 
 // Purpose: Reads a configuration value the lobby dialogs use.
-std::uint32_t GameConfig_LobbyValue68(const GameConfig* self) {
-    return self->game_zone_selection;
+std::uint32_t GameConfig::LobbyValue68() const {
+    return game_zone_selection;
 }
 
 // Purpose: Stores a configuration value the lobby dialogs use.
-void GameConfig_SetLobbyValue68(GameConfig* self, std::uint32_t value) {
-    self->game_zone_selection = value;
+void GameConfig::SetLobbyValue68(std::uint32_t value) {
+    game_zone_selection = value;
 }
 
 // Purpose: Gives two configuration values the lobby dialog shows (probably
 // remembered between sessions).
-std::uint32_t GameConfig_GetLobbyPair148(const GameConfig* self, std::uint32_t* a,
-                                         std::uint32_t* b) {
-    *a = self->banner_ids[0];
-    const std::uint32_t second = self->banner_ids[1];
+std::uint32_t GameConfig::GetLobbyPair148(std::uint32_t* a,
+                                          std::uint32_t* b) const {
+    *a = banner_ids[0];
+    const std::uint32_t second = banner_ids[1];
     *b = second;
     return second;
 }
 
 // Purpose: Stores the two configuration values the lobby dialog keeps.
-void GameConfig_SetLobbyPair148(GameConfig* self, std::uint32_t a, std::uint32_t b) {
-    self->banner_ids[0] = a;
-    self->banner_ids[1] = b;
+void GameConfig::SetLobbyPair148(std::uint32_t a, std::uint32_t b) {
+    banner_ids[0] = a;
+    banner_ids[1] = b;
 }
 
 // Purpose: Reads a configuration flag the main menu and the load dialog
 // check. The original only loads AL (see the header).
-std::uint32_t GameConfig_HasMissionCD(const GameConfig* self) {
-    return self->has_mission_cd;
+std::uint32_t GameConfig::HasMissionCD() const {
+    return has_mission_cd;
 }
 
 // Purpose: Reads a configuration flag (the game settings copy it as their
@@ -117,7 +117,7 @@ std::uint32_t GameConfig_GfxGroup61(const GameConfig* self) {
 }
 
 // Purpose: The CD the game asks for before a campaign mission (probably).
-std::uint32_t GameConfig_CampaignMissionCD(GameConfig*, std::int32_t mission) {
+std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
     if (mission < kFirstMissionCDMission) {
         return 3;
     }
@@ -126,7 +126,7 @@ std::uint32_t GameConfig_CampaignMissionCD(GameConfig*, std::int32_t mission) {
 
 // Purpose: Gives a copy of the configuration's start map name (probably the
 // map given on the command line).
-msvc6::String* GameConfig_StartMap(const GameConfig* self, msvc6::String* out) {
+msvc6::String* GameConfig::StartMap(msvc6::String* out) const {
     // The inlined copy constructor: the allocator byte comes from the
     // argument's stack slot (the low byte of `out`), then _Tidy(false) and
     // assign(x, 0, npos).
@@ -135,7 +135,7 @@ msvc6::String* GameConfig_StartMap(const GameConfig* self, msvc6::String* out) {
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();  // read from its static member, as the original does
-    out->AssignSubstr(&self->start_map, 0, npos);
+    out->AssignSubstr(&start_map, 0, npos);
     return out;
 }
 
@@ -146,7 +146,7 @@ void GameConfig_ClearStartMap(GameConfig* self) {
 
 // Purpose: Which of the configured data paths holds the files of a kind
 // (maps, savegames, ...); negative values are special slots.
-std::int32_t GameConfig_PathIndexForFileKind(const GameConfig*, std::int32_t kind) {
+std::int32_t GameConfig::PathIndexForFileKind(std::int32_t kind) const {
     const bool group61 = static_cast<std::uint8_t>(
                              g_config->GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
@@ -160,21 +160,21 @@ std::int32_t GameConfig_PathIndexForFileKind(const GameConfig*, std::int32_t kin
 
 // Purpose: Gives a copy of the configuration's serial number (CMainMenu::
 // CheckSerialNumber and the lobby read it).
-msvc6::String* GameConfig_SerialNumber(const GameConfig* self, msvc6::String* out) {
+msvc6::String* GameConfig::SerialNumber(msvc6::String* out) const {
     // The same inlined copy constructor as StartMap's.
     out->allocator = msvc6::AllocatorByteFrom(out);
     out->ptr = nullptr;
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();
-    out->AssignSubstr(&self->serial, 0, npos);
+    out->AssignSubstr(&serial, 0, npos);
     return out;
 }
 
 // Purpose: Gives a copy of one of the configured data paths (the slot
 // PathIndexForFileKind picks; 5 and anything else give the last one).
-msvc6::String* GameConfig_PathString(const GameConfig* self, msvc6::String* out,
-                                     std::uint32_t index) {
+msvc6::String* GameConfig::PathString(msvc6::String* out,
+                                      std::uint32_t index) const {
     out->allocator = msvc6::AllocatorByteFrom(out);
     constexpr std::uint32_t kLastPath = 5;
     if (index < kLastPath) {
@@ -185,7 +185,7 @@ msvc6::String* GameConfig_PathString(const GameConfig* self, msvc6::String* out,
         out->res = 0;
     }
     // n is the constant -1 here, not read from npos.
-    out->AssignSubstr(&self->paths[index < kLastPath ? index : kLastPath], 0, 0xffffffffu);
+    out->AssignSubstr(&paths[index < kLastPath ? index : kLastPath], 0, 0xffffffffu);
     return out;
 }
 
@@ -205,7 +205,7 @@ constexpr std::int32_t kSerialRow = 10;
 // Purpose: Computes the check digit of a serial number (or of one part of
 // it): a Verhoeff-like checksum over the digits; a non-digit starts a second
 // sum, the second non-digit ends the text. Returns the digit as a character.
-std::uint32_t GameConfig_SerialCheckDigit(GameConfig*, const char* text) {
+std::uint32_t GameConfig::SerialCheckDigit(const char* text) {
     std::int32_t first = 0;    // the sum before the separator
     std::int32_t second = -1;  // the sum after it (-1: no separator yet)
     std::int32_t separator = -1;
@@ -234,19 +234,19 @@ std::uint32_t GameConfig_SerialCheckDigit(GameConfig*, const char* text) {
     return static_cast<std::uint32_t>(SerialTable(g_serialFinal.get(), (separator % kSerialPositions) * kSerialRow + value) + '0');
 }
 
-S3RE_FUNCTION(0x00413b60, GameConfig_LobbyValue68);
-S3RE_FUNCTION(0x00413b70, GameConfig_SetLobbyValue68);
-S3RE_FUNCTION(0x00413b80, GameConfig_GetLobbyPair148);
-S3RE_FUNCTION(0x00413ba0, GameConfig_SetLobbyPair148);
-S3RE_FUNCTION(0x00413bc0, GameConfig_HasMissionCD);
+S3RE_METHOD(0x00413b60, GameConfig::LobbyValue68);
+S3RE_METHOD(0x00413b70, GameConfig::SetLobbyValue68);
+S3RE_METHOD(0x00413b80, GameConfig::GetLobbyPair148);
+S3RE_METHOD(0x00413ba0, GameConfig::SetLobbyPair148);
+S3RE_METHOD(0x00413bc0, GameConfig::HasMissionCD);
 S3RE_FUNCTION(0x00413bd0, GameConfig_HasAmazons);
 S3RE_FUNCTION(0x00413be0, GameConfig_GfxGroup61);
-S3RE_FUNCTION(0x00413bf0, GameConfig_CampaignMissionCD);
-S3RE_FUNCTION(0x00413c20, GameConfig_StartMap);
+S3RE_METHOD(0x00413bf0, GameConfig::CampaignMissionCD);
+S3RE_METHOD(0x00413c20, GameConfig::StartMap);
 S3RE_FUNCTION(0x00413d50, GameConfig_ClearStartMap);
-S3RE_FUNCTION(0x00414050, GameConfig_PathIndexForFileKind);
-S3RE_FUNCTION(0x00411a90, GameConfig_SerialNumber);
-S3RE_FUNCTION(0x00412b00, GameConfig_PathString);
-S3RE_FUNCTION(0x00411fd0, GameConfig_SerialCheckDigit);
+S3RE_METHOD(0x00414050, GameConfig::PathIndexForFileKind);
+S3RE_METHOD(0x00411a90, GameConfig::SerialNumber);
+S3RE_METHOD(0x00412b00, GameConfig::PathString);
+S3RE_METHOD(0x00411fd0, GameConfig::SerialCheckDigit);
 
 }  // namespace s3re::game

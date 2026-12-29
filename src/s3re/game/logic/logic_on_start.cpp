@@ -118,18 +118,10 @@ namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-ai::ComputerPlayer* CComputerPlayer_Construct(ai::ComputerPlayer* self, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
-void CLogicThread_LoadSaveGame(CLogicThread* self, fileformats::CMapFile* file);  // logic/load_save_game.cpp
-DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, const DirkPlayer* from);  // ui/game_settings_players.cpp
-DirkPlayer* GameSettings_PlayerSetup(GameSettings* self, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t AI_LoadGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
-std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
 void CGameData_SeedRandom(CGameData* world, std::uint32_t seed);  // world/random.cpp
-std::uint16_t GameSettings_GetRandomSeed(const GameSettings* self);  // ui/game_settings_access.cpp
-void CGameData_LoadMap(CGameData* world, fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);  // map/load_map.cpp
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);  // framework/framework_small.cpp
-std::uint32_t Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -522,7 +514,7 @@ void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* 
     }
     CGameData_SeedRandom(
         self->world,
-        GameSettings_GetRandomSeed(Settings()));  // (only 16 bits are used)
+        Settings()->GetRandomSeed());  // (only 16 bits are used)
     GameDebugLog(texts::kGameLogicSeed, static_cast<std::uint32_t>(Settings()->GetRandomSeed()));
     ReadMapPlayers(self, setup, slotToPlayer);
     self->world->LoadMap(mapFile, slotToPlayer);

@@ -52,7 +52,6 @@ std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t 
 namespace s3re::game {
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t index);  // game/net/protocol_lists.cpp
-std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self);    // game/net/protocol_lifetime.cpp
 int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self,
                                                        const std::uint32_t* key);  // game/net/protocol_lists.cpp
 void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self,
@@ -116,8 +115,8 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
 // Purpose: Handles the acknowledgement of a sent message block: advances
 // the in-sequence acknowledgement counter, adds the block's sends and bytes
 // to the statistics and forgets the block.
-void Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, std::uint32_t msgid) {
-    PlayerProtocol* const p = self;
+void lobby_protocol::PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
+    PlayerProtocol* const p = this;
     if (!RecordAcknowledged(p, &msgid)) {
         return;
     }
@@ -130,7 +129,7 @@ void Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* s
     const int* const sends = p->sends.ValueOf(msgid);
     framework::CLMMessageBlock* const block = p->sentBlocks.ValueOf(msgid);
     p->ackedBytes +=
-        Lobby_CLMMessageBlock_GetSize(block) * static_cast<std::uint32_t>(*sends);
+        block->GetSize() * static_cast<std::uint32_t>(*sends);
     p->ackedSends += static_cast<std::uint32_t>(*p->sends.ValueOf(msgid));
     p->ackedBlocks += 1;
     const int* const most = Lobby_DictFindOrInsert_60a7a0(&p->sends, &msgid);
@@ -141,6 +140,6 @@ void Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* s
     Lobby_MessageBlockDict_RemoveKey(&p->sentBlocks, &msgid);
 }
 
-S3RE_FUNCTION(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge);
+S3RE_METHOD(0x006051d0, lobby_protocol::PlayerProtocol::ReceivedAcknowledge);
 
 }  // namespace s3re::game

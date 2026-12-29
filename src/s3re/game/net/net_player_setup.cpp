@@ -85,10 +85,6 @@ void Host_Fstream_Close(Fstream* self);                            // msvc6/host
 namespace s3re::game {
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                  // game/framework/win32_errors.cpp
-void DirkPlayer_RefreshSlots(DirkPlayer*);    // game/net/net_player_setup.cpp
-std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self);  // game/sound/sound_data.cpp
-std::uint32_t GameSettings_StartGoods(const GameSettings* self);  // game/ui/game_settings.cpp
-void GameSettings_RequestSlotInfos(::s3re::game::GameSettings* self);  // game/ui/game_settings_access.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -118,14 +114,14 @@ DirkPlayer* Setup(DirkPlayer* self) {
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets the value the event file's header ends with (the last step).
-void CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, std::uint32_t value) {
-    self->header[1] = value;
+void net::CEventFile::SetHeaderValue(std::uint32_t value) {
+    header[1] = value;
 }
 
 // Purpose: Closes the event file: a recording gets its final header, a
 // replay's buffer is freed.
-void CEventFile_Close(s3re::game::net::CEventFile* self) {
-    CEventFile* const file = self;
+void net::CEventFile::Close() {
+    CEventFile* const file = this;
     if (file->mode == kWriteMode) {
         msvc6::old_ios::Fstream* const stream = file->stream.get();
         msvc6::old_ios::Host_Ostream_SeekpPos(stream, 0);
@@ -138,15 +134,15 @@ void CEventFile_Close(s3re::game::net::CEventFile* self) {
 }
 
 // Purpose: Appends one packet to the recording.
-msvc6::old_ios::Ostream* CEventFile_WriteEvent(s3re::game::net::CEventFile* self, const std::uint8_t* packet) {
+msvc6::old_ios::Ostream* net::CEventFile::WriteEvent(const std::uint8_t* packet) {
     const std::uint32_t size = packet[2];
-    return msvc6::old_ios::WriteBlock(self->stream.get(), packet, size);
+    return msvc6::old_ios::WriteBlock(stream.get(), packet, size);
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller
 // frees), or 0 at the end.
-std::uint8_t* CEventFile_ReadEvent(s3re::game::net::CEventFile* self) {
-    CEventFile* const file = self;
+std::uint8_t* net::CEventFile::ReadEvent() {
+    CEventFile* const file = this;
     const std::int32_t start = file->position;
     if (start + 4 > file->size) {
         return nullptr;
@@ -181,60 +177,60 @@ std::uint8_t* CEventFile_ReadEvent(s3re::game::net::CEventFile* self) {
 // ---------------------------------------------------------------------------
 
 // Purpose: The setup's network player object.
-s3re::game::framework::CPlayer* DirkPlayer_NetPlayer(DirkPlayer* self) {
-    return self->net_player;
+s3re::game::framework::CPlayer* DirkPlayer::NetPlayer() {
+    return net_player;
 }
 
 // Purpose: A byte of the setup the launch dialog and the draw thread test.
-std::uint32_t DirkPlayer_Byte60(DirkPlayer* self) {
-    return self->byte60;
+std::uint32_t DirkPlayer::Byte60() {
+    return byte60;
 }
 
 // Purpose: A value of the setup the launch dialog reads (+0x58).
-std::uint32_t DirkPlayer_Value58(DirkPlayer* self) {
-    return self->value58;
+std::uint32_t DirkPlayer::Value58() {
+    return value58;
 }
 
 // Purpose: The race the player asked for (-1: none).
-std::uint32_t DirkPlayer_RequestedRace(DirkPlayer* self) {
-    return self->race6c;
+std::uint32_t DirkPlayer::RequestedRace() {
+    return race6c;
 }
 
 // Purpose: The flag +0x54 of the local player; other players count as set.
-std::uint32_t DirkPlayer_Flag54(DirkPlayer* self) {
-    const DirkPlayer* const setup = self;
+std::uint32_t DirkPlayer::Flag54() {
+    const DirkPlayer* const setup = this;
     return setup->type == kLocalPlayerType ? setup->flag54 : 1;
 }
 
 // Purpose: Sets the flag +0x54 and sends the setup to the others.
-void DirkPlayer_SetFlag54(DirkPlayer* self, std::uint32_t flag) {
-    self->flag54 = static_cast<std::uint8_t>(flag);
-    self->SendSetup();
+void DirkPlayer::SetFlag54(std::uint32_t flag) {
+    flag54 = static_cast<std::uint8_t>(flag);
+    SendSetup();
 }
 
 // Purpose: Changes the value +0x58 and sends the setup to the others.
-void DirkPlayer_SetValue58(DirkPlayer* self, std::uint32_t value) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::SetValue58(std::uint32_t value) {
+    DirkPlayer* const setup = this;
     if (setup->value58 == value) {
         return;
     }
     setup->value58 = value;
-    self->SendSetup();
+    SendSetup();
 }
 
 // Purpose: Changes the player's race (unless a race request blocks it) and
 // asks for fresh slot infos in a network game.
-void DirkPlayer_SetRace(DirkPlayer* self, std::uint32_t race) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::SetRace(std::uint32_t race) {
+    DirkPlayer* const setup = this;
     if (setup->race == race || setup->race6c == kNoRequest) {
         return;
     }
     setup->race = race;
-    self->RefreshSlots();
+    RefreshSlots();
 }
 
 // Purpose: In a network game, asks for fresh slot infos.
-void DirkPlayer_RefreshSlots(DirkPlayer*) {
+void DirkPlayer::RefreshSlots() {
     const std::uint32_t multiplayer =
         g_gameSettings->IsMultiplayer();
     if ((multiplayer & 0xff) == 0) {
@@ -245,19 +241,19 @@ void DirkPlayer_RefreshSlots(DirkPlayer*) {
 
 // Purpose: Records the race the player asks for; the host applies it at
 // once. Sends the setup to the others.
-void DirkPlayer_SetRequestedRace(DirkPlayer* self, std::uint32_t race) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::SetRequestedRace(std::uint32_t race) {
+    DirkPlayer* const setup = this;
     setup->race6c = race;
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
-        self->SetRace(setup->race6c);
+        SetRace(setup->race6c);
     }
-    self->SendSetup();
+    SendSetup();
 }
 
 // Purpose: Records the party (team) the player asks for, or drops the
 // request when it is the current one; the host resolves the requests.
-void DirkPlayer_RequestParty(DirkPlayer* self, std::uint32_t party) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::RequestParty(std::uint32_t party) {
+    DirkPlayer* const setup = this;
     if (party == setup->party) {
         setup->party70 = kNoRequest;
         setup->request74 = 0;
@@ -268,12 +264,12 @@ void DirkPlayer_RequestParty(DirkPlayer* self, std::uint32_t party) {
     if ((g_gameSettings->IsHost() & 0xff) != 0) {
         g_gameSettings->ResolveTeamRequests();
     }
-    self->SendSetup();
+    SendSetup();
 }
 
 // Purpose: Records the round-trip time of a ping (sent at `sent`).
-void DirkPlayer_AddPing(DirkPlayer* self, std::uint32_t sent) {
-    DirkPlayer* const setup = self;
+void DirkPlayer::AddPing(std::uint32_t sent) {
+    DirkPlayer* const setup = this;
     const std::uint32_t now = Milliseconds();
     setup->ping_times[setup->ping_next] = static_cast<std::int32_t>(now - sent);
     setup->ping_next = (setup->ping_next + 1) % kPingSlots;
@@ -283,8 +279,8 @@ void DirkPlayer_AddPing(DirkPlayer* self, std::uint32_t sent) {
 
 // Purpose: The connection quality shown for a player: 0..7 bars from the
 // average ping.
-std::uint32_t DirkPlayer_PingBars(DirkPlayer* self) {
-    const DirkPlayer* const setup = self;
+std::uint32_t DirkPlayer::PingBars() {
+    const DirkPlayer* const setup = this;
     const std::int32_t count = static_cast<std::int32_t>(setup->ping_count);
     if (count <= 0) {
         return 0;
@@ -302,12 +298,12 @@ std::uint32_t DirkPlayer_PingBars(DirkPlayer* self) {
     return 7 - above;
 }
 
-S3RE_FUNCTION(0x0049ded0, CEventFile_SetHeaderValue);
-S3RE_FUNCTION(0x0049dda0, CEventFile_Close);
-S3RE_FUNCTION(0x0049ddf0, CEventFile_WriteEvent);
-S3RE_FUNCTION(0x0049de10, CEventFile_ReadEvent);
-S3RE_FUNCTION(0x0049fbb0, DirkPlayer_NetPlayer);
-S3RE_FUNCTION(0x0049f4c0, DirkPlayer_Byte60);
+S3RE_METHOD(0x0049ded0, net::CEventFile::SetHeaderValue);
+S3RE_METHOD(0x0049dda0, net::CEventFile::Close);
+S3RE_METHOD(0x0049ddf0, net::CEventFile::WriteEvent);
+S3RE_METHOD(0x0049de10, net::CEventFile::ReadEvent);
+S3RE_METHOD(0x0049fbb0, DirkPlayer::NetPlayer);
+S3RE_METHOD(0x0049f4c0, DirkPlayer::Byte60);
 
 // Getters of other classes that the linker folded with DirkPlayer's offsets,
 // under DirkPlayer's type (the methods
@@ -323,16 +319,16 @@ std::uint8_t DirkPlayer_IsLocal(const DirkPlayer* self) {
 std::uint32_t DirkPlayer_GetRequestStamp(const DirkPlayer* self) {
     return self->request74;
 }
-S3RE_FUNCTION(0x0049f4e0, DirkPlayer_Value58);
-S3RE_FUNCTION(0x0049f540, DirkPlayer_RequestedRace);
-S3RE_FUNCTION(0x0049f600, DirkPlayer_Flag54);
-S3RE_FUNCTION(0x0049f610, DirkPlayer_SetFlag54);
-S3RE_FUNCTION(0x0049f4f0, DirkPlayer_SetValue58);
-S3RE_FUNCTION(0x0049f520, DirkPlayer_SetRace);
-S3RE_FUNCTION(0x0049fea0, DirkPlayer_RefreshSlots);
-S3RE_FUNCTION(0x0049f550, DirkPlayer_SetRequestedRace);
-S3RE_FUNCTION(0x0049f5a0, DirkPlayer_RequestParty);
-S3RE_FUNCTION(0x0049fae0, DirkPlayer_AddPing);
-S3RE_FUNCTION(0x0049fb20, DirkPlayer_PingBars);
+S3RE_METHOD(0x0049f4e0, DirkPlayer::Value58);
+S3RE_METHOD(0x0049f540, DirkPlayer::RequestedRace);
+S3RE_METHOD(0x0049f600, DirkPlayer::Flag54);
+S3RE_METHOD(0x0049f610, DirkPlayer::SetFlag54);
+S3RE_METHOD(0x0049f4f0, DirkPlayer::SetValue58);
+S3RE_METHOD(0x0049f520, DirkPlayer::SetRace);
+S3RE_METHOD(0x0049fea0, DirkPlayer::RefreshSlots);
+S3RE_METHOD(0x0049f550, DirkPlayer::SetRequestedRace);
+S3RE_METHOD(0x0049f5a0, DirkPlayer::RequestParty);
+S3RE_METHOD(0x0049fae0, DirkPlayer::AddPing);
+S3RE_METHOD(0x0049fb20, DirkPlayer::PingBars);
 
 }  // namespace s3re::game

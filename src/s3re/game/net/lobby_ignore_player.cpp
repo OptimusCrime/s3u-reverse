@@ -56,9 +56,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(
-    s3re::game::lobby::ChatMessage* self, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
-    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
 void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self);  // game/net/lobby_chat_message.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -72,8 +69,6 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self,
                                  msvc6::String* result);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
-std::int32_t String_CompareString(const ::s3re::msvc6::String* self,
-                                  const ::s3re::msvc6::String* other);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -181,7 +176,7 @@ bool NameMatches(Cleanups& c, IgnorePlayerFrame* frame, LobbySession* session, S
         game::ui::Lobby_ToUpperCopy(nameMade, upperName);
     c.Push(&msvc6::String_Destroy, upperName);
     const bool same =
-        static_cast<std::uint32_t>(msvc6::String_CompareString(upperNameMade, upperCopyMade)) == 0;
+        static_cast<std::uint32_t>(upperNameMade->Compare(upperCopyMade)) == 0;
     EraseAndFree(c, upperName);
     EraseAndFree(c, name);
     EraseAndFree(c, upperCopy);
@@ -276,12 +271,12 @@ static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
 void IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
-void LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, const String* name,
-                                            const lobby::Group* group, std::uint32_t ignore) {
-    RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
+void lobby::LobbySession::IgnorePlayer(const String* name,
+                                       const lobby::Group* group, std::uint32_t ignore) {
+    RunInFrame(&IgnorePlayerBody, this, IgnorePlayerArgs{name, group, ignore});
 }
 
-S3RE_FUNCTION(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer);
+S3RE_METHOD(0x005c8630, lobby::LobbySession::IgnorePlayer);
 
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)

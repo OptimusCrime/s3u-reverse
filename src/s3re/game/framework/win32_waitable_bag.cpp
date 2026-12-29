@@ -84,8 +84,6 @@ namespace s3re::watcom {
 struct SLink;
 struct IsvSListIter;
 struct SkipListIterBase;
-SLink* WCIsvSListIter_Advance(IsvSListIter* self,
-                              std::int32_t steps);      // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -100,8 +98,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self,
                                                         std::uint32_t index);  // framework/win32_waitable_bag.cpp
-std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self,
-                                                 std::uint32_t* quitCode);  // framework/win32_timer.cpp
 
 using framework::CWin32Waitable;
 using framework::CWaitableBag;

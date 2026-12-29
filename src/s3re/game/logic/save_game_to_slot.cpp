@@ -38,7 +38,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-bool CLogicThread_SaveGame(CLogicThread* self, const msvc6::String* name);  // logic/save_game.cpp
 
 namespace {
 
@@ -49,7 +48,7 @@ namespace {
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
     msvc6::String name{};
     msvc6::String_AssignChars(&name, text, static_cast<std::uint32_t>(std::strlen(text)));
-    const auto saved = static_cast<std::uint8_t>(CLogicThread_SaveGame(thread, &name));
+    const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
     msvc6::String_Destroy(&name);
     return saved;
 }

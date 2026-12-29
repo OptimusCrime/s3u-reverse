@@ -46,7 +46,6 @@ struct IsvListBase;
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);  // framework/win32_classes.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // framework/win32_errors.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp

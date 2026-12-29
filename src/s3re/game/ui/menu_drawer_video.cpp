@@ -68,7 +68,6 @@ namespace s3re::game {
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);
 // ui/menu_drawer_cursor.cpp
-std::uint32_t MenuDrawer_SetCursor(game::menus::CDrawer* self, std::int32_t cursor);
 
 namespace {
 
@@ -152,12 +151,12 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // releases the drawer's surfaces, hides the cursor, opens the AVI file
 // through MCI in a window placed over the menu window and starts it; the
 // window is notified when it ends (then StopVideo runs).
-std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, const String* file) {
+std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
     AliasString alias;
     framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str(), &kAllocator);
-    self->ReleaseSurfaces(kKeepGraphics);
-    SendToWindow(WindowOf(self), kMessageVideoStarts, 0, 0);
-    self->SetCursor(kHiddenCursor);
+    ReleaseSurfaces(kKeepGraphics);
+    SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
+    SetCursor(kHiddenCursor);
 
     char openCommand[kCommandBytes];
     char windowCommand[kCommandBytes];
@@ -165,8 +164,8 @@ std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, const String* file) {
     char playCommand[kCommandBytes];
     const char* const aliasText = msvc6::detail::CStr(&alias.text);
     FormatShortText(openCommand, texts::kMciOpenAviVideo.c_str(), msvc6::detail::CStr(file), aliasText,
-                            self->window);
-    FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, self->window);
+                            window);
+    FormatShortText(windowCommand, texts::kMciWindowHandle.c_str(), aliasText, window);
     FormatShortText(statusCommand, texts::kMciStatusWindowHandle.c_str(), aliasText);
     FormatShortText(playCommand, texts::kMciPlayWindowNotify.c_str(), aliasText);
 
@@ -176,16 +175,16 @@ std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, const String* file) {
     }
     // The status answer goes into the open command's buffer.
     if (SendPlayerText(statusCommand, openCommand, kCommandBytes, nullptr) == 0) {
-        PlaceVideoWindow(self, openCommand);
+        PlaceVideoWindow(this, openCommand);
     }
     char answer[kAnswerBytes];
-    result = SendLogged(windowCommand, answer, kAnswerBytes, WindowOf(self), file);
+    result = SendLogged(windowCommand, answer, kAnswerBytes, WindowOf(this), file);
     if (Failed(result)) {
         return result;
     }
-    return SendLogged(playCommand, answer, kAnswerBytes, WindowOf(self), file);
+    return SendLogged(playCommand, answer, kAnswerBytes, WindowOf(this), file);
 }
 
-S3RE_FUNCTION(0x004988d0, MenuDrawer_PlayVideo);
+S3RE_METHOD(0x004988d0, menus::CDrawer::PlayVideo);
 
 }  // namespace s3re::game

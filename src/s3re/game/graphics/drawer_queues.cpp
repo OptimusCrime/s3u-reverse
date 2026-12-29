@@ -89,9 +89,9 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 
 // Purpose: Queues the shadow of an object for drawing in its screen row
 // (drawn before the objects themselves).
-void CDrawer_QueueShadow(CDrawer* self, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueShadow(std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, gfx::GfxDword sprite) {
-    auto& queue = self->shadows;
+    auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -104,9 +104,9 @@ void CDrawer_QueueShadow(CDrawer* self, std::int32_t row, std::uint32_t x,
 
 // Purpose: Queues a partly visible shadow (e.g. of a building under
 // construction).
-void CDrawer_QueueShadowPart(CDrawer* self, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueShadowPart(std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, gfx::GfxDword sprite, std::uint32_t fraction) {
-    auto& queue = self->shadows;
+    auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -140,32 +140,32 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
 
 // Purpose: Queues an object's image (a settler, building, tree, ...) for
 // drawing in its screen row.
-void CDrawer_QueueSprite(CDrawer* self, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueSprite(std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param) {
-    QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, 0);
+    QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, 0);
 }
 
 // Purpose: Queues a partly visible image (probably a building growing out of
 // its construction site).
-void CDrawer_QueueSpritePart(CDrawer* self, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueSpritePart(std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                  std::uint32_t fraction) {
-    QueueSpriteRecord(self, row, x, y, sprite, param, fraction, 0);
+    QueueSpriteRecord(this, row, x, y, sprite, param, fraction, 0);
 }
 
 // Purpose: Queues an image together with its player-colour layer (queued
 // before with QueueColourLayer), drawn right after it.
-void CDrawer_QueueSpriteWithColour(CDrawer* self, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueSpriteWithColour(std::int32_t row, std::uint32_t x,
                                                        std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                        std::uint32_t colourLayer) {
-    QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, colourLayer);
+    QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, colourLayer);
 }
 
 // Purpose: Queues the player-colour layer of an image and returns its record,
 // which the image's queue entry then refers to.
-std::uint32_t CDrawer_QueueColourLayer(CDrawer* self, std::int32_t row, std::uint32_t x,
-                                       std::uint32_t y, gfx::GfxDword sprite, const std::uint16_t* palette) {
-    auto& queue = self->colour_layers;
+std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x,
+                                        std::uint32_t y, gfx::GfxDword sprite, const std::uint16_t* palette) {
+    auto& queue = colour_layers;
     // (Read before the row check, as in the original.)
     const std::uint32_t record = queue.tails[row];
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -202,9 +202,9 @@ std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint3
 
 // Purpose: Draws one bar of the statistics screen (probably a player's
 // value), `length` cells long.
-void CDrawer_DrawStatisticsBar(CDrawer* self, std::uint32_t column, std::uint32_t row,
+void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row,
                                                    std::uint32_t length) {
-    CDrawer* drawer = self;
+    CDrawer* drawer = this;
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
     const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;  // in pixels
     const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
@@ -226,9 +226,9 @@ void CDrawer_DrawStatisticsBar(CDrawer* self, std::uint32_t column, std::uint32_
 
 // Purpose: Draws one pixel row of a character of the debug text font, with a
 // shadow.
-void CDrawer_DrawGlyphRow(CDrawer* self, std::uint32_t column, std::uint32_t row,
+void CDrawer::DrawGlyphRow(std::uint32_t column, std::uint32_t row,
                                               std::uint32_t bits) {
-    CDrawer* drawer = self;
+    CDrawer* drawer = this;
     const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));
     const bool lastRow = row == static_cast<std::uint32_t>(g_displayHeight.get()) - 1u;
     std::uint32_t mask = 0x80;
@@ -246,14 +246,14 @@ void CDrawer_DrawGlyphRow(CDrawer* self, std::uint32_t column, std::uint32_t row
     }
 }
 
-S3RE_FUNCTION(0x004d7c90, CDrawer_QueueShadow);
-S3RE_FUNCTION(0x004d7d50, CDrawer_QueueShadowPart);
-S3RE_FUNCTION(0x004d7e10, CDrawer_QueueSprite);
-S3RE_FUNCTION(0x004d7f30, CDrawer_QueueSpritePart);
-S3RE_FUNCTION(0x004d8050, CDrawer_QueueSpriteWithColour);
-S3RE_FUNCTION(0x004d8170, CDrawer_QueueColourLayer);
+S3RE_METHOD(0x004d7c90, CDrawer::QueueShadow);
+S3RE_METHOD(0x004d7d50, CDrawer::QueueShadowPart);
+S3RE_METHOD(0x004d7e10, CDrawer::QueueSprite);
+S3RE_METHOD(0x004d7f30, CDrawer::QueueSpritePart);
+S3RE_METHOD(0x004d8050, CDrawer::QueueSpriteWithColour);
+S3RE_METHOD(0x004d8170, CDrawer::QueueColourLayer);
 S3RE_FUNCTION(0x004d8240, CDrawer_AddHitArea);
-S3RE_FUNCTION(0x004d7bd0, CDrawer_DrawStatisticsBar);
-S3RE_FUNCTION(0x004d6950, CDrawer_DrawGlyphRow);
+S3RE_METHOD(0x004d7bd0, CDrawer::DrawStatisticsBar);
+S3RE_METHOD(0x004d6950, CDrawer::DrawGlyphRow);
 
 }  // namespace s3re::game

@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self);
-void CDrawThread_FetchDrawData(s3re::game::gfx::CDrawThread* self);
-std::uint32_t CDrawThread_Setup(s3re::game::gfx::CDrawThread* self, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby);
-void CDrawThread_SignalFrameDone(s3re::game::gfx::CDrawThread* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::gfx {
 
-__forceinline s3re::game::gfx::CDrawThread* CDrawThread::Construct() {
-    return s3re::game::CDrawThread_Construct(this);
-}
-__forceinline void CDrawThread::FetchDrawData() {
-    return s3re::game::CDrawThread_FetchDrawData(this);
-}
-__forceinline std::uint32_t CDrawThread::Setup(void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone, s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam, std::uint32_t lobby) {
-    return s3re::game::CDrawThread_Setup(this, slot, producer, frameDone, drawerArg, noDrawer, startWParam, lobby);
-}
-__forceinline void CDrawThread::SignalFrameDone() {
-    return s3re::game::CDrawThread_SignalFrameDone(this);
-}
 
 }  // namespace s3re::game::gfx

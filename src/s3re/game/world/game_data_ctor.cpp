@@ -196,10 +196,10 @@ CGameData::CGameData() {
 // Purpose: Builds an empty world: every table cleared and its records
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
-CGameData* CGameData_Construct(CGameData* self) {
-    return ::new (self) CGameData();
+CGameData* CGameData::Construct() {
+    return ::new (this) CGameData();
 }
 
-S3RE_FUNCTION(0x004fc990, CGameData_Construct);
+S3RE_METHOD(0x004fc990, CGameData::Construct);
 
 }  // namespace s3re::game

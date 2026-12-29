@@ -45,7 +45,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/menu_drawer_cursor.cpp
-std::uint32_t MenuDrawer_SetCursor(game::menus::CDrawer* self, std::int32_t cursor);
 
 namespace {
 
@@ -88,7 +87,7 @@ struct AliasString {
 // Purpose: Ends a video shown in the menus (intro, mission videos): closes
 // the MCI device, waits for the window thread, restores the drawer's
 // surfaces and the mouse cursor.
-void MenuDrawer_StopVideo(menus::CDrawer* self) {
+void menus::CDrawer::StopVideo() {
     AliasString alias;
     {
         String first;
@@ -106,18 +105,18 @@ void MenuDrawer_StopVideo(menus::CDrawer* self) {
     char command[kCommandBytes];
     char answer[kAnswerBytes];
     FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
-    SendPlayerText(command, answer, kAnswerBytes, self->window);
+    SendPlayerText(command, answer, kAnswerBytes, window);
     GameDebugLog(texts::kStopAviEnd1);
-    if (SendToWindowWithin(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
+    if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
         0) {
         framework::ThrowAppNotActive();
     }
-    self->CreateSurfaces(1);
+    CreateSurfaces(1);
     GameDebugLog(texts::kStopAviEnd2);
-    self->SetCursor(kDefaultCursor);
+    SetCursor(kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }
 
-S3RE_FUNCTION(0x00498d60, MenuDrawer_StopVideo);
+S3RE_METHOD(0x00498d60, menus::CDrawer::StopVideo);
 
 }  // namespace s3re::game

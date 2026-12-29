@@ -52,20 +52,20 @@
 // CAnnounceType (an announce CNetThread sent and keeps until every player
 // acknowledged it; 0x30 bytes, built by CNetThread::PlayEventsFromFile and
 // CNetThread::OnNetRequest 0x46c8d0, freed by ~CNetThread):
-// CAnnounceType_Construct (0x0049d820; was Net_sub_49d820): (data, time,
+// CAnnounceType::Construct (0x0049d820; was Net_sub_49d820): (data, time,
 //   const byte* present) ret 0xc: +0 = data, +0x2c = time, +4[i] = 1 for
 //   the 20 players not present (present[i] == 0), else 0; the 20 resend
 //   counters +0x18 = 0. EAX = this.
-// CAnnounceType_FreeData (0x0049d870; was Net_sub_49d870): operator
+// CAnnounceType::FreeData (0x0049d870; was Net_sub_49d870): operator
 //   delete of +0, +0 = 0. EAX: operator delete's.
-// CAnnounceType_Acknowledge (0x0049d890; was Net_sub_49d890): (player)
+// CAnnounceType::Acknowledge (0x0049d890; was Net_sub_49d890): (player)
 //   ret 4: +4[player] = 1; AL = 1 when all 20 flags are set (the loop stops
 //   at the first clear one). The rest of EAX is the caller's.
-// CAnnounceType_IsAcknowledged (0x0049d8c0; was Net_sub_49d8c0): (player)
+// CAnnounceType::IsAcknowledged (0x0049d8c0; was Net_sub_49d8c0): (player)
 //   ret 4: AL = +4[player]; the rest of EAX is from the argument.
-// CAnnounceType_CountResend (0x0049d8d0; was Net_sub_49d8d0): (player)
+// CAnnounceType::CountResend (0x0049d8d0; was Net_sub_49d8d0): (player)
 //   ret 4: ++(byte) +0x18[player]. EAX = player.
-// CAnnounceType_Resends (0x0049d8e0; was Net_sub_49d8e0): (player) ret 4:
+// CAnnounceType::Resends (0x0049d8e0; was Net_sub_49d8e0): (player) ret 4:
 //   AL = +0x18[player]; the rest of EAX is from the argument.
 // GetMemberDword2C (0x0049d8f0): the folded getter of +0x2c (here the sent
 //   time; 20 callers, most on g_config).
@@ -106,7 +106,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);                  // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
 Fstream* Host_Fstream_Ctor(Fstream* self, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
@@ -258,42 +257,42 @@ CRequestType::~CRequestType() noexcept(false) {
 }  // namespace net
 
 // Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
-net::CRequestType* CRequestType_Construct(s3re::game::net::CRequestType* self, std::uint8_t* packet,
-                                          std::uint32_t value) {
-    return ::new (self) CRequestType(packet, value);
+net::CRequestType* net::CRequestType::Construct(std::uint8_t* packet,
+                                                std::uint32_t value) {
+    return ::new (this) CRequestType(packet, value);
 }
 
 // Purpose: Key without a packet, for looking a request up.
-net::CRequestType* CRequestType_ConstructKey(s3re::game::net::CRequestType* self, std::uint32_t a, std::uint32_t b) {
-    return ::new (self) CRequestType(a, b);
+net::CRequestType* net::CRequestType::ConstructKey(std::uint32_t a, std::uint32_t b) {
+    return ::new (this) CRequestType(a, b);
 }
 
 // Purpose: Destructor: frees the packet.
-void CRequestType_Destroy(s3re::game::net::CRequestType* self) {
-    self->CRequestType::~CRequestType();
+void net::CRequestType::Destroy() {
+    this->CRequestType::~CRequestType();
 }
 
-net::CRequestType* CRequestType_ScalarDeletingDestructor(s3re::game::net::CRequestType* self, std::uint32_t flags) {
-    // ~CRequestType through its S3.EXE address (hooked to CRequestType_Destroy),
+net::CRequestType* net::CRequestType::ScalarDeletingDestructor(std::uint32_t flags) {
+    // ~CRequestType through its S3.EXE address (hooked to CRequestType::Destroy),
     // a call as in the original; its emulator spec probes that call.
-    self->Destroy();
+    Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 // Purpose: Request keys are equal when both packet bytes are.
-std::uint32_t CRequestType_Equal(s3re::game::net::CRequestType* self, s3re::game::net::CRequestType* other) {
-    const CRequestType* const a = self;
+std::uint32_t net::CRequestType::Equal(s3re::game::net::CRequestType* other) {
+    const CRequestType* const a = this;
     const CRequestType* const b = other;
     return a->byte4 == b->byte4 && a->byte5 == b->byte5 ? 1 : 0;
 }
 
 // Purpose: Ordering of the announcement list (by the dword, then the two
 // bytes; unsigned).
-std::uint32_t CAnnounceType_Less(s3re::game::net::CAnnounceType* self, s3re::game::net::CAnnounceType* other) {
-    const std::uint8_t* const a = self->data;
+std::uint32_t net::CAnnounceType::Less(s3re::game::net::CAnnounceType* other) {
+    const std::uint8_t* const a = data;
     const std::uint8_t* const b = other->data;
     if (PacketStep(a) != PacketStep(b)) {
         return PacketStep(a) < PacketStep(b) ? 1 : 0;
@@ -305,8 +304,8 @@ std::uint32_t CAnnounceType_Less(s3re::game::net::CAnnounceType* self, s3re::gam
 }
 
 // Purpose: Equality of the announcement list's entries.
-std::uint32_t CAnnounceType_Equal(s3re::game::net::CAnnounceType* self, s3re::game::net::CAnnounceType* other) {
-    const std::uint8_t* const a = self->data;
+std::uint32_t net::CAnnounceType::Equal(s3re::game::net::CAnnounceType* other) {
+    const std::uint8_t* const a = data;
     const std::uint8_t* const b = other->data;
     return PacketStep(a) == PacketStep(b) && a[kPacketSender] == b[kPacketSender] &&
                    a[kPacketSequence] == b[kPacketSequence]
@@ -315,13 +314,13 @@ std::uint32_t CAnnounceType_Equal(s3re::game::net::CAnnounceType* self, s3re::ga
 }
 
 // Purpose: Equality and ordering (signed) of the execution list's keys.
-std::uint32_t CExecuteType_Equal(s3re::game::net::CExecuteType* self, s3re::game::net::CExecuteType* other) {
-    const CExecuteType* const a = self;
+std::uint32_t net::CExecuteType::Equal(s3re::game::net::CExecuteType* other) {
+    const CExecuteType* const a = this;
     const CExecuteType* const b = other;
     return a->sender == b->sender && a->sequence == b->sequence ? 1 : 0;
 }
-std::uint32_t CExecuteType_Less(s3re::game::net::CExecuteType* self, s3re::game::net::CExecuteType* other) {
-    const CExecuteType* const a = self;
+std::uint32_t net::CExecuteType::Less(s3re::game::net::CExecuteType* other) {
+    const CExecuteType* const a = this;
     const CExecuteType* const b = other;
     if (a->sender != b->sender) {
         return a->sender < b->sender ? 1 : 0;
@@ -349,28 +348,28 @@ std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self) {
 
 // Purpose: Starts tracking a sent packet: players not in the game count as
 // having acknowledged it.
-s3re::game::net::CAnnounceType* CAnnounceType_Construct(s3re::game::net::CAnnounceType* self, std::uint8_t* data,
+s3re::game::net::CAnnounceType* net::CAnnounceType::Construct(std::uint8_t* data,
                                                     std::uint32_t time, const std::uint8_t* present) {
-    CAnnounceType* const packet = self;
+    CAnnounceType* const packet = this;
     packet->data = data;
     packet->sent_time = time;
     for (int i = 0; i < kPlayers; ++i) {
         packet->acknowledged[i] = present[i] != 0 ? 0 : 1;
     }
     std::memset(packet->resends, 0, sizeof(packet->resends));
-    return self;
+    return this;
 }
 
 // Purpose: Frees the tracked packet's data.
-void CAnnounceType_FreeData(s3re::game::net::CAnnounceType* self) {
-    CAnnounceType* const packet = self;
+void net::CAnnounceType::FreeData() {
+    CAnnounceType* const packet = this;
     msvc6::GameOperatorDelete(packet->data);
     packet->data = nullptr;
 }
 
 // Purpose: Notes a player's acknowledgement; true when every player has.
-std::uint32_t CAnnounceType_Acknowledge(s3re::game::net::CAnnounceType* self, std::uint32_t player) {
-    CAnnounceType* const packet = self;
+std::uint32_t net::CAnnounceType::Acknowledge(std::uint32_t player) {
+    CAnnounceType* const packet = this;
     packet->acknowledged[player] = 1;  // the index is not checked
     for (int i = 0; i < kPlayers; ++i) {
         if (packet->acknowledged[i] == 0) {
@@ -381,18 +380,18 @@ std::uint32_t CAnnounceType_Acknowledge(s3re::game::net::CAnnounceType* self, st
 }
 
 // Purpose: Whether a player acknowledged the packet (AL).
-std::uint32_t CAnnounceType_IsAcknowledged(s3re::game::net::CAnnounceType* self, std::uint32_t player) {
-    return (player & 0xffffff00u) | self->acknowledged[player];
+std::uint32_t net::CAnnounceType::IsAcknowledged(std::uint32_t player) {
+    return (player & 0xffffff00u) | acknowledged[player];
 }
 
 // Purpose: Counts one more resend of the packet to a player.
-void CAnnounceType_CountResend(s3re::game::net::CAnnounceType* self, std::uint32_t player) {
-    ++self->resends[player];
+void net::CAnnounceType::CountResend(std::uint32_t player) {
+    ++resends[player];
 }
 
 // Purpose: How often the packet was resent to a player (AL).
-std::uint32_t CAnnounceType_Resends(s3re::game::net::CAnnounceType* self, std::uint32_t player) {
-    return (player & 0xffffff00u) | self->resends[player];
+std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) {
+    return (player & 0xffffff00u) | resends[player];
 }
 
 // Purpose: The folded getter of the dword at +0x2c: a pending packet's sent
@@ -429,13 +428,13 @@ net::CEventFile::~CEventFile() noexcept(false) {
 }
 
 // Purpose: Constructor of the `-record` / `-play` event file.
-s3re::game::net::CEventFile* CEventFile_Construct(s3re::game::net::CEventFile* self) {
-    return ::new (self) CEventFile();
+s3re::game::net::CEventFile* net::CEventFile::Construct() {
+    return ::new (this) CEventFile();
 }
 
 // Purpose: Destructor of the event file (closes the stream).
-void CEventFile_Destroy(s3re::game::net::CEventFile* self) {
-    self->CEventFile::~CEventFile();
+void net::CEventFile::Destroy() {
+    this->CEventFile::~CEventFile();
 }
 
 S3RE_FUNCTION(0x0049ca80, CLMPlayerdata_Construct);
@@ -445,26 +444,26 @@ S3RE_FUNCTION(0x0049cbc0, CLMPlayerdata_Value4);
 S3RE_FUNCTION(0x0049cbe0, CLMPlayerdata_Value5);
 S3RE_FUNCTION(0x0049cc00, CLMPlayerdata_ClanPack);
 S3RE_FUNCTION(0x0049cc20, CLMPlayerdata_Text);
-S3RE_FUNCTION(0x0049d760, CRequestType_Construct);
-S3RE_FUNCTION(0x0049d7b0, CRequestType_ConstructKey);
-S3RE_FUNCTION(0x0049d7d0, CRequestType_Destroy);
-S3RE_FUNCTION(0x0049d790, CRequestType_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x0049d7f0, CRequestType_Equal);
-S3RE_FUNCTION(0x0049d900, CAnnounceType_Less);
-S3RE_FUNCTION(0x0049d940, CAnnounceType_Equal);
-S3RE_FUNCTION(0x0049d990, CExecuteType_Equal);
-S3RE_FUNCTION(0x0049d9c0, CExecuteType_Less);
+S3RE_METHOD(0x0049d760, net::CRequestType::Construct);
+S3RE_METHOD(0x0049d7b0, net::CRequestType::ConstructKey);
+S3RE_METHOD(0x0049d7d0, net::CRequestType::Destroy);
+S3RE_METHOD(0x0049d790, net::CRequestType::ScalarDeletingDestructor);
+S3RE_METHOD(0x0049d7f0, net::CRequestType::Equal);
+S3RE_METHOD(0x0049d900, net::CAnnounceType::Less);
+S3RE_METHOD(0x0049d940, net::CAnnounceType::Equal);
+S3RE_METHOD(0x0049d990, net::CExecuteType::Equal);
+S3RE_METHOD(0x0049d9c0, net::CExecuteType::Less);
 S3RE_FUNCTION(0x0049d9f0, CAcknowledgeType_Equal);
 S3RE_FUNCTION(0x0049d980, CExecuteType_Destroy);
-S3RE_FUNCTION(0x0049d820, CAnnounceType_Construct);
-S3RE_FUNCTION(0x0049d870, CAnnounceType_FreeData);
-S3RE_FUNCTION(0x0049d890, CAnnounceType_Acknowledge);
-S3RE_FUNCTION(0x0049d8c0, CAnnounceType_IsAcknowledged);
-S3RE_FUNCTION(0x0049d8d0, CAnnounceType_CountResend);
-S3RE_FUNCTION(0x0049d8e0, CAnnounceType_Resends);
+S3RE_METHOD(0x0049d820, net::CAnnounceType::Construct);
+S3RE_METHOD(0x0049d870, net::CAnnounceType::FreeData);
+S3RE_METHOD(0x0049d890, net::CAnnounceType::Acknowledge);
+S3RE_METHOD(0x0049d8c0, net::CAnnounceType::IsAcknowledged);
+S3RE_METHOD(0x0049d8d0, net::CAnnounceType::CountResend);
+S3RE_METHOD(0x0049d8e0, net::CAnnounceType::Resends);
 S3RE_FUNCTION(0x0049d8f0, GetMemberDword2C);
 using Member0 = std::uint32_t (*)(std::uintptr_t self);
-S3RE_FUNCTION(0x0049da20, CEventFile_Construct);
-S3RE_FUNCTION(0x0049dab0, CEventFile_Destroy);
+S3RE_METHOD(0x0049da20, net::CEventFile::Construct);
+S3RE_METHOD(0x0049dab0, net::CEventFile::Destroy);
 
 }  // namespace s3re::game

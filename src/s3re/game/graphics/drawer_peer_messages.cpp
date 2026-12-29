@@ -67,7 +67,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, msvc6::String text);  // graphics/drawer_init_surfaces.cpp
-std::uint8_t GameSettings_Option2A(const GameSettings* self);  // ui/game_settings_access.cpp
 
 namespace {
 
@@ -134,21 +133,19 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     setup->Name(&name);
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
-    msvc6::String_AppendSubstr(message, &line, 0, msvc6::detail::Npos());
+    message->AppendSubstr(&line, 0, msvc6::detail::Npos());
     framework::CallEraseAndFree(&line);
     framework::CallEraseAndFree(&name);
 }
 
 }  // namespace
 
-void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGraphicsData* graphics);
-
-S3RE_FUNCTION(0x0042de80, CDrawer_ShowPeerConnectionMessages);
+S3RE_METHOD(0x0042de80, CDrawer::ShowPeerConnectionMessages);
 
 // Purpose: While a network game starts, shows the connection progress on
 // the screen: "initiating player-to-player communication", then the name
 // of each player as it is listed, and in the lobby a closing message.
-void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGraphicsData* graphics) {
+void CDrawer::ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics) {
     const std::uint8_t allocator = 0;
     String message;
     msvc6::String_Default(&message, &allocator);
@@ -161,14 +158,14 @@ void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGrap
         msvc6::String_AssignSubstr(&message, &withNewline, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&withNewline);
         framework::CallEraseAndFree(&line);
-        ShowCopy(self, surface, &message);
+        ShowCopy(this, surface, &message);
         for (std::uint32_t i = 0; HasPlayer(i); ++i) {
             AppendPlayerName(&message, i);
-            ShowCopy(self, surface, &message);
+            ShowCopy(this, surface, &message);
             PauseThread(kPlayerPause);
         }
     }
-    if (self->lobby != 0) {
+    if (lobby != 0) {
         // 2. The lobby's closing message.
         if ((g_gameSettings->Option2A() & 0xff) != 0) {
             PauseThread(kLobbyPause);
@@ -178,11 +175,11 @@ void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGrap
             String withLead, whole;
             msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
             msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
-            msvc6::String_AppendSubstr(&message, &whole, 0, msvc6::detail::Npos());
+            message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
             framework::CallEraseAndFree(&withLead);
             framework::CallEraseAndFree(&line);
-            ShowCopy(self, surface, &message);
+            ShowCopy(this, surface, &message);
         } else {
             PauseThread(kLobbyPause);
             const char* text = Text(graphics, kTextLobbyOther);
@@ -191,13 +188,13 @@ void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* surface, gfx::CGrap
             String withLead, whole;
             msvc6::String_ConcatCharsLeft(&withLead, texts::kNewline.c_str(), &line);
             msvc6::String_ConcatChars(&whole, &withLead, texts::kNewline.c_str());
-            msvc6::String_AppendSubstr(&message, &whole, 0, msvc6::detail::Npos());
+            message.AppendSubstr(&whole, 0, msvc6::detail::Npos());
             framework::CallEraseAndFree(&whole);
             msvc6::String_Destroy(&withLead);
             msvc6::String_Destroy(&line);
             String copy;
-            msvc6::String_FromSubstrDefault(&copy, &message, 0, kWholeString);
-            Show(self, surface, copy);
+            copy.FromSubstrDefault(&message, 0, kWholeString);
+            Show(this, surface, copy);
         }
     }
     msvc6::String_Destroy(&message);

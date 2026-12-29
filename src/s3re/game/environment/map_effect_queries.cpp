@@ -79,42 +79,42 @@ MapEffectTable* MapEffects_Construct(MapEffectTable* self) {
 // Purpose: Which tile a moving map effect (probably a flying stone or a
 // spell) is over at a given tick, e.g. to check whether it is in view or
 // under fog.
-std::int32_t MapEffect_TileAt(MapEffect* self, std::uint32_t tick, std::int32_t* x,
-                              std::int32_t* y) {
+std::int32_t layout::MapEffect::TileAt(std::uint32_t tick, std::int32_t* x,
+                                       std::int32_t* y) {
     // The ticks left (start + duration - tick) are computed once; start and
     // duration are read again after the store to *x (which may alias them),
     // as in the original. 32-bit products, signed divisions.
-    const std::uint32_t start = self->start_tick;
-    const std::int32_t duration = self->duration;
+    const std::uint32_t start = start_tick;
+    const std::int32_t duration = this->duration;
     const std::uint32_t left = start + static_cast<std::uint32_t>(duration) - tick;
-    *x = static_cast<std::int32_t>((tick - start) * self->end_tile_x + self->start_tile_x * left) / duration;
-    const std::uint32_t done = tick - self->start_tick;
-    const std::uint32_t partY = self->start_tile_y * left;
-    const auto tileY = static_cast<std::int32_t>(done * self->end_tile_y + partY) / self->duration;
+    *x = static_cast<std::int32_t>((tick - start) * end_tile_x + start_tile_x * left) / duration;
+    const std::uint32_t done = tick - start_tick;
+    const std::uint32_t partY = start_tile_y * left;
+    const auto tileY = static_cast<std::int32_t>(done * end_tile_y + partY) / this->duration;
     *y = tileY;
     return tileY;
 }
 
 // Purpose: Whether a map effect exists at a tick and is (nearly) inside the
 // visible part of the map, so the draw data must include it.
-bool MapEffect_IsVisibleIn(MapEffect* self, std::int32_t tick, std::int32_t left, std::int32_t top,
-                           std::int32_t right, std::int32_t bottom) {
-    const auto start = static_cast<std::int32_t>(self->start_tick);
+bool layout::MapEffect::IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top,
+                                    std::int32_t right, std::int32_t bottom) {
+    const auto start = static_cast<std::int32_t>(start_tick);
     if (tick < start) {
         return false;
     }
-    if (self->duration != kForever && tick >= Plus(start, self->duration)) {
+    if (duration != kForever && tick >= Plus(start, duration)) {
         return false;
     }
     std::int32_t x = 0, y = 0;
-    self->PositionAt(tick, &x, &y);
+    PositionAt(tick, &x, &y);
     return Plus(x, kVisibleMargin) >= left && Plus(y, kVisibleMargin) >= top && Plus(x, -kVisibleMargin) < right &&
            Plus(y, -kVisibleMargin) < bottom;
 }
 
 S3RE_FUNCTION(0x005442c0, MapEffects_Construct);
-S3RE_FUNCTION(0x005441c0, MapEffect_TileAt);
-S3RE_FUNCTION(0x00544030, MapEffect_IsVisibleIn);
+S3RE_METHOD(0x005441c0, layout::MapEffect::TileAt);
+S3RE_METHOD(0x00544030, layout::MapEffect::IsVisibleIn);
 
 // MapEffect::MakeDrawRecord (0x00544100): (DrawExtraSprite* out, tick, brightness) thiscall on a record,
 //   ret 0xc; called by MapEffects::CollectVisible for every visible effect. The pixel position at `tick`

@@ -35,7 +35,6 @@ std::int32_t Crt_atoi(const char* text);                                  // ../
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t GameConfig_SerialCheckDigit(GameConfig* self, const char* text);  // framework/game_config.cpp
 
 namespace {
 
@@ -88,7 +87,7 @@ void CopyPart(const msvc6::String* serial, const std::uint32_t (&positions)[N], 
 
 // Purpose: Checks whether a serial number is well formed and not one of the
 // blacklisted ones (at startup, in the main menu and in the lobby).
-std::uint32_t GameConfig_IsValidSerial(GameConfig* self, const msvc6::String* serial) {
+std::uint32_t GameConfig::IsValidSerial(const msvc6::String* serial) {
     if (serial->len != kSerialLength) {
         return 0;
     }
@@ -106,10 +105,10 @@ std::uint32_t GameConfig_IsValidSerial(GameConfig* self, const msvc6::String* se
     char secondPart[std::size(kSecondPart) + 1];
     CopyPart(serial, kFirstPart, firstPart);
     CopyPart(serial, kSecondPart, secondPart);
-    if (static_cast<char>(self->SerialCheckDigit(firstPart)) != firstCheck) {
+    if (static_cast<char>(SerialCheckDigit(firstPart)) != firstCheck) {
         return 0;
     }
-    if (static_cast<char>(self->SerialCheckDigit(secondPart)) != secondCheck) {
+    if (static_cast<char>(SerialCheckDigit(secondPart)) != secondCheck) {
         return 0;
     }
     // 0x411f87: both parts are converted and the results dropped.
@@ -118,6 +117,6 @@ std::uint32_t GameConfig_IsValidSerial(GameConfig* self, const msvc6::String* se
     return 1;
 }
 
-S3RE_FUNCTION(0x00411d10, GameConfig_IsValidSerial);
+S3RE_METHOD(0x00411d10, GameConfig::IsValidSerial);
 
 }  // namespace s3re::game

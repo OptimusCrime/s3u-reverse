@@ -49,8 +49,8 @@ S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect pl
 
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* CGroupControl_Construct(ui::CGroupControl* control, PixelRect rect, std::uint32_t mostDerived) {
-    return CGroupControl_ConstructPart(control, rect, mostDerived);
+s3re::game::ui::CGroupControl* ui::CGroupControl::Construct(PixelRect rect, std::uint32_t mostDerived) {
+    return CGroupControl_ConstructPart(this, rect, mostDerived);
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
@@ -64,7 +64,7 @@ std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self) {
     return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);
 }
 
-S3RE_FUNCTION(0x0041a5a0, CGroupControl_Construct);
+S3RE_METHOD(0x0041a5a0, ui::CGroupControl::Construct);
 S3RE_FUNCTION(0x00429f10, CGroupControl_OnTimer);
 
 }  // namespace s3re::game

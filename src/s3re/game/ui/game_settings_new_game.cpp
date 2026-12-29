@@ -113,8 +113,6 @@ namespace s3re::game {
 // framework/framework_small.cpp
 watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, std::uint32_t capacity, std::uint32_t b);
 // ui/game_settings_local_player.cpp
-void GameSettings_SetupLocalPlayer(GameSettings* self, framework::CPlayer* netPlayer,
-                                                       std::uint32_t clan);
 // ui/game_settings_players.cpp
 std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, std::uint32_t type, std::uint32_t byte60,
                                  std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,

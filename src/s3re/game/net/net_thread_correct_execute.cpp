@@ -146,32 +146,30 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
 
 }  // namespace
 
-std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, const ExecuteToMessage* message);
-
-S3RE_FUNCTION(0x0046d820, CNetThread_CorrectExecuteTo);
+S3RE_METHOD(0x0046d820, net::NetThread::CorrectExecuteTo);
 
 // Purpose: In a network game, resets the lockstep to a step the host sends
 // (probably after a player joined late or the host changed): executes up to
 // it, forgets the pending packets and every planned execution after it,
 // and sends the queued requests again.
-std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, const ExecuteToMessage* message) {
+std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(self->execute_types);
+    watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(execute_types);
     watcom::SkipListIterBase& iterator = *walk.Plain();
     watcom::WCValSortedVector<watcom::UnsignedLong> later_steps(kStepsCapacity, kStepsGrow);
     watcom::IntVector& steps = *watcom::IntVectorOf(&later_steps);
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
     }
-    self->last_step = message->step;
-    self->ttp_refused = 0;
+    last_step = message->step;
+    ttp_refused = 0;
     GameDebugLog(texts::kNetTtpDeactivated);
     executeTo.step = message->step;
-    self->OnNetExecuteTo(&executeTo);
-    self->pending.Plain()->Resize(0);
-    self->pending.length = 0;
-    self->acknowledge_vector.Plain()->Resize(0);
-    self->acknowledge_vector.length = 0;
+    OnNetExecuteTo(&executeTo);
+    pending.Plain()->Resize(0);
+    pending.length = 0;
+    acknowledge_vector.Plain()->Resize(0);
+    acknowledge_vector.length = 0;
     // 0x46d903: the entries after the step.
     while (watcom::SkipListIter_Increment(
                &iterator) != 0) {
@@ -188,27 +186,27 @@ std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, const ExecuteToM
     }
     // 0x46d9f8: their dictionary entries removed.
     for (std::uint32_t i = 0; i < steps.length; ++i) {
-        self->execute_types.last.key = At(&steps, i);
-        self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
+        execute_types.last.key = At(&steps, i);
+        execute_types.Plain()->BaseRemove(&execute_types.last.key);
     }
-    GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
+    GameDebugLog(texts::kNetRequestsRetransmitted, requests_sorted.length);
     // 0x46da44: the queued requests handled here or sent again.
-    if (self->is_host != 0) {
-        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-            const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
+    if (is_host != 0) {
+        for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
+            const net::CRequestType* const request = RequestAt(&requests_sorted, i);
             tooling::OnNetRequestWithTooling(
-                self,
+                this,
                 request->packet,
-                self->local_index);
+                local_index);
         }
     } else {
-        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-            net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
-            self->outgoing.Plain()->InsertAt(self->outgoing.length, &request);
+        for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
+            net::CRequestType* const request = RequestAt(&requests_sorted, i);
+            outgoing.Plain()->InsertAt(outgoing.length, &request);
         }
     }
-    self->requests_sorted.Plain()->Resize(0);
-    self->requests_sorted.length = 0;
+    requests_sorted.Plain()->Resize(0);
+    requests_sorted.length = 0;
     return 0;  // (the original: what the destructor of the steps left; no caller reads it)
 }
 

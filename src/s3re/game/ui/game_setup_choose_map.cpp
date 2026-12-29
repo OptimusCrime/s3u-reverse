@@ -93,9 +93,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_update_controls.cpp
 // ui/map_select_result.cpp
-void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, msvc6::String* directory,
-                                                        msvc6::String* name, std::uint8_t* isType1,
-                                                        fileformats::CMapFile** map);
 // ui/map_select_set_current.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp

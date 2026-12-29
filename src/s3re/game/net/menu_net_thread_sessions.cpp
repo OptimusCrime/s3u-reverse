@@ -85,7 +85,6 @@ std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self,
                                           std::uint32_t n);  // game/net/net_small.cpp
 void* RunningSessionVector_Assign(s3re::watcom::VectorBase* self,
                                                      const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self);         // game/framework/framework_helpers.cpp
 void NoOp();                                                              // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -269,15 +268,13 @@ union DescriptionFrame {
 };
 static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
 
-void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self);
-
-S3RE_FUNCTION(0x00461f60, MenuCNetThread_RefreshSessionLists);
+S3RE_METHOD(0x00461f60, menus::CNetThread::RefreshSessionLists);
 
 // Purpose: In the network game menu, refreshes the list of open sessions
 // (games) and the players of the selected one for the dialogs, and falls
 // back to "no session" when the selected game disappeared.
-void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self) {
-    const menus::CNetThread* const thread = self;
+void menus::CNetThread::RefreshSessionLists() {
+    const menus::CNetThread* const thread = this;
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
     DescriptionFrame frame;
@@ -304,7 +301,7 @@ void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self) {
         shared->last_error = hr;
         shared->status_text = kStatusSessionsListed;
         if (hr < 0) {
-            self->LeaveSession(1, 1);
+            LeaveSession(1, 1);
             (thread->shared)
                 ->SetNetError(static_cast<std::uint32_t>(hr));
         }

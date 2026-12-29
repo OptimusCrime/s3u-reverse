@@ -23,15 +23,15 @@ constexpr std::int32_t kReciprocals = 768;
 
 // Purpose: Fills the world's table of reciprocals (65536 / i), used by the
 // path finder to avoid divisions.
-std::uint32_t CGameData_InitReciprocals(CGameData* world) {
+std::uint32_t CGameData::InitReciprocals() {
     std::int32_t value = 0;
     for (std::int32_t i = 1; i < kReciprocals; ++i) {
         value = kOne / i;
-        world->reciprocal[i] = value;
+        reciprocal[i] = value;
     }
     return static_cast<std::uint32_t>(value);
 }
 
-S3RE_FUNCTION(0x004a1eb0, CGameData_InitReciprocals);
+S3RE_METHOD(0x004a1eb0, CGameData::InitReciprocals);
 
 }  // namespace s3re::game

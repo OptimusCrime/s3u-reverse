@@ -74,9 +74,6 @@ namespace s3re::game {
 // ui/game_setup_read_controls.cpp
 // ui/game_setup_update_controls.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
-std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, const msvc6::String* a, msvc6::String* b,
-                                             std::uint32_t c);
 
 namespace {
 

@@ -80,11 +80,6 @@ namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
 struct IsvSListIter;
-SLink* WCIsvSListBase_Next(IsvSList* self, SLink* link,
-                           std::uint32_t reset);                               // ../watcom/isv_slist.cpp
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);  // ../watcom/isv_slist.cpp
-SLink* WCIsvSListIter_Advance(IsvSListIter* self,
-                              std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* WCPtrListBase_NewLink(IsvSList* self,
                              void* const* value);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
@@ -113,7 +108,6 @@ static_assert(sizeof(void*) != 4 || kDisplayModeBytes == 0x6c);
 
 // A WCPtrSList link: next, the element pointer.
 using Link = watcom::SLink;
-
 
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
     return drawer->primary;
@@ -260,20 +254,20 @@ std::uint32_t framework::CGameDrawer::Disconnect() {
     return 0;  // (no caller reads the original's leftover EAX)
 }
 
-S3RE_FUNCTION(0x005b7000, DirectX_CGameDrawer_AddSurface);
+S3RE_METHOD(0x005b7000, framework::CGameDrawer::AddSurface);
 
 // Purpose: Registers a surface with the drawer, so it is restored and
 // released with the others.
-void DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* surface) {
-    Append(&self->surfaces, surface);
+void framework::CGameDrawer::AddSurface(void* surface) {
+    Append(&surfaces, surface);
 }
 
-S3RE_FUNCTION(0x005b7040, DirectX_CGameDrawer_SetPrimarySurface);
+S3RE_METHOD(0x005b7040, framework::CGameDrawer::SetPrimarySurface);
 
 // Purpose: Registers the primary (screen) surface and keeps its size as the
 // screen rectangle.
-void DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, framework::CPrimarySurface* primary) {
-    CGameDrawer* const drawer = self;
+void framework::CGameDrawer::SetPrimarySurface(framework::CPrimarySurface* primary) {
+    CGameDrawer* const drawer = this;
     Append(&drawer->surfaces, static_cast<CSurface*>(primary));
     drawer->primary = primary;
     const std::int32_t* const rect = primary->rect;
@@ -284,12 +278,12 @@ void DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, framewo
     screen[2] = rect[2];
 }
 
-S3RE_FUNCTION(0x005b70c0, DirectX_CGameDrawer_RemoveSurface);
+S3RE_METHOD(0x005b70c0, framework::CGameDrawer::RemoveSurface);
 
 // Purpose: Unregisters a surface (when it is deleted); forgets the primary
 // surface if it was that one.
-framework::CSurface* DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* surface) {
-    CGameDrawer* const drawer = self;
+framework::CSurface* framework::CGameDrawer::RemoveSurface(void* surface) {
+    CGameDrawer* const drawer = this;
     watcom::WCPtrSList<CSurface>* const list = &drawer->surfaces;
     CSurface* const wanted = static_cast<CSurface*>(surface);
     std::int32_t index = 0;
@@ -399,12 +393,12 @@ std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) 
 // DirectX::CGameDrawThread
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005b6730, DirectX_CGameDrawThread_RequestFullRedraw);
+S3RE_METHOD(0x005b6730, framework::CGameDrawThread::RequestFullRedraw);
 
 // Purpose: Asks the draw thread to draw the next frame completely (after a
 // display mode change).
-std::uint32_t DirectX_CGameDrawThread_RequestFullRedraw(framework::CGameDrawThread* self) {
-    self->full_redraw = 1;
+std::uint32_t framework::CGameDrawThread::RequestFullRedraw() {
+    full_redraw = 1;
     return 0;  // the original leaves EAX as the caller had it
 }
 

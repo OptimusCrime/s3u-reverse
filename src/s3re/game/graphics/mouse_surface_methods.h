@@ -8,48 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CMouseSurface_Clear(s3re::game::gfx::CMouseSurface* self);
-s3re::game::gfx::CMouseSurface* CMouseSurface_Construct(s3re::game::gfx::CMouseSurface* self);
-void CMouseSurface_Create(s3re::game::gfx::CMouseSurface* self, s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-void CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self);
-std::uint32_t CMouseSurface_Hide(s3re::game::gfx::CMouseSurface* self);
-std::uint8_t CMouseSurface_IsOverlaySupported(s3re::game::gfx::CMouseSurface* self);
-void CMouseSurface_SetHotspot(s3re::game::gfx::CMouseSurface* self, std::int32_t x, std::int32_t y);
-void CMouseSurface_SetPosition(s3re::game::gfx::CMouseSurface* self, std::int32_t x, std::int32_t y);
-void CMouseSurface_Show(s3re::game::gfx::CMouseSurface* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::gfx {
 
-__forceinline void CMouseSurface::Clear() {
-    return s3re::game::CMouseSurface_Clear(this);
-}
-__forceinline s3re::game::gfx::CMouseSurface* CMouseSurface::Construct() {
-    return s3re::game::CMouseSurface_Construct(this);
-}
-__forceinline void CMouseSurface::Create(s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
-    return s3re::game::CMouseSurface_Create(this, target, width, height, hotX, hotY);
-}
-__forceinline void CMouseSurface::Destroy() {
-    return s3re::game::CMouseSurface_Destroy(this);
-}
-__forceinline std::uint32_t CMouseSurface::Hide() {
-    return s3re::game::CMouseSurface_Hide(this);
-}
-__forceinline std::uint8_t CMouseSurface::IsOverlaySupported() {
-    return s3re::game::CMouseSurface_IsOverlaySupported(this);
-}
-__forceinline void CMouseSurface::SetHotspot(std::int32_t x, std::int32_t y) {
-    return s3re::game::CMouseSurface_SetHotspot(this, x, y);
-}
-__forceinline void CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
-    return s3re::game::CMouseSurface_SetPosition(this, x, y);
-}
-__forceinline void CMouseSurface::Show() {
-    return s3re::game::CMouseSurface_Show(this);
-}
 
 }  // namespace s3re::game::gfx

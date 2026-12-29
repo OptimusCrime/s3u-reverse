@@ -96,7 +96,7 @@ bool Failed(CEventFile* file) {
     return file->stream->state != 0;
 }
 
-void Open(CEventFile* file, const char* name, std::uint32_t mode) {
+void OpenBody(CEventFile* file, const char* name, std::uint32_t mode) {
     msvc6::old_ios::Host_Fstream_Open(file->stream.get(), name, mode,
                                       g_filebufOpenprot.get());
 }
@@ -117,7 +117,7 @@ void ClearState(CEventFile* file) {
 void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     msvc6::String joined;
     msvc6::Join(&joined, &g_gameFolder.get(), path);
-    framework::UndoOnUnwind([&] { Open(file, msvc6::detail::CStr(&joined), kOpenRead); },
+    framework::UndoOnUnwind([&] { OpenBody(file, msvc6::detail::CStr(&joined), kOpenRead); },
                             [&] { msvc6::String_Destroy(&joined); });
     framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
                             [&] { msvc6::String_TidyFree(&joined); });
@@ -160,10 +160,10 @@ void ReadWholeFile(CEventFile* file) {
 // Purpose: Opens the event file of a recorded game: for -play the whole
 // file is read into memory (from the game folder if not found as given),
 // for -record a new file is started with its header.
-std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, const msvc6::String* path, std::uint32_t mode) {
-    CEventFile* const file = self;
+std::uint32_t net::CEventFile::Open(const msvc6::String* path, std::uint32_t mode) {
+    CEventFile* const file = this;
     if (mode == kReadMode) {
-        Open(file, msvc6::detail::CStr(path), kOpenRead);
+        OpenBody(file, msvc6::detail::CStr(path), kOpenRead);
         if (Failed(file)) {
             ClearState(file);
             OpenInGameFolder(file, path);
@@ -173,7 +173,7 @@ std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, const msvc6::St
         }
         ReadWholeFile(file);
     } else if (mode == kWriteMode) {
-        Open(file, msvc6::detail::CStr(path), kOpenWrite);
+        OpenBody(file, msvc6::detail::CStr(path), kOpenWrite);
         msvc6::old_ios::WriteBlock(file->stream.get(), file->header, kHeaderBytes);
     } else {
         Win32_ThrowAssertmentFailed(
@@ -183,6 +183,6 @@ std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, const msvc6::St
     return mode;
 }
 
-S3RE_FUNCTION(0x0049db10, CEventFile_Open);
+S3RE_METHOD(0x0049db10, net::CEventFile::Open);
 
 }  // namespace s3re::game

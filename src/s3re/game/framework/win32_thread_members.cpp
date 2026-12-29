@@ -105,11 +105,9 @@ framework::CEvent* ConstructEvent(framework::CEvent* block) { return block->Cons
 
 }  // namespace
 
-framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self);
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent);
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all);
-S3RE_FUNCTION(0x005b5f60, DirectX_CGameThread_Construct);
-S3RE_FUNCTION(0x0060f390, Win32_CMessagedThread_Start);
+S3RE_METHOD(0x005b5f60, framework::CGameThread::Construct);
+S3RE_METHOD(0x0060f390, framework::CMessagedThread::Start);
 S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
 
 namespace {
@@ -143,8 +141,8 @@ struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
 // Purpose: constructor of the game's threads' base class (logic, draw,
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
-framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self) {
-    return ::new (self) GameThreadPart;
+framework::CGameThread* framework::CGameThread::Construct() {
+    return ::new (this) GameThreadPart;
 }
 
 framework::CGameThread::CGameThread()
@@ -167,8 +165,8 @@ framework::CGameThread::CGameThread()
 
 // Purpose: starts a thread that has a message queue and waits until the
 // new thread has created it (so that messages can be posted to it at once).
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* parent) {
-    auto* const thread = self;
+std::uint32_t framework::CMessagedThread::Start(void* parent) {
+    auto* const thread = this;
     thread->startedEvent =
         NewObject<framework::CEvent>(kEventBytes, &ConstructEvent);
     thread->startedEvent->Create(0, 0, 0, 0);

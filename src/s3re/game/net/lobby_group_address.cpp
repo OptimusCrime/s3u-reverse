@@ -30,8 +30,7 @@ namespace s3re::game::lobby {
 
 using msvc6::String;
 
-String* LobbyClient_CGroup_GetAddressText(Group* self, String* result);
-S3RE_FUNCTION(0x005db390, LobbyClient_CGroup_GetAddressText);
+S3RE_METHOD(0x005db390, Group::GetAddressText);
 
 namespace {
 
@@ -55,9 +54,9 @@ void CopyText(String* result, String* local) {
 
 // Purpose: the lobby group's host address as text (dotted IP, no port),
 // probably for joining its game.
-String* LobbyClient_CGroup_GetAddressText(Group* self, String* result) {
+String* Group::GetAddressText(String* result) {
     String local;
-    self->entry.address->GetText(&local, 0);
+    entry.address->GetText(&local, 0);
     CopyText(result, &local);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&local);

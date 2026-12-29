@@ -26,11 +26,12 @@ struct SessionPlayerIndex {
     std::uint32_t id;  // +0x00 the DirectPlay id (the sort key)
     CPlayer* player;   // +0x04 owned: deleted by DeletePlayer
 
-    // <generated methods: python tools/class_methods.py gen>
-    void* Construct(s3re::game::framework::CPlayer* player);
-    s3re::game::framework::SessionPlayerIndex* ConstructFromId(std::uint32_t id, s3re::game::framework::CPlayer* player);
+    void* Construct(CPlayer* player);
+    SessionPlayerIndex* ConstructFromId(std::uint32_t id, CPlayer* player);
     void DeletePlayer();
-    std::uint32_t Less(const s3re::game::framework::SessionPlayerIndex* other);
+    std::uint32_t Less(const SessionPlayerIndex* other);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(SessionPlayerIndex) == 8);
@@ -65,22 +66,23 @@ struct CGameNetSession : CDirectPlay {
     SessionDescription foundDesc;       // +0xa4 the session found
     std::uint8_t found;                 // +0xf4 set by the callback when the session was seen
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    s3re::game::framework::CConnectionShortcut* Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
-    s3re::game::framework::CGameNetSession* Construct(const s3re::game::framework::Guid* application);
-    void DPClose();
+    CConnectionShortcut* Connect(const CConnectionShortcut* shortcut);
+    CGameNetSession* Construct(const Guid* application);
     void Destroy();
-    std::uint8_t FindSession(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
-    s3re::watcom::VectorBase* GetConnections();
-    s3re::game::framework::CPlayer* GetPlayer(std::uint32_t id);
-    s3re::game::framework::CRunningSession* GetSessionDesc(s3re::game::framework::CRunningSession* out);
+    std::uint8_t FindSession(SessionDescription* desc, std::uint32_t flags);
+    watcom::VectorBase* GetConnections();
+    CPlayer* GetPlayer(std::uint32_t id);
+    CRunningSession* GetSessionDesc(CRunningSession* out);
     std::uint8_t IsLobbyConnected();
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);
-    std::uint32_t Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
+    std::uint32_t Open(SessionDescription* desc, std::uint32_t flags);
     std::uint32_t OpenFromLobby(std::uint32_t value);
-    s3re::game::framework::CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
+    CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
     bool Startup();
+
+    // <generated methods: python tools/class_methods.py gen>
+    void DPClose();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, playerIndex) == 0x10);

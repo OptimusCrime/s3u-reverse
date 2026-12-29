@@ -35,8 +35,7 @@ constexpr std::uint32_t kDeletingDestructorSlot = 1;
 
 }  // namespace
 
-void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self);
-S3RE_FUNCTION(0x005dca40, LobbyClient_CLobbyClient_Destroy);
+S3RE_METHOD(0x005dca40, lobby::LobbyClient::Destroy);
 
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
     if (session != nullptr) {
@@ -57,8 +56,8 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
 
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
-void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self) {
-    self->LobbyClient::~LobbyClient();
+void lobby::LobbyClient::Destroy() {
+    this->LobbyClient::~LobbyClient();
 }
 
 }  // namespace s3re::game

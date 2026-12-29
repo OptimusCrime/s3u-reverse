@@ -50,33 +50,29 @@ using gfx::CMouseSurface;
 
 }  // namespace
 
-void CMouseSurface_SetHotspot(gfx::CMouseSurface* self, std::int32_t x, std::int32_t y);
-
-S3RE_FUNCTION(0x00469130, CMouseSurface_SetHotspot);
+S3RE_METHOD(0x00469130, gfx::CMouseSurface::SetHotspot);
 
 // Purpose: sets the cursor image's hotspot (the point of the image that is
 // at the mouse position).
-void CMouseSurface_SetHotspot(gfx::CMouseSurface* self, std::int32_t x, std::int32_t y) {
-    self->lock.Enter();
-    self->hotspot_y = y;
-    self->hotspot_x = x;
-    self->lock.Leave();
+void gfx::CMouseSurface::SetHotspot(std::int32_t x, std::int32_t y) {
+    lock.Enter();
+    hotspot_y = y;
+    hotspot_x = x;
+    lock.Leave();
 }
 
-void CMouseSurface_Clear(gfx::CMouseSurface* self);
-
-S3RE_FUNCTION(0x00469310, CMouseSurface_Clear);
+S3RE_METHOD(0x00469310, gfx::CMouseSurface::Clear);
 
 // Purpose: blanks the cursor surface (all pixels 0) before a new cursor
 // image is drawn into it.
-void CMouseSurface_Clear(gfx::CMouseSurface* self) {
+void gfx::CMouseSurface::Clear() {
     framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(&self->lock);
+    lock.Lock(&this->lock);
     S3RE_TRY {
         SurfaceDesc desc{};
         desc.size = sizeof(SurfaceDesc);
-        ddraw::GetSurfaceDescChecked(self, &desc);
-        self->Lock(nullptr, &desc, 0);
+        ddraw::GetSurfaceDescChecked(this, &desc);
+        Lock(nullptr, &desc, 0);
         auto* row = static_cast<std::uint16_t*>(desc.surface);
         for (std::uint32_t y = 0; y < desc.height; ++y) {
             for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
@@ -84,10 +80,10 @@ void CMouseSurface_Clear(gfx::CMouseSurface* self) {
             }
             row += static_cast<std::uint32_t>(desc.pitch) >> 1;
         }
-        ddraw::UnlockChecked(self, desc.surface);
+        ddraw::UnlockChecked(this, desc.surface);
         // (The original zeroes src_key, +0xb4, a second time after setting the size.)
-        std::memset(&self->overlay_fx, 0, sizeof(self->overlay_fx));
-        self->overlay_fx.size = sizeof(self->overlay_fx);
+        std::memset(&overlay_fx, 0, sizeof(overlay_fx));
+        overlay_fx.size = sizeof(overlay_fx);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -175,21 +171,12 @@ void UpdateOverlay(CMouseSurface* surface, PixelRect* source, PixelRect* clip) {
 
 }  // namespace
 
-s3re::game::gfx::CMouseSurface* CMouseSurface_Construct(gfx::CMouseSurface* self);
-void CMouseSurface_Destroy(gfx::CMouseSurface* self);
-void CMouseSurface_Create(gfx::CMouseSurface* self, framework::CPrimarySurface* target, std::uint32_t width,
-                                              std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
-void CMouseSurface_Show(gfx::CMouseSurface* self);
-std::uint32_t CMouseSurface_Hide(gfx::CMouseSurface* self);
-void CMouseSurface_SetPosition(gfx::CMouseSurface* self, std::int32_t x, std::int32_t y);
-std::uint8_t CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self);
-
-S3RE_FUNCTION(0x00468fe0, CMouseSurface_Construct);
+S3RE_METHOD(0x00468fe0, gfx::CMouseSurface::Construct);
 
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
-s3re::game::gfx::CMouseSurface* CMouseSurface_Construct(gfx::CMouseSurface* self) {
-    return ::new (self) CMouseSurface();
+s3re::game::gfx::CMouseSurface* gfx::CMouseSurface::Construct() {
+    return ::new (this) CMouseSurface();
 }
 
 gfx::CMouseSurface::CMouseSurface() {
@@ -202,11 +189,11 @@ gfx::CMouseSurface::CMouseSurface() {
     shown = 1;
 }
 
-S3RE_FUNCTION(0x00469070, CMouseSurface_Destroy);
+S3RE_METHOD(0x00469070, gfx::CMouseSurface::Destroy);
 
 // Purpose: destructor of the cursor surface.
-void CMouseSurface_Destroy(gfx::CMouseSurface* self) {
-    self->CMouseSurface::~CMouseSurface();
+void gfx::CMouseSurface::Destroy() {
+    this->CMouseSurface::~CMouseSurface();
 }
 
 // (The original stores no vtable: the compiler saw that nothing reads it.)
@@ -214,83 +201,83 @@ gfx::CMouseSurface::~CMouseSurface() noexcept(false) {
     lock.Destroy();
 }
 
-S3RE_FUNCTION(0x004690c0, CMouseSurface_Create);
+S3RE_METHOD(0x004690c0, gfx::CMouseSurface::Create);
 
 // Purpose: creates the cursor overlay of the given size on the target
 // surface, with the image's hotspot.
-void CMouseSurface_Create(gfx::CMouseSurface* self, framework::CPrimarySurface* target, std::uint32_t width,
+void gfx::CMouseSurface::Create(framework::CPrimarySurface* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
-    self->lock.Enter();
-    DirectX_COverlaySurface_Create(self, width, height);
-    self->hotspot_y = hotY;
-    self->hotspot_x = hotX;
-    self->target = target;
+    lock.Enter();
+    COverlaySurface::Create(width, height);
+    hotspot_y = hotY;
+    hotspot_x = hotX;
+    this->target = target;
     const CSurface* const base = target;
     for (int i = 0; i < 4; ++i) {
-        self->target_rect[i] = base->rect[i];
+        target_rect[i] = base->rect[i];
     }
-    self->lock.Leave();
+    lock.Leave();
 }
 
-S3RE_FUNCTION(0x00469160, CMouseSurface_Show);
+S3RE_METHOD(0x00469160, gfx::CMouseSurface::Show);
 
 // Purpose: shows the cursor (counted: as many Shows as Hides).
-void CMouseSurface_Show(gfx::CMouseSurface* self) {
-    self->lock.Enter();
-    ++self->shown;
-    self->SetPosition(self->x, self->y);
-    self->lock.Leave();
+void gfx::CMouseSurface::Show() {
+    lock.Enter();
+    ++shown;
+    SetPosition(x, y);
+    lock.Leave();
 }
 
-S3RE_FUNCTION(0x00469190, CMouseSurface_Hide);
+S3RE_METHOD(0x00469190, gfx::CMouseSurface::Hide);
 
 // Purpose: hides the cursor (the overlay disappears when the count drops to
 // 0).
-std::uint32_t CMouseSurface_Hide(gfx::CMouseSurface* self) {
-    self->lock.Enter();
-    if (--self->shown <= 0) {
-        DirectX_COverlaySurface_Hide(self, self->target);
+std::uint32_t gfx::CMouseSurface::Hide() {
+    lock.Enter();
+    if (--shown <= 0) {
+        COverlaySurface::Hide(target);
     }
-    return self->lock.Leave();
+    return lock.Leave();
 }
 
-S3RE_FUNCTION(0x004691e0, CMouseSurface_SetPosition);
+S3RE_METHOD(0x004691e0, gfx::CMouseSurface::SetPosition);
 
 // Purpose: moves the cursor overlay to the mouse position (clipped to the
 // target surface).
-void CMouseSurface_SetPosition(gfx::CMouseSurface* self, std::int32_t x, std::int32_t y) {
-    self->lock.Enter();
-    self->x = x;
-    self->y = y;
+void gfx::CMouseSurface::SetPosition(std::int32_t x, std::int32_t y) {
+    lock.Enter();
+    this->x = x;
+    this->y = y;
     PixelRect cursor;
-    cursor.left = x - self->hotspot_x;
-    cursor.top = y - self->hotspot_y;
-    cursor.right = self->rect[2] + cursor.left;
-    cursor.bottom = self->rect[3] + cursor.top;
+    cursor.left = x - hotspot_x;
+    cursor.top = y - hotspot_y;
+    cursor.right = rect[2] + cursor.left;
+    cursor.bottom = rect[3] + cursor.top;
     PixelRect clip;
-    IntersectRectangles(&clip, &cursor, self->target_rect);
+    IntersectRectangles(&clip, &cursor, target_rect);
     PixelRect source;
-    source.left = self->rect[0] - clip.left + cursor.left;
-    source.top = self->rect[1] - clip.top + cursor.top;
-    source.right = clip.right - cursor.right + self->rect[2];
-    source.bottom = clip.bottom - cursor.bottom + self->rect[3];
-    if (self->shown > 0) {
-        UpdateOverlay(self, &source, &clip);
+    source.left = rect[0] - clip.left + cursor.left;
+    source.top = rect[1] - clip.top + cursor.top;
+    source.right = clip.right - cursor.right + rect[2];
+    source.bottom = clip.bottom - cursor.bottom + rect[3];
+    if (shown > 0) {
+        UpdateOverlay(this, &source, &clip);
     }
-    self->lock.Leave();
+    lock.Leave();
 }
 
-S3RE_FUNCTION(0x00469470, CMouseSurface_IsOverlaySupported);
+S3RE_METHOD(0x00469470, gfx::CMouseSurface::IsOverlaySupported);
 
 // Purpose: whether the display driver can show the cursor as a hardware
 // overlay (otherwise the game draws it itself).
-std::uint8_t CMouseSurface_IsOverlaySupported(gfx::CMouseSurface* self) {
+std::uint8_t gfx::CMouseSurface::IsOverlaySupported() {
     framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(&self->lock);
+    lock.Lock(&this->lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
     S3RE_TRY {
-        self->owner->DDGetCaps(driver, hel);
+        owner->DDGetCaps(driver, hel);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();

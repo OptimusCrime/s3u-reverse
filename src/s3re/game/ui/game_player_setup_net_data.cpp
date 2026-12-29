@@ -56,7 +56,6 @@ namespace s3re::game {
 // framework/directx_play.cpp
 // net/lobby_memory_block.cpp
 // net/lobby_socket_address.cpp
-std::uint32_t Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self);
 std::uint32_t Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self);
 std::uint32_t Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self);
 // net/net_help_types.cpp
@@ -69,7 +68,6 @@ std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
 std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
 // net/net_player_setup_chat.cpp
 // ui/game_player_setup_net_data.cpp
-void DirkPlayer_ReadNetPlayerData(DirkPlayer* self);
 // ui/game_settings_local_player.cpp
 
 namespace {
@@ -137,15 +135,15 @@ void ReadInto(DirkPlayer* setup) {
 
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
-void DirkPlayer_ReadNetPlayerData(DirkPlayer* self) {
-    auto* const setup = self;
+void DirkPlayer::ReadNetPlayerData() {
+    auto* const setup = this;
     if (setup->net_player == nullptr) {
         return;
     }
     ReadInto(setup);
 }
 
-S3RE_FUNCTION(0x0049fbc0, DirkPlayer_ReadNetPlayerData);
+S3RE_METHOD(0x0049fbc0, DirkPlayer::ReadNetPlayerData);
 
 namespace {
 
@@ -155,8 +153,8 @@ constexpr std::uint32_t kTypeHuman = 0;
 
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
-void DirkPlayer_TakePlayer(DirkPlayer* self, DirkPlayer* other) {
-    auto* const setup = self;
+void DirkPlayer::TakePlayer(DirkPlayer* other) {
+    auto* const setup = this;
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
     setup->is_local = other->is_local;
@@ -169,7 +167,7 @@ void DirkPlayer_TakePlayer(DirkPlayer* self, DirkPlayer* other) {
     setup->ping_count = 0;
     setup->ping_next = 0;
     setup->flag54 = other->flag54;
-    msvc6::WString_AssignSubstr(&setup->wtext28, &other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
+    setup->wtext28.AssignSubstr(&other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
     setup->race6c = other->race6c;
     setup->value58 = other->value58;
     setup->party70 = other->party70;
@@ -185,6 +183,6 @@ void DirkPlayer_TakePlayer(DirkPlayer* self, DirkPlayer* other) {
     setup->ReadNetPlayerData();
 }
 
-S3RE_FUNCTION(0x0049ff00, DirkPlayer_TakePlayer);
+S3RE_METHOD(0x0049ff00, DirkPlayer::TakePlayer);
 
 }  // namespace s3re::game

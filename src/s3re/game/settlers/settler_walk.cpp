@@ -150,8 +150,8 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 }  // namespace
 
 // Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
-void CGameData_AddTileTraffic(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = TileAtOffset(world, TileOffset(x, y));
+void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
+    Tile& tile = TileAtOffset(this, TileOffset(x, y));
     if (tile.traffic == kTrafficSaturated) {
         return;
     }
@@ -159,24 +159,24 @@ void CGameData_AddTileTraffic(CGameData* world, std::uint32_t x, std::uint32_t y
     if (tile.traffic < kTrafficMakesPath) {
         return;
     }
-    CGameData_WearPath(world, x, y);
+    WearPath(x, y);
 }
 
 // Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-std::uint32_t CGameData_IsWalkingJob(CGameData*, std::uint32_t job) {
+std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) {
     return WithFlagInAl(job, InWalkingList(job));
 }
 
 // Purpose: Whether a settler with this job stays where it is (it is neither walking nor idle), so
 // the pathfinder treats its tile as blocked.
-std::uint32_t CGameData_IsStationaryJob(CGameData*, std::uint32_t job) {
+std::uint32_t CGameData::IsStationaryJob(std::uint32_t job) {
     const bool moving = InWalkingList(job) || job == Value(Job::Nothing) || job == Value(Job::UnitIdle);
     return WithFlagInAl(job, !moving);
 }
 
-S3RE_FUNCTION(0x00503940, CGameData_AddTileTraffic);
-S3RE_FUNCTION(0x004fa6d0, CGameData_IsWalkingJob);
-S3RE_FUNCTION(0x004fa880, CGameData_IsStationaryJob);
+S3RE_METHOD(0x00503940, CGameData::AddTileTraffic);
+S3RE_METHOD(0x004fa6d0, CGameData::IsWalkingJob);
+S3RE_METHOD(0x004fa880, CGameData::IsStationaryJob);
 
 // ---------------------------------------------------------------------------
 // WalkSettler
@@ -1120,9 +1120,9 @@ std::uint32_t Arrive(Walk& w) {
 // waiting for or swapping with settlers in the way), or, when it has arrived, goes on with the
 // next part of its job (soldiers look for targets to shoot at, settlers board ships, ships follow
 // their waypoints).
-std::uint32_t CGameData_WalkSettler(CGameData* world, std::uint32_t settler) {
-    Settler& s = world->settlers[settler];
-    Walk w{world, settler, s, 0};
+std::uint32_t CGameData::WalkSettler(std::uint32_t settler) {
+    Settler& s = settlers[settler];
+    Walk w{this, settler, s, 0};
     const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {
@@ -1135,6 +1135,6 @@ std::uint32_t CGameData_WalkSettler(CGameData* world, std::uint32_t settler) {
     return Arrive(w);
 }
 
-S3RE_FUNCTION(0x00500860, CGameData_WalkSettler);
+S3RE_METHOD(0x00500860, CGameData::WalkSettler);
 
 }  // namespace s3re::game

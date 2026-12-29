@@ -88,56 +88,54 @@ const int* At(watcom::WCValSortedVector<int>& vector, std::uint32_t i) {
 
 }  // namespace
 
-void CNetThread_ReportSilentPlayers(net::NetThread* self);
-
-S3RE_FUNCTION(0x0046de70, CNetThread_ReportSilentPlayers);
+S3RE_METHOD(0x0046de70, net::NetThread::ReportSilentPlayers);
 
 // Purpose: In a network game, tells the game (net -> logic message 3) about
 // players that have been silent too long: nothing received from them, or
 // our packets unacknowledged by them, for longer than the timeout. Probably
 // what shows the "waiting for player" state; repeated at most once per
 // timeout per player.
-void CNetThread_ReportSilentPlayers(net::NetThread* self) {
+void net::NetThread::ReportSilentPlayers() {
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
     watcom::WCValSortedVector<int> players;
-    if (self->is_host == 0 || self->ttp_refused != 0) {
+    if (is_host == 0 || ttp_refused != 0) {
         return;
     }
-    const std::uint32_t now = self->now;
+    const std::uint32_t now = this->now;
     watcom::AssignDwordsClamped(&players, SortedPlayerIds(&g_gameSettings.get()).get());
     for (std::uint32_t i = 0; i < players.length; ++i) {
-        if (self->player_active[*At(players, i)] == 0 ||
-            static_cast<std::uint32_t>(*At(players, i)) == self->local_index) {
+        if (player_active[*At(players, i)] == 0 ||
+            static_cast<std::uint32_t>(*At(players, i)) == local_index) {
             continue;
         }
-        const bool late = now - self->player_times[*At(players, i)] > self->silence_timeout;
+        const bool late = now - player_times[*At(players, i)] > silence_timeout;
         std::uint32_t oldest = now;
         // 0x46dfc4: the oldest packet this player hasn't acknowledged.
-        for (std::uint32_t k = 0; k < self->pending.length; ++k) {
+        for (std::uint32_t k = 0; k < pending.length; ++k) {
             const int* const player = At(players, i);
-            net::CAnnounceType* const packet = self->pending.At(k);
+            net::CAnnounceType* const packet = pending.At(k);
             if ((packet->IsAcknowledged(static_cast<std::uint32_t>(*player)) & 0xff) != 0) {
                 continue;
             }
-            if (static_cast<std::int32_t>(self->pending.At(k)->GetSentTime()) < static_cast<std::int32_t>(oldest)) {
-                oldest = self->pending.At(k)->GetSentTime();
+            if (static_cast<std::int32_t>(pending.At(k)->GetSentTime()) < static_cast<std::int32_t>(oldest)) {
+                oldest = pending.At(k)->GetSentTime();
             }
         }
-        if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {
+        if (now - oldest <= silence_timeout + kPendingGraceMs && !late) {
             continue;
         }
         // 0x46e064: report it, at most once per timeout.
-        if (self->player_misses[*At(players, i)] != 0 &&
-            now - self->player_misses[*At(players, i)] <= self->silence_timeout) {
+        if (player_misses[*At(players, i)] != 0 &&
+            now - player_misses[*At(players, i)] <= silence_timeout) {
             continue;
         }
         const int silent = players[i];  // i < length: the inlined checks pass
         message[1] = static_cast<std::uint8_t>(silent);
-        const std::uint32_t elapsed = now - self->player_times[silent];
+        const std::uint32_t elapsed = now - player_times[silent];
         std::memcpy(message + 4, &elapsed, 4);
         S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-            self->from_net_queue, message, kMessageDwords, 0);
-        self->player_misses[silent] = now;
+            from_net_queue, message, kMessageDwords, 0);
+        player_misses[silent] = now;
     }
 }
 

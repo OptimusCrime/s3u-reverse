@@ -275,13 +275,11 @@ void PullNeighbour(CGameData* world, std::int32_t i, std::int32_t j, std::int32_
 
 std::uint32_t CGameData_CheckBuildingSite(CGameData* world, std::uint32_t x, std::uint32_t y,
                                           std::uint32_t type, std::uint32_t player, std::uint32_t mode);
-std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                          std::uint32_t type, std::uint32_t player, std::uint32_t height);
 std::uint32_t CGameData_AddBuildingSite(CGameData* world, std::uint32_t x, std::uint32_t y,
                                         std::uint32_t player, std::uint32_t type);
 
 S3RE_FUNCTION(0x004d99e0, CGameData_CheckBuildingSite);
-S3RE_FUNCTION(0x004da440, CGameData_PlanSiteLevelling);
+S3RE_METHOD(0x004da440, CGameData::PlanSiteLevelling);
 S3RE_FUNCTION(0x004dd280, CGameData_AddBuildingSite);
 
 // Purpose: Works out how the ground around a planned building has to be
@@ -289,37 +287,37 @@ S3RE_FUNCTION(0x004dd280, CGameData_AddBuildingSite);
 // are evened out; returns how much earth that moves (0 if impossible).
 // Used for the placement preview and when a building site is placed.
 // CGameData::PlanSiteLevelling (0x4da440).
-std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x,
-                                          std::uint32_t y, std::uint32_t type, std::uint32_t player,
-                                          std::uint32_t height) {
-    std::memset(&StateCell(world, 0, 0), kCellFree, kGrid * kGrid);
-    const std::uint32_t mapSize = world->map_size;
+std::uint32_t CGameData::PlanSiteLevelling(std::uint32_t x,
+                                           std::uint32_t y, std::uint32_t type, std::uint32_t player,
+                                           std::uint32_t height) {
+    std::memset(&StateCell(this, 0, 0), kCellFree, kGrid * kGrid);
+    const std::uint32_t mapSize = map_size;
     for (std::int32_t j = 0; j < kGrid; ++j) {
         for (std::int32_t i = 0; i < kGrid; ++i) {
             const std::uint32_t tx = x - kGridCentre + i;
             const std::uint32_t ty = y - kGridCentre + j;
-            const Tile& tile = TileAt(world, tx, ty);
-            HeightCell(world, i, j) = tile.height;
+            const Tile& tile = TileAt(this, tx, ty);
+            HeightCell(this, i, j) = tile.height;
             const bool edge = tx >= mapSize || ty >= mapSize || i == 0 || j == 0 || i == kGrid - 1 || j == kGrid - 1;
             const std::uint8_t flags = tile.flags;
             if (!edge && (flags & kFlagLevelling) != 0) {
                 // Another site is levelling this tile: keep it and its neighbours.
-                StateCell(world, i, j) = kCellFixed;
-                StateCell(world, i + 1, j) = kCellFixed;
-                StateCell(world, i - 1, j) = kCellFixed;
-                StateCell(world, i, j + 1) = kCellFixed;
-                StateCell(world, i, j - 1) = kCellFixed;
-                StateCell(world, i + 1, j + 1) = kCellFixed;
-                StateCell(world, i - 1, j - 1) = kCellFixed;
+                StateCell(this, i, j) = kCellFixed;
+                StateCell(this, i + 1, j) = kCellFixed;
+                StateCell(this, i - 1, j) = kCellFixed;
+                StateCell(this, i, j + 1) = kCellFixed;
+                StateCell(this, i, j - 1) = kCellFixed;
+                StateCell(this, i + 1, j + 1) = kCellFixed;
+                StateCell(this, i - 1, j - 1) = kCellFixed;
             } else if (edge || (flags & (kFlagBlocked | kFlagFootprint)) != 0 || tile.owner != player ||
                        (tile.terrain & kTerrainClassMask) == kTerrainClassShore) {
-                StateCell(world, i, j) = kCellFixed;
+                StateCell(this, i, j) = kCellFixed;
             }
         }
     }
 
     // The footprint is levelled to `height`.
-    const std::uint32_t* p = After(Layout(PlayerRace(world, player), type), kMarkFootprint);
+    const std::uint32_t* p = After(Layout(PlayerRace(this, player), type), kMarkFootprint);
     while (*p != kMarkBorder) {
         if (*p == kMarkNoStakes) {
             ++p;
@@ -327,8 +325,8 @@ std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x,
         const std::int32_t cell = static_cast<std::int32_t>(p[0]) * kGrid + static_cast<std::int32_t>(p[1]) +
                                   kGridCentre * kGrid + kGridCentre;
         p += 2;
-        HeightCell(world, cell) = static_cast<std::uint8_t>(height);
-        StateCell(world, cell) = kCellPending;
+        HeightCell(this, cell) = static_cast<std::uint8_t>(height);
+        StateCell(this, cell) = kCellPending;
     }
 
     // Spread the slope limits outwards until nothing changes.
@@ -337,23 +335,23 @@ std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x,
         bool changed = false;
         for (std::int32_t j = 1; j < kGrid - 1; ++j) {
             for (std::int32_t i = 1; i < kGrid - 1; ++i) {
-                if (StateCell(world, i, j) != kCellPending) {
+                if (StateCell(this, i, j) != kCellPending) {
                     continue;
                 }
-                StateCell(world, i, j) = kCellFixed;
-                const std::int32_t h = HeightCell(world, i, j);
+                StateCell(this, i, j) = kCellFixed;
+                const std::int32_t h = HeightCell(this, i, j);
                 // The slope may fall by kSteep or rise by kGentle towards (i-1, j-1) and (i, j-1), and the
                 // other way round towards (i+1, j+1) and (i, j+1).
-                PullNeighbour(world, i - 1, j - 1, h, kSteep, kGentle, changed, failed);
-                PullNeighbour(world, i, j - 1, h, kSteep, kGentle, changed, failed);
-                PullNeighbour(world, i + 1, j + 1, h, kGentle, kSteep, changed, failed);
-                PullNeighbour(world, i, j + 1, h, kGentle, kSteep, changed, failed);
+                PullNeighbour(this, i - 1, j - 1, h, kSteep, kGentle, changed, failed);
+                PullNeighbour(this, i, j - 1, h, kSteep, kGentle, changed, failed);
+                PullNeighbour(this, i + 1, j + 1, h, kGentle, kSteep, changed, failed);
+                PullNeighbour(this, i, j + 1, h, kGentle, kSteep, changed, failed);
             }
         }
         for (std::int32_t j = 1; j < kGrid - 1; ++j) {
             for (std::int32_t i = 1; i < kGrid - 1; ++i) {
-                if (StateCell(world, i, j) == kCellChanged) {
-                    StateCell(world, i, j) = kCellPending;
+                if (StateCell(this, i, j) == kCellChanged) {
+                    StateCell(this, i, j) = kCellPending;
                 }
             }
         }
@@ -368,8 +366,8 @@ std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, std::uint32_t x,
     std::uint32_t earth = 0;
     for (std::int32_t j = 1; j < kGrid - 1; ++j) {
         for (std::int32_t i = 1; i < kGrid - 1; ++i) {
-            const std::int32_t planned = HeightCell(world, i, j);
-            const std::int32_t current = TileAt(world, x - kGridCentre + i, y - kGridCentre + j).height;
+            const std::int32_t planned = HeightCell(this, i, j);
+            const std::int32_t current = TileAt(this, x - kGridCentre + i, y - kGridCentre + j).height;
             earth += static_cast<std::uint32_t>(planned > current ? planned - current : current - planned);
         }
     }
@@ -463,9 +461,9 @@ std::uint32_t CGameData_AddBuildingSite(CGameData* world, std::uint32_t x,
 
     // Empty construction piles left and right of the door.
     b.piles[0] = static_cast<std::uint16_t>(
-        CGameData_CreatePile(world, doorX - 1u, doorY, Value(Good::Board), 0, Value(PileKind::Order)));
+        world->CreatePile(doorX - 1u, doorY, Value(Good::Board), 0, Value(PileKind::Order)));
     b.piles[1] = static_cast<std::uint16_t>(
-        CGameData_CreatePile(world, doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
+        world->CreatePile(doorX + 1u, doorY, Value(Good::Stone), 0, Value(PileKind::Order)));
 
     // Work centre: words +0x0e (x) and +0x14 (y) of a construction site.
     if (IsType(type, {B::Storehouse})) {
@@ -655,7 +653,7 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, std::uint32_t x,
     std::uint32_t earth = 1;  // mines are not levelled
     if (group != SiteGroup::kMine) {
         const std::uint32_t meanHeight = (tileCount / 2 + heightSum) / tileCount;
-        earth = CGameData_PlanSiteLevelling(world, x, y, type, player, meanHeight);
+        earth = world->PlanSiteLevelling(x, y, type, player, meanHeight);
         if (earth == 0) {
             return 0;
         }
@@ -678,7 +676,7 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, std::uint32_t x,
     if (building == 0) {
         return 0;
     }
-    CGameData_QueuePendingEvent(world, kEventSitePlaced, building, 0);
+    world->QueuePendingEvent(kEventSitePlaced, building, 0);
 
     const std::uint32_t* const layout = Layout(PlayerRace(world, player), type);
     Building& b = world->buildings[building];
@@ -760,20 +758,15 @@ std::uint32_t CGameData_CheckBuildingSite(CGameData* world, std::uint32_t x,
     return EarthClass(earth);
 }
 
-std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, std::uint32_t player,
-                                                    std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, std::uint32_t player,
-                                            std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
-
-S3RE_FUNCTION(0x00508420, CGameData_IsFreeSmallTowerSite);
-S3RE_FUNCTION(0x005081a0, CGameData_IsGoodStartPosition);
+S3RE_METHOD(0x00508420, CGameData::IsFreeSmallTowerSite);
+S3RE_METHOD(0x005081a0, CGameData::IsGoodStartPosition);
 
 // Purpose: Whether a player's castle could stand at (x, y) on land nobody
 // owns yet; used when the start positions are chosen (0x5074b0). It checks the small tower's footprint
 // (type 0xf), not the castle's. CGameData::IsFreeSmallTowerSite (0x508420).
-std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, std::uint32_t player,
+std::uint32_t CGameData::IsFreeSmallTowerSite(std::uint32_t player,
                                                     std::uint32_t x, std::uint32_t y) {
-    return CGameData_CheckBuildingSite(world, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0
+    return CGameData_CheckBuildingSite(this, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) != 0
                ? 1
                : 0;
 }
@@ -783,9 +776,9 @@ std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, std::uint32_t pla
 // surroundings must offer enough free land, grass, trees, stone and
 // resources; the demands drop as the number of attempts grows.
 // CGameData::IsGoodStartPosition (0x5081a0).
-std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, std::uint32_t player,
-                                            std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
-    if (CGameData_CheckBuildingSite(world, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
+std::uint32_t CGameData::IsGoodStartPosition(std::uint32_t player,
+                                             std::uint32_t x, std::uint32_t y, std::uint32_t attempts) {
+    if (CGameData_CheckBuildingSite(this, x, y, kStartSiteType, player, kModeUnowned + kModeCheck) == 0) {
         return 0;
     }
     // Land within the first 3000 offsets (about 31 tiles), resources within 9995.
@@ -800,17 +793,17 @@ std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, std::uint32_t play
     std::uint32_t gold = 0;
     std::uint32_t sulfur = 0;
     std::uint32_t gems = 0;
-    const std::uint32_t mapSize = world->map_size;
+    const std::uint32_t mapSize = map_size;
     // 0x5081a0..: the counts over the offset table around (x, y).
     for (std::uint32_t k = 0; k < kResourceOffsets; ++k) {
-        const std::int32_t dx = world->offsets[k].dx;
-        const std::int32_t dy = world->offsets[k].dy;
+        const std::int32_t dx = offsets[k].dx;
+        const std::int32_t dy = offsets[k].dy;
         const std::uint32_t tx = x + dx;
         const std::uint32_t ty = y + dy;
         if (tx >= mapSize || ty >= mapSize) {
             continue;
         }
-        const Tile& tile = TileAt(world, tx, ty);
+        const Tile& tile = TileAt(this, tx, ty);
         if (k < kLandOffsets) {
             if ((tile.terrain & kTerrainClassMask) == kTerrainClassGrass) {
                 ++grass;

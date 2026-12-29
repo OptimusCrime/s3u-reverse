@@ -77,9 +77,6 @@ struct String;
 
 namespace s3re::game {
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self);             // game/net/lobby_socket_address.cpp
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self);  // game/net/lobby_private_chat.cpp
 std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);      // game/framework/win32_locks.cpp
 }  // namespace s3re::game
@@ -200,13 +197,13 @@ static_assert(sizeof(void*) != 4 || sizeof(OpenPrivateChatArgs) == 0xc);
 
 void OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 
-std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, const lobby::Group* group,
-                                                        const Player* partner, std::uint32_t a3) {
-    RunInFrame(&OpenPrivateChatBody, self, OpenPrivateChatArgs{group, partner, a3});
+std::uint32_t lobby::LobbySession::OpenPrivateChat(const lobby::Group* group,
+                                                   const Player* partner, std::uint32_t a3) {
+    RunInFrame(&OpenPrivateChatBody, this, OpenPrivateChatArgs{group, partner, a3});
     return 0;  // (left over in the original, no caller reads it)
 }
 
-S3RE_FUNCTION(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat);
+S3RE_METHOD(0x005cb0b0, lobby::LobbySession::OpenPrivateChat);
 
 // Purpose: opens a private chat with another player of a lobby group:
 // connects to that player directly, tells them, and keeps the chat in the

@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::COffscreenSurface* DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self);
-void DirectX_COffscreenSurface_Create(s3re::game::framework::COffscreenSurface* self, std::uint32_t width, std::uint32_t height);
-s3re::game::framework::COffscreenSurface* DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, std::uint32_t flags);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::COffscreenSurface* COffscreenSurface::Construct() {
-    return s3re::game::DirectX_COffscreenSurface_Construct(this);
-}
-__forceinline void COffscreenSurface::Create(std::uint32_t width, std::uint32_t height) {
-    return s3re::game::DirectX_COffscreenSurface_Create(this, width, height);
-}
-__forceinline s3re::game::framework::COffscreenSurface* COffscreenSurface::DeletingDestroy(std::uint32_t flags) {
-    return s3re::game::DirectX_COffscreenSurface_DeletingDestroy(this, flags);
-}
 
 }  // namespace s3re::game::framework

@@ -45,13 +45,14 @@ struct CButton : ui::CControl {
     std::uint8_t checked;           // 0x4a
     std::uint8_t pad4b;
 
-    // <generated methods: python tools/class_methods.py gen>
     void Click();
-    s3re::game::CButton* Construct(s3re::PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
-    void Destroy();
+    CButton* Construct(PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
     void SetChecked(std::uint32_t checked);
+
+    // <generated methods: python tools/class_methods.py gen>
+    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CButton, press_functor) == 0x3c);
@@ -69,14 +70,15 @@ struct ListColumn {  // CListView::CColumn
     ui::CellCallback* click_listener; // 0x18
     s3re::game::ui::CScreenElement* header;         // 0x1c the header CStaticText (owned)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
-    s3re::game::ListColumn* ConstructDefault();
-    s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
-    void Destroy();
-    std::uint32_t Equal(const s3re::game::ListColumn* other) const;
+    ListColumn* ConstructDefault();
+    std::uint32_t Equal(const ListColumn* other) const;
     void SetPosition(std::uint32_t x, std::uint32_t y, std::uint32_t height);
     void SetTooltipTextId(std::uint32_t textId);
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::ListColumn* Assign(s3re::game::ListColumn* other);
+    s3re::game::ListColumn* CopyConstruct(s3re::game::ListColumn* other);
+    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
@@ -89,11 +91,12 @@ struct ListLine {  // CListView::CLine
     std::uint8_t pad0d[3];
     ui::CScreenGroup* cells;    // 0x10 the group holding the line's cells (owned)
 
+    ListLine* ConstructDefault();
+    void Destroy();
+
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ListLine* Assign(s3re::game::ListLine* other);
-    s3re::game::ListLine* ConstructDefault();
     s3re::game::ListLine* CopyConstruct(s3re::game::ListLine* other);
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
@@ -102,16 +105,9 @@ using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
 using LineVector = watcom::WCValOrderedVector<ListLine>;
 
 // ui/ui_button_scroll.cpp
-std::uint32_t CButton_IsPressed(const CButton* self);
-void CButton_Click(CButton* self);
-void CButton_SetChecked(CButton* self, std::uint32_t checked);
 // ui/ui_control_members.cpp
 ListColumn* CColumn_CopyConstruct(ListColumn* self, ListColumn* other);
 ListColumn* CColumn_Assign(ListColumn* self, ListColumn* other);
-std::uint32_t CColumn_Equal(const ListColumn* self, const ListColumn* other);
-void CColumn_SetPosition(ListColumn* self, std::uint32_t x, std::uint32_t y,
-                                             std::uint32_t height);
-std::uint32_t CScreen_HasQueuedMessages(const ui::CScreen* self);
 }  // namespace s3re::game
 
 #include "game/ui/list_column_methods.h"

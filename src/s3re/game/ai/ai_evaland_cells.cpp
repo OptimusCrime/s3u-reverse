@@ -214,23 +214,18 @@ std::uint8_t StoredCount(std::uint32_t count) {
 
 }  // namespace
 
-void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, std::uint32_t cellX, std::uint32_t cellY);
-void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self);
-void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self);
-void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
-
-S3RE_FUNCTION(0x005540f0, AI_CEvaLand_EvaluateCell);
-S3RE_FUNCTION(0x005540a0, AI_CEvaLand_EvaluateAllCells);
-S3RE_FUNCTION(0x005547a0, AI_CEvaLand_UpdateNextCells);
-S3RE_FUNCTION(0x005548b0, AI_CEvaLand_ReevaluateAroundTile);
+S3RE_METHOD(0x005540f0, ai::AiLandEvaluation::EvaluateCell);
+S3RE_METHOD(0x005540a0, ai::AiLandEvaluation::EvaluateAllCells);
+S3RE_METHOD(0x005547a0, ai::AiLandEvaluation::UpdateNextCells);
+S3RE_METHOD(0x005548b0, ai::AiLandEvaluation::ReevaluateAroundTile);
 
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
-void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, std::uint32_t cellX,
+void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX,
                                                   std::uint32_t cellY) {
-    const auto* evaluation = self;
-    auto* cell = self->GridCell(cellX, cellY);
+    const auto* evaluation = this;
+    auto* cell = GridCell(cellX, cellY);
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
     const std::uint32_t left = cellX << kCellShift, top = cellY << kCellShift;
@@ -271,20 +266,20 @@ void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, std::uint32_t cellX,
 
 // Purpose: Evaluates every cell of the land evaluation grid (when the grid
 // is made at the start of a game).
-void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self) {
-    const auto* evaluation = self;
+void ai::AiLandEvaluation::EvaluateAllCells() {
+    const auto* evaluation = this;
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
-            self->GridCell(x, y);  // result unused
-            self->EvaluateCell(x, y);
+            GridCell(x, y);  // result unused
+            EvaluateCell(x, y);
         }
     }
 }
 
 // Purpose: Keeps the land evaluation up to date a little at a time: each
 // computer player step re-evaluates the next few owned cells of the grid.
-void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self) {
-    auto* evaluation = self;
+void ai::AiLandEvaluation::UpdateNextCells() {
+    auto* evaluation = this;
     std::uint32_t visited = 0, updated = 0;
     do {
         if (visited >= kMaxCellsVisited) {
@@ -297,15 +292,15 @@ void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self) {
                 evaluation->cursor_y = 0;
             }
         }
-        const auto owner = ai::CellCentreOwner(self, evaluation->cursor_x, evaluation->cursor_y);
+        const auto owner = ai::CellCentreOwner(this, evaluation->cursor_x, evaluation->cursor_y);
         if (owner == kNoOwner16 || owner == kNoOwner8) {
             continue;
         }
         ++updated;
-        self->EvaluateCell(evaluation->cursor_x, evaluation->cursor_y);
+        EvaluateCell(evaluation->cursor_x, evaluation->cursor_y);
         // GridSumAround gets the cursor's low words (the original pushes
         // them with leftover upper halves; the callee masks them off)
-        self->GridSumAround(evaluation->cursor_x & 0xffff, evaluation->cursor_y & 0xffff);
+        GridSumAround(evaluation->cursor_x & 0xffff, evaluation->cursor_y & 0xffff);
     } while (updated < kMaxCellsUpdated);
 }
 
@@ -335,14 +330,14 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // Purpose: Re-evaluates the land around a tile (after a building there was
 // finished or removed, or its work area changed), so the computer players
 // see the changed resources.
-void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, std::uint32_t x,
+void ai::AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x,
                                                           std::uint32_t y) {
-    const auto* evaluation = self;
-    ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        self->EvaluateCell(cellX, cellY);
+    const auto* evaluation = this;
+    ForCellsAroundTile(evaluation, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) {
+        EvaluateCell(cellX, cellY);
     });
-    ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        self->GridSumAround(cellX, cellY);
+    ForCellsAroundTile(evaluation, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) {
+        GridSumAround(cellX, cellY);
     });
 }
 

@@ -53,7 +53,6 @@ std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format,
 namespace s3re::game {
 
 // Our replacements called here.
-void CMapFile_WriteChunk(fileformats::CMapFile* self, std::uint32_t type, std::uint32_t, const fileformats::ChunkHeader* chunk);  // fileformats/map_file_io.cpp
 
 namespace {
 
@@ -153,7 +152,7 @@ void ReadLabel(char* buffer, const SaveHeaderChunk* header, String* label) {
             break;
         }
     }
-    msvc6::String_AssignTextOrEmpty(label, buffer);  // (72 and above: still the date text)
+    label->AssignTextOrEmpty(buffer);  // (72 and above: still the date text)
 }
 
 }  // namespace

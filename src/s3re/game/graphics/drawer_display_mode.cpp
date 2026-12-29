@@ -105,15 +105,15 @@ void ApplyModeLayout(const ModeLayout& layout) {
 
 // Purpose: Switches the screen to another resolution (unless it is already
 // set), recreating the drawing surfaces around the switch.
-std::uint32_t CDrawer_SetDisplayMode(CDrawer* self, std::uint32_t width, std::uint32_t height,
-                                     std::uint32_t bpp, std::uint32_t refresh, std::uint32_t) {
+std::uint32_t CDrawer::SetDisplayMode(std::uint32_t width, std::uint32_t height,
+                                      std::uint32_t bpp, std::uint32_t refresh, std::uint32_t) {
     const std::uint32_t index = ModeIndex(width);
-    const bool hadSurfaces = self->surfacesMade != 0;
+    const bool hadSurfaces = surfacesMade != 0;
     if (hadSurfaces) {
-        self->ReleaseSurfaces(1);
+        ReleaseSurfaces(1);
     }
     SurfaceDesc current;
-    self->DDGetDisplayMode(&current);
+    DDGetDisplayMode(&current);
     GameDebugLog(texts::kOldDisplayMode, current.width, current.height, current.pixel_format.bit_count);
     std::uint32_t result;
     if (current.width == width && current.height == height && current.pixel_format.bit_count == bpp &&
@@ -122,10 +122,10 @@ std::uint32_t CDrawer_SetDisplayMode(CDrawer* self, std::uint32_t width, std::ui
         result = refresh;
     } else {
         result = static_cast<std::uint32_t>(
-            SendToWindow(self->window, kMessageSetDisplayMode, index, 0));
+            SendToWindow(window, kMessageSetDisplayMode, index, 0));
     }
     if (hadSurfaces) {
-        result = self->CreateSurfaces(1);
+        result = CreateSurfaces(1);
         if (g_drawThread.get() != nullptr) {
             result = g_drawThread.get()->RequestFullRedraw();
         }
@@ -135,7 +135,7 @@ std::uint32_t CDrawer_SetDisplayMode(CDrawer* self, std::uint32_t width, std::ui
 
 // Purpose: Applies the display resolution chosen in the in-game options:
 // sets the screen layout for it and switches the display mode.
-std::uint32_t CDrawer_ChangeDisplayMode(CDrawer* self, const DrawDataView* data) {
+std::uint32_t CDrawer::ChangeDisplayMode(const DrawDataView* data) {
     const std::int32_t chosen = static_cast<std::int32_t>(data->logic_start_state);
     const bool known = (chosen >= 1 && chosen <= 3) || chosen == kAnyMode;  // (1..3 compared unsigned)
     if (!known && g_fastForwarding == 0) {
@@ -144,15 +144,15 @@ std::uint32_t CDrawer_ChangeDisplayMode(CDrawer* self, const DrawDataView* data)
     for (const ModeLayout& layout : kModeLayouts) {
         if (static_cast<std::int32_t>(data->logic_start_state) == layout.mode && g_displayMode != layout.mode) {
             ApplyModeLayout(layout);
-            self->SetDisplayMode(static_cast<std::uint32_t>(layout.width), static_cast<std::uint32_t>(layout.height),
-                                 kBitsPerPixel, 0, 0);
+            SetDisplayMode(static_cast<std::uint32_t>(layout.width), static_cast<std::uint32_t>(layout.height),
+                           kBitsPerPixel, 0, 0);
             Publish(g_logicStartState, kRedoFirstStep);  // (the logic thread then reads the layout)
         }
     }
     return 1;
 }
 
-S3RE_FUNCTION(0x0042ce90, CDrawer_SetDisplayMode);
-S3RE_FUNCTION(0x004c7490, CDrawer_ChangeDisplayMode);
+S3RE_METHOD(0x0042ce90, CDrawer::SetDisplayMode);
+S3RE_METHOD(0x004c7490, CDrawer::ChangeDisplayMode);
 
 }  // namespace s3re::game

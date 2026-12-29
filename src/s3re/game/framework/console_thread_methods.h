@@ -10,82 +10,22 @@
 
 namespace s3re::game {
 
-void* CConsoleThread_Construct(s3re::game::CConsoleThread* self, void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
-std::uint32_t CConsoleThread_CountStartupStep(s3re::game::CConsoleThread* self, std::uint32_t value);
 void CConsoleThread_DeleteDonePatchKeys(void* self, s3re::game::framework::CRegistryKey* key);
-void CConsoleThread_EnterGame(s3re::game::CConsoleThread* self);
-void CConsoleThread_EnterMenus(s3re::game::CConsoleThread* self, std::uint32_t flag);
-void CConsoleThread_EnterState(s3re::game::CConsoleThread* self);
 void CConsoleThread_InstallMissionCDGraphics(void* self);
-void CConsoleThread_LeaveGame(s3re::game::CConsoleThread* self);
-void CConsoleThread_LeaveMenus(s3re::game::CConsoleThread* self);
-void CConsoleThread_LeaveState(s3re::game::CConsoleThread* self);
-void CConsoleThread_ParseCommandLine(s3re::game::CConsoleThread* self);
-void CConsoleThread_ReleaseDirectDraw(s3re::game::CConsoleThread* self);
 void CConsoleThread_RenameOldMultiplayerMaps(void* self);
-void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self);
-std::uint32_t CConsoleThread_SetDisplayMode(s3re::game::CConsoleThread* self, std::uint32_t mode);
-std::uint32_t CConsoleThread_SetGameState(s3re::game::CConsoleThread* self, std::uint32_t state, std::uint32_t flag);
-s3re::game::CSiedlerMainWindow* CConsoleThread_vf06(const s3re::game::CConsoleThread* self, std::uint8_t* out);
-s3re::game::framework::CGameDrawThread* CConsoleThread_vf07(const s3re::game::CConsoleThread* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline void* CConsoleThread::Construct(void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return CConsoleThread_Construct(this, instance, cmdLine, showCmd, mostDerived);
-}
-__forceinline std::uint32_t CConsoleThread::CountStartupStep(std::uint32_t value) {
-    return CConsoleThread_CountStartupStep(this, value);
-}
 __forceinline void CConsoleThread::DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key) {
     return CConsoleThread_DeleteDonePatchKeys(this, key);
-}
-__forceinline void CConsoleThread::EnterGame() {
-    return CConsoleThread_EnterGame(this);
-}
-__forceinline void CConsoleThread::EnterMenus(std::uint32_t flag) {
-    return CConsoleThread_EnterMenus(this, flag);
-}
-__forceinline void CConsoleThread::EnterState() {
-    return CConsoleThread_EnterState(this);
 }
 __forceinline void CConsoleThread::InstallMissionCDGraphics() {
     return CConsoleThread_InstallMissionCDGraphics(this);
 }
-__forceinline void CConsoleThread::LeaveGame() {
-    return CConsoleThread_LeaveGame(this);
-}
-__forceinline void CConsoleThread::LeaveMenus() {
-    return CConsoleThread_LeaveMenus(this);
-}
-__forceinline void CConsoleThread::LeaveState() {
-    return CConsoleThread_LeaveState(this);
-}
-__forceinline void CConsoleThread::ParseCommandLine() {
-    return CConsoleThread_ParseCommandLine(this);
-}
-__forceinline void CConsoleThread::ReleaseDirectDraw() {
-    return CConsoleThread_ReleaseDirectDraw(this);
-}
 __forceinline void CConsoleThread::RenameOldMultiplayerMaps() {
     return CConsoleThread_RenameOldMultiplayerMaps(this);
-}
-__forceinline void CConsoleThread::RunPatches() {
-    return CConsoleThread_RunPatches(this);
-}
-__forceinline std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
-    return CConsoleThread_SetDisplayMode(this, mode);
-}
-__forceinline std::uint32_t CConsoleThread::SetGameState(std::uint32_t state, std::uint32_t flag) {
-    return CConsoleThread_SetGameState(this, state, flag);
-}
-__forceinline s3re::game::CSiedlerMainWindow* CConsoleThread::vf06(std::uint8_t* out) const {
-    return CConsoleThread_vf06(this, out);
-}
-__forceinline s3re::game::framework::CGameDrawThread* CConsoleThread::vf07() const {
-    return CConsoleThread_vf07(this);
 }
 
 }  // namespace s3re::game

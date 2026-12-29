@@ -56,17 +56,13 @@ namespace s3re::game {
 
 // Our replacements called here.
 // graphics/gfx_draw.cpp
-void GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
-                                     gfx::ClipRect clip, std::uint32_t brightness);
 // Our replacement called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
 // graphics/directx_surface.cpp
 // graphics/gfx_images.cpp
-std::uint32_t GfxDword_IsValid(s3re::game::gfx::GfxDword* self);
 // graphics/graphics_helpers.cpp
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 

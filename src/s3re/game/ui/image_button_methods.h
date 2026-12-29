@@ -10,20 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CImageButton* CImageButton_Construct(s3re::game::ui::CImageButton* self, const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
 std::uint32_t CImageButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
 std::uint32_t CImageButton_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, s3re::game::ui::Message message);
 std::uint32_t CImageButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, s3re::game::ui::Message message);
-void CImageButton_SetGfxFile(s3re::game::ui::CImageButton* self, std::uint32_t file);
-std::uint32_t CImageButton_SetImages(s3re::game::ui::CImageButton* self, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CImageButton* CImageButton::Construct(const s3re::PixelRect* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived) {
-    return s3re::game::CImageButton_Construct(this, rect, toggle, file, normal, pressed, hover, mostDerived);
-}
 __forceinline std::uint32_t CImageButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
     return s3re::game::CImageButton_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b);
 }
@@ -32,12 +26,6 @@ __forceinline std::uint32_t CImageButton::OnMouseEnter(s3re::game::ui::Message m
 }
 __forceinline std::uint32_t CImageButton::OnMouseLeave(s3re::game::ui::Message message) {
     return s3re::game::CImageButton_OnMouseLeave(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline void CImageButton::SetGfxFile(std::uint32_t file) {
-    return s3re::game::CImageButton_SetGfxFile(this, file);
-}
-__forceinline std::uint32_t CImageButton::SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover) {
-    return s3re::game::CImageButton_SetImages(this, file, normal, pressed, hover);
 }
 
 }  // namespace s3re::game::ui

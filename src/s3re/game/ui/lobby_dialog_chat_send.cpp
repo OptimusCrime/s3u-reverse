@@ -76,7 +76,7 @@ std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, ui::CScreenElem
     BuildEmpty(&empty, EmptyStart::kTidy);
     edit.SetText(&empty);
     EraseAndTidy(&empty);
-    if (static_cast<std::uint32_t>(msvc6::String_CompareText(&text, texts::kEmpty.c_str())) != 0) {
+    if (static_cast<std::uint32_t>(text.CompareText(texts::kEmpty.c_str())) != 0) {
         WithSharedLock(self->shared, [&] {
             msvc6::ObjectBytes<PrivateChat> chat;
             chat->ConstructWithId(partner);

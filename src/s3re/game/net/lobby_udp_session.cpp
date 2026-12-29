@@ -84,7 +84,6 @@ namespace s3re::game {
 std::uint32_t Lobby_Winsock_WSAGetLastError();  // game/net/lobby_winsock.cpp
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code);                     // game/net/lobby_socket_error.cpp
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);               // game/framework/string_members.cpp
 std::uint32_t Lobby_Winsock_WSAStartup(std::uint32_t version,
                                        void* data);  // game/net/lobby_winsock.cpp
@@ -93,8 +92,6 @@ std::uint32_t Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
                                    void* except,
                                    const void* timeout);  // game/net/lobby_winsock.cpp
 lobby::CWinsockLoader* Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self);    // game/net/lobby_winsock.cpp
-void* Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, std::uint32_t address,
-                                     std::uint32_t port);  // game/net/lobby_socket_address.cpp
 std::uintptr_t Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
                                               std::uint32_t protocol);  // game/net/lobby_winsock.cpp
 std::uint32_t Lobby_Winsock_bind(std::uintptr_t s, const void* name,
@@ -108,8 +105,6 @@ std::uint32_t Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::ui
                                    std::uint32_t toLength);  // game/net/lobby_winsock.cpp
 void Win32_ThrowTimeout(const char* text, const char* file,
                         std::int32_t line);  // game/framework/win32_throwers.cpp
-s3re::game::lobby::SocketAddress* Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self,
-                                                     const lobby::SocketAddress* address);  // game/net/lobby_udp_senders.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t VectorDestructor_5f3de0(::s3re::watcom::VectorBase* self);  // watcom/vectors_lobby.cpp
@@ -239,31 +234,20 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 
 }  // namespace
 
-void* Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self);
-void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self);
-lobby::CUDPSession* Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, std::uint32_t flags);
-std::uint32_t Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, std::uint32_t port);
-std::int32_t Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self);
-std::int32_t Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, s3re::game::lobby::SocketAddress* to, const void* data, std::uint32_t size);
-void Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, s3re::game::lobby::SocketAddress* address);
-std::uint32_t Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self);
-std::uint32_t Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, std::uint32_t milliseconds,
-                                     std::uint32_t throwOnTimeout);
-
-S3RE_FUNCTION(0x005edfd0, Lobby_CUDPSession_Construct);
-S3RE_FUNCTION(0x005ee0e0, Lobby_CUDPSession_Destroy);
-S3RE_FUNCTION(0x005ee0c0, Lobby_CUDPSession_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x005ee280, Lobby_CUDPSession_Open);
-S3RE_FUNCTION(0x005ee520, Lobby_CUDPSession_Close);
-S3RE_FUNCTION(0x005ee580, Lobby_CUDPSession_SendTo);
-S3RE_FUNCTION(0x005eea60, Lobby_CUDPSession_RemoveSender);
-S3RE_FUNCTION(0x005eeaf0, Lobby_CUDPSession_IsReadable);
-S3RE_FUNCTION(0x005eeb60, Lobby_CUDPSession_Wait);
+S3RE_METHOD(0x005edfd0, lobby::CUDPSession::Construct);
+S3RE_METHOD(0x005ee0e0, lobby::CUDPSession::Destroy);
+S3RE_METHOD(0x005ee0c0, lobby::CUDPSession::ScalarDeletingDestructor);
+S3RE_METHOD(0x005ee280, lobby::CUDPSession::Open);
+S3RE_METHOD(0x005ee520, lobby::CUDPSession::Close);
+S3RE_METHOD(0x005ee580, lobby::CUDPSession::SendTo);
+S3RE_METHOD(0x005eea60, lobby::CUDPSession::RemoveSender);
+S3RE_METHOD(0x005eeaf0, lobby::CUDPSession::IsReadable);
+S3RE_METHOD(0x005eeb60, lobby::CUDPSession::Wait);
 
 // Purpose: Constructor of the lobby's UDP socket object: no socket yet, an
 // empty sender list, and WinSock started.
-void* Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self) {
-    return ::new (self) CUDPSession();
+void* lobby::CUDPSession::Construct() {
+    return ::new (this) CUDPSession();
 }
 
 lobby::CUDPSession::CUDPSession() {
@@ -276,8 +260,8 @@ lobby::CUDPSession::CUDPSession() {
 
 // Purpose: Destructor of the lobby's UDP socket object: closes the socket,
 // stops WinSock and frees the sender list.
-void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self) {
-    self->CUDPSession::~CUDPSession();
+void lobby::CUDPSession::Destroy() {
+    this->CUDPSession::~CUDPSession();
 }
 
 lobby::CUDPSession::~CUDPSession() noexcept(false) {
@@ -296,20 +280,20 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
 }
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
-lobby::CUDPSession* Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, std::uint32_t flags) {
+lobby::CUDPSession* lobby::CUDPSession::ScalarDeletingDestructor(std::uint32_t flags) {
     // Through the original's address, as the original calls it (the hook
     // runs ours; the emulator spec probes it there).
-    static_cast<lobby::CUDPSession*>(self)->Destroy();
+    static_cast<lobby::CUDPSession*>(this)->Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 // Purpose: Opens the lobby's UDP socket on a port (0: any) and keeps the
 // local address it got.
-std::uint32_t Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, std::uint32_t port) {
-    CUDPSession* const session = self;
+std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
+    CUDPSession* const session = this;
     // CSocketAddress(0, port) leaves sin_zero unwritten, so the original's
     // temporary carries stack leftovers into the local address (kept until
     // getsockname's address replaces it, i.e. only after a failed socket /
@@ -339,8 +323,8 @@ std::uint32_t Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* self, std::
 }
 
 // Purpose: Shuts the lobby's UDP socket down and closes it.
-std::int32_t Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self) {
-    CUDPSession* const session = self;
+std::int32_t lobby::CUDPSession::Close() {
+    CUDPSession* const session = this;
     if (static_cast<std::int32_t>(Lobby_Winsock_shutdown(session->socket, kShutdownBoth)) !=
         0) {
         ThrowSocketError(texts::kRetvalZero, kLineShutdown, LastError());
@@ -356,14 +340,14 @@ std::int32_t Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* self) {
 
 namespace {
 std::int32_t CloseSocket(lobby::CUDPSession* self) {
-    return Lobby_CUDPSession_Close(self);
+    return self->Close();
 }
 }  // namespace
 
 // Purpose: Sends a datagram to a lobby address over the UDP socket.
-std::int32_t Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, s3re::game::lobby::SocketAddress* to, const void* data,
-                                      std::uint32_t size) {
-    CUDPSession* const session = self;
+std::int32_t lobby::CUDPSession::SendTo(s3re::game::lobby::SocketAddress* to, const void* data,
+                                        std::uint32_t size) {
+    CUDPSession* const session = this;
     void* const target = SockAddrOf(to);
     const std::int32_t sent = static_cast<std::int32_t>(
         Lobby_Winsock_sendto(session->socket, data, size, 0, target, kSockAddrBytes));
@@ -375,8 +359,8 @@ std::int32_t Lobby_CUDPSession_SendTo(s3re::game::lobby::CUDPSession* self, s3re
 
 // Purpose: Forgets an address in the list of addresses the UDP socket has
 // received from (when that player or server leaves, probably).
-void Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, s3re::game::lobby::SocketAddress* address) {
-    auto& senders = self->senders;
+void lobby::CUDPSession::RemoveSender(s3re::game::lobby::SocketAddress* address) {
+    auto& senders = this->senders;
     if (senders.length == 0) {
         return;
     }
@@ -399,9 +383,9 @@ void Lobby_CUDPSession_RemoveSender(s3re::game::lobby::CUDPSession* self, s3re::
 
 // Purpose: Tells whether a datagram is waiting on the UDP socket (without
 // waiting).
-std::uint32_t Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self) {
+std::uint32_t lobby::CUDPSession::IsReadable() {
     const TimeVal immediately{0, 0};
-    const std::int32_t result = SelectReadable(self, &immediately);
+    const std::int32_t result = SelectReadable(this, &immediately);
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineIsReadable, LastError());
     }
@@ -411,11 +395,11 @@ std::uint32_t Lobby_CUDPSession_IsReadable(s3re::game::lobby::CUDPSession* self)
 // Purpose: Waits up to a time (milliseconds, or forever) for a datagram on
 // the UDP socket; on time-out returns false or, if asked to, throws the
 // time-out exception.
-std::uint32_t Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, std::uint32_t milliseconds,
-                                     std::uint32_t throwOnTimeout) {
+std::uint32_t lobby::CUDPSession::Wait(std::uint32_t milliseconds,
+                                       std::uint32_t throwOnTimeout) {
     const TimeVal timeout{static_cast<std::int32_t>(milliseconds / kMillisecondsPerSecond),
                           static_cast<std::int32_t>(milliseconds % kMillisecondsPerSecond * kMicrosecondsPerMillisecond)};
-    const std::int32_t result = SelectReadable(self, milliseconds == kInfinite ? nullptr : &timeout);
+    const std::int32_t result = SelectReadable(this, milliseconds == kInfinite ? nullptr : &timeout);
     const std::uint32_t upper = static_cast<std::uint32_t>(result) & 0xFFFFFF00u;
     if (result == kSocketError) {
         ThrowSocketError(texts::kRetvalNotSocketError, kLineWait, LastError());

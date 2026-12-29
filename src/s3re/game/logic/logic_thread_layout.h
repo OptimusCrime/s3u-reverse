@@ -139,55 +139,61 @@ struct CLogicThread : framework::CGameThread {
     std::uint8_t desync_detected;  // +0x675 set by ExecuteCommands 0xfb when another player's RNG history word (0x7dfb58) differs ("Desync!")
     std::uint8_t unk676[2];
 
-    // <generated methods: python tools/class_methods.py gen>
-    void AdvanceTutorialStep();
     std::uint32_t AgeMessages();
-    std::uint32_t ChatInputChar(std::uint32_t character);
-    std::uint32_t ChatInputKey(std::uint32_t key);
     std::uint8_t CheckGameEnd();
     void CheckLobbyConnections();
     std::int32_t CheckVictoryConditions();
     void ClearMessages();
+    std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
+    std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points,
+                                          std::int32_t count);
+    void DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
+    std::uint32_t ExecuteCommands();
+    bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type,
+                        std::int32_t player);
+    void LoadSaveGame(fileformats::CMapFile* file);
+    void PollLobbyChat();
+    void PollLobbyStatus();
+    void ProcessEvents();
+    std::uint32_t PublishDrawData();
+    bool SaveGame(const msvc6::String* name);
+    void SendGameStatusToLobby(std::uint32_t force);
+    void Setup(MessageQueue* a1, MessageQueue* a2, MessageQueue* a3, std::uint32_t a4, void* a5,
+               framework::CEvent* a6, framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9,
+               CLobbyManager* a10);
+    void ShowTutorialText(const msvc6::WString* text, std::int32_t kind);
+    void StartMusic(std::int32_t playlist);
+    void StopMusic();
+    void SumGoldPerPlayer(std::int32_t* out);
+    std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good,
+                               std::int32_t player);
+    std::uint32_t TakeDrawRequest();
+    void UpdateLobby();
+    void UpdateTutorial();
+
+    // <generated methods: python tools/class_methods.py gen>
+    void AdvanceTutorialStep();
+    std::uint32_t ChatInputChar(std::uint32_t character);
+    std::uint32_t ChatInputKey(std::uint32_t key);
     s3re::game::CGameData* ClearPendingUiRefresh();
     s3re::game::CGameData* ClearSelection();
     std::uint32_t CommitMultiplayerSave();
     void CountMilitaryBuildings(std::int32_t* out);
-    std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
-    std::uint32_t CountTilesOwnedByEither(std::uint32_t playerA, std::uint32_t playerB, const std::int32_t* points, std::int32_t count);
     std::uint32_t DiscardMultiplayerTempSave();
     void DrawBuildingRouteOverlay(std::uint32_t building);
-    void DrawOverlayLine(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1, std::uint32_t value);
     void DrawWorkAreaOverlay(std::uint32_t building);
-    std::uint32_t ExecuteCommands();
     void FinishGame();
     std::uint32_t GoodsPriorityPosition(std::uint32_t area, std::uint32_t good);
-    bool IsBuildingNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, std::int32_t player);
-    void LoadSaveGame(s3re::game::fileformats::CMapFile* file);
     void PlayNextMusicTrack();
-    void PollLobbyChat();
-    void PollLobbyStatus();
     void PrepareDrawData(std::uint32_t force);
-    void ProcessEvents();
-    std::uint32_t PublishDrawData();
     std::uint32_t PushUiFeedback(std::uint32_t value);
     std::uint32_t ReadSaveSlotInfo(std::int32_t slot, std::uint32_t unused, s3re::msvc6::String* label, s3re::msvc6::String* race, s3re::msvc6::String* date);
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
-    bool SaveGame(const s3re::msvc6::String* name);
     std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
     void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
-    void SendGameStatusToLobby(std::uint32_t force);
-    void Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6, s3re::game::framework::CEvent* a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, s3re::game::CLobbyManager* a10);
-    void ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind);
-    void StartMusic(std::int32_t playlist);
-    void StopMusic();
     s3re::game::CGameData* StoreSettlerGroup(std::uint32_t slot);
-    void SumGoldPerPlayer(std::int32_t* out);
-    std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, std::int32_t player);
-    std::uint32_t TakeDrawRequest();
     s3re::game::CGameData* UpdateGroupMenu(std::uint32_t group);
-    void UpdateLobby();
-    void UpdateTutorial();
     // </generated methods>
 };
 

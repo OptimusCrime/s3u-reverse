@@ -31,44 +31,23 @@ namespace s3re::game {
 // Our replacements called here: the element
 // constructors.
 // ui/ui_group_members.cpp
-ListColumn* CColumn_ConstructDefault(ListColumn* self);
 // ui/ui_group_members.cpp
-ListLine* CLine_ConstructDefault(ListLine* self);
 CTeam* CTeam_Construct(CTeam* self);                           // ui/game_teams.cpp
-DirkPlayer* DirkPlayer_Construct(DirkPlayer* self);            // ui/game_settings_players.cpp
 // framework/directx_netsession.cpp
-const framework::CConnectionShortcut* DirectX_CConnectionShortcut_ConstructEmpty(
-    framework::CConnectionShortcut* self);
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_DefaultConstruct(framework::DirectDrawDevice* self);            // framework/directx_devices.cpp
 // framework/directx_drawer.cpp
 ddraw::SurfaceDesc* DirectX_CDisplayMode_Construct(ddraw::SurfaceDesc* self, const void* desc);
 // net/lobby_client_records.cpp
-lobby::ChatMessage* LobbyClient_CChatMessage_Construct(lobby::ChatMessage* self);
 // net/lobby_group.cpp
 lobby::Group* LobbyClient_CGroup_Construct(lobby::Group* self);
 // net/lobby_server.cpp
-void* LobbyClient_CLobbyServer_Construct(framework::CLobbyServer* self);
 // net/lobby_client_objects.cpp
 lobby::Player* LobbyClient_CPlayer_Construct(lobby::Player* self);
 // net/lobby_private_chat.cpp
-lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(lobby::PrivateChat* self);
 // net/protocol_messages.cpp
-framework::CLMGeneric* Lobby_CLMGeneric_ConstructEmpty(framework::CLMGeneric* self);
-framework::CLMMessageBlock* Lobby_CLMMessageBlock_Construct(framework::CLMMessageBlock* self,
-                                                            lobby::SocketAddress* key,
-                                                         std::uint32_t messageId);  // net/protocol_messages.cpp
-void* Lobby_CSocketAddress_Construct(lobby::SocketAddress* self, std::uint32_t address,
-                                     std::uint32_t port);  // net/lobby_socket_address.cpp
-lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(lobby_protocol::PlayerIndex* self,
-                                                      // framework/framework_helpers.cpp
-                                                      lobby::SocketAddress* key);
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);             // framework/framework_helpers.cpp
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* self);    // framework/framework_helpers.cpp
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // framework/framework_helpers.cpp
 // framework/framework_helpers.cpp
-framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(framework::CRunningSession* self);
-::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, std::uint32_t id,
-        ::s3re::game::framework::CPlayer* player);  // framework/framework_helpers.cpp
 void CTeam_Destroy(CTeam* self);                           // ui/game_teams.cpp
 }  // namespace s3re::game
 
@@ -114,7 +93,7 @@ void EmptyString(msvc6::String& string, std::int32_t last) {
 // Dirk::CPlayer
 template <>
 void ClassElement<game::DirkPlayer>::Construct(game::DirkPlayer* element, std::int32_t) {
-    game::DirkPlayer_Construct(element);
+    element->Construct();
 }
 template <>
 void ClassElement<game::DirkPlayer>::Destroy(game::DirkPlayer* element) {
@@ -146,7 +125,7 @@ std::uint32_t ClassElement<game::CTeam>::Less(const game::CTeam* a, const game::
 // CListView::CColumn
 template <>
 void ClassElement<game::ListColumn>::Construct(game::ListColumn* element, std::int32_t) {
-    game::CColumn_ConstructDefault(element);
+    element->ConstructDefault();
 }
 template <>
 void ClassElement<game::ListColumn>::Destroy(game::ListColumn* element) {
@@ -160,7 +139,7 @@ std::uint32_t ClassElement<game::ListColumn>::Equal(const game::ListColumn* a, c
 // CListView::CLine
 template <>
 void ClassElement<game::ListLine>::Construct(game::ListLine* element, std::int32_t) {
-    game::CLine_ConstructDefault(element);
+    element->ConstructDefault();
 }
 template <>
 void ClassElement<game::ListLine>::Destroy(game::ListLine* element) {
@@ -189,7 +168,7 @@ std::uint32_t ClassElement<game::fileformats::SaveHeaderChunk>::Equal(const game
 template <>
 void ClassElement<game::framework::DirectDrawDevice>::Construct(game::framework::DirectDrawDevice* element,
                                                                 std::int32_t) {
-    game::DirectX_CDirectDrawDevice_DefaultConstruct(element);
+    element->DefaultConstruct();
 }
 template <>
 void ClassElement<game::framework::DirectDrawDevice>::Destroy(game::framework::DirectDrawDevice* element) {
@@ -222,7 +201,7 @@ std::uint32_t ClassElement<game::ddraw::SurfaceDesc>::Equal(const game::ddraw::S
 template <>
 void ClassElement<game::framework::CRunningSession>::Construct(game::framework::CRunningSession* element,
                                                                std::int32_t) {
-    game::DirectX_CRunningSession_ConstructEmpty(element);
+    element->ConstructEmpty();
 }
 template <>
 void ClassElement<game::framework::CRunningSession>::Destroy(game::framework::CRunningSession* element) {
@@ -243,7 +222,7 @@ std::uint32_t ClassElement<game::framework::CRunningSession>::Less(const game::f
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Construct(game::framework::CConnectionShortcut* element,
                                                                    std::int32_t) {
-    game::DirectX_CConnectionShortcut_ConstructEmpty(element);
+    element->ConstructEmpty();
 }
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Destroy(game::framework::CConnectionShortcut* element) {
@@ -259,7 +238,7 @@ std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Construct(game::framework::SessionPlayerIndex* element,
                                                                   std::int32_t) {
-    game::DirectX_CPlayerIndex_ConstructFromId(element, 0, nullptr);
+    element->ConstructFromId(0, nullptr);
 }
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::SessionPlayerIndex* to,
@@ -318,7 +297,7 @@ std::uint32_t ClassElement<game::lobby::Group>::Less(const game::lobby::Group* a
 // LobbyClient::CChatMessage
 template <>
 void ClassElement<game::lobby::ChatMessage>::Construct(game::lobby::ChatMessage* element, std::int32_t) {
-    game::LobbyClient_CChatMessage_Construct(element);
+    element->Construct();
 }
 template <>
 void ClassElement<game::lobby::ChatMessage>::Destroy(game::lobby::ChatMessage* element) {
@@ -333,7 +312,7 @@ std::uint32_t ClassElement<game::lobby::ChatMessage>::Equal(const game::lobby::C
 // LobbyClient::CPrivateChat
 template <>
 void ClassElement<game::lobby::PrivateChat>::Construct(game::lobby::PrivateChat* element, std::int32_t) {
-    game::LobbyClient_CPrivateChat_Construct(element);
+    element->Construct();
 }
 template <>
 void ClassElement<game::lobby::PrivateChat>::Destroy(game::lobby::PrivateChat* element) {
@@ -366,7 +345,7 @@ std::uint32_t ClassElement<game::lobby::StatusMessage>::Equal(const game::lobby:
 // LobbyClient::priv::CLobbyServer
 template <>
 void ClassElement<game::framework::CLobbyServer>::Construct(game::framework::CLobbyServer* element, std::int32_t) {
-    game::LobbyClient_CLobbyServer_Construct(element);
+    element->Construct();
 }
 template <>
 void ClassElement<game::framework::CLobbyServer>::Destroy(game::framework::CLobbyServer* element) {
@@ -402,7 +381,7 @@ std::uint32_t ClassElement<game::lobby::ServerData>::Equal(const game::lobby::Se
 // Lobby::CSocketAddress
 template <>
 void ClassElement<game::lobby::SocketAddress>::Construct(game::lobby::SocketAddress* element, std::int32_t) {
-    game::Lobby_CSocketAddress_Construct(element, 0, 0);
+    element->Construct(0, 0);
 }
 template <>
 void ClassElement<game::lobby::SocketAddress>::Destroy(game::lobby::SocketAddress* element) {
@@ -455,7 +434,7 @@ std::uint32_t ClassElement<game::lobby::GamePlayerStatus>::Less(const game::lobb
 // Lobby::CLMGeneric
 template <>
 void ClassElement<game::framework::CLMGeneric>::Construct(game::framework::CLMGeneric* element, std::int32_t) {
-    game::Lobby_CLMGeneric_ConstructEmpty(element);
+    element->ConstructEmpty();
 }
 template <>
 void ClassElement<game::framework::CLMGeneric>::Destroy(game::framework::CLMGeneric* element) {
@@ -471,7 +450,7 @@ std::uint32_t ClassElement<game::framework::CLMGeneric>::Equal(const game::frame
 template <>
 void ClassElement<game::framework::CLMMessageBlock>::Construct(game::framework::CLMMessageBlock* element,
                                                                std::int32_t) {
-    game::Lobby_CLMMessageBlock_Construct(element, nullptr, 0);
+    element->Construct(nullptr, 0);
 }
 template <>
 void ClassElement<game::framework::CLMMessageBlock>::Destroy(game::framework::CLMMessageBlock* element) {
@@ -487,7 +466,7 @@ std::uint32_t ClassElement<game::framework::CLMMessageBlock>::Equal(const game::
 template <>
 void ClassElement<game::lobby_protocol::PlayerIndex>::Construct(game::lobby_protocol::PlayerIndex* element,
                                                                 std::int32_t) {
-    game::Lobby_CPlayerIndex_Construct(element, nullptr);
+    element->Construct(nullptr);
 }
 template <>
 void ClassElement<game::lobby_protocol::PlayerIndex>::Destroy(game::lobby_protocol::PlayerIndex* element) {

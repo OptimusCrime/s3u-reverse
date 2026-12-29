@@ -138,42 +138,39 @@ void Append(watcom::WCValOrderedVector<T>* vector, Resize resize, const T* eleme
 
 }  // namespace
 
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self);
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, const s3re::game::framework::DirectDrawDevice* x);
 void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self);
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, const s3re::game::framework::DirectDrawDevice* x);
 std::uint32_t WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVector* self, std::uint32_t n);
 std::uint32_t WCValOrderedVector_CDisplayMode_Resize(ModeVector* self, std::uint32_t n);
 std::uint32_t DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description,
                                                       const char* name, void* drawer);
 std::uint32_t DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);
 
-S3RE_FUNCTION(0x005b6740, DirectX_CDirectDrawDevice_DefaultConstruct);
+S3RE_METHOD(0x005b6740, framework::DirectDrawDevice::DefaultConstruct);
 
 // Purpose: default constructor of a DirectDraw device record (the vector's
 // empty elements): GUID_NULL and two empty strings.
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_DefaultConstruct(s3re::game::framework::DirectDrawDevice* self) {
-    DirectDrawDevice* const device = self;
+framework::DirectDrawDevice* framework::DirectDrawDevice::DefaultConstruct() {
+    DirectDrawDevice* const device = this;
     std::memcpy(device->guid, &g_guidNull.get(), sizeof(device->guid));
     // The allocator bytes are read from the byte the prologue's push ecx
     // filled with the high byte of `this`.
-    const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
+    const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
     EmptyString(&device->description, allocator);
     EmptyString(&device->name, allocator);
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x005b69e0, DirectX_CDirectDrawDevice_Assign);
+S3RE_METHOD(0x005b69e0, framework::DirectDrawDevice::Assign);
 
 // Purpose: assignment of a device record (used when the list shifts its
 // elements).
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_Assign(s3re::game::framework::DirectDrawDevice* self, const s3re::game::framework::DirectDrawDevice* x) {
-    DirectDrawDevice* const device = self;
+framework::DirectDrawDevice* framework::DirectDrawDevice::Assign(const s3re::game::framework::DirectDrawDevice* x) {
+    DirectDrawDevice* const device = this;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
     msvc6::String_AssignSubstr(&device->description, &other->description, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&device->name, &other->name, 0, msvc6::detail::Npos());
-    return self;
+    return this;
 }
 
 S3RE_FUNCTION(0x005b7670, DirectX_CDirectDrawDevice_Destroy);
@@ -187,12 +184,12 @@ void DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* 
     msvc6::detail::TidyFreeReturningEax(&device->description);
 }
 
-S3RE_FUNCTION(0x005b8560, DirectX_CDirectDrawDevice_CopyConstruct);
+S3RE_METHOD(0x005b8560, framework::DirectDrawDevice::CopyConstruct);
 
 // Purpose: copy constructor of a device record (places an element in the
 // device list).
-framework::DirectDrawDevice* DirectX_CDirectDrawDevice_CopyConstruct(s3re::game::framework::DirectDrawDevice* self, const s3re::game::framework::DirectDrawDevice* x) {
-    DirectDrawDevice* const device = self;
+framework::DirectDrawDevice* framework::DirectDrawDevice::CopyConstruct(const s3re::game::framework::DirectDrawDevice* x) {
+    DirectDrawDevice* const device = this;
     const auto* const other = x;
     std::memcpy(device->guid, other->guid, sizeof(device->guid));
     const auto allocator = msvc6::AllocatorByteFrom(x);
@@ -200,7 +197,7 @@ framework::DirectDrawDevice* DirectX_CDirectDrawDevice_CopyConstruct(s3re::game:
     msvc6::String_AssignSubstr(&device->description, &other->description, 0, 0xFFFFFFFFu);
     EmptyString(&device->name, allocator);
     msvc6::String_AssignSubstr(&device->name, &other->name, 0, 0xFFFFFFFFu);
-    return self;
+    return this;
 }
 
 S3RE_FUNCTION(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize);

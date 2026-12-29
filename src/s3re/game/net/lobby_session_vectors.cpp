@@ -79,9 +79,6 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, s3re::game::lobby::ChatMessageVector* result);
-s3re::game::lobby::PrivateChatVector* LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, lobby::PrivateChatVector* result);
-
 namespace {
 
 constexpr std::uint32_t kLocalCapacity = 10;
@@ -172,7 +169,7 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
     session->lock->Leave();
 }
 
-void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, lobby::ChatMessageVector* result,
+void TakeChatMessagesBody(LobbySession* session, watcom::VectorBase* local, lobby::ChatMessageVector* result,
                       volatile Stage* stage) {
     Chats().construct(local, kLocalCapacity, kLocalGrow);
     *stage = Stage::LocalBuilt;
@@ -181,7 +178,7 @@ void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, lobby::C
     BuildResult(Chats(), local, result, stage);
 }
 
-void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, lobby::PrivateChatVector* result,
+void GetPrivateChatsBody(LobbySession* session, watcom::VectorBase* local, lobby::PrivateChatVector* result,
                      volatile Stage* stage) {
     PrivateChats().construct(local, kLocalCapacity, kLocalGrow);
     *stage = Stage::LocalBuilt;
@@ -198,16 +195,16 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, lobby::Pr
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c6160, LobbyClient_CLobbySession_TakeChatMessages);
-S3RE_FUNCTION(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats);
+S3RE_METHOD(0x005c6160, lobby::LobbySession::TakeChatMessages);
+S3RE_METHOD(0x005c9e20, lobby::LobbySession::GetPrivateChats);
 
 // Purpose: hands the lobby screen the chat messages received since the last
 // call (a copy) and empties the session's list.
-s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, s3re::game::lobby::ChatMessageVector* result) {
+s3re::game::lobby::ChatMessageVector* lobby::LobbySession::TakeChatMessages(s3re::game::lobby::ChatMessageVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     S3RE_TRY {
-        TakeChatMessages(self, &local, result, &stage);
+        TakeChatMessagesBody(this, &local, result, &stage);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             Unwind(Chats(), stage, &local, result);
@@ -218,11 +215,11 @@ s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages
 
 // Purpose: a copy of the session's open private chats (for the lobby
 // screen).
-s3re::game::lobby::PrivateChatVector* LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, lobby::PrivateChatVector* result) {
+s3re::game::lobby::PrivateChatVector* lobby::LobbySession::GetPrivateChats(lobby::PrivateChatVector* result) {
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
     S3RE_TRY {
-        GetPrivateChats(self, &local, result, &stage);
+        GetPrivateChatsBody(this, &local, result, &stage);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             Unwind(PrivateChats(), stage, &local, result);

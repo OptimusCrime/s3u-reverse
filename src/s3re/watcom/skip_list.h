@@ -87,17 +87,18 @@ struct SkipNonTempBase {
         return node != nullptr ? node : BaseInsert(entry);
     }
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t BaseAssign(const s3re::watcom::SkipNonTempBase* other);
-    s3re::watcom::SkipLinks* BaseFind(const void* key);
-    s3re::watcom::SkipLinks* BaseFindWithUpdate(const void* key, s3re::watcom::SkipLinks** update);
+    std::uint32_t BaseAssign(const SkipNonTempBase* other);
+    SkipLinks* BaseFind(const void* key);
+    SkipLinks* BaseFindWithUpdate(const void* key, SkipLinks** update);
     std::uint32_t BaseInit(std::uint32_t probability, std::uint32_t levels);
-    s3re::watcom::SkipLinks* BaseInsert(const void* key);
+    SkipLinks* BaseInsert(const void* key);
     std::uint32_t BaseRandomLevel();
     std::uint32_t BaseRemove(const void* key);
-    s3re::watcom::SkipLinks* BaseRemoveWithUpdate(const void* key, std::int32_t* levelOut);
+    SkipLinks* BaseRemoveWithUpdate(const void* key, std::int32_t* levelOut);
+    SkipNonTempBase* Construct(std::uint32_t probability, std::uint32_t levels, std::uint32_t allowDuplicates);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Clear();
-    s3re::watcom::SkipNonTempBase* Construct(std::uint32_t probability, std::uint32_t levels, std::uint32_t allowDuplicates);
     // </generated methods>
 };
 

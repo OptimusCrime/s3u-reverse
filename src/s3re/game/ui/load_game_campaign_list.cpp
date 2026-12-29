@@ -64,8 +64,6 @@ namespace s3re::game {
 // ui/ui_list_view_columns.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
-void CListView_SetCellText(ui::CListView* self, std::uint32_t line, std::uint32_t column,
-                           const msvc6::String* text);
 
 namespace {
 
@@ -145,17 +143,15 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
 
 }  // namespace
 
-void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self);
-
-S3RE_FUNCTION(0x0047ad90, CLoadGameDialog_FillCampaignList);
+S3RE_METHOD(0x0047ad90, CLoadGameDialog::FillCampaignList);
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".
-void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self) {
+void CLoadGameDialog::FillCampaignList() {
     std::int32_t missions = kMissionsBase;
-    self->list.Clear();
-    self->list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
-    ClearMissionVector(self);
+    list.Clear();
+    list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
+    ClearMissionVector(this);
     if ((g_config.get().HasMissionCD() & 0xff) != 0) {
         missions = kMissionsWithCd;
     }
@@ -167,7 +163,7 @@ void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self) {
     for (; mission < missions; ++mission) {
         if ((g_config.get().HasCampaignId(mission) & 0xff) != 0) {
             ++row;
-            AddMission(self, row, &mission);
+            AddMission(this, row, &mission);
         }
     }
 }

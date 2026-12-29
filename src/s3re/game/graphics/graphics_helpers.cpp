@@ -24,7 +24,7 @@
 // +0 is the vtable): it constructs one-dword objects, stack locals of the
 // drawing code and the 0x14-byte entries of CDrawer's two 4,000-entry
 // arrays (0x42c820).
-// Point16_Construct (0x005fdab0): (x, y) thiscall: word +0 = x, word
+// Point16::Construct (0x005fdab0): (x, y) thiscall: word +0 = x, word
 // +2 = y; EAX = this. ret 8 (19 callers; a 16-bit point or size).
 //
 // DrawExtraSprite_Construct (0x005437b0): thiscall: nine dwords, all 0 except
@@ -56,9 +56,6 @@ using gfx::CGraphicsData;
 }  // namespace
 
 std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, std::uint32_t id);
-s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, const std::uint8_t* value);
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y);
 DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self);
 
 S3RE_FUNCTION(0x004c7b00, Render_PackColour);
@@ -72,37 +69,37 @@ std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_
     return part3 + part2 + part1;
 }
 
-S3RE_FUNCTION(0x005fad20, CGraphicsData_SequenceFrameCount);
+S3RE_METHOD(0x005fad20, gfx::CGraphicsData::SequenceFrameCount);
 
 // Purpose: The number of frames of an animation (group and index) in the
 // loaded graphics, e.g. how long a settler's animation runs.
-std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, std::uint32_t id) {
+std::uint16_t gfx::CGraphicsData::SequenceFrameCount(std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t index = id & 0xffff;
-    const CGraphicsData* const gfx = self;
+    const CGraphicsData* const gfx = this;
     const std::uint8_t* const view = gfx->views[group];
     const std::uint32_t entry = gfx->sequenceTables[group]->sequences[index];
     // (AX: none of the six callers reads the upper half)
     return *AtFileOffset<std::uint16_t>(view, entry);
 }
 
-S3RE_FUNCTION(0x005fc540, GfxDword_Construct);
+S3RE_METHOD(0x005fc540, gfx::GfxDword::Construct);
 
 // Purpose: Constructor of a one-field graphics record (probably a handle or
 // pointer wrapper).
-s3re::game::gfx::GfxDword* GfxDword_Construct(s3re::game::gfx::GfxDword* self, const std::uint8_t* value) {
-    self->image = value;
-    return self;
+s3re::game::gfx::GfxDword* gfx::GfxDword::Construct(const std::uint8_t* value) {
+    image = value;
+    return this;
 }
 
-S3RE_FUNCTION(0x005fdab0, Point16_Construct);
+S3RE_METHOD(0x005fdab0, gfx::Point16::Construct);
 
 // Purpose: Constructor of a pair of 16-bit values (probably a point or size
 // on the screen).
-s3re::game::gfx::Point16* Point16_Construct(s3re::game::gfx::Point16* self, std::uint32_t x, std::uint32_t y) {
-    self->x = static_cast<std::uint16_t>(x);
-    self->y = static_cast<std::uint16_t>(y);
-    return self;
+s3re::game::gfx::Point16* gfx::Point16::Construct(std::uint32_t x, std::uint32_t y) {
+    this->x = static_cast<std::uint16_t>(x);
+    this->y = static_cast<std::uint16_t>(y);
+    return this;
 }
 
 S3RE_FUNCTION(0x005437b0, DrawExtraSprite_Construct);

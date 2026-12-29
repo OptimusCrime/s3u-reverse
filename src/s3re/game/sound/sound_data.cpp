@@ -160,7 +160,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                 // framework/win32_errors.cpp
-void CSoundData_Close(sound::CSoundData* self);               // sound/sound_data.cpp
 std::uint32_t IsPathOnRemovableDrive(void* /*self*/, const msvc6::String* path,
                                      std::uint32_t otherwise);              // graphics/gfx_files.cpp
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
@@ -445,18 +444,9 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 }  // namespace
 
 s3re::game::sound::CSoundData* CSoundData_Construct(s3re::game::sound::CSoundData* self);
-sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, std::uint32_t flags);
-void CSoundData_Destroy(s3re::game::sound::CSoundData* self);
-void CSoundData_Close(sound::CSoundData* self);
-void CSoundData_ReleaseBuffers(sound::CSoundData* self);
 void CSoundData_Restore(sound::CSoundData* self);
-void CSoundData_SetVolume(sound::CSoundData* self, std::int32_t volume);
-std::int32_t CSoundData_GetVolume(sound::CSoundData* self);
-void CSoundData_DetachFromMedium(sound::CSoundData* self, std::uint32_t otherwise);
 String* CSoundData_FindDirectoryContainingFile(void* self, String* result, StringVector* folders,
                                                          const String* file);
-void CSoundData_Open(sound::CSoundData* self, WindowHandle window, const String* basePath,
-                     std::uint32_t detachMode, std::uint32_t format);
 
 S3RE_FUNCTION(0x005fdb60, CSoundData_Construct);
 
@@ -490,12 +480,12 @@ sound::CSoundData::CSoundData()
     }
 }
 
-S3RE_FUNCTION(0x005fdc90, CSoundData_Destroy);
+S3RE_METHOD(0x005fdc90, sound::CSoundData::Destroy);
 
 // Purpose: destructor of the sound data: closes everything and deletes the
 // mapping objects.
-void CSoundData_Destroy(s3re::game::sound::CSoundData* self) {
-    self->CSoundData::~CSoundData();
+void sound::CSoundData::Destroy() {
+    this->CSoundData::~CSoundData();
 }
 
 sound::CSoundData::~CSoundData() noexcept(false) {
@@ -507,23 +497,23 @@ sound::CSoundData::~CSoundData() noexcept(false) {
     }
 }
 
-S3RE_FUNCTION(0x005fdc70, CSoundData_DeletingDestroy);
+S3RE_METHOD(0x005fdc70, sound::CSoundData::DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
-sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, std::uint32_t flags) {
-    CSoundData_Destroy(self);
+sound::CSoundData* sound::CSoundData::DeletingDestroy(std::uint32_t flags) {
+    Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
-S3RE_FUNCTION(0x005ff1c0, CSoundData_Close);
+S3RE_METHOD(0x005ff1c0, sound::CSoundData::Close);
 
 // Purpose: switches the sound off: unmaps the SND files and releases the
 // DirectSound objects.
-void CSoundData_Close(sound::CSoundData* self) {
-    CSoundData* const sound = self;
+void sound::CSoundData::Close() {
+    CSoundData* const sound = this;
     sound->enabled = 0;
     if (sound->views[0] != nullptr) {
         for (std::size_t file = 0; file < sound::kFiles; ++file) {
@@ -537,18 +527,18 @@ void CSoundData_Close(sound::CSoundData* self) {
         }
     }
     if (sound->sound != nullptr) {
-        self->Disconnect();
+        Disconnect();
     }
     delete sound->primary;
     sound->primary = nullptr;
 }
 
-S3RE_FUNCTION(0x005fde20, CSoundData_ReleaseBuffers);
+S3RE_METHOD(0x005fde20, sound::CSoundData::ReleaseBuffers);
 
 // Purpose: deletes all sound effects and releases the primary buffer
 // (before the DirectSound object goes away).
-void CSoundData_ReleaseBuffers(sound::CSoundData* self) {
-    CSoundData* const sound = self;
+void sound::CSoundData::ReleaseBuffers() {
+    CSoundData* const sound = this;
     for (const watcom::SkipLinks* node = NextNode(sound->effects, nullptr); node != nullptr;
          node = NextNode(sound->effects, node)) {
         framework::CSoundEffect* const effect = NodeValue(node);
@@ -592,12 +582,12 @@ void CSoundData_Restore(sound::CSoundData* self) {
     sound->enabled = 0;
 }
 
-S3RE_FUNCTION(0x005ff9f0, CSoundData_SetVolume);
+S3RE_METHOD(0x005ff9f0, sound::CSoundData::SetVolume);
 
 // Purpose: sets the master volume of the sound effects (the primary
 // buffer's volume).
-void CSoundData_SetVolume(sound::CSoundData* self, std::int32_t volume) {
-    CSoundData* const sound = self;
+void sound::CSoundData::SetVolume(std::int32_t volume) {
+    CSoundData* const sound = this;
     if (sound->enabled == 0 || sound->primary == nullptr) {
         return;
     }
@@ -605,11 +595,11 @@ void CSoundData_SetVolume(sound::CSoundData* self, std::int32_t volume) {
     sound->primary->CheckResult(hr, texts::kDSSetVolume);
 }
 
-S3RE_FUNCTION(0x005ffa30, CSoundData_GetVolume);
+S3RE_METHOD(0x005ffa30, sound::CSoundData::GetVolume);
 
 // Purpose: the master volume of the sound effects (0 when the sound is off).
-std::int32_t CSoundData_GetVolume(sound::CSoundData* self) {
-    CSoundData* const sound = self;
+std::int32_t sound::CSoundData::GetVolume() {
+    CSoundData* const sound = this;
     std::int32_t volume = 0;
     if (sound->enabled != 0 && sound->primary != nullptr) {
         sound->primary->DSGetVolume(&volume);
@@ -617,36 +607,33 @@ std::int32_t CSoundData_GetVolume(sound::CSoundData* self) {
     return volume;
 }
 
-std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self);
-std::uint32_t CSoundData_GetSetNumber(sound::CSoundData* self);
-
-S3RE_FUNCTION(0x005ff4d0, CSoundData_IsEnabled);
+S3RE_METHOD(0x005ff4d0, sound::CSoundData::IsEnabled);
 
 // Purpose: whether sound effects are on (the drawing code asks before it
 // plays a settler's or building's sound).
-std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self) {
-    return self->enabled;
+std::uint8_t sound::CSoundData::IsEnabled() {
+    return enabled;
 }
 
-S3RE_FUNCTION(0x005ff4e0, CSoundData_GetSetNumber);
+S3RE_METHOD(0x005ff4e0, sound::CSoundData::GetSetNumber);
 
 // Purpose: the number from the SND files' headers (+0x14; probably a sound
 // set or language number).
-std::uint32_t CSoundData_GetSetNumber(sound::CSoundData* self) {
-    return static_cast<std::uint32_t>(self->unk148);
+std::uint32_t sound::CSoundData::GetSetNumber() {
+    return static_cast<std::uint32_t>(unk148);
 }
 
-S3RE_FUNCTION(0x005ff230, CSoundData_DetachFromMedium);
+S3RE_METHOD(0x005ff230, sound::CSoundData::DetachFromMedium);
 
 // Purpose: when the sounds come from a CD (or removable drive), copies the
 // mapped SND files into memory so the CD can be taken out.
-void CSoundData_DetachFromMedium(sound::CSoundData* self, std::uint32_t otherwise) {
-    CSoundData* const sound = self;
+void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
+    CSoundData* const sound = this;
     if (sound->enabled == 0) {
         return;
     }
     const std::uint32_t removable = IsPathOnRemovableDrive(
-        self, &sound->folder, otherwise);
+        this, &sound->folder, otherwise);
     if ((removable & 0xff) == 0) {
         return;
     }
@@ -716,20 +703,20 @@ String* CSoundData_FindDirectoryContainingFile(void* /*self*/, String* result,
     }
     String withSlash;
     msvc6::String_ConcatChar(&withSlash, &found, '\\');
-    msvc6::String_FromSubstrDefault(result, &withSlash, 0, Npos());
+    result->FromSubstrDefault(&withSlash, 0, Npos());
     msvc6::String_Destroy(&withSlash);
     msvc6::String_Destroy(&found);
     return result;
 }
 
-S3RE_FUNCTION(0x005fe760, CSoundData_Open);
+S3RE_METHOD(0x005fe760, sound::CSoundData::Open);
 
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND
 // files into memory.
-void CSoundData_Open(sound::CSoundData* self, WindowHandle window, const String* basePath,
-                     std::uint32_t detachMode, std::uint32_t format) {
-    CSoundData* const sound = self;
+void sound::CSoundData::Open(WindowHandle window, const String* basePath,
+                             std::uint32_t detachMode, std::uint32_t format) {
+    CSoundData* const sound = this;
     std::uint8_t allocator = 0;
     String file;
     msvc6::String_Default(&file, &allocator);
@@ -751,7 +738,7 @@ void CSoundData_Open(sound::CSoundData* self, WindowHandle window, const String*
     AppendJoinedFolder(&folders, basePath, texts::kParentFolder);
     {
         String found;
-        self->FindDirectoryContainingFile(&found, &folders, &file);
+        FindDirectoryContainingFile(&found, &folders, &file);
         msvc6::String_AssignSubstr(&sound->folder, &found, 0, Npos());
         msvc6::String_Destroy(&found);
     }
@@ -760,7 +747,7 @@ void CSoundData_Open(sound::CSoundData* self, WindowHandle window, const String*
     if (detachMode == kDetachAlways) {
         detach = true;
     } else if (detachMode == kDetachIfRemovable) {
-        detach = (IsPathOnRemovableDrive(self,
+        detach = (IsPathOnRemovableDrive(this,
                                                          &sound->folder, 0) &
                   0xff) != 0;
     }

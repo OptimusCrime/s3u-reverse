@@ -285,54 +285,52 @@ void UpdateWhileOpen(net::NetSession* self) {
 
 }  // namespace
 
-std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self);
-
-S3RE_FUNCTION(0x00470e10, CNetSession_ReceiveSetupMessage);
+S3RE_METHOD(0x00470e10, net::NetSession::ReceiveSetupMessage);
 
 // Purpose: In the network game lobby, takes one message of the game setup
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the
 // menu whether the setup is complete, refused or the player was thrown out.
-std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self) {
+std::uint32_t net::NetSession::ReceiveSetupMessage() {
     framework::CPlayer* sender = nullptr;
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
     const std::uint8_t received =
-        static_cast<framework::CGameLocalPlayer*>(self->local_player)->ReceiveFrom(message, &size, &sender);
+        static_cast<framework::CGameLocalPlayer*>(local_player)->ReceiveFrom(message, &size, &sender);
     framework::CPlayer* const from = sender;
     bool openUpdate = true;
     if (Flag(received)) {
         switch (message[0]) {
         case kMessageKillPlayer:
             GameDebugLog(texts::kNetKillPlayerReceived);
-            self->killed = 1;
-            self->killed_reason0 = message[1] == 0 ? 1 : 0;
-            self->killed_reason2 = message[1] == 2 ? 1 : 0;
+            killed = 1;
+            killed_reason0 = message[1] == 0 ? 1 : 0;
+            killed_reason2 = message[1] == 2 ? 1 : 0;
             break;
         case kMessagePing:
-            HandlePing(self, from, message);
+            HandlePing(this, from, message);
             break;
         case kMessageFinalPlayerList:
-            self->RememberRemotePlayer(from);
-            self->SyncPlayerList(message);
+            RememberRemotePlayer(from);
+            SyncPlayerList(message);
             result = 1;
-            if ((self->CombinedSyncFlags() & 1) != 0) {
-                self->complete = 1;
+            if ((CombinedSyncFlags() & 1) != 0) {
+                complete = 1;
             } else {
                 watcom::ErrorHook(&g_gameSettings.get());
-                self->closed = 1;
-                NetSession_EmptyHook(self);
+                closed = 1;
+                NetSession_EmptyHook(this);
             }
             break;
         case kMessageGameSetup:
-            HandleGameSetup(self, from, message);
+            HandleGameSetup(this, from, message);
             break;
         case kMessagePlayerList:
-            self->RememberRemotePlayer(from);
-            if (self->closed != 0) {
+            RememberRemotePlayer(from);
+            if (closed != 0) {
                 openUpdate = false;
             } else {
-                self->SyncPlayerList(message);
+                SyncPlayerList(message);
             }
             break;
         case kMessageChatKeys:
@@ -343,7 +341,7 @@ std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self) {
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
             if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {
-                self->SendKillPlayer(from, kNone, kKillReasonGameFull);
+                SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;
         }
@@ -352,16 +350,16 @@ std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self) {
         }
     }
     if (openUpdate) {
-        UpdateWhileOpen(self);
+        UpdateWhileOpen(this);
     }
     // 0x471404: the status.
-    if (self->complete != 0) return kStatusComplete;
-    if (self->killed_reason2 != 0) return kStatusKilledReason2;
-    if (self->killed_reason0 != 0) return kStatusKilledReason0;
-    if (self->killed != 0) return kStatusKilled;
-    if (self->became_host != 0) return kStatusOpponentKilled;
-    if (self->setup_refused != 0) return kStatusSetupRefused;
-    if (self->save_refused != 0) return kStatusSaveRefused;
+    if (complete != 0) return kStatusComplete;
+    if (killed_reason2 != 0) return kStatusKilledReason2;
+    if (killed_reason0 != 0) return kStatusKilledReason0;
+    if (killed != 0) return kStatusKilled;
+    if (became_host != 0) return kStatusOpponentKilled;
+    if (setup_refused != 0) return kStatusSetupRefused;
+    if (save_refused != 0) return kStatusSaveRefused;
     return result;
 }
 

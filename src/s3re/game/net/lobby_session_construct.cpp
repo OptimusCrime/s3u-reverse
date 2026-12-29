@@ -71,8 +71,6 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self,
-                                          void* parent);  // game/framework/win32_thread_members.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
 Ofstream* Host_Ofstream_Ctor(
@@ -232,11 +230,11 @@ struct SessionConstructArgs {};
 
 LobbySession* SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
 
-LobbySession* LobbyClient_CLobbySession_Construct(LobbySession* self) {
-    return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
+LobbySession* lobby::LobbySession::Construct() {
+    return RunInFrame<0x34>(&SessionConstructBody, this, SessionConstructArgs{});
 }
 
-S3RE_FUNCTION(0x005c4930, LobbyClient_CLobbySession_Construct);
+S3RE_METHOD(0x005c4930, lobby::LobbySession::Construct);
 
 // Purpose: builds the lobby session: its lists, its lock, the UDP socket
 // (first free port from 3343), the protocol on top of it and the helper

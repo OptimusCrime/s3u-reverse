@@ -108,28 +108,17 @@ void CallNoOp(SkipList* list) {
 
 }  // namespace
 
-SkipLinks* WCSkipNonTempBase_BaseFind(SkipNonTempBase* self, const void* key);
-SkipLinks* WCSkipNonTempBase_BaseFindWithUpdate(SkipNonTempBase* self, const void* key,
-                                                              SkipLinks** update);
-std::uint32_t WCSkipNonTempBase_BaseInit(SkipNonTempBase* self, std::uint32_t probability,
-                                         std::uint32_t levels);
-SkipLinks* WCSkipNonTempBase_BaseInsert(SkipNonTempBase* self, const void* key);
-std::uint32_t WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self);
-SkipLinks* WCSkipNonTempBase_BaseRemoveWithUpdate(SkipNonTempBase* self, const void* key,
-                                                                std::int32_t* level);
-std::uint32_t WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, const void* key);
 std::uint32_t WCSkipNonTempBase_Clear(SkipNonTempBase* self);
-std::uint32_t WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, const SkipNonTempBase* other);
 
-S3RE_FUNCTION(0x0060bab0, WCSkipNonTempBase_BaseFind);
-S3RE_FUNCTION(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate);
-S3RE_FUNCTION(0x0060bb80, WCSkipNonTempBase_BaseInit);
-S3RE_FUNCTION(0x0060bbe0, WCSkipNonTempBase_BaseInsert);
-S3RE_FUNCTION(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel);
-S3RE_FUNCTION(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate);
-S3RE_FUNCTION(0x0060be20, WCSkipNonTempBase_BaseRemove);
+S3RE_METHOD(0x0060bab0, SkipNonTempBase::BaseFind);
+S3RE_METHOD(0x0060bb10, SkipNonTempBase::BaseFindWithUpdate);
+S3RE_METHOD(0x0060bb80, SkipNonTempBase::BaseInit);
+S3RE_METHOD(0x0060bbe0, SkipNonTempBase::BaseInsert);
+S3RE_METHOD(0x0060bca0, SkipNonTempBase::BaseRandomLevel);
+S3RE_METHOD(0x0060bd00, SkipNonTempBase::BaseRemoveWithUpdate);
+S3RE_METHOD(0x0060be20, SkipNonTempBase::BaseRemove);
 S3RE_FUNCTION(0x0060bd80, WCSkipNonTempBase_Clear);
-S3RE_FUNCTION(0x0060ba60, WCSkipNonTempBase_BaseAssign);
+S3RE_METHOD(0x0060ba60, SkipNonTempBase::BaseAssign);
 
 namespace {
 
@@ -171,22 +160,22 @@ std::uint32_t ResetHeader(SkipList* list) {
 }  // namespace
 
 // Purpose: Looks a key up in a skip list (the node, or 0).
-SkipLinks* WCSkipNonTempBase_BaseFind(SkipNonTempBase* self, const void* key) {
-    return Descend(self, key, nullptr);
+SkipLinks* SkipNonTempBase::BaseFind(const void* key) {
+    return Descend(this, key, nullptr);
 }
 
 // Purpose: Looks a key up in a skip list and records the predecessor on
 // every level (for an insertion or removal).
-SkipLinks* WCSkipNonTempBase_BaseFindWithUpdate(SkipNonTempBase* self, const void* key,
+SkipLinks* SkipNonTempBase::BaseFindWithUpdate(const void* key,
                                                               SkipLinks** update) {
-    return Descend(self, key, update);
+    return Descend(this, key, update);
 }
 
 // Purpose: Sets a new skip list's level limit and probability and empties
 // its header.
-std::uint32_t WCSkipNonTempBase_BaseInit(SkipNonTempBase* self, std::uint32_t probability,
-                                         std::uint32_t levels) {
-    SkipList* const list = self;
+std::uint32_t SkipNonTempBase::BaseInit(std::uint32_t probability,
+                                        std::uint32_t levels) {
+    SkipList* const list = this;
     if (levels > kMaxLevels) {
         levels = kMaxLevels;
     } else if (levels < 1) {
@@ -202,8 +191,8 @@ std::uint32_t WCSkipNonTempBase_BaseInit(SkipNonTempBase* self, std::uint32_t pr
 
 // Purpose: Adds an element to a skip list (the new node, or 0 for a
 // refused duplicate or a failed allocation).
-SkipLinks* WCSkipNonTempBase_BaseInsert(SkipNonTempBase* self, const void* key) {
-    SkipList* const list = self;
+SkipLinks* SkipNonTempBase::BaseInsert(const void* key) {
+    SkipList* const list = this;
     SkipLinks* update[kMaxLevels];
     SkipLinks* const found = list->BaseFindWithUpdate(key, update);
     if (list->allowDuplicates == 0 && found != nullptr) {
@@ -232,8 +221,8 @@ SkipLinks* WCSkipNonTempBase_BaseInsert(SkipNonTempBase* self, const void* key) 
 
 // Purpose: Draws the level of a new skip-list node from the cached CRT
 // random bits (not the simulation's RNG).
-std::uint32_t WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self) {
-    const SkipList* const list = self;
+std::uint32_t SkipNonTempBase::BaseRandomLevel() {
+    const SkipList* const list = this;
     // The original keeps the bits in a register and stores both globals
     // every step; nothing else reads them meanwhile (rand() doesn't), so
     // they are stored once at the end here.
@@ -273,9 +262,9 @@ std::uint32_t WCSkipNonTempBase_BaseRandomLevel(SkipNonTempBase* self) {
 
 // Purpose: Unlinks the node of a key from a skip list (returns it, or 0
 // when the key is not there; the node is not destroyed).
-SkipLinks* WCSkipNonTempBase_BaseRemoveWithUpdate(SkipNonTempBase* self, const void* key,
+SkipLinks* SkipNonTempBase::BaseRemoveWithUpdate(const void* key,
                                                                 std::int32_t* levelOut) {
-    SkipList* const list = self;
+    SkipList* const list = this;
     SkipLinks* update[kMaxLevels];
     SkipLinks* const node = list->BaseFindWithUpdate(key, update);
     if (node == nullptr) {
@@ -307,8 +296,8 @@ SkipLinks* WCSkipNonTempBase_BaseRemoveWithUpdate(SkipNonTempBase* self, const v
 
 // Purpose: Removes a key's node from a skip list and destroys it (1 if it
 // was there).
-std::uint32_t WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, const void* key) {
-    SkipList* const list = self;
+std::uint32_t SkipNonTempBase::BaseRemove(const void* key) {
+    SkipList* const list = this;
     // (The original passes its own argument's stack slot; the level is
     // written whenever a node is returned.)
     std::int32_t level = 0;
@@ -358,8 +347,8 @@ std::uint32_t WCSkipNonTempBase_Clear(SkipNonTempBase* self) {
 
 // Purpose: Copies another skip list's settings and inserts its elements
 // (assignment).
-std::uint32_t WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, const SkipNonTempBase* other) {
-    SkipList* const list = self;
+std::uint32_t SkipNonTempBase::BaseAssign(const SkipNonTempBase* other) {
+    SkipList* const list = this;
     list->allocate = other->allocate;
     list->deallocate = other->deallocate;
     list->maxLevels = other->maxLevels;

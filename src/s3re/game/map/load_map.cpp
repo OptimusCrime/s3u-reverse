@@ -85,26 +85,26 @@ constexpr std::uint32_t kDeepWater = 7;     // everything further out
 
 // Purpose: After a map's landscape is loaded, turns all water into plain water and then gives it depth
 // levels by its distance from the shore (shallow along the coast, deep further out).
-void CGameData_PrepareLoadedTerrain(CGameData* world) {
-    for (std::uint32_t x = 0; x < world->map_size; ++x) {
-        for (std::uint32_t y = 0; y < world->map_size; ++y) {
+void CGameData::PrepareLoadedTerrain() {
+    for (std::uint32_t x = 0; x < map_size; ++x) {
+        for (std::uint32_t y = 0; y < map_size; ++y) {
             // The original walks y in the outer loop; the writes are independent.
-            std::uint8_t& terrain = world->tiles[x][y].terrain;
+            std::uint8_t& terrain = tiles[x][y].terrain;
             if ((terrain & kTerrainClassMask) == kTerrainClassWater) {
                 terrain = 0;
             }
         }
     }
-    CGameData_ReplaceTerrainNextTo(world, kShallowWater, kTerrainShore, kShoreWaterMark);
-    CGameData_ReplaceTerrainNextTo(world, kShallowWater, kShoreWaterMark, 1);
+    ReplaceTerrainNextTo(kShallowWater, kTerrainShore, kShoreWaterMark);
+    ReplaceTerrainNextTo(kShallowWater, kShoreWaterMark, 1);
     for (std::uint32_t band = 1; band < kDeepestBand; ++band) {
-        CGameData_ReplaceTerrainNextTo(world, kShallowWater, band, band + 1);
+        ReplaceTerrainNextTo(kShallowWater, band, band + 1);
     }
-    CGameData_ReplaceTerrainType(world, kShallowWater, kDeepWater);
-    CGameData_ReplaceTerrainType(world, kShoreWaterMark, kShallowWater);
+    ReplaceTerrainType(kShallowWater, kDeepWater);
+    ReplaceTerrainType(kShoreWaterMark, kShallowWater);
 }
 
-S3RE_FUNCTION(0x00519540, CGameData_PrepareLoadedTerrain);
+S3RE_METHOD(0x00519540, CGameData::PrepareLoadedTerrain);
 
 // ---------------------------------------------------------------------------
 // CGameData::LoadMap (0x004fd540)
@@ -720,38 +720,38 @@ void ApplyMissionFixUps(CGameData* world) {
 // the map's buildings, settlers and piles for the players that take part
 // (the start towns when the map has no buildings), its victory conditions,
 // the players' colours and the fix-ups of some campaign missions.
-void CGameData_LoadMap(CGameData* world, CMapFile* file, const std::uint32_t* slotToPlayer) {
+void CGameData::LoadMap(CMapFile* file, const std::uint32_t* slotToPlayer) {
     // 0x4fd558..0x4fd8a1: the landscape, the buildings of untaken slots
     // removed from it, then the regions and areas.
     if (const auto* const landscape = GetChunk(file, MapChunk::Landscape)) {
-        LoadLandscape(world, landscape, slotToPlayer);
+        LoadLandscape(this, landscape, slotToPlayer);
         ReleaseChunk(file, MapChunk::Landscape);
         if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
-            DeleteUnusedBuildingBits(world, buildings, slotToPlayer);
+            DeleteUnusedBuildingBits(this, buildings, slotToPlayer);
             ReleaseChunk(file, MapChunk::Buildings);
         }
         GameDebugLog(texts::kSettingAllSectors);
-        world->PrepareLoadedTerrain();
-        world->BuildRegionsAndAreas();
+        PrepareLoadedTerrain();
+        BuildRegionsAndAreas();
     }
 
     // 0x4fd8a1..0x4fe294: buildings and settlers, or the start towns.
     if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
-        LoadBuildings(world, buildings, slotToPlayer);
+        LoadBuildings(this, buildings, slotToPlayer);
         ReleaseChunk(file, MapChunk::Buildings);
         if (const auto* const settlers = GetChunk(file, MapChunk::Settlers)) {
-            LoadSettlers(world, settlers, slotToPlayer);
+            LoadSettlers(this, settlers, slotToPlayer);
             ReleaseChunk(file, MapChunk::Settlers);
         }
     } else {
-        world->AddPlayerTowns();
+        AddPlayerTowns();
     }
 
     if (const auto* const piles = GetChunk(file, MapChunk::Piles)) {
-        LoadPiles(world, piles);
+        LoadPiles(this, piles);
         ReleaseChunk(file, MapChunk::Piles);
     }
-    LoadVictoryConditions(world, file);
+    LoadVictoryConditions(this, file);
 
     // 0x4fe51f..0x4fe550: chunk 0x40 only says "no world updates".
     if (GetChunk(file, MapChunk::NoWorldUpdate) != nullptr) {
@@ -762,11 +762,11 @@ void CGameData_LoadMap(CGameData* world, CMapFile* file, const std::uint32_t* sl
     }
 
     TakePlayerColours();
-    ClearSearchMarks(world);
-    world->UnblockCastleTiles();
-    ApplyMissionFixUps(world);
+    ClearSearchMarks(this);
+    UnblockCastleTiles();
+    ApplyMissionFixUps(this);
 }
 
-S3RE_FUNCTION(0x004fd540, CGameData_LoadMap);
+S3RE_METHOD(0x004fd540, CGameData::LoadMap);
 
 }  // namespace s3re::game

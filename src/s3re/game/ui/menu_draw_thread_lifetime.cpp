@@ -61,8 +61,6 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 // watcom/isv_slist.cpp
-SLink* WCIsvSListBase_Get(IsvSList* self, std::int32_t index);
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -73,8 +71,6 @@ void NoOp();
 // framework/framework_small.cpp
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 // framework/win32_classes.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self);
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_timer.cpp

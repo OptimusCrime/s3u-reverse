@@ -69,7 +69,7 @@ using MilitaryCounts = std::int32_t[256];
 // A player named by the victory conditions: a colour outside campaigns.
 std::int32_t ConditionPlayer(CGameData* world, std::int32_t slot) {
     if (g_campaignMission == 0) {
-        return CGameData_PlayerOfColour(world, static_cast<std::uint32_t>(slot));
+        return world->PlayerOfColour(static_cast<std::uint32_t>(slot));
     }
     return slot;
 }
@@ -208,39 +208,39 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 // Purpose: Decides a game on a map with victory conditions (destroy players or buildings, hold places,
 // protect players for a time, collect goods): won, lost or not yet; without conditions the game is won when
 // only the local player's team has military buildings left, and lost when the local player has none.
-std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self) {
+std::int32_t CLogicThread::CheckVictoryConditions() {
     MilitaryCounts military;
     std::int32_t result = kWon;
     bool anyCondition = false;
     bool goToGoods = false;  // a check decided "not won": skip the later ones
-    if (self->world->victory_conditions.destroy_players != 0) {
+    if (world->victory_conditions.destroy_players != 0) {
         anyCondition = true;
-        if (MarkedPlayerSurvives(self, military)) {
+        if (MarkedPlayerSurvives(this, military)) {
             result = kUndecided;
             goToGoods = true;
         }
     }
-    if (!goToGoods && self->world->victory_conditions.destroy_buildings != 0) {
+    if (!goToGoods && world->victory_conditions.destroy_buildings != 0) {
         anyCondition = true;
-        if (ListedBuildingStands(self)) {
+        if (ListedBuildingStands(this)) {
             result = kUndecided;
             goToGoods = true;
         }
     }
-    if (!goToGoods && self->world->victory_conditions.hold_places != 0) {
+    if (!goToGoods && world->victory_conditions.hold_places != 0) {
         anyCondition = true;
-        if (PlaceNotHeld(self->world)) {
+        if (PlaceNotHeld(world)) {
             result = kUndecided;
             goToGoods = true;
         }
     }
-    if (!goToGoods && self->world->victory_conditions.protect_players != 0) {
+    if (!goToGoods && world->victory_conditions.protect_players != 0) {
         anyCondition = true;
-        result = CheckProtectedPlayers(self, military, result);
+        result = CheckProtectedPlayers(this, military, result);
     }
-    if (result == kWon && self->world->victory_conditions.collect_goods != 0) {
+    if (result == kWon && world->victory_conditions.collect_goods != 0) {
         anyCondition = true;
-        if (!GoodsCollected(self->world)) {
+        if (!GoodsCollected(world)) {
             result = kUndecided;
         }
     } else if (!anyCondition) {
@@ -249,9 +249,9 @@ std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self) {
     if (result != kUndecided && result != kWon) {
         return result;
     }
-    return DecideByTeams(self, military, result, anyCondition);
+    return DecideByTeams(this, military, result, anyCondition);
 }
 
-S3RE_FUNCTION(0x005145c0, CLogicThread_CheckVictoryConditions);
+S3RE_METHOD(0x005145c0, CLogicThread::CheckVictoryConditions);
 
 }  // namespace s3re::game

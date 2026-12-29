@@ -434,15 +434,13 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
 
 }  // namespace
 
-std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self);
-
-S3RE_FUNCTION(0x00483760, CMapSelectDialog_OpenSelectedMap);
+S3RE_METHOD(0x00483760, CMapSelectDialog::OpenSelectedMap);
 
 // Purpose: Opens the map (or saved multiplayer game) chosen in the map
 // selection dialog to show its details: its name, date and players, or the
 // map's information; reports a map that can't be read or needs the
 // Amazons. The random map gets default settings and a new seed.
-std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self) {
+std::uint32_t CMapSelectDialog::OpenSelectedMap() {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f) - sizeof(f.date));
     volatile int state = -1;
@@ -452,17 +450,17 @@ std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self) {
         state = 0;
         ::new (f.second.get()) watcom::WCValOrderedVector<int>();
         state = 1;
-        const String* opened = &self->opened_name;
+        const String* opened = &opened_name;
         const char* openedText = opened->ptr != nullptr ? opened->ptr : msvc6::detail::CStr(opened);
-        if (self->map_file != nullptr &&
-            self->map_name.CompareChars(0u, self->map_name.len, openedText, opened->len) != 0) {
-            const std::uint32_t type = static_cast<std::uint32_t>(self->map_type);
+        if (map_file != nullptr &&
+            map_name.CompareChars(0u, map_name.len, openedText, opened->len) != 0) {
+            const std::uint32_t type = static_cast<std::uint32_t>(map_type);
             if (type == kTypeRandom) {
-                OpenRandom(self, f, state);
+                OpenRandom(this, f, state);
             } else if (type == kTypeSavedMulti) {
-                result = OpenSavedGame(self, f, state);
+                result = OpenSavedGame(this, f, state);
             } else {
-                result = OpenMap(self, f, state);
+                result = OpenMap(this, f, state);
             }
         }
         // 0x4841e4: the vectors destroyed.

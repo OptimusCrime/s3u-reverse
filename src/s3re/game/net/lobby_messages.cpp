@@ -80,7 +80,6 @@ std::uint32_t GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, std::
 
 namespace s3re::game {
 
-s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t id);
 void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self);
 
 using lobby::GroupRecord;

@@ -167,29 +167,29 @@ void WriteVersionFile(const String* fileName) {
 // Purpose: Reads the command-line switches that change the configuration:
 // -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
 // (writes the version and build numbers to the file and quits).
-void GameConfig_ParseCommandLine(GameConfig* self, const String* line) {
+void GameConfig::ParseCommandLine(const String* line) {
     String fileName;
     fileName.allocator = kAllocator;
     fileName.Tidy(0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
-        self->window_width = kMesseWidth;   // +0x8c
-        self->window_height = kMesseHeight;  // +0x90
-        self->bytes58[0] = 1;
+        window_width = kMesseWidth;   // +0x8c
+        window_height = kMesseHeight;  // +0x90
+        bytes58[0] = 1;
     }
     if (Find(line, texts::kOptionMouse, 0) != kNotFound) {
-        self->bytes58[1] = 1;
+        bytes58[1] = 1;
     }
     if (Find(line, texts::kOptionBlit, 0) != kNotFound) {
-        self->bytes58[2] = 1;
+        bytes58[2] = 1;
     }
     if (Find(line, texts::kOptionNoAlpha, 0) != kNotFound) {
-        self->bytes58[2] = 1;
-        self->bytes58[3] = 1;
-        self->bytes58[5] = 1;
+        bytes58[2] = 1;
+        bytes58[3] = 1;
+        bytes58[5] = 1;
     }
     if (Find(line, texts::kOptionMap, 0) != kNotFound) {
-        TakeArgument(line, texts::kOptionMap, kMapOptionLength, &self->start_map);
-        GameDebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&self->start_map));
+        TakeArgument(line, texts::kOptionMap, kMapOptionLength, &start_map);
+        GameDebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&start_map));
     }
     if (Find(line, texts::kOptionVersion, 0) != kNotFound) {
         if (TakeArgument(line, texts::kOptionVersion, kVersionOptionLength, &fileName)) {
@@ -201,6 +201,6 @@ void GameConfig_ParseCommandLine(GameConfig* self, const String* line) {
     fileName.Tidy(1u);
 }
 
-S3RE_FUNCTION(0x00410da0, GameConfig_ParseCommandLine);
+S3RE_METHOD(0x00410da0, GameConfig::ParseCommandLine);
 
 }  // namespace s3re::game

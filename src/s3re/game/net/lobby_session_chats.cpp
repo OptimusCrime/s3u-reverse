@@ -103,13 +103,6 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-void LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, const s3re::game::lobby::PrivateChat* key);
-void LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, const s3re::game::lobby::PrivateChat* key,
-                                                                         const msvc6::String* text);
-std::uint32_t LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, const s3re::game::lobby::PrivateChat* key,
-                                                                    std::uint32_t accept);
-std::uint32_t LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group);
-
 namespace {
 
 constexpr std::uint32_t kResultAccepted = 100;
@@ -153,15 +146,15 @@ void CloseUnderSection(LobbySession* session, const lobby::PrivateChat* key, lob
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat);
+S3RE_METHOD(0x005ca100, lobby::LobbySession::ClosePrivateChat);
 
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
-void LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, const s3re::game::lobby::PrivateChat* key) {
+void lobby::LobbySession::ClosePrivateChat(const s3re::game::lobby::PrivateChat* key) {
     msvc6::ObjectBytes<lobby::PrivateChat> chat;
     chat->Construct();
     S3RE_TRY {
-        CloseUnderSection(self, key, chat.get());
+        CloseUnderSection(this, key, chat.get());
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             chat->Destroy();
@@ -218,13 +211,13 @@ void SendUnderSection(LobbySession* session, const lobby::PrivateChat* key, cons
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage);
+S3RE_METHOD(0x005c9f60, lobby::LobbySession::SendPrivateChatMessage);
 
 // Purpose: sends a text to the partner of a private chat through the lobby
 // server and adds it to the session's own chat messages.
-void LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, const s3re::game::lobby::PrivateChat* key,
+void lobby::LobbySession::SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text) {
-    auto* const session = self;
+    auto* const session = this;
     msvc6::ObjectBytes<lobby::PrivateChat> chat;
     chat->Construct();
     S3RE_TRY {
@@ -293,14 +286,14 @@ void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ca210, LobbyClient_CLobbySession_AnswerPrivateChat);
+S3RE_METHOD(0x005ca210, lobby::LobbySession::AnswerPrivateChat);
 
 // Purpose: answers another player's request for a private chat (accept or
 // decline) through the lobby server; an accepted chat is marked (probably
 // as open).
-std::uint32_t LobbyClient_CLobbySession_AnswerPrivateChat(lobby::LobbySession* self, const s3re::game::lobby::PrivateChat* key,
+std::uint32_t lobby::LobbySession::AnswerPrivateChat(const s3re::game::lobby::PrivateChat* key,
                                                                     std::uint32_t accept) {
-    auto* const session = self;
+    auto* const session = this;
     auto* const chats = &session->privateChats;
     session->lock->Enter();
     std::int32_t index = 0;
@@ -381,12 +374,12 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ca5e0, LobbyClient_CLobbySession_LeaveGroup);
+S3RE_METHOD(0x005ca5e0, lobby::LobbySession::LeaveGroup);
 
 // Purpose: leaves a lobby group (tells the server) and drops the private
 // chats that belong to it.
-std::uint32_t LobbyClient_CLobbySession_LeaveGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group) {
-    auto* const session = self;
+std::uint32_t lobby::LobbySession::LeaveGroup(const s3re::game::lobby::Group* group) {
+    auto* const session = this;
     const std::uint32_t lost =
         session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {

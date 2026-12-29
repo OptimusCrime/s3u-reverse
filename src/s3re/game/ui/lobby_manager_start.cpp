@@ -79,7 +79,7 @@ s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6:
     self->ChangeState(start::kStateLobby, made, &text);
     group->Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
-    msvc6::String_Split(&text);
+    text.Split();
     std::uint32_t count = g_stringNpos.get();
     if (text.len < count) {
         count = text.len;
@@ -87,7 +87,7 @@ s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, const msvc6:
     if (count != 0) {
         msvc6::Crt_memmove(text.ptr, text.ptr + count, text.len - count);
         const std::uint32_t rest = text.len - count;
-        if (msvc6::String_Grow(&text, rest, 0)) {
+        if (text.Grow(rest, 0)) {
             text.len = rest;
             text.ptr[rest] = 0;
         }

@@ -25,14 +25,15 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     std::int32_t size;                 // +0x78 its size
     std::int32_t position;             // +0x7c the read position
 
-    // <generated methods: python tools/class_methods.py gen>
     void Close();
-    s3re::game::net::CEventFile* Construct();
+    CEventFile* Construct();
     void Destroy();
-    std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
+    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();
     void SetHeaderValue(std::uint32_t value);
-    s3re::msvc6::old_ios::Ostream* WriteEvent(const std::uint8_t* packet);
+    msvc6::old_ios::Ostream* WriteEvent(const std::uint8_t* packet);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetLastStep() const;
     // </generated methods>
 };

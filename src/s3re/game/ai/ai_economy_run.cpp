@@ -89,9 +89,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
 
 }  // namespace
 
-void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self);
-
-S3RE_FUNCTION(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages);
+S3RE_METHOD(0x0056aa60, ai::EconomyAgent::UpdateMaterialShortages);
 
 void EconomyAgent::Run() {
     area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
@@ -111,10 +109,10 @@ void EconomyAgent::Run() {
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in
 // the current economy area, from its boards and stones in stock.
-void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self) {
-    UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
+void ai::EconomyAgent::UpdateMaterialShortages() {
+    UpdateShortage(this, boards, StockEntry(g_aiWantedWoodStock.get(), race),
                    &AiArea::short_of_wood, &COMP_EmergencyPowersActWood);
-    UpdateShortage(self, self->stones, StockEntry(g_aiWantedStoneStock.get(), self->race),
+    UpdateShortage(this, stones, StockEntry(g_aiWantedStoneStock.get(), race),
                    &AiArea::short_of_stone, &COMP_EmergencyPowersActStone);
 }
 

@@ -17,99 +17,27 @@ namespace s3re::game {
 struct CLogicThread;  // logic_thread_layout.h
 
 // area_piles.cpp
-void CGameData_PileIncAmountLeaving(CGameData* world, std::uint32_t pile);
-void CGameData_AddTilePileToArea(CGameData* world, std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_CreatePile(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                   std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
 
 // area_split.cpp
-std::uint32_t CGameData_AllocArea(CGameData* world, std::uint32_t player);
-void CGameData_BlockTile(CGameData* world, std::uint32_t x, std::uint32_t y);
-void CGameData_UnblockTile(CGameData* world, std::uint32_t x, std::uint32_t y);
 
 // building_goods.cpp
-std::uint32_t CGameData_BuildingInputWord2A(CGameData* world, std::uint32_t building,
-                                            std::uint32_t goods);
-void CGameData_SetBuildingInputWord2A(CGameData* world, std::uint32_t building,
-                                                          std::uint32_t goods, std::uint32_t value);
-void CGameData_SetBuildingInputWord24(CGameData* world, std::uint32_t building,
-                                      std::uint32_t goods, std::uint32_t value);
 
 // game_end.cpp (the counting helpers of CLogicThread::CheckGameEnd)
 void CLogicThread_CountMilitaryBuildings(CLogicThread* self, std::int32_t* out);
-std::uint32_t CLogicThread_CountTilesOwnedBy(CLogicThread* self, std::uint32_t player,
-                                             const std::int32_t* points, std::int32_t count);
-std::uint32_t CLogicThread_CountTilesOwnedByEither(CLogicThread* self, std::uint32_t playerA,
-                                                   std::uint32_t playerB, const std::int32_t* points,
-                                                   std::int32_t count);
-void CLogicThread_SumGoldPerPlayer(CLogicThread* self, std::int32_t* out);
-bool CLogicThread_IsBuildingNear(CLogicThread* self, std::uint32_t x, std::uint32_t y,
-                                 std::uint32_t radius, std::uint32_t type, std::int32_t player);
-std::uint32_t CLogicThread_SumGoodsNear(CLogicThread* self, std::uint32_t x, std::uint32_t y,
-                                        std::uint32_t radius, std::uint32_t good, std::int32_t player);
 
 // victory_conditions.cpp
-std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self);
 
 // objectives.cpp
-std::int32_t CGameData_PlayerOfColour(CGameData* world, std::uint32_t colour);
-std::uint32_t CGameData_DecideNgoOutcome(CGameData* world);
 
 // flood_fills.cpp
-void CGameData_FloodMarkAreaTerrain5To7(CGameData* world, std::uint32_t x,
-                                                            std::uint32_t y, std::uint32_t value);
-void CGameData_FloodSetByte10MarkedTiles(CGameData* world, std::uint32_t x,
-                                                             std::uint32_t y, std::uint32_t value);
-void CGameData_FloodSetWord16RoomyTiles(CGameData* world, std::uint32_t x,
-                                                            std::uint32_t y, std::uint32_t value);
-void CGameData_FloodAssignMarkedTiles(CGameData* world, std::uint32_t x,
-                                                          std::uint32_t y, std::uint32_t area, std::uint32_t player);
-void CGameData_FloodMoveArea(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                                 std::uint32_t newArea);
-void CGameData_SplitTileByte10Region(CGameData* world, std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_SplitWord16RegionsAround(CGameData* world, std::uint32_t x,
-                                                 std::uint32_t y);
-void CGameData_MoveTileToAreaAndQueue(CGameData* world, std::uint32_t x,
-                                                          std::uint32_t y, std::uint32_t oldArea,
-                                                          std::uint32_t newArea);
-void CGameData_FloodFillTileWord16(CGameData* world, std::uint32_t x,
-                                                       std::uint32_t y, std::uint32_t value);
-void CGameData_FloodFillTileByte10(CGameData* world, std::uint32_t x,
-                                                       std::uint32_t y, std::uint32_t value);
-void CGameData_MergeTileByte10Regions(CGameData* world, std::uint32_t x,
-                                                          std::uint32_t y);
-void CGameData_AssignWord16RegionsAround(CGameData* world, std::uint32_t x, std::uint32_t y);
-void CGameData_MergeTileWord16Regions(CGameData* world, std::uint32_t x,
-                                                          std::uint32_t y);
 
 // id_allocators.cpp
-std::uint32_t CGameData_FindFreeId256(CGameData* world);
-std::uint32_t CGameData_FindFreeId4096(CGameData* world);
-std::uint32_t CGameData_FindFreeId8192(CGameData* world);
 
 // map_generation.cpp
-void CGameData_ReplaceTerrainNextTo(CGameData* world, std::uint32_t terrain,
-                                    std::uint32_t neighbour, std::uint32_t replacement);
-void CGameData_ExpandTerrain(CGameData* world, std::uint32_t terrain,
-                                                 std::uint32_t into);
-void CGameData_MarkTerrainEdge(CGameData* world, std::uint32_t terrain);
-void CGameData_ScatterTileByte11(CGameData* world, std::uint32_t base,
-                                                     std::uint32_t density);
-void CGameData_ScatterTerrainNear(CGameData* world, std::uint32_t required,
-                                                      std::uint32_t terrain, std::uint32_t density);
-std::uint32_t CGameData_ScatterObjects(CGameData* world, std::uint32_t required,
-                                       std::uint32_t object, std::uint32_t density,
-                                       std::uint32_t blockMode, std::uint32_t extra);
-void CGameData_ScatterObjectGroups(CGameData* world, std::uint32_t required,
-                                                       std::uint32_t low, std::uint32_t high, std::uint32_t density,
-                                                       std::uint32_t blockMode, std::uint32_t extra);
 
 // map_marks.cpp
-void CGameData_SetDiagonalTileByteB(CGameData* world, std::uint32_t flags);
-void CGameData_ClearDiagonalTileByteB(CGameData* world, std::uint32_t flags);
 
 // map_regions.cpp
-void CGameData_BuildRegionsAndAreas(CGameData* world);
 
 // map_directions.cpp
 std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
@@ -118,78 +46,34 @@ std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 // map.cpp
 std::uint32_t CGameData_IsOnMap(CGameData* world, std::uint32_t x,
                                 std::uint32_t y);
-std::uint32_t CGameData_IsInsideMapBorder(CGameData* world, std::uint32_t x,
-                                          std::uint32_t y);
 
 // map_areas.cpp
-std::uint32_t CGameData_AssignTileToArea(CGameData* world, std::uint32_t x,
-                                         std::uint32_t y, std::uint32_t area);
-void CGameData_RemoveTileFromArea(CGameData* world, std::uint32_t x,
-                                                      std::uint32_t y);
-void CGameData_SetTileAreaMarked(CGameData* world, std::uint32_t x,
-                                                     std::uint32_t y, std::uint32_t value);
 
 // map_neighbourhood.cpp
-std::uint32_t CGameData_IsFreeOfCatapultsNearby(CGameData* world, std::uint32_t x,
-                                                               std::uint32_t y);
-std::uint32_t CGameData_ReplaceTerrainType(CGameData* world,
-                                           std::uint32_t oldType, std::uint32_t newType);
-std::uint32_t CGameData_IsNeighbourhoodTerrain(CGameData* world, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t terrain);
-std::uint32_t CGameData_AreOffsetTilesClear(CGameData* world, std::uint32_t x,
-                                            std::uint32_t y, std::uint32_t count);
-std::uint32_t CGameData_IsNeighbourhoodByte9Clear(CGameData* world, std::uint32_t x,
-                                                  std::uint32_t y);
-std::uint32_t CGameData_HasAtMostTwoType70Neighbours(CGameData* world, std::uint32_t x,
-                                                     std::uint32_t y);
-std::uint32_t CGameData_IsClearOfType70Nearby(CGameData* world, std::uint32_t x,
-                                              std::uint32_t y);
 
 // players.cpp
-void CGameData_AddPlayerCounter(CGameData* world, std::uint32_t player,
-                                                    std::uint32_t index, std::uint32_t amount);
 
 // map_terrain.cpp
-std::uint32_t CGameData_SpreadTerrainRandomly(CGameData* world, std::uint32_t from,
-                                              std::uint32_t neighbour, std::uint32_t to,
-                                              std::uint32_t percent);
-std::uint32_t CGameData_ReplaceTerrainF3(CGameData* world, std::uint32_t newType);
-std::uint32_t CGameData_GrowTerrain(CGameData* world, std::uint32_t from, std::uint32_t into,
-                                    std::uint32_t percent);
-void CGameData_UpdateBorderFlagsAround(CGameData* world, std::uint32_t x,
-                                                           std::uint32_t y);
-std::uint32_t CGameData_TileShade(CGameData* world, std::uint32_t x, std::uint32_t y);
 
 // random.cpp
 std::uint16_t CGameData_Random(CGameData* world);
-std::uint32_t CGameData_RandomBelow6(CGameData* world);
 
 // logic_helpers.cpp
-void CGameData_WearPath(CGameData* world, std::uint32_t x, std::uint32_t y);
 
 // settler_records.cpp
-std::uint32_t CGameData_IsSettlerJob01Or37(CGameData* world, std::uint32_t job);
 std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::uint32_t y,
                                       std::uint32_t type, std::uint32_t player);
 
 // settler_queries.cpp
-void CGameData_SetSettlerTarget(CGameData* world, std::uint32_t settler,
-                                                    std::uint32_t x, std::uint32_t y);
-void CGameData_RemoveSettlerFromLists(CGameData* world, std::uint32_t settler);
 
 // settler_walk.cpp
-void CGameData_AddTileTraffic(CGameData* world, std::uint32_t x, std::uint32_t y);
-std::uint32_t CGameData_IsWalkingJob(CGameData* world, std::uint32_t job);
-std::uint32_t CGameData_IsStationaryJob(CGameData* world, std::uint32_t job);
 
 // settlers.cpp
-std::uint32_t CGameData_SettlerGroup(CGameData* world, std::uint32_t settler);
 
 // ui_state.cpp
 std::uint32_t CGameData_ClampCamera(CGameData* world);
 std::uint32_t CGameData_CenterCameraOnTile(CGameData* world, std::uint32_t x,
                                            std::uint32_t y);
-std::uint32_t CGameData_PushUiFeedback(CGameData* world, std::uint32_t value);
 
 // world_search.cpp
 void CGameData_NextSearchGeneration(CGameData* world);
@@ -201,24 +85,6 @@ void CGameData_AddTimer(CGameData* world, std::uint32_t a0,
                                                          std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                                          std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                          std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-void CGameData_QueueEvent(CGameData* world, std::uint32_t type, std::uint32_t a,
-                                              std::uint32_t b, std::uint32_t c);
-void CGameData_QueueMarkedTile(CGameData* world, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t player);
-void CGameData_QueuePendingEvent(CGameData* world, std::uint32_t type,
-                                                     std::uint32_t a, std::uint32_t b);
-void CGameData_QueueMarkedTileTerrain5To7(CGameData* world,
-                                                              std::uint32_t x, std::uint32_t y);
-void CGameData_QueueMarkedTileNoOwner(CGameData* world,
-                                                          std::uint32_t x, std::uint32_t y);
-void CGameData_ReplaceTileWord16AndQueue(CGameData* world,
-                                                             std::uint32_t x, std::uint32_t y,
-                                                             std::uint32_t expected,
-                                                             std::uint32_t value);
-void CGameData_ReplaceTileByte10AndQueue(CGameData* world,
-                                                             std::uint32_t x, std::uint32_t y,
-                                                             std::uint32_t expected,
-                                                             std::uint32_t value);
 
 // win32_errors.cpp (the framework's assert; never returns)
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);

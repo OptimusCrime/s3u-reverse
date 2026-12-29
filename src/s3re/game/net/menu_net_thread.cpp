@@ -105,14 +105,12 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
-s3re::game::framework::CObject* Win32_CObject_Construct(s3re::game::framework::CObject* self);         // game/framework/win32_classes.cpp
 ::s3re::game::framework::CTimer* Win32_CTimer_Construct(
     ::s3re::game::framework::CTimer* self, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self,
                                              std::uint32_t key);  // game/net/net_small.cpp
-void Win32_CObject_Destroy(s3re::game::framework::CObject* self);         // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
@@ -146,9 +144,9 @@ std::uint32_t Now() {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-s3re::game::menus::CNetThread* MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, s3re::game::net::NetSession* session,
+s3re::game::menus::CNetThread* menus::CNetThread::Construct(s3re::game::net::NetSession* session,
                                                   s3re::game::MenuSharedData* shared, std::uint32_t flag) {
-    return ::new (self) menus::CNetThread(session, shared, flag);
+    return ::new (this) menus::CNetThread(session, shared, flag);
 }
 
 menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_, std::uint32_t fromSession) {
@@ -220,34 +218,34 @@ void menus::CNetThread::OnStart() {
 
 // Purpose: While a game is being joined or created, keeps the session
 // polled (at once while the countdown lasts, then every 2.5 seconds).
-void MenuCNetThread_PollSession(menus::CNetThread* self) {
-    self->shared->Lock();
-    const std::int32_t state = self->shared->net_state;
-    self->shared->Unlock();
+void menus::CNetThread::PollSession() {
+    shared->Lock();
+    const std::int32_t state = shared->net_state;
+    shared->Unlock();
     if (state != kStateJoin && state != kStateCreate) {
         return;
     }
-    if (self->poll_countdown <= 0 && static_cast<std::int32_t>(Now() - self->poll_time) < kPollIntervalMs) {
+    if (poll_countdown <= 0 && static_cast<std::int32_t>(Now() - poll_time) < kPollIntervalMs) {
         return;
     }
-    self->poll_time = Now();
-    const std::int32_t left = self->poll_countdown - 1;
-    self->poll_countdown = left < 0 ? 0 : left;
-    self->session->SendAliveToPlayers();
+    poll_time = Now();
+    const std::int32_t left = poll_countdown - 1;
+    poll_countdown = left < 0 ? 0 : left;
+    session->SendAliveToPlayers();
 }
 
 // Purpose: Copies a running-session record (a session found in the
 // network: plain data and its name string).
-s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, const s3re::game::framework::CRunningSession* other) {
-    self->desc = other->desc;
-    String* const name = &self->name;
+s3re::game::framework::CRunningSession* framework::CRunningSession::CopyConstruct(const s3re::game::framework::CRunningSession* other) {
+    desc = other->desc;
+    String* const name = &this->name;
     name->allocator = msvc6::AllocatorByteFrom(other);  // the allocator argument's stack slot
     name->ptr = nullptr;
     name->len = 0;
     name->res = 0;
     // (the original inlines assign(other, 0, npos) with the literal -1)
     msvc6::String_AssignSubstr(name, &other->name, 0, 0xFFFFFFFFu);
-    return self;
+    return this;
 }
 
 // The FTP thread's destructor (its members' and the messaged thread's).
@@ -258,8 +256,8 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
 // CThread, the hooked function its CWin32Handle part.
 S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
 
-S3RE_FUNCTION(0x0045eee0, MenuCNetThread_Construct);
-S3RE_FUNCTION(0x004625e0, MenuCNetThread_PollSession);
-S3RE_FUNCTION(0x0045ffd0, DirectX_CRunningSession_CopyConstruct);
+S3RE_METHOD(0x0045eee0, menus::CNetThread::Construct);
+S3RE_METHOD(0x004625e0, menus::CNetThread::PollSession);
+S3RE_METHOD(0x0045ffd0, framework::CRunningSession::CopyConstruct);
 
 }  // namespace s3re::game

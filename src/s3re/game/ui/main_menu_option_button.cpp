@@ -51,16 +51,12 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/game_config_fields.cpp
-void GameConfig_SetByte189(GameConfig* self, std::uint32_t value);
 // framework/folded_getters.cpp
 // framework/game_config_fields.cpp
-void GameConfig_SetByte189(GameConfig* self, std::uint32_t value);
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
-std::uint8_t CButton_IsChecked(CButton* self);
 // ui/ui_text_button_text.cpp
-std::uint32_t CTextButton_SetText(ui::CTextButton* self, const msvc6::String* text);
 
 namespace {
 

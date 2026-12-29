@@ -63,7 +63,6 @@ std::uint32_t Crt_OperatorDelete(void* block);
 // msvc6/crt_strings.cpp
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 // msvc6/string.cpp
-bool String_Grow(String* self, std::uint32_t n, std::uint32_t trim);
 void String_Tidy(String* self, std::uint32_t built);
 }  // namespace s3re::msvc6
 
@@ -71,8 +70,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/game_config_fields.cpp
-std::uint32_t GameConfig_Byte39(const GameConfig* self);
-std::uint32_t GameConfig_HasDirectPlay(const GameConfig* self);
 // graphics/graphics_helpers.cpp
 // ui/main_menu_serial.cpp
 // ui/menu_thread_members.cpp

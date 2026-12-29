@@ -33,17 +33,16 @@ std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
 
 }  // namespace
 
-std::uint32_t GameSettings_NextRequestStamp(GameSettings* self);
-S3RE_FUNCTION(0x00435e90, GameSettings_NextRequestStamp);
+S3RE_METHOD(0x00435e90, GameSettings::NextRequestStamp);
 
 // Purpose: A new stamp for a player's party (team) request in the game
 // setup: one more than the newest stamp any player holds.
-std::uint32_t GameSettings_NextRequestStamp(GameSettings* self) {
-    GameLock lock(&self->lock);
+std::uint32_t GameSettings::NextRequestStamp() {
+    GameLock lock(&this->lock);
     std::int32_t newest = 0;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        if (newest <= StampAt(self, i)) {
-            newest = StampAt(self, i);
+    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
+        if (newest <= StampAt(this, i)) {
+            newest = StampAt(this, i);
         }
     }
     return static_cast<std::uint32_t>(newest + 1);

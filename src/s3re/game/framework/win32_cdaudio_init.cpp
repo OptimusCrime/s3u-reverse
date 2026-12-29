@@ -125,11 +125,11 @@ int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CExceptio
 // the hidden window that receives the MCI notifications, opens the MCI
 // "cdaudio" device and sets its time format to tracks; an MCI error leaves
 // the CD music off (probably the normal case without a music CD).
-std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void* instance, void* notifyWindow) {
-    self->notifyWindow = notifyWindow;
-    self->instance = instance;
-    CreateAndOpen(self);
-    if (self->device == 0) {
+std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
+    this->notifyWindow = notifyWindow;
+    this->instance = instance;
+    CreateAndOpen(this);
+    if (device == 0) {
         return 0;
     }
     framework::CException* caught = nullptr;
@@ -137,10 +137,10 @@ std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void* instance, void* notifyWi
     saved.saved = false;
     std::uint32_t eax = 0;
     S3RE_TRY_CATCH {
-        eax = self->SetTimeFormatTMSF();
-    } S3RE_CATCH(SetTimeFormatFilter(S3RE_THROWN, self, &caught, &saved)) {
+        eax = SetTimeFormatTMSF();
+    } S3RE_CATCH(SetTimeFormatFilter(S3RE_THROWN, this, &caught, &saved)) {
         if (saved.saved) {  // catch (...)
-            self->Close();
+            Close();
             msvc6::Rethrow(&saved);
         }
         String described{};
@@ -150,12 +150,12 @@ std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void* instance, void* notifyWi
         msvc6::String_Tidy(&message, 1);
         msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&described, 1);
-        self->Close();
+        Close();
         return kAfterSecondCatch;
     } S3RE_CATCH_END
     return eax;
 }
 
-S3RE_FUNCTION(0x00615520, Win32_CCDAudio_Init);
+S3RE_METHOD(0x00615520, framework::CCDAudio::Init);
 
 }  // namespace s3re::game

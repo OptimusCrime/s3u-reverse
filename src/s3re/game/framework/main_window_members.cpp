@@ -56,9 +56,6 @@ namespace s3re::watcom {
 namespace s3re::game {
 
 // Our replacements called here.
-void CColumn_SetTooltipTextId(ListColumn* self, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
-SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self,
-                                     const void* createStruct);                // framework/win32_windows.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 
@@ -122,11 +119,11 @@ CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
-void CSiedlerMainWindow_Create(CSiedlerMainWindow* self, const String* title) {
+void CSiedlerMainWindow::Create(const String* title) {
     WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
     create.extended_style = kExStyleTopmost;
     create.title = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
-    create.style = self->unk18;
+    create.style = unk18;
     create.x = 0;
     create.y = 0;
     create.width = SystemMeasure(kScreenWidthMetric);
@@ -134,7 +131,7 @@ void CSiedlerMainWindow_Create(CSiedlerMainWindow* self, const String* title) {
     create.parent = nullptr;
     create.menu = nullptr;
     create.parameter = nullptr;
-    Win32_CWindow_CreateEx(self, &create);
+    CreateEx(&create);
     if (g_optionDemo.get() != 0) {
         CountPointerShown(0);
     }
@@ -142,9 +139,9 @@ void CSiedlerMainWindow_Create(CSiedlerMainWindow* self, const String* title) {
 
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
-WindowClass* CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, WindowClass* result) {
-    self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
-    if (self->cursor == nullptr) {
+WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
+    cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
+    if (cursor == nullptr) {
         String location;
         framework::MakeEmpty(&location, msvc6::AllocatorByteFrom(result));
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(),
@@ -158,19 +155,19 @@ WindowClass* CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, WindowC
     }
     WindowClass windowClass;
     const auto* base =
-        self->CWindow::GetWindowClass(&windowClass);
+        CWindow::GetWindowClass(&windowClass);
     std::memcpy(&windowClass, base, sizeof(windowClass));
     windowClass.name = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;
     windowClass.background = SystemDrawingObject(kNullBrush);
-    windowClass.cursor = self->cursor;
+    windowClass.cursor = cursor;
     windowClass.icon = LoadIconPicture(g_app.get()->instance, kIconId);
     std::memcpy(result, &windowClass, sizeof(windowClass));
     return result;
 }
 
 S3RE_FUNCTION(0x0045aca0, CSiedlerMainWindow_Construct);
-S3RE_FUNCTION(0x0045ade0, CSiedlerMainWindow_Create);
-S3RE_FUNCTION(0x0045aeb0, CSiedlerMainWindow_GetWindowClass);
+S3RE_METHOD(0x0045ade0, CSiedlerMainWindow::Create);
+S3RE_METHOD(0x0045aeb0, CSiedlerMainWindow::GetWindowClass);
 
 }  // namespace s3re::game

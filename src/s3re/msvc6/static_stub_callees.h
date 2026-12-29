@@ -82,7 +82,6 @@ ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self);        
 void AI_InitBattleSpellSlots(ai::AiCommandSender* self);  // ai/ai_battle_spells.cpp 0x590870
 ai::AiGroupOrders* AI_Army_Army(ai::AiGroupOrders* self);  // ai/ai_army_groups.cpp 0x591c10
 ai::AiArmyState* AI_ArmyState_ArmyState(ai::AiArmyState* self);  // 0x593f40
-ai::WrappedPos* AI_WrappedPos_Construct(ai::WrappedPos* self);  // ai/ai_wrapped_pos.cpp 0x597070
 void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self);            // framework/win32_cdaudio.cpp 0x6154c0
 void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self);      // 0x615500
 std::uint32_t GameSettings_IsHost(GameSettings* self);  // ui/game_settings_load.cpp 0x4318a0

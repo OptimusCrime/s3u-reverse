@@ -127,8 +127,8 @@ std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
 // Purpose: Receives one datagram on the lobby's UDP socket and returns the
 // sender's address object (added to the session's sender list the first
 // time it is seen).
-std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, char* buffer, std::uint32_t length,
-                                        s3re::game::lobby::SocketAddress** lplpFrom) {
+std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
+                                          s3re::game::lobby::SocketAddress** lplpFrom) {
     // `from` at an address with the original's low byte (the constructor
     // stores it as the address string's allocator byte).
     alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
@@ -140,13 +140,13 @@ std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, ch
     }
     std::uint32_t fromLength = kSockAddrBytes;
     const std::uint32_t n =
-        Lobby_Winsock_recvfrom(self->socket, buffer, length, 0, from, &fromLength);
+        Lobby_Winsock_recvfrom(socket, buffer, length, 0, from, &fromLength);
     if (n == kSocketError) {
         const std::uint32_t error = Lobby_Winsock_WSAGetLastError();
         Lobby_ThrowSocketError(texts::kRetvalNotSocketError, texts::kLobbyFile,
                                kLineSocketError, error);
     }
-    Senders* const senders = &self->senders;
+    Senders* const senders = &this->senders;
     if (!IsKnownSender(senders, from)) {
         void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
         SocketAddress* address = nullptr;
@@ -166,10 +166,10 @@ std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, ch
         senders->InsertAt(index, &value);
     }
     const std::uint32_t index = SenderIndex(senders, from);
-    *lplpFrom = self->senders.Elements()[index];
+    *lplpFrom = this->senders.Elements()[index];
     return n;
 }
 
-S3RE_FUNCTION(0x005ee5d0, Lobby_CUDPSession_Receive);
+S3RE_METHOD(0x005ee5d0, lobby::CUDPSession::Receive);
 
 }  // namespace s3re::game

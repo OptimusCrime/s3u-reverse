@@ -123,14 +123,6 @@ std::uint32_t LogError(const GameText& format, std::uint32_t error) {
 }  // namespace
 
 void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self);
-std::uint32_t Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self);
-std::uint32_t Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, std::uint32_t from, std::uint32_t to);
-void Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self);
-void Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self);
-std::uint32_t Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self);
-std::uint32_t Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self);
-std::uint32_t Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self);
-void Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, std::uint32_t from, std::uint32_t to);
 void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self);
 
 S3RE_FUNCTION(0x006154c0, Win32_CCDAudio_Construct);
@@ -143,24 +135,24 @@ void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self) {
 framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr), notified(0) {  // (+0x10 is left)
 }
 
-S3RE_FUNCTION(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF);
+S3RE_METHOD(0x00615e60, framework::CCDAudio::SetTimeFormatTMSF);
 
 // Purpose: makes the device count in tracks (track/minute/second/frame), so
 // that Play takes track numbers.
-std::uint32_t Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self) {
+std::uint32_t framework::CCDAudio::SetTimeFormatTMSF() {
     cd_audio::SetParameters parameters{nullptr, kFormatTmsf, 0};
-    const std::uint32_t error = SendCommand(self->device, kMciSet, kMciSetTimeFormat, &parameters);
+    const std::uint32_t error = SendCommand(device, kMciSet, kMciSetTimeFormat, &parameters);
     if (error != 0) {
         return LogError(texts::kCDSetTimeFormatError, error);
     }
     return 0;
 }
 
-S3RE_FUNCTION(0x00615ea0, Win32_CCDAudio_Play);
+S3RE_METHOD(0x00615ea0, framework::CCDAudio::Play);
 
 // Purpose: asks the CD window's thread to play tracks `from` to `to`.
-std::uint32_t Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, std::uint32_t from, std::uint32_t to) {
-    void* const window = self->window;
+std::uint32_t framework::CCDAudio::Play(std::uint32_t from, std::uint32_t to) {
+    void* const window = this->window;
     if (window == nullptr) {
         return 0;
     }
@@ -168,22 +160,22 @@ std::uint32_t Win32_CCDAudio_Play(s3re::game::framework::CCDAudio* self, std::ui
     return static_cast<std::uint32_t>(PostToWindow(window, kMessagePlay, 0, range));
 }
 
-S3RE_FUNCTION(0x00615f70, Win32_CCDAudio_Stop);
+S3RE_METHOD(0x00615f70, framework::CCDAudio::Stop);
 
 // Purpose: asks the CD window's thread to stop the music.
-void Win32_CCDAudio_Stop(s3re::game::framework::CCDAudio* self) {
-    void* const window = self->window;
+void framework::CCDAudio::Stop() {
+    void* const window = this->window;
     if (window == nullptr) {
         return;
     }
     static_cast<std::uint32_t>(PostToWindow(window, kMessageStop, 0, 0));
 }
 
-S3RE_FUNCTION(0x00615f90, Win32_CCDAudio_DoStop);
+S3RE_METHOD(0x00615f90, framework::CCDAudio::DoStop);
 
 // Purpose: stops the CD device (on the CD window's thread).
-void Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self) {
-    const std::uint32_t device = self->device;
+void framework::CCDAudio::DoStop() {
+    const std::uint32_t device = this->device;
     if (device == 0) {
         return;
     }
@@ -194,11 +186,11 @@ void Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self) {
     }
 }
 
-S3RE_FUNCTION(0x00615fc0, Win32_CCDAudio_GetTrackCount);
+S3RE_METHOD(0x00615fc0, framework::CCDAudio::GetTrackCount);
 
 // Purpose: the number of tracks on the CD (0 if unknown).
-std::uint32_t Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self) {
-    const std::uint32_t device = self->device;
+std::uint32_t framework::CCDAudio::GetTrackCount() {
+    const std::uint32_t device = this->device;
     if (device == 0) {
         return 0;
     }
@@ -214,34 +206,34 @@ std::uint32_t Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCDAudio* self
     return static_cast<std::uint32_t>(parameters.result);  // x64-ok: a number, no address
 }
 
-S3RE_FUNCTION(0x00615740, Win32_CCDAudio_Open);
+S3RE_METHOD(0x00615740, framework::CCDAudio::Open);
 
 // Purpose: opens the CD audio device (on GOG: _INMM.dll's track files);
 // MCI notifications go to the hidden callback window.
-std::uint32_t Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self) {
-    cd_audio::OpenParameters parameters{self->window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
+std::uint32_t framework::CCDAudio::Open() {
+    cd_audio::OpenParameters parameters{window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
     const std::uint32_t error = SendCommand(0, kMciOpen, kOpenTypeShareable, &parameters);
     CheckMci(error, kLineOpen);
-    self->device = parameters.device;
+    device = parameters.device;
     return parameters.device;
 }
 
-S3RE_FUNCTION(0x00615e20, Win32_CCDAudio_Close);
+S3RE_METHOD(0x00615e20, framework::CCDAudio::Close);
 
 // Purpose: closes the CD audio device.
-std::uint32_t Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self) {
-    const std::uint32_t result = SendCommand(self->device, kMciClose, 0, nullptr);
+std::uint32_t framework::CCDAudio::Close() {
+    const std::uint32_t result = SendCommand(device, kMciClose, 0, nullptr);
     CheckMci(result, kLineClose);
-    self->device = 0;
+    device = 0;
     return result;
 }
 
-S3RE_FUNCTION(0x00615ee0, Win32_CCDAudio_DoPlay);
+S3RE_METHOD(0x00615ee0, framework::CCDAudio::DoPlay);
 
 // Purpose: plays tracks `from` to `to` (on the CD window's thread, posted by
 // Play); the window is told when the music ends.
-void Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, std::uint32_t from, std::uint32_t to) {
-    CCDAudio* const cd = self;
+void framework::CCDAudio::DoPlay(std::uint32_t from, std::uint32_t to) {
+    CCDAudio* const cd = this;
     if (cd->device == 0) {
         return;
     }
@@ -250,7 +242,7 @@ void Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, std::uint32_t 
     if (from != kNoTrack) {
         flags |= kMciFrom;
     }
-    if (to != kNoTrack && to < self->GetTrackCount()) {
+    if (to != kNoTrack && to < GetTrackCount()) {
         flags |= kMciTo;
     }
     const std::uint32_t error = SendCommand(cd->device, kMciPlay, flags, &parameters);

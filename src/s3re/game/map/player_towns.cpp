@@ -252,30 +252,30 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 
 // Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
 // settlers and the start goods (by the game's start-goods setting).
-void CGameData_PlaceTown(CGameData* world, std::uint32_t player, std::uint32_t x,
+void CGameData::PlaceTown(std::uint32_t player, std::uint32_t x,
                                              std::uint32_t y) {
     GameDebugLog(texts::kPlacingTown, player, x, y);
-    const std::uint32_t building = world->AddBuildingSite(x, y, player, Value(kStartBuilding));
-    Player& record = world->players[player];
-    MarkStartFootprint(world, static_cast<std::uint32_t>(record.race), x, y);
-    ApplyLevelledHeights(world, x, y);
-    world->BuildingDone(building);
-    world->buildings[building].garrison = kNoGarrison;
-    world->RecalculateTerritory(x, y);
-    GarrisonStartTower(world, building, player, x, y);
+    const std::uint32_t building = AddBuildingSite(x, y, player, Value(kStartBuilding));
+    Player& record = players[player];
+    MarkStartFootprint(this, static_cast<std::uint32_t>(record.race), x, y);
+    ApplyLevelledHeights(this, x, y);
+    BuildingDone(building);
+    buildings[building].garrison = kNoGarrison;
+    RecalculateTerritory(x, y);
+    GarrisonStartTower(this, building, player, x, y);
 
     const std::uint32_t level = g_gameSettings->StartGoods();
     if (level == kGoodsLow) {
-        PlaceStartGoods(world, player, x, y, kLowSettlers, kLowGoods);
+        PlaceStartGoods(this, player, x, y, kLowSettlers, kLowGoods);
     } else if (level == kGoodsMapOwn || level == kGoodsMedium) {
-        PlaceStartGoods(world, player, x, y, kMediumSettlers, kMediumGoods);
-        Spawn(world, player, x, y, kMediumDonkeys);
+        PlaceStartGoods(this, player, x, y, kMediumSettlers, kMediumGoods);
+        Spawn(this, player, x, y, kMediumDonkeys);
     } else {
-        PlaceStartGoods(world, player, x, y, kHighSettlers, kHighGoods);
-        Spawn(world, player, x, y, kHighDonkeys);
+        PlaceStartGoods(this, player, x, y, kHighSettlers, kHighGoods);
+        Spawn(this, player, x, y, kHighDonkeys);
     }
     if (static_cast<std::uint32_t>(record.active) == kComputerPlayer) {
-        Spawn(world, player, x, y, kComputerSoldiers);
+        Spawn(this, player, x, y, kComputerSoldiers);
     }
     record.town_placed = 1;
     record.start_x = static_cast<std::int32_t>(x);
@@ -500,26 +500,26 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
 
 // Purpose: Gives every player of a map without buildings a start town: at its given start position or a
 // random good one, mirrored for the other teams on a symmetric random map.
-void CGameData_AddPlayerTowns(CGameData* world) {
+void CGameData::AddPlayerTowns() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        Player& record = world->players[player];
+        Player& record = players[player];
         if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed
             continue;
         }
         GameDebugLog(texts::kPlacingPlayer, player);
-        const std::int32_t symmetry = world->random_map_symmetry;
+        const std::int32_t symmetry = random_map_symmetry;
         if (static_cast<std::uint32_t>(symmetry) > static_cast<std::uint32_t>(kSymmetryFour)) {
             continue;
         }
         if (record.start_x == kNoStartPosition) {
-            if (!PlaceAtRandomPosition(world, player, symmetry)) {
+            if (!PlaceAtRandomPosition(this, player, symmetry)) {
                 GameDebugLog(texts::kNoRandomPosition);
                 record.active = 0;
             }
         } else {
             const Position start = {static_cast<std::uint32_t>(record.start_x),
                                     static_cast<std::uint32_t>(record.start_y)};
-            if (!PlaceNearStartPosition(world, player, symmetry, start)) {
+            if (!PlaceNearStartPosition(this, player, symmetry, start)) {
                 GameDebugLog(texts::kNoCirclePosition);
                 record.active = 0;
             }
@@ -527,7 +527,7 @@ void CGameData_AddPlayerTowns(CGameData* world) {
     }
 }
 
-S3RE_FUNCTION(0x00506cf0, CGameData_PlaceTown);
-S3RE_FUNCTION(0x005074b0, CGameData_AddPlayerTowns);
+S3RE_METHOD(0x00506cf0, CGameData::PlaceTown);
+S3RE_METHOD(0x005074b0, CGameData::AddPlayerTowns);
 
 }  // namespace s3re::game

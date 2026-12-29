@@ -56,17 +56,11 @@ struct CTimer;
 
 namespace s3re::watcom {
 // Our replacements called here.
-std::uint32_t WCIsvSListBase_ClearAndDestroy(IsvSList* self);  // watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t Win32_CEvent_Reset(framework::CEvent* self);  // framework/win32_synchronize.cpp
-std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self);  // net/lobby_client.cpp
-void CLogicThread_PollLobbyStatus(CLogicThread* self);  // logic/logic_lobby.cpp
-void CLogicThread_PollLobbyChat(CLogicThread* self);  // logic/logic_lobby.cpp
-void CLogicThread_StopMusic(CLogicThread* self);  // logic/logic_music.cpp
 std::uint32_t Win32_CTimer_Stop(framework::CTimer* self);  // framework/win32_timer.cpp
 std::uint32_t Win32_CSemaphore_Release(framework::CWin32Waitable* self, std::uint32_t count);  // framework/win32_synchronize.cpp
 void DirectX_CGameThread_OnExit(framework::CGameThread* self);  // framework/win32_synchronize.cpp
@@ -80,37 +74,33 @@ constexpr std::uint32_t kDeleteObject = 1;                // the deleting destru
 
 }  // namespace
 
-std::uint32_t CLogicThread_TakeDrawRequest(CLogicThread* self);
-void CLogicThread_UpdateLobby(CLogicThread* self);
-
-S3RE_FUNCTION(0x0051f0b0, CLogicThread_TakeDrawRequest);
-S3RE_FUNCTION(0x00541170, CLogicThread_UpdateLobby);
+S3RE_METHOD(0x0051f0b0, CLogicThread::TakeDrawRequest);
+S3RE_METHOD(0x00541170, CLogicThread::UpdateLobby);
 
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).
-std::uint32_t CLogicThread_TakeDrawRequest(CLogicThread* self) {
-    framework::CEvent* const event = self->draw_request_event;
+std::uint32_t CLogicThread::TakeDrawRequest() {
+    framework::CEvent* const event = draw_request_event;
     const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
-    Win32_CEvent_Reset(self->draw_request_event);
+    draw_request_event->Reset();
     return signalled;
 }
 
 // Purpose: Polls the lobby (multiplayer over the Blue Byte lobby) once per
 // step when it is connected.
-void CLogicThread_UpdateLobby(CLogicThread* self) {
-    if (self->lobby == nullptr ||
-        static_cast<std::uint8_t>(LobbyClient_CLobbyClient_IsLoggedIn(
-            static_cast<lobby::LobbyClient*>(self->lobby))) == 0) {
+void CLogicThread::UpdateLobby() {
+    if (this->lobby == nullptr ||
+        static_cast<std::uint8_t>(static_cast<lobby::LobbyClient*>(this->lobby)->IsLoggedIn()) == 0) {
         return;
     }
-    game::ui::CLobbyManager_Update(self->lobby_client, kPollOnce);
-    CLogicThread_PollLobbyStatus(self);
-    CLogicThread_PollLobbyChat(self);
+    game::ui::CLobbyManager_Update(lobby_client, kPollOnce);
+    PollLobbyStatus();
+    PollLobbyChat();
 }
 
 void CLogicThread::OnExit() {
-    watcom::WCIsvSListBase_ClearAndDestroy(wait_set.get());
-    CLogicThread_StopMusic(this);
+    wait_set.get()->ClearAndDestroy();
+    this->StopMusic();
     Win32_CTimer_Stop(timer);
     Win32_CSemaphore_Release(g_graphicsDataLock.get(), kReleaseOne);
     DirectX_CGameThread_OnExit(this);

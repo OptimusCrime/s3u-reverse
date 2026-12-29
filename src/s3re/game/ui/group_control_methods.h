@@ -10,7 +10,6 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CGroupControl* CGroupControl_Construct(s3re::game::ui::CGroupControl* self, s3re::PixelRect rect, std::uint32_t mostDerived);
 void CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self);
 std::uint32_t CGroupControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
 std::uint32_t CGroupControl_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
@@ -32,9 +31,6 @@ std::uint32_t CGroupControl_WantsMessage(s3re::game::ui::ElementThis<s3re::game:
 
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CGroupControl* CGroupControl::Construct(s3re::PixelRect rect, std::uint32_t mostDerived) {
-    return s3re::game::CGroupControl_Construct(this, rect, mostDerived);
-}
 __forceinline void CGroupControl::Destroy() {
     return s3re::game::CGroupControl_Destroy(s3re::game::ui::ElementPlace(this));
 }

@@ -8,40 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CMapFileStream_Close(s3re::game::fileformats::CMapFileStream* self);
-std::uint32_t CMapFileStream_GetSize(s3re::game::fileformats::CMapFileStream* self);
-bool CMapFileStream_HasError(s3re::game::fileformats::CMapFileStream* self);
-std::uint32_t CMapFileStream_Open(s3re::game::fileformats::CMapFileStream* self, const s3re::msvc6::String* path, std::uint32_t mode);
-std::int32_t CMapFileStream_Read(s3re::game::fileformats::CMapFileStream* self, void* buffer, std::uint32_t size);
-std::uint32_t CMapFileStream_Seek(s3re::game::fileformats::CMapFileStream* self, std::int32_t offset, std::uint32_t origin);
-std::int32_t CMapFileStream_Write(s3re::game::fileformats::CMapFileStream* self, const void* buffer, std::uint32_t size);
-
-}  // namespace s3re::game
-
 namespace s3re::game::fileformats {
 
-__forceinline std::uint32_t CMapFileStream::Close() {
-    return s3re::game::CMapFileStream_Close(this);
-}
-__forceinline std::uint32_t CMapFileStream::GetSize() {
-    return s3re::game::CMapFileStream_GetSize(this);
-}
-__forceinline bool CMapFileStream::HasError() {
-    return s3re::game::CMapFileStream_HasError(this);
-}
-__forceinline std::uint32_t CMapFileStream::Open(const s3re::msvc6::String* path, std::uint32_t mode) {
-    return s3re::game::CMapFileStream_Open(this, path, mode);
-}
-__forceinline std::int32_t CMapFileStream::Read(void* buffer, std::uint32_t size) {
-    return s3re::game::CMapFileStream_Read(this, buffer, size);
-}
-__forceinline std::uint32_t CMapFileStream::Seek(std::int32_t offset, std::uint32_t origin) {
-    return s3re::game::CMapFileStream_Seek(this, offset, origin);
-}
-__forceinline std::int32_t CMapFileStream::Write(const void* buffer, std::uint32_t size) {
-    return s3re::game::CMapFileStream_Write(this, buffer, size);
-}
 
 }  // namespace s3re::game::fileformats

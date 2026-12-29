@@ -61,55 +61,51 @@ constexpr std::size_t kTextBufferSize = 1024;
 
 }  // namespace
 
-std::int32_t CUpDown_GetValue(CUpDown* self);
-void CUpDown_SetValue(CUpDown* self, std::int32_t value);
-void CUpDown_SetRange(CUpDown* self, std::int32_t min, std::int32_t max);
-void CUpDown_UpdateText(CUpDown* self);
 void CUpDown_OnButtonClicked(CUpDown* self, ui::CScreenElement* button);
 
-S3RE_FUNCTION(0x00422b80, CUpDown_GetValue);
-S3RE_FUNCTION(0x00422b90, CUpDown_SetValue);
-S3RE_FUNCTION(0x00422bf0, CUpDown_SetRange);
-S3RE_FUNCTION(0x00422c20, CUpDown_UpdateText);
+S3RE_METHOD(0x00422b80, CUpDown::GetValue);
+S3RE_METHOD(0x00422b90, CUpDown::SetValue);
+S3RE_METHOD(0x00422bf0, CUpDown::SetRange);
+S3RE_METHOD(0x00422c20, CUpDown::UpdateText);
 S3RE_FUNCTION(0x00422e50, CUpDown_OnButtonClicked);
 
 // Purpose: Returns the number a spinner shows.
-std::int32_t CUpDown_GetValue(CUpDown* self) {
-    return self->value;
+std::int32_t CUpDown::GetValue() {
+    return value;
 }
 
 // Purpose: Sets the number a spinner shows (kept within its range); on a
 // change the text is updated and the owner notified.
-void CUpDown_SetValue(CUpDown* self, std::int32_t value) {
-    if (value < self->min) {
-        value = self->min;
-    } else if (value > self->max) {
-        value = self->max;
+void CUpDown::SetValue(std::int32_t value) {
+    if (value < min) {
+        value = min;
+    } else if (value > max) {
+        value = max;
     }
-    if (value == self->value) {
+    if (value == this->value) {
         return;
     }
-    self->value = value;
-    self->UpdateText();
-    ui::SenderCallback* listener = self->listener;
+    this->value = value;
+    UpdateText();
+    ui::SenderCallback* listener = this->listener;
     if (listener != nullptr) {
         // The original passes 0 for a null up-down (dead: this is never null).
-        listener->Invoke(self->Element());
+        listener->Invoke(Element());
     }
 }
 
 // Purpose: Sets a spinner's range and re-clamps its value.
-void CUpDown_SetRange(CUpDown* self, std::int32_t min, std::int32_t max) {
-    self->min = min;
-    const std::int32_t value = self->value;
-    self->max = max;
-    self->SetValue(value);
+void CUpDown::SetRange(std::int32_t min, std::int32_t max) {
+    this->min = min;
+    const std::int32_t value = this->value;
+    this->max = max;
+    SetValue(value);
 }
 
 // Purpose: Shows a spinner's value as its text.
-void CUpDown_UpdateText(CUpDown* self) {
+void CUpDown::UpdateText() {
     char buffer[kTextBufferSize];
-    msvc6::Sprintf(buffer, texts::kIntFormat, self->value);
+    msvc6::Sprintf(buffer, texts::kIntFormat, value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
     msvc6::String argument{};
@@ -122,7 +118,7 @@ void CUpDown_UpdateText(CUpDown* self) {
     msvc6::String_AssignSubstr(&argument, &copy, 0, msvc6::detail::Npos());
     msvc6::String_TidyFree(&copy);  // the temporaries' destructors (inlined _Tidy(true))
     msvc6::String_TidyFree(&text);
-    CStaticText_SetText(&self->text, argument);
+    CStaticText_SetText(&this->text, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step

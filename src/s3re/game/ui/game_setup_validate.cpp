@@ -287,51 +287,49 @@ void ShowEconomicWar(CGameSetupDialog* self) {
 
 }  // namespace
 
-std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self);
-
-S3RE_FUNCTION(0x0048abd0, CGameSetupDialog_Validate);
+S3RE_METHOD(0x0048abd0, CGameSetupDialog::Validate);
 
 // Purpose: Checks the multiplayer game settings before the host opens the
 // game (map available, a team setup, a game name, the player limit, the
 // ladder and Economic War rules) and explains each problem in a message
 // box; the OK button only goes on when it returns true.
-std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self) {
+std::uint32_t CGameSetupDialog::Validate() {
     bool ok = true;
-    self->ReadControls();
-    if (self->map_needs_s3 != 0 && self->random_amazons == 0) {
-        Show(self, kTextMapNeedsS3);
+    ReadControls();
+    if (map_needs_s3 != 0 && random_amazons == 0) {
+        Show(this, kTextMapNeedsS3);
         ok = false;
     }
-    if (self->team_setup == 0 && self->team_setups.count == 0) {
-        Show(self, kTextNoTeamSetups);
+    if (team_setup == 0 && team_setups.count == 0) {
+        Show(this, kTextNoTeamSetups);
         ok = false;
     }
-    if (HasNoGameName(self)) {
-        Show(self, kTextNoGameName);
+    if (HasNoGameName(this)) {
+        Show(this, kTextNoGameName);
         ok = false;
     }
-    const std::int32_t humans = Sum(*self->humans_per_team.Plain());
-    if (humans > static_cast<std::int32_t>(self->max_players)) {
-        Show(self, kTextTooManyPlayers);
+    const std::int32_t humans = Sum(*this->humans_per_team.Plain());
+    if (humans > static_cast<std::int32_t>(max_players)) {
+        Show(this, kTextTooManyPlayers);
         return 0;
     }
     if (!ok) {
         return 0;
     }
-    const std::int32_t computers = Sum(*self->computers_per_team.Plain());
-    if (self->single_player != 0 && computers != humans - 1) {
+    const std::int32_t computers = Sum(*this->computers_per_team.Plain());
+    if (single_player != 0 && computers != humans - 1) {
         Win32_ThrowAssertmentFailed(texts::kWrongComputerCount.c_str(),
                                     texts::kNetdialogsFile.c_str(), kComputerCountLine);
     }
-    if (self->ladder != 0 && self->single_player == 0) {
-        if (!CheckLadder(self)) {
+    if (ladder != 0 && single_player == 0) {
+        if (!CheckLadder(this)) {
             ok = false;
         }
     }
-    if (self->goods_objective != 0 && self->single_player == 0) {
-        if (!ok || !EconomicWarAllowed(self)) {
+    if (goods_objective != 0 && single_player == 0) {
+        if (!ok || !EconomicWarAllowed(this)) {
             ok = false;
-            ShowEconomicWar(self);
+            ShowEconomicWar(this);
         }
     }
     return ok ? 1u : 0u;

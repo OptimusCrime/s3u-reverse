@@ -191,7 +191,7 @@ std::uint32_t CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, std::ui
 }
 
 // Purpose: The team list's row of a team (the identity).
-std::uint32_t CGameSetupDialog_TeamRow(CGameSetupDialog*, std::uint32_t team) {
+std::uint32_t CGameSetupDialog::TeamRow(std::uint32_t team) {
     return team;
 }
 
@@ -201,6 +201,6 @@ S3RE_FUNCTION(0x0048c550, CGameLaunchDialog_OnCancel);
 S3RE_FUNCTION(0x0048c820, CGameLaunchDialog_OnWarp);
 S3RE_FUNCTION(0x00486e60, CGameSetupDialog_OnParentChanged);
 S3RE_FUNCTION(0x004882b0, CGameSetupDialog_OnTeamListChanged);
-S3RE_FUNCTION(0x00488ab0, CGameSetupDialog_TeamRow);
+S3RE_METHOD(0x00488ab0, CGameSetupDialog::TeamRow);
 
 }  // namespace s3re::game

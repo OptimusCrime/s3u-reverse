@@ -91,11 +91,6 @@ using framework::CSimpleSurface;
 
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
-                                                    const PixelRect* srcRect, std::uint32_t flags);
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
-                                                const PixelRect* srcRect, std::uint32_t flags, void* fx);
 
 namespace {
 
@@ -159,33 +154,33 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
     return 0;
 }
 
-S3RE_FUNCTION(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);
+S3RE_METHOD(0x005bf2e0, framework::CSimpleSurface::CheckResult);
 
 // Purpose: Checks the result of a DirectDraw call on a surface: a lost
 // surface is restored through its owner, other failures become the game's
 // DirectDraw exception.
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where) {
+std::int32_t framework::CSimpleSurface::CheckResult(std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
-        self->owner->RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
+        owner->RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
         return hr;
     }
     DirectX_ThrowIfDDFailed(hr, where);
     return hr;
 }
 
-S3RE_FUNCTION(0x005bf0c0, DirectX_CSimpleSurface_DDBlt);
+S3RE_METHOD(0x005bf0c0, framework::CSimpleSurface::DDBlt);
 
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
 // busy and restoring lost surfaces.
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
+std::uint32_t framework::CSimpleSurface::DDBlt(const PixelRect* dst, s3re::game::framework::CSimpleSurface* src,
                                                 const PixelRect* srcRect, std::uint32_t flags, void* fx) {
     std::int32_t hr;
     do {
         ddraw::Surface* source = src != nullptr ? src->surface : nullptr;
-        hr = self->surface->Blt(dst, source, srcRect, flags | kDDBltWaitAsync, fx);
+        hr = surface->Blt(dst, source, srcRect, flags | kDDBltWaitAsync, fx);
         if (hr != 0 && hr != kWasStillDrawing) {
-            hr = DirectX_CSimpleSurface_CheckResult(self, hr, texts::kDDBltName.c_str());
+            hr = CheckResult(hr, texts::kDDBltName.c_str());
         }
         if (hr == kWasStillDrawing) {
             PauseThread(0);
@@ -194,18 +189,18 @@ std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, cons
     return 0;
 }
 
-S3RE_FUNCTION(0x005bf130, DirectX_CSimpleSurface_DDBltFast);
+S3RE_METHOD(0x005bf130, framework::CSimpleSurface::DDBltFast);
 
 // Purpose: Copies a rectangle of one surface to a position on another
 // without scaling (DirectDraw's fast blit), with the same waiting and error
 // handling as DDBlt.
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y,
+std::uint32_t framework::CSimpleSurface::DDBltFast(std::uint32_t x, std::uint32_t y,
                                                     s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags) {
     std::int32_t hr;
     do {
-        hr = self->surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
+        hr = surface->BltFast(x, y, src->surface, srcRect, flags | kDDBltFastWait);
         if (hr != 0 && hr != kWasStillDrawing) {
-            hr = DirectX_CSimpleSurface_CheckResult(self, hr, texts::kDDBltFastName.c_str());
+            hr = CheckResult(hr, texts::kDDBltFastName.c_str());
         }
         if (hr == kWasStillDrawing) {
             PauseThread(0);
@@ -235,9 +230,6 @@ std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, 
 //   shading tables.)
 // CLandscapeSurface scalar deleting destructor (0x0054be40): the same shape.
 
-void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self);
-framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, std::uint32_t flags);
-
 std::uint32_t framework::CSurface::Release() {
     createdInterface->Release();
     createdInterface = nullptr;
@@ -247,12 +239,12 @@ std::uint32_t framework::CSurface::Release() {
     return 0;
 }
 
-S3RE_FUNCTION(0x005bf240, DirectX_CSurface_Destroy);
+S3RE_METHOD(0x005bf240, framework::CSurface::Destroy);
 
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
-void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self) {
-    self->CSurface::~CSurface();
+void framework::CSurface::Destroy() {
+    this->CSurface::~CSurface();
 }
 
 framework::CSurface::~CSurface() noexcept(false) {
@@ -261,16 +253,16 @@ framework::CSurface::~CSurface() noexcept(false) {
     }
 }
 
-S3RE_FUNCTION(0x005bf220, DirectX_CSurface_DeletingDestroy);
+S3RE_METHOD(0x005bf220, framework::CSurface::DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of a surface wrapper
 // (destroys it and frees it when bit 0 of flags is set).
-framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, std::uint32_t flags) {
-    DirectX_CSurface_Destroy(self);
+framework::CSurface* framework::CSurface::DeletingDestroy(std::uint32_t flags) {
+    CSurface::Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {

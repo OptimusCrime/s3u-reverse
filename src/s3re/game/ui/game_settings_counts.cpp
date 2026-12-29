@@ -61,7 +61,6 @@ namespace s3re::game {
 // net/net_small.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_counts.cpp
-std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self);
 // ui/game_settings_local_player.cpp
 // ui/game_settings_vectors.cpp
 std::int32_t TeamVector_Index(TeamVector* self, std::int32_t index);
@@ -116,8 +115,8 @@ constexpr std::uint32_t kOther = 0x100;
 
 // Purpose: Classifies how the players are split into teams (probably which
 // team modes the game launch dialog and the lobby can offer).
-std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self) {
-    TeamVector* teams = self->teams.get();
+std::uint32_t GameSettings::TeamLayoutKind() {
+    TeamVector* teams = this->teams.get();
     if (teams->length == 2) {
         bool pairs = true;
         bool twoTwo = true;
@@ -137,7 +136,7 @@ std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self) {
             }
         }
         if (pairs) {
-            const bool option = (self->Option2A() & 0xff) != 0;
+            const bool option = (Option2A() & 0xff) != 0;
             return option ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
         if (twoTwo) {
@@ -170,31 +169,31 @@ std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self) {
 // Purpose: Changes the type of one player slot (human, computer, open...)
 // from the game launch dialog, telling the network code when the local
 // player leaves its slot.
-void GameSettings_SetPlayerType(GameSettings* self, std::int32_t index, std::uint32_t type) {
+void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
-    GameLock lock(&self->lock);
-    const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
+    GameLock lock(&this->lock);
+    const std::uint32_t current = SetupType(GrowingSetupAt(this, index));
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId =
-                GrowingSetupAt(self, index)->PlayerId();
-            (self->value80)->KillPlayer(netId, 0);
+                GrowingSetupAt(this, index)->PlayerId();
+            (value80)->KillPlayer(netId, 0);
         }
-        (GrowingSetupAt(self, index))->SetType(type);
+        (GrowingSetupAt(this, index))->SetType(type);
     }
-    if (self->TeamLayoutKind() != team_layout::kPairsWithOption) {
-        self->option2a = 0;
-        self->by_clan = 0;
+    if (TeamLayoutKind() != team_layout::kPairsWithOption) {
+        option2a = 0;
+        by_clan = 0;
     }
 }
 
 // Purpose: How many human players (the local one included) the game being
 // set up has.
-std::uint32_t GameSettings_HumanPlayerCount(GameSettings* self) {
-    GameLock lock(&self->lock);
+std::uint32_t GameSettings::HumanPlayerCount() {
+    GameLock lock(&this->lock);
     std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        const std::uint32_t type = SetupType(SetupAt(self, i));
+    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
+        const std::uint32_t type = SetupType(SetupAt(this, i));
         if (type == kTypeHuman || type == kTypeLocal) {
             ++count;
         }
@@ -203,11 +202,11 @@ std::uint32_t GameSettings_HumanPlayerCount(GameSettings* self) {
 }
 
 // Purpose: How many computer players the game being set up has.
-std::uint32_t GameSettings_ComputerPlayerCount(GameSettings* self) {
-    GameLock lock(&self->lock);
+std::uint32_t GameSettings::ComputerPlayerCount() {
+    GameLock lock(&this->lock);
     std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        if (SetupType(SetupAt(self, i)) == kTypeComputer) {
+    for (std::uint32_t i = 0; i < player_setups->length; ++i) {
+        if (SetupType(SetupAt(this, i)) == kTypeComputer) {
             ++count;
         }
     }
@@ -222,10 +221,10 @@ CTeam* GameSettings_TeamAt(GameSettings* self, std::int32_t index) {
                            &CTeam_Destroy);
 }
 
-S3RE_FUNCTION(0x00435ac0, GameSettings_HumanPlayerCount);
-S3RE_FUNCTION(0x00435ca0, GameSettings_ComputerPlayerCount);
+S3RE_METHOD(0x00435ac0, GameSettings::HumanPlayerCount);
+S3RE_METHOD(0x00435ca0, GameSettings::ComputerPlayerCount);
 S3RE_FUNCTION(0x00435680, GameSettings_TeamAt);
-S3RE_FUNCTION(0x00436b90, GameSettings_TeamLayoutKind);
-S3RE_FUNCTION(0x004347f0, GameSettings_SetPlayerType);
+S3RE_METHOD(0x00436b90, GameSettings::TeamLayoutKind);
+S3RE_METHOD(0x004347f0, GameSettings::SetPlayerType);
 
 }  // namespace s3re::game

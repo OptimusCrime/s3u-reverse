@@ -72,9 +72,9 @@ std::int32_t Selection(CDropdown* combo) {
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, String* directory, String* name,
-                                     std::uint8_t* isType1, fileformats::CMapFile** map) {
-    auto* dialog = self;
+void CMapSelectDialog::GetSelectedMap(String* directory, String* name,
+                                      std::uint8_t* isType1, fileformats::CMapFile** map) {
+    auto* dialog = this;
     if (dialog->use_map2654 != 0) {
         *map = dialog->map2654;
         dialog->map2654 = nullptr;
@@ -106,6 +106,6 @@ void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, String* directory, 
     dialog->map_file = nullptr;
 }
 
-S3RE_FUNCTION(0x00481e90, CMapSelectDialog_GetSelectedMap);
+S3RE_METHOD(0x00481e90, CMapSelectDialog::GetSelectedMap);
 
 }  // namespace s3re::game

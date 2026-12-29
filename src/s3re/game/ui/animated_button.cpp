@@ -63,12 +63,12 @@ S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const Pi
 
 // Purpose: Builds an animated button (GFX sequences for its states),
 // showing the first sequence's last frame.
-s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(ui::CAnimatedButton* button, const PixelRect* rect,
+s3re::game::ui::CAnimatedButton* ui::CAnimatedButton::Construct(const PixelRect* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
-    return CAnimatedButton_ConstructPart(button, rect, toggle, a, b, c, d, mostDerived);
+    return CAnimatedButton_ConstructPart(this, rect, toggle, a, b, c, d, mostDerived);
 }
 
-S3RE_FUNCTION(0x0041b0a0, CAnimatedButton_Construct);
+S3RE_METHOD(0x0041b0a0, ui::CAnimatedButton::Construct);
 
 }  // namespace s3re::game

@@ -114,7 +114,7 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::ui
     record.health = static_cast<std::uint8_t>(CGameData_SettlerStartHealth(world, settler));
     record.owner = static_cast<std::uint8_t>(player);
     record.job = SettlerJob::New;
-    record.direction = CGameData_RandomBelow6(world);
+    record.direction = world->RandomBelow6();
     record.counter = static_cast<std::uint16_t>(CGameData_Random(world) & kCounterMask);
     record.next = 0;
     record.prev = 0;
@@ -137,8 +137,8 @@ std::uint32_t CGameData_CreateSettler(CGameData* world, std::uint32_t x, std::ui
 
 // Purpose: Clears what a settler is doing (its job, its counter and the building it belongs to), probably
 // when it becomes idle.
-void CGameData_ClearSettlerJob(CGameData* world, std::uint32_t settler) {
-    Settler& record = world->settlers[settler];
+void CGameData::ClearSettlerJob(std::uint32_t settler) {
+    Settler& record = settlers[settler];
     record.job = SettlerJob::New;
     record.counter = 0;
     record.building = 0;
@@ -146,16 +146,16 @@ void CGameData_ClearSettlerJob(CGameData* world, std::uint32_t settler) {
 
 // Purpose: Gives a settler back the animation and counter it saved earlier (probably after an
 // interruption).
-void CGameData_RestoreSettlerAnimation(CGameData* world, std::uint32_t settler) {
-    Settler& record = world->settlers[settler];
+void CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
+    Settler& record = settlers[settler];
     record.animation = record.saved_animation;
     record.counter = record.saved_counter;
 }
 
 S3RE_FUNCTION(0x00510470, CGameData_SettlerStartHealth);
 S3RE_FUNCTION(0x0050c9e0, CGameData_CreateSettler);
-S3RE_FUNCTION(0x00510440, CGameData_ClearSettlerJob);
-S3RE_FUNCTION(0x0050e380, CGameData_RestoreSettlerAnimation);
+S3RE_METHOD(0x00510440, CGameData::ClearSettlerJob);
+S3RE_METHOD(0x0050e380, CGameData::RestoreSettlerAnimation);
 
 // ---------------------------------------------------------------------------
 // Job helpers
@@ -163,7 +163,7 @@ S3RE_FUNCTION(0x0050e380, CGameData_RestoreSettlerAnimation);
 
 // Purpose: Whether a settler's job is one of two (Nothing 1 or UnitIdle 55, 0x37) that are probably
 // "standing around" states, which the settler update and the path finder treat specially.
-std::uint32_t CGameData_IsSettlerJob01Or37(CGameData*, std::uint32_t job) {
+std::uint32_t CGameData::IsSettlerJob01Or37(std::uint32_t job) {
     // Full 32-bit compares; AL holds the result, the rest of EAX is the argument's.
     const bool idle = job == Value(SettlerJob::Nothing) || job == Value(SettlerJob::UnitIdle);
     return (job & 0xffffff00u) | (idle ? 1u : 0u);
@@ -171,7 +171,7 @@ std::uint32_t CGameData_IsSettlerJob01Or37(CGameData*, std::uint32_t job) {
 
 // Purpose: The job that follows job Nothing (StepAside) or UnitIdle (UnitWalk), probably when the settler
 // has to make room; 0 for other jobs.
-std::uint32_t CGameData_JobAfter01Or37(CGameData*, std::uint32_t job) {
+std::uint32_t CGameData::JobAfter01Or37(std::uint32_t job) {
     if (job == Value(SettlerJob::Nothing)) {
         return Value(SettlerJob::StepAside);
     }
@@ -181,7 +181,7 @@ std::uint32_t CGameData_JobAfter01Or37(CGameData*, std::uint32_t job) {
     return 0;
 }
 
-S3RE_FUNCTION(0x004fa6b0, CGameData_IsSettlerJob01Or37);
-S3RE_FUNCTION(0x004faa40, CGameData_JobAfter01Or37);
+S3RE_METHOD(0x004fa6b0, CGameData::IsSettlerJob01Or37);
+S3RE_METHOD(0x004faa40, CGameData::JobAfter01Or37);
 
 }  // namespace s3re::game

@@ -21,7 +21,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/main_menu_serial.cpp
-std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self);
 // ui/ui_group_children.cpp
 
 namespace {

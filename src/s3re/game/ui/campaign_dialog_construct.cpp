@@ -193,12 +193,12 @@ S3RE_CONSTRUCT_PART(CCampaignDialog, CCampaignDialog_ConstructPart, gfx::CGraphi
 // second text, a picture of the campaign, start and back buttons; asks
 // for the mission's CD and plays the spoken briefing, and marks the
 // missions of the group up to this one as available (probably).
-s3re::game::CCampaignDialog* CCampaignDialog_Construct(CCampaignDialog* dialog, gfx::CGraphicsData* graphicsData,
+s3re::game::CCampaignDialog* CCampaignDialog::Construct(gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
-    return CCampaignDialog_ConstructPart(dialog, graphicsData, drawThread, mission, mostDerived);
+    return CCampaignDialog_ConstructPart(this, graphicsData, drawThread, mission, mostDerived);
 }
 
-S3RE_FUNCTION(0x00478b90, CCampaignDialog_Construct);
+S3RE_METHOD(0x00478b90, CCampaignDialog::Construct);
 
 }  // namespace s3re::game

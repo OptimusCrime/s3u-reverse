@@ -69,24 +69,21 @@ void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
 
 }  // namespace
 
-void CNetThread_OnNetAcknowledge(NetThread* self, const std::uint8_t* message,
-                                                     std::uint32_t player);
-
-S3RE_FUNCTION(0x0046d190, CNetThread_OnNetAcknowledge);
+S3RE_METHOD(0x0046d190, net::NetThread::OnNetAcknowledge);
 
 // Purpose: A player acknowledged one of our guaranteed packets: records its
 // ping and, once every player has acknowledged it, drops the packet from
 // the resend list.
-void CNetThread_OnNetAcknowledge(NetThread* self, const std::uint8_t* message,
+void net::NetThread::OnNetAcknowledge(const std::uint8_t* message,
                                                      std::uint32_t player) {
-    net::NetThread* const view = self;
-    if (self->ttp_refused != 0) {
-        if (self->debug_log != 0) {
+    net::NetThread* const view = this;
+    if (ttp_refused != 0) {
+        if (debug_log != 0) {
             GameDebugLog(texts::kNetAcknowledgeRefused);
         }
         return;
     }
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetOnNetAcknowledge, player, static_cast<std::uint32_t>(message[4]),
                      static_cast<std::uint32_t>(message[5]));
     }
@@ -105,7 +102,7 @@ void CNetThread_OnNetAcknowledge(NetThread* self, const std::uint8_t* message,
     }
     if ((packet->IsAcknowledged(player) & 0xff) == 0) {
         const std::uint32_t sent = packet->GetSentTime();
-        self->OnPingTimeReceived(player, self->now - sent);
+        OnPingTimeReceived(player, now - sent);
     }
     if ((packet->Acknowledge(player) & 0xff) == 0) {
         return;

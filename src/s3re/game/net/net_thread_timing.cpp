@@ -61,20 +61,18 @@ std::int32_t Truncate(double value) {
 
 }  // namespace
 
-void CNetThread_SetTimesFromPing(NetThread* self);
-
-S3RE_FUNCTION(0x0046f100, CNetThread_SetTimesFromPing);
+S3RE_METHOD(0x0046f100, net::NetThread::SetTimesFromPing);
 
 // Purpose: Derives the multiplayer lockstep's lead and transfer times from
 // the measured ping (longer pings: commands planned further ahead, rarer
 // transfers).
-void CNetThread_SetTimesFromPing(NetThread* self) {
-    const std::uint32_t ping = self->ping;
+void net::NetThread::SetTimesFromPing() {
+    const std::uint32_t ping = this->ping;
     const double p = static_cast<double>(ping);
-    self->ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);
-    self->ping_steps228 = Truncate(Clamp(p * kShortFactor + kZero, kMinLead, kMaxShortLead) * kStepsPerMs);
-    self->transfer_interval = Truncate(Clamp(p * kIntervalFactor + kZero, kMinInterval, kMaxInterval));
-    self->transfer_min = static_cast<std::int32_t>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
+    ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);
+    ping_steps228 = Truncate(Clamp(p * kShortFactor + kZero, kMinLead, kMaxShortLead) * kStepsPerMs);
+    transfer_interval = Truncate(Clamp(p * kIntervalFactor + kZero, kMinInterval, kMaxInterval));
+    transfer_min = static_cast<std::int32_t>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
 }
 
 }  // namespace s3re::game

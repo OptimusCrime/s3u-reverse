@@ -94,8 +94,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/game_settings_local_player.cpp
-void CTeam_CheckClans(CTeam* self, std::uint32_t);
-std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t clan);
 
 // Our replacements called here.
 // framework/folded_getters.cpp
@@ -108,17 +106,11 @@ std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
 framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
-s3re::game::framework::CPlayer* DirkPlayer_NetPlayer(DirkPlayer* self);
 // ui/game_player_setup_net_data.cpp
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_load.cpp
 // ui/game_settings_local_player.cpp
-void CTeam_CheckClans(CTeam* self, std::uint32_t);
-void DirkPlayer_AttachNetPlayer(DirkPlayer* self, std::uint32_t id, std::uint32_t b,
-                                                    s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
-std::uint32_t GameSettings_FindTeamForClan(GameSettings* self, std::uint32_t clan);
-void DirkPlayer_SetType(DirkPlayer* self, std::uint32_t type);
 // ui/game_settings_players.cpp
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
 DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, const DirkPlayer* from);
@@ -126,7 +118,6 @@ DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, const DirkPlayer* from);
 // ui/game_settings_vectors.cpp
 std::int32_t PlayerVector_Index(PlayerSetupVector* self, std::int32_t index);
 std::int32_t TeamVector_Index(TeamVector* self, std::int32_t index);
-std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self);
 
 namespace {
 
@@ -288,8 +279,7 @@ std::uint8_t GameSettings_AddNetPlayer(GameSettings* self, s3re::game::framework
             added = 1;
         }
         for (std::uint32_t j = 0; j < self->player_setups->length; ++j) {
-            DirkPlayer_LogSlot(
-                InlinedVectorAtResize<true>(Setups(self), static_cast<std::int32_t>(j), &PlayerVector_Resize));
+            InlinedVectorAtResize<true>(Setups(self), static_cast<std::int32_t>(j), &PlayerVector_Resize)->LogSlot();
         }
         message->Destroy();
     } S3RE_FINALLY {
@@ -345,21 +335,20 @@ std::uint32_t GameSettings_NetIdOfPlayer(GameSettings* self, std::uint32_t id) {
     return result;
 }
 
-void GameSettings_DestroyPlayer(GameSettings* self, std::uint32_t id, std::uint32_t flag);
-S3RE_FUNCTION(0x00434a00, GameSettings_DestroyPlayer);
+S3RE_METHOD(0x00434a00, GameSettings::DestroyPlayer);
 
 // Purpose: A network player left the game setup: its slot is marked (type
 // 3 with the flag, probably "left"; otherwise reset to an open human slot).
-void GameSettings_DestroyPlayer(GameSettings* self, std::uint32_t id, std::uint32_t flag) {
+void GameSettings::DestroyPlayer(std::uint32_t id, std::uint32_t flag) {
     framework::CLock lock{};
-    lock.Lock(&self->lock);
+    lock.Lock(&this->lock);
     S3RE_TRY {
-        const std::int32_t index = FindSetup(self, id);
+        const std::int32_t index = FindSetup(this, id);
         GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
         if (flag & 0xff) {
-            (SetupAddress(self, SetupIndex(self, index)))->SetType(kTypeLeft);
+            (SetupAddress(this, SetupIndex(this, index)))->SetType(kTypeLeft);
         } else {
-            DirkPlayer* const setup = InlinedVectorAt(Setups(self), index, &DirkPlayer_CopyConstruct,
+            DirkPlayer* const setup = InlinedVectorAt(Setups(this), index, &DirkPlayer_CopyConstruct,
                                                       &DirkPlayer_Destruct);
             setup->SetType(kTypeHuman);
         }
@@ -401,25 +390,24 @@ void GameSettings_AttachNetPlayerToSlot(GameSettings* self, s3re::game::framewor
         ->AttachNetPlayer(netId, playerId, player, 0);
 }
 
-void GameSettings_UpdatePlayerFromNet(GameSettings* self, std::uint32_t id);
-S3RE_FUNCTION(0x00435820, GameSettings_UpdatePlayerFromNet);
+S3RE_METHOD(0x00435820, GameSettings::UpdatePlayerFromNet);
 
 // Purpose: When a player's data arrives over the network during the game
 // setup, updates that player's setup; the host also applies the player's
 // race choice and settles the party (team) requests.
-void GameSettings_UpdatePlayerFromNet(GameSettings* self, std::uint32_t id) {
+void GameSettings::UpdatePlayerFromNet(std::uint32_t id) {
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(&self->lock);
+    lock.Lock(&this->lock);
     S3RE_TRY {
-        const std::int32_t index = FindSetup(self, id);
-        (SetupAddress(self, SetupIndex(self, index)))->ReadNetPlayerData();
-        if (self->IsHost() & 0xff) {
-            const std::int32_t from = SetupIndex(self, index);
-            const std::int32_t to = SetupIndex(self, index);
+        const std::int32_t index = FindSetup(this, id);
+        (SetupAddress(this, SetupIndex(this, index)))->ReadNetPlayerData();
+        if (IsHost() & 0xff) {
+            const std::int32_t from = SetupIndex(this, index);
+            const std::int32_t to = SetupIndex(this, index);
             const std::uint32_t race =
-                (SetupAddress(self, from))->RequestedRace();
-            (SetupAddress(self, to))->SetRace(race);
-            self->ResolveTeamRequests();
+                (SetupAddress(this, from))->RequestedRace();
+            (SetupAddress(this, to))->SetRace(race);
+            ResolveTeamRequests();
         }
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0

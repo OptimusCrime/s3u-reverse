@@ -169,7 +169,7 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     const char* number = msvc6::Crt_ultoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&withNumber, &withLineText, number);
     msvc6::String_ConcatString(&whole, &withNumber, &newline);
-    msvc6::String_FromSubstrDefault(result, &whole, 0, 0xFFFFFFFFu);
+    result->FromSubstrDefault(&whole, 0, 0xFFFFFFFFu);
     String* const destroyed[] = {&whole, &withNumber, &withLineText, &withFile, &withFileText,
                                  &withExpression, &head, &lineText, &newline};
     for (String* s : destroyed) {
@@ -230,7 +230,7 @@ framework::COutOfMemory::COutOfMemory(const String* text)
     msvc6::String_ConcatString(&whole, &withMessage, &fullStop);
     CallEraseAndFree(&whole);
     CallEraseAndFree(&withMessage);
-    msvc6::String_Split(&head);
+    head.Split();
     EraseAndFree(&head);
     CallEraseAndFree(&fullStop);
 }

@@ -306,14 +306,12 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 }  // namespace
 
-void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self);
-
-S3RE_FUNCTION(0x0047b1d0, CLoadGameDialog_FillSaveGameList);
+S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
-void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self) {
+void CLoadGameDialog::FillSaveGameList() {
     String folder{};
     String pattern{};
     String joinedFolder{};
@@ -334,26 +332,26 @@ void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self) {
             EraseThenTidy(&joinedPattern);
             mapFileAt->Construct(0u);
             S3RE_TRY {
-                auto* names = self->names.Plain();
+                auto* names = this->names.Plain();
                 watcom::StringVector_Resize(names, 0u);
                 names->length = 0;
-                auto* headers = self->chunks.Plain();
+                auto* headers = chunks.Plain();
                 watcom::ChunkDescriptionBareResize(headers, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
                 const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
                 if (handle != kNoHandle) {
                     do {
-                        ReadSave(self, mapFileAt, &folder, findData.name);
+                        ReadSave(this, mapFileAt, &folder, findData.name);
                     } while (msvc6::HostCrt_FindNext(handle, &findData) == 0);
                     msvc6::HostCrt_FindClose(handle);
                 }
-                auto* list = &self->list;
+                auto* list = &this->list;
                 list->Clear();
                 list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
                 list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
                 for (std::uint32_t row = 0; row < headers->length; ++row) {
-                    FillRow(self, row, buffer);
+                    FillRow(this, row, buffer);
                 }
                 list->ScrollTo(0u);
             } S3RE_FINALLY {

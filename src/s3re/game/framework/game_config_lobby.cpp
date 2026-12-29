@@ -42,36 +42,36 @@ void AssignWhole(msvc6::String* target, const msvc6::String* source) {
 
 // Purpose: Takes a newly entered serial number and stores the settings
 // (with the serial, encoded) in the registry.
-void GameConfig_SetSerial(GameConfig* self, const msvc6::String* serial) {
-    AssignWhole(&self->serial, serial);
-    self->serial_unencoded = 1;
-    self->WriteSettings();
+void GameConfig::SetSerial(const msvc6::String* serial) {
+    AssignWhole(&this->serial, serial);
+    serial_unencoded = 1;
+    WriteSettings();
 }
 
 // Purpose: Remembers the online lobby's login (probably the account name and
 // password and two flags) for the next time.
-void GameConfig_SetLobbyLogin(GameConfig* self, std::uint32_t flag, const msvc6::String* a,
-                              const msvc6::String* b, std::uint32_t c) {
-    self->byte98 = static_cast<std::uint8_t>(flag);
-    AssignWhole(&self->string9c, a);
-    AssignWhole(&self->stringAC, b);
-    self->byteBC = static_cast<std::uint8_t>(c);
+void GameConfig::SetLobbyLogin(std::uint32_t flag, const msvc6::String* a,
+                               const msvc6::String* b, std::uint32_t c) {
+    byte98 = static_cast<std::uint8_t>(flag);
+    AssignWhole(&string9c, a);
+    AssignWhole(&stringAC, b);
+    byteBC = static_cast<std::uint8_t>(c);
     if (static_cast<std::uint8_t>(flag) != 0) {
-        self->first_logon = 0;
+        first_logon = 0;
     }
 }
 
 // Purpose: Gives the online lobby's stored login to the startup code.
-std::uint32_t GameConfig_GetLobbyLogin(const GameConfig* self, msvc6::String* a,
-                                       msvc6::String* b, std::uint8_t* c) {
-    AssignWhole(a, &self->string9c);
-    AssignWhole(b, &self->stringAC);
-    *c = self->byteBC;
-    return self->byte98;
+std::uint32_t GameConfig::GetLobbyLogin(msvc6::String* a,
+                                        msvc6::String* b, std::uint8_t* c) const {
+    AssignWhole(a, &string9c);
+    AssignWhole(b, &stringAC);
+    *c = byteBC;
+    return byte98;
 }
 
-S3RE_FUNCTION(0x00411bc0, GameConfig_SetSerial);
-S3RE_FUNCTION(0x00412380, GameConfig_SetLobbyLogin);
-S3RE_FUNCTION(0x004125c0, GameConfig_GetLobbyLogin);
+S3RE_METHOD(0x00411bc0, GameConfig::SetSerial);
+S3RE_METHOD(0x00412380, GameConfig::SetLobbyLogin);
+S3RE_METHOD(0x004125c0, GameConfig::GetLobbyLogin);
 
 }  // namespace s3re::game

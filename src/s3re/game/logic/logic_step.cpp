@@ -71,6 +71,7 @@
 // original and never copied, ours are 0.
 
 #include "game/call.h"
+#include "game/ai/ai_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
@@ -115,17 +116,7 @@ std::uint32_t App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t CGameData_BuildMinimap(CGameData* world);  // map/minimap.cpp
-std::uint32_t CGameData_UpdateAllBorderFlags(CGameData* world);  // map/map_terrain.cpp
-void CGameData_UpdateEnvironment(CGameData* world);  // environment/environment.cpp
-std::uint32_t CGameData_UpdateEconomy(CGameData* world);  // economy/update_economy.cpp
-void CComputerPlayer_Step(ai::ComputerPlayer* self);  // ai/ai_computer_player_step.cpp
-std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self);  // logic/game_end_check.cpp
-void CLogicThread_UpdateTutorial(CLogicThread* self);  // logic/tutorial.cpp
-std::uint32_t CGameData_FinishInitialising(CGameData* world);  // world/finish_initialising.cpp
 void NoOp();  // ai/ai_constant_slots.cpp
-void CLogicThread_ProcessEvents(CLogicThread* self);  // logic/events/process_events.cpp
-void CLogicThread_UpdateLobby(CLogicThread* self);  // logic/logic_thread_calls.cpp
-std::uint32_t CLogicThread_AgeMessages(CLogicThread* self);  // logic/logic_thread_members.cpp
 
 namespace {
 
@@ -338,7 +329,7 @@ void CheckObjectiveTime(CLogicThread* self) {
         for (std::uint32_t slice = 0; slice < kMinimapSlices; ++slice) {
             self->world->UpdateMinimapSlice(slice);
         }
-        CGameData_UpdateAllBorderFlags(self->world);
+        self->world->UpdateAllBorderFlags();
         return;
     }
     const std::uint32_t warningTick = (static_cast<std::uint32_t>(world->objective_timeout) * kMsPerMinute -
@@ -374,18 +365,18 @@ void UpdateWorld(CLogicThread* self) {
     if (g_simulationPaused != 0) {
         return;
     }
-    CGameData_UpdateEnvironment(self->world);
+    self->world->UpdateEnvironment();
     PrepareDrawDataUnlessFastForward(self);
-    CGameData_UpdateEconomy(self->world);
+    self->world->UpdateEconomy();
     PrepareDrawDataUnlessFastForward(self);
-    CGameData_UpdateSettlers(self->world);
+    self->world->UpdateSettlers();
     PrepareDrawDataUnlessFastForward(self);
     if (g_simulationPaused != 0) {
         return;
     }
     for (ai::ComputerPlayer* const player : self->computer_players) {
         if (player != nullptr) {
-            CComputerPlayer_Step(player);
+            player->Step();
         }
     }
 }
@@ -395,7 +386,7 @@ void CheckGameEnd(CLogicThread* self) {
     if (g_gameOutcome != kOutcomeOpen || g_worldUpdateDisabled != 0) {
         return;
     }
-    const std::int32_t outcome = static_cast<std::int8_t>(CLogicThread_CheckGameEnd(self));
+    const std::int32_t outcome = static_cast<std::int8_t>(self->CheckGameEnd());
     g_gameOutcome = outcome;
     if (outcome == kOutcomeLost) {
         PushPlayerMessage(self, kCommandLost);
@@ -408,7 +399,7 @@ void CheckGameEnd(CLogicThread* self) {
 // the step's commands weren't all there yet.
 void RunTick(CLogicThread* self) {
     self->world->command_attempts += kCommandAttemptStep;
-    if (CLogicThread_ExecuteCommands(self) != kCommandsDone) {
+    if (self->ExecuteCommands() != kCommandsDone) {
         return;
     }
     if (g_gameOutcome == kOutcomeWon) {
@@ -425,7 +416,7 @@ void RunTick(CLogicThread* self) {
     EndMapReveal(self);
     UpdateWorld(self);
     if (g_campaignMission == kMissionTutorial) {
-        CLogicThread_UpdateTutorial(self);
+        self->UpdateTutorial();
     }
     CheckGameEnd(self);
 }
@@ -441,7 +432,7 @@ void CLogicThread_Step_Impl(CLogicThread* self) {
         FirstStepOfGame(self);
     }
     if (self->start_state == kStartFinishInitialising) {
-        CGameData_FinishInitialising(self->world);
+        self->world->FinishInitialising();
         self->start_state = 0;
         self->mouse_x = 1;
         self->mouse_y = 1;
@@ -455,8 +446,8 @@ void CLogicThread_Step_Impl(CLogicThread* self) {
     self->previous_step_time = self->step_time;
     self->step_time = Milliseconds();
     WaitForTick(self);
-    CLogicThread_ProcessEvents(self);
-    CLogicThread_UpdateLobby(self);
+    self->ProcessEvents();
+    self->UpdateLobby();
     if (g_worldUpdateDisabled != 0) {
         ShowWorldStopped(self);
     }
@@ -468,7 +459,7 @@ void CLogicThread_Step_Impl(CLogicThread* self) {
         RunTick(self);
         g_gameTick = self->tick;
     }
-    CLogicThread_AgeMessages(self);
+    self->AgeMessages();
     if (g_stepCountdown == 0) {
         PrepareDrawData(self, g_lastSignalled == self->draw_request_event);
     }

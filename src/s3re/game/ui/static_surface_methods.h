@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::ui::CStaticSurface* CStaticSurface_Construct(s3re::game::ui::CStaticSurface* self, const s3re::PixelRect* rect);
-void CStaticSurface_Destroy(s3re::game::ui::CStaticSurface* self);
-std::uint32_t CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
-s3re::game::framework::CSurface* CStaticSurface_GetSurface(s3re::game::ui::CStaticSurface* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CStaticSurface* CStaticSurface::Construct(const s3re::PixelRect* rect) {
-    return s3re::game::CStaticSurface_Construct(this, rect);
-}
-__forceinline void CStaticSurface::Destroy() {
-    return s3re::game::CStaticSurface_Destroy(this);
-}
-__forceinline std::uint32_t CStaticSurface::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB) {
-    return s3re::game::CStaticSurface_Draw(this, surface, rectA, rectB);
-}
-__forceinline s3re::game::framework::CSurface* CStaticSurface::GetSurface() {
-    return s3re::game::CStaticSurface_GetSurface(this);
-}
 
 }  // namespace s3re::game::ui

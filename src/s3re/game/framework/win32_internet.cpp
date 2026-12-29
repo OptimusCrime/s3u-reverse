@@ -125,9 +125,6 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
 std::uint32_t Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                 std::uint32_t* length);  // below
 framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self);             // framework/win32_wininet_loader.cpp
-void Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self);      // framework/win32_internet.cpp
-std::uint32_t Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self);        // framework/win32_internet.cpp
-framework::CFTPSession* Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* handle);  // framework/win32_internet.cpp
 
 namespace framework {
 
@@ -298,8 +295,8 @@ S3RE_FUNCTION(0x006184d0, Win32_CWininetLoader_FtpGetFileA);
 // ---------------------------------------------------------------------------
 
 // Purpose: makes the owner of a WinINet handle (loads wininet.dll first).
-framework::CInternetHandle* Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void* handle, std::uint32_t owns) {
-    return ::new (self) CInternetHandle(handle, owns);
+framework::CInternetHandle* framework::CInternetHandle::Construct(void* handle, std::uint32_t owns) {
+    return ::new (this) CInternetHandle(handle, owns);
 }
 
 framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt) {
@@ -309,17 +306,17 @@ framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt
 }
 
 // Purpose: destroys an Internet handle object and frees it when asked.
-framework::CInternetHandle* Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, std::uint32_t flags) {
-    static_cast<framework::CInternetHandle*>(self)->Destroy();
+framework::CInternetHandle* framework::CInternetHandle::ScalarDeletingDestructor(std::uint32_t flags) {
+    static_cast<framework::CInternetHandle*>(this)->Destroy();
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
+        msvc6::GameOperatorDelete(this);
     }
-    return self;
+    return this;
 }
 
 // Purpose: closes the handle when the object goes away.
-void Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self) {
-    self->CInternetHandle::~CInternetHandle();
+void framework::CInternetHandle::Destroy() {
+    this->CInternetHandle::~CInternetHandle();
 }
 
 framework::CInternetHandle::~CInternetHandle() noexcept(false) {
@@ -329,8 +326,8 @@ framework::CInternetHandle::~CInternetHandle() noexcept(false) {
 }
 
 // Purpose: closes the WinINet handle if this object owns it, and forgets it.
-std::uint32_t Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self) {
-    CInternetHandle* const object = self;
+std::uint32_t framework::CInternetHandle::Close() {
+    CInternetHandle* const object = this;
     std::uint32_t result = 0;
     if (object->owns != 0) {
         result = Win32_CWininetLoader_InternetCloseHandle(object->handle);
@@ -344,21 +341,21 @@ std::uint32_t Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle
 }
 
 // Purpose: hands a handle (and its ownership) over from another object.
-framework::CInternetHandle* Win32_CInternetHandle_Assign(s3re::game::framework::CInternetHandle* self, CInternetHandle* other) {
-    if (other != self) {
-        CInternetHandle* const target = self;
+framework::CInternetHandle* framework::CInternetHandle::Assign(CInternetHandle* other) {
+    if (other != this) {
+        CInternetHandle* const target = this;
         CInternetHandle* const source = other;
         target->handle = source->handle;
         target->owns = source->owns;
         source->owns = 0;
     }
-    return self;
+    return this;
 }
 
 // Purpose: takes a new WinINet handle and routes its status callbacks to
 // this object.
-std::uint32_t Win32_CInternetHandle_Attach(s3re::game::framework::CInternetHandle* self, void* handle, std::uint32_t owns) {
-    CInternetHandle* const object = self;
+std::uint32_t framework::CInternetHandle::Attach(void* handle, std::uint32_t owns) {
+    CInternetHandle* const object = this;
     object->owns = static_cast<std::uint8_t>(owns);
     object->handle = handle;
     const std::uint32_t old = Win32_CWininetLoader_InternetSetStatusCallback(handle, kStatusCallbackThunk);
@@ -369,19 +366,19 @@ std::uint32_t Win32_CInternetHandle_Attach(s3re::game::framework::CInternetHandl
 }
 
 // Purpose: remembers the last status WinINet reported for the handle.
-std::uint32_t Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, std::uint32_t status,
-                                                     const void*, std::uint32_t) {
-    self->lastStatus = status;
+std::uint32_t framework::CInternetHandle::OnStatusCallback(std::uint32_t status,
+                                                           const void*, std::uint32_t) {
+    lastStatus = status;
     return status;
 }
 
-S3RE_FUNCTION(0x00618510, Win32_CInternetHandle_Construct);
-S3RE_FUNCTION(0x00618540, Win32_CInternetHandle_ScalarDeletingDestructor);
-S3RE_FUNCTION(0x00618560, Win32_CInternetHandle_Destroy);
-S3RE_FUNCTION(0x00618580, Win32_CInternetHandle_Close);
-S3RE_FUNCTION(0x006187c0, Win32_CInternetHandle_Assign);
-S3RE_FUNCTION(0x006187e0, Win32_CInternetHandle_Attach);
-S3RE_FUNCTION(0x00618a20, Win32_CInternetHandle_OnStatusCallback);
+S3RE_METHOD(0x00618510, framework::CInternetHandle::Construct);
+S3RE_METHOD(0x00618540, framework::CInternetHandle::ScalarDeletingDestructor);
+S3RE_METHOD(0x00618560, framework::CInternetHandle::Destroy);
+S3RE_METHOD(0x00618580, framework::CInternetHandle::Close);
+S3RE_METHOD(0x006187c0, framework::CInternetHandle::Assign);
+S3RE_METHOD(0x006187e0, framework::CInternetHandle::Attach);
+S3RE_METHOD(0x00618a20, framework::CInternetHandle::OnStatusCallback);
 
 // Purpose: WinINet's status callback for the framework's internet handles:
 // passes each status report on to the handle it belongs to (slot 1,
@@ -432,8 +429,8 @@ framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framewo
 }
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
-framework::CFTPSession* Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void* handle) {
-    return ::new (self) CFTPSession(handle);
+framework::CFTPSession* framework::CFTPSession::Construct(void* handle) {
+    return ::new (this) CFTPSession(handle);
 }
 
 framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {
@@ -441,13 +438,13 @@ framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 
 
 // Purpose: downloads one file from the FTP server; a failure becomes an
 // exception with the server's answer.
-std::uint32_t Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self, const char* remote, const char* local,
-                                        std::uint32_t failIfExists, std::uint32_t attributes,
-                                        std::uint32_t flags) {
-    CFTPSession* const session = self;
+std::uint32_t framework::CFTPSession::GetFile(const char* remote, const char* local,
+                                              std::uint32_t failIfExists, std::uint32_t attributes,
+                                              std::uint32_t flags) {
+    CFTPSession* const session = this;
     session->bytesReceived = 0;
     const std::uint32_t result = Win32_CWininetLoader_FtpGetFileA(
-        session->handle, remote, local, failIfExists, attributes, flags, self);
+        session->handle, remote, local, failIfExists, attributes, flags, this);
     if (result == 0) {
         if (LastSystemError() == kErrorInternetExtendedError) {
             ThrowServerAnswer(texts::kResultExpression.c_str(), kLineGetFileAnswer, texts::kGetFileWhere.c_str(),
@@ -461,22 +458,22 @@ std::uint32_t Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self
 
 S3RE_FUNCTION(0x00618a90, Win32_CInternetConnection_Open);
 S3RE_FUNCTION(0x00618cf0, Win32_CInternetConnection_FTPConnect);
-S3RE_FUNCTION(0x00619110, Win32_CFTPSession_Construct);
-S3RE_FUNCTION(0x00619140, Win32_CFTPSession_GetFile);
+S3RE_METHOD(0x00619110, framework::CFTPSession::Construct);
+S3RE_METHOD(0x00619140, framework::CFTPSession::GetFile);
 
 // Purpose: the FTP session's status callback: besides remembering the
 // status, counts the bytes received so far (the download progress the
 // lobby's FTP thread shows, probably).
-std::uint32_t Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, std::uint32_t status,
-                                                 const void* info, std::uint32_t length) {
-    std::uint32_t result = self->CInternetHandle::OnStatusCallback(status, info, length);
+std::uint32_t framework::CFTPSession::OnStatusCallback(std::uint32_t status,
+                                                       const void* info, std::uint32_t length) {
+    std::uint32_t result = CInternetHandle::OnStatusCallback(status, info, length);
     if (status == kStatusResponseReceived) {
-        self->bytesReceived += *static_cast<const std::uint32_t*>(info);
-        result = self->bytesReceived;
+        bytesReceived += *static_cast<const std::uint32_t*>(info);
+        result = bytesReceived;
     }
     return result;
 }
 
-S3RE_FUNCTION(0x00619560, Win32_CFTPSession_OnStatusCallback);
+S3RE_METHOD(0x00619560, framework::CFTPSession::OnStatusCallback);
 
 }  // namespace s3re::game

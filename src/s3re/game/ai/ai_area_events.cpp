@@ -183,12 +183,11 @@ struct MineFood {
 }  // namespace
 
 void COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* area);
-void AI_CEvaLand_AddArea(AiLandEvaluation* self, std::uint32_t area, std::uint32_t player);
 void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);
 
 S3RE_FUNCTION(0x005724e0, COMP_FoodForMines);
 S3RE_FUNCTION(0x00572a30, COMP_FoodForMinesOptimum);
-S3RE_FUNCTION(0x00555260, AI_CEvaLand_AddArea);
+S3RE_METHOD(0x00555260, ai::AiLandEvaluation::AddArea);
 
 // Purpose: Tells a computer player's economy area which mine food to
 // produce: the food a mine eats that isn't in stock gets its production
@@ -399,7 +398,7 @@ void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
 // player now owns (at game start for each of its areas, and when an area
 // changes owner): its candidate places per building type and its building
 // counts; sends the mine food settings.
-void AI_CEvaLand_AddArea(AiLandEvaluation* self, std::uint32_t area, std::uint32_t player) {
+void ai::AiLandEvaluation::AddArea(std::uint32_t area, std::uint32_t player) {
     // The original constructs the trees with pointers to uninitialized stack
     // bytes (the comparator and allocator bytes, copied into the node's
     // trees, never read); ours 0.
@@ -410,16 +409,16 @@ void AI_CEvaLand_AddArea(AiLandEvaluation* self, std::uint32_t area, std::uint32
         tree.Construct(&kEmptyObject, &kEmptyObject);
     }
     InitRecordFields(*record, area);
-    self->FillAreaSiteLists(record, player);
+    FillAreaSiteLists(record, player);
 
-    AiList& list = self->lists[player & 0xffff];
+    AiList& list = lists[player & 0xffff];
     AiAreaNode* inserted;
     AI_AreaList_insert(&list, &inserted, list.head, record);
     using CountFn = std::uint32_t (*)(const void* player, const void* area);
     AI_CountNodeBuildingsByType(ai::LowWord(player), ai::LowWord(area));
 
     // The new node is the list's last (re-read from the list).
-    AiAreaNode* node = self->lists[player & 0xffff].head->prev;
+    AiAreaNode* node = lists[player & 0xffff].head->prev;
     if (AI_CheckBasicEconomy(ai::LowWord(player), node) == 0) {
         node->value.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
         node->value.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
@@ -714,15 +713,13 @@ void OnWorkerIdle(std::uint32_t id) {
 
 }  // namespace
 
-std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self);
-
-S3RE_FUNCTION(0x00554980, AI_CEvaLand_ProcessPendingEvents);
+S3RE_METHOD(0x00554980, ai::AiLandEvaluation::ProcessPendingEvents);
 
 // Purpose: Brings the computer players' land evaluation up to date with what
 // happened in the world since the last step (buildings finished, placed,
 // conquered or gone, areas changing owner); stops after a new site of a
 // computer player (returns 1) so that only one is handled per step.
-std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self) {
+std::uint32_t ai::AiLandEvaluation::ProcessPendingEvents() {
     layout::Ring1000Indices& ring = g_aiWorld.get()->pending_event_index;
     // Event 3's place for the following event 6 (uninitialized stack slots
     // in the original until a 3 comes; CrushBuilding always queues 3 then 6).
@@ -746,7 +743,7 @@ std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self) {
             if (site == nullptr) {
                 GameDebugLog(texts::kAiSiteBuildingGone);
             } else if (IsComputerPlayer(site->owner)) {
-                OnSitePlaced(self, a, *site);
+                OnSitePlaced(this, a, *site);
                 return 1;
             }
             break;
@@ -755,9 +752,9 @@ std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self) {
             goneX = a;
             goneY = b;
             break;
-        case AiEvent::AreaChanged: OnAreaChanged(self, a); break;
+        case AiEvent::AreaChanged: OnAreaChanged(this, a); break;
         case AiEvent::OwnerChanged: OnOwnerChanged(a, b); break;
-        case AiEvent::BuildingGone: OnBuildingGone(self, a, b, goneX, goneY); break;
+        case AiEvent::BuildingGone: OnBuildingGone(this, a, b, goneX, goneY); break;
         case AiEvent::WorkerIdle: OnWorkerIdle(a); break;
         case AiEvent::Reevaluate: Reevaluate(a, b); break;
         default: break;

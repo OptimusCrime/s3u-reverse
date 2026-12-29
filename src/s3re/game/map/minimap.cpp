@@ -245,27 +245,27 @@ U CGameData_MinimapPixel(CGameData* world, std::int32_t x0, std::int32_t y0, std
 }
 
 // Purpose: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
-void CGameData_UpdateMinimapSlice(CGameData* world, U slice) {
+void CGameData::UpdateMinimapSlice(U slice) {
     const auto pixel = &CGameData_MinimapPixel;
     auto width = [] { return static_cast<U>(g_minimapWidth); };
-    const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / static_cast<std::int32_t>(width()));
+    const U scale = static_cast<U>(static_cast<std::int32_t>(map_size << 8) / static_cast<std::int32_t>(width()));
     g_minimapSliceDirty[slice] = 1;
     const U order = ((slice >> 1) & 8) + 2 * ((slice & 2) + 2 * ((slice & 4) + 8 * (slice & 1))) +
                     ((slice >> 5) & 1) + ((slice >> 2) & 2);
     U w = width();
     for (U r = (order >> 3) & 7, ry = r * scale; r < w; r += 8, ry += scale * 8) {
         for (U c = order & 7, cx = c * scale; c < w; c += 8, cx += scale * 8) {
-            const U value = pixel(world, static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
+            const U value = pixel(this, static_cast<std::int32_t>(cx >> 8), static_cast<std::int32_t>(ry >> 8),
                                   static_cast<std::int32_t>((cx + scale - 0x100) >> 8),
                                   static_cast<std::int32_t>((ry + scale - 0x100) >> 8));
-            world->minimap[width() * r + c] = static_cast<std::uint16_t>(value);
+            minimap[width() * r + c] = static_cast<std::uint16_t>(value);
             w = width();
         }
     }
 }
 
 S3RE_FUNCTION(0x004fb720, CGameData_MinimapPixel);
-S3RE_FUNCTION(0x004fb520, CGameData_UpdateMinimapSlice);
+S3RE_METHOD(0x004fb520, CGameData::UpdateMinimapSlice);
 
 // CGameData::BuildMinimap (0x004fb650): () thiscall: recomputes the whole minimap at once (after loading,
 //   and from ProcessEvents when a minimap option changes): with scale = (map size << 8) / W (signed; W =

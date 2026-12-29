@@ -103,7 +103,6 @@ msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* s
 // net/net_player_setup.cpp
 // net/net_player_setup_chat.cpp
 // ui/ui_dialog_fonts.cpp
-std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, std::uint32_t);
 // ui/ui_dialog_setters.cpp
 // ui/ui_list_selection.cpp
 // ui/ui_list_view_lines.cpp
@@ -428,7 +427,7 @@ void Fill(CGameLaunchDialog* self, Locals& l) {
     self->show_colour = self->show_colour == 0 ? 1 : 0;
 }
 
-void UpdatePlayerList(CGameLaunchDialog* self) {
+void UpdatePlayerListBody(CGameLaunchDialog* self) {
     Locals l;
     std::memset(static_cast<void*>(&l), 0, sizeof(l));
     int constructed = 0;
@@ -469,16 +468,14 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self);
-
-S3RE_FUNCTION(0x0048fb30, CGameLaunchDialog_UpdatePlayerList);
+S3RE_METHOD(0x0048fb30, CGameLaunchDialog::UpdatePlayerList);
 
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,
 // connection quality, chat line and the host's buttons.
-void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self) {
+void CGameLaunchDialog::UpdatePlayerList() {
     watcom::WCValSortedVector<int> unused;
-    UpdatePlayerList(self);
+    UpdatePlayerListBody(this);
 }
 
 }  // namespace s3re::game

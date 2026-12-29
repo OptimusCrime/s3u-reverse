@@ -91,8 +91,6 @@ std::uint32_t StringVector_Resize(PtrVector* self,
 // Our replacements called here.
 namespace s3re::game {
 void Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self);  // framework/win32_registry.cpp
-std::uint32_t GameConfig_IsValidSerial(GameConfig* self,
-                                       const msvc6::String* serial);    // framework/game_config_serial.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::config_registry {

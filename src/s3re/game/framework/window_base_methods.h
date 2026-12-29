@@ -10,32 +10,12 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self);
-void Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self);
-void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self);
-std::uint32_t Win32_CWindowBase_QueueMessage(s3re::game::framework::CWindowBase* self, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-void Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self);
 s3re::WindowHandle CWindowBase_GetHandle(const s3re::game::framework::CWindowBase* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CWindowBase* CWindowBase::Construct() {
-    return s3re::game::Win32_CWindowBase_Construct(this);
-}
-__forceinline void CWindowBase::Destroy() {
-    return s3re::game::Win32_CWindowBase_Destroy(this);
-}
-__forceinline void CWindowBase::Destructor() {
-    return s3re::game::Win32_CWindowBase_Destructor(this);
-}
-__forceinline std::uint32_t CWindowBase::QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return s3re::game::Win32_CWindowBase_QueueMessage(this, message, wParam, lParam);
-}
-__forceinline void CWindowBase::Show() {
-    return s3re::game::Win32_CWindowBase_Show(this);
-}
 __forceinline s3re::WindowHandle CWindowBase::GetHandle() const {
     return s3re::game::CWindowBase_GetHandle(this);
 }

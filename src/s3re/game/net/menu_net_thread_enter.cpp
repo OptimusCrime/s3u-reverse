@@ -95,36 +95,34 @@ void DestroyString(msvc6::String& s) {
 
 }  // namespace
 
-void MenuCNetThread_EnterSession(menus::CNetThread* self);
-
-S3RE_FUNCTION(0x00460e80, MenuCNetThread_EnterSession);
+S3RE_METHOD(0x00460e80, menus::CNetThread::EnterSession);
 
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state
 // to "create" (host) or "join".
-void MenuCNetThread_EnterSession(menus::CNetThread* self) {
-    self->shared->BeginNetOperation(0);
-    self->RefreshConnectionShortcuts();
-    Net_CallSession5bb910(self->session);
+void menus::CNetThread::EnterSession() {
+    this->shared->BeginNetOperation(0);
+    RefreshConnectionShortcuts();
+    Net_CallSession5bb910(session);
     msvc6::String first;
     MakeEmptyString(first);
     msvc6::String second;
     MakeEmptyString(second);
-    self->local_player = self->session->CreateLocalPlayer(&second, 0, &first);
+    local_player = session->CreateLocalPlayer(&second, 0, &first);
     DestroyString(second);
     DestroyString(first);
 
     // 0x4610a6: the local player into the list.
-    void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
-    framework::AppendLink(self->waits.get(),
-                          watcom::WCPtrListBase_NewLink(self->waits.get(), &link));
-    self->poll_countdown = kEnterCountdown;
+    void* link = framework::CLocalPlayer::WaitableOf(local_player);
+    framework::AppendLink(waits.get(),
+                          watcom::WCPtrListBase_NewLink(waits.get(), &link));
+    poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
     framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(self->shared->GetLock());
+    lock.Lock(this->shared->GetLock());
     S3RE_TRY {
-        auto* const shared = self->shared;
+        auto* const shared = this->shared;
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
@@ -141,7 +139,7 @@ void MenuCNetThread_EnterSession(menus::CNetThread* self) {
         pointers.data = nullptr;
         pointers.capacity = 0;
         pointers.length = 0;
-        shared->unk074 = self->local_player;
+        shared->unk074 = local_player;
         shared->last_error = 0;
         shared->status_text = kStatusEntering;
     } S3RE_FINALLY {
@@ -150,7 +148,7 @@ void MenuCNetThread_EnterSession(menus::CNetThread* self) {
         }
     } S3RE_END;
     lock.Unlock();
-    self->shared->EndNetOperation(0);
+    this->shared->EndNetOperation(0);
 }
 
 }  // namespace s3re::game

@@ -277,7 +277,7 @@ String* framework::CHResult::Describe(String* result) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
         sprintf(buffer, texts::kWindowsErrorText.c_str(), code, msvc6::detail::CStr(&described), at);
-        msvc6::String_Split(&described);
+        described.Split();
         framework::EraseAndFree(&described);
         FreeSystemMemory(systemText);
     }

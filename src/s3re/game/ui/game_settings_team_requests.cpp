@@ -96,7 +96,6 @@ std::uint32_t WCIntVector_Destroy(watcom::VectorBase* self);
 // net/protocol_lists.cpp
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
-void DirkPlayer_TakePlayer(DirkPlayer* self, DirkPlayer* other);
 // ui/game_settings.cpp
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
@@ -350,16 +349,15 @@ void Resolver::Run() {
 
 }  // namespace
 
-void GameSettings_ResolveTeamRequests(GameSettings* self);
-S3RE_FUNCTION(0x004360e0, GameSettings_ResolveTeamRequests);
+S3RE_METHOD(0x004360e0, GameSettings::ResolveTeamRequests);
 
 // Purpose: On the host, moves the players who asked for another team
 // (party) there, oldest request first, as far as the teams' free slots
 // allow; players without a free slot wait in the team. Then the waiting
 // players get the slots that became free, and the clients are told.
-void GameSettings_ResolveTeamRequests(GameSettings* self) {
-    GameLock lock(&self->lock);
-    Resolver resolver(self);
+void GameSettings::ResolveTeamRequests() {
+    GameLock lock(&this->lock);
+    Resolver resolver(this);
     resolver.Run();
 }
 

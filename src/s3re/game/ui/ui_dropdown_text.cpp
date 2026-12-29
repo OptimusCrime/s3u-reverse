@@ -58,9 +58,7 @@ namespace s3re::game {
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
 // ui/ui_dialog_setters.cpp
 // ui/ui_dropdown_text.cpp
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text);
 // ui/ui_edit_setters.cpp
-std::uint32_t CEditControl_SetTextW(ui::CEditControl* self, const msvc6::WString* text);
 
 namespace {
 
@@ -97,11 +95,11 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
 }  // namespace
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
-std::uint32_t CEditControl_SetText(ui::CEditControl* self, const s3re::msvc6::String* text) {
+std::uint32_t ui::CEditControl::SetText(const s3re::msvc6::String* text) {
     msvc6::WString wide;  // filled by NarrowToWideString
     const msvc6::WString* const widened = NarrowToWideString(&wide, text);
     std::uint32_t result =
-        self->SetTextW(widened);
+        SetTextW(widened);
     // ~wstring, inlined.
     if (wide.ptr != nullptr) {
         const std::uint8_t count = wide.ReferenceCount();
@@ -131,7 +129,7 @@ std::uint32_t CDropdown_OnListSelect(CDropdown* self, std::uintptr_t /*list*/,
     return listener->Invoke(self->Element(), index);
 }
 
-S3RE_FUNCTION(0x00418b40, CEditControl_SetText);
+S3RE_METHOD(0x00418b40, ui::CEditControl::SetText);
 S3RE_FUNCTION(0x00422670, CDropdown_OnListSelect);
 
 }  // namespace s3re::game

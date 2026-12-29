@@ -153,7 +153,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup2_Construct(s3re::gam
 void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
 s3re::game::framework::CLMGeneric* Lobby_CLMGetTextMessage_Construct(s3re::game::framework::CLMGeneric* self,
                                                    std::uint32_t id);  // game/net/lobby_messages.cpp
-std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self);  // game/net/protocol_lifetime.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMAddPlayerToGroup_Construct(
     s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b, const ::s3re::msvc6::String* text1, const s3re::game::lobby::SocketAddress* address,
     const ::s3re::msvc6::String* text2);  // game/net/lobby_messages.cpp
@@ -162,7 +161,6 @@ void Lobby_AppendSizedBlock(s3re::game::framework::CLMGeneric* self, const void*
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);      // game/framework/string_members.cpp
 void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self);      // game/framework/string_members.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);      // game/net/lobby_socket_address.cpp
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 void NoOp();                                                           // game/ai/ai_constant_slots.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMLogon_Construct(s3re::game::framework::CLMGeneric* self, const ::s3re::msvc6::String* user,
                                           const ::s3re::msvc6::String* password, std::uint32_t version,
@@ -193,23 +191,7 @@ namespace s3re::game {
 using lobby::LobbySession;
 using lobby::VectorOf;
 
-std::uint32_t LobbyClient_CLobbySession_Logout(lobby::LobbySession* self);
-std::uint32_t LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, const s3re::watcom::VectorBase* addresses,
-                                                        const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, std::uint32_t a4,
-                                                        const s3re::msvc6::String* a5);
 std::uint32_t LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessageHandler* self, s3re::game::framework::CLMMessageBlock* message);
-std::uint32_t LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* parent,
-                                                                  const s3re::msvc6::String* a2, const s3re::msvc6::String* a3,
-                                                                  std::uint32_t flags, const s3re::msvc6::String* a5,
-                                                                  std::uint32_t a6, const s3re::game::framework::Guid* guid,
-                                                                  std::uint32_t a8, std::uint32_t a9,
-                                                                  std::uint32_t a10, std::uint32_t a11,
-                                                                  std::uint32_t a12, const void* a13,
-                                                                  std::uint32_t a14);
-std::uint32_t LobbyClient_CLobbySession_JoinGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
-                                                            const msvc6::String* a2);
-std::uint32_t LobbyClient_CLobbySession_GetTextMessage(lobby::LobbySession* self, std::uint32_t id,
-                                                                 msvc6::String* text, s3re::watcom::VectorBase* arguments);
 
 namespace {
 
@@ -308,13 +290,13 @@ void LogoutUnderSection(LobbySession* session) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c5e80, LobbyClient_CLobbySession_Logout);
+S3RE_METHOD(0x005c5e80, lobby::LobbySession::Logout);
 
 // Purpose: logs out of the lobby server (when connected) and forgets the
 // session's own player, groups, chat messages and the other per-login
 // state.
-std::uint32_t LobbyClient_CLobbySession_Logout(lobby::LobbySession* self) {
-    auto* const session = self;
+std::uint32_t lobby::LobbySession::Logout() {
+    auto* const session = this;
     const std::uint32_t lost =
         session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
@@ -399,13 +381,13 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
 
 }  // namespace
 
-S3RE_FUNCTION(0x005cb4d0, LobbyClient_CLobbySession_GetTextMessage);
+S3RE_METHOD(0x005cb4d0, lobby::LobbySession::GetTextMessage);
 
 // Purpose: asks the lobby server for a text message (by id) and hands it
 // out with its arguments once it has arrived; whether it was there.
-std::uint32_t LobbyClient_CLobbySession_GetTextMessage(lobby::LobbySession* self, std::uint32_t id,
+std::uint32_t lobby::LobbySession::GetTextMessage(std::uint32_t id,
                                                                  msvc6::String* text, s3re::watcom::VectorBase* arguments) {
-    auto* const session = self;
+    auto* const session = this;
     const std::uint32_t lost =
         session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
@@ -489,7 +471,7 @@ std::uint32_t LogDropped(framework::CLMMessageBlock* message) {
         stage = Stage::Built;
         const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
         GameDebugLog(texts::kDroppedBytes,
-                     Lobby_CLMMessageBlock_GetSize(message), chars);
+                     message->GetSize(), chars);
         stage = Stage::Destroying;
         eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
     } S3RE_FINALLY {
@@ -550,13 +532,13 @@ void JoinUnderSection(LobbySession* session, const lobby::Group* group, const ms
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ca430, LobbyClient_CLobbySession_JoinGroup);
+S3RE_METHOD(0x005ca430, lobby::LobbySession::JoinGroup);
 
 // Purpose: joins a lobby group (tells the server, with the own player's
 // name and address).
-std::uint32_t LobbyClient_CLobbySession_JoinGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* group,
+std::uint32_t lobby::LobbySession::JoinGroup(const s3re::game::lobby::Group* group,
                                                             const msvc6::String* a2) {
-    auto* const session = self;
+    auto* const session = this;
     const std::uint32_t lost =
         session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
@@ -667,11 +649,11 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005ca7d0, LobbyClient_CLobbySession_CreateGameGroup);
+S3RE_METHOD(0x005ca7d0, lobby::LobbySession::CreateGameGroup);
 
 // Purpose: creates a lobby group for a game under a parent group (tells
 // the server, with the own player's address and the game's settings).
-std::uint32_t LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbySession* self, const s3re::game::lobby::Group* parent,
+std::uint32_t lobby::LobbySession::CreateGameGroup(const s3re::game::lobby::Group* parent,
                                                                   const s3re::msvc6::String* a2, const s3re::msvc6::String* a3,
                                                                   std::uint32_t flags, const s3re::msvc6::String* a5,
                                                                   std::uint32_t a6, const s3re::game::framework::Guid* guid,
@@ -679,7 +661,7 @@ std::uint32_t LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbySession* sel
                                                                   std::uint32_t a10, std::uint32_t a11,
                                                                   std::uint32_t a12, const void* a13,
                                                                   std::uint32_t a14) {
-    auto* const session = self;
+    auto* const session = this;
     const std::uint32_t lost =
         session->IsConnectionLost();
     if ((lost & 0xFF) != 0) {
@@ -705,7 +687,7 @@ std::uint32_t LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessage
     if (static_cast<std::int32_t>(msvc6::Crt_rand()) >= kSendBelow) {
         return LogDropped(message);
     }
-    const std::uint32_t size = Lobby_CLMMessageBlock_GetSize(message);
+    const std::uint32_t size = message->GetSize();
     const void* const bytes = Lobby_CLMMessageBlock_GetBytes(message);
     lobby::SocketAddress* const to = message->GetAddress();
     return self->Session()->SendTo(to, bytes, size);
@@ -824,14 +806,14 @@ void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresse
 
 }  // namespace
 
-S3RE_FUNCTION(0x005c5c10, LobbyClient_CLobbySession_Logon);
+S3RE_METHOD(0x005c5c10, lobby::LobbySession::Logon);
 
 // Purpose: starts logging on to the lobby servers at the given addresses
 // (opens each one and sends it the logon message); the session's state.
-std::uint32_t LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, const s3re::watcom::VectorBase* addresses,
+std::uint32_t lobby::LobbySession::Logon(const s3re::watcom::VectorBase* addresses,
                                                         const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, std::uint32_t a4,
                                                         const s3re::msvc6::String* a5) {
-    auto* const session = self;
+    auto* const session = this;
     if ((session->IsConnectionLost() & 0xFF) != 0) {
         return kConnectionLostResult;
     }

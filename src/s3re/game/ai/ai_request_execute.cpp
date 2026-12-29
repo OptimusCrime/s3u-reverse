@@ -77,10 +77,9 @@ constexpr std::uint32_t kPlaced = 100;          // HOUSE_REQUEST_AGENT::Execute'
 }  // namespace
 
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self);
 
 S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
-S3RE_FUNCTION(0x00576430, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
+S3RE_METHOD(0x00576430, ai::HouseGroundRequestNote::PlaceBuilding);
 
 // Purpose: Whether a computer player may already place a building of this
 // type: anything once its basic economy stands; before that only its first
@@ -116,13 +115,13 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
 // Purpose: Places the building a computer player has found ground for, if
 // the place is still its own, a military site has no small tower of its own
 // near, and the type is allowed yet; 1 if the order went out.
-std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self) {
-    const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
-    const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
+std::uint32_t ai::HouseGroundRequestNote::PlaceBuilding() {
+    const std::uint32_t x = static_cast<std::uint16_t>(spiral.x);
+    const std::uint32_t y = static_cast<std::uint16_t>(spiral.y);
     if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {
         return 0;
     }
-    const std::uint16_t type = self->building_type;
+    const std::uint16_t type = building_type;
     if (ai::SiteKindOf(type) == kMilitarySite) {
         if (AI_NoSmallTowerNear(x, y, g_aiPlayerNumber) == 0) {
             return 0;

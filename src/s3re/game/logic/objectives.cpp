@@ -67,8 +67,8 @@ std::uint8_t* NgoObjectives(CGameData* world) {
 
 // Purpose: Whether an objective has already been chosen for this game's "new game objectives" (used while
 // drawing the seven objectives at random, so none is picked twice).
-bool CGameData_IsNgoObjectiveChosen(CGameData* world, std::uint32_t id) {
-    const std::uint8_t* chosen = NgoObjectives(world);
+bool CGameData::IsNgoObjectiveChosen(std::uint32_t id) {
+    const std::uint8_t* chosen = NgoObjectives(this);
     for (std::uint32_t i = 0; i < kNgoObjectiveCount; ++i) {
         if (chosen[i] == static_cast<std::uint8_t>(id)) {
             return true;
@@ -85,21 +85,21 @@ constexpr std::uint32_t kNgoDraw = 2;
 // Purpose: Decides a "new game objectives" game when its time is up: the local player's team wins an
 // objective if its players together hold more of that good than everyone else, and the game is won if the
 // team wins more objectives than it loses (drawn if as many).
-std::uint32_t CGameData_DecideNgoOutcome(CGameData* world) {
+std::uint32_t CGameData::DecideNgoOutcome() {
     std::uint32_t won = 0;
     std::uint32_t lost = 0;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount; ++k) {
-        const std::uint8_t good = NgoObjectives(world)[k];
+        const std::uint8_t good = NgoObjectives(this)[k];
         std::uint32_t team = 0;
         std::uint32_t others = 0;
         for (std::uint32_t player = 0; player < layout::kPlayers; ++player) {
-            const layout::Player& record = world->players[player];
+            const layout::Player& record = players[player];
             if (record.active == 0) {
                 continue;
             }
             // Indexed by the objective byte without a bound check, as the original.
             const std::uint16_t amount = record.goods[good];
-            if (world->players[world->local_player].team == record.team) {
+            if (players[local_player].team == record.team) {
                 team += amount;
             } else {
                 others += amount;
@@ -119,11 +119,11 @@ std::uint32_t CGameData_DecideNgoOutcome(CGameData* world) {
 
 // Purpose: Finds the player who plays a given colour (maps use colours to name players in their victory
 // conditions); 0 if no active player has it.
-std::int32_t CGameData_PlayerOfColour(CGameData* world, std::uint32_t colour) {
+std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
     std::int32_t found = -1;
     std::uint32_t player = 0;
     while (player != layout::kPlayers) {
-        if (world->players[player].active != 0 && g_playerColourIndex[player] == colour) {
+        if (players[player].active != 0 && g_playerColourIndex[player] == colour) {
             found = static_cast<std::int32_t>(player);
         }
         ++player;
@@ -142,11 +142,6 @@ constexpr std::int32_t kEndWarningMinutes = 10;
 // Drawn ids that are never used as objectives.
 constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 34, 35};
 
-// CGameData::Random through its address.
-std::uint32_t Random(CGameData* world) {
-    return world->Random();
-}
-
 bool IsExcludedObjective(std::uint8_t id) {
     for (const std::uint8_t excluded : kExcludedObjectives) {
         if (id == excluded) {
@@ -158,32 +153,30 @@ bool IsExcludedObjective(std::uint8_t id) {
 
 }  // namespace
 
-void CGameData_ChooseNewGameObjectives(CGameData* world);
-
 // Purpose: At the start of a game with "new game objectives", sets their
 // time limit and draws the seven goods the teams compete for.
-void CGameData_ChooseNewGameObjectives(CGameData* world) {
-    if (NgoEnabled(world) == 0) {
+void CGameData::ChooseNewGameObjectives() {
+    if (NgoEnabled(this) == 0) {
         return;
     }
     const std::uint32_t timeout = g_gameSettings->NgoTimeout();
-    world->objective_timeout = static_cast<std::int32_t>(timeout);
+    objective_timeout = static_cast<std::int32_t>(timeout);
     GameDebugLog(texts::kNgoTimeoutNew, timeout);
-    world->end_warning_minutes = kEndWarningMinutes;
+    end_warning_minutes = kEndWarningMinutes;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount;) {
-        const auto id = static_cast<std::uint8_t>(Random(world) % kNgoObjectiveIds + 1);
-        if (world->IsNgoObjectiveChosen(id) || IsExcludedObjective(id)) {
+        const auto id = static_cast<std::uint8_t>(Random() % kNgoObjectiveIds + 1);
+        if (IsNgoObjectiveChosen(id) || IsExcludedObjective(id)) {
             continue;
         }
-        NgoObjectives(world)[k] = id;
+        NgoObjectives(this)[k] = id;
         ++k;
     }
     g_victoryProtectActive = 1;
 }
 
-S3RE_FUNCTION(0x004ffbc0, CGameData_ChooseNewGameObjectives);
-S3RE_FUNCTION(0x004ffb90, CGameData_IsNgoObjectiveChosen);
-S3RE_FUNCTION(0x004ffc80, CGameData_DecideNgoOutcome);
-S3RE_FUNCTION(0x004ffe00, CGameData_PlayerOfColour);
+S3RE_METHOD(0x004ffbc0, CGameData::ChooseNewGameObjectives);
+S3RE_METHOD(0x004ffb90, CGameData::IsNgoObjectiveChosen);
+S3RE_METHOD(0x004ffc80, CGameData::DecideNgoOutcome);
+S3RE_METHOD(0x004ffe00, CGameData::PlayerOfColour);
 
 }  // namespace s3re::game

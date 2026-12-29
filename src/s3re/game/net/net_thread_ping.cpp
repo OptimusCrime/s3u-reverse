@@ -78,22 +78,19 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 
 }  // namespace
 
-void CNetThread_OnPingTimeReceived(NetThread* self, std::uint32_t player,
-                                                       std::uint32_t ping);
-
-S3RE_FUNCTION(0x0046ec90, CNetThread_OnPingTimeReceived);
+S3RE_METHOD(0x0046ec90, net::NetThread::OnPingTimeReceived);
 
 // Purpose: Records a player's measured ping, keeps a trimmed average of its
 // last pings and, once every player has been measured, adapts the network
 // timings to the slowest one.
-void CNetThread_OnPingTimeReceived(NetThread* self, std::uint32_t player,
+void net::NetThread::OnPingTimeReceived(std::uint32_t player,
                                                        std::uint32_t ping) {
-    net::NetThread* const view = self;
+    net::NetThread* const view = this;
     watcom::WCValSortedVector<int> ids(kCapacity, kGrow);
     bool allMeasured = true;
     watcom::WCValSortedVector<watcom::UnsignedLong> sorted(kCapacity, kGrow);
     watcom::WCSortedVectorBase<watcom::UnsignedLong>* const pings = &sorted;
-    if (self->debug_log != 0) {
+    if (debug_log != 0) {
         GameDebugLog(texts::kNetPingTimeReceived, player, ping);
     }
     // 0x46ed0b..0x46ed82: the ring.
@@ -130,12 +127,12 @@ void CNetThread_OnPingTimeReceived(NetThread* self, std::uint32_t player,
         view->average_ping[player] = view->average_ping[player] >> kTrimShift;
     }
     // 0x46ee76..0x46f043: the worst average.
-    self->ping = 0;
+    this->ping = 0;
     watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
     auto worst = static_cast<std::uint32_t>(slot);
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        if (view->average_ping[At(ids.Plain(), i)] > self->ping) {
-            self->ping = view->average_ping[At(ids.Plain(), i)];
+        if (view->average_ping[At(ids.Plain(), i)] > this->ping) {
+            this->ping = view->average_ping[At(ids.Plain(), i)];
             worst = static_cast<std::uint32_t>(ids[i]);
         }
         if (view->ping_count[ids[i]] < kMinMeasured) {
@@ -143,11 +140,11 @@ void CNetThread_OnPingTimeReceived(NetThread* self, std::uint32_t player,
         }
     }
     if (allMeasured) {
-        self->SetTimesFromPing();
-        if (self->debug_log != 0) {
-            GameDebugLog(texts::kNetTimingsAdapted, worst, self->ping, static_cast<std::uint32_t>(self->ping_steps22c),
-                         static_cast<std::uint32_t>(self->ping_steps228), static_cast<std::uint32_t>(self->transfer_min),
-                         static_cast<std::uint32_t>(self->transfer_interval));
+        SetTimesFromPing();
+        if (debug_log != 0) {
+            GameDebugLog(texts::kNetTimingsAdapted, worst, this->ping, static_cast<std::uint32_t>(ping_steps22c),
+                         static_cast<std::uint32_t>(ping_steps228), static_cast<std::uint32_t>(transfer_min),
+                         static_cast<std::uint32_t>(transfer_interval));
         }
     }
 }

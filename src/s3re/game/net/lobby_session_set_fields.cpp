@@ -29,7 +29,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby::SocketAddress* LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
@@ -67,9 +66,9 @@ void AssignString(String* self, const String* x) {
             return;
         }
     }
-    if (msvc6::String_Grow(self, n, 1)) {
+    if (self->Grow(n, 1)) {
         std::memcpy(self->ptr, msvc6::detail::CStr(x), n);
-        msvc6::String_Eos(self, n);
+        self->Eos(n);
     }
 }
 

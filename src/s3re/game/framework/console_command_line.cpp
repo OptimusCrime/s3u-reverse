@@ -89,8 +89,8 @@ void PrintHelp() {
 // Purpose: Reads the game's command line switches (-debug, -netmon,
 // -record, -play, -demo, -detach, -nodetach, -nopatch; -help prints them
 // and quits).
-void CConsoleThread_ParseCommandLine(CConsoleThread* self) {
-    auto* thread = self;
+void CConsoleThread::ParseCommandLine() {
+    auto* thread = this;
     const char* commandLine = thread->commandLine;
     String line;
     line.Default(&kAllocatorByte);
@@ -135,6 +135,6 @@ void CConsoleThread_ParseCommandLine(CConsoleThread* self) {
     msvc6::String_Tidy(&line, 1u);
 }
 
-S3RE_FUNCTION(0x00405e50, CConsoleThread_ParseCommandLine);
+S3RE_METHOD(0x00405e50, CConsoleThread::ParseCommandLine);
 
 }  // namespace s3re::game

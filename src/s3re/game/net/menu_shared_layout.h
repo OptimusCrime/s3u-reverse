@@ -74,24 +74,25 @@ struct MenuSharedData {
     watcom::IntVector patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file
     std::uint32_t patch_offered;              // +0x2d8 CLobbyClient::GetPatchInfos' last result
 
-    // <generated methods: python tools/class_methods.py gen>
     void BeginNetOperation(std::uint32_t keep);
     void ConnectToLobby();
-    s3re::game::MenuSharedData* Construct(s3re::game::lobby::LobbyClient* lobbyClient, s3re::game::CLobbyManager* lobbyManager);
+    MenuSharedData* Construct(lobby::LobbyClient* lobbyClient, CLobbyManager* lobbyManager);
     void Destroy();
     void DisconnectFromLobby();
     void EndNetOperation(std::uint32_t keep);
-    s3re::game::framework::CCriticalSection* GetLock();
+    framework::CCriticalSection* GetLock();
     std::uint32_t IsRequestSuperseded() const;
-    std::uint32_t Lock();
-    void RequestCreateSession(const s3re::msvc6::String* gameName, const s3re::msvc6::String* password);
-    std::uint32_t RequestCreateSessionTCP(const s3re::msvc6::String* gameName, const s3re::msvc6::String* playerName);
-    void RequestJoinLobbyGame(s3re::game::lobby::Group* game, const s3re::msvc6::String* password);
+    void RequestCreateSession(const msvc6::String* gameName, const msvc6::String* password);
+    std::uint32_t RequestCreateSessionTCP(const msvc6::String* gameName, const msvc6::String* playerName);
+    void RequestJoinLobbyGame(lobby::Group* game, const msvc6::String* password);
     void RequestLeaveSession();
-    std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const s3re::msvc6::String* address);
+    std::uint32_t RequestOpenConnection(std::uint32_t providerIndex, const msvc6::String* address);
     void SetNetError(std::int32_t code);
     void UnlinkFromLobbyGame();
     std::uint32_t Unlock();
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t Lock();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, shortcuts) == 0x18);

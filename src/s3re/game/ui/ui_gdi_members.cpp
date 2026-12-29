@@ -94,13 +94,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
-std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, std::int32_t hr, const char* where);
-std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, const PixelRect* dst, s3re::game::framework::CSimpleSurface* src, const PixelRect* srcRect,
-                                                std::uint32_t flags, void* fx);
-std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, std::uint32_t x, std::uint32_t y, s3re::game::framework::CSimpleSurface* src,
-                                                    const PixelRect* srcRect, std::uint32_t flags);
 // ui/screen_element.cpp
-PixelRect* CScreenElement_Rect(ui::CScreenElement* self);
 framework::CSurface* Dialog_Surface();
 std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
                                 const PixelRect* rectB);
@@ -108,9 +102,6 @@ std::uint32_t CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* sel
 void* Dialog_Font(std::uint32_t index);
 void* Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
-void CStaticText_SetFontType(ui::CStaticText* self, std::uint32_t fontType);
-ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, const PixelRect* rect, const msvc6::String* text,
-                                       std::uint32_t font);
 
 namespace {
 
@@ -169,15 +160,15 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 
 // Purpose: Draws a static image control: blits its surface to the screen
 // surface at the control's position.
-std::uint32_t CStaticSurface_Draw(ui::CStaticSurface* self, framework::CSurface* surface, const PixelRect* /*rectA*/,
-                                  const PixelRect* /*rectB*/) {
-    ui::CScreenElement* const element = self;
+std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const PixelRect* /*rectA*/,
+                                       const PixelRect* /*rectB*/) {
+    ui::CScreenElement* const element = this;
     const std::uint32_t y =
         element->Rect()->top;
     const std::uint32_t x =
         element->Rect()->left;
     return surface
-        ->DDBltFast(x, y, self->surface, nullptr, 0);
+        ->DDBltFast(x, y, this->surface, nullptr, 0);
 }
 
 // Purpose: Fills a text view's background in its colour (nothing for a
@@ -259,17 +250,17 @@ std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, framewo
 
 // Purpose: Opens a control's tooltip: a text box below the mouse, sized to
 // the text and kept on the screen, added to the root screen.
-void CControl_ShowTooltip(ui::CControl* self) {
-    if (self->tooltip != nullptr) {
+void ui::CControl::ShowTooltip() {
+    if (tooltip != nullptr) {
         return;
     }
     const char* empty = texts::kEmpty;
-    const std::int32_t differs = self->tooltip_text.CompareChars(0, self->tooltip_text.len, empty,
-                                                                 static_cast<std::uint32_t>(std::strlen(empty)));
+    const std::int32_t differs = tooltip_text.CompareChars(0, tooltip_text.len, empty,
+                                                           static_cast<std::uint32_t>(std::strlen(empty)));
     if (differs == 0) {
         return;
     }
-    auto* const screen = self->Element()->GetScreen();
+    auto* const screen = Element()->GetScreen();
     const PixelRect screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
@@ -277,16 +268,16 @@ void CControl_ShowTooltip(ui::CControl* self) {
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     UseForDrawing(dc, Dialog_Font(kTooltipFont));
-    const char* text = self->tooltip_text.ptr != nullptr ? self->tooltip_text.ptr : g_stringNullBuffer.get();
+    const char* text = tooltip_text.ptr != nullptr ? tooltip_text.ptr : g_stringNullBuffer.get();
     PixelSize size;
-    MeasureText(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
+    MeasureText(dc, text, static_cast<std::int32_t>(tooltip_text.len), &size);
     ddraw::ReleaseDCChecked(Dialog_Surface(), dc);
 
     // The box below the mouse, kept inside the screen.
-    const auto mouseX = static_cast<std::int32_t>(self->mouse_x);
-    const auto mouseY = static_cast<std::int32_t>(self->mouse_y);
-    self->tooltip_x = self->mouse_x;
-    self->tooltip_y = self->mouse_y;
+    const auto mouseX = static_cast<std::int32_t>(mouse_x);
+    const auto mouseY = static_cast<std::int32_t>(mouse_y);
+    tooltip_x = mouse_x;
+    tooltip_y = mouse_y;
     const std::int32_t width = size.width + kTooltipPadding;
     std::int32_t x = screenRect.right - width < mouseX ? screenRect.right - width : mouseX;
     if (x <= 0) {
@@ -300,22 +291,22 @@ void CControl_ShowTooltip(ui::CControl* self) {
     const PixelRect box{x, y, x + width, y + size.height};
 
     void* block = msvc6::Crt_OperatorNew(kStaticTextBytes);
-    self->tooltip = block != nullptr
-                        ? static_cast<ui::CStaticText*>(block)->Construct(&box, &self->tooltip_text, kTooltipTextFont)
+    tooltip = block != nullptr
+                        ? static_cast<ui::CStaticText*>(block)->Construct(&box, &tooltip_text, kTooltipTextFont)
                         : nullptr;
-    if (self->tooltip == nullptr) {
+    if (tooltip == nullptr) {
         Win32_ThrowOutOfMemory(texts::kTooltipExpression, texts::kDialogFile,
                                kTooltipLine);
     }
-    self->tooltip->SetFontType(kTooltipStyle);
-    auto* const root = self->Element()->GetScreen();
-    root->AddChild(self->tooltip);
+    tooltip->SetFontType(kTooltipStyle);
+    auto* const root = Element()->GetScreen();
+    root->AddChild(tooltip);
 }
 
-S3RE_FUNCTION(0x0041df40, CStaticSurface_Draw);
+S3RE_METHOD(0x0041df40, ui::CStaticSurface::Draw);
 S3RE_FUNCTION(0x00421a20, CTextView_FillBackground);
 S3RE_FUNCTION(0x00420340, CListBox_FillBackground);
 S3RE_FUNCTION(0x004232f0, CProgressBar_Draw);
-S3RE_FUNCTION(0x00418550, CControl_ShowTooltip);
+S3RE_METHOD(0x00418550, ui::CControl::ShowTooltip);
 
 }  // namespace s3re::game

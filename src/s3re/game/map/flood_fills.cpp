@@ -38,7 +38,7 @@
 //   ret 0xc.
 // CGameData::FloodSetWord16RoomyTiles (0x0051d2b0, batch 27): (x, y,
 //   value). Like FloodSetByte10MarkedTiles, but sets the word +0x16 to
-//   `value` (low word) and spreads with CGameData_QueueMarkedTileWithRoom
+//   `value` (low word) and spreads with CGameData::QueueMarkedTileWithRoom
 //   (logic_helpers.cpp: marked 0x10, and no blocked tile or terrain class
 //   0x2_ within two steps). EAX = write index (ignored). ret 0xc. Called by
 //   the area set-up 0x51a580.
@@ -203,61 +203,59 @@ void RunQueue(CGameData* world, Visit visit) {
 }  // namespace
 
 // logic_helpers.cpp
-void CGameData_QueueMarkedTileWithRoom(CGameData* world, std::uint32_t x,
-                                                           std::uint32_t y);
 
 // Purpose: Renumbers a whole connected region: every tile reachable from the start with the same region
 // number gets the new one. Used when two regions merge.
-void CGameData_FloodFillTileWord16(CGameData* world, std::uint32_t x,
+void CGameData::FloodFillTileWord16(std::uint32_t x,
                                                        std::uint32_t y, std::uint32_t value) {
-    std::uint16_t& start = TileAt(world, x, y).wide_region;
+    std::uint16_t& start = TileAt(this, x, y).wide_region;
     const std::uint32_t old = start;
-    StartRing(world, x, y);
+    StartRing(this, x, y);
     start = static_cast<std::uint16_t>(value);
     // The original checks read != write before the first round (always true).
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_ReplaceTileWord16AndQueue(world, nx, ny, old, value);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            ReplaceTileWord16AndQueue(nx, ny, old, value);
         });
     });
 }
 
 // Purpose: Like FloodFillTileWord16, for the other kind of region number.
-void CGameData_FloodFillTileByte10(CGameData* world, std::uint32_t x,
+void CGameData::FloodFillTileByte10(std::uint32_t x,
                                                        std::uint32_t y, std::uint32_t value) {
-    std::uint8_t& start = TileAt(world, x, y).walk_region;
+    std::uint8_t& start = TileAt(this, x, y).walk_region;
     const std::uint32_t old = start;
-    StartRing(world, x, y);
+    StartRing(this, x, y);
     start = static_cast<std::uint8_t>(value);
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_ReplaceTileByte10AndQueue(world, nx, ny, old, value);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            ReplaceTileByte10AndQueue(nx, ny, old, value);
         });
     });
 }
 
 // Purpose: Gives one area number to a whole connected stretch of marked tiles of terrain types 5 to 7. Part
 // of recomputing the areas.
-void CGameData_FloodMarkAreaTerrain5To7(CGameData* world, std::uint32_t x,
+void CGameData::FloodMarkAreaTerrain5To7(std::uint32_t x,
                                                             std::uint32_t y, std::uint32_t value) {
-    StartRing(world, x, y);
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        CGameData_SetTileAreaMarked(world, px, py, value);
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_QueueMarkedTileTerrain5To7(world, nx, ny);
+    StartRing(this, x, y);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        SetTileAreaMarked(px, py, value);
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            QueueMarkedTileTerrain5To7(nx, ny);
         });
     });
 }
 
 // Purpose: Gives one region number to a whole connected stretch of marked tiles. Part of recomputing the
 // regions.
-void CGameData_FloodSetByte10MarkedTiles(CGameData* world, std::uint32_t x,
+void CGameData::FloodSetByte10MarkedTiles(std::uint32_t x,
                                                              std::uint32_t y, std::uint32_t value) {
-    StartRing(world, x, y);
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        TileAt(world, px, py).walk_region = static_cast<std::uint8_t>(value);
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_QueueMarkedTileNoOwner(world, nx, ny);
+    StartRing(this, x, y);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        TileAt(this, px, py).walk_region = static_cast<std::uint8_t>(value);
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            QueueMarkedTileNoOwner(nx, ny);
         });
     });
 }
@@ -265,69 +263,69 @@ void CGameData_FloodSetByte10MarkedTiles(CGameData* world, std::uint32_t x,
 // Purpose: Gives one word-16 region number to a connected stretch of marked
 // tiles that have room around them (no blocked tile nearby); part of the
 // area set-up (probably regions where large things can move or be built).
-void CGameData_FloodSetWord16RoomyTiles(CGameData* world, std::uint32_t x,
+void CGameData::FloodSetWord16RoomyTiles(std::uint32_t x,
                                                             std::uint32_t y, std::uint32_t value) {
-    StartRing(world, x, y);
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        TileAt(world, px, py).wide_region = static_cast<std::uint16_t>(value);
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_QueueMarkedTileWithRoom(world, nx, ny);
+    StartRing(this, x, y);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        TileAt(this, px, py).wide_region = static_cast<std::uint16_t>(value);
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            QueueMarkedTileWithRoom(nx, ny);
         });
     });
 }
 
 // Purpose: One step of moving a whole area to a new number: if a tile belongs to the old area, move it and
 // remember it so its neighbours get checked next.
-void CGameData_MoveTileToAreaAndQueue(CGameData* world, std::uint32_t x,
+void CGameData::MoveTileToAreaAndQueue(std::uint32_t x,
                                                           std::uint32_t y, std::uint32_t oldArea,
                                                           std::uint32_t newArea) {
     // The area word, addressed as the original does: ((x*0x300 + y + 0x44d9) * 24),
     // which is Tile::area of TileOffset(x, y).
-    const std::uint32_t area = TileAt(world, x, y).area;
+    const std::uint32_t area = TileAt(this, x, y).area;
     if (area != oldArea) {
         return;
     }
-    CGameData_RemoveTileFromArea(world, x, y);
-    CGameData_AssignTileToArea(world, x, y, newArea);
-    std::uint32_t& write = world->tile_ring_index.write;
-    world->tile_ring[write].x = static_cast<std::uint16_t>(x);
-    world->tile_ring[write].y = static_cast<std::uint16_t>(y);
+    RemoveTileFromArea(x, y);
+    AssignTileToArea(x, y, newArea);
+    std::uint32_t& write = tile_ring_index.write;
+    tile_ring[write].x = static_cast<std::uint16_t>(x);
+    tile_ring[write].y = static_cast<std::uint16_t>(y);
     const std::uint32_t next = write + 1;
     write = next == kTileRingEntries ? 0 : next;
 }
 
-S3RE_FUNCTION(0x0051c6c0, CGameData_FloodFillTileWord16);
-S3RE_FUNCTION(0x0051c8a0, CGameData_FloodFillTileByte10);
-S3RE_FUNCTION(0x0051cee0, CGameData_FloodMarkAreaTerrain5To7);
-S3RE_FUNCTION(0x0051d450, CGameData_FloodSetByte10MarkedTiles);
-S3RE_FUNCTION(0x0051d2b0, CGameData_FloodSetWord16RoomyTiles);
-S3RE_FUNCTION(0x004e6430, CGameData_MoveTileToAreaAndQueue);
+S3RE_METHOD(0x0051c6c0, CGameData::FloodFillTileWord16);
+S3RE_METHOD(0x0051c8a0, CGameData::FloodFillTileByte10);
+S3RE_METHOD(0x0051cee0, CGameData::FloodMarkAreaTerrain5To7);
+S3RE_METHOD(0x0051d450, CGameData::FloodSetByte10MarkedTiles);
+S3RE_METHOD(0x0051d2b0, CGameData::FloodSetWord16RoomyTiles);
+S3RE_METHOD(0x004e6430, CGameData::MoveTileToAreaAndQueue);
 
 // Purpose: Moves all tiles connected to a starting tile from one area to another, spreading outwards like
 // paint. Used when areas are joined or split, e.g. after territory changes.
-void CGameData_FloodMoveArea(CGameData* world, std::uint32_t x, std::uint32_t y,
+void CGameData::FloodMoveArea(std::uint32_t x, std::uint32_t y,
                                                  std::uint32_t newArea) {
-    const std::uint32_t old = TileAt(world, x, y).area;
-    StartRing(world, x, y);
-    CGameData_RemoveTileFromArea(world, x, y);
-    CGameData_AssignTileToArea(world, x, y, newArea);
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_MoveTileToAreaAndQueue(world, nx, ny, old, newArea);
+    const std::uint32_t old = TileAt(this, x, y).area;
+    StartRing(this, x, y);
+    RemoveTileFromArea(x, y);
+    AssignTileToArea(x, y, newArea);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            MoveTileToAreaAndQueue(nx, ny, old, newArea);
         });
     });
 }
 
 // Purpose: Puts a connected patch of marked tiles of one player into an area, spreading outwards from a
 // start tile. Used when the map's areas are first set up (probably at game start).
-void CGameData_FloodAssignMarkedTiles(CGameData* world, std::uint32_t x, std::uint32_t y,
+void CGameData::FloodAssignMarkedTiles(std::uint32_t x, std::uint32_t y,
                                                           std::uint32_t area, std::uint32_t player) {
-    StartRing(world, x, y);
-    RunQueue(world, [&](std::uint32_t px, std::uint32_t py) {
-        CGameData_RemoveTileFromArea(world, px, py);
-        CGameData_AssignTileToArea(world, px, py, area);
-        ForEachNeighbour(world, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
-            CGameData_QueueMarkedTile(world, nx, ny, player);
+    StartRing(this, x, y);
+    RunQueue(this, [&](std::uint32_t px, std::uint32_t py) {
+        RemoveTileFromArea(px, py);
+        AssignTileToArea(px, py, area);
+        ForEachNeighbour(this, px, py, [&](std::uint32_t nx, std::uint32_t ny) {
+            QueueMarkedTile(nx, ny, player);
         });
     });
 }
@@ -347,97 +345,97 @@ std::uint32_t OffsetNeighbourY(CGameData* world, std::uint32_t y, std::uint32_t 
 // Purpose: When a tile becomes part of the walkable network (e.g. after something blocking it is removed),
 // it joins the region of its neighbours; if it connects several regions they are merged into one;
 // if it has no neighbour region, it starts a new one.
-void CGameData_MergeTileWord16Regions(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void CGameData::MergeTileWord16Regions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
-        const std::uint32_t nx = OffsetNeighbourX(world, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(world, y, k);
-        const std::uint32_t id = TileAt(world, nx, ny).wide_region;
+        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
+        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const std::uint32_t id = TileAt(this, nx, ny).wide_region;
         if (id == 0) {
             continue;
         }
         if (++count == 1) {
             first = id;
-            TileAt(world, x, y).wide_region = static_cast<std::uint16_t>(id);
+            TileAt(this, x, y).wide_region = static_cast<std::uint16_t>(id);
         } else if (id != first) {
-            world->wide_region_used[id] = kIdFree;
-            CGameData_FloodFillTileWord16(world, nx, ny, first);
+            wide_region_used[id] = kIdFree;
+            FloodFillTileWord16(nx, ny, first);
         }
     }
     if (count != 0) {
         return;
     }
-    const std::uint32_t id = CGameData_FindFreeId8192(world);
-    world->wide_region_used[id] = kIdInUse;
-    TileAt(world, x, y).wide_region = static_cast<std::uint16_t>(id);
+    const std::uint32_t id = FindFreeId8192();
+    wide_region_used[id] = kIdInUse;
+    TileAt(this, x, y).wide_region = static_cast<std::uint16_t>(id);
 }
 
 // Purpose: Like MergeTileWord16Regions, for the other kind of region (over unblocked tiles).
-void CGameData_MergeTileByte10Regions(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void CGameData::MergeTileByte10Regions(std::uint32_t x, std::uint32_t y) {
     std::uint32_t count = 0;
     std::uint32_t first = 0;
     for (std::uint32_t k = kFirstNeighbourEntry; k <= kLastNeighbourEntry; ++k) {
-        const std::uint32_t nx = OffsetNeighbourX(world, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(world, y, k);
-        const layout::Tile& tile = TileAt(world, nx, ny);
+        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
+        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const layout::Tile& tile = TileAt(this, nx, ny);
         if ((tile.flags & kTileBlocked) != 0) {
             continue;
         }
         const std::uint32_t id = tile.walk_region;
         if (++count == 1) {
             first = id;
-            TileAt(world, x, y).walk_region = static_cast<std::uint8_t>(id);
+            TileAt(this, x, y).walk_region = static_cast<std::uint8_t>(id);
         } else if (id != first) {
-            world->walk_region_used[id] = kIdFree;
-            CGameData_FloodFillTileByte10(world, nx, ny, first);
+            walk_region_used[id] = kIdFree;
+            FloodFillTileByte10(nx, ny, first);
         }
     }
     if (count != 0) {
         return;  // unlike MergeTileWord16Regions, which returns 0 here
     }
-    const std::uint32_t id = CGameData_FindFreeId256(world);
-    world->walk_region_used[id] = kIdInUse;
-    TileAt(world, x, y).walk_region = static_cast<std::uint8_t>(id);
+    const std::uint32_t id = FindFreeId256();
+    walk_region_used[id] = kIdInUse;
+    TileAt(this, x, y).walk_region = static_cast<std::uint8_t>(id);
 }
 
-S3RE_FUNCTION(0x004e62c0, CGameData_FloodMoveArea);
-S3RE_FUNCTION(0x004e6cd0, CGameData_FloodAssignMarkedTiles);
-S3RE_FUNCTION(0x0051c5e0, CGameData_MergeTileWord16Regions);
-S3RE_FUNCTION(0x0051ca00, CGameData_MergeTileByte10Regions);
+S3RE_METHOD(0x004e62c0, CGameData::FloodMoveArea);
+S3RE_METHOD(0x004e6cd0, CGameData::FloodAssignMarkedTiles);
+S3RE_METHOD(0x0051c5e0, CGameData::MergeTileWord16Regions);
+S3RE_METHOD(0x0051ca00, CGameData::MergeTileByte10Regions);
 
 // Purpose: After something changed near a tile, gives region numbers to the nearby tiles that should have
 // one now (no blocked tile or mountain within two steps) but don't yet.
-void CGameData_AssignWord16RegionsAround(CGameData* world, std::uint32_t x, std::uint32_t y) {
+void CGameData::AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y) {
     constexpr std::uint32_t kEntries = kTwoRingEntries;
     for (std::uint32_t k = 0; k < kEntries; ++k) {
-        const std::uint32_t size = MapSize(world);
-        const std::uint32_t nx = OffsetNeighbourX(world, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(world, y, k);
-        if (nx >= size || ny >= size || TileAt(world, nx, ny).wide_region != 0) {
+        const std::uint32_t size = MapSize(this);
+        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
+        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        if (nx >= size || ny >= size || TileAt(this, nx, ny).wide_region != 0) {
             continue;
         }
         bool clear = true;
         for (std::uint32_t j = 0; j < kEntries; ++j) {
-            const std::uint32_t mx = OffsetNeighbourX(world, nx, j);
-            const std::uint32_t my = OffsetNeighbourY(world, ny, j);
+            const std::uint32_t mx = OffsetNeighbourX(this, nx, j);
+            const std::uint32_t my = OffsetNeighbourY(this, ny, j);
             if (mx >= size || my >= size) {
                 continue;
             }
-            const layout::Tile& tile = TileAt(world, mx, my);
+            const layout::Tile& tile = TileAt(this, mx, my);
             if ((tile.flags & kTileBlocked) != 0 || (tile.terrain & kTerrainClassMask) == kTerrainClassMountain) {
                 clear = false;
             }
         }
         if (clear) {
-            CGameData_MergeTileWord16Regions(world, nx, ny);
+            MergeTileWord16Regions(nx, ny);
         }
     }
     // The original leaves the loop's table pointer in EAX; its only caller, UnblockTile 0x51b770, passes it
     // on, and none of UnblockTile's reads it.
 }
 
-S3RE_FUNCTION(0x0051c0f0, CGameData_AssignWord16RegionsAround);
+S3RE_METHOD(0x0051c0f0, CGameData::AssignWord16RegionsAround);
 
 namespace {
 
@@ -446,9 +444,9 @@ struct Word16Regions {
     using Id = std::uint16_t;
     static Id& Field(layout::Tile& tile) { return tile.wide_region; }
     static std::uint8_t* Ids(CGameData* world) { return world->wide_region_used; }
-    static std::uint32_t NewId(CGameData* world) { return CGameData_FindFreeId8192(world); }
+    static std::uint32_t NewId(CGameData* world) { return world->FindFreeId8192(); }
     static void Fill(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t id) {
-        CGameData_FloodFillTileWord16(world, x, y, id);
+        world->FloodFillTileWord16(x, y, id);
     }
 };
 
@@ -456,9 +454,9 @@ struct Byte10Regions {
     using Id = std::uint8_t;
     static Id& Field(layout::Tile& tile) { return tile.walk_region; }
     static std::uint8_t* Ids(CGameData* world) { return world->walk_region_used; }
-    static std::uint32_t NewId(CGameData* world) { return CGameData_FindFreeId256(world); }
+    static std::uint32_t NewId(CGameData* world) { return world->FindFreeId256(); }
     static void Fill(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t id) {
-        CGameData_FloodFillTileByte10(world, x, y, id);
+        world->FloodFillTileByte10(x, y, id);
     }
 };
 
@@ -569,32 +567,32 @@ void SplitTileRegion(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // Purpose: When a tile stops being part of the walkable network (e.g. something is built on it), its
 // region may fall apart into pieces that can no longer reach each other; each cut-off piece gets a new
 // region number.
-void CGameData_SplitTileWord16Region(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    SplitTileRegion<Word16Regions>(world, x, y);
+void CGameData::SplitTileWord16Region(std::uint32_t x, std::uint32_t y) {
+    SplitTileRegion<Word16Regions>(this, x, y);
 }
 
 // Purpose: Like SplitTileWord16Region, for the other kind of region number.
-void CGameData_SplitTileByte10Region(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    SplitTileRegion<Byte10Regions>(world, x, y);
+void CGameData::SplitTileByte10Region(std::uint32_t x, std::uint32_t y) {
+    SplitTileRegion<Byte10Regions>(this, x, y);
 }
 
 // Purpose: After something changed near a tile, checks for every nearby tile with a region number whether
 // its region has fallen apart.
-std::uint32_t CGameData_SplitWord16RegionsAround(CGameData* world, std::uint32_t x,
-                                                 std::uint32_t y) {
+std::uint32_t CGameData::SplitWord16RegionsAround(std::uint32_t x,
+                                                  std::uint32_t y) {
     for (std::uint32_t k = 0; k < 19; ++k) {
-        const std::uint32_t nx = OffsetNeighbourX(world, x, k);
-        const std::uint32_t ny = OffsetNeighbourY(world, y, k);
-        const std::uint32_t size = MapSize(world);
-        if (nx < size && ny < size && TileAt(world, nx, ny).wide_region != 0) {
-            CGameData_SplitTileWord16Region(world, nx, ny);
+        const std::uint32_t nx = OffsetNeighbourX(this, x, k);
+        const std::uint32_t ny = OffsetNeighbourY(this, y, k);
+        const std::uint32_t size = MapSize(this);
+        if (nx < size && ny < size && TileAt(this, nx, ny).wide_region != 0) {
+            SplitTileWord16Region(nx, ny);
         }
     }
     return 0;
 }
 
-S3RE_FUNCTION(0x0051c1f0, CGameData_SplitTileWord16Region);
-S3RE_FUNCTION(0x0051caf0, CGameData_SplitTileByte10Region);
-S3RE_FUNCTION(0x0051c080, CGameData_SplitWord16RegionsAround);
+S3RE_METHOD(0x0051c1f0, CGameData::SplitTileWord16Region);
+S3RE_METHOD(0x0051caf0, CGameData::SplitTileByte10Region);
+S3RE_METHOD(0x0051c080, CGameData::SplitWord16RegionsAround);
 
 }  // namespace s3re::game

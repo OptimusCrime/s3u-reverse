@@ -87,8 +87,8 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 }  // namespace
 
 // Purpose: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
-void CGameData_DecayTraffic(CGameData* world, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = TileAtOffset(world, TileOffset(x, y));
+void CGameData::DecayTraffic(std::uint32_t x, std::uint32_t y) {
+    Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint8_t traffic = tile.traffic;
     if (traffic == 0) {
         return;
@@ -107,7 +107,7 @@ void CGameData_DecayTraffic(CGameData* world, std::uint32_t x, std::uint32_t y) 
     }
 }
 
-S3RE_FUNCTION(0x00503980, CGameData_DecayTraffic);
+S3RE_METHOD(0x00503980, CGameData::DecayTraffic);
 
 // ---------------------------------------------------------------------------
 // CGameData::UpdateEnvironment
@@ -544,88 +544,88 @@ void UpdateLandscapeTile(CGameData* world) {
 // Purpose: The first part of every simulation step: due timed events (spell effects, spells, catapult
 // and ship hits, ...), the soldiers' strength, the fog of war and minimap cycles, and the slow life of the
 // landscape (trees growing, spreading and burning, fields returning to grass, fish moving).
-void CGameData_UpdateEnvironment(CGameData* world) {
+void CGameData::UpdateEnvironment() {
     if (g_worldUpdateDisabled != 0) {
         return;
     }
     // Every 64th pile: goods lying on the ground whose area wants that good
     // carried away get a carrier.
-    for (U n = Tick() & (kPileStride - 1); n <= world->pile_high_water; n += kPileStride) {
-        const Pile& pile = world->piles[n];
+    for (U n = Tick() & (kPileStride - 1); n <= pile_high_water; n += kPileStride) {
+        const Pile& pile = piles[n];
         if (pile.art != PileKind::Dropped) {
             continue;
         }
-        const Area& area = world->areas[TileAt(world, pile.x, pile.y).area];
+        const Area& area = areas[TileAt(this, pile.x, pile.y).area];
         if ((&area.settings5[0])[Value(pile.good)] == 1 && pile.amount > pile.leaving) {
-            world->DispatchPileCarrier(n);
+            DispatchPileCarrier(n);
         }
     }
-    RunTimedEvents(world);
-    UpdateSoldierStrength(world);
+    RunTimedEvents(this);
+    UpdateSoldierStrength(this);
     // Reveal points run out.
     U i = 0;
     do {
-        layout::RevealPoint& point = world->reveal_points[i];
+        layout::RevealPoint& point = reveal_points[i];
         if (point.countdown > 0 && --point.countdown == 0) {
             point.active = 0;
         }
         ++i;
-    } while (i <= static_cast<U>(world->reveal_point_high_water));
+    } while (i <= static_cast<U>(reveal_point_high_water));
     const auto fastForwarding = [] { return g_fastForwarding != 0; };
     // Fog of war, 56 steps (unsigned compares: each range test is one compare).
     bool resetFog = true;
     if (!fastForwarding()) {
-        const U step = world->fog_cycle;
+        const U step = fog_cycle;
         if (step < kFogClearSteps) {
-            world->ClearSightSlice(step);
+            ClearSightSlice(step);
         } else if (step - kFogBuildingStep < kFogMarkSteps) {
-            world->MarkBuildingSight(step - kFogBuildingStep);
+            MarkBuildingSight(step - kFogBuildingStep);
             if (step - kFogBuildingStep == 0) {
-                world->MarkRevealPointsSight();
+                MarkRevealPointsSight();
             }
         } else if (step - kFogSettlerStep < kFogMarkSteps) {
-            world->MarkSettlerSight(step - kFogSettlerStep);
+            MarkSettlerSight(step - kFogSettlerStep);
         } else {
-            world->UpdateFogSlice(step - kFogUpdateStep);
+            UpdateFogSlice(step - kFogUpdateStep);
         }
-        resetFog = ++world->fog_cycle == kFogCycle;
+        resetFog = ++fog_cycle == kFogCycle;
     }
     if (resetFog) {
-        world->fog_cycle = 0;
+        fog_cycle = 0;
     }
     // Minimap, 64 steps.
     if (!fastForwarding()) {
-        if (++world->minimap_cycle >= kMinimapCycle) {
-            world->minimap_cycle = 0;
+        if (++minimap_cycle >= kMinimapCycle) {
+            minimap_cycle = 0;
         }
-        world->UpdateMinimapSlice(world->minimap_cycle);
+        UpdateMinimapSlice(minimap_cycle);
     }
     // Landscape: size * size / 2000 tiles per step.
-    auto tilesPerStep = [world] {
-        const auto cells = static_cast<std::int32_t>(world->map_size * world->map_size);
+    auto tilesPerStep = [this] {
+        const auto cells = static_cast<std::int32_t>(map_size * map_size);
         return static_cast<U>(cells / kTilesPerLandscapeStep);
     };
     if (tilesPerStep() != 0) {
         U done = 0;
         do {
-            const U size = world->map_size;
-            world->landscape_x += world->landscape_step;
-            if (world->landscape_x >= size) {
-                world->landscape_x -= size;
-                if (++world->landscape_y >= size) {
-                    world->landscape_y -= size;
+            const U size = map_size;
+            landscape_x += landscape_step;
+            if (landscape_x >= size) {
+                landscape_x -= size;
+                if (++landscape_y >= size) {
+                    landscape_y -= size;
                 }
             }
-            UpdateLandscapeTile(world);
+            UpdateLandscapeTile(this);
             ++done;
         } while (done < tilesPerStep());
     }
     if (Tick() % kStatisticsInterval == 0) {
-        world->ShiftStatistics();
+        ShiftStatistics();
     }
-    world->map_effects.ExpireSome(Tick());
+    map_effects.ExpireSome(Tick());
 }
 
-S3RE_FUNCTION(0x004e7810, CGameData_UpdateEnvironment);
+S3RE_METHOD(0x004e7810, CGameData::UpdateEnvironment);
 
 }  // namespace s3re::game

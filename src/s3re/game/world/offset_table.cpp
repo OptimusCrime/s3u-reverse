@@ -41,12 +41,11 @@ struct HexPoint {
 
 }  // namespace
 
-void CGameData_BuildOffsetTable(CGameData* world);
-S3RE_FUNCTION(0x00516530, CGameData_BuildOffsetTable);
+S3RE_METHOD(0x00516530, CGameData::BuildOffsetTable);
 
 // Purpose: Builds the table of map offsets sorted by distance from a tile,
 // which the game's searches walk ring by ring ("the nearest X around here").
-void CGameData_BuildOffsetTable(CGameData* world) {
+void CGameData::BuildOffsetTable() {
     HexPoint points[kPoints];
     std::int32_t ring = 1;
     std::int32_t step = 0;
@@ -59,12 +58,12 @@ void CGameData_BuildOffsetTable(CGameData* world) {
         }
     }
 
-    layout::MapOffset& centre = world->offsets[0];
+    layout::MapOffset& centre = offsets[0];
     centre.dx = 0;
     centre.dy = 0;
     centre.distance = 0;
 
-    layout::MapOffset* out = &world->offsets[1];
+    layout::MapOffset* out = &offsets[1];
     std::int32_t ringCounter = 1;
     for (int n = 0; n < kTakenPoints; ++n) {
         std::int32_t best = kTaken;

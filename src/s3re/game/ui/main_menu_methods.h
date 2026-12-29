@@ -10,8 +10,6 @@
 
 namespace s3re::game {
 
-std::uint32_t CMainMenu_CheckSerialNumber(s3re::game::CMainMenu* self);
-s3re::game::CMainMenu* CMainMenu_Construct(s3re::game::CMainMenu* self, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 void CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self);
 void CMainMenu_OnCampaignButton(s3re::game::CMainMenu* self, s3re::game::ui::CScreenElement* sender);
 std::uint32_t CMainMenu_OnCredits(s3re::game::CMainMenu* self, std::uintptr_t arg1);
@@ -26,12 +24,6 @@ void CMainMenu_OnTutorialButton(s3re::game::CMainMenu* self, std::uintptr_t send
 
 namespace s3re::game {
 
-__forceinline std::uint32_t CMainMenu::CheckSerialNumber() {
-    return CMainMenu_CheckSerialNumber(this);
-}
-__forceinline s3re::game::CMainMenu* CMainMenu::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return CMainMenu_Construct(this, graphicsData, drawThread, mostDerived);
-}
 __forceinline void CMainMenu::Destroy() {
     return CMainMenu_Destroy(s3re::game::ui::ElementPlace(this));
 }

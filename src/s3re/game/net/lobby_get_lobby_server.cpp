@@ -69,15 +69,9 @@ void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self,
 }  // namespace s3re::watcom
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_client_objects.cpp
-std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(
-    lobby_protocol::LobbyProtocol* self, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
-    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
     s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code,
     std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
-framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(
-    s3re::game::framework::CLobbyServer* self, const ::s3re::msvc6::String* first,
-    const ::s3re::msvc6::String* second);  // game/net/lobby_server.cpp
 std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self);    // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -181,8 +175,7 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
     for (std::uint32_t i = 0; i < servers->length; ++i) {
         const lobby::ServerData* const a = &(*servers)[watcom::LobbyVector_CheckIndex_5df6b0(servers->Plain(), i)];
         const lobby::ServerData* const b = &(*servers)[watcom::LobbyVector_CheckIndex_5df6b0(servers->Plain(), i)];
-        framework::CLobbyServer* const made = LobbyClient_CLobbyServer_ConstructFrom(
-            built, &b->name, &a->address);
+        framework::CLobbyServer* const made = built->ConstructFrom(&b->name, &a->address);
         c.Push(&LobbyClient_CLobbyServer_Destroy, built);  // its first string (+0)
         std::int32_t place = 0;
         if (list->length != 0) {

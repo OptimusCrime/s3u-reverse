@@ -82,7 +82,6 @@ using namespace ai;
 
 // Our replacements called here.
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-ai::SiteTree* AI_SiteTree_Construct(ai::SiteTree* self, const std::uint8_t* pred, const std::uint8_t* alloc);  // ai/ai_site_tree.cpp
 ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t AI_CEvaLand_Release();  // ai/ai_evaland.cpp
 
@@ -121,11 +120,7 @@ void AI_CEvaLand_Area_Destruct(AiArea* self);
 void AI_AreaList_Construct(AiArea* place, const AiArea* value);
 AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* where,
                                 const AiArea* value);
-void AI_CEvaLand_RemoveArea(AiLandEvaluation* self, std::uint32_t area,
-                                                std::uint32_t player);
 AiLandEvaluation* AI_CEvaLand_Acquire();
-AiLandEvaluation* AI_CEvaLand_Construct(AiLandEvaluation* self);
-void AI_CEvaLand_Init(AiLandEvaluation* self);
 void VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
                                msvc6::EhElementFn constructor);
 
@@ -133,10 +128,10 @@ S3RE_FUNCTION(0x0055a440, AI_CEvaLand_Area_Copy);
 S3RE_FUNCTION(0x00556080, AI_CEvaLand_Area_Destruct);
 S3RE_FUNCTION(0x0055a3d0, AI_AreaList_Construct);
 S3RE_FUNCTION(0x005594f0, AI_AreaList_insert);
-S3RE_FUNCTION(0x00558e80, AI_CEvaLand_RemoveArea);
+S3RE_METHOD(0x00558e80, ai::AiLandEvaluation::RemoveArea);
 S3RE_FUNCTION(0x00553d30, AI_CEvaLand_Acquire);
-S3RE_FUNCTION(0x00553e10, AI_CEvaLand_Construct);
-S3RE_FUNCTION(0x00553ea0, AI_CEvaLand_Init);
+S3RE_METHOD(0x00553e10, ai::AiLandEvaluation::Construct);
+S3RE_METHOD(0x00553ea0, ai::AiLandEvaluation::Init);
 S3RE_FUNCTION(0x0042c9d0, VectorConstructorIterator);
 
 AiAreaNode* AI_AreaList_Construct_List(AiList* self);
@@ -237,10 +232,10 @@ AiAreaNode** AI_AreaList_insert(AiList* self, AiAreaNode** out, AiAreaNode* wher
 
 // Purpose: Removes the record of an economy area from a computer player's
 // list when the player loses the area; marks the list as changed.
-void AI_CEvaLand_RemoveArea(AiLandEvaluation* self, std::uint32_t area,
+void ai::AiLandEvaluation::RemoveArea(std::uint32_t area,
                                                 std::uint32_t player) {
     const std::uint32_t index = player & 0xffff;
-    AiList& list = self->lists[index];
+    AiList& list = lists[index];
     auto* const head = list.head;
     for (AiAreaNode* node = head->next; node != head; node = node->next) {
         if (node->value.area != static_cast<std::uint16_t>(area)) {
@@ -251,7 +246,7 @@ void AI_CEvaLand_RemoveArea(AiLandEvaluation* self, std::uint32_t area,
         AI_CEvaLand_Area_Destruct(&node->value);
         msvc6::GameOperatorDelete(node);
         --list.count;
-        self->areas_changed[index] = 1;
+        areas_changed[index] = 1;
         return;
     }
 }
@@ -277,26 +272,26 @@ AiLandEvaluation* AI_CEvaLand_Acquire() {
 
 // Purpose: Constructs the land evaluation object: its 20 per-player area
 // lists and the evaluated grid.
-AiLandEvaluation* AI_CEvaLand_Construct(AiLandEvaluation* self) {
-    msvc6::EhConstructObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
+AiLandEvaluation* ai::AiLandEvaluation::Construct() {
+    msvc6::EhConstructObjects(lists, sizeof(AiList), static_cast<std::int32_t>(std::size(lists)),
                               &ConstructList, &DestroyList);
-    self->ResetGrid();
-    self->Init();
-    return self;
+    ResetGrid();
+    Init();
+    return this;
 }
 
 // Purpose: Builds and evaluates the land grid (8 x 8 tiles per cell) for
 // the current map; makes this the land evaluation in use.
-void AI_CEvaLand_Init(AiLandEvaluation* self) {
+void ai::AiLandEvaluation::Init() {
     const auto* world = g_aiPlayer.get()->world;
     const std::int32_t side = static_cast<std::int32_t>(world->map_size) / kCellSide;
-    self->tiles_per_cell = kTilesPerCell;
-    self->cursor_x = 0;
-    self->cursor_y = 0;
-    self->width = static_cast<std::uint32_t>(side);
-    self->height = static_cast<std::uint32_t>(side);
+    tiles_per_cell = kTilesPerCell;
+    cursor_x = 0;
+    cursor_y = 0;
+    width = static_cast<std::uint32_t>(side);
+    height = static_cast<std::uint32_t>(side);
     const std::int32_t count = side * side;
-    self->cell_count = static_cast<std::uint32_t>(count);
+    cell_count = static_cast<std::uint32_t>(count);
     auto* cells = static_cast<AiGridCell*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(count) * sizeof(AiGridCell)));
     if (cells != nullptr) {
         for (std::int32_t k = 0; k < count; ++k) {
@@ -306,15 +301,15 @@ void AI_CEvaLand_Init(AiLandEvaluation* self) {
                 static_cast<std::int32_t>(std::size(cell.building_types)), &ConstructBits);
         }
     }
-    self->cells = cells;
+    this->cells = cells;
     if (cells == nullptr) {
         ThrowOutOfMemory(texts::kMapPartListPtr, kGridLine);
     }
-    std::memset(self->cells, 0, self->cell_count * sizeof(AiGridCell));
-    std::memset(self->areas_changed, 0, sizeof(self->areas_changed));
-    self->EvaluateAllCells();
-    self->SumAllCells();
-    g_aiLandEvaluation = self;
+    std::memset(this->cells, 0, cell_count * sizeof(AiGridCell));
+    std::memset(areas_changed, 0, sizeof(areas_changed));
+    EvaluateAllCells();
+    SumAllCells();
+    g_aiLandEvaluation = this;
 }
 
 // Purpose: Compiler helper: runs a constructor on every element of an

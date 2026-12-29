@@ -142,9 +142,6 @@ Control* NewBlock(std::uint32_t size) {
     return static_cast<Control*>(msvc6::GameOperatorNew(size));
 }
 
-// Marks the cell's element (its slot SetFlag1F).
-void SetFlag1F(ui::CScreenElement* element) { element->SetFlag1F(1); }
-
 // A static control (types 1, 5, 8; no unwind state): the object or the throw.
 template <typename Control, typename... Arguments>
 ui::CScreenElement* MakeStatic(std::uint32_t size, std::uint32_t line, const Arguments&... arguments) {
@@ -153,7 +150,7 @@ ui::CScreenElement* MakeStatic(std::uint32_t size, std::uint32_t line, const Arg
     if (object == nullptr) {
         ThrowOutOfMemory(texts::kLpCell.c_str(), line);
     }
-    SetFlag1F(object);
+    object->SetFlag1F(1);
     return object;
 }
 
@@ -170,34 +167,34 @@ ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui
 
 // Purpose: Creates the control of one list view cell (by its column's type),
 // places it and adds it to its line.
-void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t column) {
-    const PixelRect& client = self->client;
+void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
+    const PixelRect& client = this->client;
     PixelRect rect;
     if (column == 0) {
         rect.left = client.left;
     } else {
-        const ListColumn& previous = ColumnChecked(self, column - 1);
-        rect.left = ColumnChecked(self, column - 1).width +
+        const ListColumn& previous = ColumnChecked(this, column - 1);
+        rect.left = ColumnChecked(this, column - 1).width +
                     previous.x;
     }
-    rect.right = ColumnChecked(self, column).width + rect.left;
+    rect.right = ColumnChecked(this, column).width + rect.left;
     if (line == 0) {
         rect.top = client.top;
     } else {
-        const ListLine& previous = LineChecked(self, line - 1);
-        rect.top = LineChecked(self, line - 1).height + previous.y;
+        const ListLine& previous = LineChecked(this, line - 1);
+        rect.top = LineChecked(this, line - 1).height + previous.y;
     }
-    rect.bottom = LineChecked(self, line).height + rect.top;
+    rect.bottom = LineChecked(this, line).height + rect.top;
 
     ui::CScreenElement* cell = nullptr;
-    switch (ColumnChecked(self, column).type) {
+    switch (ColumnChecked(this, column).type) {
     case kStaticTextColumn: {
         auto* const block = NewBlock<ui::CStaticText>(kStaticTextBytes);
         ui::CStaticText* text = nullptr;
         if (block != nullptr) {
             String caption;
             MakeCaption(&caption, msvc6::AllocatorByteFrom(block));
-            const std::uint32_t font = ColumnChecked(self, column).image;
+            const std::uint32_t font = ColumnChecked(this, column).image;
             text = ConstructGuarded(block, &caption, [&] { return block->Construct(&rect, &caption, font); });
             DestroyCaption(&caption);
         }
@@ -234,21 +231,21 @@ void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t
         }
         auto* const control = edit;
         control->SetEnabled(1);
-        cell = FinishControl(self, control, control->change_functor, column);
+        cell = FinishControl(this, control, control->change_functor, column);
         break;
     }
     case kImageButtonColumn: {
         auto* const block = NewBlock<ui::CImageButton>(kImageButtonBytes);
         ui::CImageButton* button = nullptr;
         if (block != nullptr) {
-            const std::uint32_t image = ColumnOrdered(self, column).image;
+            const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, nullptr,
                                       [&] { return block->Construct(&rect, image, kNone, 0, 1, kNone, 1); });
         }
         if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
         }
-        cell = FinishControl(self, button, button->click_functor, column);
+        cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kTextImageButtonColumn: {
@@ -257,7 +254,7 @@ void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t
         if (block != nullptr) {
             String caption;
             MakeCaption(&caption, column);
-            const std::uint32_t image = ColumnOrdered(self, column).image;
+            const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, &caption, [&] {
                 return block->ui::CTextButton::Construct(&rect, &caption, image, kTextButtonStyle, 1);
             });
@@ -266,7 +263,7 @@ void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t
         if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kTextButtonLine);
         }
-        cell = FinishControl(self, button, button->click_functor, column);
+        cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kStaticFrameColumn:
@@ -281,10 +278,10 @@ void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
         auto* const control = upDown;
-        control->listener = &self->cell_callback;
-        control->SetTooltipTextId(ColumnBare(self, column).tooltip_text);
+        control->listener = &cell_callback;
+        control->SetTooltipTextId(ColumnBare(this, column).tooltip_text);
         cell = control->Element();
-        SetFlag1F(cell);
+        cell->SetFlag1F(1);
         break;
     }
     case kProgressColumn: {
@@ -295,7 +292,7 @@ void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t
         if (cell == nullptr) {
             ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);
         }
-        SetFlag1F(cell);
+        cell->SetFlag1F(1);
         break;
     }
     case kColorIndexedFrameColumn:
@@ -306,10 +303,10 @@ void CListView_CreateCell(ui::CListView* self, std::uint32_t line, std::uint32_t
         break;
     }
 
-    *static_cast<ui::CScreenElement* volatile*>(CellSlot(self, CellKey(line, column))) = cell;
-    LineBare(self, line).cells->AddChild(cell);
+    *static_cast<ui::CScreenElement* volatile*>(CellSlot(this, CellKey(line, column))) = cell;
+    LineBare(this, line).cells->AddChild(cell);
 }
 
-S3RE_FUNCTION(0x00425ca0, CListView_CreateCell);
+S3RE_METHOD(0x00425ca0, ui::CListView::CreateCell);
 
 }  // namespace s3re::game

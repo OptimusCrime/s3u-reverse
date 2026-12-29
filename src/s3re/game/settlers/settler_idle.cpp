@@ -43,13 +43,6 @@
 
 namespace s3re::game {
 
-void CGameData_PileDecAmountLeaving(CGameData* world, std::uint32_t pile);
-void CGameData_PileDecAmountComing(CGameData* world, std::uint32_t pile);
-std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, std::uint32_t pile);
-void CGameData_MakePileEmpty(CGameData* world, std::uint32_t pile);
-void CGameData_SetPileGood(CGameData* world, std::uint32_t pile, std::uint32_t good);
-void CGameData_DropGoodNear(CGameData* world, std::uint32_t good, std::uint32_t amount,
-                                                std::uint32_t x, std::uint32_t y);
 std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, std::uint32_t player,
                                               std::uint32_t index, std::uint32_t amount);
 std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, std::uint32_t settler,
@@ -228,7 +221,7 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
 // upper bytes are ECX's (the world pointer) at entry.
 void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     if (CarriedGood(settler) != Value(Good::Nothing)) {
-        CGameData_DropGoodNear(world, CarriedGood(settler), 1, settler.x, settler.y);
+        world->DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
         CGameData_SubtractPlayerCounter(world, settler.owner, CarriedGood(settler), 1);
     }
     const std::uint32_t pileNumber = settler.building;  // word +0x22 holds a pile in these jobs
@@ -237,17 +230,17 @@ void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
         pile.leaving = static_cast<std::uint8_t>(pile.leaving + kLeavingHighNibbleMinusOne);
         return;
     }
-    CGameData_PileDecAmountComing(world, pileNumber);
+    world->PileDecAmountComing(pileNumber);
     if (pile.amount != 0 || pile.coming != 0) {
         return;
     }
     // The pile is empty and nothing comes: it is freed, then gets the goods
     // type of its building's pile again (unless that has none).
-    const std::uint32_t buildingGood = CGameData_PileNeighbourBuildingByteE(world, pileNumber);
+    const std::uint32_t buildingGood = world->PileNeighbourBuildingByteE(pileNumber);
     const std::uint32_t savedGoods = msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(buildingGood));
-    CGameData_MakePileEmpty(world, pileNumber);
+    world->MakePileEmpty(pileNumber);
     if ((buildingGood & 0xff) != Value(Good::Empty)) {
-        CGameData_SetPileGood(world, pileNumber, savedGoods);
+        world->SetPileGood(pileNumber, savedGoods);
     }
 }
 
@@ -256,15 +249,15 @@ void CancelDelivery(CGameData* world, const Building& building, std::uint32_t go
     if (building.buildup != 0) {
         // A construction site: boards go to pile 0, stones to pile 1.
         if (good == Value(Good::Board)) {
-            CGameData_PileDecAmountComing(world, building.piles[0]);
+            world->PileDecAmountComing(building.piles[0]);
         } else if (good == Value(Good::Stone)) {
-            CGameData_PileDecAmountComing(world, building.piles[1]);
+            world->PileDecAmountComing(building.piles[1]);
         }
         return;
     }
     for (const std::uint16_t pile : building.piles) {
         if (Value(world->piles[pile].good) == good) {
-            CGameData_PileDecAmountComing(world, pile);
+            world->PileDecAmountComing(pile);
             return;
         }
     }
@@ -281,51 +274,51 @@ void LogTile(const Tile& tile, std::uint32_t owner) {
 // Purpose: Takes a settler off its current job (e.g. when its building is destroyed or the player
 // changes something): reservations of piles and building slots are given back, carried goods are
 // dropped, and the settler becomes idle.
-void CGameData_ResetSettlerToIdle(CGameData* world, std::uint32_t settlerNumber) {
-    Settler& settler = world->settlers[settlerNumber];
+void CGameData::ResetSettlerToIdle(std::uint32_t settlerNumber) {
+    Settler& settler = settlers[settlerNumber];
 
     // 1. Units waiting in their player's idle list (head per settler type;
     // for owner 0xff past the players, as the original's arithmetic does).
     if (IsOneOf(settler.job, {Job::UnitIdle, Job::UnitWalk, Job::UnitWalkCountdown, Job::UnitFighting})) {
-        Unlink(world, settler, world->players[settler.owner].settler_lists[Value(settler.art)]);
+        Unlink(this, settler, players[settler.owner].settler_lists[Value(settler.art)]);
     }
     // 2. Pioneers and geologists.
     if (settler.art == SettlerType::Pioneer || settler.art == SettlerType::Geologist) {
         if (settler.job == Job::UnitWalk || settler.job == Job::UnitWalkCountdown) {
-            Unclaim(TargetTile(world, settler));
+            Unclaim(TargetTile(this, settler));
         }
         if (IsOneOf(settler.job,
                     {Job::GeologistWork, Job::GeologistDone, Job::PioneerWork, Job::PioneerDone})) {
-            Unclaim(TileAt(world, settler.x, settler.y));
+            Unclaim(TileAt(this, settler.x, settler.y));
         }
     }
     // 3. Idle civilians are listed in their area (by settler type).
     if (settler.job == Job::Nothing || settler.job == Job::StepAside) {
-        const std::uint32_t area = TileAt(world, settler.x, settler.y).area;
+        const std::uint32_t area = TileAt(this, settler.x, settler.y).area;
         if (area == 0) {
             GameDebugLog(texts::kStepAsideOnSectorZero, static_cast<std::uint32_t>(settler.art),
                          static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y));
-            const Tile& tile = TileAt(world, settler.x, settler.y);
+            const Tile& tile = TileAt(this, settler.x, settler.y);
             const std::uint32_t owner = settler.owner;
             // The original pushes the owner between all arguments here.
             GameDebugLog(texts::kTileOwnerDetails, owner, static_cast<std::uint32_t>(tile.owner), owner,
                          static_cast<std::uint32_t>(tile.object), owner, static_cast<std::uint32_t>(tile.area), owner,
                          static_cast<std::uint32_t>(tile.terrain));
         }
-        Unlink(world, settler, world->areas[area].settlers_by_type[Value(settler.art)]);
+        Unlink(this, settler, areas[area].settlers_by_type[Value(settler.art)]);
     }
     // 4.
     if (settler.job == Job::CarrierWalkToTool || settler.job == Job::CarrierTakeTool) {
-        CGameData_PileDecAmountLeaving(world, TargetTile(world, settler).object_number);
+        PileDecAmountLeaving(TargetTile(this, settler).object_number);
     }
     // 5.
     if (IsWorkJob(settler.job)) {
-        LeaveWorkplace(world, settler);
+        LeaveWorkplace(this, settler);
     }
     // 6. Diggers (jobs 5..9).
     if (IsOneOf(settler.job, {Job::DiggerDig, Job::DiggerWalkToSpot, Job::DiggerLevel, Job::DiggerLower,
                               Job::DiggerRaise})) {
-        Building& site = world->buildings[settler.building];
+        Building& site = buildings[settler.building];
         if (ClearHighestBit(site.digger_slots)) {
             --site.site.diggers_at_work;
         }
@@ -333,7 +326,7 @@ void CGameData_ResetSettlerToIdle(CGameData* world, std::uint32_t settlerNumber)
     // 7. Builders (jobs 14, 15, 17, 18).
     if (IsOneOf(settler.job,
                 {Job::BuilderStart, Job::BuilderWalkToWait, Job::BuilderWalkToSpot, Job::BuilderBuild})) {
-        Building& site = world->buildings[settler.building];
+        Building& site = buildings[settler.building];
         if (ClearHighestBit(site.builder_slots)) {
             --site.site.diggers_at_work;
         }
@@ -341,27 +334,27 @@ void CGameData_ResetSettlerToIdle(CGameData* world, std::uint32_t settlerNumber)
     // 8.
     if (IsOneOf(settler.job, {Job::DiggerWalkToSpot, Job::DiggerLevel, Job::DiggerRaise, Job::DiggerLower,
                               Job::BuilderWalkToSpot, Job::BuilderBuild})) {
-        Tile& target = TargetTile(world, settler);
+        Tile& target = TargetTile(this, settler);
         if ((target.flags & kTileClaimed) != 0) {
             Unclaim(target);
         }
     }
     // 9. One unit, or two with second_unit, of the target pile were taken.
     if (settler.job == Job::DonkeyWalkToPile || settler.job == Job::DonkeyLoad) {
-        --world->piles[TargetTile(world, settler).object_number].leaving;
+        --piles[TargetTile(this, settler).object_number].leaving;
         if (settler.second_unit != 0) {
-            --world->piles[TargetTile(world, settler).object_number].leaving;
+            --piles[TargetTile(this, settler).object_number].leaving;
         }
     }
     // 10.
     if (IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp,
                               Job::CarrierWalkToSourcePile, Job::CarrierAtSourcePile})) {
-        CGameData_PileDecAmountLeaving(world, TargetTile(world, settler).object_number);
+        PileDecAmountLeaving(TargetTile(this, settler).object_number);
     }
     // 11.
     if (IsOneOf(settler.job, {Job::CarrierWalkToSourcePile, Job::CarrierAtSourcePile,
                               Job::CarrierWalkToTargetPile, Job::CarrierAtTargetPile})) {
-        ReleasePileOfJobs76To79(world, settler);
+        ReleasePileOfJobs76To79(this, settler);
     }
     // 12. Before the pick-up the good is the ordered one (+0x1a), after it
     // the carried one (+0x15).
@@ -371,25 +364,25 @@ void CGameData_ResetSettlerToIdle(CGameData* world, std::uint32_t settlerNumber)
         const bool pickedUp =
             !IsOneOf(settler.job, {Job::CarrierWalkToPile, Job::CarrierAtPile, Job::CarrierPickUp});
         const std::uint32_t good = pickedUp ? CarriedGood(settler) : Value(settler.good);
-        CancelDelivery(world, world->buildings[settler.building], good);
+        CancelDelivery(this, buildings[settler.building], good);
     }
     // 13.
     if (IsOneOf(settler.job, {Job::CarrierLeavePile, Job::CarrierWalkToBuilding, Job::CarrierAtBuilding,
                               Job::CarrierDeliver})) {
-        CGameData_DropGoodNear(world, CarriedGood(settler), 1, settler.x, settler.y);
-        CGameData_SubtractPlayerCounter(world, settler.owner, CarriedGood(settler), 1);
+        DropGoodNear(CarriedGood(settler), 1, settler.x, settler.y);
+        CGameData_SubtractPlayerCounter(this, settler.owner, CarriedGood(settler), 1);
         CarriedGood(settler) = Value(Good::Nothing);
     }
     // 14.
-    if (TileAt(world, settler.x, settler.y).settler != settlerNumber) {
-        CGameData_PlaceSettlerNear(world, settlerNumber, settler.x, settler.y);
+    if (TileAt(this, settler.x, settler.y).settler != settlerNumber) {
+        CGameData_PlaceSettlerNear(this, settlerNumber, settler.x, settler.y);
     }
     // 15.
-    if (TileAt(world, settler.x, settler.y).walk_region == 0) {
+    if (TileAt(this, settler.x, settler.y).walk_region == 0) {
         GameDebugLog(texts::kSettlerOnSectorZero, static_cast<std::uint32_t>(settler.art),
                      static_cast<std::uint32_t>(settler.x), static_cast<std::uint32_t>(settler.y),
                      static_cast<std::uint32_t>(settler.job));
-        LogTile(TileAt(world, settler.x, settler.y), settler.owner);
+        LogTile(TileAt(this, settler.x, settler.y), settler.owner);
     }
     // 16.
     settler.job = Job::SeekOwnArea;
@@ -397,10 +390,10 @@ void CGameData_ResetSettlerToIdle(CGameData* world, std::uint32_t settlerNumber)
     settler.building = 0;
     settler.counter = 0;
     if (settler.direction >= kDirectionCount) {
-        settler.direction = CGameData_RandomBelow6(world);
+        settler.direction = RandomBelow6();
     }
 }
 
-S3RE_FUNCTION(0x0050cf50, CGameData_ResetSettlerToIdle);
+S3RE_METHOD(0x0050cf50, CGameData::ResetSettlerToIdle);
 
 }  // namespace s3re::game

@@ -8,7 +8,7 @@
 // - Under the shared data's lock (CMenuSharedData::GetLock 0x4672d0,
 //   Win32::CLock 0x60da00 / ~CLock 0x60da20, a local): the progress line
 //   sprintf(buffer, "%s %i %s %i %s", text 0x90075, the FTP position
-//   (Menu_FtpPosition 0x4653a0), text 0x90076, the shared data's +0x2d8,
+//   (CFTPThread::Position 0x4653a0), text 0x90076, the shared data's +0x2d8,
 //   text 0x90077) (texts through CGraphicsData::TextAddress 0x5faaa0, -1;
 //   asked in the order 0x90077, 0x90076, position, 0x90075) is set
 //   (CStaticText::SetText 0x41c810 with a string by value: emptied, then a
@@ -23,7 +23,7 @@
 //   0x80072eed text 0x900bd, 0x80072f4f text 0x900be, 0x8007007e text
 //   0x900f1 (each through string(const char*, alloc)); a missing text: ""
 //   (assign(s, n)). 0x80072ee3: text 0x900bc + the FTP response
-//   (Menu_FtpResponseText 0x4653f0 into a local; operator+(const char*,
+//   (CFTPThread::ResponseText 0x4653f0 into a local; operator+(const char*,
 //   const string&) 0x43d8e0); other codes: the FTP response alone. The
 //   message is shown (ShowMessageBox 0x496d50 (&text, 1) on the menu
 //   thread), then PostCommand(1, 0).
@@ -68,13 +68,10 @@ namespace s3re::game {
 // graphics/graphics_helpers.cpp
 const char* CGraphicsData_TextAddress(gfx::CGraphicsData* self, std::uint32_t id, std::uint32_t variant);
 // net/menu_net_thread_lists.cpp
-msvc6::String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, msvc6::String* result);
 // net/menu_shared_data.cpp
 // net/net_small.cpp
 std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self);
-std::uint32_t Menu_FtpPosition(s3re::game::menus::CFTPThread* self);
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);

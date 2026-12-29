@@ -70,16 +70,9 @@ namespace s3re::game {
 // Our replacements called here.
 // framework/game_config.cpp
 // framework/game_config_lobby.cpp
-void GameConfig_SetSerial(GameConfig* self, const msvc6::String* serial);
-void GameConfig_SetLobbyLogin(GameConfig* self, std::uint32_t flag, const msvc6::String* a,
-                              const msvc6::String* b, std::uint32_t c);
 // framework/game_config_serial.cpp
-std::uint32_t GameConfig_IsValidSerial(GameConfig* self, const msvc6::String* serial);
 // graphics/graphics_helpers.cpp
 // ui/menu_thread_members.cpp
-std::uint32_t MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, const msvc6::String* a, std::uint32_t c);
-std::uint32_t MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, const msvc6::String* a, msvc6::String* b,
-                                             std::uint32_t c);
 // ui/ui_group_children.cpp
 
 namespace {

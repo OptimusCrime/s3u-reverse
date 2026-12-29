@@ -62,23 +62,23 @@ std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
 
 // Purpose: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used
 // when regions are created.
-std::uint32_t CGameData_FindFreeId256(CGameData* world) {
-    return FindFreeId(world, kIds256);
+std::uint32_t CGameData::FindFreeId256() {
+    return FindFreeId(this, kIds256);
 }
 
 // Purpose: Finds an unused number in a table of 4,096 ids (what the ids are for is not known yet).
-std::uint32_t CGameData_FindFreeId4096(CGameData* world) {
-    return FindFreeId(world, kIds4096);
+std::uint32_t CGameData::FindFreeId4096() {
+    return FindFreeId(this, kIds4096);
 }
 
 // Purpose: Finds an unused number in a table of 8,192 ids, used for the word-16 regions (probably connected
 // walkable land).
-std::uint32_t CGameData_FindFreeId8192(CGameData* world) {
-    return FindFreeId(world, kIds8192);
+std::uint32_t CGameData::FindFreeId8192() {
+    return FindFreeId(this, kIds8192);
 }
 
-S3RE_FUNCTION(0x0051d5b0, CGameData_FindFreeId256);
-S3RE_FUNCTION(0x0051d570, CGameData_FindFreeId4096);
-S3RE_FUNCTION(0x0051c040, CGameData_FindFreeId8192);
+S3RE_METHOD(0x0051d5b0, CGameData::FindFreeId256);
+S3RE_METHOD(0x0051d570, CGameData::FindFreeId4096);
+S3RE_METHOD(0x0051c040, CGameData::FindFreeId8192);
 
 }  // namespace s3re::game

@@ -95,7 +95,6 @@ fileformats::CMapFileStream* CMapFileStream_Construct(fileformats::CMapFileStrea
                                                       std::uint32_t rethrow);    // map_file_stream.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);           // framework/win32_errors.cpp
-void CMapFile_Close(fileformats::CMapFile* self);  // below
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -229,20 +228,20 @@ CMapFile* CMapFile_Construct(CMapFile* self, std::uint32_t rethrow) {
 
 // Purpose: destroys a map or savegame file object (closing the file if it
 // is still open); every CMapFile ends here.
-void CMapFile_Destruct(CMapFile* self) {
-    self->CMapFile::~CMapFile();
+void fileformats::CMapFile::Destruct() {
+    this->CMapFile::~CMapFile();
 }
 
 // Purpose: opens a map or savegame for reading (checking its file type and
 // checksum) or creates a savegame for writing.
-void CMapFile_Open(CMapFile* self, const msvc6::String* path, std::uint32_t mode) {
-    self->path.AssignSubstr(path, 0, msvc6::detail::Npos());
-    self->open = 1;
-    self->mode = mode;
-    CMapFileStream* stream = &self->stream;
+void fileformats::CMapFile::Open(const msvc6::String* path, std::uint32_t mode) {
+    this->path.AssignSubstr(path, 0, msvc6::detail::Npos());
+    open = 1;
+    this->mode = mode;
+    CMapFileStream* stream = &this->stream;
     if ((mode & fileformats::kOpenRead) != 0) {
         stream->Open(path, mode);
-        StreamRead(stream, &self->checksum, 4);
+        StreamRead(stream, &checksum, 4);
         std::uint32_t fileType = 0;  // the original's is uninitialized (see the file header)
         StreamRead(stream, &fileType, 4);
         if (fileType != fileformats::kFileTypeMap && fileType != fileformats::kFileTypeSaveGame) {
@@ -255,7 +254,7 @@ void CMapFile_Open(CMapFile* self, const msvc6::String* path, std::uint32_t mode
         }
         static_assert(kChecksumBlock % 4 == 0);
         std::uint32_t buffer[kChecksumBlock / 4] = {};  // the original's holds stack leftovers
-        if (ChecksumFile(stream, buffer) != self->checksum) {
+        if (ChecksumFile(stream, buffer) != checksum) {
             StreamClose(stream);
             SetStreamError(stream, kInvalidArgument);
         }
@@ -264,82 +263,82 @@ void CMapFile_Open(CMapFile* self, const msvc6::String* path, std::uint32_t mode
     if ((mode & fileformats::kOpenWrite) != 0) {
         stream->Open(path, kStreamModeReadWrite);
         const std::uint32_t fileType = fileformats::kFileTypeSaveGame;
-        StreamWrite(stream, &self->checksum, 4);
+        StreamWrite(stream, &checksum, 4);
         StreamWrite(stream, &fileType, 4);
     }
 }
 
 // Purpose: closes a map or savegame file: drops the cached chunks and, for
 // a savegame being written, stores its checksum.
-void CMapFile_Close(CMapFile* self) {
+void fileformats::CMapFile::Close() {
     // 0x4a5f94..0x4a5fc9: free every cached chunk buffer (node value).
-    for (const watcom::SkipLinks* node = self->chunks->header->next[0]; node != nullptr; node = node->next[0]) {
+    for (const watcom::SkipLinks* node = chunks->header->next[0]; node != nullptr; node = node->next[0]) {
         msvc6::GameOperatorDelete(fileformats::ChunkDict::Node::Of(node)->pair.value);
     }
-    self->chunks->Clear();
-    self->references->Clear();
-    if (self->mode == fileformats::kOpenWrite) {
+    chunks->Clear();
+    references->Clear();
+    if (mode == fileformats::kOpenWrite) {
         std::uint32_t buffer[kChecksumBlock / 4] = {};
-        const std::uint32_t checksum = ChecksumFile(&self->stream, buffer);
-        StreamWrite(&self->stream, &checksum, 4);
+        const std::uint32_t checksum = ChecksumFile(&stream, buffer);
+        StreamWrite(&stream, &checksum, 4);
     }
-    StreamClose(&self->stream);
-    self->memory_only = 0;
-    self->checksum = 0;
-    self->open = 0;
+    StreamClose(&stream);
+    memory_only = 0;
+    this->checksum = 0;
+    open = 0;
 }
 
 // Purpose: appends a chunk the caller built (header included) to a
 // savegame being written.
-void CMapFile_WriteChunk(CMapFile* self, std::uint32_t type, std::uint32_t /*subIndex*/,
-                         const ChunkHeader* chunk) {
+void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/,
+                                       const ChunkHeader* chunk) {
     const std::uint32_t size = chunk->size;
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkLine);
     std::memcpy(buffer, chunk, size);
     fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
-    StreamSeek(&self->stream, 0, kSeekFromEnd);
-    StreamWrite(&self->stream, buffer, size);
+    StreamSeek(&stream, 0, kSeekFromEnd);
+    StreamWrite(&stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
 
 // Purpose: appends a chunk made of a header part and a separate tail
 // (probably for chunks whose last part lives elsewhere) to a savegame.
-void CMapFile_WriteChunkWithTail(CMapFile* self, std::uint32_t type,
-                                 std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
-                                 std::uint32_t tailSize, const std::uint8_t* tail) {
+void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type,
+                                               std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
+                                               std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
-    StreamSeek(&self->stream, 0, kSeekFromEnd);
+    StreamSeek(&stream, 0, kSeekFromEnd);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkWithTailLine);
     const std::uint32_t head = size - tailSize;
     std::memcpy(buffer, chunk, head);
     std::memcpy(buffer + head, tail, tailSize);
     fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
-    StreamWrite(&self->stream, buffer, size);
+    StreamWrite(&stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
 
 // Purpose: appends raw data as a chunk to a savegame (the tile rows and
 // the computer players' state are saved this way).
-void CMapFile_WriteChunkData(CMapFile* self, std::uint32_t type, std::uint32_t subIndex,
-                             std::uint32_t size, const std::uint8_t* data) {
+void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex,
+                                           std::uint32_t size, const std::uint8_t* data) {
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex),
                              size + static_cast<std::uint32_t>(sizeof(ChunkHeader))};
-    StreamSeek(&self->stream, 0, kSeekFromEnd);
-    StreamWrite(&self->stream, &header.key, 4);
-    StreamWrite(&self->stream, &header.size, 4);
+    StreamSeek(&stream, 0, kSeekFromEnd);
+    StreamWrite(&stream, &header.key, 4);
+    StreamWrite(&stream, &header.size, 4);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkDataLine);
     std::memcpy(buffer, data, size);
     fileformats::EncodeChunkData(buffer, 0, size, static_cast<std::uint8_t>(type), kDataEncodeCounter);
-    StreamWrite(&self->stream, buffer, size);
+    StreamWrite(&stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
 
 S3RE_FUNCTION(0x004a5a70, CMapFile_Construct);
-S3RE_FUNCTION(0x004a5c80, CMapFile_Open);
-S3RE_FUNCTION(0x004a5b50, CMapFile_Destruct);
-S3RE_FUNCTION(0x004a5f40, CMapFile_Close);
-S3RE_FUNCTION(0x004a6540, CMapFile_WriteChunk);
-S3RE_FUNCTION(0x004a6600, CMapFile_WriteChunkWithTail);
-S3RE_FUNCTION(0x004a66d0, CMapFile_WriteChunkData);
+S3RE_METHOD(0x004a5c80, fileformats::CMapFile::Open);
+S3RE_METHOD(0x004a5b50, fileformats::CMapFile::Destruct);
+S3RE_METHOD(0x004a5f40, fileformats::CMapFile::Close);
+S3RE_METHOD(0x004a6540, fileformats::CMapFile::WriteChunk);
+S3RE_METHOD(0x004a6600, fileformats::CMapFile::WriteChunkWithTail);
+S3RE_METHOD(0x004a66d0, fileformats::CMapFile::WriteChunkData);
 
 }  // namespace s3re::game
