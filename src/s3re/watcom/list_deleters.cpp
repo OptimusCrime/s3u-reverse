@@ -18,7 +18,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/ui_message.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/value_slist.h"
 
@@ -27,7 +27,5 @@
 #include <vector>
 
 namespace s3re::watcom {
-
-using ListDeleteFn = std::uint32_t (*)(IsvSList* self, void* edx, SLink* link);
 
 }  // namespace s3re::watcom

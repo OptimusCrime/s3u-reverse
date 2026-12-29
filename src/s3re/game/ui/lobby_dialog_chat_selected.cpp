@@ -28,7 +28,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -108,10 +108,8 @@ void PutWhisper(CLobbyDialog* self, String* name) {
 
 std::uint32_t CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                                 std::uint32_t index);
-using OnChatPlayerSelectedFn = decltype(&CLobbyDialog_OnChatPlayerSelected);
 
-S3RE_HOOK(0x004447a0, CLobbyDialog_OnChatPlayerSelected, OnChatPlayerSelectedFn,
-          Original_CLobbyDialog_OnChatPlayerSelected, CLobbyDialog_OnChatPlayerSelected);
+S3RE_FUNCTION(0x004447a0, CLobbyDialog_OnChatPlayerSelected);
 
 // Purpose: A player picked in the lobby's chat player list: the chat line
 // starts a whisper to that player ("/whisper name:") and gets the focus.

@@ -36,7 +36,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -145,9 +145,6 @@ void CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*u
     });
 }
 
-using ShowLobbyMessageFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
-
-S3RE_HOOK(0x00443340, CLobbyDialog_ShowLobbyMessage, decltype(&CLobbyDialog_ShowLobbyMessage), Original_LobbyDialog_ShowLobbyMessage,
-          CLobbyDialog_ShowLobbyMessage);
+S3RE_FUNCTION(0x00443340, CLobbyDialog_ShowLobbyMessage);
 
 }  // namespace s3re::game::ui

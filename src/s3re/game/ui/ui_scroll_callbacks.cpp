@@ -27,7 +27,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -104,17 +104,9 @@ std::uint32_t CListView_OnScrollBarMoved(ui::CListView* self, void*, std::uintpt
     return self->scroll_listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->top_line));
 }
 
-using ScrolledFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t sender,
-                                     std::uint32_t value);
-
-using ButtonClickedFn = decltype(&CVScrollBar_OnButtonClicked);
-S3RE_HOOK(0x0041e410, CVScrollBar_OnButtonClicked, ButtonClickedFn, Original_CVScrollBar_OnButtonClicked,
-          CVScrollBar_OnButtonClicked);
-S3RE_HOOK(0x0041f6b0, CListBox_OnScrollBarMoved, decltype(&CListBox_OnScrollBarMoved), Original_CListBox_OnScrollBarMoved,
-          CListBox_OnScrollBarMoved);
-S3RE_HOOK(0x00421260, CTextView_OnScrollBarMoved, decltype(&CTextView_OnScrollBarMoved), Original_CTextView_OnScrollBarMoved,
-          CTextView_OnScrollBarMoved);
-S3RE_HOOK(0x004271e0, CListView_OnScrollBarMoved, decltype(&CListView_OnScrollBarMoved), Original_CListView_OnScrollBarMoved,
-          CListView_OnScrollBarMoved);
+S3RE_FUNCTION(0x0041e410, CVScrollBar_OnButtonClicked);
+S3RE_FUNCTION(0x0041f6b0, CListBox_OnScrollBarMoved);
+S3RE_FUNCTION(0x00421260, CTextView_OnScrollBarMoved);
+S3RE_FUNCTION(0x004271e0, CListView_OnScrollBarMoved);
 
 }  // namespace s3re::game

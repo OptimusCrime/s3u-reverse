@@ -46,7 +46,7 @@
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
 
@@ -177,16 +177,9 @@ MessageLine* MessageLine_Assign(MessageLine* self, void*, const MessageLine* x) 
     return self;
 }
 
-using MessageLineAssignFn = decltype(&MessageLine_Assign);
-S3RE_HOOK(0x00523330, MessageLine_Assign, MessageLineAssignFn, Original_MessageLine_Assign, MessageLine_Assign);
-using ShowMessageFn = decltype(&CLogicThread_ShowMessage);
-S3RE_HOOK(0x0051e440, CLogicThread_ShowMessage, ShowMessageFn, Original_CLogicThread_ShowMessage,
-          CLogicThread_ShowMessage);
-using ChatInputKeyFn = decltype(&CLogicThread_ChatInputKey);
-S3RE_HOOK(0x0051e160, CLogicThread_ChatInputKey, ChatInputKeyFn, Original_CLogicThread_ChatInputKey,
-          CLogicThread_ChatInputKey);
-using ChatInputCharFn = decltype(&CLogicThread_ChatInputChar);
-S3RE_HOOK(0x0051e2e0, CLogicThread_ChatInputChar, ChatInputCharFn, Original_CLogicThread_ChatInputChar,
-          CLogicThread_ChatInputChar);
+S3RE_FUNCTION(0x00523330, MessageLine_Assign);
+S3RE_FUNCTION(0x0051e440, CLogicThread_ShowMessage);
+S3RE_FUNCTION(0x0051e160, CLogicThread_ChatInputKey);
+S3RE_FUNCTION(0x0051e2e0, CLogicThread_ChatInputChar);
 
 }  // namespace s3re::game

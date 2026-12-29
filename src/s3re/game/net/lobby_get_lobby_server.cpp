@@ -38,7 +38,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -229,9 +229,7 @@ LobbyServerVector* LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, 
     return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
 }
 
-using GetLobbyServerFn = decltype(&LobbyClient_CLobbySession_GetLobbyServer);
-S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerFn,
-                Original_LobbyClient_CLobbySession_GetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer);
+S3RE_FUNCTION(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer);
 
 // Purpose: the list of lobby servers: asks the lobby server list for it
 // once, and returns the servers when its answer is there (an error when

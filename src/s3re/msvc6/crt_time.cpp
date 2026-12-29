@@ -10,7 +10,7 @@
 
 #include "game/call.h"
 #include "msvc6/crt_tm.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -31,8 +31,7 @@ const auto CrtStrftimeWithNames = &HostCrt_Strftime;  // _Strftime
 
 std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const Msvc6Tm* time);
 
-using StrftimeFn = decltype(&Crt_strftime);
-S3RE_HOOK(0x0062082c, Crt_strftime, StrftimeFn, Original_Crt_strftime, Crt_strftime);
+S3RE_FUNCTION(0x0062082c, Crt_strftime);
 
 // Purpose: Formats a date and time as text (C runtime strftime; the dates of
 // the savegame and map lists).

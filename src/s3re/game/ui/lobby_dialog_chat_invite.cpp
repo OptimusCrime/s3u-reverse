@@ -43,7 +43,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
@@ -201,10 +201,8 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
 }  // namespace
 
 void CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uintptr_t a);
-using OnPrivateChatInviteFn = decltype(&CLobbyDialog_OnPrivateChatInvite);
 
-S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_OnPrivateChatInvite),
-          Original_CLobbyDialog_OnPrivateChatInvite, CLobbyDialog_OnPrivateChatInvite);
+S3RE_FUNCTION(0x004453d0, CLobbyDialog_OnPrivateChatInvite);
 
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server

@@ -45,7 +45,7 @@
 
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/clock.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -164,8 +164,6 @@ std::int32_t ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key) {
     return result == kCheckPassed ? g_protectCdCookie.get() : 0;
 }
 
-using ProtectCdFn = decltype(&ProtectCD_RunEmbeddedCheck);
-S3RE_HOOK(0x005b2f70, ProtectCD_RunEmbeddedCheck, ProtectCdFn, Original_ProtectCD_RunEmbeddedCheck,
-          ProtectCD_RunEmbeddedCheck);
+S3RE_FUNCTION(0x005b2f70, ProtectCD_RunEmbeddedCheck);
 
 }  // namespace s3re::game

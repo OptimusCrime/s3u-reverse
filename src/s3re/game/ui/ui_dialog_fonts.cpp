@@ -11,7 +11,7 @@
 
 #include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
 
@@ -52,9 +52,6 @@ std::int32_t CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint3
     return height;
 }
 
-using GetLineHeightFn = decltype(&CScreenElement_GetLineHeight);
-
-S3RE_HOOK(0x004168d0, CScreenElement_GetLineHeight, GetLineHeightFn, Original_CScreenElement_GetLineHeight,
-          CScreenElement_GetLineHeight);
+S3RE_FUNCTION(0x004168d0, CScreenElement_GetLineHeight);
 
 }  // namespace s3re::game

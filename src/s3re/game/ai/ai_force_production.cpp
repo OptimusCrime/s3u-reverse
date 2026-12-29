@@ -88,7 +88,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 
@@ -187,9 +187,6 @@ struct AreaCondition {
 
 }  // namespace
 
-using EmergencyFn = void (*)(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
-using NoteCheckFn = std::uint32_t (*)(void* self, void* edx, RequestNote* note);
-
 void COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
 void COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
                                  const std::uint8_t* on);
@@ -200,18 +197,12 @@ std::uint32_t AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t
 void AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
 
-using ForceProductionFn = decltype(&COMP_ForceProduction);
-S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
-S3RE_HOOK(0x00573670, COMP_EmergencyPowersActWood, decltype(&COMP_EmergencyPowersActWood), Original_COMP_EmergencyPowersActWood,
-          COMP_EmergencyPowersActWood);
-S3RE_HOOK(0x00573560, COMP_EmergencyPowersActStone, decltype(&COMP_EmergencyPowersActStone), Original_COMP_EmergencyPowersActStone,
-          COMP_EmergencyPowersActStone);
-using EnsureGoodsFn = decltype(&AI_EnsureGoodsSupply);
-S3RE_HOOK(0x00573760, AI_EnsureGoodsSupply, EnsureGoodsFn, Original_AI_EnsureGoodsSupply, AI_EnsureGoodsSupply);
-using OrderToolsFn = decltype(&AI_OrderMissingTools);
-S3RE_HOOK(0x0059bf70, AI_OrderMissingTools, OrderToolsFn, Original_AI_OrderMissingTools, AI_OrderMissingTools);
-S3RE_HOOK(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, decltype(&LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool),
-          Original_LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
+S3RE_FUNCTION(0x00572fc0, COMP_ForceProduction);
+S3RE_FUNCTION(0x00573670, COMP_EmergencyPowersActWood);
+S3RE_FUNCTION(0x00573560, COMP_EmergencyPowersActStone);
+S3RE_FUNCTION(0x00573760, AI_EnsureGoodsSupply);
+S3RE_FUNCTION(0x0059bf70, AI_OrderMissingTools);
+S3RE_FUNCTION(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool);
 
 namespace {
 
@@ -473,8 +464,6 @@ std::uint32_t LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self*/, void* /
         return 1;
     }
     const auto goods = static_cast<std::uint8_t>(tool);
-    using EnsureFn = std::uint32_t (*)(const std::uint8_t* goods, const std::uint8_t* player,
-                                       const void* area);
     if (AI_EnsureGoodsSupply(&goods, &g_aiPlayerNumber.get(), ai::LowWord(area)) != 0) {
         return 1;
     }

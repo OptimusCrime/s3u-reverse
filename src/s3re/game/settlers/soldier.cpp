@@ -72,7 +72,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -762,7 +762,6 @@ std::uint32_t CGameData_UpdateSoldier(CGameData* world, void*, std::uint32_t set
     return 0;
 }
 
-using SoldierFn = decltype(&CGameData_UpdateSoldier);
-S3RE_HOOK(0x0050e9f0, CGameData_UpdateSoldier, SoldierFn, Original_CGameData_UpdateSoldier, CGameData_UpdateSoldier);
+S3RE_FUNCTION(0x0050e9f0, CGameData_UpdateSoldier);
 
 }  // namespace s3re::game

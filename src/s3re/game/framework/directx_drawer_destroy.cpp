@@ -30,7 +30,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
@@ -86,10 +86,8 @@ void ShutdownIfConnected(CGameDrawer* drawer) {
 }  // namespace
 
 void DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* edx);
-using DestroyFn = decltype(&DirectX_CGameDrawer_Destroy);
 
-S3RE_HOOK(0x005b6d70, DirectX_CGameDrawer_Destroy, decltype(&DirectX_CGameDrawer_Destroy), Original_DirectX_CGameDrawer_Destroy,
-          DirectX_CGameDrawer_Destroy);
+S3RE_FUNCTION(0x005b6d70, DirectX_CGameDrawer_Destroy);
 
 // Purpose: destructor of the framework drawer: shuts DirectDraw down if it
 // is still connected, unregisters the drawer and frees its surface and

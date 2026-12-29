@@ -39,7 +39,7 @@
 #include "game/ui/lobby_server_info.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -171,10 +171,7 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
 
 }  // namespace
 
-using ShowServerInfoFn = decltype(&CLobbyDialog_ShowServerInfo);
-
-S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CLobbyDialog_ShowServerInfo,
-          CLobbyDialog_ShowServerInfo);
+S3RE_FUNCTION(0x00448d20, CLobbyDialog_ShowServerInfo);
 
 // Purpose: Shows what the lobby server sent about itself: its six numbers
 // (probably players and games), the message of the day, and starts the

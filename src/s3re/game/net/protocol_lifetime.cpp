@@ -109,7 +109,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/net/protocol.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -409,31 +409,15 @@ void Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void*
     }
 }
 
-using Open3Fn = std::uint32_t (*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-using Answer5Fn = std::uint32_t (*)(s3re::game::lobby_protocol::PlayerIndex*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                    std::uint32_t, std::uint32_t);
-using DtorFn = std::uint32_t (*)(void*, void*);
-using Fn2Hook = std::uint32_t (*)(void*, void*, std::uint32_t, std::uint32_t);
-
-using Ctor4Fn = decltype(&Lobby_CPlayerProtocol_Construct);
-S3RE_HOOK(0x00603f20, Lobby_CPlayerProtocol_Construct, Ctor4Fn, Original_Lobby_CPlayerProtocol_Construct,
-          Lobby_CPlayerProtocol_Construct);
-S3RE_HOOK(0x00606970, Lobby_CPlayerIndex_Open,decltype(&Lobby_CPlayerIndex_Open), Original_Lobby_CPlayerIndex_Open, Lobby_CPlayerIndex_Open);
-S3RE_HOOK(0x00606a10, Lobby_CPlayerIndex_Answer, decltype(&Lobby_CPlayerIndex_Answer), Original_Lobby_CPlayerIndex_Answer,
-          Lobby_CPlayerIndex_Answer);
-S3RE_HOOK(0x00606e00, Lobby_CLobbyProtocol_Construct, decltype(&Lobby_CLobbyProtocol_Construct), Original_Lobby_CLobbyProtocol_Construct,
-          Lobby_CLobbyProtocol_Construct);
-S3RE_HOOK(0x00606ef0, Lobby_CLobbyProtocol_Destroy, decltype(&Lobby_CLobbyProtocol_Destroy), Original_Lobby_CLobbyProtocol_Destroy,
-          Lobby_CLobbyProtocol_Destroy);
-S3RE_HOOK(0x00604120, Lobby_CPlayerProtocol_Destroy,decltype(&Lobby_CPlayerProtocol_Destroy), Original_Lobby_CPlayerProtocol_Destroy,
-          Lobby_CPlayerProtocol_Destroy);
-S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout,decltype(&Lobby_CLobbyProtocol_AdjustPlayerTimeout),
-          Original_Lobby_CLobbyProtocol_AdjustPlayerTimeout, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
-S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds,decltype(&Lobby_CLobbyProtocol_AcknowledgeMessageIds),
-          Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
-S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle,decltype(&Lobby_CPlayerProtocol_CheckIdle), Original_Lobby_CPlayerProtocol_CheckIdle,
-          Lobby_CPlayerProtocol_CheckIdle);
-S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, decltype(&Lobby_CLMMessageBlock_GetSize), Original_Lobby_CLMMessageBlock_GetSize,
-          Lobby_CLMMessageBlock_GetSize);
+S3RE_FUNCTION(0x00603f20, Lobby_CPlayerProtocol_Construct);
+S3RE_FUNCTION(0x00606970, Lobby_CPlayerIndex_Open);
+S3RE_FUNCTION(0x00606a10, Lobby_CPlayerIndex_Answer);
+S3RE_FUNCTION(0x00606e00, Lobby_CLobbyProtocol_Construct);
+S3RE_FUNCTION(0x00606ef0, Lobby_CLobbyProtocol_Destroy);
+S3RE_FUNCTION(0x00604120, Lobby_CPlayerProtocol_Destroy);
+S3RE_FUNCTION(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
+S3RE_FUNCTION(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
+S3RE_FUNCTION(0x00606310, Lobby_CPlayerProtocol_CheckIdle);
+S3RE_FUNCTION(0x00601550, Lobby_CLMMessageBlock_GetSize);
 
 }  // namespace s3re::game

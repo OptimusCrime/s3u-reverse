@@ -24,6 +24,7 @@ std::uint32_t LobbyClient_CLobbyClient_GetTextMessage(s3re::game::lobby::LobbyCl
 std::uint32_t LobbyClient_CLobbyClient_IsLoggedIn(s3re::game::lobby::LobbyClient* self, void* edx);
 std::uint32_t LobbyClient_CLobbyClient_JoinGroup(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* group, const s3re::msvc6::String* password);
 std::uint32_t LobbyClient_CLobbyClient_LeaveGroup(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* group);
+std::uint32_t LobbyClient_CLobbyClient_LogonToServer(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::msvc6::String* server, std::uint32_t a, std::uint32_t b);
 std::uint32_t LobbyClient_CLobbyClient_Logout(s3re::game::lobby::LobbyClient* self, void* edx);
 void LobbyClient_CLobbyClient_NewSession(s3re::game::lobby::LobbyClient* self, void* edx);
 void LobbyClient_CLobbyClient_OpenPrivateChat(s3re::game::lobby::LobbyClient* self, void* edx, const s3re::game::lobby::Group* a0, const s3re::game::lobby::Player* a1, std::uint32_t a2);
@@ -81,6 +82,9 @@ __forceinline std::uint32_t LobbyClient::JoinGroup(const s3re::game::lobby::Grou
 }
 __forceinline std::uint32_t LobbyClient::LeaveGroup(const s3re::game::lobby::Group* group) {
     return s3re::game::LobbyClient_CLobbyClient_LeaveGroup(this, nullptr, group);
+}
+__forceinline std::uint32_t LobbyClient::LogonToServer(const s3re::msvc6::String* server, std::uint32_t a, std::uint32_t b) {
+    return s3re::game::LobbyClient_CLobbyClient_LogonToServer(this, nullptr, server, a, b);
 }
 __forceinline std::uint32_t LobbyClient::Logout() {
     return s3re::game::LobbyClient_CLobbyClient_Logout(this, nullptr);

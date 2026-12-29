@@ -36,7 +36,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
 
@@ -70,13 +70,13 @@ void CProgressBar_Destroy(ui::ElementThis<ui::CProgressBar>* self, void* edx);
 void CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* edx);
 void CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* edx);
 
-S3RE_HOOK(0x0041e210, CGroupControl_Destroy, decltype(&CGroupControl_Destroy), Original_CGroupControl_Destroy, CGroupControl_Destroy);
-S3RE_HOOK(0x0042a0a0, CDialog_Destroy, decltype(&CDialog_Destroy), Original_CDialog_Destroy, CDialog_Destroy);
-S3RE_HOOK(0x0042a750, CScreen_Destroy, decltype(&CScreen_Destroy), Original_CScreen_Destroy, CScreen_Destroy);
-S3RE_HOOK(0x0041f010, CVScrollBar_Destroy, decltype(&CVScrollBar_Destroy), Original_CVScrollBar_Destroy, CVScrollBar_Destroy);
-S3RE_HOOK(0x00429c70, CProgressBar_Destroy, decltype(&CProgressBar_Destroy), Original_CProgressBar_Destroy, CProgressBar_Destroy);
-S3RE_HOOK(0x0042b100, CUpDown_Destroy, decltype(&CUpDown_Destroy), Original_CUpDown_Destroy, CUpDown_Destroy);
-S3RE_HOOK(0x0042a380, CTextView_Destroy, decltype(&CTextView_Destroy), Original_CTextView_Destroy, CTextView_Destroy);
+S3RE_FUNCTION(0x0041e210, CGroupControl_Destroy);
+S3RE_FUNCTION(0x0042a0a0, CDialog_Destroy);
+S3RE_FUNCTION(0x0042a750, CScreen_Destroy);
+S3RE_FUNCTION(0x0041f010, CVScrollBar_Destroy);
+S3RE_FUNCTION(0x00429c70, CProgressBar_Destroy);
+S3RE_FUNCTION(0x0042b100, CUpDown_Destroy);
+S3RE_FUNCTION(0x0042a380, CTextView_Destroy);
 
 // The group part, then the control part, by their destructors.
 ui::CGroupControl::~CGroupControl() noexcept(false) {

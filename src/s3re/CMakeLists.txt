@@ -1,9 +1,8 @@
 set(S3RE_SOURCES
-    # src/s3re/: DLL main, hooks, logs
+    # src/s3re/: start, logs
     dllmain.cpp
     crash_log.cpp
     debug_log.cpp
-    hooks.cpp
     log.cpp
     pristine_code.cpp
 
@@ -952,7 +951,7 @@ if(S3RE_PORTABLE)
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "\\.asm$")
     # Only for Windows, the injected build or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code|msvc6/system_c)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|log|pristine_code|msvc6/system_c)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(game_imports|host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
@@ -1124,7 +1123,7 @@ endif()
 # translator, catch (...)): the file says why.
 set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
 # Every variable by itself for the linker: with /OPT:REF a function only a
-# hook's variables name is left out (hooks.h).
+# hook's variables name is left out (registration.h).
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
 # A pointer cut to 32 bits, or made from them, is an error.
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)

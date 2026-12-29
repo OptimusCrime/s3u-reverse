@@ -107,7 +107,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/string.h"
 
@@ -346,10 +346,8 @@ void DestroyString(String* s) {
 // ---------------------------------------------------------------------------
 
 void CDrawer_InitPanelFonts(CDrawer* self, void* edx);
-using InitPanelFontsFn = decltype(&CDrawer_InitPanelFonts);
 
-S3RE_HOOK(0x004c6f60, CDrawer_InitPanelFonts, InitPanelFontsFn, Original_CDrawer_InitPanelFonts,
-          CDrawer_InitPanelFonts);
+S3RE_FUNCTION(0x004c6f60, CDrawer_InitPanelFonts);
 
 // Purpose: creates the fonts of the panel texts for the current cell size
 // (so they scale with the display mode) and sets the panel area.
@@ -389,10 +387,8 @@ void CDrawer_InitPanelFonts(CDrawer* self, void* /*edx*/) {
 // ---------------------------------------------------------------------------
 
 void CDrawer_RenderMessageTexts(CDrawer* self, void* edx, const DrawDataView* data);
-using RenderMessageTextsFn = decltype(&CDrawer_RenderMessageTexts);
 
-S3RE_HOOK(0x004d82b0, CDrawer_RenderMessageTexts, RenderMessageTextsFn, Original_CDrawer_RenderMessageTexts,
-          CDrawer_RenderMessageTexts);
+S3RE_FUNCTION(0x004d82b0, CDrawer_RenderMessageTexts);
 
 // Purpose: renders the message texts at the bottom of the screen (probably
 // the chat and game messages) into the text surface.
@@ -470,10 +466,8 @@ void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, s
 }  // namespace
 
 void CDrawer_BlitMessageTexts(CDrawer* self, void* edx, const DrawDataView* data);
-using BlitMessageTextsFn = decltype(&CDrawer_BlitMessageTexts);
 
-S3RE_HOOK(0x004d8400, CDrawer_BlitMessageTexts, BlitMessageTextsFn, Original_CDrawer_BlitMessageTexts,
-          CDrawer_BlitMessageTexts);
+S3RE_FUNCTION(0x004d8400, CDrawer_BlitMessageTexts);
 
 // Purpose: copies the rendered message texts onto the screen, each with
 // its icon.
@@ -544,9 +538,8 @@ void CDrawer_ClearTextRect(CDrawer* self, void* edx, std::uint32_t x, std::uint3
                            std::uint32_t height);
 void CDrawer_BlitTextRect(CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width,
                           std::uint32_t height);
-using TextRectFn = decltype(&CDrawer_ClearTextRect);
 
-S3RE_HOOK(0x004d65e0, CDrawer_ClearTextRect, TextRectFn, Original_CDrawer_ClearTextRect, CDrawer_ClearTextRect);
+S3RE_FUNCTION(0x004d65e0, CDrawer_ClearTextRect);
 
 // Purpose: blanks a rectangle of the text surface before a panel text is
 // drawn into it.
@@ -579,7 +572,7 @@ void CDrawer_ClearTextRect(CDrawer* self, void* /*edx*/, std::uint32_t x, std::u
     UnlockTextSurface(self);
 }
 
-S3RE_HOOK(0x004d6740, CDrawer_BlitTextRect, TextRectFn, Original_CDrawer_BlitTextRect, CDrawer_BlitTextRect);
+S3RE_FUNCTION(0x004d6740, CDrawer_BlitTextRect);
 
 // Purpose: copies the set pixels of a text surface rectangle onto the
 // screen (as 8-pixel glyph rows), after a panel text was drawn into it.
@@ -651,35 +644,20 @@ std::uint32_t CDrawer_PanelHundredths(CDrawer* self, void* edx, std::uint32_t fo
 void CDrawer_PanelString(CDrawer* self, void* edx, std::int32_t row, std::int32_t lines, String text);
 void CDrawer_PanelCaption(CDrawer* self, void* edx, std::int32_t row, const char* text);
 
-using PanelTextFn = decltype(&CDrawer_PanelText);
-using PanelTextArgFn = decltype(&CDrawer_PanelTextArg);
-using PanelTextAtFn = decltype(&CDrawer_PanelTextAt);
-using PanelTextAtArgFn = decltype(&CDrawer_PanelTextAtArg);
-using PanelNumberFn = decltype(&CDrawer_PanelNumber);
-using PanelHundredthsFn = decltype(&CDrawer_PanelHundredths);
-using PanelStringFn = decltype(&CDrawer_PanelString);
-using PanelCaptionFn = decltype(&CDrawer_PanelCaption);
-
-S3RE_HOOK(0x004d6a30, CDrawer_PanelText, PanelTextFn, Original_CDrawer_PanelText, CDrawer_PanelText);
-S3RE_HOOK(0x004d6b10, CDrawer_PanelTextFont1, PanelTextFn, Original_CDrawer_PanelTextFont1, CDrawer_PanelTextFont1);
-S3RE_HOOK(0x004d6f90, CDrawer_PanelTextLeftHalf, PanelTextFn, Original_CDrawer_PanelTextLeftHalf,
-          CDrawer_PanelTextLeftHalf);
-S3RE_HOOK(0x004d7070, CDrawer_PanelTextRightHalf, PanelTextFn, Original_CDrawer_PanelTextRightHalf,
-          CDrawer_PanelTextRightHalf);
-S3RE_HOOK(0x004d6dd0, CDrawer_PanelTextArg, PanelTextArgFn, Original_CDrawer_PanelTextArg, CDrawer_PanelTextArg);
-S3RE_HOOK(0x004d6eb0, CDrawer_PanelTextIndentedArg, PanelTextArgFn, Original_CDrawer_PanelTextIndentedArg,
-          CDrawer_PanelTextIndentedArg);
-S3RE_HOOK(0x004d7470, CDrawer_PanelTextAt, PanelTextAtFn, Original_CDrawer_PanelTextAt, CDrawer_PanelTextAt);
-S3RE_HOOK(0x004d7550, CDrawer_PanelTextAtFont1, PanelTextAtFn, Original_CDrawer_PanelTextAtFont1,
-          CDrawer_PanelTextAtFont1);
-S3RE_HOOK(0x004d78d0, CDrawer_PanelTextAtArg, PanelTextAtArgFn, Original_CDrawer_PanelTextAtArg,
-          CDrawer_PanelTextAtArg);
-S3RE_HOOK(0x004d7150, CDrawer_PanelNumber, PanelNumberFn, Original_CDrawer_PanelNumber, CDrawer_PanelNumber);
-S3RE_HOOK(0x004d7390, CDrawer_PanelPercent, PanelNumberFn, Original_CDrawer_PanelPercent, CDrawer_PanelPercent);
-S3RE_HOOK(0x004d7230, CDrawer_PanelHundredths, PanelHundredthsFn, Original_CDrawer_PanelHundredths,
-          CDrawer_PanelHundredths);
-S3RE_HOOK(0x004d6bf0, CDrawer_PanelString, PanelStringFn, Original_CDrawer_PanelString, CDrawer_PanelString);
-S3RE_HOOK(0x004d7630, CDrawer_PanelCaption, PanelCaptionFn, Original_CDrawer_PanelCaption, CDrawer_PanelCaption);
+S3RE_FUNCTION(0x004d6a30, CDrawer_PanelText);
+S3RE_FUNCTION(0x004d6b10, CDrawer_PanelTextFont1);
+S3RE_FUNCTION(0x004d6f90, CDrawer_PanelTextLeftHalf);
+S3RE_FUNCTION(0x004d7070, CDrawer_PanelTextRightHalf);
+S3RE_FUNCTION(0x004d6dd0, CDrawer_PanelTextArg);
+S3RE_FUNCTION(0x004d6eb0, CDrawer_PanelTextIndentedArg);
+S3RE_FUNCTION(0x004d7470, CDrawer_PanelTextAt);
+S3RE_FUNCTION(0x004d7550, CDrawer_PanelTextAtFont1);
+S3RE_FUNCTION(0x004d78d0, CDrawer_PanelTextAtArg);
+S3RE_FUNCTION(0x004d7150, CDrawer_PanelNumber);
+S3RE_FUNCTION(0x004d7390, CDrawer_PanelPercent);
+S3RE_FUNCTION(0x004d7230, CDrawer_PanelHundredths);
+S3RE_FUNCTION(0x004d6bf0, CDrawer_PanelString);
+S3RE_FUNCTION(0x004d7630, CDrawer_PanelCaption);
 
 // Purpose: draws a (multi-line) game text across the whole panel, centred.
 void CDrawer_PanelText(CDrawer* self, void* /*edx*/, std::int32_t row, std::int32_t lines,

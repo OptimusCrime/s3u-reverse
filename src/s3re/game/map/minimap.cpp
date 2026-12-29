@@ -38,7 +38,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -264,11 +264,8 @@ void CGameData_UpdateMinimapSlice(CGameData* world, void*, U slice) {
     }
 }
 
-using PixelFn = decltype(&CGameData_MinimapPixel);
-S3RE_HOOK(0x004fb720, CGameData_MinimapPixel, PixelFn, Original_CGameData_MinimapPixel, CGameData_MinimapPixel);
-using SliceFn = decltype(&CGameData_UpdateMinimapSlice);
-S3RE_HOOK(0x004fb520, CGameData_UpdateMinimapSlice, SliceFn, Original_CGameData_UpdateMinimapSlice,
-          CGameData_UpdateMinimapSlice);
+S3RE_FUNCTION(0x004fb720, CGameData_MinimapPixel);
+S3RE_FUNCTION(0x004fb520, CGameData_UpdateMinimapSlice);
 
 // CGameData::BuildMinimap (0x004fb650): () thiscall: recomputes the whole minimap at once (after loading,
 //   and from ProcessEvents when a minimap option changes): with scale = (map size << 8) / W (signed; W =
@@ -313,8 +310,6 @@ U CGameData_BuildMinimap(CGameData* world, void*) {
     return static_cast<U>(r);
 }
 
-using BuildMinimapFn = decltype(&CGameData_BuildMinimap);
-S3RE_HOOK(0x004fb650, CGameData_BuildMinimap, BuildMinimapFn, Original_CGameData_BuildMinimap,
-          CGameData_BuildMinimap);
+S3RE_FUNCTION(0x004fb650, CGameData_BuildMinimap);
 
 }  // namespace s3re::game

@@ -69,7 +69,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -328,17 +328,13 @@ void HandleAddGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobb
 
 }  // namespace
 
-using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
-
 void LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                      s3re::game::framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d2790, LobbyClient_CLobbySession_OnAddGroupToGroup, decltype(&LobbyClient_CLobbySession_OnAddGroupToGroup),
-          Original_LobbyClient_CLobbySession_OnAddGroupToGroup, LobbyClient_CLobbySession_OnAddGroupToGroup);
-S3RE_HOOK(0x005d3b50, LobbyClient_CLobbySession_OnAddGroupToGroup2, decltype(&LobbyClient_CLobbySession_OnAddGroupToGroup2),
-          Original_LobbyClient_CLobbySession_OnAddGroupToGroup2, LobbyClient_CLobbySession_OnAddGroupToGroup2);
+S3RE_FUNCTION(0x005d2790, LobbyClient_CLobbySession_OnAddGroupToGroup);
+S3RE_FUNCTION(0x005d3b50, LobbyClient_CLobbySession_OnAddGroupToGroup2);
 
 // Purpose: a group was added: from the server, a new group inside a known
 // group or a new top-level group (which may ask the server for its

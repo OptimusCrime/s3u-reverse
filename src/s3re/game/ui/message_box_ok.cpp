@@ -16,7 +16,7 @@
 #include "game/call.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -51,7 +51,6 @@ void CMessageBox_OnOk(CMessageBox* self, void*, std::uintptr_t) {
     self->Element()->PostCommand(kResultOk, 0);
 }
 
-using OnOkFn = std::uint32_t (*)(CMessageBox* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00492d40, CMessageBox_OnOk,decltype(&CMessageBox_OnOk), Original_CMessageBox_OnOk, CMessageBox_OnOk);
+S3RE_FUNCTION(0x00492d40, CMessageBox_OnOk);
 
 }  // namespace s3re::game

@@ -35,7 +35,7 @@
 #include "game/enums/settler_types.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -78,9 +78,6 @@ const Tile& SettlerTile(CGameData* world, const Settler& settler) {
 
 }  // namespace
 
-using CountFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t player,
-                                  std::uint32_t value);
-
 // Purpose: Counts a player's buildings of one type. Used by mission goals and the AI.
 std::uint32_t CGameData_CountBuildings(CGameData* world, void* /*edx*/,
                                        std::uint32_t player, std::uint32_t type) {
@@ -119,17 +116,11 @@ std::uint32_t CGameData_CountSettlersWithJob(CGameData* world, void* /*edx*/,
                               [&](const Settler& s) { return s.owner == player && Value(s.job) == job; });
 }
 
-S3RE_HOOK(0x00515850, CGameData_CountBuildings, decltype(&CGameData_CountBuildings), Original_CGameData_CountBuildings,
-          CGameData_CountBuildings);
-S3RE_HOOK(0x005158a0, CGameData_CountBuildingsWithFlag21Clear, decltype(&CGameData_CountBuildingsWithFlag21Clear),
-          Original_CGameData_CountBuildingsWithFlag21Clear,
-          CGameData_CountBuildingsWithFlag21Clear);
-S3RE_HOOK(0x005159d0, CGameData_CountBuildingsWithWord8, decltype(&CGameData_CountBuildingsWithWord8),
-          Original_CGameData_CountBuildingsWithWord8, CGameData_CountBuildingsWithWord8);
-S3RE_HOOK(0x00515a30, CGameData_CountSettlers, decltype(&CGameData_CountSettlers), Original_CGameData_CountSettlers,
-          CGameData_CountSettlers);
-S3RE_HOOK(0x00515a80, CGameData_CountSettlersWithJob, decltype(&CGameData_CountSettlersWithJob),
-          Original_CGameData_CountSettlersWithJob, CGameData_CountSettlersWithJob);
+S3RE_FUNCTION(0x00515850, CGameData_CountBuildings);
+S3RE_FUNCTION(0x005158a0, CGameData_CountBuildingsWithFlag21Clear);
+S3RE_FUNCTION(0x005159d0, CGameData_CountBuildingsWithWord8);
+S3RE_FUNCTION(0x00515a30, CGameData_CountSettlers);
+S3RE_FUNCTION(0x00515a80, CGameData_CountSettlersWithJob);
 
 namespace {
 
@@ -166,10 +157,7 @@ std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, void* /*edx*/,
     return CountAreaSettlersWhere(world, area, [&](const Settler& s) { return Value(s.art) == type; });
 }
 
-using CountAreaFn = decltype(&CGameData_CountAreaSettlersOfClass0);
-S3RE_HOOK(0x0050e750, CGameData_CountAreaSettlersOfClass0, CountAreaFn,
-          Original_CGameData_CountAreaSettlersOfClass0, CGameData_CountAreaSettlersOfClass0);
-S3RE_HOOK(0x0050e820, CGameData_CountAreaSettlersOfType, decltype(&CGameData_CountAreaSettlersOfType), Original_CGameData_CountAreaSettlersOfType,
-          CGameData_CountAreaSettlersOfType);
+S3RE_FUNCTION(0x0050e750, CGameData_CountAreaSettlersOfClass0);
+S3RE_FUNCTION(0x0050e820, CGameData_CountAreaSettlersOfType);
 
 }  // namespace s3re::game

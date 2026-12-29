@@ -10,7 +10,7 @@
 //   block holds, a quirk kept) the value data[i] + i is added to the sum
 //   and xor-ed into the other. Result: (sum << 32) + xor, computed with
 //   __allmul (0x622a60) as sum * 2^32 (the carry added to EDX is 0).
-//   Hooked in every mode (S3RE_HOOK_ALWAYS): a block in S3.EXE's code
+//   Hooked in every mode (S3RE_TOOLED_FUNCTION): a block in S3.EXE's code
 //   section is read from the copy made before the hooks were installed
 //   (pristine_code.h), in original mode for the original too, so the
 //   checksum is the unmodified game's and not changed by the hooks' jumps
@@ -32,7 +32,7 @@
 
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "pristine_code.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -80,13 +80,11 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 
 std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
                                   std::uint32_t seedSum);
-using ChecksumBlockFn = decltype(&Win32_ChecksumBlock);
 
 std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
                                                             std::uint32_t seedXor, std::uint32_t seedSum);
 
-S3RE_HOOK_ALWAYS(0x0061b6a0, Win32_ChecksumBlock, ChecksumBlockFn, Original_Win32_ChecksumBlock,
-                 Win32_ChecksumBlockOfPristineCode);
+S3RE_TOOLED_FUNCTION(0x0061b6a0, Win32_ChecksumBlockOfPristineCode);
 
 // The installed hook: the block as loaded (the copy without the hooks'
 // jumps), then the original (original mode) or ours. The size argument
@@ -98,9 +96,6 @@ std::uint64_t Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::
         return stored;  // the host from its image data file: no code, its checksum
     }
     const auto* pristine = static_cast<const std::uint32_t*>(pristine::CodeView(data, (size & ~3u) + 4));
-    if (hooks::OriginalMode()) {
-        return Original_Win32_ChecksumBlock(pristine, size, seedXor, seedSum);
-    }
     return Win32_ChecksumBlock(pristine, size, seedXor, seedSum);
 }
 
@@ -122,10 +117,8 @@ std::uint64_t Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size,
 }
 
 std::uint64_t Win32_ChecksumModuleCode(const void* module);
-using ChecksumModuleCodeFn = decltype(&Win32_ChecksumModuleCode);
 
-S3RE_HOOK(0x0061b6e0, Win32_ChecksumModuleCode, ChecksumModuleCodeFn, Original_Win32_ChecksumModuleCode,
-          Win32_ChecksumModuleCode);
+S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 
 // Purpose: computes a checksum of the executable's code section at start-up
 // (kept in the build information, probably to recognize modified or

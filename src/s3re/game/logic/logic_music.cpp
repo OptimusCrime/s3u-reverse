@@ -27,7 +27,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -92,8 +92,6 @@ void CallPlayNextMusicTrack(CLogicThread* thread) {
 
 }  // namespace
 
-using MusicFn = void (*)(CLogicThread* self, void* edx);
-
 // Purpose: Plays the next track of the CD music: the next one of the
 // current race's playlist, or the first of the next playlist when it has
 // ended (called when a track has finished).
@@ -149,11 +147,8 @@ void CLogicThread_StopMusic(CLogicThread* self, void*) {
     CdStop();
 }
 
-S3RE_HOOK(0x0053f5f0, CLogicThread_PlayNextMusicTrack, decltype(&CLogicThread_PlayNextMusicTrack), Original_CLogicThread_PlayNextMusicTrack,
-          CLogicThread_PlayNextMusicTrack);
-using StartMusicFn = decltype(&CLogicThread_StartMusic);
-S3RE_HOOK(0x0053f580, CLogicThread_StartMusic, StartMusicFn, Original_CLogicThread_StartMusic,
-          CLogicThread_StartMusic);
-S3RE_HOOK(0x0053f5c0, CLogicThread_StopMusic, decltype(&CLogicThread_StopMusic), Original_CLogicThread_StopMusic, CLogicThread_StopMusic);
+S3RE_FUNCTION(0x0053f5f0, CLogicThread_PlayNextMusicTrack);
+S3RE_FUNCTION(0x0053f580, CLogicThread_StartMusic);
+S3RE_FUNCTION(0x0053f5c0, CLogicThread_StopMusic);
 
 }  // namespace s3re::game

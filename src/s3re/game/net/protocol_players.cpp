@@ -60,7 +60,7 @@
 #include "game/globals.h"
 #include "game/net/protocol.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
@@ -160,7 +160,7 @@ lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp*
     return self;
 }
 
-S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, decltype(&Lobby_CTimeStamp_Now), Original_Lobby_CTimeStamp_Now, Lobby_CTimeStamp_Now);
+S3RE_FUNCTION(0x00604410, Lobby_CTimeStamp_Now);
 
 // Purpose: Stamps an object with the current time (ms).
 lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self, void* /*edx*/) {
@@ -168,14 +168,14 @@ lobby_protocol::TimeStamp* Lobby_CTimeStamp_Now(lobby_protocol::TimeStamp* self,
     return self;
 }
 
-S3RE_HOOK(0x00609910, Lobby_CTimeStamp_Since, decltype(&Lobby_CTimeStamp_Since), Original_Lobby_CTimeStamp_Since, Lobby_CTimeStamp_Since);
+S3RE_FUNCTION(0x00609910, Lobby_CTimeStamp_Since);
 
 // Purpose: The time between a stamp and an earlier time (ms).
 std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
     return self->ms - t;
 }
 
-S3RE_HOOK(0x00609c30, Lobby_CTimeStamp_Set, decltype(&Lobby_CTimeStamp_Set), Original_Lobby_CTimeStamp_Set, Lobby_CTimeStamp_Set);
+S3RE_FUNCTION(0x00609c30, Lobby_CTimeStamp_Set);
 
 // Purpose: Sets a time stamp.
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* /*edx*/, std::uint32_t t) {
@@ -185,8 +185,7 @@ std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, void* /*edx*
 
 // --- CLMGeneric ---------------------------------------------------------------
 
-S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, decltype(&Lobby_CLMGeneric_CopyConstruct), Original_Lobby_CLMGeneric_CopyConstruct,
-          Lobby_CLMGeneric_CopyConstruct);
+S3RE_FUNCTION(0x006045a0, Lobby_CLMGeneric_CopyConstruct);
 
 // Purpose: Copy constructor of a protocol message.
 s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_CopyConstruct(CLMGeneric* message, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
@@ -203,16 +202,14 @@ framework::CLMGeneric::CLMGeneric(BlockIsBuilt) {
 
 // --- CPlayerProtocol ----------------------------------------------------------
 
-S3RE_HOOK(0x00604780, Lobby_CPlayerProtocol_SetClosed,decltype(&Lobby_CPlayerProtocol_SetClosed), Original_Lobby_CPlayerProtocol_SetClosed,
-          Lobby_CPlayerProtocol_SetClosed);
+S3RE_FUNCTION(0x00604780, Lobby_CPlayerProtocol_SetClosed);
 
 // Purpose: Marks a player's protocol connection as closed.
 void Lobby_CPlayerProtocol_SetClosed(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     self->state = static_cast<std::int32_t>(ConnectionState::Closed);
 }
 
-S3RE_HOOK(0x00604980, Lobby_CPlayerProtocol_IsClosedOrIdle, decltype(&Lobby_CPlayerProtocol_IsClosedOrIdle), Original_Lobby_CPlayerProtocol_IsClosedOrIdle,
-          Lobby_CPlayerProtocol_IsClosedOrIdle);
+S3RE_FUNCTION(0x00604980, Lobby_CPlayerProtocol_IsClosedOrIdle);
 
 // Purpose: Whether a player's protocol connection is not active (never
 // opened, or closed by either side).
@@ -224,8 +221,7 @@ std::uint32_t Lobby_CPlayerProtocol_IsClosedOrIdle(lobby_protocol::PlayerProtoco
                : 0;
 }
 
-S3RE_HOOK(0x006049a0, Lobby_CPlayerProtocol_CloseKind, decltype(&Lobby_CPlayerProtocol_CloseKind), Original_Lobby_CPlayerProtocol_CloseKind,
-          Lobby_CPlayerProtocol_CloseKind);
+S3RE_FUNCTION(0x006049a0, Lobby_CPlayerProtocol_CloseKind);
 
 // Purpose: How a player's protocol connection was closed (1 or 2), or 0
 // while it isn't.
@@ -237,8 +233,7 @@ std::uint32_t Lobby_CPlayerProtocol_CloseKind(lobby_protocol::PlayerProtocol* se
     }
 }
 
-S3RE_HOOK(0x006051a0, Lobby_CPlayerProtocol_Send, decltype(&Lobby_CPlayerProtocol_Send), Original_Lobby_CPlayerProtocol_Send,
-          Lobby_CPlayerProtocol_Send);
+S3RE_FUNCTION(0x006051a0, Lobby_CPlayerProtocol_Send);
 
 // Purpose: Sends a protocol message to a player while the connection is in
 // a sending state.
@@ -252,8 +247,7 @@ std::uint32_t Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtocol* self, v
         self->sendQueue.Plain(), nullptr, self->sendQueue.length, message);
 }
 
-S3RE_HOOK(0x006062f0, Lobby_CPlayerProtocol_SetTimer_6062f0,decltype(&Lobby_CPlayerProtocol_SetTimer_6062f0), Original_Lobby_CPlayerProtocol_SetTimer_6062f0,
-          Lobby_CPlayerProtocol_SetTimer_6062f0);
+S3RE_FUNCTION(0x006062f0, Lobby_CPlayerProtocol_SetTimer_6062f0);
 
 // Purpose: Sets a value of a player's protocol state and clears the one
 // before it (probably a timer and its start; meaning not known yet).
@@ -262,8 +256,7 @@ void Lobby_CPlayerProtocol_SetTimer_6062f0(lobby_protocol::PlayerProtocol* self,
     self->timer = value;
 }
 
-S3RE_HOOK(0x00606550, Lobby_CPlayerProtocol_IsIdle_606550, decltype(&Lobby_CPlayerProtocol_IsIdle_606550), Original_Lobby_CPlayerProtocol_IsIdle_606550,
-          Lobby_CPlayerProtocol_IsIdle_606550);
+S3RE_FUNCTION(0x00606550, Lobby_CPlayerProtocol_IsIdle_606550);
 
 // Purpose: A condition on a player's protocol state (+0x170 clear or a
 // message block waiting); meaning not known yet.
@@ -271,16 +264,14 @@ std::uint32_t Lobby_CPlayerProtocol_IsIdle_606550(lobby_protocol::PlayerProtocol
     return self->receivedAhead.length == 0 || self->pendingBlocks != 0 ? 1 : 0;
 }
 
-S3RE_HOOK(0x00606570, Lobby_CPlayerProtocol_GetState, decltype(&Lobby_CPlayerProtocol_GetState), Original_Lobby_CPlayerProtocol_GetState,
-          Lobby_CPlayerProtocol_GetState);
+S3RE_FUNCTION(0x00606570, Lobby_CPlayerProtocol_GetState);
 
 // Purpose: The state of a player's protocol connection.
 std::uint32_t Lobby_CPlayerProtocol_GetState(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     return static_cast<std::uint32_t>(State(self));
 }
 
-S3RE_HOOK(0x00606580, Lobby_CPlayerProtocol_AdjustConnectionTimeout,decltype(&Lobby_CPlayerProtocol_AdjustConnectionTimeout),
-          Original_Lobby_CPlayerProtocol_AdjustConnectionTimeout, Lobby_CPlayerProtocol_AdjustConnectionTimeout);
+S3RE_FUNCTION(0x00606580, Lobby_CPlayerProtocol_AdjustConnectionTimeout);
 
 // Purpose: Tells a player the new connection timeout (and remembers it).
 void Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* /*edx*/,
@@ -294,8 +285,7 @@ void Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtoco
 
 // --- CPlayerIndex -------------------------------------------------------------
 
-S3RE_HOOK(0x00606950, Lobby_CPlayerIndex_Destroy, decltype(&Lobby_CPlayerIndex_Destroy), Original_Lobby_CPlayerIndex_Destroy,
-          Lobby_CPlayerIndex_Destroy);
+S3RE_FUNCTION(0x00606950, Lobby_CPlayerIndex_Destroy);
 
 // Purpose: Destructor of a player index entry (deletes the object it owns).
 void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/) {
@@ -306,8 +296,7 @@ lobby_protocol::PlayerIndex::~PlayerIndex() noexcept(false) {
     delete protocol;
 }
 
-S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, decltype(&Lobby_CPlayerIndex_ScalarDeletingDestructor),
-          Original_Lobby_CPlayerIndex_ScalarDeletingDestructor, Lobby_CPlayerIndex_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor);
 
 // Purpose: Destroys a player index entry and frees it when asked.
 s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerIndex* self, void* /*edx*/,
@@ -329,24 +318,21 @@ lobby_protocol::PlayerProtocol* PlayerAt(lobby_protocol::LobbyProtocol* self, lo
 
 }  // namespace
 
-S3RE_HOOK(0x00608ea0, Lobby_CLobbyProtocol_Update_608ea0,decltype(&Lobby_CLobbyProtocol_Update_608ea0), Original_Lobby_CLobbyProtocol_Update_608ea0,
-          Lobby_CLobbyProtocol_Update_608ea0);
+S3RE_FUNCTION(0x00608ea0, Lobby_CLobbyProtocol_Update_608ea0);
 
 // Purpose: Runs a step of one player's protocol (0x604790), found by its address.
 void Lobby_CLobbyProtocol_Update_608ea0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
     PlayerAt(self, key)->Close();
 }
 
-S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0,decltype(&Lobby_CLobbyProtocol_Update_608ec0), Original_Lobby_CLobbyProtocol_Update_608ec0,
-          Lobby_CLobbyProtocol_Update_608ec0);
+S3RE_FUNCTION(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0);
 
 // Purpose: Runs a step of one player's protocol (0x606310), found by its address.
 void Lobby_CLobbyProtocol_Update_608ec0(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
     Lobby_CPlayerProtocol_CheckIdle(PlayerAt(self, key), nullptr);
 }
 
-S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection,decltype(&Lobby_CLobbyProtocol_OnCloseConnection), Original_Lobby_CLobbyProtocol_OnCloseConnection,
-          Lobby_CLobbyProtocol_OnCloseConnection);
+S3RE_FUNCTION(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection);
 
 // Purpose: Runs a step of one player's protocol (0x606050), found by its address (the
 // second argument is not used).
@@ -355,8 +341,7 @@ void Lobby_CLobbyProtocol_OnCloseConnection(lobby_protocol::LobbyProtocol* self,
     PlayerAt(self, key)->ReceivedCloseConnection();
 }
 
-S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge,decltype(&Lobby_CLobbyProtocol_OnMinMissingAcknowledge), Original_Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
-          Lobby_CLobbyProtocol_OnMinMissingAcknowledge);
+S3RE_FUNCTION(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge);
 
 // Purpose: Passes the value of a received one-dword message to a player's
 // protocol (0x605d90), if the player exists.
@@ -371,8 +356,7 @@ void Lobby_CLobbyProtocol_OnMinMissingAcknowledge(lobby_protocol::LobbyProtocol*
     PlayerAt(self, key)->AcknowledgeUpTo(value);
 }
 
-S3RE_HOOK(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount, decltype(&Lobby_CLobbyProtocol_GetPlayerCount), Original_Lobby_CLobbyProtocol_GetPlayerCount,
-          Lobby_CLobbyProtocol_GetPlayerCount);
+S3RE_FUNCTION(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount);
 
 // Purpose: The number of players in the lobby protocol.
 std::uint32_t Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
@@ -381,7 +365,7 @@ std::uint32_t Lobby_CLobbyProtocol_GetPlayerCount(lobby_protocol::LobbyProtocol*
 
 // --- container wrappers ---------------------------------------------------------
 
-S3RE_HOOK(0x00609c10, Lobby_RemoveKey_609c10, decltype(&Lobby_RemoveKey_609c10), Original_Lobby_RemoveKey_609c10, Lobby_RemoveKey_609c10);
+S3RE_FUNCTION(0x00609c10, Lobby_RemoveKey_609c10);
 
 // Purpose: Removes a key from one of the protocol's skip lists (the key is
 // kept in the list object for the call).
@@ -412,8 +396,7 @@ std::uint32_t ResizeVector(watcom::VectorBase* self, decltype(&watcom::LobbyMess
 
 }  // namespace
 
-S3RE_HOOK(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0, decltype(&Lobby_MessageVector_Resize_60b1c0), Original_Lobby_MessageVector_Resize_60b1c0,
-          Lobby_MessageVector_Resize_60b1c0);
+S3RE_FUNCTION(0x0060b1c0, Lobby_MessageVector_Resize_60b1c0);
 
 // Purpose: Resizes a vector of protocol messages (the length is cut to
 // the new size).
@@ -421,8 +404,7 @@ std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, 
     return ResizeVector(self, &watcom::LobbyMessageVector_BareResize, x);
 }
 
-S3RE_HOOK(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280, decltype(&Lobby_PlayerIndexVector_Resize_60b280), Original_Lobby_PlayerIndexVector_Resize_60b280,
-          Lobby_PlayerIndexVector_Resize_60b280);
+S3RE_FUNCTION(0x0060b280, Lobby_PlayerIndexVector_Resize_60b280);
 
 // Purpose: Resizes a vector of player index entries (the length is cut to
 // the new size).
@@ -430,7 +412,7 @@ std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* se
     return ResizeVector(self, &watcom::LobbyPlayerIndexVector_BareResize, x);
 }
 
-S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Original_WCIsvSListBase_Find, WCIsvSListBase_Find);
+S3RE_FUNCTION(0x0060b4e0, WCIsvSListBase_Find);
 
 // Purpose: The element at an index of a Watcom intrusive list (null if none).
 s3re::watcom::SLink* WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {

@@ -17,7 +17,7 @@
 //   handler don't read it).
 
 #include "game/net/net_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <bit>
 #include <cstdint>
@@ -61,11 +61,9 @@ std::int32_t Truncate(double value) {
 
 }  // namespace
 
-using SetTimesFn = std::uint32_t (*)(NetThread* self, void* edx);
 void CNetThread_SetTimesFromPing(NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046f100, CNetThread_SetTimesFromPing, decltype(&CNetThread_SetTimesFromPing), Original_CNetThread_SetTimesFromPing,
-          CNetThread_SetTimesFromPing);
+S3RE_FUNCTION(0x0046f100, CNetThread_SetTimesFromPing);
 
 // Purpose: Derives the multiplayer lockstep's lead and transfer times from
 // the measured ping (longer pings: commands planned further ahead, rarer

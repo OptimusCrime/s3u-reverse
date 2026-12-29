@@ -28,7 +28,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -70,14 +70,11 @@ void SavePath(String* folder, String* path, const String* name) {
 
 }  // namespace
 
-using MultiplayerSaveFn = std::uint32_t (*)(CLogicThread* self, void* edx);
 std::uint32_t CLogicThread_CommitMultiplayerSave(CLogicThread* self, void* edx);
 std::uint32_t CLogicThread_DiscardMultiplayerTempSave(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x0050af70, CLogicThread_CommitMultiplayerSave, decltype(&CLogicThread_CommitMultiplayerSave), Original_CLogicThread_CommitMultiplayerSave,
-          CLogicThread_CommitMultiplayerSave);
-S3RE_HOOK(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave, decltype(&CLogicThread_DiscardMultiplayerTempSave),
-          Original_CLogicThread_DiscardMultiplayerTempSave, CLogicThread_DiscardMultiplayerTempSave);
+S3RE_FUNCTION(0x0050af70, CLogicThread_CommitMultiplayerSave);
+S3RE_FUNCTION(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);
 
 // Purpose: Ends a multiplayer save once every player has saved: the
 // temporary file "Save\Multi\temp.mps" becomes the game's own save file

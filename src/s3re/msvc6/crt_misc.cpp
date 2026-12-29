@@ -22,7 +22,7 @@
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_api_idioms.h"
 #include "msvc6/rtti.h"
 #include "msvc6/crt_thread_data.h"
@@ -37,9 +37,6 @@ namespace s3re::msvc6 {
 std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);  // msvc6/host_crt_locale.cpp (_isctype)
 int Crt_strcmp(const char* a, const char* b);                     // msvc6/crt_strings.cpp
 
-using CharClassFn = std::int32_t (*)(std::int32_t c);
-using AtolFn = std::int32_t (*)(const char* text);
-
 std::int32_t Crt_isdigit(std::int32_t c);
 std::int32_t Crt_isspace(std::int32_t c);
 std::int32_t Crt_atol(const char* text);
@@ -50,21 +47,15 @@ char* Crt_strcpy(char* to, const char* from);
 std::int32_t TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
 SeTranslatorFn Crt_set_se_translator(SeTranslatorFn translator);
 
-S3RE_HOOK(0x0061f824, Crt_isdigit, decltype(&Crt_isdigit), Original_Crt_isdigit, Crt_isdigit);
-S3RE_HOOK(0x0061f84c, Crt_isspace, decltype(&Crt_isspace), Original_Crt_isspace, Crt_isspace);
-S3RE_HOOK(0x0061f312, Crt_atol, decltype(&Crt_atol), Original_Crt_atol, Crt_atol);
-S3RE_HOOK(0x0061f39d, Crt_atoi, decltype(&Crt_atoi), Original_Crt_atoi, Crt_atoi);
-using WcslenFn = decltype(&Crt_wcslen);
-S3RE_HOOK(0x0061fe1b, Crt_wcslen, WcslenFn, Original_Crt_wcslen, Crt_wcslen);
-using WcscpyFn = decltype(&Crt_wcscpy);
-S3RE_HOOK(0x00621582, Crt_wcscpy, WcscpyFn, Original_Crt_wcscpy, Crt_wcscpy);
-using StrcpyFn = decltype(&Crt_strcpy);
-S3RE_HOOK(0x00627330, Crt_strcpy, StrcpyFn, Original_Crt_strcpy, Crt_strcpy);
-using TypeInfoEqualsFn = decltype(&TypeInfo_Equals);
-S3RE_HOOK(0x0061f00c, TypeInfo_Equals, TypeInfoEqualsFn, Original_TypeInfo_Equals, TypeInfo_Equals);
-using SetTranslatorFn = decltype(&Crt_set_se_translator);
-S3RE_HOOK(0x00622a47, Crt_set_se_translator, SetTranslatorFn, Original_Crt_set_se_translator,
-          Crt_set_se_translator);
+S3RE_FUNCTION(0x0061f824, Crt_isdigit);
+S3RE_FUNCTION(0x0061f84c, Crt_isspace);
+S3RE_FUNCTION(0x0061f312, Crt_atol);
+S3RE_FUNCTION(0x0061f39d, Crt_atoi);
+S3RE_FUNCTION(0x0061fe1b, Crt_wcslen);
+S3RE_FUNCTION(0x00621582, Crt_wcscpy);
+S3RE_FUNCTION(0x00627330, Crt_strcpy);
+S3RE_FUNCTION(0x0061f00c, TypeInfo_Equals);
+S3RE_FUNCTION(0x00622a47, Crt_set_se_translator);
 
 namespace {
 

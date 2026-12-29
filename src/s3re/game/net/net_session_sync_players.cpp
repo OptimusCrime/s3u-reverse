@@ -48,7 +48,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "watcom/ptr_vector.h"
@@ -146,10 +146,8 @@ void ClearSyncList(net::NetSession* session) {
 }  // namespace
 
 void CNetSession_SyncPlayerList(net::NetSession* self, void* edx, const std::uint8_t* records);
-using SyncPlayerListFn = decltype(&CNetSession_SyncPlayerList);
 
-S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, decltype(&CNetSession_SyncPlayerList), Original_CNetSession_SyncPlayerList,
-          CNetSession_SyncPlayerList);
+S3RE_FUNCTION(0x00471a60, CNetSession_SyncPlayerList);
 
 // Purpose: Brings the session's sync list in line with the game settings'
 // player list: players that joined get an "add" entry, players that left

@@ -26,7 +26,7 @@
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -90,9 +90,8 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
 }  // namespace
 
 void CLobbyManager_StartGame(CLobbyManager* self, void* edx, Dword mask);
-using StartGameFn = decltype(&CLobbyManager_StartGame);
 
-S3RE_HOOK(0x00455340, CLobbyManager_StartGame, decltype(&CLobbyManager_StartGame), Original_CLobbyManager_StartGame, CLobbyManager_StartGame);
+S3RE_FUNCTION(0x00455340, CLobbyManager_StartGame);
 
 // Purpose: Starts the lobby game: creates the group of the game's first
 // chosen option in the game group, updates the game group (no longer

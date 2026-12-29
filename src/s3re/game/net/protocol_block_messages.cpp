@@ -46,7 +46,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -101,8 +101,6 @@ constexpr std::uint32_t kHeaderBytes = 4;    // sizeof (MsgHeader)
 constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
 constexpr std::int32_t kLineRoomForHeader = 311;
 constexpr std::int32_t kLineWithinBlock = 323;
-
-using Fn0 = std::uint32_t (*)(void* self, void* edx);
 
 using lobby_protocol::MessageVector;
 
@@ -173,8 +171,6 @@ void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVe
 
 }  // namespace
 
-using GetMessagesFn = VectorBase* (*)(framework::CLMMessageBlock* self, void* edx, VectorBase* result);
-
 // Purpose: Splits a received block of lobby protocol bytes into its
 // messages (all but the message-number ones), for the receiver to handle.
 VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
@@ -209,8 +205,7 @@ VectorBase* Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, 
     return result;
 }
 
-S3RE_HOOK(0x00601810, Lobby_CLMMessageBlock_GetMessages, decltype(&Lobby_CLMMessageBlock_GetMessages), Original_Lobby_CLMMessageBlock_GetMessages,
-          Lobby_CLMMessageBlock_GetMessages);
+S3RE_FUNCTION(0x00601810, Lobby_CLMMessageBlock_GetMessages);
 
 // ===========================================================================
 // Lobby::priv::CPlayerProtocol::HoldBackMessagesFrom (0x00605600; was
@@ -246,8 +241,6 @@ std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
 }
 
 }  // namespace
-
-using HoldBackFn = void (*)(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index);
 
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
@@ -303,7 +296,6 @@ void Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* 
     } S3RE_END;
 }
 
-S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, decltype(&Lobby_CPlayerProtocol_HoldBackMessagesFrom),
-          Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
+S3RE_FUNCTION(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
 
 }  // namespace s3re::game

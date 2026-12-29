@@ -53,7 +53,7 @@
 
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "thirdparty/paintlib_layout.h"
 
@@ -91,15 +91,6 @@ char* CopyString(const char* text) {
 
 }  // namespace
 
-using VoidThisFn = void (*)(void* self, void* edx);
-using DeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
-using CalcDestBppFn = std::int32_t (*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
-using VoidCreateFn = void (*)(void* self, void* edx, std::int32_t width, std::int32_t height,
-                              std::uint32_t bpp, std::uint32_t alpha);
-using ValueFn = std::uint32_t (*)(void* self, void* edx);
-using AttachFn = std::uint8_t* (*)(s3re::thirdparty::CDataSource* self, void* edx, const char* name, std::uint8_t* data,
-                                   std::uint32_t size);
-
 CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* edx);
 std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* edx, std::int32_t srcBpp);
 std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, std::int32_t width, std::int32_t height,
@@ -113,18 +104,15 @@ std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void* edx,
                                  std::uint32_t size);
 std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void* edx);
 
-using ThisFn = decltype(&CPicDecoder_Construct);
-S3RE_HOOK(0x005a4980, CPicDecoder_Construct, ThisFn, Original_CPicDecoder_Construct, CPicDecoder_Construct);
-S3RE_HOOK(0x005a4cc0, CPicDecoder_CalcDestBPP, decltype(&CPicDecoder_CalcDestBPP), Original_CPicDecoder_CalcDestBPP,
-          CPicDecoder_CalcDestBPP);
-using CreateFn = decltype(&CBmp_Create);
-S3RE_HOOK(0x005a4d20, CBmp_Create, CreateFn, Original_CBmp_Create, CBmp_Create);
-S3RE_HOOK(0x005a4d50, CBmp_initLocals, decltype(&CBmp_initLocals), Original_CBmp_initLocals, CBmp_initLocals);
-S3RE_HOOK(0x005a4350, CAnyBmp_Construct, decltype(&CAnyBmp_Construct), Original_CAnyBmp_Construct, CAnyBmp_Construct);
-S3RE_HOOK(0x005a43e0, CAnyBmp_Destroy, decltype(&CAnyBmp_Destroy), Original_CAnyBmp_Destroy, CAnyBmp_Destroy);
-S3RE_HOOK(0x005a4330, CTextException_Destroy, decltype(&CTextException_Destroy), Original_CTextException_Destroy, CTextException_Destroy);
-S3RE_HOOK(0x005b04a0, CDataSource_Attach, decltype(&CDataSource_Attach), Original_CDataSource_Attach, CDataSource_Attach);
-S3RE_HOOK(0x005b0500, CDataSource_Close, decltype(&CDataSource_Close), Original_CDataSource_Close, CDataSource_Close);
+S3RE_FUNCTION(0x005a4980, CPicDecoder_Construct);
+S3RE_FUNCTION(0x005a4cc0, CPicDecoder_CalcDestBPP);
+S3RE_FUNCTION(0x005a4d20, CBmp_Create);
+S3RE_FUNCTION(0x005a4d50, CBmp_initLocals);
+S3RE_FUNCTION(0x005a4350, CAnyBmp_Construct);
+S3RE_FUNCTION(0x005a43e0, CAnyBmp_Destroy);
+S3RE_FUNCTION(0x005a4330, CTextException_Destroy);
+S3RE_FUNCTION(0x005b04a0, CDataSource_Attach);
+S3RE_FUNCTION(0x005b0500, CDataSource_Close);
 
 // ---------------------------------------------------------------------------
 // CPicDecoder

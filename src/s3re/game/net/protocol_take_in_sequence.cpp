@@ -28,7 +28,7 @@
 #include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -115,8 +115,6 @@ std::uint32_t Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtoco
     return taken ? 1 : 0;
 }
 
-using TakeInSequenceFn = decltype(&Lobby_CPlayerProtocol_TakeInSequence);
-S3RE_HOOK(0x00605a40, Lobby_CPlayerProtocol_TakeInSequence, TakeInSequenceFn,
-          Original_Lobby_CPlayerProtocol_TakeInSequence, Lobby_CPlayerProtocol_TakeInSequence);
+S3RE_FUNCTION(0x00605a40, Lobby_CPlayerProtocol_TakeInSequence);
 
 }  // namespace s3re::game

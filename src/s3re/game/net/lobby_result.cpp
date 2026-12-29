@@ -57,7 +57,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
 
@@ -304,13 +304,10 @@ void Handle(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::Socke
 
 }  // namespace
 
-using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
-
 void LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                             s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005cd820, LobbyClient_CLobbySession_OnResult, decltype(&LobbyClient_CLobbySession_OnResult), Original_LobbyClient_CLobbySession_OnResult,
-          LobbyClient_CLobbySession_OnResult);
+S3RE_FUNCTION(0x005cd820, LobbyClient_CLobbySession_OnResult);
 
 // Purpose: a result code from the lobby or index server or from a chat
 // partner: logon answers set the logon state and make the sender our

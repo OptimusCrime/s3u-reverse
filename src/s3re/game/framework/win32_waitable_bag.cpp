@@ -60,7 +60,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -153,7 +153,6 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
             msvc6::String_Tidy(&copy, nullptr, 1);
             msvc6::String_Tidy(&text, nullptr, 1);
             messageLive = true;
-            using CtorFn = void* (*)(void* self, void* edx, const String* message, std::uint32_t most);
             thrown = Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
@@ -174,8 +173,6 @@ void CheckLastError(const char* file) {
     String location{};  // (its padding bytes are compared by the emulator spec)
     msvc6::String_FromChars(&location, nullptr, texts::kEmpty.c_str(), 0xFFFFFFFFu);
     S3RE_TRY {
-        using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
-                                 const String* location);
         Win32_ThrowWin32Error(
             texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
     } S3RE_FINALLY {
@@ -298,15 +295,8 @@ framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self
     return link != nullptr ? static_cast<CWin32Waitable*>(link->element) : nullptr;
 }
 
-using WaitDispatchingFn = decltype(&Win32_CWin32WaitableBag_WaitForDispatchingMessages);
-S3RE_HOOK(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages, WaitDispatchingFn,
-          Original_Win32_CWin32WaitableBag_WaitForDispatchingMessages,
-          Win32_CWin32WaitableBag_WaitForDispatchingMessages);
-using MsgWaitForFn = decltype(&Win32_CWin32WaitableBag_MsgWaitFor);
-S3RE_HOOK(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor, MsgWaitForFn, Original_Win32_CWin32WaitableBag_MsgWaitFor,
-          Win32_CWin32WaitableBag_MsgWaitFor);
-using FindFn = decltype(&WCPtrSList_CWin32Waitable_Find);
-S3RE_HOOK(0x00463db0, WCPtrSList_CWin32Waitable_Find, FindFn, Original_WCPtrSList_CWin32Waitable_Find,
-          WCPtrSList_CWin32Waitable_Find);
+S3RE_FUNCTION(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages);
+S3RE_FUNCTION(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor);
+S3RE_FUNCTION(0x00463db0, WCPtrSList_CWin32Waitable_Find);
 
 }  // namespace s3re::game

@@ -96,7 +96,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
@@ -428,41 +428,17 @@ void CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*, const frame
     }
 }
 
-using WindowProcFn = std::uint32_t (*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t,
-                                       std::uint32_t, std::uint32_t);
-using Handler4Fn = void (*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
-                            std::uint32_t);
-using Handler5Fn = void (*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
-                            std::uint32_t, std::uint32_t);
-
-S3RE_HOOK(0x0045c820, CSiedlerMainWindow_WindowProc, decltype(&CSiedlerMainWindow_WindowProc), Original_CSiedlerMainWindow_WindowProc,
-          CSiedlerMainWindow_WindowProc);
-S3RE_HOOK(0x0045c860, CSiedlerMainWindow_OnMessage, decltype(&CSiedlerMainWindow_OnMessage), Original_CSiedlerMainWindow_OnMessage,
-          CSiedlerMainWindow_OnMessage);
-using OnCloseFn = decltype(&CSiedlerMainWindow_OnClose);
-S3RE_HOOK(0x0045c2c0, CSiedlerMainWindow_OnClose, OnCloseFn, Original_CSiedlerMainWindow_OnClose,
-          CSiedlerMainWindow_OnClose);
-S3RE_HOOK(0x0045c200, CSiedlerMainWindow_OnNcMouseMove, decltype(&CSiedlerMainWindow_OnNcMouseMove), Original_CSiedlerMainWindow_OnNcMouseMove,
-          CSiedlerMainWindow_OnNcMouseMove);
-S3RE_HOOK(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown, decltype(&CSiedlerMainWindow_OnNcLButtonDown), Original_CSiedlerMainWindow_OnNcLButtonDown,
-          CSiedlerMainWindow_OnNcLButtonDown);
-S3RE_HOOK(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp, decltype(&CSiedlerMainWindow_OnNcLButtonUp), Original_CSiedlerMainWindow_OnNcLButtonUp,
-          CSiedlerMainWindow_OnNcLButtonUp);
-S3RE_HOOK(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown, decltype(&CSiedlerMainWindow_OnNcRButtonDown), Original_CSiedlerMainWindow_OnNcRButtonDown,
-          CSiedlerMainWindow_OnNcRButtonDown);
-S3RE_HOOK(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp, decltype(&CSiedlerMainWindow_OnNcRButtonUp), Original_CSiedlerMainWindow_OnNcRButtonUp,
-          CSiedlerMainWindow_OnNcRButtonUp);
-using Handler3Fn = decltype(&CSiedlerMainWindow_OnMciNotify);
-S3RE_HOOK(0x0045c350, CSiedlerMainWindow_OnMciNotify, Handler3Fn, Original_CSiedlerMainWindow_OnMciNotify,
-          CSiedlerMainWindow_OnMciNotify);
-using DeltaFn = decltype(&CSiedlerMainWindow_PostMouseDelta);
-S3RE_HOOK(0x0045cea0, CSiedlerMainWindow_PostMouseDelta, DeltaFn, Original_CSiedlerMainWindow_PostMouseDelta,
-          CSiedlerMainWindow_PostMouseDelta);
-using FlushFn = decltype(&CSiedlerMainWindow_FlushMouseDelta);
-S3RE_HOOK(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta, FlushFn, Original_CSiedlerMainWindow_FlushMouseDelta,
-          CSiedlerMainWindow_FlushMouseDelta);
-using MouseDataFn = decltype(&CSiedlerMainWindow_OnMouseData);
-S3RE_HOOK(0x0045ce10, CSiedlerMainWindow_OnMouseData, MouseDataFn, Original_CSiedlerMainWindow_OnMouseData,
-          CSiedlerMainWindow_OnMouseData);
+S3RE_FUNCTION(0x0045c820, CSiedlerMainWindow_WindowProc);
+S3RE_FUNCTION(0x0045c860, CSiedlerMainWindow_OnMessage);
+S3RE_FUNCTION(0x0045c2c0, CSiedlerMainWindow_OnClose);
+S3RE_FUNCTION(0x0045c200, CSiedlerMainWindow_OnNcMouseMove);
+S3RE_FUNCTION(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown);
+S3RE_FUNCTION(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp);
+S3RE_FUNCTION(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown);
+S3RE_FUNCTION(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp);
+S3RE_FUNCTION(0x0045c350, CSiedlerMainWindow_OnMciNotify);
+S3RE_FUNCTION(0x0045cea0, CSiedlerMainWindow_PostMouseDelta);
+S3RE_FUNCTION(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta);
+S3RE_FUNCTION(0x0045ce10, CSiedlerMainWindow_OnMouseData);
 
 }  // namespace s3re::game

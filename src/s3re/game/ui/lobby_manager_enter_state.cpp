@@ -32,7 +32,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -89,10 +89,8 @@ void ResetSelection(CLobbyManager* self) {
 
 std::uint32_t CLobbyManager_EnterState(CLobbyManager* self, void* edx, Dword state, const Group* group,
                                        const String* password);
-using EnterStateFn = decltype(&CLobbyManager_EnterState);
 
-S3RE_HOOK(0x00451160, CLobbyManager_EnterState, EnterStateFn, Original_CLobbyManager_EnterState,
-          CLobbyManager_EnterState);
+S3RE_FUNCTION(0x00451160, CLobbyManager_EnterState);
 
 // Purpose: Switches the lobby manager to another screen state (or one back)
 // and resets that state's group slot to a fresh group.

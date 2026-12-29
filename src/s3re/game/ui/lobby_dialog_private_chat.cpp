@@ -23,7 +23,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/string.h"
 
@@ -130,10 +130,6 @@ void CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t playe
     msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, &DestroyString);
 }
 
-using OpenPrivateChatFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t player,
-                                            std::uint32_t waiting);
-
-S3RE_HOOK(0x0044aba0, CLobbyDialog_OpenPrivateChat, decltype(&CLobbyDialog_OpenPrivateChat), Original_LobbyDialog_OpenPrivateChat,
-          CLobbyDialog_OpenPrivateChat);
+S3RE_FUNCTION(0x0044aba0, CLobbyDialog_OpenPrivateChat);
 
 }  // namespace s3re::game::ui

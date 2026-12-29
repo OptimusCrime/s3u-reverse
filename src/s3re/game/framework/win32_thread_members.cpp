@@ -34,7 +34,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -108,14 +108,9 @@ framework::CEvent* ConstructEvent(framework::CEvent* block) { return block->Cons
 framework::CGameThread* DirectX_CGameThread_Construct(framework::CGameThread* self, void* edx);
 std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* edx, std::uint32_t all);
-using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
-using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
-S3RE_HOOK(0x005b5f60, DirectX_CGameThread_Construct, GameThreadCtorFn, Original_DirectX_CGameThread_Construct,
-          DirectX_CGameThread_Construct);
-S3RE_HOOK(0x0060f390, Win32_CMessagedThread_Start, MessagedStartFn, Original_Win32_CMessagedThread_Start,
-          Win32_CMessagedThread_Start);
-S3RE_HOOK(0x0060edb0, Win32_CApplication_DetachFromMedium, decltype(&Win32_CApplication_DetachFromMedium),
-          Original_Win32_CApplication_DetachFromMedium, Win32_CApplication_DetachFromMedium);
+S3RE_FUNCTION(0x005b5f60, DirectX_CGameThread_Construct);
+S3RE_FUNCTION(0x0060f390, Win32_CMessagedThread_Start);
+S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
 
 namespace {
 
@@ -188,7 +183,6 @@ std::uint32_t Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread
 // Purpose: copies the game's executable into memory (all of it, or only
 // some sections) so that the CD can be taken out while the game runs.
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/, std::uint32_t all) {
-    using DetachModuleFn = std::int32_t (*)(std::uint32_t module, std::uint32_t flags);
     const auto result = static_cast<std::int32_t>(Win32_DetachModule(
         self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
@@ -196,8 +190,6 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*
         String message;
         framework::MakeEmpty(&message, allocator);
         framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
-        using ThrowHResultFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                        std::int32_t result, const String* message);
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
         msvc6::String_Tidy(&message, nullptr, 1);  // (not reached: ThrowHResult never returns)

@@ -17,7 +17,7 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 
@@ -41,13 +41,10 @@ void DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cas
 // ai_helpers.cpp (0x554040, AI::CEvaLand::FreeGrid)
 void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 
-using ThisFn = std::uint32_t (*)(s3re::game::ai::AiLandEvaluation* self, void* edx);
-using GlobalFn = std::uint32_t (*)();
-
 void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* edx);
 std::uint32_t AI_CEvaLand_Release();
 
-S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, decltype(&AI_CEvaLand_Destroy), Original_AI_CEvaLand_Destroy, AI_CEvaLand_Destroy);
+S3RE_FUNCTION(0x00553fe0, AI_CEvaLand_Destroy);
 
 // Purpose: Destructor of the computer players' shared land evaluation
 // object (frees its grid and its 20 lists).
@@ -58,7 +55,7 @@ void AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) 
                             &DestroyList);
 }
 
-S3RE_HOOK(0x00553dc0, AI_CEvaLand_Release,decltype(&AI_CEvaLand_Release), Original_AI_CEvaLand_Release, AI_CEvaLand_Release);
+S3RE_FUNCTION(0x00553dc0, AI_CEvaLand_Release);
 
 // Purpose: Drops one reference to the shared land evaluation object and
 // deletes it with the last one (when the last computer player goes away).

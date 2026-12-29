@@ -60,7 +60,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -1105,9 +1105,6 @@ void SeedRandomThroughGame(CGameData* world, std::uint32_t seed) {
 
 }  // namespace
 
-using GenerateRandomMapFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t seed, std::int32_t mapSize,
-                                            std::uint32_t symmetry);
-
 // Purpose: Generates a random map ("random world" in the game setup): heights, mountains, water, rivers,
 // landscapes, trees, stones and resources, optionally mirrored for fair multiplayer starts, then the
 // regions and areas.
@@ -1156,6 +1153,6 @@ void CGameData_GenerateRandomMap(CGameData* world, void*, std::uint32_t seed, st
     CGameData_BuildRegionsAndAreas(world, nullptr);
 }
 
-S3RE_HOOK(0x005166d0, CGameData_GenerateRandomMap, decltype(&CGameData_GenerateRandomMap), Original_CGameData_GenerateRandomMap, CGameData_GenerateRandomMap);
+S3RE_FUNCTION(0x005166d0, CGameData_GenerateRandomMap);
 
 }  // namespace s3re::game

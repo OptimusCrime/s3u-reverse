@@ -16,7 +16,7 @@
 //   Entries 1..19998 are written; entry 19999 is not.
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,9 +42,7 @@ struct HexPoint {
 }  // namespace
 
 void CGameData_BuildOffsetTable(CGameData* world, void* edx);
-using BuildOffsetTableFn = decltype(&CGameData_BuildOffsetTable);
-S3RE_HOOK(0x00516530, CGameData_BuildOffsetTable, BuildOffsetTableFn, Original_CGameData_BuildOffsetTable,
-          CGameData_BuildOffsetTable);
+S3RE_FUNCTION(0x00516530, CGameData_BuildOffsetTable);
 
 // Purpose: Builds the table of map offsets sorted by distance from a tile,
 // which the game's searches walk ring by ring ("the nearest X around here").

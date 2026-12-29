@@ -68,7 +68,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -433,7 +433,7 @@ void GameConfig_ReadSettings(GameConfig* self, void*) {
     key->Destroy();
 }
 
-// The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in
+// The hook (S3RE_TOOLED_FUNCTION, for --lobby-server) is registered in
 // tooling/lobby_start.cpp: it runs this function, or the original in
 // original mode, and then the tooling.
 

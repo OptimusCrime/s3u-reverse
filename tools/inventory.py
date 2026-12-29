@@ -97,7 +97,7 @@ HOOKS = ("none", "passthrough", "replaced", "unverified")
 
 ADDRESS_RE = re.compile(r"0x[0-9a-f]{8}")
 NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)*")
-HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED|HOOK_UNVERIFIED_ALWAYS|PASSTHROUGH)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)")
+HOOK_RE = re.compile(r"S3RE_(FUNCTION|TOOLED_FUNCTION)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
 
 
 def load_baseline() -> dict[int, tuple[str, str]]:
@@ -153,11 +153,8 @@ def scan_sources() -> dict[int, tuple[str, str]]:
     for path in sorted(SOURCE_DIR.rglob("*.cpp")):
         text = path.read_text(encoding="utf-8")
         rel = path.relative_to(ROOT).as_posix()
-        for kind, address, _name in HOOK_RE.findall(text):
-            kind = {"PASSTHROUGH": "passthrough", "HOOK_UNVERIFIED": "unverified",
-                    "HOOK_UNVERIFIED_ALWAYS": "unverified"}.get(
-                kind, "replaced")
-            hooks[int(address, 16)] = (kind, rel)
+        for _macro, address, _name in HOOK_RE.findall(text):
+            hooks[int(address, 16)] = ("replaced", rel)
     return hooks
 
 
@@ -236,8 +233,8 @@ def check() -> int:
             if code is None and (address in ONLY_32_BIT or address in dropped):
                 continue
             if code is None:
-                errors.append(f"{where}: hook '{row['hook']}' but no S3RE_HOOK/"
-                              f"S3RE_PASSTHROUGH for {address_text} in src/")
+                errors.append(f"{where}: hook '{row['hook']}' but no S3RE_FUNCTION "
+                              f"for {address_text} in src/")
             elif code[0] != row["hook"]:
                 errors.append(f"{where}: hook is '{row['hook']}' but {code[1]} installs "
                               f"a '{code[0]}' hook")

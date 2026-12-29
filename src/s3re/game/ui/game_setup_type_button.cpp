@@ -42,7 +42,7 @@
 #include "game/ui/game_setup_inline_index.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/format.h"
@@ -283,10 +283,8 @@ bool IsSender(const Control& control, const ui::CScreenElement* sender) {
 }  // namespace
 
 std::uint32_t CGameSetupDialog_OnGameTypeButton(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-using OnGameTypeButtonFn = decltype(&CGameSetupDialog_OnGameTypeButton);
 
-S3RE_HOOK(0x004871f0, CGameSetupDialog_OnGameTypeButton, OnGameTypeButtonFn, Original_CGameSetupDialog_OnGameTypeButton,
-          CGameSetupDialog_OnGameTypeButton);
+S3RE_FUNCTION(0x004871f0, CGameSetupDialog_OnGameTypeButton);
 
 // Purpose: One of the team setup buttons of the game setup dialog: sets
 // the chosen setup; the goods objective's button first asks for its

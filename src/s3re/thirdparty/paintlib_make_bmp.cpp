@@ -14,7 +14,7 @@
 // the lobby banner).
 
 #include "thirdparty/paintlib_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
@@ -26,8 +26,7 @@ namespace s3re::thirdparty {
 
 void CPicDecoder_MakeBmp(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap, std::int32_t bppWanted);
 
-using MakeBmpFn = decltype(&CPicDecoder_MakeBmp);
-S3RE_HOOK(0x005a4ba0, CPicDecoder_MakeBmp, MakeBmpFn, Original_CPicDecoder_MakeBmp, CPicDecoder_MakeBmp);
+S3RE_FUNCTION(0x005a4ba0, CPicDecoder_MakeBmp);
 
 // Purpose: Decodes a picture from a data source into a bitmap (PaintLib;
 // the lobby's banner PNG).

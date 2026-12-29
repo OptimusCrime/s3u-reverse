@@ -72,7 +72,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -123,12 +123,6 @@ constexpr std::uintptr_t kStandardResource = 0x7f00;    // IDI_APPLICATION / IDC
 constexpr std::uintptr_t kWindowBackground = 6;         // COLOR_WINDOW + 1
 constexpr std::int32_t kObjectPointerBytes = sizeof(void*);         // the extra bytes CreateEx adds for the object
 
-using Arg1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using Arg2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Arg4Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                 std::uint32_t d);
-
 // The title's text, or the static empty string's (0x6553a0): c_str().
 const char* TitleText(const msvc6::String* title) {
     return msvc6::detail::CStr(title);
@@ -139,8 +133,6 @@ void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) {
 }
 
 }  // namespace
-
-using WindowDestroyFn = std::uint32_t (*)(framework::CGameMainWindow* self, void* edx);
 
 void Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const msvc6::String* title);
 SystemWindow* Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* cs);
@@ -165,37 +157,20 @@ void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void
 void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* edx);
 void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
 
-S3RE_HOOK(0x0060fea0, Win32_CWindow_Create, decltype(&Win32_CWindow_Create), Original_Win32_CWindow_Create, Win32_CWindow_Create);
-using WindowCreateExFn = decltype(&Win32_CWindow_CreateEx);
-S3RE_HOOK(0x0060ff00, Win32_CWindow_CreateEx, WindowCreateExFn, Original_Win32_CWindow_CreateEx,
-          Win32_CWindow_CreateEx);
-using WindowClassFn = decltype(&Win32_CWindow_GetWindowClass);
-S3RE_HOOK(0x0060ffa0, Win32_CWindow_GetWindowClass, WindowClassFn, Original_Win32_CWindow_GetWindowClass,
-          Win32_CWindow_GetWindowClass);
-S3RE_HOOK(0x00610020, Win32_CWindow_WindowProc, decltype(&Win32_CWindow_WindowProc), Original_Win32_CWindow_WindowProc,
-          Win32_CWindow_WindowProc);
-using StaticWindowProcFn = decltype(&Win32_CWindow_StaticWindowProc);
-S3RE_HOOK(0x00610040, Win32_CWindow_StaticWindowProc, StaticWindowProcFn, Original_Win32_CWindow_StaticWindowProc,
-          Win32_CWindow_StaticWindowProc);
-using WindowHandlerFn = decltype(&Win32_CMainWindow_OnDestroy);
-S3RE_HOOK(0x006100d0, Win32_CMainWindow_OnDestroy, WindowHandlerFn, Original_Win32_CMainWindow_OnDestroy,
-          Win32_CMainWindow_OnDestroy);
-S3RE_HOOK(0x006100e0, Win32_CMainWindow_WindowProc, decltype(&Win32_CMainWindow_WindowProc), Original_Win32_CMainWindow_WindowProc,
-          Win32_CMainWindow_WindowProc);
-using ActivateAppFn = decltype(&DirectX_CDirectXMainWindow_OnActivateApp);
-S3RE_HOOK(0x005b9000, DirectX_CDirectXMainWindow_OnActivateApp, ActivateAppFn,
-          Original_DirectX_CDirectXMainWindow_OnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp);
-S3RE_HOOK(0x005b9020, DirectX_CDirectXMainWindow_WindowProc, decltype(&DirectX_CDirectXMainWindow_WindowProc),
-          Original_DirectX_CDirectXMainWindow_WindowProc, DirectX_CDirectXMainWindow_WindowProc);
-S3RE_HOOK(0x005b5d50, DirectX_CGameMainWindow_Create, decltype(&DirectX_CGameMainWindow_Create), Original_DirectX_CGameMainWindow_Create,
-          DirectX_CGameMainWindow_Create);
-S3RE_HOOK(0x005b5ea0, DirectX_CGameMainWindow_WindowProc, decltype(&DirectX_CGameMainWindow_WindowProc), Original_DirectX_CGameMainWindow_WindowProc,
-          DirectX_CGameMainWindow_WindowProc);
-S3RE_HOOK(0x0060f9a0, Win32_CWindowBase_Destructor, decltype(&Win32_CWindowBase_Destructor), Original_Win32_CWindowBase_Destructor,
-          Win32_CWindowBase_Destructor);
-S3RE_HOOK(0x0060fe90, Win32_CWindow_Destructor, decltype(&Win32_CWindow_Destructor), Original_Win32_CWindow_Destructor, Win32_CWindow_Destructor);
-S3RE_HOOK(0x005b5d30, DirectX_CGameMainWindow_Destructor, decltype(&DirectX_CGameMainWindow_Destructor), Original_DirectX_CGameMainWindow_Destructor,
-          DirectX_CGameMainWindow_Destructor);
+S3RE_FUNCTION(0x0060fea0, Win32_CWindow_Create);
+S3RE_FUNCTION(0x0060ff00, Win32_CWindow_CreateEx);
+S3RE_FUNCTION(0x0060ffa0, Win32_CWindow_GetWindowClass);
+S3RE_FUNCTION(0x00610020, Win32_CWindow_WindowProc);
+S3RE_FUNCTION(0x00610040, Win32_CWindow_StaticWindowProc);
+S3RE_FUNCTION(0x006100d0, Win32_CMainWindow_OnDestroy);
+S3RE_FUNCTION(0x006100e0, Win32_CMainWindow_WindowProc);
+S3RE_FUNCTION(0x005b9000, DirectX_CDirectXMainWindow_OnActivateApp);
+S3RE_FUNCTION(0x005b9020, DirectX_CDirectXMainWindow_WindowProc);
+S3RE_FUNCTION(0x005b5d50, DirectX_CGameMainWindow_Create);
+S3RE_FUNCTION(0x005b5ea0, DirectX_CGameMainWindow_WindowProc);
+S3RE_FUNCTION(0x0060f9a0, Win32_CWindowBase_Destructor);
+S3RE_FUNCTION(0x0060fe90, Win32_CWindow_Destructor);
+S3RE_FUNCTION(0x005b5d30, DirectX_CGameMainWindow_Destructor);
 
 // Purpose: creates an ordinary overlapped window with the given title
 // (default position and size).

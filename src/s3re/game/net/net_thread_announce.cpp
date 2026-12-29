@@ -64,7 +64,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"

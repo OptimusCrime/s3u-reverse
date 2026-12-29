@@ -50,7 +50,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/clock.h"
 #include "watcom/error_hook.h"
 #include "watcom/ptr_vector.h"
@@ -145,11 +145,9 @@ framework::CLMMessageBlock* ResendAt(VectorBase* resend, std::uint32_t index) {
 
 }  // namespace
 
-using UpdateFn = std::uint32_t (*)(PlayerProtocol* self, void* edx, std::uint32_t now);
 void Lobby_CPlayerProtocol_Update(PlayerProtocol* self, void* edx, std::uint32_t now);
 
-S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, decltype(&Lobby_CPlayerProtocol_Update), Original_Lobby_CPlayerProtocol_Update,
-          Lobby_CPlayerProtocol_Update);
+S3RE_FUNCTION(0x006049c0, Lobby_CPlayerProtocol_Update);
 
 // Purpose: the per-player protocol tick: sends queued messages, resends
 // blocks the other side has not acknowledged, sends acknowledgements, and

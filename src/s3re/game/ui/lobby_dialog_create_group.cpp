@@ -46,7 +46,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -165,9 +165,6 @@ void CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused
     msvc6::String_Tidy(&name, nullptr, 1);
 }
 
-using CreateGroupFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t unused);
-
-S3RE_HOOK(0x00442fb0, CLobbyDialog_CreateGroup, decltype(&CLobbyDialog_CreateGroup), Original_LobbyDialog_CreateGroup,
-          CLobbyDialog_CreateGroup);
+S3RE_FUNCTION(0x00442fb0, CLobbyDialog_CreateGroup);
 
 }  // namespace s3re::game::ui

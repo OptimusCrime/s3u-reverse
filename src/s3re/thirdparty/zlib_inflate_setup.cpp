@@ -36,7 +36,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "thirdparty/zlib_state.h"
@@ -120,8 +120,6 @@ std::int32_t ResetStream(ZStream* z) {
 
 }  // namespace
 
-using StreamFn = std::int32_t (*)(ZStream* z);
-
 std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
                                       ZStream* z);
 InflateCodes* zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
@@ -136,27 +134,16 @@ std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char*
                                 std::int32_t streamSize);
 std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
 
-using TreesFixedFn = decltype(&zlib_inflate_trees_fixed);
-S3RE_HOOK(0x005b2a70, zlib_inflate_trees_fixed, TreesFixedFn, Original_zlib_inflate_trees_fixed,
-          zlib_inflate_trees_fixed);
-using CodesNewFn = decltype(&zlib_inflate_codes_new);
-S3RE_HOOK(0x005b1b50, zlib_inflate_codes_new, CodesNewFn, Original_zlib_inflate_codes_new, zlib_inflate_codes_new);
-using CodesFreeFn = decltype(&zlib_inflate_codes_free);
-S3RE_HOOK(0x005b2340, zlib_inflate_codes_free, CodesFreeFn, Original_zlib_inflate_codes_free, zlib_inflate_codes_free);
-using BlocksResetFn = decltype(&zlib_inflate_blocks_reset);
-S3RE_HOOK(0x005b0520, zlib_inflate_blocks_reset, BlocksResetFn, Original_zlib_inflate_blocks_reset,
-          zlib_inflate_blocks_reset);
-using BlocksNewFn = decltype(&zlib_inflate_blocks_new);
-S3RE_HOOK(0x005b05a0, zlib_inflate_blocks_new, BlocksNewFn, Original_zlib_inflate_blocks_new, zlib_inflate_blocks_new);
-using BlocksFreeFn = decltype(&zlib_inflate_blocks_free);
-S3RE_HOOK(0x005b1360, zlib_inflate_blocks_free, BlocksFreeFn, Original_zlib_inflate_blocks_free,
-          zlib_inflate_blocks_free);
-S3RE_HOOK(0x005aa270, zlib_inflateReset, decltype(&zlib_inflateReset), Original_zlib_inflateReset, zlib_inflateReset);
-S3RE_HOOK(0x005aa2c0, zlib_inflateEnd, decltype(&zlib_inflateEnd), Original_zlib_inflateEnd, zlib_inflateEnd);
-using Init2Fn = decltype(&zlib_inflateInit2_);
-S3RE_HOOK(0x005aa310, zlib_inflateInit2_, Init2Fn, Original_zlib_inflateInit2_, zlib_inflateInit2_);
-using InitFn = decltype(&zlib_inflateInit_);
-S3RE_HOOK(0x005aa480, zlib_inflateInit_, InitFn, Original_zlib_inflateInit_, zlib_inflateInit_);
+S3RE_FUNCTION(0x005b2a70, zlib_inflate_trees_fixed);
+S3RE_FUNCTION(0x005b1b50, zlib_inflate_codes_new);
+S3RE_FUNCTION(0x005b2340, zlib_inflate_codes_free);
+S3RE_FUNCTION(0x005b0520, zlib_inflate_blocks_reset);
+S3RE_FUNCTION(0x005b05a0, zlib_inflate_blocks_new);
+S3RE_FUNCTION(0x005b1360, zlib_inflate_blocks_free);
+S3RE_FUNCTION(0x005aa270, zlib_inflateReset);
+S3RE_FUNCTION(0x005aa2c0, zlib_inflateEnd);
+S3RE_FUNCTION(0x005aa310, zlib_inflateInit2_);
+S3RE_FUNCTION(0x005aa480, zlib_inflateInit_);
 
 // Purpose: The fixed Huffman tables of a "fixed codes" deflate block.
 std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,

@@ -31,7 +31,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -56,12 +56,9 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assi
 
 }  // namespace
 
-using OverflowDestroyFn = std::uint32_t (*)(CEventQueueOverflow* self, void* edx);
-
 s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived);
 String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void* edx, String* result);
 
-using OverflowConstructFn = decltype(&CEventQueueOverflow_Construct);
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
@@ -69,11 +66,8 @@ S3RE_CONSTRUCT_PART(CEventQueueOverflow, CEventQueueOverflow_ConstructPart, cons
                     std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x00430410, CEventQueueOverflow_Construct, OverflowConstructFn, Original_CEventQueueOverflow_Construct,
-          CEventQueueOverflow_Construct);
-using OverflowDescribeFn = decltype(&CEventQueueOverflow_Describe);
-S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original_CEventQueueOverflow_Describe,
-          CEventQueueOverflow_Describe);
+S3RE_FUNCTION(0x00430410, CEventQueueOverflow_Construct);
+S3RE_FUNCTION(0x00430560, CEventQueueOverflow_Describe);
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.

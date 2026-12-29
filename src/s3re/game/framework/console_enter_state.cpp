@@ -69,7 +69,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -447,9 +447,7 @@ void CConsoleThread_EnterState(CConsoleThread* self, void*) {
     }
 }
 
-using EnterStateFn = std::uint32_t (*)(CConsoleThread* self, void* edx);
-S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, decltype(&CConsoleThread_EnterState), Original_CConsoleThread_EnterState,
-          CConsoleThread_EnterState);
+S3RE_FUNCTION(0x00404b60, CConsoleThread_EnterState);
 
 std::uint32_t CConsoleThread::Initialize() {
     EnterState();

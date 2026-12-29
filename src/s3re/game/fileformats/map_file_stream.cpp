@@ -47,7 +47,7 @@
 
 #include "game/tables.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "game/framework/framework_layout.h"
 
@@ -147,8 +147,6 @@ void FinishCatch(CMapFileStream* stream, const Caught& caught) {
 // ---------------------------------------------------------------------------
 // The CFile calls (Win32\Mapping.cpp, at their S3.EXE addresses).
 // ---------------------------------------------------------------------------
-
-using FileCloseFn = void (*)(framework::CWin32Handle* self, void* edx);
 
 // The continuation addresses EAX holds after a caught exception (see the
 // file header).
@@ -323,21 +321,12 @@ std::uint32_t CMapFileStream_GetSize(CMapFileStream* self, void* /*edx*/) {
     return size;
 }
 
-using StreamConstructFn = decltype(&CMapFileStream_Construct);
-S3RE_HOOK(0x004a55e0, CMapFileStream_Construct, StreamConstructFn, Original_CMapFileStream_Construct,
-          CMapFileStream_Construct);
-using StreamOpenFn = decltype(&CMapFileStream_Open);
-S3RE_HOOK(0x004a5600, CMapFileStream_Open, StreamOpenFn, Original_CMapFileStream_Open, CMapFileStream_Open);
-using StreamCloseFn = decltype(&CMapFileStream_Close);
-S3RE_HOOK(0x004a5710, CMapFileStream_Close, StreamCloseFn, Original_CMapFileStream_Close, CMapFileStream_Close);
-using StreamReadHookFn = decltype(&CMapFileStream_Read);
-S3RE_HOOK(0x004a57b0, CMapFileStream_Read, StreamReadHookFn, Original_CMapFileStream_Read, CMapFileStream_Read);
-using StreamWriteFn = decltype(&CMapFileStream_Write);
-S3RE_HOOK(0x004a5870, CMapFileStream_Write, StreamWriteFn, Original_CMapFileStream_Write, CMapFileStream_Write);
-using StreamSeekHookFn = decltype(&CMapFileStream_Seek);
-S3RE_HOOK(0x004a5930, CMapFileStream_Seek, StreamSeekHookFn, Original_CMapFileStream_Seek, CMapFileStream_Seek);
-using StreamGetSizeFn = decltype(&CMapFileStream_GetSize);
-S3RE_HOOK(0x004a59d0, CMapFileStream_GetSize, StreamGetSizeFn, Original_CMapFileStream_GetSize,
-          CMapFileStream_GetSize);
+S3RE_FUNCTION(0x004a55e0, CMapFileStream_Construct);
+S3RE_FUNCTION(0x004a5600, CMapFileStream_Open);
+S3RE_FUNCTION(0x004a5710, CMapFileStream_Close);
+S3RE_FUNCTION(0x004a57b0, CMapFileStream_Read);
+S3RE_FUNCTION(0x004a5870, CMapFileStream_Write);
+S3RE_FUNCTION(0x004a5930, CMapFileStream_Seek);
+S3RE_FUNCTION(0x004a59d0, CMapFileStream_GetSize);
 
 }  // namespace s3re::game

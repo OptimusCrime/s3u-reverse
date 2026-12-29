@@ -15,7 +15,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -28,8 +28,6 @@ namespace s3re::game {
 
 using lobby::ChatMessage;
 using msvc6::String;
-
-using ChatDestroyFn = std::uint32_t (*)(s3re::game::lobby::ChatMessage* self, void* edx);
 
 lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::ChatMessage* self, void* edx, std::uint32_t unk04,
                                                             std::uint32_t unk08, const String* text,
@@ -55,11 +53,8 @@ void DestroyText(String* text) {
 
 }  // namespace
 
-using ChatConstructFn = decltype(&LobbyClient_CChatMessage_ConstructFull);
-S3RE_HOOK(0x005dc210, LobbyClient_CChatMessage_ConstructFull, ChatConstructFn,
-          Original_LobbyClient_CChatMessage_ConstructFull, LobbyClient_CChatMessage_ConstructFull);
-S3RE_HOOK(0x005dc350, LobbyClient_CChatMessage_Destroy, decltype(&LobbyClient_CChatMessage_Destroy), Original_LobbyClient_CChatMessage_Destroy,
-          LobbyClient_CChatMessage_Destroy);
+S3RE_FUNCTION(0x005dc210, LobbyClient_CChatMessage_ConstructFull);
+S3RE_FUNCTION(0x005dc350, LobbyClient_CChatMessage_Destroy);
 
 // Purpose: builds a lobby chat message record (a line of chat text and
 // its sender/channel fields).

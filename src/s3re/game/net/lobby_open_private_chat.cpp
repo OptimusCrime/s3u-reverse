@@ -42,7 +42,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -206,9 +206,7 @@ std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, void
     return 0;  // (left over in the original, no caller reads it)
 }
 
-using OpenPrivateChatFn = decltype(&LobbyClient_CLobbySession_OpenPrivateChat);
-S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatFn,
-                Original_LobbyClient_CLobbySession_OpenPrivateChat, LobbyClient_CLobbySession_OpenPrivateChat);
+S3RE_FUNCTION(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat);
 
 // Purpose: opens a private chat with another player of a lobby group:
 // connects to that player directly, tells them, and keeps the chat in the

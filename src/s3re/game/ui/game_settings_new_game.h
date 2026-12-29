@@ -3,7 +3,7 @@
 // GameSettings::NewGame 0x431ab0 (game_settings_new_game.cpp) and the GUID
 // helper it shares with GameSettings::LoadSaveGame (game_settings_load.cpp).
 // The --random-map tooling (tooling/random_map_start.cpp) installs the hook
-// on NewGame (S3RE_HOOK_ALWAYS) and calls GameSettings_NewGame from it.
+// on NewGame (S3RE_TOOLED_FUNCTION) and calls GameSettings_NewGame from it.
 
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/string.h"

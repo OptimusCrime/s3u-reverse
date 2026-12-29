@@ -4,7 +4,7 @@
 // thread vtable, called repeatedly by DirectX::CGameThread::Main. thiscall,
 // no stack arguments, plain `ret` (EAX is not meaningful to the caller).
 //
-// The hook provides tooling, so it is S3RE_HOOK_ALWAYS (installed in
+// The hook provides tooling, so it is S3RE_TOOLED_FUNCTION (installed in
 // original mode too): the determinism trace, the command recorder (it
 // registers the logic thread object) and S3RE_EXIT_AFTER_TICKS
 // (`s3re_launcher --exit-after-ticks N`), which shuts the game down once the
@@ -20,7 +20,7 @@
 #include "game/globals.h"
 #include "game/logic/logic_step.h"
 #include "game/logic/logic_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/environment_variables.h"
 #include "tooling/shutdown.h"
@@ -56,8 +56,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self, void* edx);
 
 namespace {
 
-S3RE_HOOK_ALWAYS(0x0053db30, CLogicThread_Step, StepFn, Original_CLogicThread_Step,
-                 Hooked_CLogicThread_Step);
+S3RE_TOOLED_FUNCTION(0x0053db30, Hooked_CLogicThread_Step);
 
 std::atomic<bool> g_loggedFirstStep{false};
 
@@ -132,11 +131,7 @@ void Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
 #ifdef S3RE_PORTABLE
     tooling::DragMouseIfDue(self);
 #endif
-    if (hooks::OriginalMode()) {
-        Original_CLogicThread_Step(self, edx);
-    } else {
-        CLogicThread_Step_Impl(self, edx);
-    }
+    CLogicThread_Step_Impl(self, edx);
     // The tooling first, then the trace: a tooling step that changes the
     // world (the spell test's priests and catapults draw random numbers)
     // belongs to this step's trace row. With the trace first, its changes

@@ -110,7 +110,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/leftover_register.h"
 
@@ -252,8 +252,6 @@ void RequestMine(Agent& agent, B type, std::uint16_t supply, std::int32_t users,
 
 }  // namespace
 
-using ConditionFn = void (*)(Agent* agent, void* edx);
-
 void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* edx);
 void T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* edx);
 void T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* edx);
@@ -285,66 +283,36 @@ void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* edx);
 void T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* edx);
 void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* edx);
 
-S3RE_HOOK(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter, decltype(&T_ECONOMY_AGENT_ConsiderWoodcutter), Original_T_ECONOMY_AGENT_ConsiderWoodcutter,
-          T_ECONOMY_AGENT_ConsiderWoodcutter);
-S3RE_HOOK(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter, decltype(&T_ECONOMY_AGENT_ConsiderStonecutter), Original_T_ECONOMY_AGENT_ConsiderStonecutter,
-          T_ECONOMY_AGENT_ConsiderStonecutter);
-S3RE_HOOK(0x00568250, T_ECONOMY_AGENT_ConsiderSawmill, decltype(&T_ECONOMY_AGENT_ConsiderSawmill), Original_T_ECONOMY_AGENT_ConsiderSawmill,
-          T_ECONOMY_AGENT_ConsiderSawmill);
-S3RE_HOOK(0x005682b0, T_ECONOMY_AGENT_ConsiderForester, decltype(&T_ECONOMY_AGENT_ConsiderForester), Original_T_ECONOMY_AGENT_ConsiderForester,
-          T_ECONOMY_AGENT_ConsiderForester);
-S3RE_HOOK(0x00568bc0, T_ECONOMY_AGENT_ConsiderCoalMine, decltype(&T_ECONOMY_AGENT_ConsiderCoalMine), Original_T_ECONOMY_AGENT_ConsiderCoalMine,
-          T_ECONOMY_AGENT_ConsiderCoalMine);
-S3RE_HOOK(0x00568d80, T_ECONOMY_AGENT_ConsiderIronMine, decltype(&T_ECONOMY_AGENT_ConsiderIronMine), Original_T_ECONOMY_AGENT_ConsiderIronMine,
-          T_ECONOMY_AGENT_ConsiderIronMine);
-S3RE_HOOK(0x00568f40, T_ECONOMY_AGENT_ConsiderIronSmelter, decltype(&T_ECONOMY_AGENT_ConsiderIronSmelter), Original_T_ECONOMY_AGENT_ConsiderIronSmelter,
-          T_ECONOMY_AGENT_ConsiderIronSmelter);
-S3RE_HOOK(0x00569160, T_ECONOMY_AGENT_ConsiderToolsmith, decltype(&T_ECONOMY_AGENT_ConsiderToolsmith), Original_T_ECONOMY_AGENT_ConsiderToolsmith,
-          T_ECONOMY_AGENT_ConsiderToolsmith);
-S3RE_HOOK(0x005691b0, T_ECONOMY_AGENT_ConsiderWeaponsmith, decltype(&T_ECONOMY_AGENT_ConsiderWeaponsmith), Original_T_ECONOMY_AGENT_ConsiderWeaponsmith,
-          T_ECONOMY_AGENT_ConsiderWeaponsmith);
-S3RE_HOOK(0x00569330, T_ECONOMY_AGENT_ConsiderRiceFarm, decltype(&T_ECONOMY_AGENT_ConsiderRiceFarm), Original_T_ECONOMY_AGENT_ConsiderRiceFarm,
-          T_ECONOMY_AGENT_ConsiderRiceFarm);
-S3RE_HOOK(0x005693c0, T_ECONOMY_AGENT_ConsiderFishery, decltype(&T_ECONOMY_AGENT_ConsiderFishery), Original_T_ECONOMY_AGENT_ConsiderFishery,
-          T_ECONOMY_AGENT_ConsiderFishery);
-S3RE_HOOK(0x00569430, T_ECONOMY_AGENT_ConsiderFarm, decltype(&T_ECONOMY_AGENT_ConsiderFarm), Original_T_ECONOMY_AGENT_ConsiderFarm,
-          T_ECONOMY_AGENT_ConsiderFarm);
-S3RE_HOOK(0x00569490, T_ECONOMY_AGENT_ConsiderMill, decltype(&T_ECONOMY_AGENT_ConsiderMill), Original_T_ECONOMY_AGENT_ConsiderMill,
-          T_ECONOMY_AGENT_ConsiderMill);
-S3RE_HOOK(0x005694f0, T_ECONOMY_AGENT_ConsiderBakery, decltype(&T_ECONOMY_AGENT_ConsiderBakery), Original_T_ECONOMY_AGENT_ConsiderBakery,
-          T_ECONOMY_AGENT_ConsiderBakery);
-S3RE_HOOK(0x00569520, T_ECONOMY_AGENT_ConsiderPigFarm, decltype(&T_ECONOMY_AGENT_ConsiderPigFarm), Original_T_ECONOMY_AGENT_ConsiderPigFarm,
-          T_ECONOMY_AGENT_ConsiderPigFarm);
-S3RE_HOOK(0x00569590, T_ECONOMY_AGENT_ConsiderSlaughterhouse, decltype(&T_ECONOMY_AGENT_ConsiderSlaughterhouse), Original_T_ECONOMY_AGENT_ConsiderSlaughterhouse,
-          T_ECONOMY_AGENT_ConsiderSlaughterhouse);
-S3RE_HOOK(0x005695e0, T_ECONOMY_AGENT_ConsiderWaterworks, decltype(&T_ECONOMY_AGENT_ConsiderWaterworks), Original_T_ECONOMY_AGENT_ConsiderWaterworks,
-          T_ECONOMY_AGENT_ConsiderWaterworks);
-S3RE_HOOK(0x00569640, T_ECONOMY_AGENT_ConsiderBarracks, decltype(&T_ECONOMY_AGENT_ConsiderBarracks), Original_T_ECONOMY_AGENT_ConsiderBarracks,
-          T_ECONOMY_AGENT_ConsiderBarracks);
-S3RE_HOOK(0x005696d0, T_ECONOMY_AGENT_ConsiderGoldMine, decltype(&T_ECONOMY_AGENT_ConsiderGoldMine), Original_T_ECONOMY_AGENT_ConsiderGoldMine,
-          T_ECONOMY_AGENT_ConsiderGoldMine);
-S3RE_HOOK(0x00569860, T_ECONOMY_AGENT_ConsiderGoldSmelter, decltype(&T_ECONOMY_AGENT_ConsiderGoldSmelter), Original_T_ECONOMY_AGENT_ConsiderGoldSmelter,
-          T_ECONOMY_AGENT_ConsiderGoldSmelter);
-S3RE_HOOK(0x00569900, T_ECONOMY_AGENT_ConsiderStorehouse, decltype(&T_ECONOMY_AGENT_ConsiderStorehouse), Original_T_ECONOMY_AGENT_ConsiderStorehouse,
-          T_ECONOMY_AGENT_ConsiderStorehouse);
-S3RE_HOOK(0x005699d0, T_ECONOMY_AGENT_ConsiderHospital, decltype(&T_ECONOMY_AGENT_ConsiderHospital), Original_T_ECONOMY_AGENT_ConsiderHospital,
-          T_ECONOMY_AGENT_ConsiderHospital);
-S3RE_HOOK(0x00569a00, T_ECONOMY_AGENT_ConsiderGemMine, decltype(&T_ECONOMY_AGENT_ConsiderGemMine), Original_T_ECONOMY_AGENT_ConsiderGemMine,
-          T_ECONOMY_AGENT_ConsiderGemMine);
-S3RE_HOOK(0x00569a30, T_ECONOMY_AGENT_ConsiderSulfurMine, decltype(&T_ECONOMY_AGENT_ConsiderSulfurMine), Original_T_ECONOMY_AGENT_ConsiderSulfurMine,
-          T_ECONOMY_AGENT_ConsiderSulfurMine);
-S3RE_HOOK(0x00569aa0, T_ECONOMY_AGENT_ConsiderPowderMaker, decltype(&T_ECONOMY_AGENT_ConsiderPowderMaker), Original_T_ECONOMY_AGENT_ConsiderPowderMaker,
-          T_ECONOMY_AGENT_ConsiderPowderMaker);
-S3RE_HOOK(0x00569b00, T_ECONOMY_AGENT_ConsiderCharcoalBurner, decltype(&T_ECONOMY_AGENT_ConsiderCharcoalBurner), Original_T_ECONOMY_AGENT_ConsiderCharcoalBurner,
-          T_ECONOMY_AGENT_ConsiderCharcoalBurner);
-S3RE_HOOK(0x00569b30, T_ECONOMY_AGENT_ConsiderSmallTemple, decltype(&T_ECONOMY_AGENT_ConsiderSmallTemple), Original_T_ECONOMY_AGENT_ConsiderSmallTemple,
-          T_ECONOMY_AGENT_ConsiderSmallTemple);
-S3RE_HOOK(0x00569c00, T_ECONOMY_AGENT_ConsiderLargeTemple, decltype(&T_ECONOMY_AGENT_ConsiderLargeTemple), Original_T_ECONOMY_AGENT_ConsiderLargeTemple,
-          T_ECONOMY_AGENT_ConsiderLargeTemple);
-S3RE_HOOK(0x00569c90, T_ECONOMY_AGENT_ConsiderApiary, decltype(&T_ECONOMY_AGENT_ConsiderApiary), Original_T_ECONOMY_AGENT_ConsiderApiary,
-          T_ECONOMY_AGENT_ConsiderApiary);
-S3RE_HOOK(0x00569d20, T_ECONOMY_AGENT_ConsiderDrinkBuilding, decltype(&T_ECONOMY_AGENT_ConsiderDrinkBuilding), Original_T_ECONOMY_AGENT_ConsiderDrinkBuilding,
-          T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+S3RE_FUNCTION(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter);
+S3RE_FUNCTION(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter);
+S3RE_FUNCTION(0x00568250, T_ECONOMY_AGENT_ConsiderSawmill);
+S3RE_FUNCTION(0x005682b0, T_ECONOMY_AGENT_ConsiderForester);
+S3RE_FUNCTION(0x00568bc0, T_ECONOMY_AGENT_ConsiderCoalMine);
+S3RE_FUNCTION(0x00568d80, T_ECONOMY_AGENT_ConsiderIronMine);
+S3RE_FUNCTION(0x00568f40, T_ECONOMY_AGENT_ConsiderIronSmelter);
+S3RE_FUNCTION(0x00569160, T_ECONOMY_AGENT_ConsiderToolsmith);
+S3RE_FUNCTION(0x005691b0, T_ECONOMY_AGENT_ConsiderWeaponsmith);
+S3RE_FUNCTION(0x00569330, T_ECONOMY_AGENT_ConsiderRiceFarm);
+S3RE_FUNCTION(0x005693c0, T_ECONOMY_AGENT_ConsiderFishery);
+S3RE_FUNCTION(0x00569430, T_ECONOMY_AGENT_ConsiderFarm);
+S3RE_FUNCTION(0x00569490, T_ECONOMY_AGENT_ConsiderMill);
+S3RE_FUNCTION(0x005694f0, T_ECONOMY_AGENT_ConsiderBakery);
+S3RE_FUNCTION(0x00569520, T_ECONOMY_AGENT_ConsiderPigFarm);
+S3RE_FUNCTION(0x00569590, T_ECONOMY_AGENT_ConsiderSlaughterhouse);
+S3RE_FUNCTION(0x005695e0, T_ECONOMY_AGENT_ConsiderWaterworks);
+S3RE_FUNCTION(0x00569640, T_ECONOMY_AGENT_ConsiderBarracks);
+S3RE_FUNCTION(0x005696d0, T_ECONOMY_AGENT_ConsiderGoldMine);
+S3RE_FUNCTION(0x00569860, T_ECONOMY_AGENT_ConsiderGoldSmelter);
+S3RE_FUNCTION(0x00569900, T_ECONOMY_AGENT_ConsiderStorehouse);
+S3RE_FUNCTION(0x005699d0, T_ECONOMY_AGENT_ConsiderHospital);
+S3RE_FUNCTION(0x00569a00, T_ECONOMY_AGENT_ConsiderGemMine);
+S3RE_FUNCTION(0x00569a30, T_ECONOMY_AGENT_ConsiderSulfurMine);
+S3RE_FUNCTION(0x00569aa0, T_ECONOMY_AGENT_ConsiderPowderMaker);
+S3RE_FUNCTION(0x00569b00, T_ECONOMY_AGENT_ConsiderCharcoalBurner);
+S3RE_FUNCTION(0x00569b30, T_ECONOMY_AGENT_ConsiderSmallTemple);
+S3RE_FUNCTION(0x00569c00, T_ECONOMY_AGENT_ConsiderLargeTemple);
+S3RE_FUNCTION(0x00569c90, T_ECONOMY_AGENT_ConsiderApiary);
+S3RE_FUNCTION(0x00569d20, T_ECONOMY_AGENT_ConsiderDrinkBuilding);
 
 namespace {
 
@@ -941,8 +909,7 @@ void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/) {
 
 void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* edx);
 
-S3RE_HOOK(0x00568890, T_ECONOMY_AGENT_ConsiderResidences, decltype(&T_ECONOMY_AGENT_ConsiderResidences), Original_T_ECONOMY_AGENT_ConsiderResidences,
-          T_ECONOMY_AGENT_ConsiderResidences);
+S3RE_FUNCTION(0x00568890, T_ECONOMY_AGENT_ConsiderResidences);
 
 namespace {
 

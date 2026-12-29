@@ -39,7 +39,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
@@ -183,10 +183,8 @@ std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t
 }  // namespace
 
 void CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
-using ReadControlsFn = decltype(&CGameSetupDialog_ReadControls);
 
-S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
-          CGameSetupDialog_ReadControls);
+S3RE_FUNCTION(0x00488ac0, CGameSetupDialog_ReadControls);
 
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)

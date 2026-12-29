@@ -63,7 +63,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
@@ -290,17 +290,13 @@ void HandleChat(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::S
 
 }  // namespace
 
-using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
-
 void LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                  s3re::game::framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                   s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d0800, LobbyClient_CLobbySession_OnChatMessage, decltype(&LobbyClient_CLobbySession_OnChatMessage), Original_LobbyClient_CLobbySession_OnChatMessage,
-          LobbyClient_CLobbySession_OnChatMessage);
-S3RE_HOOK(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2, decltype(&LobbyClient_CLobbySession_OnChatMessage2),
-          Original_LobbyClient_CLobbySession_OnChatMessage2, LobbyClient_CLobbySession_OnChatMessage2);
+S3RE_FUNCTION(0x005d0800, LobbyClient_CLobbySession_OnChatMessage);
+S3RE_FUNCTION(0x005d1610, LobbyClient_CLobbySession_OnChatMessage2);
 
 // Purpose: a chat message arrived from the lobby server, either to a group
 // we joined or in a private chat: after checking it is consistent with the

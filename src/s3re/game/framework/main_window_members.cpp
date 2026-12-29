@@ -34,7 +34,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "system/drawing.h"
@@ -169,14 +169,8 @@ WindowClass* CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, void*, 
     return result;
 }
 
-using ConstructFn = decltype(&CSiedlerMainWindow_Construct);
-S3RE_HOOK(0x0045aca0, CSiedlerMainWindow_Construct, ConstructFn, Original_CSiedlerMainWindow_Construct,
-          CSiedlerMainWindow_Construct);
-using CreateFn = decltype(&CSiedlerMainWindow_Create);
-S3RE_HOOK(0x0045ade0, CSiedlerMainWindow_Create, CreateFn, Original_CSiedlerMainWindow_Create,
-          CSiedlerMainWindow_Create);
-using WindowClassFn = decltype(&CSiedlerMainWindow_GetWindowClass);
-S3RE_HOOK(0x0045aeb0, CSiedlerMainWindow_GetWindowClass, WindowClassFn, Original_CSiedlerMainWindow_GetWindowClass,
-          CSiedlerMainWindow_GetWindowClass);
+S3RE_FUNCTION(0x0045aca0, CSiedlerMainWindow_Construct);
+S3RE_FUNCTION(0x0045ade0, CSiedlerMainWindow_Create);
+S3RE_FUNCTION(0x0045aeb0, CSiedlerMainWindow_GetWindowClass);
 
 }  // namespace s3re::game

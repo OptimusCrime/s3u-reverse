@@ -27,7 +27,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
@@ -71,8 +71,6 @@ namespace {
 
 using framework::CWin32Waitable;
 
-using MemberFn = std::uint32_t (*)(void* self, void* edx);
-
 // 0x60c2db..0x60c3a9 (0x60c3fb..0x60c4c9 in MsgWaitFor).
 void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
@@ -82,7 +80,6 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     CWaitableBag* const bag = memory != nullptr ? ::new (memory) CWaitableBag : nullptr;
     self->bag = bag;
     if (bag == nullptr) {
-        using ThrowFn = void (*)(const char* what, const char* file, std::uint32_t line);
         Win32_ThrowOutOfMemory(texts::kLpBag.c_str(),
                                            texts::kSynchronizeFile.c_str(), line);
     }
@@ -118,11 +115,7 @@ std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::
     return Win32_CWin32WaitableBag_MsgWaitFor(bag, nullptr, timeout, wakeMask) == nullptr ? 1u : 0u;
 }
 
-using WaitDispatchingFn = decltype(&Win32_CWin32Waitable_WaitForDispatchingMessages);
-S3RE_HOOK(0x0060c2c0, Win32_CWin32Waitable_WaitForDispatchingMessages, WaitDispatchingFn,
-          Original_Win32_CWin32Waitable_WaitForDispatchingMessages, Win32_CWin32Waitable_WaitForDispatchingMessages);
-using MsgWaitForFn = decltype(&Win32_CWin32Waitable_MsgWaitFor);
-S3RE_HOOK(0x0060c3e0, Win32_CWin32Waitable_MsgWaitFor, MsgWaitForFn, Original_Win32_CWin32Waitable_MsgWaitFor,
-          Win32_CWin32Waitable_MsgWaitFor);
+S3RE_FUNCTION(0x0060c2c0, Win32_CWin32Waitable_WaitForDispatchingMessages);
+S3RE_FUNCTION(0x0060c3e0, Win32_CWin32Waitable_MsgWaitFor);
 
 }  // namespace s3re::game

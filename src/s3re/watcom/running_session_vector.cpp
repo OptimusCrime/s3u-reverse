@@ -35,7 +35,7 @@
 //   static empty string 0x6553a0). EAX: filled as last read (the loop's
 //   bound).
 
-#include "hooks.h"
+#include "registration.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
 #include "msvc6/allocator_byte.h"
@@ -104,12 +104,8 @@ void DestroyName(String* s) {
 
 std::uint32_t RunningSessionVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t RunningSessionVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
-using ResizeFn = decltype(&RunningSessionVector_BareResize);
-S3RE_HOOK(0x00463510, RunningSessionVector_BareResize, ResizeFn, Original_RunningSessionVector_BareResize,
-          RunningSessionVector_BareResize);
-using CopyPartFn = decltype(&RunningSessionVector_CopyPart);
-S3RE_HOOK(0x00463dd0, RunningSessionVector_CopyPart, CopyPartFn, Original_RunningSessionVector_CopyPart,
-          RunningSessionVector_CopyPart);
+S3RE_FUNCTION(0x00463510, RunningSessionVector_BareResize);
+S3RE_FUNCTION(0x00463dd0, RunningSessionVector_CopyPart);
 
 namespace {
 

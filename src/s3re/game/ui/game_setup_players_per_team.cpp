@@ -34,7 +34,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/game_setup_inline_index.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 
 #include <cstddef>
@@ -144,10 +144,8 @@ std::int32_t LineCount(CGameSetupDialog* self) {
 }  // namespace
 
 std::uint32_t CGameSetupDialog_OnPlayersPerTeamChanged(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-using OnPlayersPerTeamChangedFn = decltype(&CGameSetupDialog_OnPlayersPerTeamChanged);
 
-S3RE_HOOK(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged, OnPlayersPerTeamChangedFn,
-          Original_CGameSetupDialog_OnPlayersPerTeamChanged, CGameSetupDialog_OnPlayersPerTeamChanged);
+S3RE_FUNCTION(0x00487d50, CGameSetupDialog_OnPlayersPerTeamChanged);
 
 // Purpose: The players-per-team setting (or the related second up-down) of
 // the game setup dialog changed: every team's size and its second value

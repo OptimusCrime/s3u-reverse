@@ -63,7 +63,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -131,14 +131,6 @@ constexpr std::uint32_t kAnimationsPerRace = 27;
 constexpr std::uint32_t kAnimationRaces = 4;
 
 }  // namespace
-
-using SpawnFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t count, std::uint32_t type,
-                                  std::uint32_t player, std::uint32_t x, std::uint32_t y);
-using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
-using SevenTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t type,
-                                      std::uint32_t player, std::uint32_t x, std::uint32_t y);
-using SettlerKindFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler,
-                                        std::uint32_t kind);
 
 // Purpose: Creates a number of new settlers of one type for a player on free land of that player near a
 // place (probably new inhabitants from a residence, or the start settlers).
@@ -296,17 +288,11 @@ void CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t s
         CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[Value(record.race) + kind * kAnimationRaces]) - 1);
 }
 
-S3RE_HOOK(0x0050cb20, CGameData_SpawnSettlersAround, decltype(&CGameData_SpawnSettlersAround), Original_CGameData_SpawnSettlersAround,
-          CGameData_SpawnSettlersAround);
-S3RE_HOOK(0x0050ccb0, CGameData_EnterBuildingSlot, decltype(&CGameData_EnterBuildingSlot), Original_CGameData_EnterBuildingSlot,
-          CGameData_EnterBuildingSlot);
-S3RE_HOOK(0x0050dd20, CGameData_CreateSevenTileUnit, decltype(&CGameData_CreateSevenTileUnit), Original_CGameData_CreateSevenTileUnit,
-          CGameData_CreateSevenTileUnit);
-S3RE_HOOK(0x0050dc10, CGameData_SpawnSettlersOnWater, decltype(&CGameData_SpawnSettlersOnWater), Original_CGameData_SpawnSettlersOnWater,
-          CGameData_SpawnSettlersOnWater);
-S3RE_HOOK(0x0050e140, CGameData_SetSoldierAnimationInBuilding, decltype(&CGameData_SetSoldierAnimationInBuilding),
-          Original_CGameData_SetSoldierAnimationInBuilding, CGameData_SetSoldierAnimationInBuilding);
-S3RE_HOOK(0x0050e320, CGameData_SetSettlerSavedAnimation, decltype(&CGameData_SetSettlerSavedAnimation), Original_CGameData_SetSettlerSavedAnimation,
-          CGameData_SetSettlerSavedAnimation);
+S3RE_FUNCTION(0x0050cb20, CGameData_SpawnSettlersAround);
+S3RE_FUNCTION(0x0050ccb0, CGameData_EnterBuildingSlot);
+S3RE_FUNCTION(0x0050dd20, CGameData_CreateSevenTileUnit);
+S3RE_FUNCTION(0x0050dc10, CGameData_SpawnSettlersOnWater);
+S3RE_FUNCTION(0x0050e140, CGameData_SetSoldierAnimationInBuilding);
+S3RE_FUNCTION(0x0050e320, CGameData_SetSettlerSavedAnimation);
 
 }  // namespace s3re::game

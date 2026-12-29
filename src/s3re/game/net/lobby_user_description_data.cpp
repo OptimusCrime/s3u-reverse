@@ -24,7 +24,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -140,8 +140,6 @@ const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& la
 
 }  // namespace
 
-using GetterFn = const void* (*)(framework::CLMGeneric* self, void* edx);
-
 // Purpose: The user description bytes of a lobby group update message
 // (after its three texts and fixed fields), or null without any.
 const void* Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
@@ -154,9 +152,7 @@ const void* Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLM
     return GetUserDescriptionData(self, Message33Layout());
 }
 
-S3RE_HOOK(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData, decltype(&Lobby_CLMUpdateGroup_GetUserDescriptionData),
-          Original_Lobby_CLMUpdateGroup_GetUserDescriptionData, Lobby_CLMUpdateGroup_GetUserDescriptionData);
-S3RE_HOOK(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData, decltype(&Lobby_CLMMessage33_GetUserDescriptionData),
-          Original_Lobby_CLMMessage33_GetUserDescriptionData, Lobby_CLMMessage33_GetUserDescriptionData);
+S3RE_FUNCTION(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData);
+S3RE_FUNCTION(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData);
 
 }  // namespace s3re::game

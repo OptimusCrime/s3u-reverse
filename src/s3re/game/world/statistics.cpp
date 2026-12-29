@@ -33,7 +33,7 @@
 
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -59,8 +59,6 @@ std::uint8_t* History(CGameData* world, std::uint32_t player, std::uint32_t cate
 
 }  // namespace
 
-using WorldMethodFn = void (*)(CGameData* world, void* edx);
-
 // Purpose: Fills in the small table of weights used to smooth the curves in the statistics screen. Done
 // once when the world is set up.
 void CGameData_InitStatisticsKernel(CGameData* world, void* /*edx*/) {
@@ -69,8 +67,7 @@ void CGameData_InitStatisticsKernel(CGameData* world, void* /*edx*/) {
     std::memcpy(world->statistics_kernel, kKernel, sizeof(kKernel));
 }
 
-S3RE_HOOK(0x004ff4c0, CGameData_InitStatisticsKernel, decltype(&CGameData_InitStatisticsKernel),
-          Original_CGameData_InitStatisticsKernel, CGameData_InitStatisticsKernel);
+S3RE_FUNCTION(0x004ff4c0, CGameData_InitStatisticsKernel);
 
 // Purpose: Moves every player's statistics history one sample back to make room for a new sample. This is
 // what makes the statistics graphs scroll over time.
@@ -87,8 +84,7 @@ void CGameData_ShiftStatistics(CGameData* world, void* /*edx*/) {
     }
 }
 
-S3RE_HOOK(0x004ff470, CGameData_ShiftStatistics, decltype(&CGameData_ShiftStatistics),
-          Original_CGameData_ShiftStatistics, CGameData_ShiftStatistics);
+S3RE_FUNCTION(0x004ff470, CGameData_ShiftStatistics);
 
 // Purpose: Adds to the current statistics sample of a player (e.g. goods produced), capped at 100. Feeds
 // the statistics screen.
@@ -102,9 +98,7 @@ void CGameData_AddStatistic(CGameData* world, void* /*edx*/, std::uint32_t playe
     }
 }
 
-using AddStatisticFn = decltype(&CGameData_AddStatistic);
-S3RE_HOOK(0x004ff510, CGameData_AddStatistic, AddStatisticFn, Original_CGameData_AddStatistic,
-          CGameData_AddStatistic);
+S3RE_FUNCTION(0x004ff510, CGameData_AddStatistic);
 
 namespace {
 
@@ -175,8 +169,6 @@ std::uint32_t CGameData_BuildStatisticsChart(CGameData* world, void*, std::uint3
     return 0;
 }
 
-using ChartFn = decltype(&CGameData_BuildStatisticsChart);
-S3RE_HOOK(0x004ff550, CGameData_BuildStatisticsChart, ChartFn, Original_CGameData_BuildStatisticsChart,
-          CGameData_BuildStatisticsChart);
+S3RE_FUNCTION(0x004ff550, CGameData_BuildStatisticsChart);
 
 }  // namespace s3re::game

@@ -34,7 +34,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -127,10 +127,8 @@ void Unwind(Frame& frame, int state) {
 
 void CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void* edx, const String* directory,
                                                         const String* name, s3re::game::fileformats::CMapFile* map);
-using SetCurrentMapFn = decltype(&CMapSelectDialog_SetCurrentMap);
 
-S3RE_HOOK(0x00481ae0, CMapSelectDialog_SetCurrentMap,decltype(&CMapSelectDialog_SetCurrentMap), Original_CMapSelectDialog_SetCurrentMap,
-          CMapSelectDialog_SetCurrentMap);
+S3RE_FUNCTION(0x00481ae0, CMapSelectDialog_SetCurrentMap);
 
 // Purpose: Opens the map selection screen on a given map: picks the tab of
 // the map's directory, shows the map's stored settings (from its chunk 5)

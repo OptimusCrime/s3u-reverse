@@ -12,7 +12,7 @@
 //   [ecx]; jmp); EAX = Leave's.
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/threads.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -27,15 +27,11 @@ std::uint32_t Win32_CCriticalSection_Enter(framework::CCriticalSection* self, vo
 std::uint32_t Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void* edx);
 s3re::game::framework::CLock* Win32_CLock_Construct(framework::CLock* self, void* edx, framework::CCriticalSection* section);
 void Win32_CLock_Destroy(framework::CLock* self, void* edx);
-using SectionFn = decltype(&Win32_CCriticalSection_Enter);
-using LockConstructFn = decltype(&Win32_CLock_Construct);
 
-S3RE_HOOK(0x0060d670, Win32_CCriticalSection_Enter, SectionFn, Original_Win32_CCriticalSection_Enter,
-          Win32_CCriticalSection_Enter);
-S3RE_HOOK(0x0060d680, Win32_CCriticalSection_Leave, decltype(&Win32_CCriticalSection_Leave), Original_Win32_CCriticalSection_Leave,
-          Win32_CCriticalSection_Leave);
-S3RE_HOOK(0x0060da00, Win32_CLock_Construct, decltype(&Win32_CLock_Construct), Original_Win32_CLock_Construct, Win32_CLock_Construct);
-S3RE_HOOK(0x0060da20, Win32_CLock_Destroy,decltype(&Win32_CLock_Destroy), Original_Win32_CLock_Destroy, Win32_CLock_Destroy);
+S3RE_FUNCTION(0x0060d670, Win32_CCriticalSection_Enter);
+S3RE_FUNCTION(0x0060d680, Win32_CCriticalSection_Leave);
+S3RE_FUNCTION(0x0060da00, Win32_CLock_Construct);
+S3RE_FUNCTION(0x0060da20, Win32_CLock_Destroy);
 
 // Purpose: enters a critical section (the message queues and the other
 // thread-shared objects lock with it).

@@ -29,7 +29,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -111,8 +111,6 @@ void CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zone) {
     }
 }
 
-using SetZoneFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t zone);
-
-S3RE_HOOK(0x00447f00, CLobbyDialog_SetZone,decltype(&CLobbyDialog_SetZone), Original_CLobbyDialog_SetZone, CLobbyDialog_SetZone);
+S3RE_FUNCTION(0x00447f00, CLobbyDialog_SetZone);
 
 }  // namespace s3re::game::ui

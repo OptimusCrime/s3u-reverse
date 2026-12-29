@@ -61,7 +61,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -295,13 +295,10 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
 
 }  // namespace
 
-using CreateSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, std::uint32_t playerName,
-                                          const String* sessionName, const String* password);
 void MenuCNetThread_CreateSession(menus::CNetThread* self, void* edx, const msvc6::String* playerName,
                                                       const String* sessionName, const String* password);
 
-S3RE_HOOK(0x004611e0, MenuCNetThread_CreateSession,decltype(&MenuCNetThread_CreateSession), Original_MenuCNetThread_CreateSession,
-          MenuCNetThread_CreateSession);
+S3RE_FUNCTION(0x004611e0, MenuCNetThread_CreateSession);
 
 // Purpose: In the network game menu, creates (hosts) a new multiplayer
 // session with the given name and password, adds the local player to it

@@ -52,7 +52,7 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -230,9 +230,7 @@ void Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close) {
     msvc6::String_Tidy(&second, nullptr, 1u);
 }
 
-using ForgetLoginFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t close);
-using AskSerialFn = decltype(&Lobby_AskSerial);
-S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
-S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, decltype(&Lobby_ForgetLogin), Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
+S3RE_FUNCTION(0x00439540, Lobby_AskSerial);
+S3RE_FUNCTION(0x004399d0, Lobby_ForgetLogin);
 
 }  // namespace s3re::game

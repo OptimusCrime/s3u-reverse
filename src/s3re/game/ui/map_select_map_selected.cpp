@@ -26,7 +26,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -87,10 +87,8 @@ void Refuse(CMapSelectDialog* self, std::uint32_t textId, MessageForm form, std:
 
 void CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void* edx, std::uintptr_t a,
                                                         std::uint32_t index);
-using OnMapSelectedFn = decltype(&CMapSelectDialog_OnMapSelected);
 
-S3RE_HOOK(0x004833a0, CMapSelectDialog_OnMapSelected, decltype(&CMapSelectDialog_OnMapSelected), Original_CMapSelectDialog_OnMapSelected,
-          CMapSelectDialog_OnMapSelected);
+S3RE_FUNCTION(0x004833a0, CMapSelectDialog_OnMapSelected);
 
 // Purpose: A map chosen in the map select dialog's list: remembers its name
 // and opens it; when it can't be used a message says why and the choice is

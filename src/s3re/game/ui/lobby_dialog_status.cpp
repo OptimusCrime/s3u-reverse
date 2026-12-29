@@ -43,7 +43,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -101,10 +101,8 @@ bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
 }  // namespace
 
 std::uint32_t CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void* edx);
-using ProcessStatusFn = decltype(&CLobbyDialog_ProcessStatusMessages);
 
-S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
-          Original_CLobbyDialog_ProcessStatusMessages, CLobbyDialog_ProcessStatusMessages);
+S3RE_FUNCTION(0x004482d0, CLobbyDialog_ProcessStatusMessages);
 
 // Purpose: Handles the lobby's pending status messages in the lobby
 // dialog: tells the player about refused passwords, group changes and

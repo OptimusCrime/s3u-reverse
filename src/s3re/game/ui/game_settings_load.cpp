@@ -76,7 +76,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/game_settings_vectors.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -348,12 +348,9 @@ std::uint32_t GameConfig_HasAmazons(const GameConfig* self, void* edx);
 std::uint32_t GameSettings_IsHost(GameSettings* self, void* edx);
 std::uint32_t GameSettings_IsMultiplayer(GameSettings* self, void* edx);
 
-using LoadSaveGameFn = decltype(&GameSettings_LoadSaveGame);
-S3RE_HOOK(0x00432b00, GameSettings_LoadSaveGame, LoadSaveGameFn, Original_GameSettings_LoadSaveGame,
-          GameSettings_LoadSaveGame);
-S3RE_HOOK(0x004318a0, GameSettings_IsHost, decltype(&GameSettings_IsHost), Original_GameSettings_IsHost, GameSettings_IsHost);
-S3RE_HOOK(0x004318d0, GameSettings_IsMultiplayer, decltype(&GameSettings_IsMultiplayer), Original_GameSettings_IsMultiplayer,
-          GameSettings_IsMultiplayer);
+S3RE_FUNCTION(0x00432b00, GameSettings_LoadSaveGame);
+S3RE_FUNCTION(0x004318a0, GameSettings_IsHost);
+S3RE_FUNCTION(0x004318d0, GameSettings_IsMultiplayer);
 
 // Purpose: The first step of loading a savegame: opens the file and takes
 // the game's setup from it (map name, players, teams, network ids, options),

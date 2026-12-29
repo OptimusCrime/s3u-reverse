@@ -36,7 +36,7 @@
 #include "game/tables.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -1308,8 +1308,6 @@ std::uint8_t CLogicThread_CheckGameEnd(CLogicThread* self, void*) {
     return static_cast<std::uint8_t>(g_gameOutcome);
 }
 
-using CheckGameEndFn = decltype(&CLogicThread_CheckGameEnd);
-S3RE_HOOK(0x00511c50, CLogicThread_CheckGameEnd, CheckGameEndFn, Original_CLogicThread_CheckGameEnd,
-          CLogicThread_CheckGameEnd);
+S3RE_FUNCTION(0x00511c50, CLogicThread_CheckGameEnd);
 
 }  // namespace s3re::game

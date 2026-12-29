@@ -62,7 +62,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/same_container.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
@@ -121,24 +121,15 @@ std::uint32_t WCSkipNonTempBase_BaseRemove(SkipNonTempBase* self, void* edx, con
 std::uint32_t WCSkipNonTempBase_Clear(SkipNonTempBase* self, void* edx);
 std::uint32_t WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, void* edx, const SkipNonTempBase* other);
 
-S3RE_HOOK(0x0060bab0, WCSkipNonTempBase_BaseFind, decltype(&WCSkipNonTempBase_BaseFind), Original_WCSkipNonTempBase_BaseFind,
-          WCSkipNonTempBase_BaseFind);
-S3RE_HOOK(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate, decltype(&WCSkipNonTempBase_BaseFindWithUpdate),
-          Original_WCSkipNonTempBase_BaseFindWithUpdate, WCSkipNonTempBase_BaseFindWithUpdate);
-S3RE_HOOK(0x0060bb80, WCSkipNonTempBase_BaseInit, decltype(&WCSkipNonTempBase_BaseInit), Original_WCSkipNonTempBase_BaseInit,
-          WCSkipNonTempBase_BaseInit);
-S3RE_HOOK(0x0060bbe0, WCSkipNonTempBase_BaseInsert, decltype(&WCSkipNonTempBase_BaseInsert), Original_WCSkipNonTempBase_BaseInsert,
-          WCSkipNonTempBase_BaseInsert);
-S3RE_HOOK(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel, decltype(&WCSkipNonTempBase_BaseRandomLevel), Original_WCSkipNonTempBase_BaseRandomLevel,
-          WCSkipNonTempBase_BaseRandomLevel);
-S3RE_HOOK(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate, decltype(&WCSkipNonTempBase_BaseRemoveWithUpdate),
-          Original_WCSkipNonTempBase_BaseRemoveWithUpdate, WCSkipNonTempBase_BaseRemoveWithUpdate);
-S3RE_HOOK(0x0060be20, WCSkipNonTempBase_BaseRemove, decltype(&WCSkipNonTempBase_BaseRemove), Original_WCSkipNonTempBase_BaseRemove,
-          WCSkipNonTempBase_BaseRemove);
-S3RE_HOOK(0x0060bd80, WCSkipNonTempBase_Clear, decltype(&WCSkipNonTempBase_Clear), Original_WCSkipNonTempBase_Clear,
-          WCSkipNonTempBase_Clear);
-S3RE_HOOK(0x0060ba60, WCSkipNonTempBase_BaseAssign, decltype(&WCSkipNonTempBase_BaseAssign), Original_WCSkipNonTempBase_BaseAssign,
-          WCSkipNonTempBase_BaseAssign);
+S3RE_FUNCTION(0x0060bab0, WCSkipNonTempBase_BaseFind);
+S3RE_FUNCTION(0x0060bb10, WCSkipNonTempBase_BaseFindWithUpdate);
+S3RE_FUNCTION(0x0060bb80, WCSkipNonTempBase_BaseInit);
+S3RE_FUNCTION(0x0060bbe0, WCSkipNonTempBase_BaseInsert);
+S3RE_FUNCTION(0x0060bca0, WCSkipNonTempBase_BaseRandomLevel);
+S3RE_FUNCTION(0x0060bd00, WCSkipNonTempBase_BaseRemoveWithUpdate);
+S3RE_FUNCTION(0x0060be20, WCSkipNonTempBase_BaseRemove);
+S3RE_FUNCTION(0x0060bd80, WCSkipNonTempBase_Clear);
+S3RE_FUNCTION(0x0060ba60, WCSkipNonTempBase_BaseAssign);
 
 namespace {
 

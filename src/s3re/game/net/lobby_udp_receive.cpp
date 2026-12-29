@@ -29,7 +29,7 @@
 #include "game/call.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -170,8 +170,6 @@ std::uint32_t Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, vo
     return n;
 }
 
-using ReceiveFn = decltype(&Lobby_CUDPSession_Receive);
-S3RE_HOOK(0x005ee5d0, Lobby_CUDPSession_Receive, ReceiveFn, Original_Lobby_CUDPSession_Receive,
-          Lobby_CUDPSession_Receive);
+S3RE_FUNCTION(0x005ee5d0, Lobby_CUDPSession_Receive);
 
 }  // namespace s3re::game

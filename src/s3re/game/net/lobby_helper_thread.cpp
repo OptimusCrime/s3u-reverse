@@ -17,7 +17,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -43,8 +43,7 @@ constexpr std::uint32_t kHelperPriority = 2;         // THREAD_PRIORITY_HIGHEST
 
 }  // namespace
 
-S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, decltype(&LobbyClient_CHelperThread_OnStart), Original_LobbyClient_CHelperThread_OnStart,
-          LobbyClient_CHelperThread_OnStart);
+S3RE_FUNCTION(0x005c44f0, LobbyClient_CHelperThread_OnStart);
 
 // Purpose: start-up of the lobby client's worker thread: the messaged
 // thread's start-up, then a high thread priority.
@@ -57,9 +56,7 @@ void LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThre
 
 void CHelperThread::OnStart() { LobbyClient_CHelperThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
 
-using HelperThreadFn = decltype(&LobbyClient_CHelperThread_Main);
-S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_LobbyClient_CHelperThread_Main,
-          LobbyClient_CHelperThread_Main);
+S3RE_FUNCTION(0x005c4510, LobbyClient_CHelperThread_Main);
 
 // Purpose: the worker thread's body: the message loop of its queue.
 std::uint32_t LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self,

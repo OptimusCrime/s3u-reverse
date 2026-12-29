@@ -57,7 +57,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "system/threads.h"
@@ -100,9 +100,6 @@ constexpr std::uint32_t kSlotOnStart = 4;
 constexpr char kTimeoutName[] = ".PAVCTimeout@Win32@@";
 
 using gfx::CDrawThread;
-
-using MemberFn = std::uint32_t (*)(void* self, void* edx);
-using WaitFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
@@ -157,17 +154,11 @@ void CDrawThread_OnExit(gfx::CDrawThread* self, void* edx);
 std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, void* edx, std::uint32_t fullRedraw);
 void CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* edx);
 
-using ConstructFn = decltype(&CDrawThread_Construct);
-using SetupFn = decltype(&CDrawThread_Setup);
-using ThreadFn = decltype(&CDrawThread_OnExit);
-using DrawFn = decltype(&CDrawThread_Draw);
-
-S3RE_HOOK(0x0042c2d0, CDrawThread_Construct, decltype(&CDrawThread_Construct), Original_CDrawThread_Construct, CDrawThread_Construct);
-S3RE_HOOK(0x0042c350, CDrawThread_Setup, decltype(&CDrawThread_Setup), Original_CDrawThread_Setup, CDrawThread_Setup);
-S3RE_HOOK(0x0042c670, CDrawThread_OnExit, decltype(&CDrawThread_OnExit), Original_CDrawThread_OnExit, CDrawThread_OnExit);
-S3RE_HOOK(0x0042c710, CDrawThread_Draw, DrawFn, Original_CDrawThread_Draw, CDrawThread_Draw);
-S3RE_HOOK(0x0042c780, CDrawThread_FetchDrawData,decltype(&CDrawThread_FetchDrawData), Original_CDrawThread_FetchDrawData,
-          CDrawThread_FetchDrawData);
+S3RE_FUNCTION(0x0042c2d0, CDrawThread_Construct);
+S3RE_FUNCTION(0x0042c350, CDrawThread_Setup);
+S3RE_FUNCTION(0x0042c670, CDrawThread_OnExit);
+S3RE_FUNCTION(0x0042c710, CDrawThread_Draw);
+S3RE_FUNCTION(0x0042c780, CDrawThread_FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
 s3re::game::gfx::CDrawThread* CDrawThread_Construct(s3re::game::gfx::CDrawThread* self, void* /*edx*/) {

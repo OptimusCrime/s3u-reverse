@@ -33,12 +33,12 @@
 //              The callees are platform (the SEH runtime) and called at
 //              their addresses.
 // The last three work on the caller's registers and stack, so ours are
-// assembly as well (S3RE_HOOK_NAKED), in the original's instruction order.
+// assembly as well, in the original's instruction order.
 
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/exception_record.h"
 #include "msvc6/not_in_64bit.h"
@@ -62,21 +62,15 @@ S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmpty
 
 }  // namespace
 
-using RegistrationFn = std::int32_t (*)();
-using NakedFn = void (*)();
-using LongjmpFn = void (*)(void* buffer, std::int32_t value);
-
 std::int32_t Crt_atexit(std::uintptr_t function);
 std::int32_t AtexitReg_61e6ca();
 std::int32_t AtexitReg_61e6d6();
 void Crt_CxxThrowException(void* object, const void* throwInfo);
 
-using AtexitFn = decltype(&Crt_atexit);
-S3RE_HOOK(0x0061e812, Crt_atexit, AtexitFn, Original_Crt_atexit, Crt_atexit);
-S3RE_HOOK(0x0061e6ca, AtexitReg_61e6ca, decltype(&AtexitReg_61e6ca), Original_AtexitReg_61e6ca, AtexitReg_61e6ca);
-S3RE_HOOK(0x0061e6d6, AtexitReg_61e6d6, decltype(&AtexitReg_61e6d6), Original_AtexitReg_61e6d6, AtexitReg_61e6d6);
-using CxxThrowFn = decltype(&Crt_CxxThrowException);
-S3RE_HOOK(0x0061f027, Crt_CxxThrowException, CxxThrowFn, Original_Crt_CxxThrowException, Crt_CxxThrowException);
+S3RE_FUNCTION(0x0061e812, Crt_atexit);
+S3RE_FUNCTION(0x0061e6ca, AtexitReg_61e6ca);
+S3RE_FUNCTION(0x0061e6d6, AtexitReg_61e6d6);
+S3RE_FUNCTION(0x0061f027, Crt_CxxThrowException);
 
 // Purpose: Registers a function to run when the program exits (C runtime
 // atexit; the destructors of the game's globals).

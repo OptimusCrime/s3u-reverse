@@ -55,7 +55,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/clock.h"
 #include "system/program.h"
@@ -112,10 +112,6 @@ constexpr std::uint32_t kLineCancelTimer = 413;
 constexpr std::uint32_t kLineKillEvent = 420;
 constexpr std::uint32_t kLineGetMessage = 567;
 
-using Member1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using Member3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                    std::uint32_t c);
-
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
     String location;
@@ -153,17 +149,10 @@ std::uint32_t Win32_CTimer_Start(CTimer* self, void* edx, const std::int64_t* du
 std::uint32_t Win32_CTimer_Stop(CTimer* self, void* edx);
 std::uint32_t Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 
-using DestroyFn = std::uint32_t (*)(void* handlePart, void* edx);
-
-using ConstructFn = decltype(&Win32_CTimer_Construct);
-S3RE_HOOK(0x0060cc70, Win32_CTimer_Construct, ConstructFn, Original_Win32_CTimer_Construct, Win32_CTimer_Construct);
-using StartFn = decltype(&Win32_CTimer_Start);
-S3RE_HOOK(0x0060d0a0, Win32_CTimer_Start, StartFn, Original_Win32_CTimer_Start, Win32_CTimer_Start);
-using StopFn = decltype(&Win32_CTimer_Stop);
-S3RE_HOOK(0x0060d3e0, Win32_CTimer_Stop, StopFn, Original_Win32_CTimer_Stop, Win32_CTimer_Stop);
-using ProcessMessageFn = decltype(&Win32_CMessageQueue_ProcessMessage);
-S3RE_HOOK(0x0060d740, Win32_CMessageQueue_ProcessMessage, ProcessMessageFn,
-          Original_Win32_CMessageQueue_ProcessMessage, Win32_CMessageQueue_ProcessMessage);
+S3RE_FUNCTION(0x0060cc70, Win32_CTimer_Construct);
+S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
+S3RE_FUNCTION(0x0060d3e0, Win32_CTimer_Stop);
+S3RE_FUNCTION(0x0060d740, Win32_CMessageQueue_ProcessMessage);
 
 // Purpose: builds a timer the game's threads wait on (the logic, drawing
 // and network threads each have one): a waitable timer where Windows has

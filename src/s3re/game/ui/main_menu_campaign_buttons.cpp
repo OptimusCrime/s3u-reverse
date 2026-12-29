@@ -43,7 +43,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
@@ -239,8 +239,6 @@ void CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, ui::CScreenEleme
     ReleaseCd(&cd);
 }
 
-using OnCampaignButtonFn = decltype(&CMainMenu_OnCampaignButton);
-S3RE_HOOK(0x00475a20, CMainMenu_OnCampaignButton, decltype(&CMainMenu_OnCampaignButton), Original_CMainMenu_OnCampaignButton,
-          CMainMenu_OnCampaignButton);
+S3RE_FUNCTION(0x00475a20, CMainMenu_OnCampaignButton);
 
 }  // namespace s3re::game

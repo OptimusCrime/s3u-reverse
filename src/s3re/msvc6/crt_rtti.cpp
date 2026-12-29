@@ -47,7 +47,7 @@
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception.h"
 #include "msvc6/not_in_64bit.h"
@@ -68,12 +68,9 @@ void* Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* 
 const TypeDescriptor* Rtti_Typeid(const void* inptr);
 BadTypeid* BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
 
-using DynamicCastFn = decltype(&Rtti_DynamicCast);
-S3RE_HOOK(0x0061f9f0, Rtti_DynamicCast, DynamicCastFn, Original_Rtti_DynamicCast, Rtti_DynamicCast);
-using TypeidFn = decltype(&Rtti_Typeid);
-S3RE_HOOK(0x0061f911, Rtti_Typeid, TypeidFn, Original_Rtti_Typeid, Rtti_Typeid);
-using BadTypeidFn = decltype(&BadTypeid_Construct);
-S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Construct, BadTypeid_Construct);
+S3RE_FUNCTION(0x0061f9f0, Rtti_DynamicCast);
+S3RE_FUNCTION(0x0061f911, Rtti_Typeid);
+S3RE_FUNCTION(0x0061f9d7, BadTypeid_Construct);
 
 // Our replacements called here.
 int Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp

@@ -22,7 +22,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -108,7 +108,6 @@ void Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, lobby::Group
     }
 }
 
-using HideGroupFn = decltype(&Lobby_HideGroup);
-S3RE_HOOK(0x005dbb60, Lobby_HideGroup, HideGroupFn, Original_Lobby_HideGroup, Lobby_HideGroup);
+S3RE_FUNCTION(0x005dbb60, Lobby_HideGroup);
 
 }  // namespace s3re::game

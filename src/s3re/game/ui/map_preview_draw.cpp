@@ -44,7 +44,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/ui/game_settings_layout.h"
 
 #include <cstddef>
@@ -109,12 +109,9 @@ std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, voi
                                     const PixelRect* b);
 std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
                                    const PixelRect* b);
-using PreviewDrawFn = decltype(&CMapSelectDialog_Draw);
 
-S3RE_HOOK(0x00484260, CMapSelectDialog_Draw, PreviewDrawFn, Original_CMapSelectDialog_Draw,
-                     CMapSelectDialog_Draw);
-S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, decltype(&CBriefingDialog_Draw), Original_CBriefingDialog_Draw,
-                     CBriefingDialog_Draw);
+S3RE_FUNCTION(0x00484260, CMapSelectDialog_Draw);
+S3RE_FUNCTION(0x0047a0c0, CBriefingDialog_Draw);
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
 // preview picture as a diamond next to the list.

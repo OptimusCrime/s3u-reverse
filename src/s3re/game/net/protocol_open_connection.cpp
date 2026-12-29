@@ -31,7 +31,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -73,9 +73,6 @@ using lobby_protocol::LobbyProtocol;
 
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAnswerAccept = 1;
-
-using Fn1 = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using Fn3 = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {
@@ -132,9 +129,6 @@ std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t 
 
 }  // namespace
 
-using OnOpenConnectionFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key,
-                                                        framework::CLMGeneric* message, std::uint32_t accept);
-
 // Purpose: Handles a lobby player's request to open a connection: a new
 // player (when accepted) is added to the index and answered; a known one's
 // protocol takes the request.
@@ -173,7 +167,6 @@ void Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, 
         ->ReceivedOpenConnection(value, accept);
 }
 
-S3RE_HOOK(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection,decltype(&Lobby_CLobbyProtocol_OnOpenConnection),
-          Original_Lobby_CLobbyProtocol_OnOpenConnection, Lobby_CLobbyProtocol_OnOpenConnection);
+S3RE_FUNCTION(0x00609600, Lobby_CLobbyProtocol_OnOpenConnection);
 
 }  // namespace s3re::game

@@ -43,7 +43,7 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <array>
@@ -515,12 +515,8 @@ void AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* edx, AiArea* re
 void AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* edx, std::uint32_t player,
                                     std::uint32_t area, std::uint32_t type);
 
-using FillAreaSiteListsFn = decltype(&AI_CEvaLand_FillAreaSiteLists);
-S3RE_HOOK(0x00556630, AI_CEvaLand_FillAreaSiteLists, FillAreaSiteListsFn, Original_AI_CEvaLand_FillAreaSiteLists,
-          AI_CEvaLand_FillAreaSiteLists);
-using RefillAreaSiteListFn = decltype(&AI_CEvaLand_RefillAreaSiteList);
-S3RE_HOOK(0x005579d0, AI_CEvaLand_RefillAreaSiteList, RefillAreaSiteListFn, Original_AI_CEvaLand_RefillAreaSiteList,
-          AI_CEvaLand_RefillAreaSiteList);
+S3RE_FUNCTION(0x00556630, AI_CEvaLand_FillAreaSiteLists);
+S3RE_FUNCTION(0x005579d0, AI_CEvaLand_RefillAreaSiteList);
 
 // Purpose: Rates every land cell of a computer player's economy area as a
 // place for each building type and keeps the candidates per type, best

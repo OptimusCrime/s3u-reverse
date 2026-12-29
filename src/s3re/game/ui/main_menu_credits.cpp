@@ -17,7 +17,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -68,7 +68,6 @@ std::uint32_t CMainMenu_OnCredits(CMainMenu* self, void*, std::uintptr_t) {
     return self->Element()->PostCommand(kResultCredits, 0);
 }
 
-using OnCreditsFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00476770, CMainMenu_OnCredits, decltype(&CMainMenu_OnCredits), Original_CMainMenu_OnCredits, CMainMenu_OnCredits);
+S3RE_FUNCTION(0x00476770, CMainMenu_OnCredits);
 
 }  // namespace s3re::game

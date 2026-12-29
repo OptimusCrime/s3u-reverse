@@ -71,7 +71,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -321,25 +321,15 @@ std::uint32_t SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void
     return msvc6::GameOperatorDelete(node);
 }
 
-using SetMaxFn = void (*)(net::NetSession* self, void* edx, std::uint32_t count);
-using VoidFn = void (*)(net::NetSession* self, void* edx);
-
-S3RE_HOOK(0x0046d7c0, CNetThread_OnMaxExecuteTo,decltype(&CNetThread_OnMaxExecuteTo), Original_CNetThread_OnMaxExecuteTo,
-          CNetThread_OnMaxExecuteTo);
-S3RE_HOOK(0x0046d6a0, CNetThread_OnNetNewHost,decltype(&CNetThread_OnNetNewHost), Original_CNetThread_OnNetNewHost, CNetThread_OnNetNewHost);
-S3RE_HOOK(0x00471850, CNetSession_SetMaxPlayers, decltype(&CNetSession_SetMaxPlayers), Original_CNetSession_SetMaxPlayers,
-          CNetSession_SetMaxPlayers);
-S3RE_HOOK(0x004700e0, CNetSession_ReadConnectionSettings, decltype(&CNetSession_ReadConnectionSettings), Original_CNetSession_ReadConnectionSettings,
-          CNetSession_ReadConnectionSettings);
-S3RE_HOOK(0x00471510, CNetSession_CloseJoining, decltype(&CNetSession_CloseJoining), Original_CNetSession_CloseJoining, CNetSession_CloseJoining);
-S3RE_HOOK(0x00470aa0, CNetSession_SetPlayerData, decltype(&CNetSession_SetPlayerData), Original_CNetSession_SetPlayerData,
-          CNetSession_SetPlayerData);
-S3RE_HOOK(0x00470d50, CNetSession_CreateRemotePlayer, decltype(&CNetSession_CreateRemotePlayer), Original_CNetSession_CreateRemotePlayer,
-          CNetSession_CreateRemotePlayer);
-S3RE_HOOK(0x00471df0, CNetSession_CombinedSyncFlags, decltype(&CNetSession_CombinedSyncFlags), Original_CNetSession_CombinedSyncFlags,
-          CNetSession_CombinedSyncFlags);
+S3RE_FUNCTION(0x0046d7c0, CNetThread_OnMaxExecuteTo);
+S3RE_FUNCTION(0x0046d6a0, CNetThread_OnNetNewHost);
+S3RE_FUNCTION(0x00471850, CNetSession_SetMaxPlayers);
+S3RE_FUNCTION(0x004700e0, CNetSession_ReadConnectionSettings);
+S3RE_FUNCTION(0x00471510, CNetSession_CloseJoining);
+S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
+S3RE_FUNCTION(0x00470d50, CNetSession_CreateRemotePlayer);
+S3RE_FUNCTION(0x00471df0, CNetSession_CombinedSyncFlags);
 using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using DestroyNodeFn = decltype(&SkipListUInt_DestroyNode);
-S3RE_HOOK(0x004a8f10, SkipListUInt_DestroyNode, DestroyNodeFn, Original_SkipListUInt_DestroyNode, SkipListUInt_DestroyNode);
+S3RE_FUNCTION(0x004a8f10, SkipListUInt_DestroyNode);
 
 }  // namespace s3re::game

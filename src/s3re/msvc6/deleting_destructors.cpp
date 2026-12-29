@@ -228,7 +228,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/deleting_destructor_callees.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
@@ -301,24 +301,16 @@ s3re::game::framework::DirectDrawDevice* ScalarDeletingDestructor_5b8540(s3re::g
     return DeletingDestructor(&game::DirectX_CDirectDrawDevice_Destroy, self, flags);  // DirectX::CDirectDrawDevice
 }
 
-S3RE_HOOK(0x0044e300, ScalarDeletingDestructor_44e300, decltype(&ScalarDeletingDestructor_44e300),
-          Original_ScalarDeletingDestructor_44e300, ScalarDeletingDestructor_44e300);
-S3RE_HOOK(0x0044e320, ScalarDeletingDestructor_44e320, decltype(&ScalarDeletingDestructor_44e320),
-          Original_ScalarDeletingDestructor_44e320, ScalarDeletingDestructor_44e320);
-S3RE_HOOK(0x004639c0, ScalarDeletingDestructor_4639c0, decltype(&ScalarDeletingDestructor_4639c0),
-          Original_ScalarDeletingDestructor_4639c0, ScalarDeletingDestructor_4639c0);
-S3RE_HOOK(0x0046db20, ScalarDeletingDestructor_46db20, decltype(&ScalarDeletingDestructor_46db20),
-          Original_ScalarDeletingDestructor_46db20, ScalarDeletingDestructor_46db20);
-S3RE_HOOK(0x00414b90, ScalarDeletingDestructor_414b90, decltype(&ScalarDeletingDestructor_414b90),
-          Original_ScalarDeletingDestructor_414b90, ScalarDeletingDestructor_414b90);
-S3RE_HOOK(0x005e04c0, ScalarDeletingDestructor_5e04c0, decltype(&ScalarDeletingDestructor_5e04c0),
-          Original_ScalarDeletingDestructor_5e04c0, ScalarDeletingDestructor_5e04c0);
+S3RE_FUNCTION(0x0044e300, ScalarDeletingDestructor_44e300);
+S3RE_FUNCTION(0x0044e320, ScalarDeletingDestructor_44e320);
+S3RE_FUNCTION(0x004639c0, ScalarDeletingDestructor_4639c0);
+S3RE_FUNCTION(0x0046db20, ScalarDeletingDestructor_46db20);
+S3RE_FUNCTION(0x00414b90, ScalarDeletingDestructor_414b90);
+S3RE_FUNCTION(0x005e04c0, ScalarDeletingDestructor_5e04c0);
 
-S3RE_HOOK(0x00429730, ScalarDeletingDestructor_429730, decltype(&ScalarDeletingDestructor_429730),
-          Original_ScalarDeletingDestructor_429730, ScalarDeletingDestructor_429730);
+S3RE_FUNCTION(0x00429730, ScalarDeletingDestructor_429730);
 // wip/app-r4: the framework classes'
-S3RE_HOOK(0x005b8540, ScalarDeletingDestructor_5b8540, decltype(&ScalarDeletingDestructor_5b8540),
-          Original_ScalarDeletingDestructor_5b8540, ScalarDeletingDestructor_5b8540);
+S3RE_FUNCTION(0x005b8540, ScalarDeletingDestructor_5b8540);
 
 // ---------------------------------------------------------------------------
 // The complete-object destructor of a local ofstream (0x00411520, console-r11,
@@ -331,8 +323,7 @@ S3RE_HOOK(0x005b8540, ScalarDeletingDestructor_5b8540, decltype(&ScalarDeletingD
 // ---------------------------------------------------------------------------
 
 void OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);
-S3RE_HOOK(0x00411520, OfstreamCompleteDestructor, decltype(&OfstreamCompleteDestructor), Original_OfstreamCompleteDestructor,
-          OfstreamCompleteDestructor);
+S3RE_FUNCTION(0x00411520, OfstreamCompleteDestructor);
 
 // Purpose: destroys a local output file stream when an exception unwinds the
 // console setup (the stream, then its ios virtual base).

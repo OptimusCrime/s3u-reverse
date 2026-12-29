@@ -51,7 +51,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
@@ -91,9 +91,6 @@ std::uint32_t Npos() {
 
 }  // namespace
 
-using ExceptionCtorFn = CException* (*)(CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
-using ThrowDataErrorFn = void (*)(const String* text, const String* file, std::int32_t line);
-
 s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
 void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
@@ -125,8 +122,7 @@ framework::CRunTimeError::CRunTimeError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCRunTimeError)), CException(text) {
 }
 
-S3RE_HOOK(0x006003b0, Lobby_CDataError_Construct, decltype(&Lobby_CDataError_Construct), Original_Lobby_CDataError_Construct,
-          Lobby_CDataError_Construct);
+S3RE_FUNCTION(0x006003b0, Lobby_CDataError_Construct);
 
 // Purpose: Constructor of the "data error" exception (thrown when a data
 // file or a lobby message is malformed).
@@ -138,8 +134,7 @@ lobby::CDataError::CDataError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDataError)), CRunTimeError(text) {
 }
 
-S3RE_HOOK(0x00600720, Lobby_CSyncError_Construct, decltype(&Lobby_CSyncError_Construct), Original_Lobby_CSyncError_Construct,
-          Lobby_CSyncError_Construct);
+S3RE_FUNCTION(0x00600720, Lobby_CSyncError_Construct);
 
 // Purpose: Constructor of the lobby's "sync error" exception (lobby data
 // that is invalid or out of sync).
@@ -151,8 +146,7 @@ lobby::CSyncError::CSyncError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSyncError)), CRunTimeError(text) {
 }
 
-S3RE_HOOK(0x00600a90, Lobby_CReparseError_Construct, decltype(&Lobby_CReparseError_Construct), Original_Lobby_CReparseError_Construct,
-          Lobby_CReparseError_Construct);
+S3RE_FUNCTION(0x00600a90, Lobby_CReparseError_Construct);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
@@ -227,7 +221,6 @@ template <class Exception>
             messageAlive = true;
             thrown = ConstructDataError(construct, error, message, &messageAlive);
         }
-        using ThrowFn = void (*)(void* object, const void* info);
         msvc6::ThrowObject(&thrown, throwInfo);
     } S3RE_FINALLY {
         if (messageAlive) {
@@ -241,7 +234,7 @@ template <class Exception>
 
 }  // namespace
 
-S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, decltype(&Lobby_ThrowDataError), Original_Lobby_ThrowDataError, Lobby_ThrowDataError);
+S3RE_FUNCTION(0x005ffcc0, Lobby_ThrowDataError);
 
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
@@ -250,7 +243,7 @@ void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t l
                       throw_info::kCDataError);
 }
 
-S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, decltype(&Lobby_ThrowSyncError), Original_Lobby_ThrowSyncError, Lobby_ThrowSyncError);
+S3RE_FUNCTION(0x00600170, Lobby_ThrowSyncError);
 
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
@@ -259,9 +252,7 @@ void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t l
                       throw_info::kCSyncError);
 }
 
-using ThrowDataErrorFormattedFn = decltype(&Lobby_ThrowDataErrorFormatted);
-S3RE_HOOK(0x005fff00, Lobby_ThrowDataErrorFormatted, ThrowDataErrorFormattedFn,
-          Original_Lobby_ThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted);
+S3RE_FUNCTION(0x005fff00, Lobby_ThrowDataErrorFormatted);
 
 // Purpose: Throws the lobby's data error after logging a printf-style
 // description (the lobby message parser's checks of message fields).

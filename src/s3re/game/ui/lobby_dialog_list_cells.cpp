@@ -39,7 +39,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
 #include "msvc6/allocator_byte.h"
@@ -192,12 +192,9 @@ void CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void* edx, std::uintptr_t a
                                                      std::uint32_t index);
 void CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                                       std::uint32_t index);
-using OnListCellFn = decltype(&CLobbyDialog_OnRoomListCell);
 
-S3RE_HOOK(0x00442a30, CLobbyDialog_OnRoomListCell, decltype(&CLobbyDialog_OnRoomListCell), Original_CLobbyDialog_OnRoomListCell,
-          CLobbyDialog_OnRoomListCell);
-S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell,decltype(&CLobbyDialog_OnGroupListCell), Original_CLobbyDialog_OnGroupListCell,
-          CLobbyDialog_OnGroupListCell);
+S3RE_FUNCTION(0x00442a30, CLobbyDialog_OnRoomListCell);
+S3RE_FUNCTION(0x00445d30, CLobbyDialog_OnGroupListCell);
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
 void CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uintptr_t, std::uint32_t index) {

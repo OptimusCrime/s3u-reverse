@@ -48,7 +48,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
@@ -140,11 +140,9 @@ void RemoveAt(VectorBase* list, std::uint32_t i) {
 
 }  // namespace
 
-using GetUsableConnectionsFn = VectorBase* (*)(net::NetSession* self, void* edx, VectorBase* result);
 VectorBase* CNetSession_GetUsableConnections(net::NetSession* self, void* edx, VectorBase* result);
 
-S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_GetUsableConnections),
-          Original_CNetSession_GetUsableConnections, CNetSession_GetUsableConnections);
+S3RE_FUNCTION(0x0046fca0, CNetSession_GetUsableConnections);
 
 // Purpose: The connection types (DirectPlay service providers) the
 // multiplayer menu offers: the system's list without modem and serial

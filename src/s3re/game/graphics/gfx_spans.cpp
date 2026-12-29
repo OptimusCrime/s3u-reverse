@@ -56,7 +56,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/leftover_register.h"
 
 #include <cstddef>
@@ -180,162 +180,162 @@ void ShadeSpan16_Level00(std::uint16_t** dstCell, std::uint16_t* dstEnd, const s
                          std::uint32_t odd) {
     ShadeSpan<0>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f48e0, ShadeSpan16_Level00, decltype(&ShadeSpan16_Level00), Original_ShadeSpan16_Level00, ShadeSpan16_Level00);
+S3RE_FUNCTION(0x005f48e0, ShadeSpan16_Level00);
 void ShadeSpan16_Level01(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<1>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4920, ShadeSpan16_Level01, decltype(&ShadeSpan16_Level01), Original_ShadeSpan16_Level01, ShadeSpan16_Level01);
+S3RE_FUNCTION(0x005f4920, ShadeSpan16_Level01);
 void ShadeSpan16_Level02(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<2>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4980, ShadeSpan16_Level02, decltype(&ShadeSpan16_Level02), Original_ShadeSpan16_Level02, ShadeSpan16_Level02);
+S3RE_FUNCTION(0x005f4980, ShadeSpan16_Level02);
 void ShadeSpan16_Level03(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<3>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4a00, ShadeSpan16_Level03, decltype(&ShadeSpan16_Level03), Original_ShadeSpan16_Level03, ShadeSpan16_Level03);
+S3RE_FUNCTION(0x005f4a00, ShadeSpan16_Level03);
 void ShadeSpan16_Level04(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<4>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4a60, ShadeSpan16_Level04, decltype(&ShadeSpan16_Level04), Original_ShadeSpan16_Level04, ShadeSpan16_Level04);
+S3RE_FUNCTION(0x005f4a60, ShadeSpan16_Level04);
 void ShadeSpan16_Level05(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<5>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4ae0, ShadeSpan16_Level05, decltype(&ShadeSpan16_Level05), Original_ShadeSpan16_Level05, ShadeSpan16_Level05);
+S3RE_FUNCTION(0x005f4ae0, ShadeSpan16_Level05);
 void ShadeSpan16_Level06(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<6>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4b60, ShadeSpan16_Level06, decltype(&ShadeSpan16_Level06), Original_ShadeSpan16_Level06, ShadeSpan16_Level06);
+S3RE_FUNCTION(0x005f4b60, ShadeSpan16_Level06);
 void ShadeSpan16_Level07(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<7>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4c00, ShadeSpan16_Level07, decltype(&ShadeSpan16_Level07), Original_ShadeSpan16_Level07, ShadeSpan16_Level07);
+S3RE_FUNCTION(0x005f4c00, ShadeSpan16_Level07);
 void ShadeSpan16_Level08(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<8>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4c60, ShadeSpan16_Level08, decltype(&ShadeSpan16_Level08), Original_ShadeSpan16_Level08, ShadeSpan16_Level08);
+S3RE_FUNCTION(0x005f4c60, ShadeSpan16_Level08);
 void ShadeSpan16_Level09(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<9>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4ce0, ShadeSpan16_Level09, decltype(&ShadeSpan16_Level09), Original_ShadeSpan16_Level09, ShadeSpan16_Level09);
+S3RE_FUNCTION(0x005f4ce0, ShadeSpan16_Level09);
 void ShadeSpan16_Level10(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<10>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4d60, ShadeSpan16_Level10, decltype(&ShadeSpan16_Level10), Original_ShadeSpan16_Level10, ShadeSpan16_Level10);
+S3RE_FUNCTION(0x005f4d60, ShadeSpan16_Level10);
 void ShadeSpan16_Level11(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<11>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4e00, ShadeSpan16_Level11, decltype(&ShadeSpan16_Level11), Original_ShadeSpan16_Level11, ShadeSpan16_Level11);
+S3RE_FUNCTION(0x005f4e00, ShadeSpan16_Level11);
 void ShadeSpan16_Level12(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<12>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4e80, ShadeSpan16_Level12, decltype(&ShadeSpan16_Level12), Original_ShadeSpan16_Level12, ShadeSpan16_Level12);
+S3RE_FUNCTION(0x005f4e80, ShadeSpan16_Level12);
 void ShadeSpan16_Level13(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<13>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4f20, ShadeSpan16_Level13, decltype(&ShadeSpan16_Level13), Original_ShadeSpan16_Level13, ShadeSpan16_Level13);
+S3RE_FUNCTION(0x005f4f20, ShadeSpan16_Level13);
 void ShadeSpan16_Level14(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<14>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f4fc0, ShadeSpan16_Level14, decltype(&ShadeSpan16_Level14), Original_ShadeSpan16_Level14, ShadeSpan16_Level14);
+S3RE_FUNCTION(0x005f4fc0, ShadeSpan16_Level14);
 void ShadeSpan16_Level15(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<15>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5070, ShadeSpan16_Level15, decltype(&ShadeSpan16_Level15), Original_ShadeSpan16_Level15, ShadeSpan16_Level15);
+S3RE_FUNCTION(0x005f5070, ShadeSpan16_Level15);
 void ShadeSpan16_Level16(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<16>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f50d0, ShadeSpan16_Level16, decltype(&ShadeSpan16_Level16), Original_ShadeSpan16_Level16, ShadeSpan16_Level16);
+S3RE_FUNCTION(0x005f50d0, ShadeSpan16_Level16);
 void ShadeSpan16_Level17(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<17>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5140, ShadeSpan16_Level17, decltype(&ShadeSpan16_Level17), Original_ShadeSpan16_Level17, ShadeSpan16_Level17);
+S3RE_FUNCTION(0x005f5140, ShadeSpan16_Level17);
 void ShadeSpan16_Level18(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<18>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f51b0, ShadeSpan16_Level18, decltype(&ShadeSpan16_Level18), Original_ShadeSpan16_Level18, ShadeSpan16_Level18);
+S3RE_FUNCTION(0x005f51b0, ShadeSpan16_Level18);
 void ShadeSpan16_Level19(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<19>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5250, ShadeSpan16_Level19, decltype(&ShadeSpan16_Level19), Original_ShadeSpan16_Level19, ShadeSpan16_Level19);
+S3RE_FUNCTION(0x005f5250, ShadeSpan16_Level19);
 void ShadeSpan16_Level20(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<20>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f52c0, ShadeSpan16_Level20, decltype(&ShadeSpan16_Level20), Original_ShadeSpan16_Level20, ShadeSpan16_Level20);
+S3RE_FUNCTION(0x005f52c0, ShadeSpan16_Level20);
 void ShadeSpan16_Level21(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<21>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5360, ShadeSpan16_Level21, decltype(&ShadeSpan16_Level21), Original_ShadeSpan16_Level21, ShadeSpan16_Level21);
+S3RE_FUNCTION(0x005f5360, ShadeSpan16_Level21);
 void ShadeSpan16_Level22(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<22>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5400, ShadeSpan16_Level22, decltype(&ShadeSpan16_Level22), Original_ShadeSpan16_Level22, ShadeSpan16_Level22);
+S3RE_FUNCTION(0x005f5400, ShadeSpan16_Level22);
 void ShadeSpan16_Level23(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<23>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f54b0, ShadeSpan16_Level23, decltype(&ShadeSpan16_Level23), Original_ShadeSpan16_Level23, ShadeSpan16_Level23);
+S3RE_FUNCTION(0x005f54b0, ShadeSpan16_Level23);
 void ShadeSpan16_Level24(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<24>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5520, ShadeSpan16_Level24, decltype(&ShadeSpan16_Level24), Original_ShadeSpan16_Level24, ShadeSpan16_Level24);
+S3RE_FUNCTION(0x005f5520, ShadeSpan16_Level24);
 void ShadeSpan16_Level25(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<25>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f55c0, ShadeSpan16_Level25, decltype(&ShadeSpan16_Level25), Original_ShadeSpan16_Level25, ShadeSpan16_Level25);
+S3RE_FUNCTION(0x005f55c0, ShadeSpan16_Level25);
 void ShadeSpan16_Level26(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<26>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5660, ShadeSpan16_Level26, decltype(&ShadeSpan16_Level26), Original_ShadeSpan16_Level26, ShadeSpan16_Level26);
+S3RE_FUNCTION(0x005f5660, ShadeSpan16_Level26);
 void ShadeSpan16_Level27(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<27>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5710, ShadeSpan16_Level27, decltype(&ShadeSpan16_Level27), Original_ShadeSpan16_Level27, ShadeSpan16_Level27);
+S3RE_FUNCTION(0x005f5710, ShadeSpan16_Level27);
 void ShadeSpan16_Level28(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<28>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f57b0, ShadeSpan16_Level28, decltype(&ShadeSpan16_Level28), Original_ShadeSpan16_Level28, ShadeSpan16_Level28);
+S3RE_FUNCTION(0x005f57b0, ShadeSpan16_Level28);
 void ShadeSpan16_Level29(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<29>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5860, ShadeSpan16_Level29, decltype(&ShadeSpan16_Level29), Original_ShadeSpan16_Level29, ShadeSpan16_Level29);
+S3RE_FUNCTION(0x005f5860, ShadeSpan16_Level29);
 void ShadeSpan16_Level30(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<30>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f5910, ShadeSpan16_Level30, decltype(&ShadeSpan16_Level30), Original_ShadeSpan16_Level30, ShadeSpan16_Level30);
+S3RE_FUNCTION(0x005f5910, ShadeSpan16_Level30);
 void ShadeSpan16_Level31(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          std::uint32_t odd) {
     ShadeSpan<31>(dstCell, dstEnd, srcCell, odd);
 }
-S3RE_HOOK(0x005f59e0, ShadeSpan16_Level31, decltype(&ShadeSpan16_Level31), Original_ShadeSpan16_Level31, ShadeSpan16_Level31);
+S3RE_FUNCTION(0x005f59e0, ShadeSpan16_Level31);
 
 // Purpose (all levels): draw one run of a sprite's pixels through a
 // 16-entry dither mask, at one of 8 brightness levels (the "dissolving"
@@ -344,42 +344,42 @@ void MaskedSpan16_Level0(std::uint16_t** dstCell, std::uint16_t* dstEnd, const s
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<0>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb470, MaskedSpan16_Level0, decltype(&MaskedSpan16_Level0), Original_MaskedSpan16_Level0, MaskedSpan16_Level0);
+S3RE_FUNCTION(0x005fb470, MaskedSpan16_Level0);
 void MaskedSpan16_Level1(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<1>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb410, MaskedSpan16_Level1, decltype(&MaskedSpan16_Level1), Original_MaskedSpan16_Level1, MaskedSpan16_Level1);
+S3RE_FUNCTION(0x005fb410, MaskedSpan16_Level1);
 void MaskedSpan16_Level2(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<2>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb3a0, MaskedSpan16_Level2, decltype(&MaskedSpan16_Level2), Original_MaskedSpan16_Level2, MaskedSpan16_Level2);
+S3RE_FUNCTION(0x005fb3a0, MaskedSpan16_Level2);
 void MaskedSpan16_Level3(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<3>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb340, MaskedSpan16_Level3, decltype(&MaskedSpan16_Level3), Original_MaskedSpan16_Level3, MaskedSpan16_Level3);
+S3RE_FUNCTION(0x005fb340, MaskedSpan16_Level3);
 void MaskedSpan16_Level4(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<4>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb2d0, MaskedSpan16_Level4, decltype(&MaskedSpan16_Level4), Original_MaskedSpan16_Level4, MaskedSpan16_Level4);
+S3RE_FUNCTION(0x005fb2d0, MaskedSpan16_Level4);
 void MaskedSpan16_Level5(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<5>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb260, MaskedSpan16_Level5, decltype(&MaskedSpan16_Level5), Original_MaskedSpan16_Level5, MaskedSpan16_Level5);
+S3RE_FUNCTION(0x005fb260, MaskedSpan16_Level5);
 void MaskedSpan16_Level6(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<6>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb1d0, MaskedSpan16_Level6, decltype(&MaskedSpan16_Level6), Original_MaskedSpan16_Level6, MaskedSpan16_Level6);
+S3RE_FUNCTION(0x005fb1d0, MaskedSpan16_Level6);
 void MaskedSpan16_Level7(std::uint16_t** dstCell, std::uint16_t* dstEnd, const std::uint8_t** srcCell,
                          const std::uint8_t* mask, std::uint32_t* maskIndex) {
     MaskedSpan<7>(dstCell, dstEnd, srcCell, mask, maskIndex);
 }
-S3RE_HOOK(0x005fb180, MaskedSpan16_Level7, decltype(&MaskedSpan16_Level7), Original_MaskedSpan16_Level7, MaskedSpan16_Level7);
+S3RE_FUNCTION(0x005fb180, MaskedSpan16_Level7);
 
 void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint32_t* phaseCell,
                        std::uint32_t parity);
@@ -390,7 +390,7 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
                    std::uint32_t mask1c, std::uint32_t method);
 void CGraphicsData_SetShadowMethod(void* self, void* edx, std::uint32_t method);
 
-S3RE_HOOK(0x005fd080, ShadowSpan_Dither, decltype(&ShadowSpan_Dither), Original_ShadowSpan_Dither, ShadowSpan_Dither);
+S3RE_FUNCTION(0x005fd080, ShadowSpan_Dither);
 
 // Purpose: draws one run of a shadow as a black checkerboard (shadow method
 // 1, probably for slow machines).
@@ -412,7 +412,7 @@ void ShadowSpan_Dither(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint
     *phaseCell = phase;
 }
 
-S3RE_HOOK(0x005fd0c0, ShadowSpan_Halve, decltype(&ShadowSpan_Halve), Original_ShadowSpan_Halve, ShadowSpan_Halve);
+S3RE_FUNCTION(0x005fd0c0, ShadowSpan_Halve);
 
 // Purpose: draws one run of a shadow by halving the brightness of what is
 // already on the screen (shadow method 0, the default).
@@ -437,8 +437,7 @@ void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint3
     *dstCell = dst;
 }
 
-using SelectSpansFn = decltype(&SelectBrightnessSpans);
-S3RE_HOOK(0x005fb4c0, SelectBrightnessSpans, SelectSpansFn, Original_SelectBrightnessSpans, SelectBrightnessSpans);
+S3RE_FUNCTION(0x005fb4c0, SelectBrightnessSpans);
 
 // Purpose: picks the two span functions for drawing sprites at a
 // brightness (0..255).
@@ -449,8 +448,7 @@ void SelectBrightnessSpans(std::uint32_t brightness) {
     g_maskedSpan = masked;
 }
 
-using SetShadowSpanFn = decltype(&SetShadowSpan);
-S3RE_HOOK(0x005fcd30, SetShadowSpan, SetShadowSpanFn, Original_SetShadowSpan, SetShadowSpan);
+S3RE_FUNCTION(0x005fcd30, SetShadowSpan);
 
 // Purpose: chooses how shadows are drawn (halved or dithered) and keeps the
 // pixel-format masks for them.
@@ -471,9 +469,7 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
     }
 }
 
-using SetShadowMethodFn = decltype(&CGraphicsData_SetShadowMethod);
-S3RE_HOOK(0x005faa70, CGraphicsData_SetShadowMethod, SetShadowMethodFn, Original_CGraphicsData_SetShadowMethod,
-          CGraphicsData_SetShadowMethod);
+S3RE_FUNCTION(0x005faa70, CGraphicsData_SetShadowMethod);
 
 // Purpose: the graphics object's way to choose the shadow drawing method
 // (from the game's settings).

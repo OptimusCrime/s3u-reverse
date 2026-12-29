@@ -50,7 +50,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/throw.h"
@@ -207,7 +207,6 @@ void CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
     } S3RE_END;
 }
 
-using LogOnFn = decltype(&CLogonDialog_LogOn);
-S3RE_HOOK(0x0043a130, CLogonDialog_LogOn, decltype(&CLogonDialog_LogOn), Original_CLogonDialog_LogOn, CLogonDialog_LogOn);
+S3RE_FUNCTION(0x0043a130, CLogonDialog_LogOn);
 
 }  // namespace s3re::game

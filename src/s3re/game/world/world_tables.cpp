@@ -66,7 +66,7 @@
 
 #include "game/globals.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -111,16 +111,6 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 }
 
 }  // namespace
-
-using QueueEventFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t type,
-                                       std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using QueuePendingEventFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t type,
-                                              std::uint32_t a, std::uint32_t b);
-using QueueTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                      std::uint32_t y, std::uint32_t player);
-using ReplaceTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                        std::uint32_t y, std::uint32_t expected,
-                                        std::uint32_t value);
 
 // Purpose: Finds a free record in a table of extra data that some buildings need (probably for production
 // or storage details) and initialises it.
@@ -379,29 +369,16 @@ void CGameData_QueuePendingEvent(CGameData* world, void*, std::uint32_t type,
     }
 }
 
-using ValueFn = decltype(&CGameData_AllocBuildingExtra);
-S3RE_HOOK(0x004df0a0, CGameData_AllocBuildingExtra, ValueFn, Original_CGameData_AllocBuildingExtra,
-          CGameData_AllocBuildingExtra);
-S3RE_HOOK(0x004fefd0, CGameData_AddTimer, decltype(&CGameData_AddTimer),
-          Original_CGameData_AddTimer, CGameData_AddTimer);
-S3RE_HOOK(0x004e8ad0, CGameData_QueueEvent, decltype(&CGameData_QueueEvent), Original_CGameData_QueueEvent,
-          CGameData_QueueEvent);
-S3RE_HOOK(0x004e8ba0, CGameData_QueuePendingEvent, decltype(&CGameData_QueuePendingEvent), Original_CGameData_QueuePendingEvent,
-          CGameData_QueuePendingEvent);
-S3RE_HOOK(0x004e6c40, CGameData_QueueMarkedTile, decltype(&CGameData_QueueMarkedTile), Original_CGameData_QueueMarkedTile,
-          CGameData_QueueMarkedTile);
-S3RE_HOOK(0x0051ce50, CGameData_QueueMarkedTileTerrain5To7, decltype(&CGameData_QueueMarkedTileTerrain5To7),
-          Original_CGameData_QueueMarkedTileTerrain5To7, CGameData_QueueMarkedTileTerrain5To7);
-S3RE_HOOK(0x0051d3d0, CGameData_QueueMarkedTileNoOwner, decltype(&CGameData_QueueMarkedTileNoOwner),
-          Original_CGameData_QueueMarkedTileNoOwner, CGameData_QueueMarkedTileNoOwner);
-S3RE_HOOK(0x0051c560, CGameData_ReplaceTileWord16AndQueue, decltype(&CGameData_ReplaceTileWord16AndQueue),
-          Original_CGameData_ReplaceTileWord16AndQueue, CGameData_ReplaceTileWord16AndQueue);
-S3RE_HOOK(0x0051c820, CGameData_ReplaceTileByte10AndQueue, decltype(&CGameData_ReplaceTileByte10AndQueue),
-          Original_CGameData_ReplaceTileByte10AndQueue, CGameData_ReplaceTileByte10AndQueue);
-using NoArgFn = decltype(&CGameData_CountDownTimers);
-S3RE_HOOK(0x004fee00, CGameData_CountDownTimers, NoArgFn, Original_CGameData_CountDownTimers,
-          CGameData_CountDownTimers);
-S3RE_HOOK(0x00510770, CGameData_AddPileClaim, decltype(&CGameData_AddPileClaim),
-          Original_CGameData_AddPileClaim, CGameData_AddPileClaim);
+S3RE_FUNCTION(0x004df0a0, CGameData_AllocBuildingExtra);
+S3RE_FUNCTION(0x004fefd0, CGameData_AddTimer);
+S3RE_FUNCTION(0x004e8ad0, CGameData_QueueEvent);
+S3RE_FUNCTION(0x004e8ba0, CGameData_QueuePendingEvent);
+S3RE_FUNCTION(0x004e6c40, CGameData_QueueMarkedTile);
+S3RE_FUNCTION(0x0051ce50, CGameData_QueueMarkedTileTerrain5To7);
+S3RE_FUNCTION(0x0051d3d0, CGameData_QueueMarkedTileNoOwner);
+S3RE_FUNCTION(0x0051c560, CGameData_ReplaceTileWord16AndQueue);
+S3RE_FUNCTION(0x0051c820, CGameData_ReplaceTileByte10AndQueue);
+S3RE_FUNCTION(0x004fee00, CGameData_CountDownTimers);
+S3RE_FUNCTION(0x00510770, CGameData_AddPileClaim);
 
 }  // namespace s3re::game

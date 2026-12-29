@@ -54,7 +54,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -435,10 +435,8 @@ std::uint32_t OpenMap(CMapSelectDialog* self, Frame& f, volatile int& state) {
 }  // namespace
 
 std::uint32_t CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self, void* edx);
-using OpenMapFn = decltype(&CMapSelectDialog_OpenSelectedMap);
 
-S3RE_HOOK(0x00483760, CMapSelectDialog_OpenSelectedMap, OpenMapFn, Original_CMapSelectDialog_OpenSelectedMap,
-          CMapSelectDialog_OpenSelectedMap);
+S3RE_FUNCTION(0x00483760, CMapSelectDialog_OpenSelectedMap);
 
 // Purpose: Opens the map (or saved multiplayer game) chosen in the map
 // selection dialog to show its details: its name, date and players, or the

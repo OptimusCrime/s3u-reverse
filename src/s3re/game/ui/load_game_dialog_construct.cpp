@@ -47,7 +47,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_base.h"
 
 #include <cstdint>
@@ -120,7 +120,6 @@ CLoadGameDialog* CLoadGameDialog_Construct(CLoadGameDialog* dialog, void*, gfx::
     });
 }
 
-S3RE_HOOK(0x0047a320, CLoadGameDialog_Construct, decltype(&CLoadGameDialog_Construct), Original_CLoadGameDialog_Construct,
-          CLoadGameDialog_Construct);
+S3RE_FUNCTION(0x0047a320, CLoadGameDialog_Construct);
 
 }  // namespace s3re::game

@@ -116,7 +116,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -185,9 +185,6 @@ using lobby::Group;
 using lobby::GroupRecord;
 using msvc6::String;
 using watcom::VectorBase;
-
-using Group0Fn = std::uint32_t (*)(s3re::game::lobby::Group* self, void* edx);
-using Group1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
 
 s3re::game::lobby::Group* LobbyClient_CGroup_Construct(s3re::game::lobby::Group* self, void* edx);
 void LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void* edx);
@@ -360,16 +357,11 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_HOOK(0x005da750, LobbyClient_CGroup_Construct, decltype(&LobbyClient_CGroup_Construct), Original_LobbyClient_CGroup_Construct,
-          LobbyClient_CGroup_Construct);
-S3RE_HOOK(0x005dac50, LobbyClient_CGroup_Destroy, decltype(&LobbyClient_CGroup_Destroy), Original_LobbyClient_CGroup_Destroy,
-          LobbyClient_CGroup_Destroy);
-S3RE_HOOK(0x005db7e0, LobbyClient_CGroup_RemovePlayer,decltype(&LobbyClient_CGroup_RemovePlayer), Original_LobbyClient_CGroup_RemovePlayer,
-          LobbyClient_CGroup_RemovePlayer);
-S3RE_HOOK(0x005dbe30, LobbyClient_CGroup_AssignTextIds, decltype(&LobbyClient_CGroup_AssignTextIds), Original_LobbyClient_CGroup_AssignTextIds,
-          LobbyClient_CGroup_AssignTextIds);
-S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, decltype(&LobbyClient_CLobbyClient_GetGroups), Original_LobbyClient_CLobbyClient_GetGroups,
-          LobbyClient_CLobbyClient_GetGroups);
+S3RE_FUNCTION(0x005da750, LobbyClient_CGroup_Construct);
+S3RE_FUNCTION(0x005dac50, LobbyClient_CGroup_Destroy);
+S3RE_FUNCTION(0x005db7e0, LobbyClient_CGroup_RemovePlayer);
+S3RE_FUNCTION(0x005dbe30, LobbyClient_CGroup_AssignTextIds);
+S3RE_FUNCTION(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
 
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
@@ -493,10 +485,8 @@ s3re::game::lobby::GroupVector* LobbyClient_CLobbyClient_GetGroups(lobby::LobbyC
     return result;
 }
 
-S3RE_HOOK(0x005db130, LobbyClient_CGroup_GetName, decltype(&LobbyClient_CGroup_GetName), Original_LobbyClient_CGroup_GetName,
-          LobbyClient_CGroup_GetName);
-S3RE_HOOK(0x005db260, LobbyClient_CGroup_GetText, decltype(&LobbyClient_CGroup_GetText), Original_LobbyClient_CGroup_GetText,
-          LobbyClient_CGroup_GetText);
+S3RE_FUNCTION(0x005db130, LobbyClient_CGroup_GetName);
+S3RE_FUNCTION(0x005db260, LobbyClient_CGroup_GetText);
 
 namespace {
 
@@ -627,10 +617,8 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
 
 }  // namespace
 
-using GroupFullFn = decltype(&LobbyClient_CGroup_ConstructFull);
-S3RE_HOOK(0x005da8a0, LobbyClient_CGroup_ConstructFull, GroupFullFn, Original_LobbyClient_CGroup_ConstructFull,
-          LobbyClient_CGroup_ConstructFull);
-S3RE_HOOK(0x005daa50, LobbyClient_CGroup_Copy, decltype(&LobbyClient_CGroup_Copy), Original_LobbyClient_CGroup_Copy, LobbyClient_CGroup_Copy);
+S3RE_FUNCTION(0x005da8a0, LobbyClient_CGroup_ConstructFull);
+S3RE_FUNCTION(0x005daa50, LobbyClient_CGroup_Copy);
 
 // Purpose: builds a lobby group record from the server's data (id, name,
 // text, flags, its entry and an optional data block).
@@ -818,9 +806,8 @@ void FreeImages(ImageVector* images) {
 
 }  // namespace
 
-S3RE_HOOK(0x005db590, LobbyClient_CGroup_Assign, decltype(&LobbyClient_CGroup_Assign), Original_LobbyClient_CGroup_Assign,
-          LobbyClient_CGroup_Assign);
-S3RE_HOOK(0x005dadf0, LobbyClient_CGroup_Clear, decltype(&LobbyClient_CGroup_Clear), Original_LobbyClient_CGroup_Clear, LobbyClient_CGroup_Clear);
+S3RE_FUNCTION(0x005db590, LobbyClient_CGroup_Assign);
+S3RE_FUNCTION(0x005dadf0, LobbyClient_CGroup_Clear);
 
 // Purpose: assignment of a lobby group record.
 s3re::game::lobby::Group* LobbyClient_CGroup_Assign(lobby::Group* self, void* /*edx*/, const s3re::game::lobby::Group* other) {

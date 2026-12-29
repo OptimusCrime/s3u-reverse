@@ -30,7 +30,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
 #include "watcom/ptr_vector.h"
@@ -70,10 +70,8 @@ static_assert(sizeof(AliveMessage) == kMessageBytes);
 }  // namespace
 
 void CNetSession_SendAliveToPlayers(net::NetSession* self, void* edx);
-using SendAliveFn = decltype(&CNetSession_SendAliveToPlayers);
 
-S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, decltype(&CNetSession_SendAliveToPlayers), Original_CNetSession_SendAliveToPlayers,
-          CNetSession_SendAliveToPlayers);
+S3RE_FUNCTION(0x004715b0, CNetSession_SendAliveToPlayers);
 
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).

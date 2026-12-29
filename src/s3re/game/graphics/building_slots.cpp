@@ -8,7 +8,7 @@
 // (drawer_buildings.cpp), with types 54..56 using the slots of 46, 45 and
 // 29.
 
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -32,9 +32,7 @@ constexpr std::uint16_t kSlots[kLastType] = {
 
 std::uint32_t CDrawer_BuildingAnimationSlot(CDrawer* self, void* edx, std::uint32_t type);
 
-using BuildingAnimationSlotFn = decltype(&CDrawer_BuildingAnimationSlot);
-S3RE_HOOK(0x004b1a00, CDrawer_BuildingAnimationSlot, BuildingAnimationSlotFn, Original_CDrawer_BuildingAnimationSlot,
-          CDrawer_BuildingAnimationSlot);
+S3RE_FUNCTION(0x004b1a00, CDrawer_BuildingAnimationSlot);
 
 // Purpose: the animation slot of a building type's picture (its shadow; the
 // sprite is the next slot), used by the panel drawer for the building menus.

@@ -69,7 +69,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 #include "msvc6/game_heap.h"
@@ -213,14 +213,12 @@ void CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self, void*) 
     CConnectionDialog_DestroyPart(self);
 }
 
-S3RE_HOOK(0x0047d7a0, CConnectionDialog_Destroy, decltype(&CConnectionDialog_Destroy), Original_CConnectionDialog_Destroy, CConnectionDialog_Destroy);
-S3RE_HOOK(0x004797e0, CCampaignDialog_Destroy, decltype(&CCampaignDialog_Destroy), Original_CCampaignDialog_Destroy, CCampaignDialog_Destroy);
-S3RE_HOOK(0x004816f0, CMapSelectDialog_Destroy, decltype(&CMapSelectDialog_Destroy), Original_CMapSelectDialog_Destroy, CMapSelectDialog_Destroy);
-S3RE_HOOK(0x00486950, CGameSetupDialog_Destroy, decltype(&CGameSetupDialog_Destroy), Original_CGameSetupDialog_Destroy, CGameSetupDialog_Destroy);
-S3RE_HOOK(0x0049a7e0, CMainMenu_Destroy, decltype(&CMainMenu_Destroy), Original_CMainMenu_Destroy, CMainMenu_Destroy);
-S3RE_HOOK(0x0049ad10, CNationSelectDialog_Destroy, decltype(&CNationSelectDialog_Destroy), Original_CNationSelectDialog_Destroy,
-          CNationSelectDialog_Destroy);
-S3RE_HOOK(0x0049bcf0, CGameLaunchDialog_Destroy, decltype(&CGameLaunchDialog_Destroy), Original_CGameLaunchDialog_Destroy,
-          CGameLaunchDialog_Destroy);
+S3RE_FUNCTION(0x0047d7a0, CConnectionDialog_Destroy);
+S3RE_FUNCTION(0x004797e0, CCampaignDialog_Destroy);
+S3RE_FUNCTION(0x004816f0, CMapSelectDialog_Destroy);
+S3RE_FUNCTION(0x00486950, CGameSetupDialog_Destroy);
+S3RE_FUNCTION(0x0049a7e0, CMainMenu_Destroy);
+S3RE_FUNCTION(0x0049ad10, CNationSelectDialog_Destroy);
+S3RE_FUNCTION(0x0049bcf0, CGameLaunchDialog_Destroy);
 
 }  // namespace s3re::game

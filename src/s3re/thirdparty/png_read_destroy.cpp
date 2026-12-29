@@ -13,7 +13,7 @@
 //   png_read_destroy, then the structures themselves; the pointers are set to
 //   null.
 
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -28,13 +28,9 @@ void png_info_destroy(PngStruct* png, PngInfo* info);
 void png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo);
 void png_destroy_read_struct(PngStruct** png, PngInfo** info, PngInfo** endInfo);
 
-using InfoDestroyFn = decltype(&png_info_destroy);
-S3RE_HOOK(0x005a4f60, png_info_destroy, InfoDestroyFn, Original_png_info_destroy, png_info_destroy);
-using ReadDestroyFn = decltype(&png_read_destroy);
-S3RE_HOOK(0x005a5b90, png_read_destroy, ReadDestroyFn, Original_png_read_destroy, png_read_destroy);
-using DestroyReadStructFn = decltype(&png_destroy_read_struct);
-S3RE_HOOK(0x005a5b00, png_destroy_read_struct, DestroyReadStructFn, Original_png_destroy_read_struct,
-          png_destroy_read_struct);
+S3RE_FUNCTION(0x005a4f60, png_info_destroy);
+S3RE_FUNCTION(0x005a5b90, png_read_destroy);
+S3RE_FUNCTION(0x005a5b00, png_destroy_read_struct);
 
 namespace {
 

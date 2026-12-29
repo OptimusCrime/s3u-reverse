@@ -43,7 +43,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -281,9 +281,7 @@ void LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const Str
     RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
 }
 
-using IgnorePlayerFn = decltype(&LobbyClient_CLobbySession_IgnorePlayer);
-S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerFn,
-                Original_LobbyClient_CLobbySession_IgnorePlayer, LobbyClient_CLobbySession_IgnorePlayer);
+S3RE_FUNCTION(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer);
 
 // Purpose: the lobby chat commands "/IGNORE name" and "/UNIGNORE name": puts
 // the players of that name on the session's ignore list (or takes them off)

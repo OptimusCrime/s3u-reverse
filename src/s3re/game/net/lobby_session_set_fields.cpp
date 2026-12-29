@@ -19,7 +19,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/framework/framework_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -108,8 +108,6 @@ void Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*edx*/, std::
     }
 }
 
-using SetSessionFieldsFn = decltype(&Lobby_SetSessionFields);
-S3RE_HOOK(0x005dbf80, Lobby_SetSessionFields, SetSessionFieldsFn, Original_Lobby_SetSessionFields,
-          Lobby_SetSessionFields);
+S3RE_FUNCTION(0x005dbf80, Lobby_SetSessionFields);
 
 }  // namespace s3re::game

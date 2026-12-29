@@ -70,7 +70,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "system/clock.h"
@@ -439,12 +439,9 @@ void CNetThread_FillPingInfo(net::NetThread* self, void*, net::PingInfoMessage* 
     msvc6::GameOperatorDelete(unused.data);
 }
 
-S3RE_HOOK(0x0046ac80, CNetThread_ProcessLogicMessages,decltype(&CNetThread_ProcessLogicMessages), Original_CNetThread_ProcessLogicMessages,
-          CNetThread_ProcessLogicMessages);
-S3RE_HOOK(0x0046ada0, CNetThread_ReceivePackets,decltype(&CNetThread_ReceivePackets), Original_CNetThread_ReceivePackets,
-          CNetThread_ReceivePackets);
-S3RE_HOOK(0x0046b010, CNetThread_ReportBadPacket,decltype(&CNetThread_ReportBadPacket), Original_CNetThread_ReportBadPacket,
-          CNetThread_ReportBadPacket);
-S3RE_HOOK(0x0046bfe0, CNetThread_FillPingInfo,decltype(&CNetThread_FillPingInfo), Original_CNetThread_FillPingInfo, CNetThread_FillPingInfo);
+S3RE_FUNCTION(0x0046ac80, CNetThread_ProcessLogicMessages);
+S3RE_FUNCTION(0x0046ada0, CNetThread_ReceivePackets);
+S3RE_FUNCTION(0x0046b010, CNetThread_ReportBadPacket);
+S3RE_FUNCTION(0x0046bfe0, CNetThread_FillPingInfo);
 
 }  // namespace s3re::game

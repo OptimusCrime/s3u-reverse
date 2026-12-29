@@ -32,7 +32,7 @@
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -47,8 +47,6 @@ namespace s3re::game {
 // Our replacements called here.
 // fileformats/map_file.cpp
 // framework/framework_helpers.cpp
-
-using SettingsGetterFn = std::uint32_t (*)(const GameSettings* self, void* edx);
 
 // Purpose: Tells the town placement how many goods and settlers the players start with.
 std::uint32_t GameSettings_StartGoods(const GameSettings* self, void*) {
@@ -116,21 +114,12 @@ DirkPlayer* DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*,
     return self;
 }
 
-S3RE_HOOK(0x00436ff0, GameSettings_RandomMapSize, decltype(&GameSettings_RandomMapSize), Original_GameSettings_RandomMapSize,
-          GameSettings_RandomMapSize);
-S3RE_HOOK(0x00437020, GameSettings_RandomMapSymmetry, decltype(&GameSettings_RandomMapSymmetry), Original_GameSettings_RandomMapSymmetry,
-          GameSettings_RandomMapSymmetry);
-using SetupDeletingDestructorFn = decltype(&DirkPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x00437fc0, DirkPlayer_ScalarDeletingDestructor, SetupDeletingDestructorFn,
-          Original_DirkPlayer_ScalarDeletingDestructor, DirkPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x00412300, GameSettings_StartGoods, decltype(&GameSettings_StartGoods), Original_GameSettings_StartGoods,
-          GameSettings_StartGoods);
-S3RE_HOOK(0x00437470, GameSettings_NgoTimeout, decltype(&GameSettings_NgoTimeout), Original_GameSettings_NgoTimeout,
-          GameSettings_NgoTimeout);
-using PlayerSetupGetterFn = decltype(&DirkPlayer_Colour);
-S3RE_HOOK(0x0049fec0, DirkPlayer_Colour, PlayerSetupGetterFn, Original_DirkPlayer_Colour,
-          DirkPlayer_Colour);
-using MapNameFn = decltype(&GameSettings_MapName);
-S3RE_HOOK(0x00436a60, GameSettings_MapName, MapNameFn, Original_GameSettings_MapName, GameSettings_MapName);
+S3RE_FUNCTION(0x00436ff0, GameSettings_RandomMapSize);
+S3RE_FUNCTION(0x00437020, GameSettings_RandomMapSymmetry);
+S3RE_FUNCTION(0x00437fc0, DirkPlayer_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00412300, GameSettings_StartGoods);
+S3RE_FUNCTION(0x00437470, GameSettings_NgoTimeout);
+S3RE_FUNCTION(0x0049fec0, DirkPlayer_Colour);
+S3RE_FUNCTION(0x00436a60, GameSettings_MapName);
 
 }  // namespace s3re::game

@@ -49,9 +49,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `frontier.py` counts them as done, a
   forwarder only once its target is done (`--no-trivial` turns this off).
   Run `trivial.py check` after regenerating the function list.
-  The forwarders that are compiler thunks (675 rows) are no longer
-  trivial rows: they are replaced and verified (`tools/thunks.py`,
-  docs/reimplementation_notes.md "This-adjusting thunks").
+  The compiler's thunks went with the 32-bit build (`re/dropped_functions.txt`).
 - **Global variables** are recorded in `re/globals.csv`, e.g. the tick
   counter `g_gameTick` at `0x7dfd48`.
 - **`DebugLog` (`0x428720`)** is a printf-style call that is just `ret` in the
@@ -61,43 +59,14 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `dumpbin /disasm /range:<start>,<end> S3.EXE` (VS `dumpbin.exe` in
   `VC\Tools\MSVC\14.50.35717\bin\Hostx64\x86`). The function end is the next
   start in `re/ghidra_functions.tsv` / `re/extra_functions.tsv`.
-- **Branches into a hooked prologue** (wip/drawer-r10): `python
-  tools/prologue_branches.py` lists every hooked function (inventory hook
-  not `none`) with a direct branch into the instructions its hook
-  overwrites (the first 5 bytes rounded up to whole instructions; "inside":
-  the Original_ trampoline can't run it, e.g. CGameThread::Main's loop to
-  0x5b63d4), or a branch from inside the function to its own start
-  ("start": recursion or a loop that reaches our replacement, so an
-  in-process test through Original_ runs ours after the first step).
-  Findings already handled are listed in its `HANDLED` table with how,
-  data that dumpbin decoded as code in `NOT_CODE`; exit code 1 on an
-  unhandled one. Run it after hooking a new function; `--all-hooks` shows
-  what the not yet hooked functions would add.
 - **Very large decompilations** (e.g. `UpdateSettlers`, 340k characters) are
   too big for the context window. Analyze the saved tool output with a
   script (callees, strings, field offsets) instead of reading it whole.
-- **Declarations of our replacements by address** (standalone stage 3,
-  2026-12-14): `python tools/declare_callees.py --out HEADER --scan
-  FILE.cpp` writes a header declaring every function the `S3RE_CALL`
-  sites of FILE name (or give addresses; `--name ADDRESS` prints the
-  qualified name). It reads each registration's definition, resolves
-  aliases and qualified types where the definition sees them,
-  forward-declares pointer types and includes the header of a type
-  passed by value; it refuses (exit 1) types in anonymous namespaces or
-  defined in a `.cpp`: move those to a header first. A wrong declaration
-  would fail to link in the direct-call build (`x86-direct`). Each
-  generated header says how to regenerate it.
 - **Function addresses as data** (standalone stage 3, step 6): `python
   tools/code_addresses.py gen` after adding an `S3RE_CODE(address,
   function)` of a new address writes `game/code_addresses.h`;
   `inventory.py check` fails if it is out of date, and call_lint.py checks
   that the function is the one registered at the address.
-- **Our vtables** (standalone stage 3, step 3): `python
-  tools/vtable_tables.py gen` (after a change to `game/vtables.h`'s
-  `S3RE_VTABLE` lines, re/classes.json or a slot's replacement) writes
-  `msvc6/vtable_tables.cpp` and its declarations `msvc6/vtable_callees.h`;
-  `check` fails if they are out of date. A slot function the tool can't
-  declare stops it (fix the type as for declare_callees.py).
 - **The pointers in S3.EXE's data** (standalone stage 3, step 5): `python
   tools/data_pointers.py report` counts the words of .rdata and .data
   that hold pointers by kind and lists the unexplained ones; `gen`

@@ -30,7 +30,7 @@
 #include "game/debug_log.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -166,7 +166,6 @@ std::uint32_t CheckMapChecksum(void* /*self*/, void* /*edx*/, const msvc6::Strin
     return found ? 1 : 0;
 }
 
-using CheckMapChecksumFn = decltype(&CheckMapChecksum);
-S3RE_HOOK(0x0045dff0, CheckMapChecksum, CheckMapChecksumFn, Original_CheckMapChecksum, CheckMapChecksum);
+S3RE_FUNCTION(0x0045dff0, CheckMapChecksum);
 
 }  // namespace s3re::game::ui

@@ -11,12 +11,12 @@
 //              caller had it, and callers of destructors see that value
 //              (msvc6/game_heap.h, GameOperatorDelete). A C++ function
 //              can't keep EAX, so this one is a naked thunk
-//              (S3RE_HOOK_NAKED).
+//             .
 
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstdint>
@@ -40,17 +40,13 @@ void* NhMalloc(std::uint32_t size, std::int32_t newMode) {
 
 }  // namespace
 
-using AllocateFn = void* (*)(std::uint32_t size);
-using DeleteFn = std::uint32_t (*)(void* block);
-
 void* Crt_OperatorNew(std::uint32_t size);
 void* Crt_Malloc(std::uint32_t size);
 std::uint32_t Crt_OperatorDelete(void* block);
 
-S3RE_HOOK(0x0061efb9, Crt_OperatorNew, decltype(&Crt_OperatorNew), Original_Crt_OperatorNew, Crt_OperatorNew);
-S3RE_HOOK(0x00621784, Crt_Malloc, decltype(&Crt_Malloc), Original_Crt_Malloc, Crt_Malloc);
-S3RE_HOOK_NAKED(0x0061e4ef, Crt_OperatorDelete, decltype(&Crt_OperatorDelete), Original_Crt_OperatorDelete,
-                Crt_OperatorDelete);
+S3RE_FUNCTION(0x0061efb9, Crt_OperatorNew);
+S3RE_FUNCTION(0x00621784, Crt_Malloc);
+S3RE_FUNCTION(0x0061e4ef, Crt_OperatorDelete);
 
 // Purpose: The game's operator new: a heap block (null only when the new
 // handler gives up).

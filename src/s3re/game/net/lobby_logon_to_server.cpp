@@ -35,7 +35,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
@@ -166,9 +166,7 @@ std::uint32_t LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, c
     return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
 }
 
-using LogonToServerFn = decltype(&LobbyClient_CLobbyClient_LogonToServer);
-S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServerFn,
-                Original_LobbyClient_CLobbyClient_LogonToServer, LobbyClient_CLobbyClient_LogonToServer);
+S3RE_FUNCTION(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);
 
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the

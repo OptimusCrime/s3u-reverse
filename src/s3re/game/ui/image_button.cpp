@@ -17,7 +17,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -44,8 +44,6 @@ s3re::game::ui::CImageButton* CImageButton_Construct(ui::CImageButton* button, v
     return CImageButton_ConstructPart(button, rect, toggle, file, normal, pressed, hover, mostDerived);
 }
 
-using ImageButtonConstructFn = decltype(&CImageButton_Construct);
-S3RE_HOOK(0x0041abe0, CImageButton_Construct, ImageButtonConstructFn, Original_CImageButton_Construct,
-          CImageButton_Construct);
+S3RE_FUNCTION(0x0041abe0, CImageButton_Construct);
 
 }  // namespace s3re::game

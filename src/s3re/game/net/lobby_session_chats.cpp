@@ -64,7 +64,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
@@ -103,10 +103,6 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using Session1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-
-using Session2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
 void LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key);
 void LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text);
@@ -124,11 +120,6 @@ constexpr std::uint32_t kChatMessage2Last = 0;
 constexpr std::uint32_t kSendLast = 0;
 constexpr std::uint32_t kPrivateMessage = 1;  // CChatMessage's last argument
 constexpr std::uint32_t kFindModeIndex = 1;
-
-using This0Fn = std::uint32_t (*)(void* self, void* edx);
-using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using This3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
     msvc6::ObjectBytes<lobby::PrivateChat> local;
@@ -162,8 +153,7 @@ void CloseUnderSection(LobbySession* session, const lobby::PrivateChat* key, lob
 
 }  // namespace
 
-S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat,decltype(&LobbyClient_CLobbySession_ClosePrivateChat),
-          Original_LobbyClient_CLobbySession_ClosePrivateChat, LobbyClient_CLobbySession_ClosePrivateChat);
+S3RE_FUNCTION(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat);
 
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
@@ -228,8 +218,7 @@ void SendUnderSection(LobbySession* session, const lobby::PrivateChat* key, cons
 
 }  // namespace
 
-S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage,decltype(&LobbyClient_CLobbySession_SendPrivateChatMessage),
-          Original_LobbyClient_CLobbySession_SendPrivateChatMessage, LobbyClient_CLobbySession_SendPrivateChatMessage);
+S3RE_FUNCTION(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage);
 
 // Purpose: sends a text to the partner of a private chat through the lobby
 // server and adds it to the session's own chat messages.
@@ -304,8 +293,7 @@ void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
 
 }  // namespace
 
-S3RE_HOOK(0x005ca210, LobbyClient_CLobbySession_AnswerPrivateChat, decltype(&LobbyClient_CLobbySession_AnswerPrivateChat),
-          Original_LobbyClient_CLobbySession_AnswerPrivateChat, LobbyClient_CLobbySession_AnswerPrivateChat);
+S3RE_FUNCTION(0x005ca210, LobbyClient_CLobbySession_AnswerPrivateChat);
 
 // Purpose: answers another player's request for a private chat (accept or
 // decline) through the lobby server; an accepted chat is marked (probably
@@ -393,8 +381,7 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
 
 }  // namespace
 
-S3RE_HOOK(0x005ca5e0, LobbyClient_CLobbySession_LeaveGroup, decltype(&LobbyClient_CLobbySession_LeaveGroup), Original_LobbyClient_CLobbySession_LeaveGroup,
-          LobbyClient_CLobbySession_LeaveGroup);
+S3RE_FUNCTION(0x005ca5e0, LobbyClient_CLobbySession_LeaveGroup);
 
 // Purpose: leaves a lobby group (tells the server) and drops the private
 // chats that belong to it.

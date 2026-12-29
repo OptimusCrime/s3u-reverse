@@ -63,7 +63,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 
@@ -189,7 +189,6 @@ s3re::game::CLogonDialog* CLogonDialog_Construct(
     });
 }
 
-S3RE_HOOK(0x00438d70, CLogonDialog_Construct, decltype(&CLogonDialog_Construct), Original_CLogonDialog_Construct,
-          CLogonDialog_Construct);
+S3RE_FUNCTION(0x00438d70, CLogonDialog_Construct);
 
 }  // namespace s3re::game::ui

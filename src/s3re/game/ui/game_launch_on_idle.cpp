@@ -68,7 +68,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -494,10 +494,8 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 }  // namespace
 
 void CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uintptr_t unused);
-using OnIdleFn = decltype(&CGameLaunchDialog_OnIdle);
 
-S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, decltype(&CGameLaunchDialog_OnIdle), Original_CGameLaunchDialog_OnIdle,
-          CGameLaunchDialog_OnIdle);
+S3RE_FUNCTION(0x0048e180, CGameLaunchDialog_OnIdle);
 
 // Purpose: The game launch screen's idle step: shows the net status and
 // reports net errors (closing the screen when the connection is gone),

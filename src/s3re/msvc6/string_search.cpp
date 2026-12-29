@@ -28,7 +28,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -112,16 +112,11 @@ std::int32_t String_CompareString(const String* self, void*, const String* other
     return self->len != other->len ? 1 : 0;
 }
 
-using CStrFn = decltype(&String_CStr);
-S3RE_HOOK(0x00411fc0, String_CStr, CStrFn, Original_String_CStr, String_CStr);
-using FindFn = decltype(&String_Find);
-S3RE_HOOK(0x00409b40, String_Find, FindFn, Original_String_Find, String_Find);
-using FindTextFn = decltype(&String_FindText);
-S3RE_HOOK(0x005d0690, String_FindText, FindTextFn, Original_String_FindText, String_FindText);
-using NotEqualTextFn = decltype(&String_NotEqualText);
-S3RE_HOOK(0x00413ad0, String_NotEqualText, NotEqualTextFn, Original_String_NotEqualText, String_NotEqualText);
-using CompareStringFn = decltype(&String_CompareString);
-S3RE_HOOK(0x00441690, String_CompareString, CompareStringFn, Original_String_CompareString, String_CompareString);
+S3RE_FUNCTION(0x00411fc0, String_CStr);
+S3RE_FUNCTION(0x00409b40, String_Find);
+S3RE_FUNCTION(0x005d0690, String_FindText);
+S3RE_FUNCTION(0x00413ad0, String_NotEqualText);
+S3RE_FUNCTION(0x00441690, String_CompareString);
 
 // ---------------------------------------------------------------------------
 // operator==(const string&, const char*) (0x00444710, r19-part2; was
@@ -139,8 +134,6 @@ std::uint8_t String_EqualsText(const String* self, const char* text) {
     return String_NotEqualText(self, text) == 0 ? 1 : 0;
 }
 
-using EqualsTextFn = std::uint8_t (*)(const String*, const char*);
-
-S3RE_HOOK(0x00444710, String_EqualsText, decltype(&String_EqualsText), Original_String_EqualsText, String_EqualsText);
+S3RE_FUNCTION(0x00444710, String_EqualsText);
 
 }  // namespace s3re::msvc6

@@ -61,7 +61,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
@@ -184,11 +184,6 @@ String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredEx
 void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* edx);
 void* Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
 
-using TranslatorFn = decltype(&Win32_TranslateStructuredException);
-using StructuredCtorFn = decltype(&Win32_CStructuredException_Construct);
-using StructuredCopyFn = decltype(&Win32_CStructuredException_CopyConstruct);
-using StructuredDescribeFn = decltype(&Win32_CStructuredException_Describe);
-using OstrstreamDtorFn = decltype(&OstrstreamCompleteDestructor);
 // ~ios with the EAX it leaves (the unwinding code gets it).
 
 // The constructors under their second names, with the most-derived flag
@@ -200,18 +195,12 @@ S3RE_CONSTRUCT_PART(framework::CStructuredException, Win32_CStructuredException_
                     const framework::CStructuredException* other, std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x00610380, Win32_TranslateStructuredException, TranslatorFn, Original_Win32_TranslateStructuredException,
-          Win32_TranslateStructuredException);
-S3RE_HOOK(0x00614610, Win32_CStructuredException_Construct, decltype(&Win32_CStructuredException_Construct),
-          Original_Win32_CStructuredException_Construct, Win32_CStructuredException_Construct);
-S3RE_HOOK(0x006103c0, Win32_CStructuredException_CopyConstruct, decltype(&Win32_CStructuredException_CopyConstruct),
-          Original_Win32_CStructuredException_CopyConstruct, Win32_CStructuredException_CopyConstruct);
-S3RE_HOOK(0x00614870, Win32_CStructuredException_Describe, StructuredDescribeFn,
-          Original_Win32_CStructuredException_Describe, Win32_CStructuredException_Describe);
-S3RE_HOOK(0x00614c40, OstrstreamCompleteDestructor, OstrstreamDtorFn, Original_OstrstreamCompleteDestructor,
-          OstrstreamCompleteDestructor);
-S3RE_HOOK(0x00610800, Win32_CObject_CopyConstruct, decltype(&Win32_CObject_CopyConstruct), Original_Win32_CObject_CopyConstruct,
-          Win32_CObject_CopyConstruct);
+S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
+S3RE_FUNCTION(0x00614610, Win32_CStructuredException_Construct);
+S3RE_FUNCTION(0x006103c0, Win32_CStructuredException_CopyConstruct);
+S3RE_FUNCTION(0x00614870, Win32_CStructuredException_Describe);
+S3RE_FUNCTION(0x00614c40, OstrstreamCompleteDestructor);
+S3RE_FUNCTION(0x00610800, Win32_CObject_CopyConstruct);
 
 // Purpose: the framework threads' translator of Windows structured
 // exceptions: throws them as a C++ CStructuredException (with the record and
@@ -219,7 +208,6 @@ S3RE_HOOK(0x00610800, Win32_CObject_CopyConstruct, decltype(&Win32_CObject_CopyC
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
     msvc6::ObjectBytes<framework::CStructuredException> object;
     Win32_CStructuredException_Construct(object.get(), nullptr, code, pointers, 1);
-    using ThrowFn = void (*)(void* object, std::uintptr_t throwInfo);
     msvc6::ThrowObject(object.get(), throw_info::kCStructuredException);
 }
 

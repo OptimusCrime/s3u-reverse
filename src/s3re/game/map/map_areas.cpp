@@ -29,7 +29,7 @@
 // caller (of SlotB) keeps part of it (it then overwrites AL).
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -71,11 +71,6 @@ std::uint32_t SetAreaBuildingSlot(CGameData* world, std::uint32_t building, std:
 
 }  // namespace
 
-using RemoveTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                       std::uint32_t y);
-using BuildingSlotFn = std::uint32_t (*)(CGameData* world, void* edx,
-                                         std::uint32_t building, std::uint32_t slot);
-
 // Purpose: Makes a tile part of an area. The map is divided into areas (probably the regions of connected
 // land that make up a player's economy) and each area counts its tiles.
 std::uint32_t CGameData_AssignTileToArea(CGameData* world, void*, std::uint32_t x,
@@ -116,16 +111,10 @@ void CGameData_SetAreaBuildingSlotB(CGameData* world, void*,
     SetAreaBuildingSlot(world, building, slot, &Area::buildings_b);
 }
 
-using AssignTileFn = decltype(&CGameData_AssignTileToArea);
-S3RE_HOOK(0x004e5450, CGameData_AssignTileToArea, AssignTileFn,
-          Original_CGameData_AssignTileToArea, CGameData_AssignTileToArea);
-S3RE_HOOK(0x004e54a0, CGameData_RemoveTileFromArea, decltype(&CGameData_RemoveTileFromArea),
-          Original_CGameData_RemoveTileFromArea, CGameData_RemoveTileFromArea);
-S3RE_HOOK(0x005194b0, CGameData_SetTileAreaMarked, decltype(&CGameData_SetTileAreaMarked),
-          Original_CGameData_SetTileAreaMarked, CGameData_SetTileAreaMarked);
-S3RE_HOOK(0x004ddfe0, CGameData_SetAreaBuildingSlotA, decltype(&CGameData_SetAreaBuildingSlotA),
-          Original_CGameData_SetAreaBuildingSlotA, CGameData_SetAreaBuildingSlotA);
-S3RE_HOOK(0x004de040, CGameData_SetAreaBuildingSlotB, decltype(&CGameData_SetAreaBuildingSlotB),
-          Original_CGameData_SetAreaBuildingSlotB, CGameData_SetAreaBuildingSlotB);
+S3RE_FUNCTION(0x004e5450, CGameData_AssignTileToArea);
+S3RE_FUNCTION(0x004e54a0, CGameData_RemoveTileFromArea);
+S3RE_FUNCTION(0x005194b0, CGameData_SetTileAreaMarked);
+S3RE_FUNCTION(0x004ddfe0, CGameData_SetAreaBuildingSlotA);
+S3RE_FUNCTION(0x004de040, CGameData_SetAreaBuildingSlotB);
 
 }  // namespace s3re::game

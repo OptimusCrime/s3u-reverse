@@ -91,7 +91,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -185,9 +185,6 @@ void CastAtSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool
 
 }  // namespace
 
-using CasterFn = void (*)(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
-                                  std::int32_t minimum);
-
 void AI_CastRomanSpell10(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                    std::int32_t minimum);
 void AI_CastRomanSpell11(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
@@ -209,16 +206,16 @@ void AI_CastAmazonSpell24(AiGroupOrders* self, void* edx, std::uint32_t player, 
 void AI_CastAmazonSpell25(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage, std::int32_t enemies,
                                     std::int32_t minimum);
 
-S3RE_HOOK(0x005957c0, AI_CastRomanSpell10, decltype(&AI_CastRomanSpell10), Original_AI_CastRomanSpell10, AI_CastRomanSpell10);
-S3RE_HOOK(0x00595910, AI_CastRomanSpell11, decltype(&AI_CastRomanSpell11), Original_AI_CastRomanSpell11, AI_CastRomanSpell11);
-S3RE_HOOK(0x00595a60, AI_CastEgyptianSpell12, decltype(&AI_CastEgyptianSpell12), Original_AI_CastEgyptianSpell12, AI_CastEgyptianSpell12);
-S3RE_HOOK(0x00595bb0, AI_CastEgyptianSpell13, decltype(&AI_CastEgyptianSpell13), Original_AI_CastEgyptianSpell13, AI_CastEgyptianSpell13);
-S3RE_HOOK(0x00595c10, AI_CastEgyptianSpell15, decltype(&AI_CastEgyptianSpell15), Original_AI_CastEgyptianSpell15, AI_CastEgyptianSpell15);
-S3RE_HOOK(0x00595d30, AI_CastAsianSpell16, decltype(&AI_CastAsianSpell16), Original_AI_CastAsianSpell16, AI_CastAsianSpell16);
-S3RE_HOOK(0x00595e80, AI_CastAsianSpell17, decltype(&AI_CastAsianSpell17), Original_AI_CastAsianSpell17, AI_CastAsianSpell17);
-S3RE_HOOK(0x00595fd0, AI_CastAsianSpell14, decltype(&AI_CastAsianSpell14), Original_AI_CastAsianSpell14, AI_CastAsianSpell14);
-S3RE_HOOK(0x005960d0, AI_CastAmazonSpell24, decltype(&AI_CastAmazonSpell24), Original_AI_CastAmazonSpell24, AI_CastAmazonSpell24);
-S3RE_HOOK(0x00596210, AI_CastAmazonSpell25, decltype(&AI_CastAmazonSpell25), Original_AI_CastAmazonSpell25, AI_CastAmazonSpell25);
+S3RE_FUNCTION(0x005957c0, AI_CastRomanSpell10);
+S3RE_FUNCTION(0x00595910, AI_CastRomanSpell11);
+S3RE_FUNCTION(0x00595a60, AI_CastEgyptianSpell12);
+S3RE_FUNCTION(0x00595bb0, AI_CastEgyptianSpell13);
+S3RE_FUNCTION(0x00595c10, AI_CastEgyptianSpell15);
+S3RE_FUNCTION(0x00595d30, AI_CastAsianSpell16);
+S3RE_FUNCTION(0x00595e80, AI_CastAsianSpell17);
+S3RE_FUNCTION(0x00595fd0, AI_CastAsianSpell14);
+S3RE_FUNCTION(0x005960d0, AI_CastAmazonSpell24);
+S3RE_FUNCTION(0x00596210, AI_CastAmazonSpell25);
 
 // Purpose: A Roman computer player's mage weakens nearby enemy soldiers (they
 // deal half damage) when enough enemies are close.
@@ -455,11 +452,8 @@ constexpr std::size_t kSpellsPerRace = 8;
 void AI_CastBattleSpells(AiGroupOrders* self, void* edx, std::uint32_t player);
 void AI_InitBattleSpellSlots(AiCommandSender* self, void* edx);
 
-using CastBattleSpellsFn = decltype(&AI_CastBattleSpells);
-S3RE_HOOK(0x005953b0, AI_CastBattleSpells, CastBattleSpellsFn, Original_AI_CastBattleSpells, AI_CastBattleSpells);
-using InitSlotsFn = decltype(&AI_InitBattleSpellSlots);
-S3RE_HOOK(0x00590870, AI_InitBattleSpellSlots, InitSlotsFn, Original_AI_InitBattleSpellSlots,
-          AI_InitBattleSpellSlots);
+S3RE_FUNCTION(0x005953b0, AI_CastBattleSpells);
+S3RE_FUNCTION(0x00590870, AI_InitBattleSpellSlots);
 
 // Purpose: Lets every mage of a computer player cast one of its race's battle
 // spells that the player can pay for, now and then (each try about one in

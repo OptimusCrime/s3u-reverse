@@ -30,7 +30,7 @@
 //   0x0060a760 <unsigned int, Lobby::CLMMessageBlock>             pair 0x28, its destructor 0x60b2d0
 
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -52,17 +52,11 @@ namespace s3re::watcom {
 
 // Our replacements called here.
 
-using SkipNewNodeFn = SkipLinks* (*)(SkipNonTempBase* self, void* edx, const StringKeyVal* pair,
-                                                 std::int32_t level);
-
 namespace {
 
 constexpr std::uint32_t kWholeString = 0xFFFFFFFF;  // npos as the inlined copy has it (a constant)
 
 }  // namespace
-
-using SkipDestroyNodeFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, SkipLinks* node,
-                                            std::uint32_t level);
 
 namespace {
 

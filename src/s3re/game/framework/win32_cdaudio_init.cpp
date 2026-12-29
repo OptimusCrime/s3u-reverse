@@ -38,7 +38,7 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -64,9 +64,6 @@ using framework::CCDAudio;
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
 
 constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";
-
-using DescribeFn = String* (*)(void* self, void* edx, String* out);
-using ConcatTextLeftFn = String* (*)(String* self, const char* left, const String* right);
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(framework::CException* caught, String* described, String* message) {
@@ -159,7 +156,6 @@ std::uint32_t Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* n
     return eax;
 }
 
-using CDInitFn = decltype(&Win32_CCDAudio_Init);
-S3RE_HOOK(0x00615520, Win32_CCDAudio_Init, CDInitFn, Original_Win32_CCDAudio_Init, Win32_CCDAudio_Init);
+S3RE_FUNCTION(0x00615520, Win32_CCDAudio_Init);
 
 }  // namespace s3re::game

@@ -25,7 +25,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -120,9 +120,7 @@ void Insert(Senders* senders, lobby::SocketAddress* entry) {
 }  // namespace
 
 s3re::game::lobby::SocketAddress* Lobby_CUDPSession_AddSender(s3re::game::lobby::CUDPSession* self, void* edx, const lobby::SocketAddress* address);
-using AddSenderFn = decltype(&Lobby_CUDPSession_AddSender);
-S3RE_HOOK(0x005ee8a0, Lobby_CUDPSession_AddSender, AddSenderFn, Original_Lobby_CUDPSession_AddSender,
-          Lobby_CUDPSession_AddSender);
+S3RE_FUNCTION(0x005ee8a0, Lobby_CUDPSession_AddSender);
 
 // Purpose: Returns the session's entry for a sender address, adding a copy
 // of the address to the sorted sender list first when it is not there yet

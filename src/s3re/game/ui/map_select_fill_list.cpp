@@ -61,7 +61,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -372,10 +372,8 @@ void Body(CMapSelectDialog* self, Locals& l) {
 }  // namespace
 
 void CMapSelectDialog_FillMapList(CMapSelectDialog* self, void* edx);
-using FillMapListFn = decltype(&CMapSelectDialog_FillMapList);
 
-S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, decltype(&CMapSelectDialog_FillMapList), Original_CMapSelectDialog_FillMapList,
-          CMapSelectDialog_FillMapList);
+S3RE_FUNCTION(0x004821a0, CMapSelectDialog_FillMapList);
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).

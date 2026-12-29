@@ -11,13 +11,11 @@
 // Lobby::CLMMessageHandler::vf02 (0x005eec40): mov al, 1; ret 8.
 
 #include "common/word_size.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
 
 namespace s3re::game {
-
-using NakedFn = void (*)();
 
 }  // namespace s3re::game

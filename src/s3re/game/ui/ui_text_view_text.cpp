@@ -21,7 +21,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -72,10 +72,6 @@ bool PastShownLines(ui::CTextView* self) {
 
 }  // namespace
 
-using SetTextFn = std::uint32_t (*)(ui::CTextView* self, void* edx, const String* text);
-using AppendLineFn = std::uint32_t (*)(ui::CTextView* self, void* edx, const String* line,
-                                       std::uint32_t scroll);
-
 // Purpose: Replaces a text view's text (briefings, descriptions) and shows
 // its end when that is out of view.
 std::uint32_t CTextView_SetText(ui::CTextView* self, void*, const String* text) {
@@ -109,7 +105,7 @@ void CTextView_AppendLine(ui::CTextView* self, void*, const String* line, std::u
     self->UpdateLayout();
 }
 
-S3RE_HOOK(0x00420890, CTextView_SetText, decltype(&CTextView_SetText), Original_CTextView_SetText, CTextView_SetText);
-S3RE_HOOK(0x00420a40, CTextView_AppendLine,decltype(&CTextView_AppendLine), Original_CTextView_AppendLine, CTextView_AppendLine);
+S3RE_FUNCTION(0x00420890, CTextView_SetText);
+S3RE_FUNCTION(0x00420a40, CTextView_AppendLine);
 
 }  // namespace s3re::game

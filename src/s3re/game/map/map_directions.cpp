@@ -15,14 +15,11 @@
 // All five: two or one stack arguments, callee pops (ret 8 / ret 4), ECX not
 // used, the full EAX is the result.
 
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
 namespace s3re::game {
-
-using NeighbourFn = std::uint32_t (*)(std::uint32_t coordinate, std::uint32_t direction);
-using TurnFn = std::uint32_t (*)(std::uint32_t direction);
 
 // Purpose: The map is a grid where every tile has six neighbours. Given a tile's x coordinate and one of
 // the six directions, this returns the neighbour's x coordinate. Used everywhere settlers walk or
@@ -90,12 +87,10 @@ std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy) {
     return my > twice(mx) ? 5 : 4;
 }
 
-S3RE_HOOK(0x00503700, NeighbourX, decltype(&NeighbourX), Original_NeighbourX, NeighbourX);
-S3RE_HOOK(0x00503730, NeighbourY, decltype(&NeighbourY), Original_NeighbourY, NeighbourY);
-S3RE_HOOK(0x005038a0, PreviousDirection, decltype(&PreviousDirection), Original_PreviousDirection, PreviousDirection);
-S3RE_HOOK(0x005038c0, NextDirection, decltype(&NextDirection), Original_NextDirection, NextDirection);
-using DirectionFromDeltaFn = decltype(&DirectionFromDelta);
-S3RE_HOOK(0x005037f0, DirectionFromDelta, DirectionFromDeltaFn, Original_DirectionFromDelta,
-          DirectionFromDelta);
+S3RE_FUNCTION(0x00503700, NeighbourX);
+S3RE_FUNCTION(0x00503730, NeighbourY);
+S3RE_FUNCTION(0x005038a0, PreviousDirection);
+S3RE_FUNCTION(0x005038c0, NextDirection);
+S3RE_FUNCTION(0x005037f0, DirectionFromDelta);
 
 }  // namespace s3re::game

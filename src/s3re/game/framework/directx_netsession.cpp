@@ -68,7 +68,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
@@ -106,8 +106,6 @@ constexpr std::uint32_t kLineConstructor = 57;
 constexpr std::uint32_t kLineCopy = 72;
 constexpr std::uint32_t kLineAssign = 116;
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
-
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
 
 CRunningSession* AsSession(framework::CRunningSession* self) { return self; }
 
@@ -292,25 +290,15 @@ Guid* DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShort
     return &self->serviceProvider;
 }
 
-S3RE_HOOK(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty, decltype(&DirectX_CConnectionShortcut_ConstructEmpty),
-          Original_DirectX_CConnectionShortcut_ConstructEmpty, DirectX_CConnectionShortcut_ConstructEmpty);
-S3RE_HOOK(0x005ba360, DirectX_CConnectionShortcut_ScalarDeletingDestructor, decltype(&DirectX_CConnectionShortcut_ScalarDeletingDestructor),
-          Original_DirectX_CConnectionShortcut_ScalarDeletingDestructor,
-          DirectX_CConnectionShortcut_ScalarDeletingDestructor);
-S3RE_HOOK(0x005ba380, DirectX_CConnectionShortcut_Construct, decltype(&DirectX_CConnectionShortcut_Construct),
-          Original_DirectX_CConnectionShortcut_Construct, DirectX_CConnectionShortcut_Construct);
-S3RE_HOOK(0x005ba5f0, DirectX_CConnectionShortcut_CopyConstruct, decltype(&DirectX_CConnectionShortcut_CopyConstruct),
-          Original_DirectX_CConnectionShortcut_CopyConstruct, DirectX_CConnectionShortcut_CopyConstruct);
-S3RE_HOOK(0x005ba7b0, DirectX_CConnectionShortcut_Destroy,decltype(&DirectX_CConnectionShortcut_Destroy), Original_DirectX_CConnectionShortcut_Destroy,
-          DirectX_CConnectionShortcut_Destroy);
-S3RE_HOOK(0x005ba970, DirectX_CConnectionShortcut_SameConnection, decltype(&DirectX_CConnectionShortcut_SameConnection),
-          Original_DirectX_CConnectionShortcut_SameConnection, DirectX_CConnectionShortcut_SameConnection);
-S3RE_HOOK(0x005ba9c0, DirectX_CConnectionShortcut_Assign, decltype(&DirectX_CConnectionShortcut_Assign), Original_DirectX_CConnectionShortcut_Assign,
-          DirectX_CConnectionShortcut_Assign);
-S3RE_HOOK(0x005bac70, DirectX_CConnectionShortcut_GetShortName, decltype(&DirectX_CConnectionShortcut_GetShortName),
-          Original_DirectX_CConnectionShortcut_GetShortName, DirectX_CConnectionShortcut_GetShortName);
-S3RE_HOOK(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, decltype(&DirectX_CConnectionShortcut_GetServiceProvider),
-          Original_DirectX_CConnectionShortcut_GetServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider);
+S3RE_FUNCTION(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty);
+S3RE_FUNCTION(0x005ba360, DirectX_CConnectionShortcut_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x005ba380, DirectX_CConnectionShortcut_Construct);
+S3RE_FUNCTION(0x005ba5f0, DirectX_CConnectionShortcut_CopyConstruct);
+S3RE_FUNCTION(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);
+S3RE_FUNCTION(0x005ba970, DirectX_CConnectionShortcut_SameConnection);
+S3RE_FUNCTION(0x005ba9c0, DirectX_CConnectionShortcut_Assign);
+S3RE_FUNCTION(0x005bac70, DirectX_CConnectionShortcut_GetShortName);
+S3RE_FUNCTION(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider);
 
 // ---------------------------------------------------------------------------
 // DirectX::CRunningSession
@@ -375,17 +363,11 @@ std::uint8_t DirectX_CGameNetSession_IsLobbyConnected(framework::CGameNetSession
     return self->lobbyConnected;  // the byte as stored
 }
 
-S3RE_HOOK(0x005bb060, DirectX_CRunningSession_Construct, decltype(&DirectX_CRunningSession_Construct), Original_DirectX_CRunningSession_Construct,
-          DirectX_CRunningSession_Construct);
-S3RE_HOOK(0x005bb200, DirectX_CRunningSession_GetInstance, decltype(&DirectX_CRunningSession_GetInstance),
-          Original_DirectX_CRunningSession_GetInstance, DirectX_CRunningSession_GetInstance);
-S3RE_HOOK(0x005bb210, DirectX_CRunningSession_GetName, decltype(&DirectX_CRunningSession_GetName), Original_DirectX_CRunningSession_GetName,
-          DirectX_CRunningSession_GetName);
-S3RE_HOOK(0x005bb340, DirectX_CRunningSession_Equals, decltype(&DirectX_CRunningSession_Equals), Original_DirectX_CRunningSession_Equals,
-          DirectX_CRunningSession_Equals);
-S3RE_HOOK(0x005bb3a0, DirectX_CRunningSession_Less, decltype(&DirectX_CRunningSession_Less), Original_DirectX_CRunningSession_Less,
-          DirectX_CRunningSession_Less);
-S3RE_HOOK(0x005bb800, DirectX_CGameNetSession_IsLobbyConnected, decltype(&DirectX_CGameNetSession_IsLobbyConnected),
-          Original_DirectX_CGameNetSession_IsLobbyConnected, DirectX_CGameNetSession_IsLobbyConnected);
+S3RE_FUNCTION(0x005bb060, DirectX_CRunningSession_Construct);
+S3RE_FUNCTION(0x005bb200, DirectX_CRunningSession_GetInstance);
+S3RE_FUNCTION(0x005bb210, DirectX_CRunningSession_GetName);
+S3RE_FUNCTION(0x005bb340, DirectX_CRunningSession_Equals);
+S3RE_FUNCTION(0x005bb3a0, DirectX_CRunningSession_Less);
+S3RE_FUNCTION(0x005bb800, DirectX_CGameNetSession_IsLobbyConnected);
 
 }  // namespace s3re::game

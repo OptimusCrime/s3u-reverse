@@ -26,7 +26,7 @@
 #include "game/globals.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/media.h"
 #include "system/text_format.h"
@@ -118,7 +118,6 @@ void MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
     GameDebugLog(texts::kStopAviEnd3);
 }
 
-using StopVideoFn = decltype(&MenuDrawer_StopVideo);
-S3RE_HOOK(0x00498d60, MenuDrawer_StopVideo, StopVideoFn, Original_MenuDrawer_StopVideo, MenuDrawer_StopVideo);
+S3RE_FUNCTION(0x00498d60, MenuDrawer_StopVideo);
 
 }  // namespace s3re::game

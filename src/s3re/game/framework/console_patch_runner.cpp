@@ -66,7 +66,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
@@ -335,7 +335,6 @@ void FindPendingPatch(Runner* r) {
     framework::ConstructFromText(&location, texts::kEmpty, &allocator);
     S3RE_TRY {
         const std::uint32_t error = LastSystemError();
-        using ThrowFn = void (*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
         Win32_ThrowWin32Error(texts::kVerifyDuplicateHandle,
                                           texts::kConsoleFile, line, error, &location);
     } S3RE_FINALLY {
@@ -535,8 +534,6 @@ void CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void*) {
     } S3RE_END;
 }
 
-using RunPatchesFn = decltype(&CConsoleThread_RunPatches);
-S3RE_HOOK(0x00407c30, CConsoleThread_RunPatches, RunPatchesFn, Original_CConsoleThread_RunPatches,
-          CConsoleThread_RunPatches);
+S3RE_FUNCTION(0x00407c30, CConsoleThread_RunPatches);
 
 }  // namespace s3re::game

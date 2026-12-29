@@ -20,7 +20,7 @@
 //   else png_create_struct(2), zeroed again (png_info_init inlined).
 
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
@@ -48,22 +48,14 @@ void* png_zalloc(void* png, std::uint32_t items, std::uint32_t size);
 void png_zfree(void* png, void* block);
 PngInfo* png_create_info_struct(PngStruct* png);
 
-using CreateStructFn = decltype(&png_create_struct);
-S3RE_HOOK(0x005aa000, png_create_struct, CreateStructFn, Original_png_create_struct, png_create_struct);
-using DestroyStructFn = decltype(&png_destroy_struct);
-S3RE_HOOK(0x005aa050, png_destroy_struct, DestroyStructFn, Original_png_destroy_struct, png_destroy_struct);
-using PngMallocFn = decltype(&png_malloc);
-S3RE_HOOK(0x005aa060, png_malloc, PngMallocFn, Original_png_malloc, png_malloc);
-using MemcpyCheckFn = decltype(&png_memcpy_check);
-S3RE_HOOK(0x005aa0c0, png_memcpy_check, MemcpyCheckFn, Original_png_memcpy_check, png_memcpy_check);
-using MemsetCheckFn = decltype(&png_memset_check);
-S3RE_HOOK(0x005aa0f0, png_memset_check, MemsetCheckFn, Original_png_memset_check, png_memset_check);
-using ZallocFn = decltype(&png_zalloc);
-S3RE_HOOK(0x005a4e30, png_zalloc, ZallocFn, Original_png_zalloc, png_zalloc);
-using ZfreeFn = decltype(&png_zfree);
-S3RE_HOOK(0x005a4ea0, png_zfree, ZfreeFn, Original_png_zfree, png_zfree);
-using CreateInfoFn = decltype(&png_create_info_struct);
-S3RE_HOOK(0x005a4f30, png_create_info_struct, CreateInfoFn, Original_png_create_info_struct, png_create_info_struct);
+S3RE_FUNCTION(0x005aa000, png_create_struct);
+S3RE_FUNCTION(0x005aa050, png_destroy_struct);
+S3RE_FUNCTION(0x005aa060, png_malloc);
+S3RE_FUNCTION(0x005aa0c0, png_memcpy_check);
+S3RE_FUNCTION(0x005aa0f0, png_memset_check);
+S3RE_FUNCTION(0x005a4e30, png_zalloc);
+S3RE_FUNCTION(0x005a4ea0, png_zfree);
+S3RE_FUNCTION(0x005a4f30, png_create_info_struct);
 
 // Purpose: Allocates libpng's main or info structure, zeroed.
 void* png_create_struct(std::int32_t type) {

@@ -41,7 +41,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -86,9 +86,6 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 }
 
 }  // namespace
-
-using AroundFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                   std::uint32_t y);
 
 // Purpose: Map generation: turns the placeholder terrain 0xf3 into a real terrain type.
 std::uint32_t CGameData_ReplaceTerrainF3(CGameData* world, void*, std::uint32_t newType) {
@@ -154,16 +151,9 @@ void CGameData_UpdateBorderFlagsAround(CGameData* world, void*, std::uint32_t x,
     }
 }
 
-using ReplaceF3Fn = decltype(&CGameData_ReplaceTerrainF3);
-S3RE_HOOK(0x0051a400, CGameData_ReplaceTerrainF3, ReplaceF3Fn, Original_CGameData_ReplaceTerrainF3,
-          CGameData_ReplaceTerrainF3);
-using SpreadTerrainFn = decltype(&CGameData_SpreadTerrainRandomly);
-S3RE_HOOK(0x00519330, CGameData_SpreadTerrainRandomly, SpreadTerrainFn,
-          Original_CGameData_SpreadTerrainRandomly, CGameData_SpreadTerrainRandomly);
-S3RE_HOOK(0x0051a460, CGameData_UpdateBorderFlagsAround, decltype(&CGameData_UpdateBorderFlagsAround), Original_CGameData_UpdateBorderFlagsAround,
-          CGameData_UpdateBorderFlagsAround);
-
-using NoArgsFn = std::uint32_t (*)(CGameData* world, void* edx);
+S3RE_FUNCTION(0x0051a400, CGameData_ReplaceTerrainF3);
+S3RE_FUNCTION(0x00519330, CGameData_SpreadTerrainRandomly);
+S3RE_FUNCTION(0x0051a460, CGameData_UpdateBorderFlagsAround);
 
 // Purpose: Map generation: lets one terrain grow randomly into its neighbour terrain by one step (via a
 // temporary marker, so new tiles don't keep growing in the same pass).
@@ -185,10 +175,8 @@ std::uint32_t CGameData_UpdateAllBorderFlags(CGameData* world, void*) {
     return size();
 }
 
-using GrowTerrainFn = decltype(&CGameData_GrowTerrain);
-S3RE_HOOK(0x00519470, CGameData_GrowTerrain, GrowTerrainFn, Original_CGameData_GrowTerrain, CGameData_GrowTerrain);
-S3RE_HOOK(0x0051a420, CGameData_UpdateAllBorderFlags, decltype(&CGameData_UpdateAllBorderFlags), Original_CGameData_UpdateAllBorderFlags,
-          CGameData_UpdateAllBorderFlags);
+S3RE_FUNCTION(0x00519470, CGameData_GrowTerrain);
+S3RE_FUNCTION(0x0051a420, CGameData_UpdateAllBorderFlags);
 
 // ---------------------------------------------------------------------------
 // CGameData::TileShade (0x00519720): (x, y) -> a brightness 0..127 for the
@@ -215,8 +203,7 @@ std::uint32_t CGameData_TileShade(CGameData* world, void*, std::uint32_t x, std:
     return static_cast<std::uint32_t>(shade < 0 ? 0 : shade > 127 ? 127 : shade);
 }
 
-using TileShadeFn = decltype(&CGameData_TileShade);
-S3RE_HOOK(0x00519720, CGameData_TileShade, TileShadeFn, Original_CGameData_TileShade, CGameData_TileShade);
+S3RE_FUNCTION(0x00519720, CGameData_TileShade);
 
 // CGameData::InitTileShadesAndMapEdge (0x00519e80): () thiscall, called by InitAfterMapLoad: every inner
 //   tile (x, y in 1 .. size - 2; the bounds re-read, unsigned, y the outer loop) gets shade = TileShade(x,
@@ -261,7 +248,6 @@ std::uint32_t CGameData_InitTileShadesAndMapEdge(CGameData* world, void*) {
     return 0;
 }
 
-S3RE_HOOK(0x00519e80, CGameData_InitTileShadesAndMapEdge, decltype(&CGameData_InitTileShadesAndMapEdge), Original_CGameData_InitTileShadesAndMapEdge,
-          CGameData_InitTileShadesAndMapEdge);
+S3RE_FUNCTION(0x00519e80, CGameData_InitTileShadesAndMapEdge);
 
 }  // namespace s3re::game

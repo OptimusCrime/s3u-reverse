@@ -15,7 +15,7 @@
 // (CMenuSharedData::ConnectToLobby 0x4676e0, which hands the list to
 // CLobbyClient, and the console's enter-state code) only read it later, and
 // nothing writes it back to the registry. So the hook on ReadSettings
-// (S3RE_HOOK_ALWAYS: our ReadSettings, or the original in original mode)
+// (S3RE_TOOLED_FUNCTION: our ReadSettings, or the original in original mode)
 // replaces the list after the call with the one given entry, through the
 // game's own vector code (resize(0) 0x40a580, length 0, insertAt 0x4148a0,
 // as ReadSettings fills it). Registry and hosts file stay untouched. The
@@ -161,7 +161,7 @@
 #include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
@@ -221,11 +221,7 @@ void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
 namespace {
 
 void GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx) {
-    if (hooks::OriginalMode()) {
-        game::config_registry::Original_GameConfig_ReadSettings(self, edx);
-    } else {
-        game::config_registry::GameConfig_ReadSettings(self, edx);
-    }
+    game::config_registry::GameConfig_ReadSettings(self, edx);
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
         auto* servers = &self->index_servers;
@@ -663,6 +659,5 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
 // The configuration's registry reader, ours (console_config_read_settings.cpp)
 // or the original in original mode, then --lobby-server.
 namespace s3re::game::config_registry {
-S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, decltype(&GameConfig_ReadSettings), Original_GameConfig_ReadSettings,
-                 ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
+S3RE_TOOLED_FUNCTION(0x0040d700, ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
 }  // namespace s3re::game::config_registry

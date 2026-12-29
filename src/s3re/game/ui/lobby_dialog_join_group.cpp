@@ -38,7 +38,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -150,8 +150,6 @@ std::uint32_t CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t
     return 0;
 }
 
-using JoinGroupAtFn = decltype(&CLobbyDialog_JoinGroupAt);
-S3RE_HOOK(0x00442c90, CLobbyDialog_JoinGroupAt, JoinGroupAtFn, Original_LobbyDialog_JoinGroupAt,
-          CLobbyDialog_JoinGroupAt);
+S3RE_FUNCTION(0x00442c90, CLobbyDialog_JoinGroupAt);
 
 }  // namespace s3re::game::ui

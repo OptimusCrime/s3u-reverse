@@ -82,7 +82,7 @@
 #include "game/net/lobby_message_fields.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/exceptions.h"
@@ -248,9 +248,6 @@ constexpr std::uint32_t kThirdTextSkipPlayer = 0x1e;
 
 }  // namespace
 
-using DwordGetterFn = std::uint32_t (*)(framework::CLMGeneric* self, void* edx);
-using AddressGetterFn = void* (*)(framework::CLMGeneric* self, void* edx, void* result);
-
 // Purpose (each): Reads a numeric field of a message received from the
 // lobby server (checking the message's size first).
 #define S3RE_LOBBY_DWORD(name, check, offset)                       \
@@ -330,48 +327,48 @@ S3RE_LOBBY_READ_TEXT(Lobby_CLMMessage33_GetText1, 0x10)
 S3RE_LOBBY_SECOND_TEXT(Lobby_CLMMessage33_GetText2, &Lobby_CLMMessage33_GetText1, kSecondTextSkip)
 S3RE_LOBBY_THIRD_TEXT(Lobby_CLMMessage33_GetText3, &Lobby_CLMMessage33_GetText1, &Lobby_CLMMessage33_GetText2, kThirdTextSkip)
 
-S3RE_HOOK(0x005e1e30, Lobby_CLMResult_GetDword4, decltype(&Lobby_CLMResult_GetDword4), Original_Lobby_CLMResult_GetDword4, Lobby_CLMResult_GetDword4);
-S3RE_HOOK(0x005e2080, Lobby_CLMResult_GetDword8, decltype(&Lobby_CLMResult_GetDword8), Original_Lobby_CLMResult_GetDword8, Lobby_CLMResult_GetDword8);
-S3RE_HOOK(0x005e22f0, Lobby_CLMMessage11_GetDword4, decltype(&Lobby_CLMMessage11_GetDword4), Original_Lobby_CLMMessage11_GetDword4, Lobby_CLMMessage11_GetDword4);
-S3RE_HOOK(0x005e2540, Lobby_CLMMessage11_GetDword8, decltype(&Lobby_CLMMessage11_GetDword8), Original_Lobby_CLMMessage11_GetDword8, Lobby_CLMMessage11_GetDword8);
-S3RE_HOOK(0x005e2790, Lobby_CLMMessage11_GetTextC, decltype(&Lobby_CLMMessage11_GetTextC), Original_Lobby_CLMMessage11_GetTextC, Lobby_CLMMessage11_GetTextC);
-S3RE_HOOK(0x005e2b50, Lobby_CLMChatMessage2_GetText, decltype(&Lobby_CLMChatMessage2_GetText), Original_Lobby_CLMChatMessage2_GetText, Lobby_CLMChatMessage2_GetText);
-S3RE_HOOK(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1, decltype(&Lobby_CLMAddGroupToGroup_GetText1), Original_Lobby_CLMAddGroupToGroup_GetText1, Lobby_CLMAddGroupToGroup_GetText1);
-S3RE_HOOK(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2, decltype(&Lobby_CLMAddGroupToGroup_GetText2), Original_Lobby_CLMAddGroupToGroup_GetText2, Lobby_CLMAddGroupToGroup_GetText2);
-S3RE_HOOK(0x005e3160, Lobby_CLMAddGroupToGroup_GetText3, decltype(&Lobby_CLMAddGroupToGroup_GetText3), Original_Lobby_CLMAddGroupToGroup_GetText3, Lobby_CLMAddGroupToGroup_GetText3);
-S3RE_HOOK(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1, decltype(&Lobby_CLMAddGroupToGroup2_GetText1), Original_Lobby_CLMAddGroupToGroup2_GetText1, Lobby_CLMAddGroupToGroup2_GetText1);
-S3RE_HOOK(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2, decltype(&Lobby_CLMAddGroupToGroup2_GetText2), Original_Lobby_CLMAddGroupToGroup2_GetText2, Lobby_CLMAddGroupToGroup2_GetText2);
-S3RE_HOOK(0x005e3f80, Lobby_CLMAddGroupToGroup2_GetText3, decltype(&Lobby_CLMAddGroupToGroup2_GetText3), Original_Lobby_CLMAddGroupToGroup2_GetText3, Lobby_CLMAddGroupToGroup2_GetText3);
-S3RE_HOOK(0x005e4970, Lobby_CLMRemoveGroupFromGroup_GetDword4, decltype(&Lobby_CLMRemoveGroupFromGroup_GetDword4), Original_Lobby_CLMRemoveGroupFromGroup_GetDword4, Lobby_CLMRemoveGroupFromGroup_GetDword4);
-S3RE_HOOK(0x005e4bc0, Lobby_CLMRemoveGroupFromGroup_GetDword8, decltype(&Lobby_CLMRemoveGroupFromGroup_GetDword8), Original_Lobby_CLMRemoveGroupFromGroup_GetDword8, Lobby_CLMRemoveGroupFromGroup_GetDword8);
-S3RE_HOOK(0x005e4ed0, Lobby_CLMAddPlayerToGroup_GetDword4, decltype(&Lobby_CLMAddPlayerToGroup_GetDword4), Original_Lobby_CLMAddPlayerToGroup_GetDword4, Lobby_CLMAddPlayerToGroup_GetDword4);
-S3RE_HOOK(0x005e5120, Lobby_CLMAddPlayerToGroup_GetDword8, decltype(&Lobby_CLMAddPlayerToGroup_GetDword8), Original_Lobby_CLMAddPlayerToGroup_GetDword8, Lobby_CLMAddPlayerToGroup_GetDword8);
-S3RE_HOOK(0x005e5370, Lobby_CLMAddPlayerToGroup_GetAddress, decltype(&Lobby_CLMAddPlayerToGroup_GetAddress), Original_Lobby_CLMAddPlayerToGroup_GetAddress, Lobby_CLMAddPlayerToGroup_GetAddress);
-S3RE_HOOK(0x005e55f0, Lobby_CLMAddPlayerToGroup_GetText, decltype(&Lobby_CLMAddPlayerToGroup_GetText), Original_Lobby_CLMAddPlayerToGroup_GetText, Lobby_CLMAddPlayerToGroup_GetText);
-S3RE_HOOK(0x005e5940, Lobby_CLMMessage37_GetDword4, decltype(&Lobby_CLMMessage37_GetDword4), Original_Lobby_CLMMessage37_GetDword4, Lobby_CLMMessage37_GetDword4);
-S3RE_HOOK(0x005e5b90, Lobby_CLMMessage37_GetDword8, decltype(&Lobby_CLMMessage37_GetDword8), Original_Lobby_CLMMessage37_GetDword8, Lobby_CLMMessage37_GetDword8);
-S3RE_HOOK(0x005e5de0, Lobby_CLMMessage37_GetAddress, decltype(&Lobby_CLMMessage37_GetAddress), Original_Lobby_CLMMessage37_GetAddress, Lobby_CLMMessage37_GetAddress);
-S3RE_HOOK(0x005e6060, Lobby_CLMMessage37_GetText1, decltype(&Lobby_CLMMessage37_GetText1), Original_Lobby_CLMMessage37_GetText1, Lobby_CLMMessage37_GetText1);
-S3RE_HOOK(0x005e63b0, Lobby_CLMMessage37_GetText2, decltype(&Lobby_CLMMessage37_GetText2), Original_Lobby_CLMMessage37_GetText2, Lobby_CLMMessage37_GetText2);
-S3RE_HOOK(0x005e6740, Lobby_CLMMessage37_GetText3, decltype(&Lobby_CLMMessage37_GetText3), Original_Lobby_CLMMessage37_GetText3, Lobby_CLMMessage37_GetText3);
-S3RE_HOOK(0x005e6920, Lobby_CLMMessage38_GetDword4, decltype(&Lobby_CLMMessage38_GetDword4), Original_Lobby_CLMMessage38_GetDword4, Lobby_CLMMessage38_GetDword4);
-S3RE_HOOK(0x005e6b70, Lobby_CLMMessage38_GetDword8, decltype(&Lobby_CLMMessage38_GetDword8), Original_Lobby_CLMMessage38_GetDword8, Lobby_CLMMessage38_GetDword8);
-S3RE_HOOK(0x005e6dc0, Lobby_CLMMessage38_GetAddress, decltype(&Lobby_CLMMessage38_GetAddress), Original_Lobby_CLMMessage38_GetAddress, Lobby_CLMMessage38_GetAddress);
-S3RE_HOOK(0x005e7040, Lobby_CLMMessage38_GetText1, decltype(&Lobby_CLMMessage38_GetText1), Original_Lobby_CLMMessage38_GetText1, Lobby_CLMMessage38_GetText1);
-S3RE_HOOK(0x005e7390, Lobby_CLMMessage38_GetText2, decltype(&Lobby_CLMMessage38_GetText2), Original_Lobby_CLMMessage38_GetText2, Lobby_CLMMessage38_GetText2);
-S3RE_HOOK(0x005e7720, Lobby_CLMMessage38_GetText3, decltype(&Lobby_CLMMessage38_GetText3), Original_Lobby_CLMMessage38_GetText3, Lobby_CLMMessage38_GetText3);
-S3RE_HOOK(0x005e7b60, Lobby_CLMRemovePlayerFromGroup_GetDword4, decltype(&Lobby_CLMRemovePlayerFromGroup_GetDword4), Original_Lobby_CLMRemovePlayerFromGroup_GetDword4, Lobby_CLMRemovePlayerFromGroup_GetDword4);
-S3RE_HOOK(0x005e7db0, Lobby_CLMRemovePlayerFromGroup_GetDword8, decltype(&Lobby_CLMRemovePlayerFromGroup_GetDword8), Original_Lobby_CLMRemovePlayerFromGroup_GetDword8, Lobby_CLMRemovePlayerFromGroup_GetDword8);
-S3RE_HOOK(0x005e8000, Lobby_CLMMessage14_GetDword4, decltype(&Lobby_CLMMessage14_GetDword4), Original_Lobby_CLMMessage14_GetDword4, Lobby_CLMMessage14_GetDword4);
-S3RE_HOOK(0x005e8250, Lobby_CLMMessage36_GetText, decltype(&Lobby_CLMMessage36_GetText), Original_Lobby_CLMMessage36_GetText, Lobby_CLMMessage36_GetText);
-S3RE_HOOK(0x005e83f0, Lobby_CLMMessage18_GetDword4, decltype(&Lobby_CLMMessage18_GetDword4), Original_Lobby_CLMMessage18_GetDword4, Lobby_CLMMessage18_GetDword4);
-S3RE_HOOK(0x005e9fc0, Lobby_CLMMessage21_GetText, decltype(&Lobby_CLMMessage21_GetText), Original_Lobby_CLMMessage21_GetText, Lobby_CLMMessage21_GetText);
-S3RE_HOOK(0x005ea450, Lobby_CLMUpdateGroup_GetText1, decltype(&Lobby_CLMUpdateGroup_GetText1), Original_Lobby_CLMUpdateGroup_GetText1, Lobby_CLMUpdateGroup_GetText1);
-S3RE_HOOK(0x005ea580, Lobby_CLMUpdateGroup_GetText2, decltype(&Lobby_CLMUpdateGroup_GetText2), Original_Lobby_CLMUpdateGroup_GetText2, Lobby_CLMUpdateGroup_GetText2);
-S3RE_HOOK(0x005ea720, Lobby_CLMUpdateGroup_GetText3, decltype(&Lobby_CLMUpdateGroup_GetText3), Original_Lobby_CLMUpdateGroup_GetText3, Lobby_CLMUpdateGroup_GetText3);
-S3RE_HOOK(0x005eb1c0, Lobby_CLMMessage33_GetText1, decltype(&Lobby_CLMMessage33_GetText1), Original_Lobby_CLMMessage33_GetText1, Lobby_CLMMessage33_GetText1);
-S3RE_HOOK(0x005eb2f0, Lobby_CLMMessage33_GetText2, decltype(&Lobby_CLMMessage33_GetText2), Original_Lobby_CLMMessage33_GetText2, Lobby_CLMMessage33_GetText2);
-S3RE_HOOK(0x005eb490, Lobby_CLMMessage33_GetText3, decltype(&Lobby_CLMMessage33_GetText3), Original_Lobby_CLMMessage33_GetText3, Lobby_CLMMessage33_GetText3);
+S3RE_FUNCTION(0x005e1e30, Lobby_CLMResult_GetDword4);
+S3RE_FUNCTION(0x005e2080, Lobby_CLMResult_GetDword8);
+S3RE_FUNCTION(0x005e22f0, Lobby_CLMMessage11_GetDword4);
+S3RE_FUNCTION(0x005e2540, Lobby_CLMMessage11_GetDword8);
+S3RE_FUNCTION(0x005e2790, Lobby_CLMMessage11_GetTextC);
+S3RE_FUNCTION(0x005e2b50, Lobby_CLMChatMessage2_GetText);
+S3RE_FUNCTION(0x005e2e90, Lobby_CLMAddGroupToGroup_GetText1);
+S3RE_FUNCTION(0x005e2fc0, Lobby_CLMAddGroupToGroup_GetText2);
+S3RE_FUNCTION(0x005e3160, Lobby_CLMAddGroupToGroup_GetText3);
+S3RE_FUNCTION(0x005e3cb0, Lobby_CLMAddGroupToGroup2_GetText1);
+S3RE_FUNCTION(0x005e3de0, Lobby_CLMAddGroupToGroup2_GetText2);
+S3RE_FUNCTION(0x005e3f80, Lobby_CLMAddGroupToGroup2_GetText3);
+S3RE_FUNCTION(0x005e4970, Lobby_CLMRemoveGroupFromGroup_GetDword4);
+S3RE_FUNCTION(0x005e4bc0, Lobby_CLMRemoveGroupFromGroup_GetDword8);
+S3RE_FUNCTION(0x005e4ed0, Lobby_CLMAddPlayerToGroup_GetDword4);
+S3RE_FUNCTION(0x005e5120, Lobby_CLMAddPlayerToGroup_GetDword8);
+S3RE_FUNCTION(0x005e5370, Lobby_CLMAddPlayerToGroup_GetAddress);
+S3RE_FUNCTION(0x005e55f0, Lobby_CLMAddPlayerToGroup_GetText);
+S3RE_FUNCTION(0x005e5940, Lobby_CLMMessage37_GetDword4);
+S3RE_FUNCTION(0x005e5b90, Lobby_CLMMessage37_GetDword8);
+S3RE_FUNCTION(0x005e5de0, Lobby_CLMMessage37_GetAddress);
+S3RE_FUNCTION(0x005e6060, Lobby_CLMMessage37_GetText1);
+S3RE_FUNCTION(0x005e63b0, Lobby_CLMMessage37_GetText2);
+S3RE_FUNCTION(0x005e6740, Lobby_CLMMessage37_GetText3);
+S3RE_FUNCTION(0x005e6920, Lobby_CLMMessage38_GetDword4);
+S3RE_FUNCTION(0x005e6b70, Lobby_CLMMessage38_GetDword8);
+S3RE_FUNCTION(0x005e6dc0, Lobby_CLMMessage38_GetAddress);
+S3RE_FUNCTION(0x005e7040, Lobby_CLMMessage38_GetText1);
+S3RE_FUNCTION(0x005e7390, Lobby_CLMMessage38_GetText2);
+S3RE_FUNCTION(0x005e7720, Lobby_CLMMessage38_GetText3);
+S3RE_FUNCTION(0x005e7b60, Lobby_CLMRemovePlayerFromGroup_GetDword4);
+S3RE_FUNCTION(0x005e7db0, Lobby_CLMRemovePlayerFromGroup_GetDword8);
+S3RE_FUNCTION(0x005e8000, Lobby_CLMMessage14_GetDword4);
+S3RE_FUNCTION(0x005e8250, Lobby_CLMMessage36_GetText);
+S3RE_FUNCTION(0x005e83f0, Lobby_CLMMessage18_GetDword4);
+S3RE_FUNCTION(0x005e9fc0, Lobby_CLMMessage21_GetText);
+S3RE_FUNCTION(0x005ea450, Lobby_CLMUpdateGroup_GetText1);
+S3RE_FUNCTION(0x005ea580, Lobby_CLMUpdateGroup_GetText2);
+S3RE_FUNCTION(0x005ea720, Lobby_CLMUpdateGroup_GetText3);
+S3RE_FUNCTION(0x005eb1c0, Lobby_CLMMessage33_GetText1);
+S3RE_FUNCTION(0x005eb2f0, Lobby_CLMMessage33_GetText2);
+S3RE_FUNCTION(0x005eb490, Lobby_CLMMessage33_GetText3);
 // clang-format on
 
 // ---------------------------------------------------------------------------
@@ -605,19 +602,19 @@ std::uint32_t Lobby_CLMMessage33_GetCount(s3re::game::framework::CLMGeneric* sel
 }
 
 // clang-format off
-S3RE_HOOK(0x005e3340, Lobby_CLMAddGroupToGroup_GetGroup, decltype(&Lobby_CLMAddGroupToGroup_GetGroup), Original_Lobby_CLMAddGroupToGroup_GetGroup, Lobby_CLMAddGroupToGroup_GetGroup);
-S3RE_HOOK(0x005e4160, Lobby_CLMAddGroupToGroup2_GetGroup, decltype(&Lobby_CLMAddGroupToGroup2_GetGroup), Original_Lobby_CLMAddGroupToGroup2_GetGroup, Lobby_CLMAddGroupToGroup2_GetGroup);
-S3RE_HOOK(0x005ea900, Lobby_CLMUpdateGroup_GetGroup, decltype(&Lobby_CLMUpdateGroup_GetGroup), Original_Lobby_CLMUpdateGroup_GetGroup, Lobby_CLMUpdateGroup_GetGroup);
-S3RE_HOOK(0x005eb670, Lobby_CLMMessage33_GetGroup, decltype(&Lobby_CLMMessage33_GetGroup), Original_Lobby_CLMMessage33_GetGroup, Lobby_CLMMessage33_GetGroup);
-S3RE_HOOK(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue, decltype(&Lobby_CLMAddGroupToGroup_GetValue), Original_Lobby_CLMAddGroupToGroup_GetValue, Lobby_CLMAddGroupToGroup_GetValue);
-S3RE_HOOK(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue, decltype(&Lobby_CLMAddGroupToGroup2_GetValue), Original_Lobby_CLMAddGroupToGroup2_GetValue, Lobby_CLMAddGroupToGroup2_GetValue);
-S3RE_HOOK(0x005e3880, Lobby_CLMAddGroupToGroup_GetData, decltype(&Lobby_CLMAddGroupToGroup_GetData), Original_Lobby_CLMAddGroupToGroup_GetData, Lobby_CLMAddGroupToGroup_GetData);
-S3RE_HOOK(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData, decltype(&Lobby_CLMAddGroupToGroup2_GetData), Original_Lobby_CLMAddGroupToGroup2_GetData, Lobby_CLMAddGroupToGroup2_GetData);
-S3RE_HOOK(0x005e6550, Lobby_CLMMessage37_GetCount, decltype(&Lobby_CLMMessage37_GetCount), Original_Lobby_CLMMessage37_GetCount, Lobby_CLMMessage37_GetCount);
-S3RE_HOOK(0x005e7530, Lobby_CLMMessage38_GetCount, decltype(&Lobby_CLMMessage38_GetCount), Original_Lobby_CLMMessage38_GetCount, Lobby_CLMMessage38_GetCount);
-S3RE_HOOK(0x005e7900, Lobby_CLMMessage38_GetCount2, decltype(&Lobby_CLMMessage38_GetCount2), Original_Lobby_CLMMessage38_GetCount2, Lobby_CLMMessage38_GetCount2);
-S3RE_HOOK(0x005eac10, Lobby_CLMUpdateGroup_GetCount, decltype(&Lobby_CLMUpdateGroup_GetCount), Original_Lobby_CLMUpdateGroup_GetCount, Lobby_CLMUpdateGroup_GetCount);
-S3RE_HOOK(0x005eb9c0, Lobby_CLMMessage33_GetCount, decltype(&Lobby_CLMMessage33_GetCount), Original_Lobby_CLMMessage33_GetCount, Lobby_CLMMessage33_GetCount);
+S3RE_FUNCTION(0x005e3340, Lobby_CLMAddGroupToGroup_GetGroup);
+S3RE_FUNCTION(0x005e4160, Lobby_CLMAddGroupToGroup2_GetGroup);
+S3RE_FUNCTION(0x005ea900, Lobby_CLMUpdateGroup_GetGroup);
+S3RE_FUNCTION(0x005eb670, Lobby_CLMMessage33_GetGroup);
+S3RE_FUNCTION(0x005e3660, Lobby_CLMAddGroupToGroup_GetValue);
+S3RE_FUNCTION(0x005e44c0, Lobby_CLMAddGroupToGroup2_GetValue);
+S3RE_FUNCTION(0x005e3880, Lobby_CLMAddGroupToGroup_GetData);
+S3RE_FUNCTION(0x005e46e0, Lobby_CLMAddGroupToGroup2_GetData);
+S3RE_FUNCTION(0x005e6550, Lobby_CLMMessage37_GetCount);
+S3RE_FUNCTION(0x005e7530, Lobby_CLMMessage38_GetCount);
+S3RE_FUNCTION(0x005e7900, Lobby_CLMMessage38_GetCount2);
+S3RE_FUNCTION(0x005eac10, Lobby_CLMUpdateGroup_GetCount);
+S3RE_FUNCTION(0x005eb9c0, Lobby_CLMMessage33_GetCount);
 
 // ---------------------------------------------------------------------------
 // CLMMessage35::GetTexts
@@ -627,14 +624,11 @@ namespace {
 
 constexpr std::int32_t kTextsCursor = 8;              // the list follows the header and one dword
 
-using TextListFn = watcom::StringVector* (*)(framework::CLMGeneric* self, void* edx, watcom::StringVector* result);
-
 }  // namespace
 
 s3re::watcom::StringVector* Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* edx, s3re::watcom::StringVector* result);
 
-S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, decltype(&Lobby_CLMMessage35_GetTexts), Original_Lobby_CLMMessage35_GetTexts,
-          Lobby_CLMMessage35_GetTexts);
+S3RE_FUNCTION(0x005e2cf0, Lobby_CLMMessage35_GetTexts);
 
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.

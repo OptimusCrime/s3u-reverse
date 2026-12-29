@@ -33,7 +33,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -113,8 +113,6 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
 
 }  // namespace
 
-using ReceivedAcknowledgeFn = std::uint32_t (*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
-
 // Purpose: Handles the acknowledgement of a sent message block: advances
 // the in-sequence acknowledgement counter, adds the block's sends and bytes
 // to the statistics and forgets the block.
@@ -143,7 +141,6 @@ void Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* s
     Lobby_MessageBlockDict_RemoveKey(&p->sentBlocks, nullptr, &msgid);
 }
 
-S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),
-          Original_Lobby_CPlayerProtocol_ReceivedAcknowledge, Lobby_CPlayerProtocol_ReceivedAcknowledge);
+S3RE_FUNCTION(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge);
 
 }  // namespace s3re::game

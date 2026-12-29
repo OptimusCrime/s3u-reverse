@@ -21,7 +21,7 @@
 // arguments, plain ret; callers don't use EAX.
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -49,8 +49,7 @@ std::uint32_t TileDistance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1,
     return dy > dx ? dy : dx;
 }
 
-using TileDistanceFn = decltype(&TileDistance);
-S3RE_HOOK(0x004ff320, TileDistance, TileDistanceFn, Original_TileDistance, TileDistance);
+S3RE_FUNCTION(0x004ff320, TileDistance);
 
 // Purpose: Searches over the map mark the tiles they have visited. Instead of clearing all marks before
 // every search, the game uses a new mark number per search; this starts the next one, and only
@@ -73,8 +72,6 @@ void CGameData_NextSearchGeneration(CGameData* world, void* /*edx*/) {
     generation = 1;
 }
 
-using NextSearchGenerationFn = decltype(&CGameData_NextSearchGeneration);
-S3RE_HOOK(0x004ff3f0, CGameData_NextSearchGeneration, NextSearchGenerationFn,
-          Original_CGameData_NextSearchGeneration, CGameData_NextSearchGeneration);
+S3RE_FUNCTION(0x004ff3f0, CGameData_NextSearchGeneration);
 
 }  // namespace s3re::game

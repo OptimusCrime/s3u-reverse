@@ -32,7 +32,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
@@ -130,9 +130,6 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
 
 }  // namespace
 
-using SendMessageFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMGeneric* message,
-                                        std::uint32_t direct);
-
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
@@ -149,7 +146,6 @@ std::uint32_t Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProt
     return 0;
 }
 
-S3RE_HOOK(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage, decltype(&Lobby_CLobbyProtocol_SendProtocolMessage), Original_Lobby_CLobbyProtocol_SendProtocolMessage,
-          Lobby_CLobbyProtocol_SendProtocolMessage);
+S3RE_FUNCTION(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage);
 
 }  // namespace s3re::game

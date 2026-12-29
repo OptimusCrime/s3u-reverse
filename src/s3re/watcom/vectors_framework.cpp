@@ -19,7 +19,7 @@
 #include "game/framework/directdraw_device_layout.h"
 #include "game/graphics/direct_draw.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>
@@ -51,13 +51,9 @@ VectorBase* VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capa
     return ConstructVectorOf<WCValOrderedVector<SystemFont*>>(self, capacity, grow);
 }
 
-S3RE_HOOK(0x00427de0, VectorDestructor_427de0, decltype(&VectorDestructor_427de0), Original_VectorDestructor_427de0,
-          VectorDestructor_427de0);
-S3RE_HOOK(0x005b7c10, VectorDestructor_5b7c10, decltype(&VectorDestructor_5b7c10), Original_VectorDestructor_5b7c10,
-          VectorDestructor_5b7c10);
-S3RE_HOOK(0x005b7ac0, ElementVectorDestructor_5b7ac0, decltype(&ElementVectorDestructor_5b7ac0),
-          Original_ElementVectorDestructor_5b7ac0, ElementVectorDestructor_5b7ac0);
-S3RE_HOOK(0x00427d60, VectorConstructor_427d60, decltype(&VectorConstructor_427d60), Original_VectorConstructor_427d60,
-          VectorConstructor_427d60);
+S3RE_FUNCTION(0x00427de0, VectorDestructor_427de0);
+S3RE_FUNCTION(0x005b7c10, VectorDestructor_5b7c10);
+S3RE_FUNCTION(0x005b7ac0, ElementVectorDestructor_5b7ac0);
+S3RE_FUNCTION(0x00427d60, VectorConstructor_427d60);
 
 }  // namespace s3re::watcom

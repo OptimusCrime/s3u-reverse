@@ -28,7 +28,7 @@
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -110,13 +110,10 @@ net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
 
 }  // namespace
 
-using OnLogicRequestFn = std::uint32_t (*)(net::NetThread* self, void* edx, const std::uint8_t* message);
-
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
 
-// The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
+// The hook (S3RE_TOOLED_FUNCTION, for --net-fixed-delay) is registered in
 // tooling/net_schedule.cpp.
-extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends

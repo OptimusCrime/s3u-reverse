@@ -11,7 +11,7 @@
 //   0..8.
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -42,7 +42,6 @@ std::uint32_t App_WaitTime(std::uint32_t kind) {
     return g_debugSwitch != 0 ? times.debug : times.normal;
 }
 
-using WaitTimeFn = decltype(&App_WaitTime);
-S3RE_HOOK(0x0040d0e0, App_WaitTime, WaitTimeFn, Original_App_WaitTime, App_WaitTime);
+S3RE_FUNCTION(0x0040d0e0, App_WaitTime);
 
 }  // namespace s3re::game

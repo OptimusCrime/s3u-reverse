@@ -25,7 +25,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -95,9 +95,6 @@ void CLobbyDialog_OnOptionBox(CLobbyDialog* self, void*, s3re::game::ui::CScreen
     });
 }
 
-using OptionBoxFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t element);
-
-S3RE_HOOK(0x00444b40, CLobbyDialog_OnOptionBox, decltype(&CLobbyDialog_OnOptionBox), Original_LobbyDialog_OnOptionBox,
-          CLobbyDialog_OnOptionBox);
+S3RE_FUNCTION(0x00444b40, CLobbyDialog_OnOptionBox);
 
 }  // namespace s3re::game::ui

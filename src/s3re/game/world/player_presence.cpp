@@ -18,7 +18,7 @@
 
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -62,8 +62,6 @@ std::uint32_t CGameData_IsOtherPlayerNear(CGameData* world, void*, std::uint32_t
     return 0;
 }
 
-using NearFn = decltype(&CGameData_IsOtherPlayerNear);
-S3RE_HOOK(0x00510650, CGameData_IsOtherPlayerNear, NearFn, Original_CGameData_IsOtherPlayerNear,
-          CGameData_IsOtherPlayerNear);
+S3RE_FUNCTION(0x00510650, CGameData_IsOtherPlayerNear);
 
 }  // namespace s3re::game

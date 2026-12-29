@@ -23,7 +23,7 @@
 //   0x00472920 4  ulong                 WCVectorBase_ulong
 
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/skip_list.h"
 #include "watcom/vector_lifetime.h"
 
@@ -42,7 +42,6 @@ std::uint32_t VectorDestructor_4721c0(VectorBase* self, void*) {
     return DestroyVectorOf<WCPtrSortedVector<CExecuteType>>(self);
 }
 
-S3RE_HOOK(0x004721c0, VectorDestructor_4721c0, decltype(&VectorDestructor_4721c0), Original_VectorDestructor_4721c0,
-          VectorDestructor_4721c0);
+S3RE_FUNCTION(0x004721c0, VectorDestructor_4721c0);
 
 }  // namespace s3re::watcom

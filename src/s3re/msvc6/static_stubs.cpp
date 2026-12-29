@@ -5,7 +5,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/static_stub_callees.h"
 #include "msvc6/string.h"
 

@@ -24,7 +24,7 @@
 #include "game/settlers/settler_groups.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -92,8 +92,6 @@ std::uint32_t CGameData_FinishInitialising(CGameData* world, void*) {
     return 0;
 }
 
-using WorldFn = decltype(&CGameData_FinishInitialising);
-S3RE_HOOK(0x004fce90, CGameData_FinishInitialising, WorldFn, Original_CGameData_FinishInitialising,
-          CGameData_FinishInitialising);
+S3RE_FUNCTION(0x004fce90, CGameData_FinishInitialising);
 
 }  // namespace s3re::game

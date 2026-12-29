@@ -40,7 +40,7 @@
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -157,11 +157,8 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 std::uint32_t AI_Census_CountSettlers(AiAgentData* self, void* edx);
 std::uint32_t* AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
 
-using CountSettlersFn = decltype(&AI_Census_CountSettlers);
-S3RE_HOOK(0x0055b880, AI_Census_CountSettlers, CountSettlersFn, Original_AI_Census_CountSettlers,
-          AI_Census_CountSettlers);
-using FillFn = decltype(&AI_UninitializedFillPtrs);
-S3RE_HOOK(0x0055c020, AI_UninitializedFillPtrs, FillFn, Original_AI_UninitializedFillPtrs, AI_UninitializedFillPtrs);
+S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
+S3RE_FUNCTION(0x0055c020, AI_UninitializedFillPtrs);
 
 // Purpose: Counts the settlers of every player for the computer players
 // (soldiers by kind, geologists, thieves, pioneers, catapults), a slice of

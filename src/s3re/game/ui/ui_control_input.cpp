@@ -32,7 +32,7 @@
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -155,7 +155,6 @@ std::uint32_t CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedButton>* self
         if (sequence == kNoSequence) {
             countdown = kNoSequence;
         } else {
-            using GraphicsDataFn = std::uint32_t (*)();
             auto* graphics = Dialog_GraphicsData();
             countdown = graphics->SequenceFrameCount(static_cast<std::uint32_t>(sequence)) - 1;
         }
@@ -163,10 +162,7 @@ std::uint32_t CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedButton>* self
     return WithAlOne(button->Element()->Invalidate());
 }
 
-using OnLButtonDownFn = decltype(&CVScrollBar_OnLButtonDown);
-S3RE_HOOK(0x0041e470, CVScrollBar_OnLButtonDown, OnLButtonDownFn, Original_CVScrollBar_OnLButtonDown,
-          CVScrollBar_OnLButtonDown);
-using OnTimerFn = decltype(&CAnimatedButton_OnTimer);
-S3RE_HOOK(0x0041b1b0, CAnimatedButton_OnTimer, OnTimerFn, Original_CAnimatedButton_OnTimer, CAnimatedButton_OnTimer);
+S3RE_FUNCTION(0x0041e470, CVScrollBar_OnLButtonDown);
+S3RE_FUNCTION(0x0041b1b0, CAnimatedButton_OnTimer);
 
 }  // namespace s3re::game

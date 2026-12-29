@@ -35,7 +35,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -132,10 +132,7 @@ VectorBase* Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneri
     return RunInFrame(&GetServersBody, message, GetServersArgs{result});
 }
 
-using GetServersFn = decltype(&Lobby_CLMLobbyServerList_GetServers);
-S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
-                Original_Lobby_CLMLobbyServerList_GetServers,
-                Lobby_CLMLobbyServerList_GetServers);
+S3RE_FUNCTION(0x005e1710, Lobby_CLMLobbyServerList_GetServers);
 
 // Purpose: reads the lobby server list (pairs of texts, probably name and
 // address of each server) out of the lobby server's answer to the logon.

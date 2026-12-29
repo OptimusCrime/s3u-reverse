@@ -35,7 +35,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,8 +69,6 @@ static_assert(offsetof(TreeHeader, count) == 0xc);
 
 }  // namespace
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-
 std::uint32_t GLOBAL_EXPAND_EMPIRE_AGENT_Init(s3re::game::ai::ExpandEmpireAgent* self, void* edx);
 std::uint32_t COMPUTER_PLAYER_AGENT_Init(s3re::game::ai::ComputerPlayerAgent* self, void* edx);
 std::uint32_t T_MAP_WORKER_AGENT_Init(s3re::game::ai::MapWorkerAgent* self, void* edx);
@@ -85,8 +83,7 @@ std::uint32_t AI_CountPlayersTakingPart();
 
 // ---------------------------------------------------------------- the agents' Init and constructors
 
-S3RE_HOOK(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Init, decltype(&GLOBAL_EXPAND_EMPIRE_AGENT_Init), Original_GLOBAL_EXPAND_EMPIRE_AGENT_Init,
-          GLOBAL_EXPAND_EMPIRE_AGENT_Init);
+S3RE_FUNCTION(0x0056cd00, GLOBAL_EXPAND_EMPIRE_AGENT_Init);
 
 // Purpose: Sets up the agent that expands a computer player's land
 // (kind 3).
@@ -96,8 +93,7 @@ std::uint32_t GLOBAL_EXPAND_EMPIRE_AGENT_Init(ExpandEmpireAgent* self, void* /*e
     return 0;
 }
 
-S3RE_HOOK(0x00584680, COMPUTER_PLAYER_AGENT_Init, decltype(&COMPUTER_PLAYER_AGENT_Init), Original_COMPUTER_PLAYER_AGENT_Init,
-          COMPUTER_PLAYER_AGENT_Init);
+S3RE_FUNCTION(0x00584680, COMPUTER_PLAYER_AGENT_Init);
 
 // Purpose: Sets up the computer player's general agent (kind 5).
 std::uint32_t COMPUTER_PLAYER_AGENT_Init(ComputerPlayerAgent* self, void* /*edx*/) {
@@ -106,8 +102,7 @@ std::uint32_t COMPUTER_PLAYER_AGENT_Init(ComputerPlayerAgent* self, void* /*edx*
     return 0;
 }
 
-S3RE_HOOK(0x0057cda0, T_MAP_WORKER_AGENT_Init, decltype(&T_MAP_WORKER_AGENT_Init), Original_T_MAP_WORKER_AGENT_Init,
-          T_MAP_WORKER_AGENT_Init);
+S3RE_FUNCTION(0x0057cda0, T_MAP_WORKER_AGENT_Init);
 
 // Purpose: Sets up the map worker agent (patrols, towers; kind 6).
 std::uint32_t T_MAP_WORKER_AGENT_Init(MapWorkerAgent* agent, void* /*edx*/) {
@@ -119,7 +114,7 @@ std::uint32_t T_MAP_WORKER_AGENT_Init(MapWorkerAgent* agent, void* /*edx*/) {
     return 0;
 }
 
-S3RE_HOOK(0x0055ebe0, T_ATTACK_AGENT_Init, decltype(&T_ATTACK_AGENT_Init), Original_T_ATTACK_AGENT_Init, T_ATTACK_AGENT_Init);
+S3RE_FUNCTION(0x0055ebe0, T_ATTACK_AGENT_Init);
 
 // Purpose: Sets up the attack agent (kind 7).
 std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self, void* /*edx*/) {
@@ -129,8 +124,7 @@ std::uint32_t T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self, void* /*edx
     return 0;
 }
 
-S3RE_HOOK(0x00567850, T_ECONOMY_AGENT_Init, decltype(&T_ECONOMY_AGENT_Init), Original_T_ECONOMY_AGENT_Init,
-          T_ECONOMY_AGENT_Init);
+S3RE_FUNCTION(0x00567850, T_ECONOMY_AGENT_Init);
 
 // Purpose: Sets up the economy agent (kind 8).
 std::uint32_t T_ECONOMY_AGENT_Init(EconomyAgent* agent, void* /*edx*/) {
@@ -144,7 +138,7 @@ std::uint32_t T_ECONOMY_AGENT_Init(EconomyAgent* agent, void* /*edx*/) {
     return 0;
 }
 
-S3RE_HOOK(0x00586830, T_SAFETY_AGENT_Init, decltype(&T_SAFETY_AGENT_Init), Original_T_SAFETY_AGENT_Init, T_SAFETY_AGENT_Init);
+S3RE_FUNCTION(0x00586830, T_SAFETY_AGENT_Init);
 
 // Purpose: Sets up the safety (defence) agent (kind 9).
 std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, void* /*edx*/) {
@@ -157,8 +151,7 @@ std::uint32_t T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, void* /*edx
     return 0;
 }
 
-S3RE_HOOK(0x00560dd0, CCentrumCheckAgent_Init, decltype(&CCentrumCheckAgent_Init), Original_CCentrumCheckAgent_Init,
-          CCentrumCheckAgent_Init);
+S3RE_FUNCTION(0x00560dd0, CCentrumCheckAgent_Init);
 
 // Purpose: Sets up the agent that checks the computer player's
 // centre (kind 10; "Centrum", probably its castle).
@@ -203,9 +196,7 @@ CentrumCheckAgent::CentrumCheckAgent() {
 
 // ---------------------------------------------------------------- helpers
 
-using ThisArgFn = decltype(&std_multimap_end_580220);
-S3RE_HOOK(0x00580220, std_multimap_end_580220, ThisArgFn, Original_std_multimap_end_580220,
-          std_multimap_end_580220);
+S3RE_FUNCTION(0x00580220, std_multimap_end_580220);
 
 // Purpose: end() of the computer player's build-order tree (an iterator at
 // its head node, returned through a pointer; inlined container code).
@@ -214,8 +205,7 @@ std::uint32_t* std_multimap_end_580220(const TreeHeader* self, void* /*edx*/, st
     return out;
 }
 
-using PairFn = decltype(&AI_Pair5_Construct);
-S3RE_HOOK(0x0059c5a0, AI_Pair5_Construct, PairFn, Original_AI_Pair5_Construct, AI_Pair5_Construct);
+S3RE_FUNCTION(0x0059c5a0, AI_Pair5_Construct);
 
 // Purpose: Constructs a tree insertion's result, std::pair<iterator, bool>
 // (container code; used by 0x59c330).
@@ -226,9 +216,7 @@ SiteTreeInsertResult* AI_Pair5_Construct(SiteTreeInsertResult* self, void* /*edx
     return self;
 }
 
-using CountFn = decltype(&AI_CountPlayersTakingPart);
-S3RE_HOOK(0x00572370, AI_CountPlayersTakingPart, CountFn, Original_AI_CountPlayersTakingPart,
-          AI_CountPlayersTakingPart);
+S3RE_FUNCTION(0x00572370, AI_CountPlayersTakingPart);
 
 // Purpose: How many players take part in the game (set up once for the
 // computer players, 0x551b80).

@@ -10,7 +10,7 @@
 // rand  (0x0061f802): () -> the next value 0..32767 of the linear
 //   congruential generator state * 214013 + 2531011, bits 16..30.
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_thread_data.h"
 
 #include <cstdint>
@@ -28,10 +28,8 @@ constexpr std::uint32_t kRandMax = 0x7FFF;
 void Crt_srand(std::uint32_t seed);
 std::uint32_t Crt_rand();
 
-using SrandFn = decltype(&Crt_srand);
-S3RE_HOOK(0x0061f7f5, Crt_srand, SrandFn, Original_Crt_srand, Crt_srand);
-using RandFn = decltype(&Crt_rand);
-S3RE_HOOK(0x0061f802, Crt_rand, RandFn, Original_Crt_rand, Crt_rand);
+S3RE_FUNCTION(0x0061f7f5, Crt_srand);
+S3RE_FUNCTION(0x0061f802, Crt_rand);
 
 // Purpose: Seeds the calling thread's rand() (C runtime srand).
 void Crt_srand(std::uint32_t seed) {

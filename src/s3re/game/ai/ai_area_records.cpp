@@ -64,7 +64,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
@@ -116,9 +116,6 @@ void CopyAreaFields(AiArea& to, const AiArea& from) {
 
 }  // namespace
 
-using RemoveAreaFn = std::uint32_t (*)(AiLandEvaluation* self, void* edx, std::uint32_t area,
-                                       std::uint32_t player);
-
 AiArea* AI_CEvaLand_Area_Copy(AiArea* self, void* edx, const AiArea* other);
 void AI_CEvaLand_Area_Destruct(AiArea* self, void* edx);
 void AI_AreaList_Construct(AiArea* place, const AiArea* value);
@@ -132,28 +129,15 @@ void AI_CEvaLand_Init(AiLandEvaluation* self, void* edx);
 void VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
                                msvc6::EhElementFn constructor);
 
-using AreaCopyFn = decltype(&AI_CEvaLand_Area_Copy);
-S3RE_HOOK(0x0055a440, AI_CEvaLand_Area_Copy, AreaCopyFn, Original_AI_CEvaLand_Area_Copy, AI_CEvaLand_Area_Copy);
-using AreaDestructFn = decltype(&AI_CEvaLand_Area_Destruct);
-S3RE_HOOK(0x00556080, AI_CEvaLand_Area_Destruct, AreaDestructFn, Original_AI_CEvaLand_Area_Destruct,
-          AI_CEvaLand_Area_Destruct);
-using AreaConstructFn = decltype(&AI_AreaList_Construct);
-S3RE_HOOK(0x0055a3d0, AI_AreaList_Construct, AreaConstructFn, Original_AI_AreaList_Construct, AI_AreaList_Construct);
-using AreaInsertFn = decltype(&AI_AreaList_insert);
-S3RE_HOOK(0x005594f0, AI_AreaList_insert, AreaInsertFn, Original_AI_AreaList_insert, AI_AreaList_insert);
-S3RE_HOOK(0x00558e80, AI_CEvaLand_RemoveArea, decltype(&AI_CEvaLand_RemoveArea), Original_AI_CEvaLand_RemoveArea, AI_CEvaLand_RemoveArea);
-using AcquireFn = decltype(&AI_CEvaLand_Acquire);
-S3RE_HOOK(0x00553d30, AI_CEvaLand_Acquire, AcquireFn, Original_AI_CEvaLand_Acquire, AI_CEvaLand_Acquire);
-using EvaLandConstructFn = decltype(&AI_CEvaLand_Construct);
-S3RE_HOOK(0x00553e10, AI_CEvaLand_Construct, EvaLandConstructFn, Original_AI_CEvaLand_Construct,
-          AI_CEvaLand_Construct);
-using EvaLandInitFn = decltype(&AI_CEvaLand_Init);
-S3RE_HOOK(0x00553ea0, AI_CEvaLand_Init, EvaLandInitFn, Original_AI_CEvaLand_Init, AI_CEvaLand_Init);
-using VectorConstructorFn = decltype(&VectorConstructorIterator);
-S3RE_HOOK(0x0042c9d0, VectorConstructorIterator, VectorConstructorFn, Original_VectorConstructorIterator,
-          VectorConstructorIterator);
-
-using ListDestructFn = std::uint32_t (*)(AiList* self, void* edx);
+S3RE_FUNCTION(0x0055a440, AI_CEvaLand_Area_Copy);
+S3RE_FUNCTION(0x00556080, AI_CEvaLand_Area_Destruct);
+S3RE_FUNCTION(0x0055a3d0, AI_AreaList_Construct);
+S3RE_FUNCTION(0x005594f0, AI_AreaList_insert);
+S3RE_FUNCTION(0x00558e80, AI_CEvaLand_RemoveArea);
+S3RE_FUNCTION(0x00553d30, AI_CEvaLand_Acquire);
+S3RE_FUNCTION(0x00553e10, AI_CEvaLand_Construct);
+S3RE_FUNCTION(0x00553ea0, AI_CEvaLand_Init);
+S3RE_FUNCTION(0x0042c9d0, VectorConstructorIterator);
 
 AiAreaNode* AI_AreaList_Construct_List(AiList* self, void* edx);
 void AI_AreaList_Destruct(AiList* self, void* edx);
@@ -168,13 +152,9 @@ void ConstructBits(void* element, void* /*edx*/) { BuildingTypeBits_Construct(st
 
 }  // namespace
 
-using ListConstructFn = decltype(&AI_AreaList_Construct_List);
-S3RE_HOOK(0x00553e70, AI_AreaList_Construct_List, ListConstructFn, Original_AI_AreaList_Construct_List,
-          AI_AreaList_Construct_List);
-S3RE_HOOK(0x005591e0, AI_AreaList_Destruct, decltype(&AI_AreaList_Destruct), Original_AI_AreaList_Destruct, AI_AreaList_Destruct);
-using BitsetConstructFn = decltype(&BuildingTypeBits_Construct);
-S3RE_HOOK(0x00559240, BuildingTypeBits_Construct, BitsetConstructFn, Original_BuildingTypeBits_Construct,
-          BuildingTypeBits_Construct);
+S3RE_FUNCTION(0x00553e70, AI_AreaList_Construct_List);
+S3RE_FUNCTION(0x005591e0, AI_AreaList_Destruct);
+S3RE_FUNCTION(0x00559240, BuildingTypeBits_Construct);
 
 // Purpose: Constructs a computer player's (empty) list of area records in
 // the land evaluation object.

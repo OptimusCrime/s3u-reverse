@@ -50,7 +50,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -162,10 +162,8 @@ bool IsEmptyText(const String* s) {
 
 std::uint32_t CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uintptr_t sender,
                                             std::int32_t index);
-using OnEntryChosenFn = decltype(&CLoadGameDialog_OnEntryChosen);
 
-S3RE_HOOK(0x0047a860, CLoadGameDialog_OnEntryChosen, OnEntryChosenFn, Original_CLoadGameDialog_OnEntryChosen,
-          CLoadGameDialog_OnEntryChosen);
+S3RE_FUNCTION(0x0047a860, CLoadGameDialog_OnEntryChosen);
 
 // Purpose: Reacts to a double click (probably) in the load game list: asks
 // for the right CD, then starts the chosen campaign or loads the chosen

@@ -93,7 +93,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -210,8 +210,6 @@ AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get()
 
 void SendToBuilding(std::uint32_t player, std::uint32_t group, std::uint32_t building) {
     const layout::Building& record = BuildingAt(building);
-    using Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group,
-                                 std::uint32_t x, std::uint32_t y);
     Sender()->SendMoveGroup(player, group, record.x, record.y);
 }
 
@@ -351,8 +349,6 @@ void CallGarrison(std::uint32_t player, std::uint32_t building) {
         if (TileDistance(record.x, record.y, soldier.x, soldier.y) >= kGarrisonReach) {
             continue;
         }
-        using QueueFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t building,
-                                          std::uint32_t op);
         Sender()->QueueChangeGarrison(player, building, bowman ? kBowmanGarrison : kSwordsmanGarrison);
         CheckGarrisonIndex(building);
         GarrisonWord(building) |= 1u << (building & 31);
@@ -568,8 +564,6 @@ void AttackPart(std::uint32_t player) {
                 continue;
             }
             if ((&orders.group_flags[0][0])[index] == 0) {
-                using ShareFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player,
-                                                  std::uint32_t group, std::int32_t percent);
                 if ((Army()->GroupFightingShareAbove(player, group, kFightingPercent) & 0xff) != 0) {
                     continue;
                 }
@@ -593,10 +587,8 @@ void AI_RunMilitary(CGameData* world, std::uint32_t player, s3re::game::MessageQ
                                         std::uint32_t reset);
 void T_ATTACK_AGENT_Run(ai::AttackAgent* self, void* edx);
 
-using RunMilitaryFn = decltype(&AI_RunMilitary);
-S3RE_HOOK(0x0058f990, AI_RunMilitary, RunMilitaryFn, Original_AI_RunMilitary, AI_RunMilitary);
-using AgentRunFn = decltype(&T_ATTACK_AGENT_Run);
-S3RE_HOOK(0x0055ec10, T_ATTACK_AGENT_Run, AgentRunFn, Original_T_ATTACK_AGENT_Run, T_ATTACK_AGENT_Run);
+S3RE_FUNCTION(0x0058f990, AI_RunMilitary);
+S3RE_FUNCTION(0x0055ec10, T_ATTACK_AGENT_Run);
 
 // Purpose: The computer players' military turn: reacts to the world's
 // events, then does one military task (hunts, attacks, garrisons, patrols,

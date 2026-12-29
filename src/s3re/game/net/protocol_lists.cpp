@@ -32,7 +32,7 @@
 
 #include "game/call.h"
 #include "game/framework/virtuals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "game/net/protocol_layout.h"
 #include "watcom/skip_list.h"
@@ -101,7 +101,7 @@ int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* edx, c
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self, void* edx, std::uint32_t index);
 
-S3RE_HOOK(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0, decltype(&Lobby_MessageVector_Assign_60a2f0), Original_Lobby_MessageVector_Assign_60a2f0, Lobby_MessageVector_Assign_60a2f0);
+S3RE_FUNCTION(0x0060a2f0, Lobby_MessageVector_Assign_60a2f0);
 
 // Purpose: Assignment of a vector of protocol messages (empties it, then
 // copies the other's elements and fields).
@@ -117,7 +117,7 @@ void* Lobby_MessageVector_Assign_60a2f0(watcom::VectorBase* self, void* /*edx*/,
     return CopyMessages(self, other);
 }
 
-S3RE_HOOK(0x0060a350, Lobby_MessageVector_CopyContents_60a350, decltype(&Lobby_MessageVector_CopyContents_60a350), Original_Lobby_MessageVector_CopyContents_60a350, Lobby_MessageVector_CopyContents_60a350);
+S3RE_FUNCTION(0x0060a350, Lobby_MessageVector_CopyContents_60a350);
 
 // Purpose: Copies another vector of protocol messages into this one (the
 // copy constructor's part).
@@ -125,8 +125,7 @@ void* Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, vo
     return CopyMessages(self, other);
 }
 
-S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrInsert_60a7a0), Original_Lobby_DictFindOrInsert_60a7a0,
-          Lobby_DictFindOrInsert_60a7a0);
+S3RE_FUNCTION(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0);
 
 // Purpose: The value stored under a key in a protocol dictionary, adding an
 // entry for the key when there is none (operator[]).
@@ -134,8 +133,7 @@ int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* /*edx*
     return self->ValueOf(*key);
 }
 
-S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, decltype(&Lobby_DwordVector_RemoveAt_60b1e0), Original_Lobby_DwordVector_RemoveAt_60b1e0,
-          Lobby_DwordVector_RemoveAt_60b1e0);
+S3RE_FUNCTION(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0);
 
 // Purpose: Removes the element at an index from a vector of dwords.
 std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(watcom::VectorBase* self, void* /*edx*/, std::uint32_t index) {
@@ -148,8 +146,7 @@ std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(watcom::VectorBase* self, void* 
     return static_cast<std::uint32_t>(self->filled);
 }
 
-S3RE_HOOK(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220, decltype(&Lobby_PlayerIndexVector_RemoveAt_60b220),
-          Original_Lobby_PlayerIndexVector_RemoveAt_60b220, Lobby_PlayerIndexVector_RemoveAt_60b220);
+S3RE_FUNCTION(0x0060b220, Lobby_PlayerIndexVector_RemoveAt_60b220);
 
 // Purpose: Removes the element at an index from a vector of player index
 // entries (CPlayerIndex).

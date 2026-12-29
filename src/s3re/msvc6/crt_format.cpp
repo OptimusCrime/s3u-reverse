@@ -19,7 +19,7 @@
 
 #include "common/word_size.h"
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 
@@ -56,10 +56,9 @@ std::int32_t Crt_vsscanf(const char* text, const char* format, va_list args);
 std::int32_t Crt_sprintf(char* buffer, const char* format, ...);
 std::int32_t Crt_sscanf(const char* text, const char* format, ...);
 
-using VsprintfFn = decltype(&Crt_vsprintf);
-S3RE_HOOK(0x00621408, Crt_vsprintf, VsprintfFn, Original_Crt_vsprintf, Crt_vsprintf);
-S3RE_HOOK_NAKED(0x0061f27e, Crt_sprintf, decltype(&Crt_sprintf), Original_Crt_sprintf, Crt_sprintf);
-S3RE_HOOK_NAKED(0x00621a4c, Crt_sscanf, decltype(&Crt_sscanf), Original_Crt_sscanf, Crt_sscanf);
+S3RE_FUNCTION(0x00621408, Crt_vsprintf);
+S3RE_FUNCTION(0x0061f27e, Crt_sprintf);
+S3RE_FUNCTION(0x00621a4c, Crt_sscanf);
 
 // Purpose: Formats text into a buffer from an argument list (C runtime
 // vsprintf; DrawTextF and the sound code).

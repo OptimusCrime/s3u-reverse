@@ -29,7 +29,7 @@
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -135,8 +135,6 @@ void CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
     msvc6::String_Tidy(&line, nullptr, 1u);
 }
 
-using ParseFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00405e50, CConsoleThread_ParseCommandLine, decltype(&CConsoleThread_ParseCommandLine), Original_CConsoleThread_ParseCommandLine,
-          CConsoleThread_ParseCommandLine);
+S3RE_FUNCTION(0x00405e50, CConsoleThread_ParseCommandLine);
 
 }  // namespace s3re::game

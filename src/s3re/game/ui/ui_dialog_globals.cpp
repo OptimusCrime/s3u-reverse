@@ -17,7 +17,7 @@
 #include "system/drawing.h"
 #include "watcom/ptr_vector.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/value_vectors.h"
 
@@ -84,7 +84,6 @@ std::uint32_t Dialog_Shutdown(ui::CScreenElement* /*element*/, void* /*edx*/) {
     return DeleteGdiObject(g_dialogPen);
 }
 
-using ShutdownFn = decltype(&Dialog_Shutdown);
-S3RE_HOOK(0x00416760, Dialog_Shutdown, ShutdownFn, Original_Dialog_Shutdown, Dialog_Shutdown);
+S3RE_FUNCTION(0x00416760, Dialog_Shutdown);
 
 }  // namespace s3re::game

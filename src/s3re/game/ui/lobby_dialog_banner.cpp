@@ -46,7 +46,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_record.h"
 #include "msvc6/string.h"
@@ -232,9 +232,8 @@ void LoadBanner(CLobbyDialog* self, Frame& f) {
 }  // namespace
 
 void CLobbyDialog_LoadBanner(CLobbyDialog* self, void* edx);
-using LoadBannerFn = decltype(&CLobbyDialog_LoadBanner);
 
-S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDialog_LoadBanner, CLobbyDialog_LoadBanner);
+S3RE_FUNCTION(0x004489d0, CLobbyDialog_LoadBanner);
 
 // Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
 // downloaded picture) into the lobby dialog's banner surface; when the file

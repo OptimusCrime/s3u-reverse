@@ -45,7 +45,7 @@
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -63,11 +63,8 @@ using msvc6::String;
 using game::lobby::ServerData;
 using game::lobby::SocketAddress;
 
-using PairVectorFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t a);
-
 std::uint32_t LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t LobbyPairVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
-using PairCopyFn = decltype(&LobbyPairVector_CopyPart);
 std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 namespace {
@@ -203,16 +200,11 @@ void DestroyHostName(String* text) {
 
 // The CServerData vector (insertAt 0x5f40f0, assign 0x5f40b0) and the
 // second pair vector (insertAt 0x5e0ea0) share the code.
-S3RE_HOOK(0x005df470, ServerDataVector_BareResize, decltype(&LobbyPairVector_BareResize), Original_ServerDataVector_BareResize,
-          LobbyPairVector_BareResize);
-S3RE_HOOK(0x005e1280, ServerDataVector_CopyPart, decltype(&LobbyPairVector_CopyPart), Original_ServerDataVector_CopyPart,
-          LobbyPairVector_CopyPart);
-S3RE_HOOK(0x005e1460, LobbyPairVector_BareResize, decltype(&LobbyPairVector_BareResize), Original_LobbyPairVector_BareResize,
-          LobbyPairVector_BareResize);
-S3RE_HOOK(0x005e0cc0, LobbyPairVector_CopyPart, decltype(&LobbyPairVector_CopyPart), Original_LobbyPairVector_CopyPart,
-          LobbyPairVector_CopyPart);
-S3RE_HOOK(0x005deca0, SocketAddressVector_BareResize, decltype(&SocketAddressVector_BareResize), Original_SocketAddressVector_BareResize,
-          SocketAddressVector_BareResize);
+S3RE_FUNCTION(0x005df470, LobbyPairVector_BareResize);
+S3RE_FUNCTION(0x005e1280, LobbyPairVector_CopyPart);
+S3RE_FUNCTION(0x005e1460, LobbyPairVector_BareResize);
+S3RE_FUNCTION(0x005e0cc0, LobbyPairVector_CopyPart);
+S3RE_FUNCTION(0x005deca0, SocketAddressVector_BareResize);
 
 // Purpose: reallocates a lobby vector of string pairs (the server list's
 // records, probably) to n entries, keeping the first ones.
@@ -307,9 +299,7 @@ std::uint32_t SocketAddressVector_BareResize(VectorBase* self, void* /*edx*/, st
 // ---------------------------------------------------------------------------
 
 std::uint32_t LobbyRecordVector_RemoveAt(VectorBase* self, void* edx, std::int32_t index);
-using RecordRemoveFn = decltype(&LobbyRecordVector_RemoveAt);
-S3RE_HOOK(0x005e0ab0, LobbyRecordVector_RemoveAt, RecordRemoveFn, Original_LobbyRecordVector_RemoveAt,
-          LobbyRecordVector_RemoveAt);
+S3RE_FUNCTION(0x005e0ab0, LobbyRecordVector_RemoveAt);
 
 namespace {
 

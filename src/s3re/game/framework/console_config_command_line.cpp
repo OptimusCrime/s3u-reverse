@@ -29,7 +29,7 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -201,8 +201,6 @@ void GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
     fileName.Tidy(1u);
 }
 
-using ParseFn = std::uint32_t (*)(GameConfig* self, void* edx, const String* line);
-S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, decltype(&GameConfig_ParseCommandLine), Original_GameConfig_ParseCommandLine,
-          GameConfig_ParseCommandLine);
+S3RE_FUNCTION(0x00410da0, GameConfig_ParseCommandLine);
 
 }  // namespace s3re::game

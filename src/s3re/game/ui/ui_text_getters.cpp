@@ -20,7 +20,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -41,16 +41,13 @@ constexpr std::uint32_t kAll = 0xFFFFFFFFu;  // GetText's literal length limit
 
 }  // namespace
 
-using GetTextFn = msvc6::String* (*)(std::uintptr_t self, void* edx, msvc6::String* result);
-using GetTextWFn = msvc6::WString* (*)(ui::CEditControl* self, void* edx, msvc6::WString* result);
-
 msvc6::String* CTextView_GetText(ui::CTextView* self, void* edx, msvc6::String* result);
 msvc6::WString* CEditControl_GetTextW(ui::CEditControl* self, void* edx, msvc6::WString* result);
 msvc6::String* CEditControl_GetText(ui::CEditControl* self, void* edx, msvc6::String* result);
 
-S3RE_HOOK(0x00420760, CTextView_GetText, decltype(&CTextView_GetText), Original_CTextView_GetText, CTextView_GetText);
-S3RE_HOOK(0x00418bc0, CEditControl_GetTextW, decltype(&CEditControl_GetTextW), Original_CEditControl_GetTextW, CEditControl_GetTextW);
-S3RE_HOOK(0x00418a10, CEditControl_GetText, decltype(&CEditControl_GetText), Original_CEditControl_GetText, CEditControl_GetText);
+S3RE_FUNCTION(0x00420760, CTextView_GetText);
+S3RE_FUNCTION(0x00418bc0, CEditControl_GetTextW);
+S3RE_FUNCTION(0x00418a10, CEditControl_GetText);
 
 // Purpose: Returns a copy of a multi-line text view's text.
 msvc6::String* CTextView_GetText(ui::CTextView* self, void* /*edx*/, msvc6::String* result) {

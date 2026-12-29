@@ -2,7 +2,7 @@
 // slot 9, called repeatedly by DirectX::CGameThread::Main. thiscall, no
 // stack arguments, plain `ret` (EAX not used by the caller). Reimplemented
 // as CLogicThread_Step_Impl (wip/logic-r8); the hook that runs it is the
-// tooling wrapper in logic_thread.cpp (S3RE_HOOK_ALWAYS: original code in
+// tooling wrapper in logic_thread.cpp (S3RE_TOOLED_FUNCTION: original code in
 // original mode, ours otherwise).
 //
 // What it does:
@@ -88,7 +88,7 @@
 #include "game/world.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/clock.h"
 #include "tooling/fast.h"
 #include "msvc6/format.h"
@@ -177,9 +177,6 @@ constexpr std::uint8_t kCommandWonFinal = 0xfd;
 constexpr std::uint8_t kTwoDwordsBytes = 8;
 constexpr std::uint8_t kThreeDwordsBytes = 12;
 constexpr std::uint32_t kSignal = 1;
-
-using WaitFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
-using StepFn = void (*)(CLogicThread* self, void* edx);
 
 // The "signalled" local of the original step, which its fast-forward
 // branch doesn't write (see 4. above). Only the logic thread uses it.
@@ -318,7 +315,6 @@ void RemindToSave(CLogicThread* self) {
     }
     g_global7deb50 = g_global7deb50 + 1;
     const std::int32_t minutes = g_global7deb50 * kSaveReminderMinutes;
-    using TextFn = const char* (*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
     const char* format = g_gfxData.get()->TextAddress(kTextSaveReminder, kCurrentLanguage);
     char text[kTextBytes];
     msvc6::Sprintf(text, format, minutes);

@@ -21,7 +21,7 @@
 // no caller in the game divides by zero (not tested).
 
 #include "common/word_size.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
@@ -29,9 +29,6 @@
 #include <limits>
 
 namespace s3re::msvc6 {
-
-using LongArithFn = std::uint64_t (*)(std::uint64_t a, std::uint64_t b);
-using RegisterFn = void (*)();
 
 namespace {
 

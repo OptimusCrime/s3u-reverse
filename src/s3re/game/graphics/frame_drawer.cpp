@@ -93,7 +93,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/thread_order.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -889,9 +889,8 @@ void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint
 }  // namespace
 
 std::uint32_t CDrawer_DrawFrame(CDrawer* self, void* edx, DrawDataView* data, std::uint32_t fullRedraw);
-using DrawFrameFn = decltype(&CDrawer_DrawFrame);
 
-S3RE_HOOK(0x004b26c0, CDrawer_DrawFrame, DrawFrameFn, Original_CDrawer_DrawFrame, CDrawer_DrawFrame);
+S3RE_FUNCTION(0x004b26c0, CDrawer_DrawFrame);
 
 // Purpose: draws one in-game frame: the terrain, the minimap, the side
 // panel, every object, building and settler of the visible cells, texts,

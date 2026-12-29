@@ -47,7 +47,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -195,17 +195,12 @@ std::uint32_t CGameSetupDialog_TeamRow(CGameSetupDialog*, void*, std::uint32_t t
     return team;
 }
 
-using MessageFn = decltype(&CCreditsDialog_OnMessage20);
-S3RE_HOOK(0x00492750, CCreditsDialog_OnMessage20, MessageFn, Original_CCreditsDialog_OnMessage20,
-          CCreditsDialog_OnMessage20);
-S3RE_HOOK(0x00492790, CCreditsDialog_Draw, decltype(&CCreditsDialog_Draw), Original_CCreditsDialog_Draw, CCreditsDialog_Draw);
-S3RE_HOOK(0x0048c550, CGameLaunchDialog_OnCancel,decltype(&CGameLaunchDialog_OnCancel), Original_CGameLaunchDialog_OnCancel,
-          CGameLaunchDialog_OnCancel);
-S3RE_HOOK(0x0048c820, CGameLaunchDialog_OnWarp,decltype(&CGameLaunchDialog_OnWarp), Original_CGameLaunchDialog_OnWarp, CGameLaunchDialog_OnWarp);
-S3RE_HOOK(0x00486e60, CGameSetupDialog_OnParentChanged, decltype(&CGameSetupDialog_OnParentChanged), Original_CGameSetupDialog_OnParentChanged,
-          CGameSetupDialog_OnParentChanged);
-S3RE_HOOK(0x004882b0, CGameSetupDialog_OnTeamListChanged, decltype(&CGameSetupDialog_OnTeamListChanged), Original_CGameSetupDialog_OnTeamListChanged,
-          CGameSetupDialog_OnTeamListChanged);
-S3RE_HOOK(0x00488ab0, CGameSetupDialog_TeamRow, decltype(&CGameSetupDialog_TeamRow), Original_CGameSetupDialog_TeamRow, CGameSetupDialog_TeamRow);
+S3RE_FUNCTION(0x00492750, CCreditsDialog_OnMessage20);
+S3RE_FUNCTION(0x00492790, CCreditsDialog_Draw);
+S3RE_FUNCTION(0x0048c550, CGameLaunchDialog_OnCancel);
+S3RE_FUNCTION(0x0048c820, CGameLaunchDialog_OnWarp);
+S3RE_FUNCTION(0x00486e60, CGameSetupDialog_OnParentChanged);
+S3RE_FUNCTION(0x004882b0, CGameSetupDialog_OnTeamListChanged);
+S3RE_FUNCTION(0x00488ab0, CGameSetupDialog_TeamRow);
 
 }  // namespace s3re::game

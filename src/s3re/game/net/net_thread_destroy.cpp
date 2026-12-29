@@ -34,7 +34,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -117,8 +117,6 @@ void DeleteExecuteTypes(NetThread* thread) {
 }
 
 }  // namespace
-
-using NetThreadDestroyFn = std::uint32_t (*)(framework::CWin32Handle* handle, void* edx);
 
 net::ThreadWaits::~ThreadWaits() noexcept(false) {
     Win32_CWin32WaitableBag_Waitable_Destructor(bag.get(), nullptr);

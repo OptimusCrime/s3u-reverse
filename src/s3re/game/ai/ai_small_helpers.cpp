@@ -51,7 +51,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/raw.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -83,8 +83,6 @@ std::uint32_t TileOwnerOrNone(std::uint16_t x, std::uint16_t y, std::uint32_t ca
 
 }  // namespace
 
-using GridCellOfTileFn = ai::AiGridCell* (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-
 void CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);
 void AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* edx);
@@ -95,8 +93,7 @@ std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uin
 s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
-S3RE_HOOK(0x00551780, CComputerPlayer_DoomNoteId,decltype(&CComputerPlayer_DoomNoteId), Original_CComputerPlayer_DoomNoteId,
-          CComputerPlayer_DoomNoteId);
+S3RE_FUNCTION(0x00551780, CComputerPlayer_DoomNoteId);
 
 // Purpose: Marks a computer player's blackboard note for deletion by its id
 // (a thin wrapper of CComputerPlayer_DoomNote).
@@ -104,8 +101,7 @@ void CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* /*edx*/, std::ui
     CComputerPlayer_DoomNote(self, nullptr, id);
 }
 
-S3RE_HOOK(0x00551760, CComputerPlayer_DoomNoteOf,decltype(&CComputerPlayer_DoomNoteOf), Original_CComputerPlayer_DoomNoteOf,
-          CComputerPlayer_DoomNoteOf);
+S3RE_FUNCTION(0x00551760, CComputerPlayer_DoomNoteOf);
 
 // Purpose: Marks a computer player's blackboard note for deletion (by the
 // note's id).
@@ -113,8 +109,7 @@ void CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::g
     CComputerPlayer_DoomNoteId(self, nullptr, note->id);
 }
 
-S3RE_HOOK(0x00554070, AI_CEvaLand_ResetGrid,decltype(&AI_CEvaLand_ResetGrid), Original_AI_CEvaLand_ResetGrid,
-          AI_CEvaLand_ResetGrid);
+S3RE_FUNCTION(0x00554070, AI_CEvaLand_ResetGrid);
 
 // Purpose: Forgets the land evaluation grid of a computer player (sizes and
 // pointer to 0, after the grid was freed).
@@ -127,8 +122,7 @@ void AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
     evaluation->cells = nullptr;
 }
 
-using TileCentreFn = decltype(&AI_TileCentre_554880);
-S3RE_HOOK(0x00554880, AI_TileCentre_554880, TileCentreFn, Original_AI_TileCentre_554880, AI_TileCentre_554880);
+S3RE_FUNCTION(0x00554880, AI_TileCentre_554880);
 
 // Purpose: The tile in the middle of an 8x8 block of the computer players'
 // coarse map grid.
@@ -139,8 +133,7 @@ std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* /*self*/, void* /*edx*/
     return y;
 }
 
-using TileOwnerFn = decltype(&AI_TileOwner);
-S3RE_HOOK(0x00599570, AI_TileOwner, TileOwnerFn, Original_AI_TileOwner, AI_TileOwner);
+S3RE_FUNCTION(0x00599570, AI_TileOwner);
 
 // Purpose: The owner of a tile's ground for the computer players (tile byte
 // +8), or 0xffff off the map. Was AI_TileByte8_599570.
@@ -148,9 +141,7 @@ std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y) {
     return TileOwnerOrNone(*x, *y, 0);
 }
 
-using CellOwnerFn = decltype(&AI_CellCentreOwner);
-S3RE_HOOK(0x00554850, AI_CellCentreOwner, CellOwnerFn, Original_AI_CellCentreOwner,
-          AI_CellCentreOwner);
+S3RE_FUNCTION(0x00554850, AI_CellCentreOwner);
 
 // Purpose: The owner of the ground at the centre of a cell (8x8 tiles) of
 // the computer players' land grid. Was AI_BlockCentreByte8_554850.
@@ -160,17 +151,14 @@ std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* /*self*/, void* /*edx*/, 
     return TileOwnerOrNone(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), x & 0xffff0000u);
 }
 
-S3RE_HOOK(0x00554770, AI_CEvaLand_GridCellOfTile, decltype(&AI_CEvaLand_GridCellOfTile), Original_AI_CEvaLand_GridCellOfTile,
-          AI_CEvaLand_GridCellOfTile);
+S3RE_FUNCTION(0x00554770, AI_CEvaLand_GridCellOfTile);
 
 // Purpose: The land evaluation grid cell (8x8 tiles) that contains a tile.
 s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     return AI_CEvaLand_GridCellWrapped(self, nullptr, (x & 0xffff) >> 3, (y & 0xffff) >> 3);
 }
 
-using BuildingIfUsedFn = decltype(&AI_BuildingIfUsed_58e1c0);
-S3RE_HOOK(0x0058e1c0, AI_BuildingIfUsed_58e1c0, BuildingIfUsedFn, Original_AI_BuildingIfUsed_58e1c0,
-          AI_BuildingIfUsed_58e1c0);
+S3RE_FUNCTION(0x0058e1c0, AI_BuildingIfUsed_58e1c0);
 
 // Purpose: The record of a building for the computer players, or null for
 // an id past the building count or an unused slot.
@@ -186,9 +174,7 @@ s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id) {
 
 std::uint32_t AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
-using ThisValueFn = decltype(&AI_BlackBoardEmptyVirtual);
-S3RE_HOOK(0x0055ec00, AI_BlackBoardEmptyVirtual, ThisValueFn, Original_AI_BlackBoardEmptyVirtual,
-          AI_BlackBoardEmptyVirtual);
+S3RE_FUNCTION(0x0055ec00, AI_BlackBoardEmptyVirtual);
 
 // Purpose: The empty base slot the notes' and agents' empty virtual calls:
 // NoOp_ret4 (0x582530) under this type.
@@ -203,9 +189,7 @@ std::uint32_t AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, void* /*edx*/
 
 std::uint32_t BLACK_BOARD_AGENT_DeleteThis(ai::BlackBoardAgent* self, void* edx);
 
-using ThisFn = decltype(&BLACK_BOARD_AGENT_DeleteThis);
-S3RE_HOOK(0x0056faf0, BLACK_BOARD_AGENT_DeleteThis, ThisFn, Original_BLACK_BOARD_AGENT_DeleteThis,
-          BLACK_BOARD_AGENT_DeleteThis);
+S3RE_FUNCTION(0x0056faf0, BLACK_BOARD_AGENT_DeleteThis);
 
 // Purpose: Deletes an AI agent or note through its own destructor (a
 // "delete this" helper; none of the AI code calls it, as far as seen).

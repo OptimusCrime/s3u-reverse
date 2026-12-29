@@ -78,7 +78,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -111,8 +111,6 @@ constexpr unsigned kCellShift = 3;  // tile -> cell: / 8
 // The callees read words through these pointers; the original passes dword
 // stack copies (same low word).
 using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
-using HasResourceFn = std::uint32_t (*)(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                        std::uint32_t goods);
 
 bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
@@ -140,8 +138,6 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
 
 }  // namespace
 
-using WorkCellFn = std::uint32_t (*)(const layout::Building* building);
-
 std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                        std::uint32_t goods);
 std::uint32_t AI_WorkCellHasTrees(const layout::Building* building);
@@ -149,24 +145,18 @@ std::uint32_t AI_WorkCellHasStones(const layout::Building* building);
 std::uint32_t AI_FindResourceCellAround(std::uint16_t* x, std::uint16_t* y, std::uint32_t player,
                                         std::uint32_t goods);
 
-S3RE_HOOK(0x00599df0, AI_OwnersLandHasResource, decltype(&AI_OwnersLandHasResource), Original_AI_OwnersLandHasResource,
-          AI_OwnersLandHasResource);
-S3RE_HOOK(0x0059a380, AI_WorkCellHasTrees, decltype(&AI_WorkCellHasTrees), Original_AI_WorkCellHasTrees, AI_WorkCellHasTrees);
-S3RE_HOOK(0x0059a8b0, AI_WorkCellHasStones, decltype(&AI_WorkCellHasStones), Original_AI_WorkCellHasStones, AI_WorkCellHasStones);
+S3RE_FUNCTION(0x00599df0, AI_OwnersLandHasResource);
+S3RE_FUNCTION(0x0059a380, AI_WorkCellHasTrees);
+S3RE_FUNCTION(0x0059a8b0, AI_WorkCellHasStones);
 
 std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                            std::uint32_t goods);
 std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY,
                                              const std::uint16_t* player, const std::uint16_t* goods);
 
-S3RE_HOOK(0x00599a30, AI_CountResourceInOwnersLand, decltype(&AI_CountResourceInOwnersLand), Original_AI_CountResourceInOwnersLand,
-          AI_CountResourceInOwnersLand);
-using CountAroundFn = decltype(&AI_CountPlayersResourcesAround);
-S3RE_HOOK(0x00599f50, AI_CountPlayersResourcesAround, CountAroundFn, Original_AI_CountPlayersResourcesAround,
-          AI_CountPlayersResourcesAround);
-using FindCellFn = decltype(&AI_FindResourceCellAround);
-S3RE_HOOK(0x0059a120, AI_FindResourceCellAround, FindCellFn, Original_AI_FindResourceCellAround,
-          AI_FindResourceCellAround);
+S3RE_FUNCTION(0x00599a30, AI_CountResourceInOwnersLand);
+S3RE_FUNCTION(0x00599f50, AI_CountPlayersResourcesAround);
+S3RE_FUNCTION(0x0059a120, AI_FindResourceCellAround);
 
 // Purpose: Whether a computer player's land in a grid cell holds stone,
 // trees or water, so that a stonecutter, woodcutter or well placed there
@@ -411,15 +401,11 @@ std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const s
 //              (AiGridCell::stones_around, a word), the building's owner
 //              byte as the player and goods stone.
 
-using FindNearFieldsFn = std::uint32_t (*)(std::uint16_t* x, std::uint16_t* y);
-
 std::uint32_t AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
 std::uint32_t AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);
 
-S3RE_HOOK(0x0059a260, AI_FindTreesNearOwnFields, decltype(&AI_FindTreesNearOwnFields), Original_AI_FindTreesNearOwnFields,
-          AI_FindTreesNearOwnFields);
-S3RE_HOOK(0x0059a7a0, AI_FindStonesNearOwnFields, decltype(&AI_FindStonesNearOwnFields), Original_AI_FindStonesNearOwnFields,
-          AI_FindStonesNearOwnFields);
+S3RE_FUNCTION(0x0059a260, AI_FindTreesNearOwnFields);
+S3RE_FUNCTION(0x0059a7a0, AI_FindStonesNearOwnFields);
 
 namespace {
 

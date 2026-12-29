@@ -14,6 +14,7 @@ void LobbyClient_CLobbySession_AddChatMessage(s3re::game::lobby::LobbySession* s
 void LobbyClient_CLobbySession_AdjustConnectionTimeout(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t timeout);
 std::uint32_t LobbyClient_CLobbySession_AnswerPrivateChat(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key, std::uint32_t accept);
 void LobbyClient_CLobbySession_ClosePrivateChat(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key);
+s3re::game::lobby::LobbySession* LobbyClient_CLobbySession_Construct(s3re::game::lobby::LobbySession* self, void* edx);
 std::uint32_t LobbyClient_CLobbySession_CreateGameGroup(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* parent, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, std::uint32_t flags, const s3re::msvc6::String* a5, std::uint32_t a6, const s3re::game::framework::Guid* guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, const void* a13, std::uint32_t a14);
 void LobbyClient_CLobbySession_CreateGroup(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
 void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
@@ -23,18 +24,23 @@ std::uint32_t LobbyClient_CLobbySession_GetPatchInfos(s3re::game::lobby::LobbySe
 s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result, const s3re::game::lobby::SocketAddress* id);
 s3re::game::lobby::PrivateChatVector* LobbyClient_CLobbySession_GetPrivateChats(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::PrivateChatVector* result);
 std::uint32_t LobbyClient_CLobbySession_GetTextMessage(s3re::game::lobby::LobbySession* self, void* edx, std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments);
+void LobbyClient_CLobbySession_IgnorePlayer(s3re::game::lobby::LobbySession* self, void* edx, const s3re::msvc6::String* name, const s3re::game::lobby::Group* group, std::uint32_t ignore);
 std::uint32_t LobbyClient_CLobbySession_IsConnectionLost(s3re::game::lobby::LobbySession* self, void* edx);
 std::uint32_t LobbyClient_CLobbySession_JoinGroup(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::msvc6::String* a2);
 std::uint32_t LobbyClient_CLobbySession_LeaveGroup(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group);
 std::uint32_t LobbyClient_CLobbySession_Logon(s3re::game::lobby::LobbySession* self, void* edx, const s3re::watcom::VectorBase* addresses, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, std::uint32_t a4, const s3re::msvc6::String* a5);
 std::uint32_t LobbyClient_CLobbySession_Logout(s3re::game::lobby::LobbySession* self, void* edx);
+std::uint32_t LobbyClient_CLobbySession_OpenPrivateChat(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::game::lobby::Player* partner, std::uint32_t a3);
 void LobbyClient_CLobbySession_RemoveGroup(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
 void LobbyClient_CLobbySession_ReportConnectionError(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::framework::CException* error);
+std::uint32_t LobbyClient_CLobbySession_RunChatCommand(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::msvc6::String* text);
+std::uint32_t LobbyClient_CLobbySession_SendChatMessage(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::msvc6::String* text);
 void LobbyClient_CLobbySession_SendGameStatus(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, const s3re::msvc6::String* a2, s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
 void LobbyClient_CLobbySession_SendPrivateChatMessage(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::PrivateChat* key, const s3re::msvc6::String* text);
 void LobbyClient_CLobbySession_StopHelperThread(s3re::game::lobby::LobbySession* self, void* edx);
 s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::ChatMessageVector* result);
 std::uint32_t LobbyClient_CLobbySession_TakeStatusMessage(s3re::game::lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
+void LobbyClient_CLobbySession_ToggleChatLog(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group);
 void LobbyClient_CLobbySession_UpdateGroup(s3re::game::lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group, std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7, const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10);
 
 }  // namespace s3re::game
@@ -58,6 +64,9 @@ __forceinline std::uint32_t LobbySession::AnswerPrivateChat(const s3re::game::lo
 }
 __forceinline void LobbySession::ClosePrivateChat(const s3re::game::lobby::PrivateChat* key) {
     return s3re::game::LobbyClient_CLobbySession_ClosePrivateChat(this, nullptr, key);
+}
+__forceinline s3re::game::lobby::LobbySession* LobbySession::Construct() {
+    return s3re::game::LobbyClient_CLobbySession_Construct(this, nullptr);
 }
 __forceinline std::uint32_t LobbySession::CreateGameGroup(const s3re::game::lobby::Group* parent, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, std::uint32_t flags, const s3re::msvc6::String* a5, std::uint32_t a6, const s3re::game::framework::Guid* guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, const void* a13, std::uint32_t a14) {
     return s3re::game::LobbyClient_CLobbySession_CreateGameGroup(this, nullptr, parent, a2, a3, flags, a5, a6, guid, a8, a9, a10, a11, a12, a13, a14);
@@ -86,6 +95,9 @@ __forceinline s3re::game::lobby::PrivateChatVector* LobbySession::GetPrivateChat
 __forceinline std::uint32_t LobbySession::GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments) {
     return s3re::game::LobbyClient_CLobbySession_GetTextMessage(this, nullptr, id, text, arguments);
 }
+__forceinline void LobbySession::IgnorePlayer(const s3re::msvc6::String* name, const s3re::game::lobby::Group* group, std::uint32_t ignore) {
+    return s3re::game::LobbyClient_CLobbySession_IgnorePlayer(this, nullptr, name, group, ignore);
+}
 __forceinline std::uint32_t LobbySession::IsConnectionLost() {
     return s3re::game::LobbyClient_CLobbySession_IsConnectionLost(this, nullptr);
 }
@@ -101,11 +113,20 @@ __forceinline std::uint32_t LobbySession::Logon(const s3re::watcom::VectorBase* 
 __forceinline std::uint32_t LobbySession::Logout() {
     return s3re::game::LobbyClient_CLobbySession_Logout(this, nullptr);
 }
+__forceinline std::uint32_t LobbySession::OpenPrivateChat(const s3re::game::lobby::Group* group, const s3re::game::lobby::Player* partner, std::uint32_t a3) {
+    return s3re::game::LobbyClient_CLobbySession_OpenPrivateChat(this, nullptr, group, partner, a3);
+}
 __forceinline void LobbySession::RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent) {
     return s3re::game::LobbyClient_CLobbySession_RemoveGroup(this, nullptr, group, parent);
 }
 __forceinline void LobbySession::ReportConnectionError(s3re::game::framework::CException* error) {
     return s3re::game::LobbyClient_CLobbySession_ReportConnectionError(this, nullptr, error);
+}
+__forceinline std::uint32_t LobbySession::RunChatCommand(const s3re::game::lobby::Group* group, const s3re::msvc6::String* text) {
+    return s3re::game::LobbyClient_CLobbySession_RunChatCommand(this, nullptr, group, text);
+}
+__forceinline std::uint32_t LobbySession::SendChatMessage(const s3re::game::lobby::Group* group, const s3re::msvc6::String* text) {
+    return s3re::game::LobbyClient_CLobbySession_SendChatMessage(this, nullptr, group, text);
 }
 __forceinline void LobbySession::SendGameStatus(const s3re::game::lobby::Group* group, const s3re::msvc6::String* a2, s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6) {
     return s3re::game::LobbyClient_CLobbySession_SendGameStatus(this, nullptr, group, a2, a3, a4, a5, a6);
@@ -124,6 +145,9 @@ __forceinline s3re::game::lobby::ChatMessageVector* LobbySession::TakeChatMessag
 }
 __forceinline std::uint32_t LobbySession::TakeStatusMessage(s3re::game::lobby::StatusMessage* message) {
     return s3re::game::LobbyClient_CLobbySession_TakeStatusMessage(this, nullptr, message);
+}
+__forceinline void LobbySession::ToggleChatLog(const s3re::game::lobby::Group* group) {
+    return s3re::game::LobbyClient_CLobbySession_ToggleChatLog(this, nullptr, group);
 }
 __forceinline void LobbySession::UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7, const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10) {
     return s3re::game::LobbyClient_CLobbySession_UpdateGroup(this, nullptr, group, a2, a3, a4, a5, a6, a7, a8, a9, a10);

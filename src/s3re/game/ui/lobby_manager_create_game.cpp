@@ -36,7 +36,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -153,8 +153,7 @@ void CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/, const msv
     msvc6::String_Destroy(&title, nullptr);
 }
 
-S3RE_HOOK(0x004542c0, CLobbyManager_CreateChatGroup, decltype(&CLobbyManager_CreateChatGroup), Original_CLobbyManager_CreateChatGroup,
-          CLobbyManager_CreateChatGroup);
+S3RE_FUNCTION(0x004542c0, CLobbyManager_CreateChatGroup);
 
 }  // namespace s3re::game::ui
 
@@ -337,6 +336,6 @@ void CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::uint32_t op
     } S3RE_END;
 }
 
-S3RE_HOOK(0x00454780, CLobbyManager_HostGame, decltype(&CLobbyManager_HostGame), Original_CLobbyManager_HostGame, CLobbyManager_HostGame);
+S3RE_FUNCTION(0x00454780, CLobbyManager_HostGame);
 
 }  // namespace s3re::game::ui

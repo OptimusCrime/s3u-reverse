@@ -2,7 +2,7 @@
 S3RE_CODE (src/s3re/game/call.h; standalone stage 3).
 
 Each `S3RE_CODE(address, function)` in the direct build reads the variable
-`s3re_code_<address>` that the function's registration defines (S3RE_HOOK*,
+`s3re_code_<address>` that the function's registration defines (S3RE_FUNCTION,
 S3RE_HOST_CRT). This header declares one per address used in src/.
 
 Usage:

@@ -24,7 +24,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -50,10 +50,8 @@ constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
 }  // namespace
 
 void CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void* edx);
-using UpdateTabsFn = decltype(&CMapSelectDialog_UpdateMapTypeTabs);
 
-S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, decltype(&CMapSelectDialog_UpdateMapTypeTabs), Original_CMapSelectDialog_UpdateMapTypeTabs,
-          CMapSelectDialog_UpdateMapTypeTabs);
+S3RE_FUNCTION(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs);
 
 // Purpose: Shows the map selection dialog's current map type: checks its
 // tab, shows the random-map settings or the saved-game info, names the

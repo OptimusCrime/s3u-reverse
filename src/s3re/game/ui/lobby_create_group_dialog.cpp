@@ -47,7 +47,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_base.h"
 
 #include <cstdint>
@@ -139,7 +139,6 @@ s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(CCreateGroupDialog*
     });
 }
 
-S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, decltype(&CCreateGroupDialog_Construct), Original_CCreateGroupDialog_Construct,
-          CCreateGroupDialog_Construct);
+S3RE_FUNCTION(0x0043d9a0, CCreateGroupDialog_Construct);
 
 }  // namespace s3re::game::ui

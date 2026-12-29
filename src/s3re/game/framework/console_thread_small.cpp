@@ -129,7 +129,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/handles.h"
@@ -562,9 +562,7 @@ void CConsoleThread_EnterGame(CConsoleThread* self, void*) {
     GameDebugLog(texts::kConsoleInitDone);
 }
 
-using EnterGameFn = decltype(&CConsoleThread_EnterGame);
-S3RE_HOOK(0x00405630, CConsoleThread_EnterGame, EnterGameFn, Original_CConsoleThread_EnterGame,
-          CConsoleThread_EnterGame);
+S3RE_FUNCTION(0x00405630, CConsoleThread_EnterGame);
 
 // Purpose: The console thread's exit: stops the application, saves the
 // configuration (probably) and frees the mouse event.
@@ -622,44 +620,23 @@ CConsoleThread* CConsoleThread_ScalarDeletingDestructor(
     return self;
 }
 
-S3RE_HOOK(0x00404b10, CConsoleThread_OnExit, decltype(&CConsoleThread_OnExit), Original_CConsoleThread_OnExit, CConsoleThread_OnExit);
-S3RE_HOOK(0x0040a7f0, Win32_CWindowedApp_HandleUnhandledException, decltype(&Win32_CWindowedApp_HandleUnhandledException),
-          Original_Win32_CWindowedApp_HandleUnhandledException, Win32_CWindowedApp_HandleUnhandledException);
-S3RE_HOOK(0x0040a860, CConsoleThread_DestroyMembers, decltype(&CConsoleThread_DestroyMembers), Original_CConsoleThread_DestroyMembers,
-          CConsoleThread_DestroyMembers);
-using DeletingFn = decltype(&CConsoleThread_ScalarDeletingDestructor);
-S3RE_HOOK(0x0040a820, CConsoleThread_ScalarDeletingDestructor, DeletingFn,
-          Original_CConsoleThread_ScalarDeletingDestructor, CConsoleThread_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00404b10, CConsoleThread_OnExit);
+S3RE_FUNCTION(0x0040a7f0, Win32_CWindowedApp_HandleUnhandledException);
+S3RE_FUNCTION(0x0040a860, CConsoleThread_DestroyMembers);
+S3RE_FUNCTION(0x0040a820, CConsoleThread_ScalarDeletingDestructor);
 
-using EnterMenusFn = decltype(&CConsoleThread_EnterMenus);
-S3RE_HOOK(0x00405450, CConsoleThread_EnterMenus, EnterMenusFn, Original_CConsoleThread_EnterMenus,
-          CConsoleThread_EnterMenus);
+S3RE_FUNCTION(0x00405450, CConsoleThread_EnterMenus);
 
-using LeaveFn = void (*)(CConsoleThread* self, void* edx);
-using CountStepHookFn = decltype(&CConsoleThread_CountStartupStep);
-S3RE_HOOK(0x00405d90, CConsoleThread_CountStartupStep, CountStepHookFn, Original_CConsoleThread_CountStartupStep,
-          CConsoleThread_CountStartupStep);
-using SetStateHookFn = decltype(&CConsoleThread_SetGameState);
-S3RE_HOOK(0x00405de0, CConsoleThread_SetGameState, SetStateHookFn, Original_CConsoleThread_SetGameState,
-          CConsoleThread_SetGameState);
-using OnMessageFn = decltype(&CConsoleThread_OnThreadMessage);
-S3RE_HOOK(0x00405c20, CConsoleThread_OnThreadMessage, OnMessageFn, Original_CConsoleThread_OnThreadMessage,
-          CConsoleThread_OnThreadMessage);
-S3RE_HOOK(0x00405990, CConsoleThread_LeaveGame, decltype(&CConsoleThread_LeaveGame), Original_CConsoleThread_LeaveGame,
-          CConsoleThread_LeaveGame);
-S3RE_HOOK(0x00405600, CConsoleThread_LeaveMenus, decltype(&CConsoleThread_LeaveMenus), Original_CConsoleThread_LeaveMenus,
-          CConsoleThread_LeaveMenus);
+S3RE_FUNCTION(0x00405d90, CConsoleThread_CountStartupStep);
+S3RE_FUNCTION(0x00405de0, CConsoleThread_SetGameState);
+S3RE_FUNCTION(0x00405c20, CConsoleThread_OnThreadMessage);
+S3RE_FUNCTION(0x00405990, CConsoleThread_LeaveGame);
+S3RE_FUNCTION(0x00405600, CConsoleThread_LeaveMenus);
 
-using Vf06Fn = decltype(&CConsoleThread_vf06);
-S3RE_HOOK(0x00405b00, CConsoleThread_vf06, Vf06Fn, Original_CConsoleThread_vf06, CConsoleThread_vf06);
-using Vf07Fn = decltype(&CConsoleThread_vf07);
-S3RE_HOOK(0x00405b10, CConsoleThread_vf07, Vf07Fn, Original_CConsoleThread_vf07, CConsoleThread_vf07);
-using EqualsFn = decltype(&WCValOrderedVector_String_Equals);
-S3RE_HOOK(0x00409bd0, WCValOrderedVector_String_Equals, EqualsFn, Original_WCValOrderedVector_String_Equals,
-          WCValOrderedVector_String_Equals);
-using ApplyFn = decltype(&ostream_ApplyManipulator);
-S3RE_HOOK(0x004063f0, ostream_ApplyManipulator, ApplyFn, Original_ostream_ApplyManipulator,
-          ostream_ApplyManipulator);
+S3RE_FUNCTION(0x00405b00, CConsoleThread_vf06);
+S3RE_FUNCTION(0x00405b10, CConsoleThread_vf07);
+S3RE_FUNCTION(0x00409bd0, WCValOrderedVector_String_Equals);
+S3RE_FUNCTION(0x004063f0, ostream_ApplyManipulator);
 
 // Purpose: The flush manipulator (`stream << flush`): writes out what the
 // stream has buffered.
@@ -667,7 +644,6 @@ msvc6::old_ios::Ostream* ostream_Flush(msvc6::old_ios::Ostream* stream) {
     return msvc6::old_ios::Host_Ostream_Flush(stream, nullptr);
 }
 
-using StreamFn = decltype(&ostream_Flush);
-S3RE_HOOK(0x00406410, ostream_Flush, StreamFn, Original_ostream_Flush, ostream_Flush);
+S3RE_FUNCTION(0x00406410, ostream_Flush);
 
 }  // namespace s3re::game

@@ -71,7 +71,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -661,28 +661,13 @@ void CGameData_SpellTreeCurse(CGameData* world, void*, U player, std::int32_t x,
     }
 }
 
-using GridTerrainFn = U (*)(CGameData*, void*, const TerrainGrid* grid, U a, U b);
-using SpreadFn = U (*)(CGameData*, void*, TerrainGrid* grid, U gx, U gy);
-using TransformLandFn = void (*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y, U spell);
-using LandSpellFn = void (*)(CGameData*, void*, U player, std::int32_t x, std::int32_t y);
-
-using KindTerrainFn = decltype(&CGameData_IsTransformableTerrain);
-S3RE_HOOK(0x00548a10, CGameData_IsTransformableTerrain, KindTerrainFn, Original_CGameData_IsTransformableTerrain,
-          CGameData_IsTransformableTerrain);
-S3RE_HOOK(0x00548bb0, CGameData_NextTransformTerrain, decltype(&CGameData_NextTransformTerrain), Original_CGameData_NextTransformTerrain,
-          CGameData_NextTransformTerrain);
-S3RE_HOOK(0x00548d50, CGameData_CanTerrainsBorder, decltype(&CGameData_CanTerrainsBorder), Original_CGameData_CanTerrainsBorder,
-          CGameData_CanTerrainsBorder);
-S3RE_HOOK(0x00548760, CGameData_SpreadTerrainTransform, decltype(&CGameData_SpreadTerrainTransform), Original_CGameData_SpreadTerrainTransform,
-          CGameData_SpreadTerrainTransform);
-using TransformFn = decltype(&CGameData_TransformTerrainAround);
-S3RE_HOOK(0x00548380, CGameData_TransformTerrainAround, TransformFn, Original_CGameData_TransformTerrainAround,
-          CGameData_TransformTerrainAround);
-S3RE_HOOK(0x00548340, CGameData_SpellTransformLand, decltype(&CGameData_SpellTransformLand), Original_CGameData_SpellTransformLand,
-          CGameData_SpellTransformLand);
-S3RE_HOOK(0x00548fb0, CGameData_SpellCreateStones, decltype(&CGameData_SpellCreateStones), Original_CGameData_SpellCreateStones,
-          CGameData_SpellCreateStones);
-S3RE_HOOK(0x005492a0, CGameData_SpellTreeCurse, decltype(&CGameData_SpellTreeCurse), Original_CGameData_SpellTreeCurse,
-          CGameData_SpellTreeCurse);
+S3RE_FUNCTION(0x00548a10, CGameData_IsTransformableTerrain);
+S3RE_FUNCTION(0x00548bb0, CGameData_NextTransformTerrain);
+S3RE_FUNCTION(0x00548d50, CGameData_CanTerrainsBorder);
+S3RE_FUNCTION(0x00548760, CGameData_SpreadTerrainTransform);
+S3RE_FUNCTION(0x00548380, CGameData_TransformTerrainAround);
+S3RE_FUNCTION(0x00548340, CGameData_SpellTransformLand);
+S3RE_FUNCTION(0x00548fb0, CGameData_SpellCreateStones);
+S3RE_FUNCTION(0x005492a0, CGameData_SpellTreeCurse);
 
 }  // namespace s3re::game

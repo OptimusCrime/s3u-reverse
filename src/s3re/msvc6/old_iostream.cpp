@@ -17,7 +17,7 @@
 //   EAX = the old flags.
 
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
@@ -39,8 +39,6 @@ namespace {
 using old_ios::Ios;
 
 }  // namespace
-
-using IosLockFn = void (*)(Ios* stream);
 
 // Purpose: Old iostream: locks a stream's critical section (if the stream
 // locks at all) before its flags are changed.
@@ -71,9 +69,8 @@ std::uint32_t Ios_Setf(Ios* self, void*, std::uint32_t flags, std::uint32_t mask
     return old;
 }
 
-S3RE_HOOK(0x00411490, Ios_Lock, decltype(&Ios_Lock), Original_Ios_Lock, Ios_Lock);
-S3RE_HOOK(0x004114b0, Ios_Unlock, decltype(&Ios_Unlock), Original_Ios_Unlock, Ios_Unlock);
-using IosSetfFn = decltype(&Ios_Setf);
-S3RE_HOOK(0x004114d0, Ios_Setf, IosSetfFn, Original_Ios_Setf, Ios_Setf);
+S3RE_FUNCTION(0x00411490, Ios_Lock);
+S3RE_FUNCTION(0x004114b0, Ios_Unlock);
+S3RE_FUNCTION(0x004114d0, Ios_Setf);
 
 }  // namespace s3re::msvc6

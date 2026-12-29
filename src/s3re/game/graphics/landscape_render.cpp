@@ -53,7 +53,7 @@
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -644,10 +644,8 @@ void DrawRowsUnlockingOnException(const Frame& f) {
 }  // namespace
 
 void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* edx, const DrawDataView* data);
-using RenderTerrainFn = decltype(&CLandscapeSurface_RenderTerrain);
 
-S3RE_HOOK(0x0054cbd0, CLandscapeSurface_RenderTerrain, RenderTerrainFn, Original_CLandscapeSurface_RenderTerrain,
-          CLandscapeSurface_RenderTerrain);
+S3RE_FUNCTION(0x0054cbd0, CLandscapeSurface_RenderTerrain);
 
 // Purpose: draws the map's terrain (textured, lit triangles between the
 // cell heights) into the landscape surface: the parts that scrolled into

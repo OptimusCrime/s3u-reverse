@@ -36,7 +36,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/wstring.h"
@@ -145,9 +145,7 @@ void DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
     ReadInto(setup);
 }
 
-using ReadNetPlayerDataFn = std::uint32_t (*)(DirkPlayer* self, void* edx);
-S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData,decltype(&DirkPlayer_ReadNetPlayerData),
-          Original_DirkPlayer_ReadNetPlayerData, DirkPlayer_ReadNetPlayerData);
+S3RE_FUNCTION(0x0049fbc0, DirkPlayer_ReadNetPlayerData);
 
 namespace {
 
@@ -187,8 +185,6 @@ void DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
     setup->ReadNetPlayerData();
 }
 
-using TakePlayerFn = std::uint32_t (*)(DirkPlayer* self, void* edx, DirkPlayer* other);
-S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer,decltype(&DirkPlayer_TakePlayer), Original_DirkPlayer_TakePlayer,
-          DirkPlayer_TakePlayer);
+S3RE_FUNCTION(0x0049ff00, DirkPlayer_TakePlayer);
 
 }  // namespace s3re::game

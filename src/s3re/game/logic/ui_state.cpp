@@ -60,7 +60,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
 #include "game/thread_order.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -97,9 +97,6 @@ std::uint32_t ScreenRows(std::uint32_t shift) {
 }
 
 }  // namespace
-
-using WorldValueFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t value);
-using WorldQueryFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: Whether the user interface is in a given selection mode (e.g. building placement). The UI state
 // happens to live inside the world object.
@@ -220,14 +217,9 @@ std::uint32_t CGameData_CenterCameraOnLocalPlayer(CGameData* world, void*) {
     return result;
 }
 
-S3RE_HOOK(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer, decltype(&CGameData_CenterCameraOnLocalPlayer), Original_CGameData_CenterCameraOnLocalPlayer,
-          CGameData_CenterCameraOnLocalPlayer);
-using PositionFn = decltype(&CGameData_CenterCameraOnTile);
-S3RE_HOOK(0x0051b560, CGameData_CenterCameraOnTile, PositionFn, Original_CGameData_CenterCameraOnTile,
-          CGameData_CenterCameraOnTile);
-using LogicValueFn = decltype(&CLogicThread_PushUiFeedback);
-S3RE_HOOK(0x0053f560, CLogicThread_PushUiFeedback, LogicValueFn, Original_CLogicThread_PushUiFeedback,
-          CLogicThread_PushUiFeedback);
+S3RE_FUNCTION(0x0051b6b0, CGameData_CenterCameraOnLocalPlayer);
+S3RE_FUNCTION(0x0051b560, CGameData_CenterCameraOnTile);
+S3RE_FUNCTION(0x0053f560, CLogicThread_PushUiFeedback);
 
 // CLogicThread::UpdateGroupMenu (0x00542990, our name): (group) picks the
 // special menu (+0x2d298) for one of the ten settler groups in S3.EXE's data
@@ -244,27 +236,16 @@ S3RE_HOOK(0x0053f560, CLogicThread_PushUiFeedback, LogicValueFn, Original_CLogic
 // Each change sets +0x2d27c = 1 (probably "redraw the menu"). Counts and
 // types are compared as zero-extended words / bytes, the player byte with
 // the full dword +0x2d2d4. EAX = the world pointer on every path. ret 4.
-S3RE_HOOK(0x005157b0, CGameData_IsUiSelectionMode, decltype(&CGameData_IsUiSelectionMode),
-          Original_CGameData_IsUiSelectionMode, CGameData_IsUiSelectionMode);
-S3RE_HOOK(0x005157d0, CGameData_IsUiField298, decltype(&CGameData_IsUiField298), Original_CGameData_IsUiField298,
-          CGameData_IsUiField298);
-S3RE_HOOK(0x005157f0, CGameData_IsUiSelectionParam1, decltype(&CGameData_IsUiSelectionParam1),
-          Original_CGameData_IsUiSelectionParam1, CGameData_IsUiSelectionParam1);
-S3RE_HOOK(0x00515810, CGameData_IsUiSelectionParam2, decltype(&CGameData_IsUiSelectionParam2),
-          Original_CGameData_IsUiSelectionParam2, CGameData_IsUiSelectionParam2);
-S3RE_HOOK(0x00515830, CGameData_IsUiSelectionMode4Field298Is2, decltype(&CGameData_IsUiSelectionMode4Field298Is2),
-          Original_CGameData_IsUiSelectionMode4Field298Is2,
-          CGameData_IsUiSelectionMode4Field298Is2);
-S3RE_HOOK(0x00515ad0, CGameData_IsGameOutcome1, decltype(&CGameData_IsGameOutcome1), Original_CGameData_IsGameOutcome1,
-          CGameData_IsGameOutcome1);
-S3RE_HOOK(0x005158f0, CGameData_ScreenCenterTileX, decltype(&CGameData_ScreenCenterTileX),
-          Original_CGameData_ScreenCenterTileX, CGameData_ScreenCenterTileX);
-S3RE_HOOK(0x00515980, CGameData_ScreenCenterTileY, decltype(&CGameData_ScreenCenterTileY),
-          Original_CGameData_ScreenCenterTileY, CGameData_ScreenCenterTileY);
-S3RE_HOOK(0x0051b4d0, CGameData_ClampCamera, decltype(&CGameData_ClampCamera), Original_CGameData_ClampCamera,
-          CGameData_ClampCamera);
-S3RE_HOOK(0x004febe0, CGameData_PushUiFeedback, decltype(&CGameData_PushUiFeedback), Original_CGameData_PushUiFeedback,
-          CGameData_PushUiFeedback);
+S3RE_FUNCTION(0x005157b0, CGameData_IsUiSelectionMode);
+S3RE_FUNCTION(0x005157d0, CGameData_IsUiField298);
+S3RE_FUNCTION(0x005157f0, CGameData_IsUiSelectionParam1);
+S3RE_FUNCTION(0x00515810, CGameData_IsUiSelectionParam2);
+S3RE_FUNCTION(0x00515830, CGameData_IsUiSelectionMode4Field298Is2);
+S3RE_FUNCTION(0x00515ad0, CGameData_IsGameOutcome1);
+S3RE_FUNCTION(0x005158f0, CGameData_ScreenCenterTileX);
+S3RE_FUNCTION(0x00515980, CGameData_ScreenCenterTileY);
+S3RE_FUNCTION(0x0051b4d0, CGameData_ClampCamera);
+S3RE_FUNCTION(0x004febe0, CGameData_PushUiFeedback);
 
 namespace {
 
@@ -272,9 +253,7 @@ namespace {
 
 CGameData* CLogicThread_UpdateGroupMenu(CLogicThread* self, void* edx, std::uint32_t group);
 
-using GroupMenuFn = decltype(&CLogicThread_UpdateGroupMenu);
-S3RE_HOOK(0x00542990, CLogicThread_UpdateGroupMenu, GroupMenuFn, Original_CLogicThread_UpdateGroupMenu,
-          CLogicThread_UpdateGroupMenu);
+S3RE_FUNCTION(0x00542990, CLogicThread_UpdateGroupMenu);
 
 // Purpose: Chooses which special command menu the game shows for a group of
 // settlers (e.g. ships or other units with their own commands), probably
@@ -352,9 +331,7 @@ static_assert(offsetof(CGameData, ui_feedback_count) == offsetof(CGameData, ui_f
 
 CGameData* CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* edx);
 
-using LogicThreadFn = decltype(&CLogicThread_ClearPendingUiRefresh);
-S3RE_HOOK(0x0053f530, CLogicThread_ClearPendingUiRefresh, LogicThreadFn, Original_CLogicThread_ClearPendingUiRefresh,
-          CLogicThread_ClearPendingUiRefresh);
+S3RE_FUNCTION(0x0053f530, CLogicThread_ClearPendingUiRefresh);
 
 // Purpose: Turns a pending UI request of the logic thread (+0x84) into a
 // redraw of the menus (probably after an input event was handled).
@@ -436,10 +413,8 @@ std::uint32_t CGameData_PickHitArea(CGameData* world, void*, std::int32_t x, std
     return 0;
 }
 
-S3RE_HOOK(0x00515b00, CGameData_TutorialWaitDone, decltype(&CGameData_TutorialWaitDone), Original_CGameData_TutorialWaitDone,
-          CGameData_TutorialWaitDone);
-using PickFn = decltype(&CGameData_PickHitArea);
-S3RE_HOOK(0x004ff0a0, CGameData_PickHitArea, PickFn, Original_CGameData_PickHitArea, CGameData_PickHitArea);
+S3RE_FUNCTION(0x00515b00, CGameData_TutorialWaitDone);
+S3RE_FUNCTION(0x004ff0a0, CGameData_PickHitArea);
 
 // ---------------------------------------------------------------------------
 // Session 55 (settings).
@@ -567,9 +542,7 @@ void CGameData_TileAtScreenPoint(CGameData* world, void*, std::int32_t screenX, 
     world->last_search_y = y;
 }
 
-using TileAtScreenPointFn = decltype(&CGameData_TileAtScreenPoint);
-S3RE_HOOK(0x004ff170, CGameData_TileAtScreenPoint, TileAtScreenPointFn, Original_CGameData_TileAtScreenPoint,
-          CGameData_TileAtScreenPoint);
+S3RE_FUNCTION(0x004ff170, CGameData_TileAtScreenPoint);
 
 }  // namespace s3re::game
 
@@ -593,8 +566,6 @@ void CGameData_StartTutorialWait(CGameData* world, void*) {
     world->tutorial_wait = kTutorialWaitTicks;
 }
 
-using StartTutorialWaitFn = decltype(&CGameData_StartTutorialWait);
-S3RE_HOOK(0x00515af0, CGameData_StartTutorialWait, StartTutorialWaitFn, Original_CGameData_StartTutorialWait,
-          CGameData_StartTutorialWait);
+S3RE_FUNCTION(0x00515af0, CGameData_StartTutorialWait);
 
 }  // namespace s3re::game

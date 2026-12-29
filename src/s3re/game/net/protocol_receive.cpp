@@ -120,7 +120,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/socket_address.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
@@ -212,9 +212,6 @@ constexpr std::int32_t kLineFilterEnd = 2017;
 constexpr std::int32_t kLineGuaranteed = 1910;
 constexpr std::int32_t kLineFirstIdIs1 = 1911;
 
-using Fn1 = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
 bool Low(std::uint32_t al) {
     return static_cast<std::uint8_t>(al) != 0;
 }
@@ -282,9 +279,6 @@ void ReadIdList(framework::CLMGeneric* message) {
 
 }  // namespace
 
-using FilterReceivedBlockFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
-                                                MessageVector* messages);
-
 // Purpose: Checks a block of messages a lobby player sent before it is
 // processed: the player's connection must be open, the message handler must
 // accept the block and each message, and a player without a protocol may
@@ -324,8 +318,7 @@ void Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* sel
     }
 }
 
-S3RE_HOOK(0x006081b0, Lobby_CLobbyProtocol_FilterReceivedBlock,decltype(&Lobby_CLobbyProtocol_FilterReceivedBlock),
-          Original_Lobby_CLobbyProtocol_FilterReceivedBlock, Lobby_CLobbyProtocol_FilterReceivedBlock);
+S3RE_FUNCTION(0x006081b0, Lobby_CLobbyProtocol_FilterReceivedBlock);
 
 namespace {
 
@@ -359,11 +352,6 @@ framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t 
 }
 
 }  // namespace
-
-using HandleBlockMessagesFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
-                                                MessageVector* messages, std::uint32_t haveMessages,
-                                                std::uint32_t updatePlayer, std::uint32_t* index,
-                                                std::uint32_t deliver);
 
 // Purpose: Hands the messages of a block received from a lobby player to
 // the protocol (acknowledgements, close and open requests) or, when
@@ -433,8 +421,7 @@ void Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* sel
     }
 }
 
-S3RE_HOOK(0x006079d0, Lobby_CLobbyProtocol_HandleBlockMessages,decltype(&Lobby_CLobbyProtocol_HandleBlockMessages),
-          Original_Lobby_CLobbyProtocol_HandleBlockMessages, Lobby_CLobbyProtocol_HandleBlockMessages);
+S3RE_FUNCTION(0x006079d0, Lobby_CLobbyProtocol_HandleBlockMessages);
 
 namespace {
 
@@ -609,9 +596,6 @@ void RunReceive(ReceiveFrame* f) {
 
 }  // namespace
 
-using ReceiveDataFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* data,
-                                        std::uint32_t size);
-
 // Purpose: Takes a datagram a lobby player sent: the block of messages is
 // checked and handed out (held-back blocks first when the player's protocol
 // has them); a data error closes the player's protocol, a sync error holds
@@ -640,7 +624,6 @@ void Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void*
     RunReceive(&frame);
 }
 
-S3RE_HOOK(0x006075b0, Lobby_CLobbyProtocol_ReceiveData,decltype(&Lobby_CLobbyProtocol_ReceiveData), Original_Lobby_CLobbyProtocol_ReceiveData,
-          Lobby_CLobbyProtocol_ReceiveData);
+S3RE_FUNCTION(0x006075b0, Lobby_CLobbyProtocol_ReceiveData);
 
 }  // namespace s3re::game

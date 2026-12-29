@@ -37,7 +37,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
@@ -132,7 +132,6 @@ bool IsMilitaryBuilding(BuildingType type) {
 }  // namespace
 
 void PushToNet(CLogicThread* thread, const void* message, std::uint32_t dwordCount) {
-    using PushFn = std::uint32_t (*)(MessageQueue*, void*, const void*, std::uint32_t, std::uint32_t);
     replay::Hooked_MessageQueue_Push(thread->toNet, nullptr, message,
                                      static_cast<std::int32_t>(dwordCount), 1);
 }
@@ -860,8 +859,6 @@ std::uint32_t CLogicThread_ExecuteCommands(CLogicThread* self, void*) {
     return stepped;
 }
 
-using ExecuteCommandsFn = decltype(&CLogicThread_ExecuteCommands);
-S3RE_HOOK(0x00535990, CLogicThread_ExecuteCommands, ExecuteCommandsFn, Original_CLogicThread_ExecuteCommands,
-          CLogicThread_ExecuteCommands);
+S3RE_FUNCTION(0x00535990, CLogicThread_ExecuteCommands);
 
 }  // namespace s3re::game

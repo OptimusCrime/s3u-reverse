@@ -53,7 +53,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -145,10 +145,7 @@ void CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
                     self->spare_page.Element());
 }
 
-using LayoutColumnsFn = std::uint32_t (*)(CLobbyDialog* self, void* edx);
-
-S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns,decltype(&CLobbyDialog_LayoutColumns), Original_CLobbyDialog_LayoutColumns,
-          CLobbyDialog_LayoutColumns);
+S3RE_FUNCTION(0x0044c020, CLobbyDialog_LayoutColumns);
 
 // Purpose: Lays out the lobby dialog's chat zone: the optional list on top
 // (up to five lines high), the chat view, the input line and the buttons
@@ -211,9 +208,6 @@ void CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
     self->SetDefaultButton(button);
 }
 
-using LayoutChatZoneFn = std::uint32_t (*)(CLobbyDialog* self, void* edx);
-
-S3RE_HOOK(0x0044bb50, CLobbyDialog_LayoutChatZone,decltype(&CLobbyDialog_LayoutChatZone), Original_CLobbyDialog_LayoutChatZone,
-          CLobbyDialog_LayoutChatZone);
+S3RE_FUNCTION(0x0044bb50, CLobbyDialog_LayoutChatZone);
 
 }  // namespace s3re::game::ui

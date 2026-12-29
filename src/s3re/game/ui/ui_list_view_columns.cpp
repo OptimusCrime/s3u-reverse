@@ -40,7 +40,7 @@
 #include "watcom/vector_base.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -159,14 +159,7 @@ void CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t tex
     DestroyCaption(&caption);
 }
 
-using AddColumnFn = void (*)(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width,
-                             std::uint32_t a, ui::CellCallback* listener);
-using AddColumnWithTextIdFn = void (*)(ui::CListView* self, void* edx, std::uint32_t textId,
-                                       std::uint32_t type, std::uint32_t width, std::uint32_t a,
-                                       ui::CellCallback* listener);
-
-S3RE_HOOK(0x00423ab0, CListView_AddColumn, decltype(&CListView_AddColumn), Original_CListView_AddColumn, CListView_AddColumn);
-S3RE_HOOK(0x00423d30, CListView_AddColumnWithTextId, decltype(&CListView_AddColumnWithTextId), Original_CListView_AddColumnWithTextId,
-          CListView_AddColumnWithTextId);
+S3RE_FUNCTION(0x00423ab0, CListView_AddColumn);
+S3RE_FUNCTION(0x00423d30, CListView_AddColumnWithTextId);
 
 }  // namespace s3re::game

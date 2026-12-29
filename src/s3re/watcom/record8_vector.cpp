@@ -16,7 +16,7 @@
 
 #include "watcom/vector_base.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -63,10 +63,8 @@ void LengthChanged(VectorBase* self) {
 }  // namespace
 
 std::uint32_t Record8Vector_FixIndex(VectorBase* self, void* edx, std::uint32_t index);
-using Record8FixIndexFn = decltype(&Record8Vector_FixIndex);
 
-S3RE_HOOK(0x004729a0, Record8Vector_FixIndex, Record8FixIndexFn, Original_Record8Vector_FixIndex,
-          Record8Vector_FixIndex);
+S3RE_FUNCTION(0x004729a0, Record8Vector_FixIndex);
 
 // Purpose: Clamps an index into a vector of 8-byte records (the DirectPlay
 // player list, the net thread's sync list), making room for one record

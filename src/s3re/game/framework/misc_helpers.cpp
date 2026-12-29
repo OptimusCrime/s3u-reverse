@@ -20,7 +20,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/call.h"
 
 #include <cstdint>
@@ -34,14 +34,12 @@ void HostCrt_Free(void* block);  // ../msvc6/host_crt_heap.cpp
 
 namespace s3re::game {
 
-using CopyRectFn = void* (*)(GameSettings* self, void* edx, std::uint32_t* out);
-
 void* GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
 const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
 std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 void png_free(const void* a, void* b);
 
-S3RE_HOOK(0x00437400, GameSettings_GameGuid, decltype(&GameSettings_GameGuid), Original_GameSettings_GameGuid, GameSettings_GameGuid);
+S3RE_FUNCTION(0x00437400, GameSettings_GameGuid);
 
 // Purpose: Returns a copy of four values stored at +0xb0 of a settings-like
 // object (probably a rectangle), used by the network session and savegames.
@@ -54,8 +52,7 @@ void* GameSettings_GameGuid(GameSettings* self, void* /*edx*/, std::uint32_t* ou
     return out;
 }
 
-using CopyByteFn = decltype(&Watcom_CopyByte);
-S3RE_HOOK(0x004584f0, Watcom_CopyByte, CopyByteFn, Original_Watcom_CopyByte, Watcom_CopyByte);
+S3RE_FUNCTION(0x004584f0, Watcom_CopyByte);
 
 // Purpose: Copies one byte (used by the Watcom container code, probably
 // for an empty allocator or a one-byte element).
@@ -64,8 +61,7 @@ const void* Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src) {
     return src;
 }
 
-using EqualFn = decltype(&Lobby_EqualField4);
-S3RE_HOOK(0x00606ac0, Lobby_EqualField4, EqualFn, Original_Lobby_EqualField4, Lobby_EqualField4);
+S3RE_FUNCTION(0x00606ac0, Lobby_EqualField4);
 
 // Purpose: Whether two lobby objects have the same id (the dword at +4);
 // probably an operator== of the online protocol code.
@@ -75,8 +71,7 @@ std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self
     return (mine & 0xffffff00u) | (same ? 1u : 0u);
 }
 
-using PngFreeFn = decltype(&png_free);
-S3RE_HOOK(0x005aa0a0, png_free, PngFreeFn, Original_png_free, png_free);
+S3RE_FUNCTION(0x005aa0a0, png_free);
 
 // Purpose: libpng's png_free: frees a block of the PNG decoder's memory
 // (used only for the online lobby's banner image; nothing happens without a

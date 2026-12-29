@@ -116,7 +116,7 @@
 #include "game/replacements.h"
 #include "game/settlers/settler_groups.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -227,14 +227,9 @@ std::uint32_t CGameData_FindNearbyOwnCatapult(CGameData* world, void*, std::uint
     return last;
 }
 
-S3RE_HOOK(0x00503610, CGameData_SetSettlerTarget, decltype(&CGameData_SetSettlerTarget), Original_CGameData_SetSettlerTarget,
-          CGameData_SetSettlerTarget);
-using CountNearFn = decltype(&CGameData_CountListSettlersNear);
-S3RE_HOOK(0x0050e8f0, CGameData_CountListSettlersNear, CountNearFn, Original_CGameData_CountListSettlersNear,
-          CGameData_CountListSettlersNear);
-using FindNearbyFn = decltype(&CGameData_FindNearbyOwnCatapult);
-S3RE_HOOK(0x0050cdb0, CGameData_FindNearbyOwnCatapult, FindNearbyFn,
-          Original_CGameData_FindNearbyOwnCatapult, CGameData_FindNearbyOwnCatapult);
+S3RE_FUNCTION(0x00503610, CGameData_SetSettlerTarget);
+S3RE_FUNCTION(0x0050e8f0, CGameData_CountListSettlersNear);
+S3RE_FUNCTION(0x0050cdb0, CGameData_FindNearbyOwnCatapult);
 
 // Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
 // are created, e.g. by player commands.
@@ -262,9 +257,7 @@ std::uint32_t CGameData_PlaceSettlerNear(CGameData* world, void*, std::uint32_t 
     return 0;
 }
 
-using PlaceNearFn = decltype(&CGameData_PlaceSettlerNear);
-S3RE_HOOK(0x0050ce80, CGameData_PlaceSettlerNear, PlaceNearFn, Original_CGameData_PlaceSettlerNear,
-          CGameData_PlaceSettlerNear);
+S3RE_FUNCTION(0x0050ce80, CGameData_PlaceSettlerNear);
 
 namespace {
 
@@ -364,10 +357,8 @@ void CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32
     ship.building = static_cast<std::uint16_t>(building);
 }
 
-S3RE_HOOK(0x004ddbd0, CGameData_SendNearestSettlerToPile, decltype(&CGameData_SendNearestSettlerToPile), Original_CGameData_SendNearestSettlerToPile,
-          CGameData_SendNearestSettlerToPile);
-S3RE_HOOK(0x004ddd70, CGameData_SendNearestSettlerToBuilding, decltype(&CGameData_SendNearestSettlerToBuilding),
-          Original_CGameData_SendNearestSettlerToBuilding, CGameData_SendNearestSettlerToBuilding);
+S3RE_FUNCTION(0x004ddbd0, CGameData_SendNearestSettlerToPile);
+S3RE_FUNCTION(0x004ddd70, CGameData_SendNearestSettlerToBuilding);
 
 namespace {
 
@@ -395,8 +386,6 @@ void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
 
 }  // namespace
 
-using RemoveSettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
-
 // Purpose: Takes a settler out of all the job/assignment lists it may be on, and announces the change as an
 // event. Probably used when a settler dies or changes job.
 void CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t settler) {
@@ -412,8 +401,7 @@ void CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t set
     }
 }
 
-S3RE_HOOK(0x0050dff0, CGameData_RemoveSettlerFromLists, decltype(&CGameData_RemoveSettlerFromLists), Original_CGameData_RemoveSettlerFromLists,
-          CGameData_RemoveSettlerFromLists);
+S3RE_FUNCTION(0x0050dff0, CGameData_RemoveSettlerFromLists);
 
 namespace {
 
@@ -547,12 +535,8 @@ void CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std::uint32_t 
     s.good = Truncated<Good>(goods);
 }
 
-using FetchGoodsFn = decltype(&CGameData_FetchGoodsToTradeBuilding);
-S3RE_HOOK(0x004de0a0, CGameData_FetchGoodsToTradeBuilding, FetchGoodsFn, Original_CGameData_FetchGoodsToTradeBuilding,
-          CGameData_FetchGoodsToTradeBuilding);
+S3RE_FUNCTION(0x004de0a0, CGameData_FetchGoodsToTradeBuilding);
 
-using SendWorkerFn = decltype(&CGameData_SendNearestWorkerToBuilding);
-S3RE_HOOK(0x004db500, CGameData_SendNearestWorkerToBuilding, SendWorkerFn, Original_CGameData_SendNearestWorkerToBuilding,
-          CGameData_SendNearestWorkerToBuilding);
+S3RE_FUNCTION(0x004db500, CGameData_SendNearestWorkerToBuilding);
 
 }  // namespace s3re::game

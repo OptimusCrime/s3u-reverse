@@ -33,7 +33,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/vtables.h"
 #include "msvc6/allocator_byte.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
 #include "watcom/ptr_vector.h"
@@ -150,8 +150,6 @@ VectorBase* LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*edx*/, Vector
     return result;
 }
 
-using GetNamesFn = decltype(&LobbyClient_GetLobbyServerNames);
-S3RE_HOOK(0x005dccb0, LobbyClient_CLobbyClient_GetLobbyServerNames, GetNamesFn,
-          Original_LobbyClient_CLobbyClient_GetLobbyServerNames, LobbyClient_GetLobbyServerNames);
+S3RE_FUNCTION(0x005dccb0, LobbyClient_GetLobbyServerNames);
 
 }  // namespace s3re::game

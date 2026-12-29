@@ -44,7 +44,7 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
 
@@ -255,7 +255,6 @@ std::uint32_t CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, std::uintpt
     return 0;  // the original leaves _Tidy's EAX; the only caller, CControl::OnTimer, ignores it
 }
 
-using PollFn = std::uint32_t (*)(CDownloadDialog* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0043d1e0, CDownloadDialog_OnPoll, decltype(&CDownloadDialog_OnPoll), Original_CDownloadDialog_OnPoll, CDownloadDialog_OnPoll);
+S3RE_FUNCTION(0x0043d1e0, CDownloadDialog_OnPoll);
 
 }  // namespace s3re::game

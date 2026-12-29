@@ -46,7 +46,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 
 #include <cstdint>
@@ -105,16 +105,14 @@ msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6
 // CPlayer
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005da4e0, LobbyClient_CPlayer_GetAddress, decltype(&LobbyClient_CPlayer_GetAddress), Original_LobbyClient_CPlayer_GetAddress,
-          LobbyClient_CPlayer_GetAddress);
+S3RE_FUNCTION(0x005da4e0, LobbyClient_CPlayer_GetAddress);
 
 // Purpose: the player's lobby address record.
 lobby::SocketAddress* LobbyClient_CPlayer_GetAddress(lobby::Player* self, void* /*edx*/) {
     return self->address.get();
 }
 
-S3RE_HOOK(0x005da4f0, LobbyClient_CPlayer_GetUnk50, decltype(&LobbyClient_CPlayer_GetUnk50), Original_LobbyClient_CPlayer_GetUnk50,
-          LobbyClient_CPlayer_GetUnk50);
+S3RE_FUNCTION(0x005da4f0, LobbyClient_CPlayer_GetUnk50);
 
 // Purpose: a player field of unknown meaning (+0x50).
 std::uint32_t LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* /*edx*/) { return self->unk50; }
@@ -123,8 +121,7 @@ std::uint32_t LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* /*edx*/) {
 // CGroup
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetGuid, decltype(&LobbyClient_CGroup_GetGuid), Original_LobbyClient_CGroup_GetGuid,
-          LobbyClient_CGroup_GetGuid);
+S3RE_FUNCTION(0x005db4c0, LobbyClient_CGroup_GetGuid);
 
 // Purpose: a copy of the GUID of the group's game (DirectPlay session).
 const framework::Guid* LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, framework::Guid* result) {
@@ -133,8 +130,7 @@ const framework::Guid* LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*ed
     return result;
 }
 
-S3RE_HOOK(0x005db4f0, LobbyClient_CGroup_GetPlayerCount, decltype(&LobbyClient_CGroup_GetPlayerCount), Original_LobbyClient_CGroup_GetPlayerCount,
-          LobbyClient_CGroup_GetPlayerCount);
+S3RE_FUNCTION(0x005db4f0, LobbyClient_CGroup_GetPlayerCount);
 
 // Purpose: the group's player count: the players in its list, or the count
 // the server told while the list is empty.
@@ -143,8 +139,7 @@ std::uint32_t LobbyClient_CGroup_GetPlayerCount(lobby::Group* self, void* /*edx*
     return group->players.length != 0 ? group->players.length : group->player_count;
 }
 
-S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetServerNumbers, decltype(&LobbyClient_CGroup_GetServerNumbers), Original_LobbyClient_CGroup_GetServerNumbers,
-          LobbyClient_CGroup_GetServerNumbers);
+S3RE_FUNCTION(0x005db500, LobbyClient_CGroup_GetServerNumbers);
 
 // Purpose: a copy of the server's six numbers shown on the lobby's first page.
 std::uint32_t* LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* /*edx*/, std::uint32_t* result) {
@@ -155,55 +150,49 @@ std::uint32_t* LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* /*e
     return result;
 }
 
-S3RE_HOOK(0x005db520, LobbyClient_CGroup_GetFlag80, decltype(&LobbyClient_CGroup_GetFlag80), Original_LobbyClient_CGroup_GetFlag80,
-          LobbyClient_CGroup_GetFlag80);
+S3RE_FUNCTION(0x005db520, LobbyClient_CGroup_GetFlag80);
 
 // Purpose: bit 0 of the group's third setting (+0x80).
 std::uint32_t LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* /*edx*/) {
     return self->settings80 & 1;
 }
 
-S3RE_HOOK(0x005db530, LobbyClient_CGroup_GetPlayers, decltype(&LobbyClient_CGroup_GetPlayers), Original_LobbyClient_CGroup_GetPlayers,
-          LobbyClient_CGroup_GetPlayers);
+S3RE_FUNCTION(0x005db530, LobbyClient_CGroup_GetPlayers);
 
 // Purpose: the group's players.
 lobby::PlayerVector* LobbyClient_CGroup_GetPlayers(lobby::Group* self, void* /*edx*/) {
     return &self->players;
 }
 
-S3RE_HOOK(0x005db540, LobbyClient_CGroup_GetGroups, decltype(&LobbyClient_CGroup_GetGroups), Original_LobbyClient_CGroup_GetGroups,
-          LobbyClient_CGroup_GetGroups);
+S3RE_FUNCTION(0x005db540, LobbyClient_CGroup_GetGroups);
 
 // Purpose: the groups inside this group (channels of a zone, games of a channel).
 lobby::GroupVector* LobbyClient_CGroup_GetGroups(lobby::Group* self, void* /*edx*/) {
     return &self->groups;
 }
 
-S3RE_HOOK(0x005db550, LobbyClient_CGroup_GetTextIds, decltype(&LobbyClient_CGroup_GetTextIds), Original_LobbyClient_CGroup_GetTextIds,
-          LobbyClient_CGroup_GetTextIds);
+S3RE_FUNCTION(0x005db550, LobbyClient_CGroup_GetTextIds);
 
 // Purpose: the ids of the group's texts (server news, message themes).
 watcom::VectorBase* LobbyClient_CGroup_GetTextIds(lobby::Group* self, void* /*edx*/) {
     return &self->text_ids;
 }
 
-S3RE_HOOK(0x005db560, LobbyClient_CGroup_GetImages, decltype(&LobbyClient_CGroup_GetImages), Original_LobbyClient_CGroup_GetImages,
-          LobbyClient_CGroup_GetImages);
+S3RE_FUNCTION(0x005db560, LobbyClient_CGroup_GetImages);
 
 // Purpose: the group's images (the server group's banner).
 watcom::VectorBase* LobbyClient_CGroup_GetImages(lobby::Group* self, void* /*edx*/) {
     return self->images->Plain();
 }
 
-S3RE_HOOK(0x005db570, LobbyClient_CGroup_Less, decltype(&LobbyClient_CGroup_Less), Original_LobbyClient_CGroup_Less, LobbyClient_CGroup_Less);
+S3RE_FUNCTION(0x005db570, LobbyClient_CGroup_Less);
 
 // Purpose: the order of the sorted group vectors: by group id.
 std::uint32_t LobbyClient_CGroup_Less(lobby::Group* self, void* /*edx*/, lobby::Group* other) {
     return self->id < other->id ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dbf60, LobbyClient_CGroup_SetPlayerCounts,decltype(&LobbyClient_CGroup_SetPlayerCounts), Original_LobbyClient_CGroup_SetPlayerCounts,
-          LobbyClient_CGroup_SetPlayerCounts);
+S3RE_FUNCTION(0x005dbf60, LobbyClient_CGroup_SetPlayerCounts);
 
 // Purpose: sets the group's player count, its limit and +0x80.
 void LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* /*edx*/, std::uint32_t a,
@@ -213,8 +202,7 @@ void LobbyClient_CGroup_SetPlayerCounts(lobby::Group* self, void* /*edx*/, std::
     self->settings80 = c;
 }
 
-S3RE_HOOK(0x005dc1c0, LobbyClient_CGroup_SetBlock84, decltype(&LobbyClient_CGroup_SetBlock84), Original_LobbyClient_CGroup_SetBlock84,
-          LobbyClient_CGroup_SetBlock84);
+S3RE_FUNCTION(0x005dc1c0, LobbyClient_CGroup_SetBlock84);
 
 // Purpose: sets the group's 24-byte record at +0x84.
 void LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* /*edx*/, const std::uint32_t* source) {
@@ -227,8 +215,7 @@ void LobbyClient_CGroup_SetBlock84(lobby::Group* self, void* /*edx*/, const std:
 // CChatMessage
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005dc1e0, LobbyClient_CChatMessage_Construct, decltype(&LobbyClient_CChatMessage_Construct), Original_LobbyClient_CChatMessage_Construct,
-          LobbyClient_CChatMessage_Construct);
+S3RE_FUNCTION(0x005dc1e0, LobbyClient_CChatMessage_Construct);
 
 // Purpose: constructor of an empty chat message.
 s3re::game::lobby::ChatMessage* LobbyClient_CChatMessage_Construct(ChatMessage* message, void* /*edx*/) {
@@ -236,8 +223,7 @@ s3re::game::lobby::ChatMessage* LobbyClient_CChatMessage_Construct(ChatMessage* 
     return ::new (message) ChatMessage(msvc6::AllocatorByteFrom(message, msvc6::LeftoverByte::High));
 }
 
-S3RE_HOOK(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c, decltype(&LobbyClient_CChatMessage_GetUnk1c), Original_LobbyClient_CChatMessage_GetUnk1c,
-          LobbyClient_CChatMessage_GetUnk1c);
+S3RE_FUNCTION(0x005dc4d0, LobbyClient_CChatMessage_GetUnk1c);
 
 // Purpose: a chat message field of unknown meaning (+0x1c).
 std::uint32_t LobbyClient_CChatMessage_GetUnk1c(lobby::ChatMessage* self, void* /*edx*/) {
@@ -248,8 +234,7 @@ std::uint32_t LobbyClient_CChatMessage_GetUnk1c(lobby::ChatMessage* self, void* 
 // CPrivateChat
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005dc750, LobbyClient_CPrivateChat_IsFlag174, decltype(&LobbyClient_CPrivateChat_IsFlag174), Original_LobbyClient_CPrivateChat_IsFlag174,
-          LobbyClient_CPrivateChat_IsFlag174);
+S3RE_FUNCTION(0x005dc750, LobbyClient_CPrivateChat_IsFlag174);
 
 // Purpose: the private chat's flag at +0x174 (set by SetFlag174; probably
 // "answered" or "closed").
@@ -257,30 +242,26 @@ std::uint32_t LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* self, void*
     return self->flag174;  // AL; callers test AL only
 }
 
-S3RE_HOOK(0x005dc760, LobbyClient_CPrivateChat_GetPartner, decltype(&LobbyClient_CPrivateChat_GetPartner), Original_LobbyClient_CPrivateChat_GetPartner,
-          LobbyClient_CPrivateChat_GetPartner);
+S3RE_FUNCTION(0x005dc760, LobbyClient_CPrivateChat_GetPartner);
 
 // Purpose: the other player of a private chat.
 lobby::Player* LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* /*edx*/) {
     return self->partner.get();
 }
 
-S3RE_HOOK(0x005dc770, LobbyClient_CPrivateChat_GetAddress, decltype(&LobbyClient_CPrivateChat_GetAddress),
-          Original_LobbyClient_CPrivateChat_GetAddress, LobbyClient_CPrivateChat_GetAddress);
+S3RE_FUNCTION(0x005dc770, LobbyClient_CPrivateChat_GetAddress);
 
 // Purpose: the address of the private chat's field at +0x178.
 s3re::game::lobby::SocketAddress** LobbyClient_CPrivateChat_GetAddress(lobby::PrivateChat* self, void* /*edx*/) {
     return &self->address;
 }
 
-S3RE_HOOK(0x005dc800, LobbyClient_CPrivateChat_SetFlag174, decltype(&LobbyClient_CPrivateChat_SetFlag174), Original_LobbyClient_CPrivateChat_SetFlag174,
-          LobbyClient_CPrivateChat_SetFlag174);
+S3RE_FUNCTION(0x005dc800, LobbyClient_CPrivateChat_SetFlag174);
 
 // Purpose: sets the private chat's flag at +0x174.
 void LobbyClient_CPrivateChat_SetFlag174(lobby::PrivateChat* self, void* /*edx*/) { self->flag174 = 1; }
 
-S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPrivateChat_Equal), Original_LobbyClient_CPrivateChat_Equal,
-          LobbyClient_CPrivateChat_Equal);
+S3RE_FUNCTION(0x005dc780, LobbyClient_CPrivateChat_Equal);
 
 // Purpose: two private chats are the same when they are with the same
 // player.
@@ -346,9 +327,7 @@ msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, 
 // CStatusMessage
 // ---------------------------------------------------------------------------
 
-using Get3Fn = decltype(&LobbyClient_CStatusMessage_Construct);
-S3RE_HOOK(0x005dc820, LobbyClient_CStatusMessage_Construct, Get3Fn, Original_LobbyClient_CStatusMessage_Construct,
-          LobbyClient_CStatusMessage_Construct);
+S3RE_FUNCTION(0x005dc820, LobbyClient_CStatusMessage_Construct);
 
 // Purpose: constructor of a status message from its three values.
 s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(StatusMessage* message, void* /*edx*/, std::uint32_t a,
@@ -359,8 +338,7 @@ s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_Construct(StatusMes
     return message;
 }
 
-S3RE_HOOK(0x005dc840, LobbyClient_CStatusMessage_Equal, decltype(&LobbyClient_CStatusMessage_Equal), Original_LobbyClient_CStatusMessage_Equal,
-          LobbyClient_CStatusMessage_Equal);
+S3RE_FUNCTION(0x005dc840, LobbyClient_CStatusMessage_Equal);
 
 // Purpose: two status messages are equal when all three values are.
 std::uint32_t LobbyClient_CStatusMessage_Equal(StatusMessage* mine, void* /*edx*/, const s3re::game::lobby::StatusMessage* theirs) {
@@ -371,16 +349,14 @@ std::uint32_t LobbyClient_CStatusMessage_Equal(StatusMessage* mine, void* /*edx*
 // CLobbySession and the virtual-base getter
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x005c6150, LobbyClient_CLobbySession_GetMember11c, decltype(&LobbyClient_CLobbySession_GetMember11c),
-          Original_LobbyClient_CLobbySession_GetMember11c, LobbyClient_CLobbySession_GetMember11c);
+S3RE_FUNCTION(0x005c6150, LobbyClient_CLobbySession_GetMember11c);
 
 // Purpose: the session's member at +0x11c (meaning unknown).
 s3re::game::lobby::GroupVector* LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* /*edx*/) {
     return &self->groups;
 }
 
-S3RE_HOOK(0x005cb7d0, LobbyClient_CLobbySession_IsConnectionLost, decltype(&LobbyClient_CLobbySession_IsConnectionLost),
-          Original_LobbyClient_CLobbySession_IsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost);
+S3RE_FUNCTION(0x005cb7d0, LobbyClient_CLobbySession_IsConnectionLost);
 
 // Purpose: whether the session lost its connection (checked first by most
 // session requests).
@@ -388,7 +364,7 @@ std::uint32_t LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* se
     return self->connectionLost;  // AL; callers test AL only
 }
 
-S3RE_HOOK(0x005c9e10, Ofstream_Rdbuf, decltype(&Ofstream_Rdbuf), Original_Ofstream_Rdbuf, Ofstream_Rdbuf);
+S3RE_FUNCTION(0x005c9e10, Ofstream_Rdbuf);
 
 // Purpose: the file buffer of an output file stream (the lobby's chat log
 // asks it whether the file is open): ofstream::rdbuf, MSVC 6's <fstream.h>.

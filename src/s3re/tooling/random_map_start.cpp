@@ -39,7 +39,7 @@
 // 0x14) builds the player setup from a map file (0x4a67c0 reads its chunk 3,
 // which a random map doesn't have: players per party, and computers per
 // party = the same minus one human in party 0) and then calls NewGame with
-// that file (start goods argument 0). This hook on NewGame (S3RE_HOOK_ALWAYS:
+// that file (start goods argument 0). This hook on NewGame (S3RE_TOOLED_FUNCTION:
 // it then runs our GameSettings_NewGame, or the original in original mode),
 // only for that call site (return address 0x493a56 in the original Update;
 // with our Update, game::IsStartupMapNewGameCall) and only once:
@@ -82,10 +82,9 @@
 
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/menu_thread_update.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/compiler.h"
-
 
 #include <cstddef>
 #include <cstdint>
@@ -117,13 +116,6 @@ static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, data) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
 
-using NewGameFn = void (*)(CGameSettings* self, void* edx, std::uint32_t a1,
-                           std::uint32_t a2, std::uint32_t a3,
-                           WCIntVector* playersPerParty,
-                           WCIntVector* computersPerParty, CMapFile* mapFile, void* a7,
-                           std::uint32_t a8, std::uint32_t startGoods,
-                           std::uint32_t a10, std::uint32_t a11, std::uint32_t a12,
-                           std::uint32_t a13);
 using OperatorNewFn = void* (*)(std::uint32_t size);
 using MapFileCtorFn = void (*)(CMapFile* self, void* edx, std::uint32_t mode);
 using MapFileMemoryOnlyFn = void (*)(CMapFile* self, void* edx);
@@ -139,8 +131,7 @@ void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a
                                  std::uint32_t a12, std::uint32_t a13);
 // Our NewGame (game_settings_new_game.cpp) is the replacement; the hook stays
 // installed in original mode too and then calls the original.
-S3RE_HOOK_ALWAYS(0x00431ab0, GameSettings_NewGame, NewGameFn, Original_GameSettings_NewGame,
-                 Hooked_GameSettings_NewGame);
+S3RE_TOOLED_FUNCTION(0x00431ab0, Hooked_GameSettings_NewGame);
 
 const auto GameOperatorNew = reinterpret_cast<OperatorNewFn>(S3RE_CODE(0x0061efb9, Crt_OperatorNew));
 const auto GameOperatorDelete = reinterpret_cast<void (*)(void*)>(S3RE_CODE(0x0061e4ef, Crt_OperatorDelete));
@@ -364,17 +355,12 @@ void Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std::uint32_t a
             applied = true;
         }
     }
-    if (hooks::OriginalMode()) {
-        Original_GameSettings_NewGame(self, edx, a1, a2, a3, playersPerParty, computersPerParty,
-                                      mapFile, a7, a8, startGoods, a10, a11, a12, a13);
-    } else {
-        game::GameSettings_NewGame(reinterpret_cast<game::GameSettings*>(self), edx, a1, a2, a3,
-                                   reinterpret_cast<watcom::VectorBase*>(playersPerParty),
-                                   reinterpret_cast<watcom::VectorBase*>(computersPerParty),
-                                   reinterpret_cast<game::fileformats::CMapFile*>(mapFile),
-                                   static_cast<const msvc6::String*>(a7), static_cast<std::int32_t>(a8),
-                                   startGoods, a10, a11, a12, a13);
-    }
+    game::GameSettings_NewGame(reinterpret_cast<game::GameSettings*>(self), edx, a1, a2, a3,
+                               reinterpret_cast<watcom::VectorBase*>(playersPerParty),
+                               reinterpret_cast<watcom::VectorBase*>(computersPerParty),
+                               reinterpret_cast<game::fileformats::CMapFile*>(mapFile),
+                               static_cast<const msvc6::String*>(a7), static_cast<std::int32_t>(a8),
+                               startGoods, a10, a11, a12, a13);
     g_humanRaceDuringNewGame = recording::kRandomRace;
     g_computerRaceDuringNewGame = recording::kRandomRace;
     if (applied) {

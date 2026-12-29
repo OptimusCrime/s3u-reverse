@@ -38,7 +38,7 @@
 //   indices remapped.
 
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_struct.h"
 
 #include <cstdint>
@@ -84,8 +84,6 @@ void UnpackBits(std::uint8_t* row, std::uint32_t width, std::uint32_t bits, std:
 
 }  // namespace
 
-using RowFn = void (*)(PngRowInfo* info, std::uint8_t* row);
-
 void png_do_invert(PngRowInfo* info, std::uint8_t* row);
 void png_do_swap(PngRowInfo* info, std::uint8_t* row);
 void png_do_packswap(PngRowInfo* info, std::uint8_t* row);
@@ -103,26 +101,20 @@ void png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans)
 void png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
                    const std::uint8_t* ditherLookup);
 
-S3RE_HOOK(0x005a5e60, png_do_invert, decltype(&png_do_invert), Original_png_do_invert, png_do_invert);
-S3RE_HOOK(0x005a5e90, png_do_swap, decltype(&png_do_swap), Original_png_do_swap, png_do_swap);
-S3RE_HOOK(0x005a5ec0, png_do_packswap, decltype(&png_do_packswap), Original_png_do_packswap, png_do_packswap);
-using RowFlagsFn = decltype(&png_do_strip_filler);
-S3RE_HOOK(0x005a5f10, png_do_strip_filler, RowFlagsFn, Original_png_do_strip_filler, png_do_strip_filler);
-S3RE_HOOK(0x005a6120, png_do_bgr, decltype(&png_do_bgr), Original_png_do_bgr, png_do_bgr);
-S3RE_HOOK(0x005a7030, png_do_unpack, decltype(&png_do_unpack), Original_png_do_unpack, png_do_unpack);
-using UnshiftFn = decltype(&png_do_unshift);
-S3RE_HOOK(0x005a7160, png_do_unshift, UnshiftFn, Original_png_do_unshift, png_do_unshift);
-S3RE_HOOK(0x005a7340, png_do_read_swap_alpha, decltype(&png_do_read_swap_alpha), Original_png_do_read_swap_alpha, png_do_read_swap_alpha);
-S3RE_HOOK(0x005a7440, png_do_read_invert_alpha, decltype(&png_do_read_invert_alpha), Original_png_do_read_invert_alpha, png_do_read_invert_alpha);
-using ReadFillerFn = decltype(&png_do_read_filler);
-S3RE_HOOK(0x005a7550, png_do_read_filler, ReadFillerFn, Original_png_do_read_filler, png_do_read_filler);
-S3RE_HOOK(0x005a77b0, png_do_gray_to_rgb, decltype(&png_do_gray_to_rgb), Original_png_do_gray_to_rgb, png_do_gray_to_rgb);
-using ExpandPaletteFn = decltype(&png_do_expand_palette);
-S3RE_HOOK(0x005a8cf0, png_do_expand_palette, ExpandPaletteFn, Original_png_do_expand_palette, png_do_expand_palette);
-using ExpandFn = decltype(&png_do_expand);
-S3RE_HOOK(0x005a8f20, png_do_expand, ExpandFn, Original_png_do_expand, png_do_expand);
-using DitherFn = decltype(&png_do_dither);
-S3RE_HOOK(0x005a92b0, png_do_dither, DitherFn, Original_png_do_dither, png_do_dither);
+S3RE_FUNCTION(0x005a5e60, png_do_invert);
+S3RE_FUNCTION(0x005a5e90, png_do_swap);
+S3RE_FUNCTION(0x005a5ec0, png_do_packswap);
+S3RE_FUNCTION(0x005a5f10, png_do_strip_filler);
+S3RE_FUNCTION(0x005a6120, png_do_bgr);
+S3RE_FUNCTION(0x005a7030, png_do_unpack);
+S3RE_FUNCTION(0x005a7160, png_do_unshift);
+S3RE_FUNCTION(0x005a7340, png_do_read_swap_alpha);
+S3RE_FUNCTION(0x005a7440, png_do_read_invert_alpha);
+S3RE_FUNCTION(0x005a7550, png_do_read_filler);
+S3RE_FUNCTION(0x005a77b0, png_do_gray_to_rgb);
+S3RE_FUNCTION(0x005a8cf0, png_do_expand_palette);
+S3RE_FUNCTION(0x005a8f20, png_do_expand);
+S3RE_FUNCTION(0x005a92b0, png_do_dither);
 
 // Purpose: Inverts a black-and-white row (PNG_INVERT_MONO).
 void png_do_invert(PngRowInfo* info, std::uint8_t* row) {

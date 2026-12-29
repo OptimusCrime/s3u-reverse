@@ -47,7 +47,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -249,9 +249,7 @@ void CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /
     Tidy(&message, 1);
 }
 
-using OnButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00475e70, CMainMenu_OnLanButton, decltype(&CMainMenu_OnLanButton), Original_CMainMenu_OnLanButton, CMainMenu_OnLanButton);
-S3RE_HOOK(0x004760b0, CMainMenu_OnInternetButton,decltype(&CMainMenu_OnInternetButton), Original_CMainMenu_OnInternetButton,
-          CMainMenu_OnInternetButton);
+S3RE_FUNCTION(0x00475e70, CMainMenu_OnLanButton);
+S3RE_FUNCTION(0x004760b0, CMainMenu_OnInternetButton);
 
 }  // namespace s3re::game

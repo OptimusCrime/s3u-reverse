@@ -119,7 +119,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 
@@ -265,11 +265,6 @@ bool IsMeleeSoldier(SettlerType type) {
 
 }  // namespace
 
-using ArmyPlayerFn = std::uint32_t (*)(AiGroupOrders* self, void* edx, std::uint32_t player);
-using ArmyPlayerGroupFn = std::uint32_t (*)(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                            std::uint32_t second);
-using ArmyNoArgFn = std::uint32_t (*)(AiGroupOrders* self, void* edx);
-
 AiGroupOrders* AI_Army_Army(AiGroupOrders* self, void* edx);
 AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self, void* edx);
 std::uint32_t AI_Army_CountSpareGroups(AiGroupOrders* self, void* edx, std::uint32_t player);
@@ -287,33 +282,18 @@ std::int32_t AI_Army_FindSpareGroup(AiGroupOrders* self, void* edx, std::uint32_
 void AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* edx);
 void AI_Army_AssignIdleUnits(AiGroupOrders* self, void* edx, std::uint32_t player);
 
-using ArmyCtorFn = decltype(&AI_Army_Army);
-S3RE_HOOK(0x00591c10, AI_Army_Army, ArmyCtorFn, Original_AI_Army_Army, AI_Army_Army);
-using ArmyStateCtorFn = decltype(&AI_ArmyState_ArmyState);
-S3RE_HOOK(0x00593f40, AI_ArmyState_ArmyState, ArmyStateCtorFn, Original_AI_ArmyState_ArmyState,
-          AI_ArmyState_ArmyState);
-S3RE_HOOK(0x00591fb0, AI_Army_CountSpareGroups, decltype(&AI_Army_CountSpareGroups), Original_AI_Army_CountSpareGroups,
-          AI_Army_CountSpareGroups);
-S3RE_HOOK(0x00592100, AI_Army_CountSpareSoldiers, decltype(&AI_Army_CountSpareSoldiers), Original_AI_Army_CountSpareSoldiers,
-          AI_Army_CountSpareSoldiers);
-S3RE_HOOK(0x00592240, AI_Army_MoveLastGroupInto, decltype(&AI_Army_MoveLastGroupInto), Original_AI_Army_MoveLastGroupInto,
-          AI_Army_MoveLastGroupInto);
-S3RE_HOOK(0x005926e0, AI_Army_AssignMage, decltype(&AI_Army_AssignMage), Original_AI_Army_AssignMage, AI_Army_AssignMage);
-S3RE_HOOK(0x00592820, AI_Army_AssignSoldier, decltype(&AI_Army_AssignSoldier), Original_AI_Army_AssignSoldier,
-          AI_Army_AssignSoldier);
-S3RE_HOOK(0x00592bf0, AI_Army_DisbandWeakGroups, decltype(&AI_Army_DisbandWeakGroups), Original_AI_Army_DisbandWeakGroups,
-          AI_Army_DisbandWeakGroups);
-using FindSpareGroupFn = decltype(&AI_Army_FindSpareGroup);
-S3RE_HOOK(0x005923e0, AI_Army_FindSpareGroup, FindSpareGroupFn, Original_AI_Army_FindSpareGroup,
-          AI_Army_FindSpareGroup);
-using RebuildFn = decltype(&AI_Army_RebuildAssignedSettlers);
-S3RE_HOOK(0x00591c40, AI_Army_RebuildAssignedSettlers, RebuildFn, Original_AI_Army_RebuildAssignedSettlers,
-          AI_Army_RebuildAssignedSettlers);
-using AssignIdleFn = decltype(&AI_Army_AssignIdleUnits);
-S3RE_HOOK(0x00593cd0, AI_Army_AssignIdleUnits, AssignIdleFn, Original_AI_Army_AssignIdleUnits,
-          AI_Army_AssignIdleUnits);
-S3RE_HOOK(0x00592620, AI_Army_ReturnGroupHome, decltype(&AI_Army_ReturnGroupHome), Original_AI_Army_ReturnGroupHome,
-          AI_Army_ReturnGroupHome);
+S3RE_FUNCTION(0x00591c10, AI_Army_Army);
+S3RE_FUNCTION(0x00593f40, AI_ArmyState_ArmyState);
+S3RE_FUNCTION(0x00591fb0, AI_Army_CountSpareGroups);
+S3RE_FUNCTION(0x00592100, AI_Army_CountSpareSoldiers);
+S3RE_FUNCTION(0x00592240, AI_Army_MoveLastGroupInto);
+S3RE_FUNCTION(0x005926e0, AI_Army_AssignMage);
+S3RE_FUNCTION(0x00592820, AI_Army_AssignSoldier);
+S3RE_FUNCTION(0x00592bf0, AI_Army_DisbandWeakGroups);
+S3RE_FUNCTION(0x005923e0, AI_Army_FindSpareGroup);
+S3RE_FUNCTION(0x00591c40, AI_Army_RebuildAssignedSettlers);
+S3RE_FUNCTION(0x00593cd0, AI_Army_AssignIdleUnits);
+S3RE_FUNCTION(0x00592620, AI_Army_ReturnGroupHome);
 
 // Purpose: Builds the computer players' army object at program start.
 AiGroupOrders* AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {

@@ -37,7 +37,7 @@
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -155,10 +155,8 @@ void OnGroupGone(CLobbyManager* self, const StatusMessage* message) {
 }  // namespace
 
 std::uint32_t CLobbyManager_TakeStatusMessage(CLobbyManager* self, void* edx, StatusMessage* message);
-using TakeStatusMessageFn = decltype(&CLobbyManager_TakeStatusMessage);
 
-S3RE_HOOK(0x00452510, CLobbyManager_TakeStatusMessage, TakeStatusMessageFn, Original_CLobbyManager_TakeStatusMessage,
-          CLobbyManager_TakeStatusMessage);
+S3RE_FUNCTION(0x00452510, CLobbyManager_TakeStatusMessage);
 
 // Purpose: Takes the next status message of the lobby connection and
 // reacts to it: a failed group request (keep or leave that group), the

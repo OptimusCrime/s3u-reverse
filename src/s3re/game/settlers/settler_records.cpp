@@ -47,7 +47,7 @@
 #include "game/tables.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -152,22 +152,14 @@ void CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t se
     record.counter = record.saved_counter;
 }
 
-using SettlerFn = decltype(&CGameData_SettlerStartHealth);
-S3RE_HOOK(0x00510470, CGameData_SettlerStartHealth, SettlerFn, Original_CGameData_SettlerStartHealth,
-          CGameData_SettlerStartHealth);
-using CreateSettlerFn = decltype(&CGameData_CreateSettler);
-S3RE_HOOK(0x0050c9e0, CGameData_CreateSettler, CreateSettlerFn, Original_CGameData_CreateSettler,
-          CGameData_CreateSettler);
-S3RE_HOOK(0x00510440, CGameData_ClearSettlerJob, decltype(&CGameData_ClearSettlerJob), Original_CGameData_ClearSettlerJob,
-          CGameData_ClearSettlerJob);
-S3RE_HOOK(0x0050e380, CGameData_RestoreSettlerAnimation, decltype(&CGameData_RestoreSettlerAnimation), Original_CGameData_RestoreSettlerAnimation,
-          CGameData_RestoreSettlerAnimation);
+S3RE_FUNCTION(0x00510470, CGameData_SettlerStartHealth);
+S3RE_FUNCTION(0x0050c9e0, CGameData_CreateSettler);
+S3RE_FUNCTION(0x00510440, CGameData_ClearSettlerJob);
+S3RE_FUNCTION(0x0050e380, CGameData_RestoreSettlerAnimation);
 
 // ---------------------------------------------------------------------------
 // Job helpers
 // ---------------------------------------------------------------------------
-
-using JobFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t job);
 
 // Purpose: Whether a settler's job is one of two (Nothing 1 or UnitIdle 55, 0x37) that are probably
 // "standing around" states, which the settler update and the path finder treat specially.
@@ -189,8 +181,7 @@ std::uint32_t CGameData_JobAfter01Or37(CGameData*, void*, std::uint32_t job) {
     return 0;
 }
 
-S3RE_HOOK(0x004fa6b0, CGameData_IsSettlerJob01Or37, decltype(&CGameData_IsSettlerJob01Or37), Original_CGameData_IsSettlerJob01Or37,
-          CGameData_IsSettlerJob01Or37);
-S3RE_HOOK(0x004faa40, CGameData_JobAfter01Or37, decltype(&CGameData_JobAfter01Or37), Original_CGameData_JobAfter01Or37, CGameData_JobAfter01Or37);
+S3RE_FUNCTION(0x004fa6b0, CGameData_IsSettlerJob01Or37);
+S3RE_FUNCTION(0x004faa40, CGameData_JobAfter01Or37);
 
 }  // namespace s3re::game

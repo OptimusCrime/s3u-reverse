@@ -65,7 +65,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -114,7 +114,6 @@ namespace {
 
 constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
 using framework::CMessageQueue;
 using framework::CThread;
 using framework::CWin32Handle;
@@ -159,11 +158,8 @@ S3RE_DESTROY_PART(CThread, GameApp_DestroyPart);
 S3RE_DESTROY_PART(CThread, GameAppDraw_DestroyPart);
 }
 
-S3RE_HOOK(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor, decltype(&Win32_CWin32WaitableBag_Waitable_Destructor),
-          Original_Win32_CWin32WaitableBag_Waitable_Destructor, Win32_CWin32WaitableBag_Waitable_Destructor);
-using DestroyLinkFn = decltype(&WCValListBase_CGameThread_DestroyLink);
-S3RE_HOOK(0x005b7ff0, WCValListBase_CGameThread_DestroyLink, DestroyLinkFn,
-          Original_WCValListBase_CGameThread_DestroyLink, WCValListBase_CGameThread_DestroyLink);
+S3RE_FUNCTION(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);
+S3RE_FUNCTION(0x005b7ff0, WCValListBase_CGameThread_DestroyLink);
 
 // Purpose: destructor of a bag of waitables (the menu's network thread
 // waits on one): deletes the waitables still in it.

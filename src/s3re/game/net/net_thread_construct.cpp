@@ -28,7 +28,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/clock.h"
@@ -88,8 +88,7 @@ std::uint32_t Now() {
 
 s3re::game::net::NetThread* CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
 
-using NetThreadConstructFn = decltype(&CNetThread_Construct);
-S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetThread_Construct, CNetThread_Construct);
+S3RE_FUNCTION(0x0046a0d0, CNetThread_Construct);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).

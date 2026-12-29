@@ -75,7 +75,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
@@ -621,7 +621,6 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
 
 std::uint32_t CFTPThread::Main() { return CFTPThread_Main(framework::ThreadOverridePlace(this), nullptr); }
 
-using FtpMainFn = decltype(&CFTPThread_Main);
-S3RE_HOOK(0x00465520, CFTPThread_Main, FtpMainFn, Original_CFTPThread_Main, CFTPThread_Main);
+S3RE_FUNCTION(0x00465520, CFTPThread_Main);
 
 }  // namespace s3re::game

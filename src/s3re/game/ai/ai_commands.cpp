@@ -110,7 +110,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -199,16 +199,6 @@ void SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std:
 }  // namespace
 
 // The hooks' types.
-using PtrPtrFn = std::uint32_t (*)(const void* a, const void* b);
-using PtrPtrStackFn = std::uint32_t (*)(const void* a, const void* b, const void* c);
-using PtrPtrStack2Fn = std::uint32_t (*)(const void* a, const void* b, const void* c, const void* d);
-using GarrisonFn = std::uint32_t (*)(std::uint32_t op, std::uint32_t building, std::uint32_t third);
-using Sender4Fn = std::uint32_t (*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                    std::uint32_t c, std::uint32_t d);
-using Sender3Fn = std::uint32_t (*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                    std::uint32_t c);
-using Sender5Fn = std::uint32_t (*)(AiCommandSender* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                    std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 void AI_SendSetWorkArea(const void* building, const void* player, const void* x, const void* y);
 void AI_SendDestroyBuilding(const void* building, const void* player);
@@ -239,30 +229,24 @@ void AI_SendConvertCarriers(AiCommandSender* self, void* edx, std::uint32_t play
 void AI_SendMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
                                           std::uint32_t x, std::uint32_t y);
 
-S3RE_HOOK(0x0058e220, AI_SendSetWorkArea, decltype(&AI_SendSetWorkArea), Original_AI_SendSetWorkArea, AI_SendSetWorkArea);
-S3RE_HOOK(0x0058e5c0, AI_SendDestroyBuilding, decltype(&AI_SendDestroyBuilding), Original_AI_SendDestroyBuilding, AI_SendDestroyBuilding);
-S3RE_HOOK(0x0058e630, AI_SendChangeGarrison, decltype(&AI_SendChangeGarrison), Original_AI_SendChangeGarrison, AI_SendChangeGarrison);
-S3RE_HOOK(0x0058e6a0, AI_SendPlaceBuilding, decltype(&AI_SendPlaceBuilding), Original_AI_SendPlaceBuilding, AI_SendPlaceBuilding);
-S3RE_HOOK(0x0058e740, AI_SendChangeToolSettings, decltype(&AI_SendChangeToolSettings), Original_AI_SendChangeToolSettings,
-          AI_SendChangeToolSettings);
-S3RE_HOOK(0x0058e7d0, AI_SendRaiseGoodsPriority, decltype(&AI_SendRaiseGoodsPriority), Original_AI_SendRaiseGoodsPriority,
-          AI_SendRaiseGoodsPriority);
-S3RE_HOOK(0x0058e850, AI_SendPromoteSoldiers, decltype(&AI_SendPromoteSoldiers), Original_AI_SendPromoteSoldiers, AI_SendPromoteSoldiers);
-S3RE_HOOK(0x0058e8b0, AI_SendClearGoodsSetting, decltype(&AI_SendClearGoodsSetting), Original_AI_SendClearGoodsSetting,
-          AI_SendClearGoodsSetting);
-S3RE_HOOK(0x0058ea30, AI_SendSetAreaCondition, decltype(&AI_SendSetAreaCondition), Original_AI_SendSetAreaCondition,
-          AI_SendSetAreaCondition);
-S3RE_HOOK(0x0058eac0, AI_SendSetBuildingWorking, decltype(&AI_SendSetBuildingWorking), Original_AI_SendSetBuildingWorking,
-          AI_SendSetBuildingWorking);
-S3RE_HOOK(0x0058eb40, AI_SendToolSetting10, decltype(&AI_SendToolSetting10), Original_AI_SendToolSetting10, AI_SendToolSetting10);
-S3RE_HOOK(0x0058ebc0, AI_SendChangeTransportOrder, decltype(&AI_SendChangeTransportOrder), Original_AI_SendChangeTransportOrder,
-          AI_SendChangeTransportOrder);
-S3RE_HOOK(0x00590990, AI_SendCastSpell, decltype(&AI_SendCastSpell), Original_AI_SendCastSpell, AI_SendCastSpell);
-S3RE_HOOK(0x00590a30, AI_SendMoveSettler, decltype(&AI_SendMoveSettler), Original_AI_SendMoveSettler, AI_SendMoveSettler);
-S3RE_HOOK(0x00590af0, AI_SendPatrolSettler, decltype(&AI_SendPatrolSettler), Original_AI_SendPatrolSettler, AI_SendPatrolSettler);
-S3RE_HOOK(0x00590bb0, AI_QueueChangeGarrison, decltype(&AI_QueueChangeGarrison), Original_AI_QueueChangeGarrison, AI_QueueChangeGarrison);
-S3RE_HOOK(0x00590c10, AI_SendConvertCarriers, decltype(&AI_SendConvertCarriers), Original_AI_SendConvertCarriers, AI_SendConvertCarriers);
-S3RE_HOOK(0x00590c80, AI_SendMoveGroup, decltype(&AI_SendMoveGroup), Original_AI_SendMoveGroup, AI_SendMoveGroup);
+S3RE_FUNCTION(0x0058e220, AI_SendSetWorkArea);
+S3RE_FUNCTION(0x0058e5c0, AI_SendDestroyBuilding);
+S3RE_FUNCTION(0x0058e630, AI_SendChangeGarrison);
+S3RE_FUNCTION(0x0058e6a0, AI_SendPlaceBuilding);
+S3RE_FUNCTION(0x0058e740, AI_SendChangeToolSettings);
+S3RE_FUNCTION(0x0058e7d0, AI_SendRaiseGoodsPriority);
+S3RE_FUNCTION(0x0058e850, AI_SendPromoteSoldiers);
+S3RE_FUNCTION(0x0058e8b0, AI_SendClearGoodsSetting);
+S3RE_FUNCTION(0x0058ea30, AI_SendSetAreaCondition);
+S3RE_FUNCTION(0x0058eac0, AI_SendSetBuildingWorking);
+S3RE_FUNCTION(0x0058eb40, AI_SendToolSetting10);
+S3RE_FUNCTION(0x0058ebc0, AI_SendChangeTransportOrder);
+S3RE_FUNCTION(0x00590990, AI_SendCastSpell);
+S3RE_FUNCTION(0x00590a30, AI_SendMoveSettler);
+S3RE_FUNCTION(0x00590af0, AI_SendPatrolSettler);
+S3RE_FUNCTION(0x00590bb0, AI_QueueChangeGarrison);
+S3RE_FUNCTION(0x00590c10, AI_SendConvertCarriers);
+S3RE_FUNCTION(0x00590c80, AI_SendMoveGroup);
 
 namespace {
 
@@ -279,7 +263,6 @@ void AI_SendSetWorkArea(const void* building, const void* player, const void* xP
     std::uint32_t x = Word(xPtr);
     std::uint32_t y = Word(yPtr);
     const std::uint32_t number = Word(building);
-    using AreaFn = std::uint32_t (*)(const void* a, const void* b);
     const auto buildingArea = static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number)));
     const auto tileArea = static_cast<std::uint16_t>(AI_AreaAt(&Word(xPtr), &Word(yPtr)));
     if (tileArea != buildingArea) {

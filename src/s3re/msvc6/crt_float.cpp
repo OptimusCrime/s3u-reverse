@@ -25,7 +25,7 @@
 //              exponent bits (high & 0x7ff00000). Otherwise: loads it as an
 //              80-bit value with the exponent 0x7fff and the mantissa
 //              shifted up by 11 (keeping a NaN's payload), EAX = the high
-//              dword, ZF set (test eax, 0). Assembly (S3RE_HOOK_NAKED).
+//              dword, ZF set (test eax, 0). Assembly.
 //   0x0062decc _mbsnbicoll(a, b, n): 0 for n == 0; otherwise
 //              __crtCompareStringA 0x62e9ce(__mblcid, NORM_IGNORECASE, a, n,
 //              b, n, __mbcodepage) - 2 (CSTR_LESS_THAN .. CSTR_GREATER_THAN
@@ -34,7 +34,7 @@
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cmath>
@@ -70,8 +70,6 @@ constexpr std::int32_t kCompareError = 0x7FFFFFFF;  // _NLSCMPERROR
 
 }  // namespace
 
-using NakedFn = void (*)();
-
 char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,
                   std::int32_t capitals);
 void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
@@ -79,16 +77,11 @@ double Crt_frnd(double value);
 std::int32_t Crt_add_12(std::uint32_t* x, const std::uint32_t* y);
 std::int32_t Crt_mbsnbicoll(const char* a, const char* b, std::uint32_t count);
 
-using CfltcvtFn = decltype(&Crt_cfltcvt);
-S3RE_HOOK(0x0062498c, Crt_cfltcvt, CfltcvtFn, Original_Crt_cfltcvt, Crt_cfltcvt);
-using FassignFn = decltype(&Crt_fassign);
-S3RE_HOOK(0x0062469c, Crt_fassign, FassignFn, Original_Crt_fassign, Crt_fassign);
-using FrndFn = decltype(&Crt_frnd);
-S3RE_HOOK(0x0062d28f, Crt_frnd, FrndFn, Original_Crt_frnd, Crt_frnd);
-using Add12Fn = decltype(&Crt_add_12);
-S3RE_HOOK(0x0062d513, Crt_add_12, Add12Fn, Original_Crt_add_12, Crt_add_12);
-using MbsnbicollFn = decltype(&Crt_mbsnbicoll);
-S3RE_HOOK(0x0062decc, Crt_mbsnbicoll, MbsnbicollFn, Original_Crt_mbsnbicoll, Crt_mbsnbicoll);
+S3RE_FUNCTION(0x0062498c, Crt_cfltcvt);
+S3RE_FUNCTION(0x0062469c, Crt_fassign);
+S3RE_FUNCTION(0x0062d28f, Crt_frnd);
+S3RE_FUNCTION(0x0062d513, Crt_add_12);
+S3RE_FUNCTION(0x0062decc, Crt_mbsnbicoll);
 
 // Purpose: Formats a floating point value for printf's %e / %f / %g.
 char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision,

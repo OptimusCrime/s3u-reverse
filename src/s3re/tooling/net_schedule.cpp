@@ -34,7 +34,7 @@
 #include "game/call.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/environment_variables.h"
 #include "watcom/vector_base.h"
@@ -49,10 +49,6 @@ namespace s3re::game {
 std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, void* edx, const std::uint8_t* message,
                                       std::uint32_t player);
 std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
-using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
-using OnLogicRequestFn = decltype(&CNetThread_OnLogicRequest);
-extern OnNetRequestFn Original_CNetThread_OnNetRequest;
-extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 
 }  // namespace s3re::game
 
@@ -82,13 +78,11 @@ std::uint32_t g_localIssueStep = 0;
 int g_logged = 0;
 
 std::uint32_t RunLogicRequest(NetThread* self, void* edx, const std::uint8_t* message) {
-    return hooks::OriginalMode() ? game::Original_CNetThread_OnLogicRequest(self, edx, message)
-                                 : game::CNetThread_OnLogicRequest(self, edx, message);
+    return game::CNetThread_OnLogicRequest(self, edx, message);
 }
 
 std::uint32_t RunNetRequest(NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player) {
-    return hooks::OriginalMode() ? game::Original_CNetThread_OnNetRequest(self, edx, message, player)
-                                 : game::CNetThread_OnNetRequest(self, edx, message, player);
+    return game::CNetThread_OnNetRequest(self, edx, message, player);
 }
 
 // The request of the vector's last CRequestType gets the issuing step.
@@ -168,8 +162,6 @@ std::uint32_t OnNetRequestWithTooling(NetThread* self, void* edx, const std::uin
 }  // namespace s3re::tooling
 
 namespace s3re::game {
-S3RE_HOOK_ALWAYS(0x0046c3d0, CNetThread_OnLogicRequest, OnLogicRequestFn, Original_CNetThread_OnLogicRequest,
-                 ::s3re::tooling::OnLogicRequestWithTooling);
-S3RE_HOOK_ALWAYS(0x0046c8d0, CNetThread_OnNetRequest, OnNetRequestFn, Original_CNetThread_OnNetRequest,
-                 ::s3re::tooling::OnNetRequestWithTooling);
+S3RE_TOOLED_FUNCTION(0x0046c3d0, ::s3re::tooling::OnLogicRequestWithTooling);
+S3RE_TOOLED_FUNCTION(0x0046c8d0, ::s3re::tooling::OnNetRequestWithTooling);
 }  // namespace s3re::game

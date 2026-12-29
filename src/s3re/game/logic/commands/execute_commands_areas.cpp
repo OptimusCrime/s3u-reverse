@@ -31,7 +31,7 @@
 
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/enums/races.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"

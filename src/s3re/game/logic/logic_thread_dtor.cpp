@@ -31,7 +31,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/call.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
@@ -94,8 +94,6 @@ void DestroyChatText(msvc6::WString& text) {
 
 }  // namespace
 
-using DestroyFn = std::uint32_t (*)(void* self, void* edx);
-
 // Purpose: Destroys the logic thread when the game is left: the timer, the
 // world, the message lines, the chat input, the list of objects it waits
 // for and the status texts, then the game thread.
@@ -126,9 +124,7 @@ s3re::game::CLogicThread* CLogicThread_DeletingDestroy(s3re::game::framework::CW
     return thread;
 }
 
-S3RE_HOOK(0x0053c7d0, CLogicThread_Destroy, decltype(&CLogicThread_Destroy), Original_CLogicThread_Destroy, CLogicThread_Destroy);
-using DeletingDestroyFn = decltype(&CLogicThread_DeletingDestroy);
-S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_CLogicThread_DeletingDestroy,
-          CLogicThread_DeletingDestroy);
+S3RE_FUNCTION(0x0053c7d0, CLogicThread_Destroy);
+S3RE_FUNCTION(0x0053c7a0, CLogicThread_DeletingDestroy);
 
 }  // namespace s3re::game

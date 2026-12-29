@@ -34,7 +34,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
@@ -198,9 +198,7 @@ std::uint32_t LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void
     return 0;  // (left over in the original, no caller reads it)
 }
 
-using SendChatMessageFn = decltype(&LobbyClient_CLobbySession_SendChatMessage);
-S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatMessageFn,
-                Original_LobbyClient_CLobbySession_SendChatMessage, LobbyClient_CLobbySession_SendChatMessage);
+S3RE_FUNCTION(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage);
 
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when

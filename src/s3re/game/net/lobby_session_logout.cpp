@@ -122,7 +122,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
@@ -192,23 +192,6 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 using lobby::VectorOf;
-
-using LogoutFn = std::uint32_t (*)(void* self, void* edx);
-using TextMessageFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t id, std::uint32_t text,
-                                        std::uint32_t arguments);
-
-using JoinGroupFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t group, std::uint32_t a2);
-
-using CreateGameGroupFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t parent, std::uint32_t a2,
-                                            std::uint32_t a3, std::uint32_t flags, std::uint32_t a5,
-                                            std::uint32_t a6, std::uint32_t guid, std::uint32_t a8,
-                                            std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
-                                            std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
-
-using SendDatagramFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
-
-using LogonFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t addresses, std::uint32_t a2,
-                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
 
 std::uint32_t LobbyClient_CLobbySession_Logout(lobby::LobbySession* self, void* edx);
 std::uint32_t LobbyClient_CLobbySession_Logon(lobby::LobbySession* self, void* edx, const s3re::watcom::VectorBase* addresses,
@@ -325,8 +308,7 @@ void LogoutUnderSection(LobbySession* session) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c5e80, LobbyClient_CLobbySession_Logout, decltype(&LobbyClient_CLobbySession_Logout), Original_LobbyClient_CLobbySession_Logout,
-          LobbyClient_CLobbySession_Logout);
+S3RE_FUNCTION(0x005c5e80, LobbyClient_CLobbySession_Logout);
 
 // Purpose: logs out of the lobby server (when connected) and forgets the
 // session's own player, groups, chat messages and the other per-login
@@ -417,8 +399,7 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
 
 }  // namespace
 
-S3RE_HOOK(0x005cb4d0, LobbyClient_CLobbySession_GetTextMessage, decltype(&LobbyClient_CLobbySession_GetTextMessage),
-          Original_LobbyClient_CLobbySession_GetTextMessage, LobbyClient_CLobbySession_GetTextMessage);
+S3RE_FUNCTION(0x005cb4d0, LobbyClient_CLobbySession_GetTextMessage);
 
 // Purpose: asks the lobby server for a text message (by id) and hands it
 // out with its arguments once it has arrived; whether it was there.
@@ -569,8 +550,7 @@ void JoinUnderSection(LobbySession* session, const lobby::Group* group, const ms
 
 }  // namespace
 
-S3RE_HOOK(0x005ca430, LobbyClient_CLobbySession_JoinGroup, decltype(&LobbyClient_CLobbySession_JoinGroup), Original_LobbyClient_CLobbySession_JoinGroup,
-          LobbyClient_CLobbySession_JoinGroup);
+S3RE_FUNCTION(0x005ca430, LobbyClient_CLobbySession_JoinGroup);
 
 // Purpose: joins a lobby group (tells the server, with the own player's
 // name and address).
@@ -687,8 +667,7 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
 
 }  // namespace
 
-S3RE_HOOK(0x005ca7d0, LobbyClient_CLobbySession_CreateGameGroup, decltype(&LobbyClient_CLobbySession_CreateGameGroup),
-          Original_LobbyClient_CLobbySession_CreateGameGroup, LobbyClient_CLobbySession_CreateGameGroup);
+S3RE_FUNCTION(0x005ca7d0, LobbyClient_CLobbySession_CreateGameGroup);
 
 // Purpose: creates a lobby group for a game under a parent group (tells
 // the server, with the own player's address and the game's settings).
@@ -718,8 +697,7 @@ std::uint32_t LobbyClient_CLobbySession_CreateGameGroup(lobby::LobbySession* sel
     return session->lock->Leave();
 }
 
-S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, decltype(&LobbyClient_CLobbySession_vf00_sub48), Original_LobbyClient_CLobbySession_vf00_sub48,
-          LobbyClient_CLobbySession_vf00_sub48);
+S3RE_FUNCTION(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48);
 
 // Purpose: sends one lobby protocol datagram over the session's UDP socket
 // (a disabled packet-loss simulation would log and drop it instead).
@@ -846,8 +824,7 @@ void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresse
 
 }  // namespace
 
-S3RE_HOOK(0x005c5c10, LobbyClient_CLobbySession_Logon, decltype(&LobbyClient_CLobbySession_Logon), Original_LobbyClient_CLobbySession_Logon,
-          LobbyClient_CLobbySession_Logon);
+S3RE_FUNCTION(0x005c5c10, LobbyClient_CLobbySession_Logon);
 
 // Purpose: starts logging on to the lobby servers at the given addresses
 // (opens each one and sends it the logon message); the session's state.

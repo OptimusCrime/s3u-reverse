@@ -71,7 +71,7 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
@@ -334,21 +334,12 @@ void CMapFile_WriteChunkData(CMapFile* self, void* /*edx*/, std::uint32_t type, 
     msvc6::GameOperatorDelete(buffer);
 }
 
-using CloseFn = void (*)(CMapFile* self, void* edx);
-
-using ConstructFn = decltype(&CMapFile_Construct);
-S3RE_HOOK(0x004a5a70, CMapFile_Construct, ConstructFn, Original_CMapFile_Construct, CMapFile_Construct);
-using OpenFn = decltype(&CMapFile_Open);
-S3RE_HOOK(0x004a5c80, CMapFile_Open, OpenFn, Original_CMapFile_Open, CMapFile_Open);
-S3RE_HOOK(0x004a5b50, CMapFile_Destruct, decltype(&CMapFile_Destruct), Original_CMapFile_Destruct, CMapFile_Destruct);
-S3RE_HOOK(0x004a5f40, CMapFile_Close, decltype(&CMapFile_Close), Original_CMapFile_Close, CMapFile_Close);
-using WriteChunkFn = decltype(&CMapFile_WriteChunk);
-S3RE_HOOK(0x004a6540, CMapFile_WriteChunk, WriteChunkFn, Original_CMapFile_WriteChunk, CMapFile_WriteChunk);
-using WriteChunkWithTailFn = decltype(&CMapFile_WriteChunkWithTail);
-S3RE_HOOK(0x004a6600, CMapFile_WriteChunkWithTail, WriteChunkWithTailFn, Original_CMapFile_WriteChunkWithTail,
-          CMapFile_WriteChunkWithTail);
-using WriteChunkDataFn = decltype(&CMapFile_WriteChunkData);
-S3RE_HOOK(0x004a66d0, CMapFile_WriteChunkData, WriteChunkDataFn, Original_CMapFile_WriteChunkData,
-          CMapFile_WriteChunkData);
+S3RE_FUNCTION(0x004a5a70, CMapFile_Construct);
+S3RE_FUNCTION(0x004a5c80, CMapFile_Open);
+S3RE_FUNCTION(0x004a5b50, CMapFile_Destruct);
+S3RE_FUNCTION(0x004a5f40, CMapFile_Close);
+S3RE_FUNCTION(0x004a6540, CMapFile_WriteChunk);
+S3RE_FUNCTION(0x004a6600, CMapFile_WriteChunkWithTail);
+S3RE_FUNCTION(0x004a66d0, CMapFile_WriteChunkData);
 
 }  // namespace s3re::game

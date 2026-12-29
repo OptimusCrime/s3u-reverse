@@ -14,7 +14,7 @@
 
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>

@@ -27,7 +27,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/try_finally.h"
@@ -122,9 +122,6 @@ MessageQueue::~MessageQueue() noexcept(false) {
     msvc6::GameOperatorDelete(buffer);
 }
 
-using DestroyFn = std::uint32_t (*)(std::uintptr_t part, void* edx);
-
-using ConstructFn = decltype(&CEventQueue_Construct);
-S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_Construct, CEventQueue_Construct);
+S3RE_FUNCTION(0x00430780, CEventQueue_Construct);
 
 }  // namespace s3re::game

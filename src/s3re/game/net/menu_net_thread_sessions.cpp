@@ -59,7 +59,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -269,11 +269,9 @@ union DescriptionFrame {
 };
 static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
 
-using RefreshSessionListsFn = std::uint32_t (*)(menus::CNetThread* self, void* edx);
 void MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
 
-S3RE_HOOK(0x00461f60, MenuCNetThread_RefreshSessionLists,decltype(&MenuCNetThread_RefreshSessionLists),
-          Original_MenuCNetThread_RefreshSessionLists, MenuCNetThread_RefreshSessionLists);
+S3RE_FUNCTION(0x00461f60, MenuCNetThread_RefreshSessionLists);
 
 // Purpose: In the network game menu, refreshes the list of open sessions
 // (games) and the players of the selected one for the dialogs, and falls

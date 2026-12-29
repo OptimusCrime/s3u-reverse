@@ -60,7 +60,7 @@
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -95,9 +95,6 @@ namespace s3re::game {
 using lobby::Player;
 using lobby::SocketAddress;
 using msvc6::String;
-
-using Record0Fn = std::uint32_t (*)(s3re::game::lobby::CLobbyClientError* self, void* edx);
-using Record1Fn = std::uint32_t (*)(s3re::game::lobby::CLobbyClientError* self, void* edx, std::uint32_t a);
 
 s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
@@ -302,7 +299,6 @@ void AssignThroughCopies(String* result, const char* buffer) {
 
 }  // namespace
 
-using PlayerFullFn = decltype(&LobbyClient_CPlayer_ConstructFull);
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
@@ -310,8 +306,7 @@ S3RE_CONSTRUCT_PART(lobby::CLobbyClientError, LobbyClient_CLobbyClientError_Cons
                     std::uint32_t code, std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_LobbyClient_CPlayer_ConstructFull,
-          LobbyClient_CPlayer_ConstructFull);
+S3RE_FUNCTION(0x005d9f40, LobbyClient_CPlayer_ConstructFull);
 
 // Purpose: constructor of a lobby player record from its fields (id, name,
 // a text, the address and a value).
@@ -335,7 +330,7 @@ lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::Strin
     unk50 = unk50_;
 }
 
-S3RE_HOOK(0x005da0a0, LobbyClient_CPlayer_Copy, decltype(&LobbyClient_CPlayer_Copy), Original_LobbyClient_CPlayer_Copy, LobbyClient_CPlayer_Copy);
+S3RE_FUNCTION(0x005da0a0, LobbyClient_CPlayer_Copy);
 
 // Purpose: copy constructor of a lobby player record.
 s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
@@ -350,8 +345,7 @@ lobby::Player::Player(const Player& other) {
     unk50 = other.unk50;
 }
 
-S3RE_HOOK(0x005da200, LobbyClient_CPlayer_Destroy,decltype(&LobbyClient_CPlayer_Destroy), Original_LobbyClient_CPlayer_Destroy,
-          LobbyClient_CPlayer_Destroy);
+S3RE_FUNCTION(0x005da200, LobbyClient_CPlayer_Destroy);
 
 // Purpose: destructor of a lobby player record.
 void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/) {
@@ -362,8 +356,7 @@ lobby::Player::~Player() noexcept(false) {
     DestroyPlayer(this);
 }
 
-S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer_GetName), Original_LobbyClient_CPlayer_GetName,
-          LobbyClient_CPlayer_GetName);
+S3RE_FUNCTION(0x005da3b0, LobbyClient_CPlayer_GetName);
 
 // Purpose: a copy of the player's name.
 msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, msvc6::String* result) {
@@ -373,8 +366,7 @@ msvc6::String* LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, m
     return result;
 }
 
-S3RE_HOOK(0x005da500, LobbyClient_CPlayer_Assign, decltype(&LobbyClient_CPlayer_Assign), Original_LobbyClient_CPlayer_Assign,
-          LobbyClient_CPlayer_Assign);
+S3RE_FUNCTION(0x005da500, LobbyClient_CPlayer_Assign);
 
 // Purpose: assignment of a lobby player record.
 s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void* /*edx*/, const s3re::game::lobby::Player* other) {
@@ -392,9 +384,7 @@ s3re::game::lobby::Player* LobbyClient_CPlayer_Assign(lobby::Player* self, void*
     return self;
 }
 
-using Record3Fn = decltype(&LobbyClient_CLobbyClientError_Construct);
-S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Original_LobbyClient_CLobbyClientError_Construct,
-          LobbyClient_CLobbyClientError_Construct);
+S3RE_FUNCTION(0x005d9a30, LobbyClient_CLobbyClientError_Construct);
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
@@ -407,8 +397,7 @@ lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t co
     DescribeAndDrop(this);
 }
 
-S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyClient_CLobbyClientError_Describe),
-          Original_LobbyClient_CLobbyClientError_Describe, LobbyClient_CLobbyClientError_Describe);
+S3RE_FUNCTION(0x005d9cc0, LobbyClient_CLobbyClientError_Describe);
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".

@@ -26,7 +26,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -42,9 +42,8 @@ namespace sc {
 }  // namespace
 
 void CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, ui::CScreenElement* unused);
-using OnSendChatFn = decltype(&CLobbyDialog_OnSendChat);
 
-S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, decltype(&CLobbyDialog_OnSendChat), Original_CLobbyDialog_OnSendChat, CLobbyDialog_OnSendChat);
+S3RE_FUNCTION(0x00443de0, CLobbyDialog_OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.

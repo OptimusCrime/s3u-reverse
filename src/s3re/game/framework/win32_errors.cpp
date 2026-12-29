@@ -57,7 +57,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
@@ -116,10 +116,6 @@ void CallEraseAndFree(String* s) {
 
 }  // namespace
 
-using CtorFn = CException* (*)(CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
-using DescribeFn = String* (*)(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
-using ThrowFn = void (*)(const char* text, const char* file, std::int32_t line);
-
 String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, void* edx, String* result);
 framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, void* edx, const char* expression,
                                                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
@@ -143,8 +139,7 @@ framework::CProgrammingError::CProgrammingError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCProgrammingError)), CException(text) {
 }
 
-S3RE_HOOK(0x00612e80, Win32_CAssertmentFailed_Describe, decltype(&Win32_CAssertmentFailed_Describe), Original_Win32_CAssertmentFailed_Describe,
-          Win32_CAssertmentFailed_Describe);
+S3RE_FUNCTION(0x00612e80, Win32_CAssertmentFailed_Describe);
 
 // Purpose: The text of a failed assertion for the error report:
 // "Assertment failed: <expression>, file <file>, line <line>" and a newline.
@@ -183,9 +178,7 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     return result;
 }
 
-using AssertCtorFn = decltype(&Win32_CAssertmentFailed_Construct);
-S3RE_HOOK(0x00612a20, Win32_CAssertmentFailed_Construct, AssertCtorFn, Original_Win32_CAssertmentFailed_Construct,
-          Win32_CAssertmentFailed_Construct);
+S3RE_FUNCTION(0x00612a20, Win32_CAssertmentFailed_Construct);
 
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
@@ -199,8 +192,7 @@ framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const c
     framework::DropDescription(this, &Win32_CAssertmentFailed_Describe);
 }
 
-S3RE_HOOK(0x006119b0, Win32_ThrowAssertmentFailed, decltype(&Win32_ThrowAssertmentFailed), Original_Win32_ThrowAssertmentFailed,
-          Win32_ThrowAssertmentFailed);
+S3RE_FUNCTION(0x006119b0, Win32_ThrowAssertmentFailed);
 
 // Purpose: The framework's assert: throws CAssertmentFailed with the failed
 // expression, source file and line (ends in the game's error report).
@@ -214,8 +206,7 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
     framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
 }
 
-S3RE_HOOK(0x006124a0, Win32_COutOfMemory_Construct, decltype(&Win32_COutOfMemory_Construct), Original_Win32_COutOfMemory_Construct,
-          Win32_COutOfMemory_Construct);
+S3RE_FUNCTION(0x006124a0, Win32_COutOfMemory_Construct);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
@@ -269,7 +260,7 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     CallEraseAndFree(&withFileText);
 }
 
-S3RE_HOOK(0x00610960, Win32_ThrowOutOfMemory, decltype(&Win32_ThrowOutOfMemory), Original_Win32_ThrowOutOfMemory, Win32_ThrowOutOfMemory);
+S3RE_FUNCTION(0x00610960, Win32_ThrowOutOfMemory);
 
 // Purpose: Throws the out-of-memory exception after operator new returned
 // null, with the place (text, source file, line) in its message.

@@ -59,7 +59,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/logic/logic_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
@@ -173,7 +173,6 @@ void CConsoleThread_LeaveState(CConsoleThread* self, void*) {
         thread->LeaveGame();
         break;
     default: {
-        using ThrowFn = void (*)(const char* expression, const char* file, std::int32_t line);
         Win32_ThrowAssertmentFailed(
             texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         break;
@@ -262,16 +261,9 @@ void DrawData_Destroy(DrawDataView* self, void*) {
     });
 }
 
-using MemberFn = void (*)(CConsoleThread* self, void* edx);
-
-S3RE_HOOK(0x00405380, CConsoleThread_LeaveState, decltype(&CConsoleThread_LeaveState), Original_CConsoleThread_LeaveState,
-          CConsoleThread_LeaveState);
-S3RE_HOOK(0x00405b40, CConsoleThread_ReleaseDirectDraw, decltype(&CConsoleThread_ReleaseDirectDraw), Original_CConsoleThread_ReleaseDirectDraw,
-          CConsoleThread_ReleaseDirectDraw);
-using DisplayModeFn = decltype(&CConsoleThread_SetDisplayMode);
-S3RE_HOOK(0x00405c80, CConsoleThread_SetDisplayMode, DisplayModeFn, Original_CConsoleThread_SetDisplayMode,
-          CConsoleThread_SetDisplayMode);
-using DrawDataDestroyFn = decltype(&DrawData_Destroy);
-S3RE_HOOK(0x00405a50, DrawData_Destroy, DrawDataDestroyFn, Original_DrawData_Destroy, DrawData_Destroy);
+S3RE_FUNCTION(0x00405380, CConsoleThread_LeaveState);
+S3RE_FUNCTION(0x00405b40, CConsoleThread_ReleaseDirectDraw);
+S3RE_FUNCTION(0x00405c80, CConsoleThread_SetDisplayMode);
+S3RE_FUNCTION(0x00405a50, DrawData_Destroy);
 
 }  // namespace s3re::game

@@ -31,7 +31,7 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
@@ -157,11 +157,7 @@ void CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::uint32_t n) {
     DestroyLocal(tail);
 }
 
-using SetTextWFn = std::uint32_t (*)(ui::CEditControl* self, void* edx, const WString* text);
-using SetMaxLengthFn = void (*)(ui::CEditControl* self, void* edx, std::uint32_t n);
-
-S3RE_HOOK(0x00418d40, CEditControl_SetTextW, decltype(&CEditControl_SetTextW), Original_CEditControl_SetTextW, CEditControl_SetTextW);
-S3RE_HOOK(0x00418e50, CEditControl_SetMaxLength, decltype(&CEditControl_SetMaxLength), Original_CEditControl_SetMaxLength,
-          CEditControl_SetMaxLength);
+S3RE_FUNCTION(0x00418d40, CEditControl_SetTextW);
+S3RE_FUNCTION(0x00418e50, CEditControl_SetMaxLength);
 
 }  // namespace s3re::game

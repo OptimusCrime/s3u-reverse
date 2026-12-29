@@ -59,7 +59,7 @@
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -97,8 +97,6 @@ std::uint32_t CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std:
     }
     return static_cast<std::uint32_t>(slope);
 }
-
-using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
 
 std::uint8_t GetMemberByte189(const GameConfig* self, void* edx);
 std::uint32_t CGameData_BuildingPileHasGoods(CGameData* world, void* edx, std::uint32_t building,
@@ -313,8 +311,8 @@ void CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t settler) {
     CGameData_SetSettlerAnimation(world, nullptr, settler, foundAnimation);
 }
 
-S3RE_HOOK(0x004f9b80, CGameData_MinerJobFood, decltype(&CGameData_MinerJobFood), Original_CGameData_MinerJobFood, CGameData_MinerJobFood);
-S3RE_HOOK(0x004fa220, CGameData_MinerJobDig, decltype(&CGameData_MinerJobDig), Original_CGameData_MinerJobDig, CGameData_MinerJobDig);
+S3RE_FUNCTION(0x004f9b80, CGameData_MinerJobFood);
+S3RE_FUNCTION(0x004fa220, CGameData_MinerJobDig);
 
 // Purpose: A miner enters his mine and starts the work cycle that fits the mine type (coal, iron,
 // gold, stone, sulphur...); he disappears from the map while inside.
@@ -339,8 +337,7 @@ void CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler) {
     miner.food = kFoodOnEntering;
 }
 
-S3RE_HOOK(0x004f9a00, CGameData_MinerJobEnter, decltype(&CGameData_MinerJobEnter), Original_CGameData_MinerJobEnter, CGameData_MinerJobEnter);
-using TileSlopeFn = decltype(&CGameData_TileSlope);
-S3RE_HOOK(0x004faa70, CGameData_TileSlope, TileSlopeFn, Original_CGameData_TileSlope, CGameData_TileSlope);
+S3RE_FUNCTION(0x004f9a00, CGameData_MinerJobEnter);
+S3RE_FUNCTION(0x004faa70, CGameData_TileSlope);
 
 }  // namespace s3re::game

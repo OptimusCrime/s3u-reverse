@@ -35,7 +35,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/framework/running_session.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/bare_vector.h"
 #include "watcom/vector_lifetime.h"
 
@@ -76,19 +76,12 @@ std::uint32_t ElementVectorDestructor_5bde60(VectorBase* self, void*) {
     return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 
-S3RE_HOOK(0x00462b00, VectorDestructor_462b00, decltype(&VectorDestructor_462b00), Original_VectorDestructor_462b00,
-          VectorDestructor_462b00);
-S3RE_HOOK(0x005bdf70, VectorDestructor_5bdf70, decltype(&VectorDestructor_5bdf70), Original_VectorDestructor_5bdf70,
-          VectorDestructor_5bdf70);
-S3RE_HOOK(0x005bdbd0, VectorDestructor_5bdbd0, decltype(&VectorDestructor_5bdbd0), Original_VectorDestructor_5bdbd0,
-          VectorDestructor_5bdbd0);
-S3RE_HOOK(0x004627b0, ElementVectorDestructor_4627b0, decltype(&ElementVectorDestructor_4627b0),
-          Original_ElementVectorDestructor_4627b0, ElementVectorDestructor_4627b0);
-S3RE_HOOK(0x00472b10, ElementVectorDestructor_472b10, decltype(&ElementVectorDestructor_472b10),
-          Original_ElementVectorDestructor_472b10, ElementVectorDestructor_472b10);
-S3RE_HOOK(0x004629a0, ElementVectorDestructor_4629a0, decltype(&ElementVectorDestructor_4629a0),
-          Original_ElementVectorDestructor_4629a0, ElementVectorDestructor_4629a0);
-S3RE_HOOK(0x005bde60, ElementVectorDestructor_5bde60, decltype(&ElementVectorDestructor_5bde60),
-          Original_ElementVectorDestructor_5bde60, ElementVectorDestructor_5bde60);
+S3RE_FUNCTION(0x00462b00, VectorDestructor_462b00);
+S3RE_FUNCTION(0x005bdf70, VectorDestructor_5bdf70);
+S3RE_FUNCTION(0x005bdbd0, VectorDestructor_5bdbd0);
+S3RE_FUNCTION(0x004627b0, ElementVectorDestructor_4627b0);
+S3RE_FUNCTION(0x00472b10, ElementVectorDestructor_472b10);
+S3RE_FUNCTION(0x004629a0, ElementVectorDestructor_4629a0);
+S3RE_FUNCTION(0x005bde60, ElementVectorDestructor_5bde60);
 
 }  // namespace s3re::watcom

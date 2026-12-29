@@ -19,7 +19,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstring>
@@ -166,7 +166,7 @@ std::uint32_t TidyFreeReturningEax(String* s) {
 // _Eos (0x00401f60)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00401f60, String_Eos, StringEosFn, Original_String_Eos, String_Eos);
+S3RE_FUNCTION(0x00401f60, String_Eos);
 
 // Purpose: Part of the C++ standard string the game was built with: sets a string's length and writes the
 // terminating zero. Game data structures contain such strings, so we need the exact same
@@ -180,7 +180,7 @@ void String_Eos(String* self, void* /*edx*/, std::uint32_t n) {
 // _Tidy (0x00402170), _Tidy(true) (0x00401d20), max_size (0x00402260)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00402170, String_Tidy, StringTidyFn, Original_String_Tidy, String_Tidy);
+S3RE_FUNCTION(0x00402170, String_Tidy);
 
 // Purpose: Standard string helper: forgets a string's text, releasing its buffer
 // first if asked to (used by destructors and assignments everywhere).
@@ -191,8 +191,7 @@ void String_Tidy(String* self, void* /*edx*/, std::uint32_t built) {
     Clear(self);
 }
 
-S3RE_HOOK(0x00401d20, String_TidyFree, StringTidyFreeFn, Original_String_TidyFree,
-          String_TidyFree);
+S3RE_FUNCTION(0x00401d20, String_TidyFree);
 
 // Purpose: Standard string helper: releases a string's buffer and empties it
 // (an out-of-line copy of _Tidy(true)).
@@ -203,7 +202,7 @@ void String_TidyFree(String* self, void* /*edx*/) {
     Clear(self);
 }
 
-S3RE_HOOK(0x00402260, String_MaxSize, StringMaxSizeFn, Original_String_MaxSize, String_MaxSize);
+S3RE_FUNCTION(0x00402260, String_MaxSize);
 
 // Purpose: Standard string helper: the longest possible string length.
 std::uint32_t String_MaxSize(const String* /*self*/, void* /*edx*/) {
@@ -264,7 +263,7 @@ bool String_CopyInto(String* self, char* block, std::uint32_t capacity) {
 
 }  // namespace
 
-S3RE_HOOK(0x00402270, String_Copy, StringCopyFn, Original_String_Copy, String_Copy);
+S3RE_FUNCTION(0x00402270, String_Copy);
 
 // Purpose: Standard string helper: moves a string's text into a new buffer of
 // its own, big enough for n characters (rounded up to 31).
@@ -290,7 +289,7 @@ void String_Copy(String* self, void* /*edx*/, std::uint32_t n) {
 // _Grow (0x00401f80)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00401f80, String_Grow, StringGrowFn, Original_String_Grow, String_Grow);
+S3RE_FUNCTION(0x00401f80, String_Grow);
 
 // Purpose: Standard string helper: before a string is overwritten, makes sure
 // it has an unshared buffer with room for n characters (or empties it for 0).
@@ -329,8 +328,7 @@ bool String_Grow(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t tri
 // assign(const char*, n) (0x004021c0), _Split (0x004020a0)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x004021c0, String_AssignChars, StringAssignCharsFn, Original_String_AssignChars,
-          String_AssignChars);
+S3RE_FUNCTION(0x004021c0, String_AssignChars);
 
 // Purpose: Standard string: sets a string to the first n characters at s.
 String* String_AssignChars(String* self, void* /*edx*/, const char* s, std::uint32_t n) {
@@ -341,7 +339,7 @@ String* String_AssignChars(String* self, void* /*edx*/, const char* s, std::uint
     return self;
 }
 
-S3RE_HOOK(0x004020a0, String_Split, StringSplitFn, Original_String_Split, String_Split);
+S3RE_FUNCTION(0x004020a0, String_Split);
 
 // Purpose: Standard string helper: a string that shares its buffer with copies
 // gets its own copy of the text before it is changed (copy on write).
@@ -357,8 +355,7 @@ void String_Split(String* self, void* /*edx*/) {
 // assign(const string&, pos, n) (0x00401d60)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00401d60, String_AssignSubstr, StringAssignSubstrFn, Original_String_AssignSubstr,
-          String_AssignSubstr);
+S3RE_FUNCTION(0x00401d60, String_AssignSubstr);
 
 // Purpose: Standard string: sets a string to (part of) another string; a full
 // copy shares the other string's buffer instead of copying it.
@@ -391,7 +388,7 @@ String* String_AssignSubstr(String* self, void* /*edx*/, const String* x, std::u
 // Destructor (0x00401b60)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00401b60, String_Destroy, StringDestroyFn, Original_String_Destroy, String_Destroy);
+S3RE_FUNCTION(0x00401b60, String_Destroy);
 
 // Purpose: Standard string destructor (the compiled form: erase() first, then
 // release the buffer). Called at the end of every scope that has a string.
@@ -404,8 +401,7 @@ void String_Destroy(String* self, void* /*edx*/) {
 // Constructors (0x00401a10, 0x00407880)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00401a10, String_FromChars, StringFromCharsFn, Original_String_FromChars,
-          String_FromChars);
+S3RE_FUNCTION(0x00401a10, String_FromChars);
 
 // Purpose: Standard string constructor from C text (at most n characters); used
 // by nearly 2,000 static initializers that set up the game's global strings.
@@ -432,7 +428,7 @@ String* String_FromChars(String* self, void* /*edx*/, const char* s, std::uint32
     return self;
 }
 
-S3RE_HOOK(0x00407880, String_Default, StringDefaultFn, Original_String_Default, String_Default);
+S3RE_FUNCTION(0x00407880, String_Default);
 
 // Purpose: Standard string constructor: an empty string.
 String* String_Default(String* self, void* /*edx*/, const std::uint8_t* allocator) {
@@ -446,8 +442,7 @@ String* String_Default(String* self, void* /*edx*/, const std::uint8_t* allocato
 // builds left + right or a copy of left (0x00401c70)
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00402380, String_PlusChars, StringPlusCharsFn, Original_String_PlusChars,
-          String_PlusChars);
+S3RE_FUNCTION(0x00402380, String_PlusChars);
 
 // Purpose: Standard string concatenation (string + C text), e.g. registry key
 // paths built from a base path and a value name.
@@ -476,8 +471,7 @@ String* String_PlusChars(String* result, const String* left, const char* right) 
     return result;
 }
 
-S3RE_HOOK(0x00401c70, String_ConcatChars, StringConcatCharsFn, Original_String_ConcatChars,
-          String_ConcatChars);
+S3RE_FUNCTION(0x00401c70, String_ConcatChars);
 
 // Purpose: Builds a string as base + suffix (or just the base when there is no
 // suffix); the game's static initializers use it for registry paths such as
@@ -500,8 +494,7 @@ String* String_ConcatChars(String* self, const String* left, const char* right) 
     return self;
 }
 
-S3RE_HOOK(0x00437480, String_ConcatChars2, StringConcatCharsFn, Original_String_ConcatChars2,
-          String_ConcatChars2);
+S3RE_FUNCTION(0x00437480, String_ConcatChars2);
 
 // Purpose: The same helper as String_ConcatChars (base + optional suffix),
 // compiled a second time into another source file (used by the framework's
@@ -555,8 +548,7 @@ void AppendString(String* self, const String* x) {
 
 }  // namespace
 
-S3RE_HOOK(0x004078a0, String_FromSubstr, StringFromSubstrFn, Original_String_FromSubstr,
-          String_FromSubstr);
+S3RE_FUNCTION(0x004078a0, String_FromSubstr);
 
 // Purpose: Standard string constructor from part of another string
 // (string(x, pos, n)).
@@ -567,8 +559,7 @@ String* String_FromSubstr(String* self, void* /*edx*/, const String* x, std::uin
     return String_AssignSubstr(self, nullptr, x, pos, n);
 }
 
-S3RE_HOOK(0x00408cc0, String_FromSubstrDefault, StringFromSubstrDefaultFn, Original_String_FromSubstrDefault,
-          String_FromSubstrDefault);
+S3RE_FUNCTION(0x00408cc0, String_FromSubstrDefault);
 
 // Purpose: Standard string constructor from a part of another string, with
 // the default allocator (used to return strings by value, e.g. the text of
@@ -579,7 +570,7 @@ String* String_FromSubstrDefault(String* self, void* /*edx*/, const String* x, s
     return String_FromSubstr(self, nullptr, x, pos, n, &allocator);
 }
 
-S3RE_HOOK(0x00407a50, String_FromText, StringFromTextFn, Original_String_FromText, String_FromText);
+S3RE_FUNCTION(0x00407a50, String_FromText);
 
 // Purpose: Standard string constructor from C text (string(s)), used wherever
 // the game turns a literal or a buffer into a string.
@@ -590,8 +581,7 @@ String* String_FromText(String* self, void* /*edx*/, const char* s,
     return String_AssignChars(self, nullptr, s, Length(s));
 }
 
-S3RE_HOOK(0x0041f430, String_AssignRepeat, StringAssignRepeatFn, Original_String_AssignRepeat,
-          String_AssignRepeat);
+S3RE_FUNCTION(0x0041f430, String_AssignRepeat);
 
 // Purpose: Standard string: sets a string to n copies of one character.
 String* String_AssignRepeat(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t c) {
@@ -607,8 +597,7 @@ String* String_AssignRepeat(String* self, void* /*edx*/, std::uint32_t n, std::u
     return self;
 }
 
-S3RE_HOOK(0x005f3bf0, String_FromRepeat, StringFromRepeatFn, Original_String_FromRepeat,
-          String_FromRepeat);
+S3RE_FUNCTION(0x005f3bf0, String_FromRepeat);
 
 // Purpose: Standard string constructor: n copies of one character.
 String* String_FromRepeat(String* self, void* /*edx*/, std::uint32_t n, std::uint32_t c,
@@ -618,7 +607,7 @@ String* String_FromRepeat(String* self, void* /*edx*/, std::uint32_t n, std::uin
     return String_AssignRepeat(self, nullptr, n, c);
 }
 
-S3RE_HOOK(0x00407b10, String_Erase, StringEraseFn, Original_String_Erase, String_Erase);
+S3RE_FUNCTION(0x00407b10, String_Erase);
 
 // Purpose: Standard string: removes n characters starting at pos.
 String* String_Erase(String* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n) {
@@ -626,16 +615,14 @@ String* String_Erase(String* self, void* /*edx*/, std::uint32_t pos, std::uint32
     return self;
 }
 
-S3RE_HOOK(0x00409a90, String_AssignText, StringAssignTextFn, Original_String_AssignText,
-          String_AssignText);
+S3RE_FUNCTION(0x00409a90, String_AssignText);
 
 // Purpose: Standard string: assigns C text (string = "...").
 String* String_AssignText(String* self, void* /*edx*/, const char* s) {
     return String_AssignChars(self, nullptr, s, Length(s));
 }
 
-S3RE_HOOK(0x00413d70, String_AssignTextOrEmpty, StringAssignTextOrEmptyFn,
-          Original_String_AssignTextOrEmpty, String_AssignTextOrEmpty);
+S3RE_FUNCTION(0x00413d70, String_AssignTextOrEmpty);
 
 // Purpose: Assigns C text that may be null (then the empty text); probably a
 // game helper for optional texts. The text goes through a temporary string,
@@ -655,7 +642,7 @@ String* String_AssignTextOrEmpty(String* self, void* /*edx*/, const char* s) {
     return self;
 }
 
-S3RE_HOOK(0x00414490, String_Freeze, StringFreezeFn, Original_String_Freeze, String_Freeze);
+S3RE_FUNCTION(0x00414490, String_Freeze);
 
 // Purpose: Standard string helper: before the game gets a writable pointer
 // into a string, gives it an unshared buffer and marks the buffer as never
@@ -669,7 +656,7 @@ void String_Freeze(String* self, void* /*edx*/) {
     }
 }
 
-S3RE_HOOK(0x004142d0, String_At, StringAtFn, Original_String_At, String_At);
+S3RE_FUNCTION(0x004142d0, String_At);
 
 // Purpose: Standard string: writable access to one character (s[pos]); a
 // position past the end gives the static empty string.
@@ -683,7 +670,7 @@ char* String_At(String* self, void* /*edx*/, std::uint32_t pos) {
     return self->ptr + pos;
 }
 
-S3RE_HOOK(0x00414370, String_IndexConst, StringIndexConstFn, Original_String_IndexConst, String_IndexConst);
+S3RE_FUNCTION(0x00414370, String_IndexConst);
 
 // Purpose: Standard string: read access to one character (s[pos] on a const
 // string); without a buffer the static empty string, whatever pos is.
@@ -694,8 +681,7 @@ const char* String_IndexConst(const String* self, void* /*edx*/, std::uint32_t p
     return self->ptr + pos;
 }
 
-S3RE_HOOK(0x0042f920, String_AppendSubstr, StringAppendSubstrFn, Original_String_AppendSubstr,
-          String_AppendSubstr);
+S3RE_FUNCTION(0x0042f920, String_AppendSubstr);
 
 // Purpose: Standard string: append part of another string
 // (append(x, pos, n)), e.g. when the console and the menus build texts.
@@ -722,8 +708,7 @@ String* String_AppendSubstr(String* self, void* /*edx*/, const String* x, std::u
     return self;
 }
 
-S3RE_HOOK(0x00409e60, String_PlusString, StringPlusStringFn, Original_String_PlusString,
-          String_PlusString);
+S3RE_FUNCTION(0x00409e60, String_PlusString);
 
 // Purpose: Standard string concatenation (string + string), e.g. paths and
 // messages built from pieces.
@@ -736,8 +721,7 @@ String* String_PlusString(String* result, const String* left, const String* righ
     return result;
 }
 
-S3RE_HOOK(0x00409f90, String_CharsPlus, StringCharsPlusFn, Original_String_CharsPlus,
-          String_CharsPlus);
+S3RE_FUNCTION(0x00409f90, String_CharsPlus);
 
 // Purpose: Standard string concatenation (C text + string).
 String* String_CharsPlus(String* result, const char* left, const String* right) {
@@ -750,7 +734,7 @@ String* String_CharsPlus(String* result, const char* left, const String* right) 
     return result;
 }
 
-S3RE_HOOK(0x00421aa0, String_PlusChar, StringPlusCharFn, Original_String_PlusChar, String_PlusChar);
+S3RE_FUNCTION(0x00421aa0, String_PlusChar);
 
 // Purpose: Standard string concatenation (string + one character).
 String* String_PlusChar(String* result, const String* left, std::uint32_t c) {
@@ -770,8 +754,7 @@ String* String_PlusChar(String* result, const String* left, std::uint32_t c) {
     return result;
 }
 
-S3RE_HOOK(0x004077f0, String_ConcatString, StringConcatStringFn, Original_String_ConcatString,
-          String_ConcatString);
+S3RE_FUNCTION(0x004077f0, String_ConcatString);
 
 // Purpose: Builds a string as left + right (both strings); a helper the
 // compiler generated for expressions like `string s = a + b;`.
@@ -799,8 +782,7 @@ String* ConcatCharsLeft(String* self, const char* left, const String* right) {
 
 }  // namespace
 
-S3RE_HOOK(0x00408e50, String_ConcatCharsLeft, StringConcatCharsLeftFn,
-          Original_String_ConcatCharsLeft, String_ConcatCharsLeft);
+S3RE_FUNCTION(0x00408e50, String_ConcatCharsLeft);
 
 // Purpose: Builds a string as text + right, or as a copy of right when there
 // is no text (a compiler-generated helper like String_ConcatChars).
@@ -808,8 +790,7 @@ String* String_ConcatCharsLeft(String* self, const char* left, const String* rig
     return ConcatCharsLeft(self, left, right);
 }
 
-S3RE_HOOK(0x0043d8e0, String_ConcatCharsLeft2, StringConcatCharsLeftFn,
-          Original_String_ConcatCharsLeft2, String_ConcatCharsLeft2);
+S3RE_FUNCTION(0x0043d8e0, String_ConcatCharsLeft2);
 
 // Purpose: The same helper as String_ConcatCharsLeft, compiled a second time
 // into another source file.
@@ -817,8 +798,7 @@ String* String_ConcatCharsLeft2(String* self, const char* left, const String* ri
     return ConcatCharsLeft(self, left, right);
 }
 
-S3RE_HOOK(0x00420cb0, String_ConcatChar, StringConcatCharFn, Original_String_ConcatChar,
-          String_ConcatChar);
+S3RE_FUNCTION(0x00420cb0, String_ConcatChar);
 
 // Purpose: Builds a string as left + one character (compiler-generated
 // helper).
@@ -836,9 +816,7 @@ String* String_ConcatChar(String* self, const String* left, std::uint32_t c) {
 std::int32_t String_CompareChars(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
                                  const char* s, std::uint32_t count);
 
-using StringCompareCharsFn = decltype(&String_CompareChars);
-S3RE_HOOK(0x0040a140, String_CompareChars, StringCompareCharsFn, Original_String_CompareChars,
-          String_CompareChars);
+S3RE_FUNCTION(0x0040a140, String_CompareChars);
 
 // Purpose: Standard string comparison of a part of the string (n0
 // characters from pos) with `count` characters: -1, 0 or 1, comparing bytes
@@ -871,8 +849,7 @@ std::int32_t String_CompareChars(const String* self, void* /*edx*/, std::uint32_
 // compare(const char* s) (0x0040a0e0): compare(0, npos, s, strlen(s)).
 std::int32_t String_CompareText(const String* self, void* edx, const char* s);
 
-using StringCompareTextFn = decltype(&String_CompareText);
-S3RE_HOOK(0x0040a0e0, String_CompareText, StringCompareTextFn, Original_String_CompareText, String_CompareText);
+S3RE_FUNCTION(0x0040a0e0, String_CompareText);
 
 // Purpose: Standard string comparison with C text (-1, 0 or 1); the menus
 // and the console use it to look up names.

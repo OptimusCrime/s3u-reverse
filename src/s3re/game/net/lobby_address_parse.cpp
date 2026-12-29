@@ -27,7 +27,7 @@
 
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -52,9 +52,7 @@ std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 using msvc6::String;
 
 lobby::SocketAddress* Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text);
-using AddressFromTextFn = decltype(&Lobby_CSocketAddress_ConstructFromText);
-S3RE_HOOK(0x005eca70, Lobby_CSocketAddress_ConstructFromText, AddressFromTextFn,
-          Original_Lobby_CSocketAddress_ConstructFromText, Lobby_CSocketAddress_ConstructFromText);
+S3RE_FUNCTION(0x005eca70, Lobby_CSocketAddress_ConstructFromText);
 
 namespace {
 

@@ -75,7 +75,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 
@@ -135,8 +135,6 @@ std::uint32_t Random() {
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
     return TileDistance(x0, y0, x1, y1);
 }
-
-using ArmyFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
     AI_ResetUnitGroup(player, group);
@@ -521,15 +519,11 @@ void RefreshHomeAreas() {
 
 }  // namespace
 
-using NoArgFn = std::uint32_t (*)(void* ecx, void* edx);
-
 void AI_ProcessWorldEvents(void* ecx, void* edx);
 std::int32_t AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
 
-S3RE_HOOK(0x00590da0, AI_ProcessWorldEvents, decltype(&AI_ProcessWorldEvents), Original_AI_ProcessWorldEvents, AI_ProcessWorldEvents);
-using NearestStartFn = decltype(&AI_MilitaryBuildingNearestStart);
-S3RE_HOOK(0x0058b1a0, AI_MilitaryBuildingNearestStart, NearestStartFn, Original_AI_MilitaryBuildingNearestStart,
-          AI_MilitaryBuildingNearestStart);
+S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
+S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
 
 // Purpose: Lets the computer players react to what happened in the world
 // since their last turn: dead settlers and catapults, lost, captured and

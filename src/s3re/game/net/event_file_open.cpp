@@ -37,7 +37,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
@@ -184,8 +184,6 @@ std::uint32_t CEventFile_Open(s3re::game::net::CEventFile* self, void*, const ms
     return mode;
 }
 
-using EventFileOpenFn = std::uint32_t (*)(s3re::game::net::CEventFile* self, void* edx, const msvc6::String* path,
-                                          std::uint32_t mode);
-S3RE_HOOK(0x0049db10, CEventFile_Open, decltype(&CEventFile_Open), Original_CEventFile_Open, CEventFile_Open);
+S3RE_FUNCTION(0x0049db10, CEventFile_Open);
 
 }  // namespace s3re::game

@@ -54,7 +54,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -149,9 +149,6 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 
 }  // namespace
 
-using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using JobFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t job);
-
 // Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
 void CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
@@ -177,11 +174,9 @@ std::uint32_t CGameData_IsStationaryJob(CGameData*, void*, std::uint32_t job) {
     return WithFlagInAl(job, !moving);
 }
 
-S3RE_HOOK(0x00503940, CGameData_AddTileTraffic, decltype(&CGameData_AddTileTraffic), Original_CGameData_AddTileTraffic,
-          CGameData_AddTileTraffic);
-S3RE_HOOK(0x004fa6d0, CGameData_IsWalkingJob, decltype(&CGameData_IsWalkingJob), Original_CGameData_IsWalkingJob, CGameData_IsWalkingJob);
-S3RE_HOOK(0x004fa880, CGameData_IsStationaryJob, decltype(&CGameData_IsStationaryJob), Original_CGameData_IsStationaryJob,
-          CGameData_IsStationaryJob);
+S3RE_FUNCTION(0x00503940, CGameData_AddTileTraffic);
+S3RE_FUNCTION(0x004fa6d0, CGameData_IsWalkingJob);
+S3RE_FUNCTION(0x004fa880, CGameData_IsStationaryJob);
 
 // ---------------------------------------------------------------------------
 // WalkSettler
@@ -193,8 +188,6 @@ using layout::Settler;
 
 // TileDistance (stdcall) called as a thiscall on the world, as the original
 // does (the world in ECX is unused): S3RE_CALL_AS with this type.
-using TileDistanceThisFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                             std::uint32_t x1, std::uint32_t y1);
 
 std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
     return NeighbourX(x, direction);
@@ -1142,7 +1135,6 @@ std::uint32_t CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settl
     return Arrive(w);
 }
 
-using WalkFn = decltype(&CGameData_WalkSettler);
-S3RE_HOOK(0x00500860, CGameData_WalkSettler, WalkFn, Original_CGameData_WalkSettler, CGameData_WalkSettler);
+S3RE_FUNCTION(0x00500860, CGameData_WalkSettler);
 
 }  // namespace s3re::game

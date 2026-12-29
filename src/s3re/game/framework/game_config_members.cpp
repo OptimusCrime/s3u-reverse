@@ -39,7 +39,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -216,13 +216,11 @@ using DestructFn = void (*)(GameConfig* self, void* edx);
 using FontNameFn = msvc6::String* (*)(const GameConfig* self, void* edx, msvc6::String* out);
 using HasIdFn = std::uint32_t (*)(GameConfig* self, void* edx, std::int32_t id);
 using SetIdFn = void (*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
-S3RE_HOOK(0x0040d170, GameConfig_Construct, ConstructFn, Original_GameConfig_Construct, GameConfig_Construct);
-S3RE_HOOK(0x0040d470, GameConfig_Destruct, DestructFn, Original_GameConfig_Destruct, GameConfig_Destruct);
-S3RE_HOOK(0x00413070, GameConfig_FontName, FontNameFn, Original_GameConfig_FontName, GameConfig_FontName);
-S3RE_HOOK(0x00413ee0, GameConfig_HasCampaignId, HasIdFn, Original_GameConfig_HasCampaignId,
-          GameConfig_HasCampaignId);
-S3RE_HOOK(0x00413f20, GameConfig_SetCampaignId, SetIdFn, Original_GameConfig_SetCampaignId,
-          GameConfig_SetCampaignId);
+S3RE_FUNCTION(0x0040d170, GameConfig_Construct);
+S3RE_FUNCTION(0x0040d470, GameConfig_Destruct);
+S3RE_FUNCTION(0x00413070, GameConfig_FontName);
+S3RE_FUNCTION(0x00413ee0, GameConfig_HasCampaignId);
+S3RE_FUNCTION(0x00413f20, GameConfig_SetCampaignId);
 
 namespace {
 

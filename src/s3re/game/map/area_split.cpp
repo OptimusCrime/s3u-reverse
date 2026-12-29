@@ -154,7 +154,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -395,11 +395,6 @@ void PrependAll(std::uint16_t& source, std::uint16_t& target, Record* table, con
 }
 
 }  // namespace
-
-using TileFn = void (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using SetOwnerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                     std::uint32_t owner);
-using BlockTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Sets up a new area for a player: empty lists, and the default economy settings (probably goods
 // distribution and priorities), which depend on the player's race.
@@ -914,35 +909,18 @@ void CGameData_UnblockCastleTiles(CGameData* world, void*) {
     }
 }
 
-using AreaFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t area);
-using BuildingFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t building);
-using WorldFn = std::uint32_t (*)(CGameData* world, void* edx);
-
-S3RE_HOOK(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2, decltype(&CGameData_ClearAreaGoodsSettings1D2), Original_CGameData_ClearAreaGoodsSettings1D2,
-          CGameData_ClearAreaGoodsSettings1D2);
-S3RE_HOOK(0x004dd6f0, CGameData_TakeBuildingExtraTiles, decltype(&CGameData_TakeBuildingExtraTiles), Original_CGameData_TakeBuildingExtraTiles,
-          CGameData_TakeBuildingExtraTiles);
-S3RE_HOOK(0x004dda10, CGameData_ReleaseBuildingExtraTiles, decltype(&CGameData_ReleaseBuildingExtraTiles), Original_CGameData_ReleaseBuildingExtraTiles,
-          CGameData_ReleaseBuildingExtraTiles);
-S3RE_HOOK(0x004dfa60, CGameData_UnblockCastleTiles, decltype(&CGameData_UnblockCastleTiles), Original_CGameData_UnblockCastleTiles,
-          CGameData_UnblockCastleTiles);
-using InitAreaFn = decltype(&CGameData_InitArea);
-S3RE_HOOK(0x004e6510, CGameData_InitArea, InitAreaFn, Original_CGameData_InitArea, CGameData_InitArea);
-using AllocAreaFn = decltype(&CGameData_AllocArea);
-S3RE_HOOK(0x004e64c0, CGameData_AllocArea, AllocAreaFn, Original_CGameData_AllocArea, CGameData_AllocArea);
-using MoveAreaContentsFn = decltype(&CGameData_MoveAreaContents);
-S3RE_HOOK(0x004e54f0, CGameData_MoveAreaContents, MoveAreaContentsFn, Original_CGameData_MoveAreaContents,
-          CGameData_MoveAreaContents);
-using MergeAreaContentsFn = decltype(&CGameData_MergeAreaContents);
-S3RE_HOOK(0x004e5a20, CGameData_MergeAreaContents, MergeAreaContentsFn, Original_CGameData_MergeAreaContents,
-          CGameData_MergeAreaContents);
-S3RE_HOOK(0x004e6150, CGameData_JoinAreasAtTile, decltype(&CGameData_JoinAreasAtTile), Original_CGameData_JoinAreasAtTile,
-          CGameData_JoinAreasAtTile);
-S3RE_HOOK(0x004e5d50, CGameData_SplitAreaAtTile, decltype(&CGameData_SplitAreaAtTile), Original_CGameData_SplitAreaAtTile,
-          CGameData_SplitAreaAtTile);
-S3RE_HOOK(0x0051b6f0, CGameData_BlockTile, decltype(&CGameData_BlockTile), Original_CGameData_BlockTile, CGameData_BlockTile);
-S3RE_HOOK(0x0051b770, CGameData_UnblockTile, decltype(&CGameData_UnblockTile), Original_CGameData_UnblockTile, CGameData_UnblockTile);
-S3RE_HOOK(0x0051b5d0, CGameData_SetOwnerOfFreeTile, decltype(&CGameData_SetOwnerOfFreeTile), Original_CGameData_SetOwnerOfFreeTile,
-          CGameData_SetOwnerOfFreeTile);
+S3RE_FUNCTION(0x004ff3c0, CGameData_ClearAreaGoodsSettings1D2);
+S3RE_FUNCTION(0x004dd6f0, CGameData_TakeBuildingExtraTiles);
+S3RE_FUNCTION(0x004dda10, CGameData_ReleaseBuildingExtraTiles);
+S3RE_FUNCTION(0x004dfa60, CGameData_UnblockCastleTiles);
+S3RE_FUNCTION(0x004e6510, CGameData_InitArea);
+S3RE_FUNCTION(0x004e64c0, CGameData_AllocArea);
+S3RE_FUNCTION(0x004e54f0, CGameData_MoveAreaContents);
+S3RE_FUNCTION(0x004e5a20, CGameData_MergeAreaContents);
+S3RE_FUNCTION(0x004e6150, CGameData_JoinAreasAtTile);
+S3RE_FUNCTION(0x004e5d50, CGameData_SplitAreaAtTile);
+S3RE_FUNCTION(0x0051b6f0, CGameData_BlockTile);
+S3RE_FUNCTION(0x0051b770, CGameData_UnblockTile);
+S3RE_FUNCTION(0x0051b5d0, CGameData_SetOwnerOfFreeTile);
 
 }  // namespace s3re::game

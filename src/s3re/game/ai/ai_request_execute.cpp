@@ -48,7 +48,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
 
 #include <array>
@@ -76,17 +76,11 @@ constexpr std::uint32_t kPlaced = 100;          // HOUSE_REQUEST_AGENT::Execute'
 
 }  // namespace
 
-using ExecuteFn = std::uint32_t (*)(void* self, void* edx, BlackBoardNote* note);
-
 std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);
 std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* edx);
 
-using IsAllowedFn = decltype(&AI_IsAllowedBeforeBasicEconomy);
-S3RE_HOOK(0x005721a0, AI_IsAllowedBeforeBasicEconomy, IsAllowedFn, Original_AI_IsAllowedBeforeBasicEconomy,
-          AI_IsAllowedBeforeBasicEconomy);
-using PlaceFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
-S3RE_HOOK(0x00576430, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding, PlaceFn, Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding,
-          HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
+S3RE_FUNCTION(0x005721a0, AI_IsAllowedBeforeBasicEconomy);
+S3RE_FUNCTION(0x00576430, HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding);
 
 // Purpose: Whether a computer player may already place a building of this
 // type: anything once its basic economy stands; before that only its first
@@ -125,7 +119,6 @@ std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /
 std::uint32_t HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(HouseGroundRequestNote* self, void* /*edx*/) {
     const std::uint32_t x = static_cast<std::uint16_t>(self->spiral.x);
     const std::uint32_t y = static_cast<std::uint16_t>(self->spiral.y);
-    using OwnerFn = std::uint32_t (*)(const std::uint32_t* x, const std::uint32_t* y);
     if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) != g_aiPlayerNumber) {
         return 0;
     }
@@ -150,7 +143,6 @@ std::uint32_t HouseGroundRequestAgent::Execute(BlackBoardNote* note) {
 namespace {
 
 BlackBoardNote* ChildOfType(BlackBoardNote* note, std::uint32_t type) {
-    using Fn = BlackBoardNote* (*)(BlackBoardNote* note, void* edx, std::uint32_t type);
     return note->FindChildOfType(type);
 }
 

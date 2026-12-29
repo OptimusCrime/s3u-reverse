@@ -24,7 +24,7 @@
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -71,8 +71,6 @@ std::uint32_t GetSize(framework::CLMGeneric* message) {
 
 }  // namespace
 
-using ReadDwordListFn = VectorBase* (*)(framework::CLMGeneric* self, void* edx, VectorBase* result);
-
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
 VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
@@ -115,7 +113,6 @@ VectorBase* Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, void* /*
     return result;
 }
 
-S3RE_HOOK(0x00603580, Lobby_CLMGeneric_ReadDwordList, decltype(&Lobby_CLMGeneric_ReadDwordList), Original_Lobby_CLMGeneric_ReadDwordList,
-          Lobby_CLMGeneric_ReadDwordList);
+S3RE_FUNCTION(0x00603580, Lobby_CLMGeneric_ReadDwordList);
 
 }  // namespace s3re::game

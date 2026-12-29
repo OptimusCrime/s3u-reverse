@@ -117,7 +117,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
@@ -458,15 +458,7 @@ String* CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* re
 void CSoundData_Open(sound::CSoundData* self, void* edx, WindowHandle window, const String* basePath,
                      std::uint32_t detachMode, std::uint32_t format);
 
-using SndDeletingFn = decltype(&CSoundData_DeletingDestroy);
-using SndVoidFn = decltype(&CSoundData_Close);
-using SndSetVolumeFn = decltype(&CSoundData_SetVolume);
-using SndGetVolumeFn = decltype(&CSoundData_GetVolume);
-using SndDetachFn = decltype(&CSoundData_DetachFromMedium);
-using SndFindDirectoryFn = decltype(&CSoundData_FindDirectoryContainingFile);
-using SndOpenFn = decltype(&CSoundData_Open);
-
-S3RE_HOOK(0x005fdb60, CSoundData_Construct, decltype(&CSoundData_Construct), Original_CSoundData_Construct, CSoundData_Construct);
+S3RE_FUNCTION(0x005fdb60, CSoundData_Construct);
 
 // Purpose: constructor of the sound data (the DirectSound object, one
 // mapping object per SND file, nothing loaded yet).
@@ -498,7 +490,7 @@ sound::CSoundData::CSoundData()
     }
 }
 
-S3RE_HOOK(0x005fdc90, CSoundData_Destroy, decltype(&CSoundData_Destroy), Original_CSoundData_Destroy, CSoundData_Destroy);
+S3RE_FUNCTION(0x005fdc90, CSoundData_Destroy);
 
 // Purpose: destructor of the sound data: closes everything and deletes the
 // mapping objects.
@@ -515,8 +507,7 @@ sound::CSoundData::~CSoundData() noexcept(false) {
     }
 }
 
-S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSoundData_DeletingDestroy,
-          CSoundData_DeletingDestroy);
+S3RE_FUNCTION(0x005fdc70, CSoundData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
 sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* /*edx*/, std::uint32_t flags) {
@@ -527,7 +518,7 @@ sound::CSoundData* CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* sel
     return self;
 }
 
-S3RE_HOOK(0x005ff1c0, CSoundData_Close, SndVoidFn, Original_CSoundData_Close, CSoundData_Close);
+S3RE_FUNCTION(0x005ff1c0, CSoundData_Close);
 
 // Purpose: switches the sound off: unmaps the SND files and releases the
 // DirectSound objects.
@@ -552,8 +543,7 @@ void CSoundData_Close(sound::CSoundData* self, void* /*edx*/) {
     sound->primary = nullptr;
 }
 
-S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuffers), Original_CSoundData_ReleaseBuffers,
-          CSoundData_ReleaseBuffers);
+S3RE_FUNCTION(0x005fde20, CSoundData_ReleaseBuffers);
 
 // Purpose: deletes all sound effects and releases the primary buffer
 // (before the DirectSound object goes away).
@@ -584,7 +574,7 @@ void RestoreEffects(CSoundData* sound) {
 
 }  // namespace
 
-S3RE_HOOK(0x005fdef0, CSoundData_Restore, decltype(&CSoundData_Restore), Original_CSoundData_Restore, CSoundData_Restore);
+S3RE_FUNCTION(0x005fdef0, CSoundData_Restore);
 
 // Purpose: after DirectSound lost its buffers (another program took the
 // sound card), reloads every sound effect; if that fails, the sound stays
@@ -602,7 +592,7 @@ void CSoundData_Restore(sound::CSoundData* self, void* /*edx*/) {
     sound->enabled = 0;
 }
 
-S3RE_HOOK(0x005ff9f0, CSoundData_SetVolume, SndSetVolumeFn, Original_CSoundData_SetVolume, CSoundData_SetVolume);
+S3RE_FUNCTION(0x005ff9f0, CSoundData_SetVolume);
 
 // Purpose: sets the master volume of the sound effects (the primary
 // buffer's volume).
@@ -615,7 +605,7 @@ void CSoundData_SetVolume(sound::CSoundData* self, void* /*edx*/, std::int32_t v
     sound->primary->CheckResult(hr, texts::kDSSetVolume);
 }
 
-S3RE_HOOK(0x005ffa30, CSoundData_GetVolume, SndGetVolumeFn, Original_CSoundData_GetVolume, CSoundData_GetVolume);
+S3RE_FUNCTION(0x005ffa30, CSoundData_GetVolume);
 
 // Purpose: the master volume of the sound effects (0 when the sound is off).
 std::int32_t CSoundData_GetVolume(sound::CSoundData* self, void* /*edx*/) {
@@ -630,7 +620,7 @@ std::int32_t CSoundData_GetVolume(sound::CSoundData* self, void* /*edx*/) {
 std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
 std::uint32_t CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
 
-S3RE_HOOK(0x005ff4d0, CSoundData_IsEnabled, decltype(&CSoundData_IsEnabled), Original_CSoundData_IsEnabled, CSoundData_IsEnabled);
+S3RE_FUNCTION(0x005ff4d0, CSoundData_IsEnabled);
 
 // Purpose: whether sound effects are on (the drawing code asks before it
 // plays a settler's or building's sound).
@@ -638,8 +628,7 @@ std::uint8_t CSoundData_IsEnabled(sound::CSoundData* self, void* /*edx*/) {
     return self->enabled;
 }
 
-S3RE_HOOK(0x005ff4e0, CSoundData_GetSetNumber, decltype(&CSoundData_GetSetNumber), Original_CSoundData_GetSetNumber,
-          CSoundData_GetSetNumber);
+S3RE_FUNCTION(0x005ff4e0, CSoundData_GetSetNumber);
 
 // Purpose: the number from the SND files' headers (+0x14; probably a sound
 // set or language number).
@@ -647,8 +636,7 @@ std::uint32_t CSoundData_GetSetNumber(sound::CSoundData* self, void* /*edx*/) {
     return static_cast<std::uint32_t>(self->unk148);
 }
 
-S3RE_HOOK(0x005ff230, CSoundData_DetachFromMedium, SndDetachFn, Original_CSoundData_DetachFromMedium,
-          CSoundData_DetachFromMedium);
+S3RE_FUNCTION(0x005ff230, CSoundData_DetachFromMedium);
 
 // Purpose: when the sounds come from a CD (or removable drive), copies the
 // mapped SND files into memory so the CD can be taken out.
@@ -678,8 +666,7 @@ void CSoundData_DetachFromMedium(sound::CSoundData* self, void* /*edx*/, std::ui
     }
 }
 
-S3RE_HOOK(0x005fdfc0, CSoundData_FindDirectoryContainingFile, SndFindDirectoryFn,
-          Original_CSoundData_FindDirectoryContainingFile, CSoundData_FindDirectoryContainingFile);
+S3RE_FUNCTION(0x005fdfc0, CSoundData_FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
@@ -735,7 +722,7 @@ String* CSoundData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/, St
     return result;
 }
 
-S3RE_HOOK(0x005fe760, CSoundData_Open, SndOpenFn, Original_CSoundData_Open, CSoundData_Open);
+S3RE_FUNCTION(0x005fe760, CSoundData_Open);
 
 // Purpose: starts the sound: creates the DirectSound object and the
 // primary buffer (looping, so the card keeps running) and maps the SND

@@ -37,7 +37,7 @@
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -177,8 +177,6 @@ std::uint32_t CMainMenu_CheckSerialNumber(CMainMenu* self, void* /*edx*/) {
     return result ? 1 : 0;
 }
 
-using CheckSerialNumberFn = std::uint32_t (*)(CMainMenu* self, void* edx);
-S3RE_HOOK(0x00476920, CMainMenu_CheckSerialNumber, decltype(&CMainMenu_CheckSerialNumber), Original_CMainMenu_CheckSerialNumber,
-          CMainMenu_CheckSerialNumber);
+S3RE_FUNCTION(0x00476920, CMainMenu_CheckSerialNumber);
 
 }  // namespace s3re::game

@@ -44,7 +44,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
 #include "game/net/lobby_group_access.h"
@@ -193,15 +193,11 @@ void HandleRemovePlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::
 
 }  // namespace
 
-using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
-
 void LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx,
                                                                            s3re::game::lobby::SocketAddress* sender,
                                                                            s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup, decltype(&LobbyClient_CLobbySession_OnRemovePlayerFromGroup),
-          Original_LobbyClient_CLobbySession_OnRemovePlayerFromGroup,
-          LobbyClient_CLobbySession_OnRemovePlayerFromGroup);
+S3RE_FUNCTION(0x005d6af0, LobbyClient_CLobbySession_OnRemovePlayerFromGroup);
 
 // Purpose: the lobby server removed a player from a group: the session's
 // copy of the group loses the player, private chats with that player in

@@ -21,7 +21,7 @@
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -164,9 +164,7 @@ void ConsiderAmazon(EconomyAgent* agent) {
 
 void T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* edx);
 
-using ConsiderBuildingsFn = decltype(&T_ECONOMY_AGENT_ConsiderBuildings);
-S3RE_HOOK(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings, ConsiderBuildingsFn,
-          Original_T_ECONOMY_AGENT_ConsiderBuildings, T_ECONOMY_AGENT_ConsiderBuildings);
+S3RE_FUNCTION(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings);
 
 // Purpose: The economy agent's look at every building type its race can
 // use: each type that isn't waiting (countdown) or blocked gets its

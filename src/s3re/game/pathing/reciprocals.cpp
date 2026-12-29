@@ -7,7 +7,7 @@
 
 #include "game/layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -32,8 +32,6 @@ std::uint32_t CGameData_InitReciprocals(CGameData* world, void*) {
     return static_cast<std::uint32_t>(value);
 }
 
-using InitReciprocalsFn = decltype(&CGameData_InitReciprocals);
-S3RE_HOOK(0x004a1eb0, CGameData_InitReciprocals, InitReciprocalsFn, Original_CGameData_InitReciprocals,
-          CGameData_InitReciprocals);
+S3RE_FUNCTION(0x004a1eb0, CGameData_InitReciprocals);
 
 }  // namespace s3re::game

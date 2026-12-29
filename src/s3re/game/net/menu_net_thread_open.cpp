@@ -57,7 +57,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -301,15 +301,11 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
 
 }  // namespace
 
-using OpenSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, RunningSession session,
-                                        std::uint32_t playerName, const String* password,
-                                        std::uint32_t lobby);
 void MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, RunningSession session,
                                                     const msvc6::String* playerName, const String* password,
                                                     std::uint32_t lobby);
 
-S3RE_HOOK(0x004605f0, MenuCNetThread_OpenSession,decltype(&MenuCNetThread_OpenSession), Original_MenuCNetThread_OpenSession,
-          MenuCNetThread_OpenSession);
+S3RE_FUNCTION(0x004605f0, MenuCNetThread_OpenSession);
 
 namespace {
 

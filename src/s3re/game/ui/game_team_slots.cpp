@@ -39,7 +39,7 @@
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/ui/list_view_access.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/ui/game_settings_layout.h"
 
 #include <cstddef>
@@ -88,9 +88,6 @@ std::uint32_t TypeOf(std::int32_t id) {
 }
 
 }  // namespace
-
-using AddFn = std::uint32_t (*)(s3re::game::CTeam* self, void* edx, std::uint32_t player);
-using PlaceFn = std::uint32_t (*)(s3re::game::CTeam* self, void* edx);
 
 // Purpose: How many of a team's waiting players find no free (human) slot
 // in the team (negative: slots left over); probably used when players
@@ -177,12 +174,9 @@ void CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
     players.length = 0;
 }
 
-using CountFn = decltype(&CTeam_MissingFreeSlots);
-S3RE_HOOK(0x004a0890, CTeam_MissingFreeSlots, CountFn, Original_CTeam_MissingFreeSlots, CTeam_MissingFreeSlots);
-using FitsFn = decltype(&CTeam_FitsPlayerCounts);
-S3RE_HOOK(0x004a0950, CTeam_FitsPlayerCounts, FitsFn, Original_CTeam_FitsPlayerCounts, CTeam_FitsPlayerCounts);
-S3RE_HOOK(0x004a0ad0, CTeam_AddWaitingPlayer, decltype(&CTeam_AddWaitingPlayer), Original_CTeam_AddWaitingPlayer, CTeam_AddWaitingPlayer);
-S3RE_HOOK(0x004a0af0, CTeam_PlaceWaitingPlayers, decltype(&CTeam_PlaceWaitingPlayers), Original_CTeam_PlaceWaitingPlayers,
-          CTeam_PlaceWaitingPlayers);
+S3RE_FUNCTION(0x004a0890, CTeam_MissingFreeSlots);
+S3RE_FUNCTION(0x004a0950, CTeam_FitsPlayerCounts);
+S3RE_FUNCTION(0x004a0ad0, CTeam_AddWaitingPlayer);
+S3RE_FUNCTION(0x004a0af0, CTeam_PlaceWaitingPlayers);
 
 }  // namespace s3re::game

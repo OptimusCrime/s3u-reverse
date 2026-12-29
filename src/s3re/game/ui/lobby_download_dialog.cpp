@@ -60,7 +60,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -271,7 +271,6 @@ s3re::game::CDownloadDialog* CDownloadDialog_Construct(CDownloadDialog* dialog, 
     });
 }
 
-S3RE_HOOK(0x0043cad0, CDownloadDialog_Construct, decltype(&CDownloadDialog_Construct), Original_CDownloadDialog_Construct,
-          CDownloadDialog_Construct);
+S3RE_FUNCTION(0x0043cad0, CDownloadDialog_Construct);
 
 }  // namespace s3re::game::ui

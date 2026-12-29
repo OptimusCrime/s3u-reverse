@@ -35,7 +35,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,7 +61,6 @@ constexpr std::uint8_t kFree = 0xff;         // Tile::owner / Settler::owner of 
 // Callees reached through their S3.EXE addresses (so that the tests can
 // replace them by recording stubs): ResetSettlerToIdle belongs to another
 // work package; SplitAreaAtTile (verified, area_split.cpp) floods regions.
-using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
     world->ResetSettlerToIdle(settler);
@@ -92,8 +91,6 @@ bool IsFetchingJob(Job job) {
 
 std::uint32_t CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
                                               std::uint32_t index, std::uint32_t amount);
-
-using PositionFn = void (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: When a tile changes hands, a civilian of the old owner standing on
 // it stops what he is doing.
@@ -168,12 +165,9 @@ void CGameData_ClearTileOwner(CGameData* world, void*, std::uint32_t x, std::uin
     }
 }
 
-S3RE_HOOK(0x0050e980, CGameData_ResetCivilianOnTile, decltype(&CGameData_ResetCivilianOnTile), Original_CGameData_ResetCivilianOnTile,
-          CGameData_ResetCivilianOnTile);
-S3RE_HOOK(0x00504f70, CGameData_LosePileOnTile, decltype(&CGameData_LosePileOnTile), Original_CGameData_LosePileOnTile,
-          CGameData_LosePileOnTile);
-S3RE_HOOK(0x0051b640, CGameData_ClearTileOwner, decltype(&CGameData_ClearTileOwner), Original_CGameData_ClearTileOwner,
-          CGameData_ClearTileOwner);
+S3RE_FUNCTION(0x0050e980, CGameData_ResetCivilianOnTile);
+S3RE_FUNCTION(0x00504f70, CGameData_LosePileOnTile);
+S3RE_FUNCTION(0x0051b640, CGameData_ClearTileOwner);
 
 // --- RecalculateTerritory -----------------------------------------------------
 
@@ -335,7 +329,6 @@ void CGameData_RecalculateTerritory(CGameData* world, void*, std::uint32_t x, st
     }
 }
 
-S3RE_HOOK(0x00519a90, CGameData_RecalculateTerritory, decltype(&CGameData_RecalculateTerritory), Original_CGameData_RecalculateTerritory,
-          CGameData_RecalculateTerritory);
+S3RE_FUNCTION(0x00519a90, CGameData_RecalculateTerritory);
 
 }  // namespace s3re::game

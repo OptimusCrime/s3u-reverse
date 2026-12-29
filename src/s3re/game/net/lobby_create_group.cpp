@@ -28,7 +28,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/net/lobby_group_access.h"
 #include "msvc6/virtual_class.h"
@@ -93,14 +93,10 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 }  // namespace
 
-using CreateGroupFn = std::uint32_t (*)(LobbySession* self, void* edx, std::uint32_t group,
-                                        std::uint32_t parent);
-
 void LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
                                                                const s3re::game::lobby::Group* parent);
 
-S3RE_HOOK(0x005cab50, LobbyClient_CLobbySession_CreateGroup, decltype(&LobbyClient_CLobbySession_CreateGroup), Original_LobbyClient_CLobbySession_CreateGroup,
-          LobbyClient_CLobbySession_CreateGroup);
+S3RE_FUNCTION(0x005cab50, LobbyClient_CLobbySession_CreateGroup);
 
 // Purpose: asks the lobby server to add a group (probably a new game or
 // chat room) to a parent group.

@@ -69,7 +69,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -98,8 +98,6 @@ using S = SettlerType;
 // world in ECX and the four values on the stack (callee-popped) is the same
 // call.
 std::uint32_t Distance(CGameData* world, std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
-    using Fn = std::uint32_t (*)(CGameData*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                 std::uint32_t);
     return TileDistance(x1, y1, x2, y2);
 }
 
@@ -251,9 +249,6 @@ void GarrisonStartTower(CGameData* world, std::uint32_t building, std::uint32_t 
 }
 
 }  // namespace
-
-using PlaceTownFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t player, std::uint32_t x,
-                                      std::uint32_t y);
 
 // Purpose: Builds a player's start town at a start position: the first tower with its soldier, the start
 // settlers and the start goods (by the game's start-goods setting).
@@ -503,8 +498,6 @@ bool PlaceNearStartPosition(CGameData* world, std::uint32_t player, std::int32_t
 
 }  // namespace
 
-using AddPlayerTownsFn = std::uint32_t (*)(CGameData* world, void* edx);
-
 // Purpose: Gives every player of a map without buildings a start town: at its given start position or a
 // random good one, mirrored for the other teams on a symmetric random map.
 void CGameData_AddPlayerTowns(CGameData* world, void*) {
@@ -534,8 +527,7 @@ void CGameData_AddPlayerTowns(CGameData* world, void*) {
     }
 }
 
-S3RE_HOOK(0x00506cf0, CGameData_PlaceTown, decltype(&CGameData_PlaceTown), Original_CGameData_PlaceTown, CGameData_PlaceTown);
-S3RE_HOOK(0x005074b0, CGameData_AddPlayerTowns, decltype(&CGameData_AddPlayerTowns), Original_CGameData_AddPlayerTowns,
-          CGameData_AddPlayerTowns);
+S3RE_FUNCTION(0x00506cf0, CGameData_PlaceTown);
+S3RE_FUNCTION(0x005074b0, CGameData_AddPlayerTowns);
 
 }  // namespace s3re::game

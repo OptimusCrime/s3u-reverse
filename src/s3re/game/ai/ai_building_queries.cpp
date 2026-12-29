@@ -36,7 +36,7 @@
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -110,22 +110,16 @@ std::uint32_t CountBits(std::uint16_t bits) {
 
 }  // namespace
 
-using FirstBuildingFn = std::uint32_t (*)(std::uint32_t player, std::uint32_t area);
-
 std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type,
                                   const std::uint16_t* area);
 std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);
 std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);
 std::uint32_t AI_MineSuccessPercent(const std::uint16_t* building);
 
-using CountSitesOfTypeFn = decltype(&AI_CountSitesOfType);
-S3RE_HOOK(0x0059db30, AI_CountSitesOfType, CountSitesOfTypeFn, Original_AI_CountSitesOfType, AI_CountSitesOfType);
-S3RE_HOOK(0x0058b410, AI_FirstBuildingInArea, decltype(&AI_FirstBuildingInArea), Original_AI_FirstBuildingInArea,
-          AI_FirstBuildingInArea);
-S3RE_HOOK(0x0058b380, AI_FirstMilitaryBuildingInArea, decltype(&AI_FirstMilitaryBuildingInArea), Original_AI_FirstMilitaryBuildingInArea,
-          AI_FirstMilitaryBuildingInArea);
-using MineSuccessFn = decltype(&AI_MineSuccessPercent);
-S3RE_HOOK(0x00573810, AI_MineSuccessPercent, MineSuccessFn, Original_AI_MineSuccessPercent, AI_MineSuccessPercent);
+S3RE_FUNCTION(0x0059db30, AI_CountSitesOfType);
+S3RE_FUNCTION(0x0058b410, AI_FirstBuildingInArea);
+S3RE_FUNCTION(0x0058b380, AI_FirstMilitaryBuildingInArea);
+S3RE_FUNCTION(0x00573810, AI_MineSuccessPercent);
 
 // Purpose: How many construction sites of a building type a player has
 // (in economy area 0 when asked for area 0, else anywhere: an original

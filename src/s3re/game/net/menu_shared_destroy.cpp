@@ -27,7 +27,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/vtables.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -70,10 +70,8 @@ void DestroyString(msvc6::String* s) {
 }  // namespace
 
 void CMenuSharedData_Destroy(MenuSharedData* self, void* edx);
-using MenuSharedDestroyFn = decltype(&CMenuSharedData_Destroy);
 
-S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, decltype(&CMenuSharedData_Destroy), Original_CMenuSharedData_Destroy,
-          CMenuSharedData_Destroy);
+S3RE_FUNCTION(0x00467070, CMenuSharedData_Destroy);
 
 // Purpose: tears down the data the menus share with the menu net thread
 // when the menus close: leaves the lobby if still logged in, deletes the

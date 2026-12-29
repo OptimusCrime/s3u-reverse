@@ -19,7 +19,7 @@
 #include "game/net/lobby_client_layout.h"
 
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -50,10 +50,8 @@ void LengthChanged(VectorBase* self) {
 }  // namespace
 
 s3re::game::lobby::ChatMessage* ChatMessageVector_Index(VectorBase* self, void* edx, std::int32_t index);
-using ChatIndexFn = decltype(&ChatMessageVector_Index);
 
-S3RE_HOOK(0x005415b0, ChatMessageVector_Index, ChatIndexFn, Original_ChatMessageVector_Index,
-          ChatMessageVector_Index);
+S3RE_FUNCTION(0x005415b0, ChatMessageVector_Index);
 
 // Purpose: Access to an entry of the lobby chat's message list: an index
 // outside the list is replaced by the nearest valid one, and an empty list

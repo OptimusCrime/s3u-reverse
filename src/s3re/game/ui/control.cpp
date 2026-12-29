@@ -33,7 +33,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/globals.h"
 #include "msvc6/string.h"
 #include "system/clock.h"
@@ -113,9 +113,8 @@ std::uint32_t CControl_OnTimer(ui::ElementThis<ui::CControl>* self, void*) {
     return (control->timer_functor->Invoke(control->Element()) & ~0xffu) | 1;
 }
 
-S3RE_HOOK(0x00417fe0, CControl_Construct, decltype(&CControl_Construct), Original_CControl_Construct, CControl_Construct);
-using DestroyFn = decltype(&CControl_Destroy);
-S3RE_HOOK(0x004180a0, CControl_Destroy, DestroyFn, Original_CControl_Destroy, CControl_Destroy);
-S3RE_HOOK(0x004183c0, CControl_OnTimer, decltype(&CControl_OnTimer), Original_CControl_OnTimer, CControl_OnTimer);
+S3RE_FUNCTION(0x00417fe0, CControl_Construct);
+S3RE_FUNCTION(0x004180a0, CControl_Destroy);
+S3RE_FUNCTION(0x004183c0, CControl_OnTimer);
 
 }  // namespace s3re::game

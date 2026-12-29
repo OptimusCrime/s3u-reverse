@@ -67,7 +67,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -127,16 +127,9 @@ constexpr std::uint32_t kLineMessageEvent = 495;
 constexpr std::int32_t kNoMessages = static_cast<std::int32_t>(0x887700BEu);  // DPERR_NOMESSAGES
 constexpr std::uint32_t kReceiveToPlayer = 1;                                  // DPRECEIVE_TOPLAYER
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-using Arg1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using Arg4Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                 std::uint32_t d);
-using AssignFn = std::uint32_t (*)(void* self, void* edx, const char* text);
-
 framework::DirectPlay4* Play(const CPlayer* player) { return player->directPlay->play; }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     return DirectX_ThrowIfDPFailed(hr, where.c_str());
 }
 
@@ -315,28 +308,16 @@ std::uint32_t framework::CLocalPlayer::Wait(std::uint32_t timeout, std::uint32_t
     return Win32_CWin32Waitable_Wait(this, nullptr, timeout, throwOnTimeout);
 }
 
-using ScalarDtorFn = decltype(&DirectX_CLocalPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor, ScalarDtorFn,
-          Original_DirectX_CLocalPlayer_ScalarDeletingDestructor, DirectX_CLocalPlayer_ScalarDeletingDestructor);
-S3RE_HOOK(0x005c1220, DirectX_CLocalPlayer_Destroy,decltype(&DirectX_CLocalPlayer_Destroy), Original_DirectX_CLocalPlayer_Destroy,
-          DirectX_CLocalPlayer_Destroy);
-S3RE_HOOK(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags, decltype(&DirectX_CLocalPlayer_CreateWithDefaultFlags),
-          Original_DirectX_CLocalPlayer_CreateWithDefaultFlags, DirectX_CLocalPlayer_CreateWithDefaultFlags);
-S3RE_HOOK(0x005c12d0, DirectX_CLocalPlayer_Create, decltype(&DirectX_CLocalPlayer_Create), Original_DirectX_CLocalPlayer_Create,
-          DirectX_CLocalPlayer_Create);
-S3RE_HOOK(0x005c1350, DirectX_CLocalPlayer_Clear, decltype(&DirectX_CLocalPlayer_Clear), Original_DirectX_CLocalPlayer_Clear,
-          DirectX_CLocalPlayer_Clear);
-S3RE_HOOK(0x005c1380, DirectX_CLocalPlayer_Receive, decltype(&DirectX_CLocalPlayer_Receive), Original_DirectX_CLocalPlayer_Receive,
-          DirectX_CLocalPlayer_Receive);
-S3RE_HOOK(0x005c13f0, DirectX_CLocalPlayer_Send, decltype(&DirectX_CLocalPlayer_Send), Original_DirectX_CLocalPlayer_Send,
-          DirectX_CLocalPlayer_Send);
-S3RE_HOOK(0x005c1440, DirectX_CLocalPlayer_HasMessages, decltype(&DirectX_CLocalPlayer_HasMessages), Original_DirectX_CLocalPlayer_HasMessages,
-          DirectX_CLocalPlayer_HasMessages);
-S3RE_HOOK(0x005c1450, DirectX_CLocalPlayer_GetMessageCount, decltype(&DirectX_CLocalPlayer_GetMessageCount), Original_DirectX_CLocalPlayer_GetMessageCount,
-          DirectX_CLocalPlayer_GetMessageCount);
-using Arg2Fn = decltype(&DirectX_CLocalPlayer_Wait);
-S3RE_HOOK(0x005c1480, DirectX_CLocalPlayer_Wait, Arg2Fn, Original_DirectX_CLocalPlayer_Wait,
-          DirectX_CLocalPlayer_Wait);
+S3RE_FUNCTION(0x005c1200, DirectX_CLocalPlayer_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x005c1220, DirectX_CLocalPlayer_Destroy);
+S3RE_FUNCTION(0x005c12b0, DirectX_CLocalPlayer_CreateWithDefaultFlags);
+S3RE_FUNCTION(0x005c12d0, DirectX_CLocalPlayer_Create);
+S3RE_FUNCTION(0x005c1350, DirectX_CLocalPlayer_Clear);
+S3RE_FUNCTION(0x005c1380, DirectX_CLocalPlayer_Receive);
+S3RE_FUNCTION(0x005c13f0, DirectX_CLocalPlayer_Send);
+S3RE_FUNCTION(0x005c1440, DirectX_CLocalPlayer_HasMessages);
+S3RE_FUNCTION(0x005c1450, DirectX_CLocalPlayer_GetMessageCount);
+S3RE_FUNCTION(0x005c1480, DirectX_CLocalPlayer_Wait);
 
 // ---------------------------------------------------------------------------
 // DirectX::CRemotePlayer
@@ -369,11 +350,8 @@ std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer
     return static_cast<framework::CRemotePlayer*>(self)->CRemotePlayer::DestroyPlayer();
 }
 
-S3RE_HOOK(0x005c14d0, DirectX_CRemotePlayer_Construct, decltype(&DirectX_CRemotePlayer_Construct), Original_DirectX_CRemotePlayer_Construct,
-          DirectX_CRemotePlayer_Construct);
-S3RE_HOOK(0x005c1530, DirectX_CRemotePlayer_Set, decltype(&DirectX_CRemotePlayer_Set), Original_DirectX_CRemotePlayer_Set,
-          DirectX_CRemotePlayer_Set);
-S3RE_HOOK(0x005c1560, DirectX_CRemotePlayer_DestroyPlayer, decltype(&DirectX_CRemotePlayer_DestroyPlayer), Original_DirectX_CRemotePlayer_DestroyPlayer,
-          DirectX_CRemotePlayer_DestroyPlayer);
+S3RE_FUNCTION(0x005c14d0, DirectX_CRemotePlayer_Construct);
+S3RE_FUNCTION(0x005c1530, DirectX_CRemotePlayer_Set);
+S3RE_FUNCTION(0x005c1560, DirectX_CRemotePlayer_DestroyPlayer);
 
 }  // namespace s3re::game

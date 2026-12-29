@@ -60,7 +60,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 
@@ -202,7 +202,6 @@ CConnectionDialog* CConnectionDialog_Construct(CConnectionDialog* dialog, void*,
     });
 }
 
-S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, decltype(&CConnectionDialog_Construct),
-          Original_CConnectionDialog_Construct, CConnectionDialog_Construct);
+S3RE_FUNCTION(0x0047bf20, CConnectionDialog_Construct);
 
 }  // namespace s3re::game

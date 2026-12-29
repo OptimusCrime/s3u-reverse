@@ -51,7 +51,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -198,35 +198,17 @@ std::uint32_t WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* 
     return result;
 }
 
-using LockFn = std::uint32_t (*)(MenuSharedData* self, void* edx);
-using KeepFn = std::uint32_t (*)(MenuSharedData* self, void* edx, std::uint32_t keep);
-using SetErrorFn = std::uint32_t (*)(MenuSharedData* self, void* edx, std::int32_t code);
-using VoidFn = void (*)(MenuSharedData* self, void* edx);
-using UnlinkFn = std::uint32_t (*)(MenuSharedData* self, void* edx);
-using GetLockFn = decltype(&CMenuSharedData_GetLock);
-S3RE_HOOK(0x004672d0, CMenuSharedData_GetLock, GetLockFn, Original_CMenuSharedData_GetLock, CMenuSharedData_GetLock);
-S3RE_HOOK(0x00467290, CMenuSharedData_Lock, decltype(&CMenuSharedData_Lock), Original_CMenuSharedData_Lock, CMenuSharedData_Lock);
-S3RE_HOOK(0x004672b0, CMenuSharedData_Unlock, decltype(&CMenuSharedData_Unlock), Original_CMenuSharedData_Unlock, CMenuSharedData_Unlock);
-using SupersededFn = decltype(&CMenuSharedData_IsRequestSuperseded);
-S3RE_HOOK(0x004682d0, CMenuSharedData_IsRequestSuperseded, SupersededFn, Original_CMenuSharedData_IsRequestSuperseded,
-          CMenuSharedData_IsRequestSuperseded);
-S3RE_HOOK(0x00468270, CMenuSharedData_BeginNetOperation, decltype(&CMenuSharedData_BeginNetOperation), Original_CMenuSharedData_BeginNetOperation,
-          CMenuSharedData_BeginNetOperation);
-S3RE_HOOK(0x004682a0, CMenuSharedData_EndNetOperation, decltype(&CMenuSharedData_EndNetOperation), Original_CMenuSharedData_EndNetOperation,
-          CMenuSharedData_EndNetOperation);
-S3RE_HOOK(0x00468200, CMenuSharedData_SetNetError, decltype(&CMenuSharedData_SetNetError), Original_CMenuSharedData_SetNetError,
-          CMenuSharedData_SetNetError);
-S3RE_HOOK(0x004672e0, CMenuSharedData_RequestLeaveSession, decltype(&CMenuSharedData_RequestLeaveSession), Original_CMenuSharedData_RequestLeaveSession,
-          CMenuSharedData_RequestLeaveSession);
-S3RE_HOOK(0x00467890, CMenuSharedData_DisconnectFromLobby, decltype(&CMenuSharedData_DisconnectFromLobby), Original_CMenuSharedData_DisconnectFromLobby,
-          CMenuSharedData_DisconnectFromLobby);
-S3RE_HOOK(0x004681d0, CMenuSharedData_UnlinkFromLobbyGame, decltype(&CMenuSharedData_UnlinkFromLobbyGame), Original_CMenuSharedData_UnlinkFromLobbyGame,
-          CMenuSharedData_UnlinkFromLobbyGame);
-using IndexCheckFn = decltype(&WCValOrderedVector_CConnectionShortcut_IndexCheck);
-S3RE_HOOK(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck, IndexCheckFn,
-          Original_WCValOrderedVector_CConnectionShortcut_IndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck);
-using ResizeFn = decltype(&WCValOrderedVector_CConnectionShortcut_resize);
-S3RE_HOOK(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize, ResizeFn,
-          Original_WCValOrderedVector_CConnectionShortcut_resize, WCValOrderedVector_CConnectionShortcut_resize);
+S3RE_FUNCTION(0x004672d0, CMenuSharedData_GetLock);
+S3RE_FUNCTION(0x00467290, CMenuSharedData_Lock);
+S3RE_FUNCTION(0x004672b0, CMenuSharedData_Unlock);
+S3RE_FUNCTION(0x004682d0, CMenuSharedData_IsRequestSuperseded);
+S3RE_FUNCTION(0x00468270, CMenuSharedData_BeginNetOperation);
+S3RE_FUNCTION(0x004682a0, CMenuSharedData_EndNetOperation);
+S3RE_FUNCTION(0x00468200, CMenuSharedData_SetNetError);
+S3RE_FUNCTION(0x004672e0, CMenuSharedData_RequestLeaveSession);
+S3RE_FUNCTION(0x00467890, CMenuSharedData_DisconnectFromLobby);
+S3RE_FUNCTION(0x004681d0, CMenuSharedData_UnlinkFromLobbyGame);
+S3RE_FUNCTION(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck);
+S3RE_FUNCTION(0x004685b0, WCValOrderedVector_CConnectionShortcut_resize);
 
 }  // namespace s3re::game

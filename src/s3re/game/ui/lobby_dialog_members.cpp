@@ -55,7 +55,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -186,7 +186,6 @@ void Lobby_ClearSerial(CLogonStatusDialog*, void*) {
     String serial;
     serial.allocator = 0;  // uninitialized in the original; never read
     msvc6::detail::Clear(&serial);
-    using SetSerialFn = void (*)(void*, void*, const String*);
     g_config->SetSerial(&serial);
     msvc6::String_Destroy(&serial, nullptr);
 }
@@ -200,18 +199,10 @@ std::uint32_t CCreateGroupDialog_GetTexts(CCreateGroupDialog* self, void*, Strin
     return 0;  // EAX unused
 }
 
-using GetTextsFn = std::uint32_t (*)(CCreatePlayerDialog* self, void* edx, String* name, String* password);
-using GetGroupTextsFn = std::uint32_t (*)(CCreateGroupDialog* self, void* edx, String* a, String* b, String* c);
-using ClearSerialFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using CloseFn = std::uint32_t (*)(CLogonStatusDialog* self, void* edx, std::uint32_t command);
-
-S3RE_HOOK(0x0043c460, CCreatePlayerDialog_GetTexts, decltype(&CCreatePlayerDialog_GetTexts), Original_CCreatePlayerDialog_GetTexts,
-          CCreatePlayerDialog_GetTexts);
-S3RE_HOOK(0x0043e2c0, CCreateGroupDialog_GetTexts, decltype(&CCreateGroupDialog_GetTexts), Original_CCreateGroupDialog_GetTexts,
-          CCreateGroupDialog_GetTexts);
-S3RE_HOOK(0x0043aa30, CLogonStatusDialog_Close, decltype(&CLogonStatusDialog_Close), Original_CLogonStatusDialog_Close, CLogonStatusDialog_Close);
-S3RE_HOOK(0x0043bed0, CLogonStatusDialog_RunDownloadDialog,decltype(&CLogonStatusDialog_RunDownloadDialog), Original_CLogonStatusDialog_RunDownloadDialog,
-          CLogonStatusDialog_RunDownloadDialog);
-S3RE_HOOK(0x0043abc0, Lobby_ClearSerial, decltype(&Lobby_ClearSerial), Original_Lobby_ClearSerial, Lobby_ClearSerial);
+S3RE_FUNCTION(0x0043c460, CCreatePlayerDialog_GetTexts);
+S3RE_FUNCTION(0x0043e2c0, CCreateGroupDialog_GetTexts);
+S3RE_FUNCTION(0x0043aa30, CLogonStatusDialog_Close);
+S3RE_FUNCTION(0x0043bed0, CLogonStatusDialog_RunDownloadDialog);
+S3RE_FUNCTION(0x0043abc0, Lobby_ClearSerial);
 
 }  // namespace s3re::game::ui

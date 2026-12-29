@@ -51,7 +51,7 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "system/program.h"
@@ -253,9 +253,6 @@ void CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/
     lock.Unlock();
 }
 
-using ProviderSelectedFn = std::uint32_t (*)(CConnectionDialog* self, void* edx, std::uint32_t sender,
-                                             std::int32_t index);
-S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected,decltype(&CConnectionDialog_OnProviderSelected),
-          Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
+S3RE_FUNCTION(0x0047db90, CConnectionDialog_OnProviderSelected);
 
 }  // namespace s3re::game

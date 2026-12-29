@@ -41,7 +41,7 @@
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -574,15 +574,10 @@ std::uint32_t MenuDrawThread_OnMainMenuResult(menus::CDrawThread* self, void*, s
     }
 }
 
-S3RE_HOOK(0x00494990, MenuDrawThread_OnMainMenuResult, decltype(&MenuDrawThread_OnMainMenuResult), Original_MenuDrawThread_OnMainMenuResult,
-          MenuDrawThread_OnMainMenuResult);
+S3RE_FUNCTION(0x00494990, MenuDrawThread_OnMainMenuResult);
 
-using MessageFn = decltype(&MenuDrawThread_OnResultMessage);
-S3RE_HOOK(0x00494260, MenuDrawThread_OnResultMessage, MessageFn, Original_MenuDrawThread_OnResultMessage,
-          MenuDrawThread_OnResultMessage);
-S3RE_HOOK(0x00494550, MenuDrawThread_SetActualScreen,decltype(&MenuDrawThread_SetActualScreen), Original_MenuDrawThread_SetActualScreen,
-          MenuDrawThread_SetActualScreen);
-S3RE_HOOK(0x004955b0, MenuDrawThread_OnGameLaunchResult, decltype(&MenuDrawThread_OnGameLaunchResult), Original_MenuDrawThread_OnGameLaunchResult,
-          MenuDrawThread_OnGameLaunchResult);
+S3RE_FUNCTION(0x00494260, MenuDrawThread_OnResultMessage);
+S3RE_FUNCTION(0x00494550, MenuDrawThread_SetActualScreen);
+S3RE_FUNCTION(0x004955b0, MenuDrawThread_OnGameLaunchResult);
 
 }  // namespace s3re::game

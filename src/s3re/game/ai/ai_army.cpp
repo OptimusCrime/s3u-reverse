@@ -42,7 +42,7 @@
 #include "game/enums/job_ids.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,19 +74,14 @@ constexpr AiGroupPosition kGatherOffsets[kUnitGroups] = {
 
 }  // namespace
 
-using PruneHuntersFn = std::uint32_t (*)(AiGroupOrders* self, void* edx, std::uint32_t player);
-
 AiGroupOrders* AI_Army_Reset(AiGroupOrders* self, void* edx);
 std::uint32_t AI_Army_GroupFightingShareAbove(AiGroupOrders* self, void* edx, std::uint32_t player,
                                               std::uint32_t group, std::int32_t percent);
 void AI_Army_PruneHunters(AiGroupOrders* self, void* edx, std::uint32_t player);
 
-using ArmyResetFn = decltype(&AI_Army_Reset);
-S3RE_HOOK(0x00591e00, AI_Army_Reset, ArmyResetFn, Original_AI_Army_Reset, AI_Army_Reset);
-using FightingShareFn = decltype(&AI_Army_GroupFightingShareAbove);
-S3RE_HOOK(0x00593040, AI_Army_GroupFightingShareAbove, FightingShareFn, Original_AI_Army_GroupFightingShareAbove,
-          AI_Army_GroupFightingShareAbove);
-S3RE_HOOK(0x005934a0, AI_Army_PruneHunters, decltype(&AI_Army_PruneHunters), Original_AI_Army_PruneHunters, AI_Army_PruneHunters);
+S3RE_FUNCTION(0x00591e00, AI_Army_Reset);
+S3RE_FUNCTION(0x00593040, AI_Army_GroupFightingShareAbove);
+S3RE_FUNCTION(0x005934a0, AI_Army_PruneHunters);
 
 // Purpose: Resets the computer players' military orders (unit groups,
 // targets, gather points, hunters) at game start, when the AI state is

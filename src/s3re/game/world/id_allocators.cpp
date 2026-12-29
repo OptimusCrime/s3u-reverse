@@ -16,7 +16,7 @@
 // All: thiscall (ECX = world), no arguments, ret 0, EAX = the id or 0.
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -60,8 +60,6 @@ std::uint32_t FindFreeId(CGameData* world, const IdTable& table) {
 
 }  // namespace
 
-using FindFreeIdFn = std::uint32_t (*)(CGameData* world, void* edx);
-
 // Purpose: Finds an unused number (1..254) for a new area/region and marks it as the highest in use. Used
 // when regions are created.
 std::uint32_t CGameData_FindFreeId256(CGameData* world, void*) {
@@ -79,11 +77,8 @@ std::uint32_t CGameData_FindFreeId8192(CGameData* world, void*) {
     return FindFreeId(world, kIds8192);
 }
 
-S3RE_HOOK(0x0051d5b0, CGameData_FindFreeId256, decltype(&CGameData_FindFreeId256), Original_CGameData_FindFreeId256,
-          CGameData_FindFreeId256);
-S3RE_HOOK(0x0051d570, CGameData_FindFreeId4096, decltype(&CGameData_FindFreeId4096), Original_CGameData_FindFreeId4096,
-          CGameData_FindFreeId4096);
-S3RE_HOOK(0x0051c040, CGameData_FindFreeId8192, decltype(&CGameData_FindFreeId8192), Original_CGameData_FindFreeId8192,
-          CGameData_FindFreeId8192);
+S3RE_FUNCTION(0x0051d5b0, CGameData_FindFreeId256);
+S3RE_FUNCTION(0x0051d570, CGameData_FindFreeId4096);
+S3RE_FUNCTION(0x0051c040, CGameData_FindFreeId8192);
 
 }  // namespace s3re::game

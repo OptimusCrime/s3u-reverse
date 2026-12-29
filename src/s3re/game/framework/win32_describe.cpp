@@ -57,7 +57,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -113,11 +113,8 @@ S3RE_CONSTRUCT_PART(framework::CFileNotFound, Win32_CFileNotFound_ConstructPart,
                     std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, decltype(&Win32_CFileNotFound_Describe), Original_Win32_CFileNotFound_Describe,
-          Win32_CFileNotFound_Describe);
-using FileNotFoundCtorFn = decltype(&Win32_CFileNotFound_Construct);
-S3RE_HOOK(0x00611db0, Win32_CFileNotFound_Construct, FileNotFoundCtorFn, Original_Win32_CFileNotFound_Construct,
-          Win32_CFileNotFound_Construct);
+S3RE_FUNCTION(0x006121f0, Win32_CFileNotFound_Describe);
+S3RE_FUNCTION(0x00611db0, Win32_CFileNotFound_Construct);
 
 String* framework::CException::Describe(String* result) {
     return DescribeAs(this, result, texts::kUnspecifiedExceptionAt.c_str(), true);

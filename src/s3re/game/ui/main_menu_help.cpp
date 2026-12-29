@@ -28,7 +28,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 
@@ -131,7 +131,6 @@ void CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::CScreenEleme
     folder.Destroy();
 }
 
-using OnHelpButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, ui::CScreenElement* sender);
-S3RE_HOOK(0x004763c0, CMainMenu_OnHelpButton,decltype(&CMainMenu_OnHelpButton), Original_CMainMenu_OnHelpButton, CMainMenu_OnHelpButton);
+S3RE_FUNCTION(0x004763c0, CMainMenu_OnHelpButton);
 
 }  // namespace s3re::game

@@ -53,7 +53,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/framework/running_session.h"
 #include "msvc6/try_finally.h"
@@ -276,8 +276,6 @@ void CConnectionDialog_OnJoinGame(CConnectionDialog* self, void* /*edx*/, std::u
     name->Tidy(1u);
 }
 
-using JoinGameFn = std::uint32_t (*)(CConnectionDialog* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0047f480, CConnectionDialog_OnJoinGame,decltype(&CConnectionDialog_OnJoinGame), Original_CConnectionDialog_OnJoinGame,
-          CConnectionDialog_OnJoinGame);
+S3RE_FUNCTION(0x0047f480, CConnectionDialog_OnJoinGame);
 
 }  // namespace s3re::game

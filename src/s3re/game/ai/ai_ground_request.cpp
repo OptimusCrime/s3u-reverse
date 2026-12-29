@@ -57,7 +57,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -168,13 +168,9 @@ std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundReq
 std::uint32_t HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 std::uint32_t HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
 
-using CheckSiteFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckSite);
-S3RE_HOOK(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite, CheckSiteFn, Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite,
-          HOUSE_GROUND_REQUEST_NOTE_CheckSite);
-S3RE_HOOK(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
-          Original_HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite);
-S3RE_HOOK(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, decltype(&HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition),
-          Original_HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition);
+S3RE_FUNCTION(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite);
+S3RE_FUNCTION(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite);
+S3RE_FUNCTION(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition);
 
 // Purpose: Rates a tile as the place for the building a computer player
 // asked ground for: 0 if it can't go there (not the player's land, too few

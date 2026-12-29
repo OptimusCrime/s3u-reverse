@@ -66,7 +66,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
 
@@ -372,7 +372,6 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
     const std::uint16_t id =
         AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = id;
-    using BuildingFn = const layout::Building* (*)(std::uint32_t id);
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
         return;
@@ -431,9 +430,7 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
 
 std::uint32_t AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* edx, std::uint32_t x,
                                               std::uint32_t y, std::uint32_t type, std::uint32_t radius);
-using HasTypeNearFn = decltype(&AI_CEvaLand_HasBuildingTypeNear);
-S3RE_HOOK(0x00558f00, AI_CEvaLand_HasBuildingTypeNear, HasTypeNearFn, Original_AI_CEvaLand_HasBuildingTypeNear,
-          AI_CEvaLand_HasBuildingTypeNear);
+S3RE_FUNCTION(0x00558f00, AI_CEvaLand_HasBuildingTypeNear);
 
 // Purpose: Whether the computer player has a building of a type in the
 // land-grid cells around a cell (the map worker asks it before ordering a
@@ -477,11 +474,8 @@ void T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
 void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type,
                                         const std::uint16_t* x, const std::uint16_t* y);
 
-using MapWorkerRunFn = decltype(&T_MAP_WORKER_AGENT_Run);
-S3RE_HOOK(0x0057cde0, T_MAP_WORKER_AGENT_Run, MapWorkerRunFn, Original_T_MAP_WORKER_AGENT_Run, T_MAP_WORKER_AGENT_Run);
-using MapWorkerOrdersFn = decltype(&T_MAP_WORKER_AGENT_MakeBuildOrders);
-S3RE_HOOK(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders, MapWorkerOrdersFn,
-          Original_T_MAP_WORKER_AGENT_MakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders);
+S3RE_FUNCTION(0x0057cde0, T_MAP_WORKER_AGENT_Run);
+S3RE_FUNCTION(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders);
 
 void MapWorkerAgent::Run() {
     ++run_count;

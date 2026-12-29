@@ -35,7 +35,7 @@
 #include "game/logic/message_queue.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -131,12 +131,8 @@ void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
 
 }  // namespace
 
-using PushFn = void (*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                        std::uint32_t signal);
-
-using PopFn = decltype(&MessageQueue_Pop);
-S3RE_HOOK(0x00430980, MessageQueue_Pop, PopFn, Original_MessageQueue_Pop, MessageQueue_Pop);
-// Push: no hook here; the command recorder's S3RE_HOOK_ALWAYS on 0x4309c0
+S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
+// Push: no hook here; the command recorder's S3RE_TOOLED_FUNCTION on 0x4309c0
 // (tooling/replay/command_log.cpp) calls MessageQueue_Push outside original
 // mode.
 
@@ -189,8 +185,7 @@ void MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std:
 
 std::int32_t CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
 
-using WaitFn = decltype(&CEventQueue_Wait);
-S3RE_HOOK(0x00430ca0, CEventQueue_Wait, WaitFn, Original_CEventQueue_Wait, CEventQueue_Wait);
+S3RE_FUNCTION(0x00430ca0, CEventQueue_Wait);
 
 // Purpose: blocks until a message queue holds something (the logic and
 // network threads wait on their queues this way).

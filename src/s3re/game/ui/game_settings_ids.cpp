@@ -22,7 +22,7 @@
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -102,8 +102,6 @@ watcom::WCValSortedVector<int>* GameSettings_SortedPlayerIdsOfType1(
         watcom::WCValSortedVector<int>(local);
 }
 
-using SortedIdsFn = decltype(&GameSettings_SortedPlayerIdsOfType1);
-S3RE_HOOK(0x00434cd0, GameSettings_SortedPlayerIdsOfType1, SortedIdsFn, Original_GameSettings_SortedPlayerIdsOfType1,
-          GameSettings_SortedPlayerIdsOfType1);
+S3RE_FUNCTION(0x00434cd0, GameSettings_SortedPlayerIdsOfType1);
 
 }  // namespace s3re::game

@@ -81,7 +81,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vectors.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
@@ -257,7 +257,6 @@ void ClearLengthAfterResize(Vector* v, std::uint32_t resized) {
 
 }  // namespace
 
-
 std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void* edx, std::uint32_t n);
 std::uint32_t TeamVector_Resize(TeamVector* self, void* edx, std::uint32_t n);
 std::uint32_t PlayerVector_InsertAt(PlayerSetupVector* self, void* edx, std::int32_t index, const DirkPlayer* value);
@@ -268,19 +267,15 @@ CTeam* CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
 std::uint32_t CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
 std::uint32_t DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
 
-S3RE_HOOK(0x00437820, PlayerVector_Resize, decltype(&PlayerVector_Resize), Original_PlayerVector_Resize, PlayerVector_Resize);
-S3RE_HOOK(0x00437d00, TeamVector_Resize, decltype(&TeamVector_Resize), Original_TeamVector_Resize, TeamVector_Resize);
-S3RE_HOOK(0x004379e0, PlayerVector_InsertAt, decltype(&PlayerVector_InsertAt), Original_PlayerVector_InsertAt, PlayerVector_InsertAt);
-S3RE_HOOK(0x00438090, TeamVector_InsertAt, decltype(&TeamVector_InsertAt), Original_TeamVector_InsertAt, TeamVector_InsertAt);
-using CopyContentsFn = decltype(&PlayerBareVector_CopyContents);
-S3RE_HOOK(0x004a13d0, PlayerBareVector_CopyContents, CopyContentsFn, Original_PlayerBareVector_CopyContents,
-          PlayerBareVector_CopyContents);
-S3RE_HOOK(0x004a03a0, CTeam_CopyConstruct, decltype(&CTeam_CopyConstruct), Original_CTeam_CopyConstruct, CTeam_CopyConstruct);
-S3RE_HOOK(0x004a05c0, CTeam_Assign, decltype(&CTeam_Assign), Original_CTeam_Assign, CTeam_Assign);
-using AddPlayerIdFn = decltype(&CTeam_AddPlayerId);
-S3RE_HOOK(0x004a06d0, CTeam_AddPlayerId, AddPlayerIdFn, Original_CTeam_AddPlayerId, CTeam_AddPlayerId);
-using LogSlotFn = decltype(&DirkPlayer_LogSlot);
-S3RE_HOOK(0x004a01c0, DirkPlayer_LogSlot, LogSlotFn, Original_DirkPlayer_LogSlot, DirkPlayer_LogSlot);
+S3RE_FUNCTION(0x00437820, PlayerVector_Resize);
+S3RE_FUNCTION(0x00437d00, TeamVector_Resize);
+S3RE_FUNCTION(0x004379e0, PlayerVector_InsertAt);
+S3RE_FUNCTION(0x00438090, TeamVector_InsertAt);
+S3RE_FUNCTION(0x004a13d0, PlayerBareVector_CopyContents);
+S3RE_FUNCTION(0x004a03a0, CTeam_CopyConstruct);
+S3RE_FUNCTION(0x004a05c0, CTeam_Assign);
+S3RE_FUNCTION(0x004a06d0, CTeam_AddPlayerId);
+S3RE_FUNCTION(0x004a01c0, DirkPlayer_LogSlot);
 
 // Purpose: Changes how many player setups a vector of them has room for
 // (the game settings' setup and load code), keeping the ones that fit.
@@ -449,10 +444,9 @@ std::int32_t PlayerVector_Index(PlayerSetupVector* self, void* edx, std::int32_t
 std::int32_t TeamVector_Index(TeamVector* self, void* edx, std::int32_t index);
 std::uint32_t PlayerVector_ResizeClampLength(PlayerSetupVector* self, void* edx, std::uint32_t n);
 
-S3RE_HOOK(0x00437950, PlayerVector_Index, decltype(&PlayerVector_Index), Original_PlayerVector_Index, PlayerVector_Index);
-S3RE_HOOK(0x00437e20, TeamVector_Index, decltype(&TeamVector_Index), Original_TeamVector_Index, TeamVector_Index);
-S3RE_HOOK(0x00438070, PlayerVector_ResizeClampLength, decltype(&PlayerVector_ResizeClampLength), Original_PlayerVector_ResizeClampLength,
-          PlayerVector_ResizeClampLength);
+S3RE_FUNCTION(0x00437950, PlayerVector_Index);
+S3RE_FUNCTION(0x00437e20, TeamVector_Index);
+S3RE_FUNCTION(0x00438070, PlayerVector_ResizeClampLength);
 
 // Purpose: The bounds check of an access to the settings' player setups:
 // an index outside the vector becomes the nearest valid one, and an empty

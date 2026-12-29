@@ -12,7 +12,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -32,9 +32,7 @@ constexpr std::uint32_t kSpellsPerRace = 8;
 }  // namespace
 
 void CGameData_InitAfterMapLoad(CGameData* world, void* edx);
-using InitAfterMapLoadFn = decltype(&CGameData_InitAfterMapLoad);
-S3RE_HOOK(0x004fd020, CGameData_InitAfterMapLoad, InitAfterMapLoadFn, Original_CGameData_InitAfterMapLoad,
-          CGameData_InitAfterMapLoad);
+S3RE_FUNCTION(0x004fd020, CGameData_InitAfterMapLoad);
 
 // Purpose: Finishes a world built from a map: shades, fog of war, minimap,
 // the players' info and start mana, the camera on the local player.

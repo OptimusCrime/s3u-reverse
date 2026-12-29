@@ -66,7 +66,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -171,9 +171,6 @@ bool IsIdleUnitJob(SettlerJob job) {
 }
 
 }  // namespace
-
-using Spell3Fn = U (*)(CGameData* world, void* edx, U player, U x, U y);
-using Spell4Fn = U (*)(CGameData* world, void* edx, U player, U x, U y, U a4);
 
 // Purpose: Tells whether a spell can change a settler: soldiers and special units that are standing,
 // walking or at their own work outside buildings.
@@ -482,21 +479,12 @@ void CGameData_SpellDisarmBowmen(CGameData* world, void*, U player, U x, U y) {
     }
 }
 
-using MarkSoldiersFn = U (*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U spell);
-
-using SettlerFn = decltype(&CGameData_IsSpellTarget);
-S3RE_HOOK(0x0054af60, CGameData_IsSpellTarget, SettlerFn, Original_CGameData_IsSpellTarget, CGameData_IsSpellTarget);
-S3RE_HOOK(0x0054b000, CGameData_ReleaseSpellTarget, decltype(&CGameData_ReleaseSpellTarget), Original_CGameData_ReleaseSpellTarget,
-          CGameData_ReleaseSpellTarget);
-S3RE_HOOK(0x00549f40, CGameData_SpellMarkSoldiers, decltype(&CGameData_SpellMarkSoldiers), Original_CGameData_SpellMarkSoldiers,
-          CGameData_SpellMarkSoldiers);
-S3RE_HOOK(0x0054a370, CGameData_SpellConvertSettlers, decltype(&CGameData_SpellConvertSettlers), Original_CGameData_SpellConvertSettlers,
-          CGameData_SpellConvertSettlers);
-S3RE_HOOK(0x0054a7c0, CGameData_SpellTeleportEnemies, decltype(&CGameData_SpellTeleportEnemies), Original_CGameData_SpellTeleportEnemies,
-          CGameData_SpellTeleportEnemies);
-S3RE_HOOK(0x0054a540, CGameData_SpellGatherUnits, decltype(&CGameData_SpellGatherUnits), Original_CGameData_SpellGatherUnits,
-          CGameData_SpellGatherUnits);
-S3RE_HOOK(0x0054a1e0, CGameData_SpellDisarmBowmen, decltype(&CGameData_SpellDisarmBowmen), Original_CGameData_SpellDisarmBowmen,
-          CGameData_SpellDisarmBowmen);
+S3RE_FUNCTION(0x0054af60, CGameData_IsSpellTarget);
+S3RE_FUNCTION(0x0054b000, CGameData_ReleaseSpellTarget);
+S3RE_FUNCTION(0x00549f40, CGameData_SpellMarkSoldiers);
+S3RE_FUNCTION(0x0054a370, CGameData_SpellConvertSettlers);
+S3RE_FUNCTION(0x0054a7c0, CGameData_SpellTeleportEnemies);
+S3RE_FUNCTION(0x0054a540, CGameData_SpellGatherUnits);
+S3RE_FUNCTION(0x0054a1e0, CGameData_SpellDisarmBowmen);
 
 }  // namespace s3re::game

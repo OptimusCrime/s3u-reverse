@@ -54,7 +54,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 
@@ -194,7 +194,6 @@ CGameStatsDialog* CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gf
     });
 }
 
-S3RE_HOOK(0x00491820, CGameStatsDialog_Construct, decltype(&CGameStatsDialog_Construct), Original_CGameStatsDialog_Construct,
-          CGameStatsDialog_Construct);
+S3RE_FUNCTION(0x00491820, CGameStatsDialog_Construct);
 
 }  // namespace s3re::game

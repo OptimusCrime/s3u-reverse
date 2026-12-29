@@ -49,7 +49,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -285,8 +285,6 @@ std::uint32_t CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*
     return 0;
 }
 
-using OnStartMissionFn = std::uint32_t (*)(CCampaignDialog* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00479a30, CCampaignDialog_OnStartMission, decltype(&CCampaignDialog_OnStartMission),
-          Original_CCampaignDialog_OnStartMission, CCampaignDialog_OnStartMission);
+S3RE_FUNCTION(0x00479a30, CCampaignDialog_OnStartMission);
 
 }  // namespace s3re::game

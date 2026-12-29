@@ -63,7 +63,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -436,9 +436,8 @@ void ReleaseInline(const String& s) {
 }  // namespace
 
 std::uint32_t CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uintptr_t unused);
-using OnIdleFn = decltype(&CConnectionDialog_OnIdle);
 
-S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDialog_OnIdle, CConnectionDialog_OnIdle);
+S3RE_FUNCTION(0x0047e270, CConnectionDialog_OnIdle);
 
 // Purpose: Keeps the network connection dialog up to date while it is
 // open: reports a DirectPlay error, fills the list of connection types

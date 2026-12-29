@@ -36,7 +36,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -107,9 +107,6 @@ void AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* pl
     SendPrioritizeSiteBody(building, player, leftovers);
 }
 
-using PrioritizeFn = void (*)(const std::uint32_t* building, const std::uint8_t* player);
-
-S3RE_HOOK_NAKED(0x0058e510, AI_SendPrioritizeSite, PrioritizeFn, Original_AI_SendPrioritizeSite,
-                AI_SendPrioritizeSite);
+S3RE_FUNCTION(0x0058e510, AI_SendPrioritizeSite);
 
 }  // namespace s3re::game

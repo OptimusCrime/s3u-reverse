@@ -42,7 +42,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -84,14 +84,11 @@ constexpr std::uint32_t kArmyStateBytes = 0x51c;
 
 }  // namespace
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-
 void CComputerPlayer_InitAiGlobals(ai::ComputerPlayer* self, void* edx);
 std::uint32_t AI_SaveState(CMapFile* file, void* edx);
 
-S3RE_HOOK(0x00551b80, CComputerPlayer_InitAiGlobals,decltype(&CComputerPlayer_InitAiGlobals), Original_CComputerPlayer_InitAiGlobals,
-          CComputerPlayer_InitAiGlobals);
-S3RE_HOOK(0x00596330, AI_SaveState, decltype(&AI_SaveState), Original_AI_SaveState, AI_SaveState);
+S3RE_FUNCTION(0x00551b80, CComputerPlayer_InitAiGlobals);
+S3RE_FUNCTION(0x00596330, AI_SaveState);
 
 // Purpose: Points the computer players' globals at the game's world when a
 // computer player is made (map size, no current player or land evaluation
@@ -144,11 +141,10 @@ void EmptyMilitaryVectors() {
 std::uint32_t AI_LoadState(CMapFile* file, void* edx);
 std::uint32_t AI_LoadGlobals(ComputerPlayer* self, void* edx, CMapFile* file);
 std::uint32_t AI_SaveGlobals(ComputerPlayer* self, void* edx, CMapFile* file);
-using GlobalsFn = decltype(&AI_LoadGlobals);
 
-S3RE_HOOK(0x00596380, AI_LoadState, decltype(&AI_LoadState), Original_AI_LoadState, AI_LoadState);
-S3RE_HOOK(0x00551210, AI_LoadGlobals, decltype(&AI_LoadGlobals), Original_AI_LoadGlobals, AI_LoadGlobals);
-S3RE_HOOK(0x00551220, AI_SaveGlobals, decltype(&AI_SaveGlobals), Original_AI_SaveGlobals, AI_SaveGlobals);
+S3RE_FUNCTION(0x00596380, AI_LoadState);
+S3RE_FUNCTION(0x00551210, AI_LoadGlobals);
+S3RE_FUNCTION(0x00551220, AI_SaveGlobals);
 
 // Purpose: Restores the computer players' military orders, census and
 // army state from a savegame, or resets them for a new game.

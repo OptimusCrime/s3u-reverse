@@ -26,7 +26,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
@@ -98,8 +98,6 @@ s3re::game::ui::CScreenGroup* CScreenGroup_Construct(ui::CScreenGroup* group, vo
     });
 }
 
-using GroupConstructFn = decltype(&CScreenGroup_Construct);
-S3RE_HOOK(0x00416c70, CScreenGroup_Construct, GroupConstructFn, Original_CScreenGroup_Construct,
-          CScreenGroup_Construct);
+S3RE_FUNCTION(0x00416c70, CScreenGroup_Construct);
 
 }  // namespace s3re::game

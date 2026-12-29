@@ -46,7 +46,7 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -232,10 +232,7 @@ void CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uintpt
     message.Destroy();
 }
 
-using FunctorFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0043e510, CCreateGroupDialog_OnConfirm,decltype(&CCreateGroupDialog_OnConfirm), Original_CCreateGroupDialog_OnConfirm,
-          CCreateGroupDialog_OnConfirm);
-S3RE_HOOK(0x0043c670, CCreatePlayerDialog_OnConfirm,decltype(&CCreatePlayerDialog_OnConfirm), Original_CCreatePlayerDialog_OnConfirm,
-          CCreatePlayerDialog_OnConfirm);
+S3RE_FUNCTION(0x0043e510, CCreateGroupDialog_OnConfirm);
+S3RE_FUNCTION(0x0043c670, CCreatePlayerDialog_OnConfirm);
 
 }  // namespace s3re::game

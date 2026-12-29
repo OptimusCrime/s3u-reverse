@@ -78,7 +78,7 @@
 #include "game/tables.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -118,8 +118,6 @@ bool CountsAsPopulation(SettlerClass settlerClass) {
 
 void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
-
-using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
 
 // Purpose: Recounts each player's population (civilians and carriers) and the
 // housing limit from the finished residences, and how many carriers are
@@ -215,11 +213,8 @@ void CGameData_SetTowerSoldierAnimation(CGameData* world, void*, std::uint32_t s
     CGameData_SetSettlerAnimation(world, nullptr, settler, kind);
 }
 
-using RecountFn = decltype(&CGameData_RecountPlayerPopulation);
-S3RE_HOOK(0x005104c0, CGameData_RecountPlayerPopulation, RecountFn, Original_CGameData_RecountPlayerPopulation,
-          CGameData_RecountPlayerPopulation);
-S3RE_HOOK(0x0050e200, CGameData_SetTowerSoldierAnimation, decltype(&CGameData_SetTowerSoldierAnimation), Original_CGameData_SetTowerSoldierAnimation,
-          CGameData_SetTowerSoldierAnimation);
+S3RE_FUNCTION(0x005104c0, CGameData_RecountPlayerPopulation);
+S3RE_FUNCTION(0x0050e200, CGameData_SetTowerSoldierAnimation);
 
 // ---------------------------------------------------------------------------
 // Workers and carriers for buildings and piles
@@ -576,11 +571,7 @@ void CGameData_DispatchPileCarrier(CGameData* world, void*, std::uint32_t number
     s.good = pile.good;
 }
 
-using RequestFn = decltype(&CGameData_RequestSettlerForBuilding);
-S3RE_HOOK(0x004dacd0, CGameData_RequestSettlerForBuilding, RequestFn, Original_CGameData_RequestSettlerForBuilding,
-          CGameData_RequestSettlerForBuilding);
-using PileFn = decltype(&CGameData_DispatchPileCarrier);
-S3RE_HOOK(0x005052c0, CGameData_DispatchPileCarrier, PileFn, Original_CGameData_DispatchPileCarrier,
-          CGameData_DispatchPileCarrier);
+S3RE_FUNCTION(0x004dacd0, CGameData_RequestSettlerForBuilding);
+S3RE_FUNCTION(0x005052c0, CGameData_DispatchPileCarrier);
 
 }  // namespace s3re::game

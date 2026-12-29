@@ -39,7 +39,7 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,30 +61,21 @@ void AI_SendSetBuildingWorking(const void* player, const void* building, const v
 
 namespace {
 
-using BuildingAreaFn = std::uint32_t (*)(const void* building);
-using GetBuildingFn = layout::Building* (*)(std::uint32_t id, std::uint32_t* error);
-
 constexpr std::uint32_t kSmallTowerDistance = 16;  // NoSmallTowerNear
 constexpr std::uint32_t kApiaryDistance = 32;      // SetForestersWorking (Amazons)
 constexpr std::uint32_t kLogsPerWoodcutter = 5;
 
 }  // namespace
 
-using ClearToolsFn = std::uint32_t (*)(const std::uint16_t* building);
-using ForestersFn = std::uint32_t (*)(const std::uint16_t* area, const std::uint16_t* player);
-
 std::uint32_t AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);
 std::uint32_t AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);
 void AI_ClearToolGoodsSettings(const std::uint16_t* building);
 void AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);
 
-using OrderPlaceFn = decltype(&AI_OrderPlaceBuilding);
-S3RE_HOOK(0x0058e200, AI_OrderPlaceBuilding, OrderPlaceFn, Original_AI_OrderPlaceBuilding, AI_OrderPlaceBuilding);
-using NoTowerFn = decltype(&AI_NoSmallTowerNear);
-S3RE_HOOK(0x0058ede0, AI_NoSmallTowerNear, NoTowerFn, Original_AI_NoSmallTowerNear, AI_NoSmallTowerNear);
-S3RE_HOOK(0x0058e930, AI_ClearToolGoodsSettings, decltype(&AI_ClearToolGoodsSettings), Original_AI_ClearToolGoodsSettings,
-          AI_ClearToolGoodsSettings);
-S3RE_HOOK(0x0059c0f0, AI_SetForestersWorking, decltype(&AI_SetForestersWorking), Original_AI_SetForestersWorking, AI_SetForestersWorking);
+S3RE_FUNCTION(0x0058e200, AI_OrderPlaceBuilding);
+S3RE_FUNCTION(0x0058ede0, AI_NoSmallTowerNear);
+S3RE_FUNCTION(0x0058e930, AI_ClearToolGoodsSettings);
+S3RE_FUNCTION(0x0059c0f0, AI_SetForestersWorking);
 
 // Purpose: Sends the command that places a computer player's building site
 // (the last step of a ground request).

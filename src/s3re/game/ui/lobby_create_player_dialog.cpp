@@ -42,7 +42,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_base.h"
 
 #include <cstdint>
@@ -121,7 +121,6 @@ s3re::game::CCreatePlayerDialog* CCreatePlayerDialog_Construct(CCreatePlayerDial
     });
 }
 
-S3RE_HOOK(0x0043bf90, CCreatePlayerDialog_Construct, decltype(&CCreatePlayerDialog_Construct), Original_CCreatePlayerDialog_Construct,
-          CCreatePlayerDialog_Construct);
+S3RE_FUNCTION(0x0043bf90, CCreatePlayerDialog_Construct);
 
 }  // namespace s3re::game::ui

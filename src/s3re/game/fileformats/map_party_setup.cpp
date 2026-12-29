@@ -34,7 +34,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -66,11 +66,6 @@ constexpr std::uint32_t kHeaderChunk = 1;       // the map header: +0xc the numb
 constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subIndex)
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
-
-using VectorResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
-using VectorInsertAtFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t index,
-                                           const std::int32_t* value);
-using VectorIndexFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t index);
 
 std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
     return static_cast<std::int32_t*>(vector.data)[index];
@@ -114,9 +109,7 @@ std::uint32_t CMapFile_ReadPartySetup(CMapFile* self, void* edx, std::uint32_t s
                                       VectorBase* parties, VectorBase* computers,
                                       std::uint8_t* hasComputer);
 
-using ReadPartySetupFn = decltype(&CMapFile_ReadPartySetup);
-S3RE_HOOK(0x004a67c0, CMapFile_ReadPartySetup, ReadPartySetupFn, Original_CMapFile_ReadPartySetup,
-          CMapFile_ReadPartySetup);
+S3RE_FUNCTION(0x004a67c0, CMapFile_ReadPartySetup);
 
 // Purpose: Reads a map's team setup: how many player slots each party has
 // and how many of them are computer players, so the game setup can show

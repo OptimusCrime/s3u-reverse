@@ -11,7 +11,7 @@
 #include "game/call.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,8 +28,6 @@ namespace {
 
 constexpr std::uint32_t kCommandSinglePlayer = 6;          // probably the dialog result "single player"
 
-using SerialFn = std::uint32_t (*)(std::uintptr_t self, void* edx);  // AL; EAX kept as is
-
 }  // namespace
 
 // Purpose: Opens the single player menu from the main menu once the serial
@@ -43,8 +41,6 @@ std::uint32_t CMainMenu_OnSinglePlayerButton(CMainMenu* self, void* /*edx*/,
     return self->Element()->PostCommand(kCommandSinglePlayer, 0);
 }
 
-using OnSinglePlayerButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00475e40, CMainMenu_OnSinglePlayerButton, decltype(&CMainMenu_OnSinglePlayerButton), Original_CMainMenu_OnSinglePlayerButton,
-          CMainMenu_OnSinglePlayerButton);
+S3RE_FUNCTION(0x00475e40, CMainMenu_OnSinglePlayerButton);
 
 }  // namespace s3re::game

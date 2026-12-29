@@ -39,7 +39,7 @@
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -83,8 +83,6 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 
 std::uint16_t CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
-using PositionFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-
 void CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 void CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
                                                                   std::uint32_t y);
@@ -93,8 +91,7 @@ void CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t se
 void CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std::uint32_t settler,
                                           std::uint32_t group);
 
-S3RE_HOOK(0x0051b7f0, CGameData_WearPath, decltype(&CGameData_WearPath), Original_CGameData_WearPath,
-          CGameData_WearPath);
+S3RE_FUNCTION(0x0051b7f0, CGameData_WearPath);
 
 // Purpose: Turns a much-walked grass tile into a worn path (which decays
 // back to grass in UpdateEnvironment) if its neighbours are grass or path,
@@ -124,8 +121,7 @@ void CGameData_WearPath(CGameData* world, void* /*edx*/, std::uint32_t x,
     tile.traffic = static_cast<std::uint8_t>(tile.traffic + kWornPathTraffic);
 }
 
-S3RE_HOOK(0x0051d000, CGameData_QueueMarkedTileWithRoom, decltype(&CGameData_QueueMarkedTileWithRoom),
-          Original_CGameData_QueueMarkedTileWithRoom, CGameData_QueueMarkedTileWithRoom);
+S3RE_FUNCTION(0x0051d000, CGameData_QueueMarkedTileWithRoom);
 
 // Purpose: One step of a flood fill over marked tiles that only spreads to
 // places with room: no blocked tile and no mountain within two steps
@@ -159,9 +155,7 @@ void CGameData_QueueMarkedTileWithRoom(CGameData* world, void* /*edx*/, std::uin
     index = next == kTileRingEntries ? 0 : next;
 }
 
-using SettlerAnimationFn = decltype(&CGameData_SetSettlerAnimation);
-S3RE_HOOK(0x0050e2c0, CGameData_SetSettlerAnimation, SettlerAnimationFn, Original_CGameData_SetSettlerAnimation,
-          CGameData_SetSettlerAnimation);
+S3RE_FUNCTION(0x0050e2c0, CGameData_SetSettlerAnimation);
 
 // Purpose: Gives a settler the animation of a kind of activity for its race
 // (graphics id and frame count, probably walking, carrying, working...).
@@ -175,9 +169,7 @@ void CGameData_SetSettlerAnimation(CGameData* world, void* /*edx*/, std::uint32_
         static_cast<std::uint16_t>(CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[entry]) - 1);
 }
 
-using RemoveFromGroupsFn = decltype(&CLogicThread_RemoveSettlerFromGroups);
-S3RE_HOOK(0x005428e0, CLogicThread_RemoveSettlerFromGroups, RemoveFromGroupsFn,
-          Original_CLogicThread_RemoveSettlerFromGroups, CLogicThread_RemoveSettlerFromGroups);
+S3RE_FUNCTION(0x005428e0, CLogicThread_RemoveSettlerFromGroups);
 
 // Purpose: Takes a settler out of the player's numbered settler groups
 // (the selection groups), except the given one (nothing at all for group

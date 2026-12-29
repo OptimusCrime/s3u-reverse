@@ -79,7 +79,7 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -416,25 +416,15 @@ void CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t line) {
     self->LayoutCells();
 }
 
-using SetTextFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                           const msvc6::String* text);
-using SetImageFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                            std::uint32_t image);
-using SetFrameFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                            std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using OneArgFn = void (*)(ui::CListView* self, void* edx, std::uint32_t a);
-using LayoutFn = std::uint32_t (*)(ui::CListView* self, void* edx);
-using HandlerFn = std::uint32_t (*)(std::uintptr_t element, void* edx, ui::Message message);
-
-S3RE_HOOK(0x004245c0, CListView_SetCellText, decltype(&CListView_SetCellText), Original_CListView_SetCellText, CListView_SetCellText);
-S3RE_HOOK(0x004248e0, CListView_SetCellImage, decltype(&CListView_SetCellImage), Original_CListView_SetCellImage, CListView_SetCellImage);
-S3RE_HOOK(0x00424ab0, CListView_SetCellFrame, decltype(&CListView_SetCellFrame), Original_CListView_SetCellFrame, CListView_SetCellFrame);
-S3RE_HOOK(0x00426f60, CListView_SetSelection, decltype(&CListView_SetSelection), Original_CListView_SetSelection, CListView_SetSelection);
-S3RE_HOOK(0x00427240, CListView_OnCellClicked, decltype(&CListView_OnCellClicked), Original_CListView_OnCellClicked, CListView_OnCellClicked);
-S3RE_HOOK(0x004258f0, CListView_LayoutCells, decltype(&CListView_LayoutCells), Original_CListView_LayoutCells, CListView_LayoutCells);
-S3RE_HOOK(0x004268d0, CListView_OnLButtonDown, decltype(&CListView_OnLButtonDown), Original_CListView_OnLButtonDown, CListView_OnLButtonDown);
-S3RE_HOOK(0x00426bb0, CListView_OnMessage13, decltype(&CListView_OnMessage13), Original_CListView_OnMessage13, CListView_OnMessage13);
-S3RE_HOOK(0x004242a0, CListView_RemoveColumn, decltype(&CListView_RemoveColumn), Original_CListView_RemoveColumn, CListView_RemoveColumn);
-S3RE_HOOK(0x004243b0, CListView_RemoveLine, decltype(&CListView_RemoveLine), Original_CListView_RemoveLine, CListView_RemoveLine);
+S3RE_FUNCTION(0x004245c0, CListView_SetCellText);
+S3RE_FUNCTION(0x004248e0, CListView_SetCellImage);
+S3RE_FUNCTION(0x00424ab0, CListView_SetCellFrame);
+S3RE_FUNCTION(0x00426f60, CListView_SetSelection);
+S3RE_FUNCTION(0x00427240, CListView_OnCellClicked);
+S3RE_FUNCTION(0x004258f0, CListView_LayoutCells);
+S3RE_FUNCTION(0x004268d0, CListView_OnLButtonDown);
+S3RE_FUNCTION(0x00426bb0, CListView_OnMessage13);
+S3RE_FUNCTION(0x004242a0, CListView_RemoveColumn);
+S3RE_FUNCTION(0x004243b0, CListView_RemoveLine);
 
 }  // namespace s3re::game

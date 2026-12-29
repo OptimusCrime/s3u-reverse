@@ -27,7 +27,6 @@ namespace s3re::msvc6 {
 
 // A stub as the hooks see it: cdecl, no arguments.
 using StubFn = std::uint32_t (*)();
-using VoidStubFn = void (*)();
 
 S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);   // std::string(const char*, n), thiscall
 constexpr std::uint32_t kNpos = 0xFFFFFFFF;               // the -1 the string stubs push as n

@@ -56,7 +56,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -107,8 +107,7 @@ void CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x, std::uint3
     }
 }
 
-using TileFn = decltype(&CGameData_DecayTraffic);
-S3RE_HOOK(0x00503980, CGameData_DecayTraffic, TileFn, Original_CGameData_DecayTraffic, CGameData_DecayTraffic);
+S3RE_FUNCTION(0x00503980, CGameData_DecayTraffic);
 
 // ---------------------------------------------------------------------------
 // CGameData::UpdateEnvironment
@@ -627,8 +626,6 @@ void CGameData_UpdateEnvironment(CGameData* world, void*) {
     world->map_effects.ExpireSome(Tick());
 }
 
-using UpdateFn = decltype(&CGameData_UpdateEnvironment);
-S3RE_HOOK(0x004e7810, CGameData_UpdateEnvironment, UpdateFn, Original_CGameData_UpdateEnvironment,
-          CGameData_UpdateEnvironment);
+S3RE_FUNCTION(0x004e7810, CGameData_UpdateEnvironment);
 
 }  // namespace s3re::game

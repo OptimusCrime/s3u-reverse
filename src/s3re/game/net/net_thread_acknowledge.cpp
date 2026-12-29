@@ -23,7 +23,7 @@
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 
@@ -71,10 +71,8 @@ void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
 
 void CNetThread_OnNetAcknowledge(NetThread* self, void* edx, const std::uint8_t* message,
                                                      std::uint32_t player);
-using OnNetAcknowledgeFn = decltype(&CNetThread_OnNetAcknowledge);
 
-S3RE_HOOK(0x0046d190, CNetThread_OnNetAcknowledge, decltype(&CNetThread_OnNetAcknowledge), Original_CNetThread_OnNetAcknowledge,
-          CNetThread_OnNetAcknowledge);
+S3RE_FUNCTION(0x0046d190, CNetThread_OnNetAcknowledge);
 
 // Purpose: A player acknowledged one of our guaranteed packets: records its
 // ping and, once every player has acknowledged it, drops the packet from

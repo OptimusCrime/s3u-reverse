@@ -46,7 +46,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_lifetime.h"
@@ -190,7 +190,6 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
 
 namespace s3re::game::ui {
 
-S3RE_HOOK(0x004506c0, CLobbyManager_Construct, decltype(&CLobbyManager_Construct), Original_CLobbyManager_Construct,
-          CLobbyManager_Construct);
+S3RE_FUNCTION(0x004506c0, CLobbyManager_Construct);
 
 }  // namespace s3re::game::ui

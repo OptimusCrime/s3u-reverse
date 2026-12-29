@@ -71,7 +71,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -94,8 +94,6 @@ std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* w
                                        std::int32_t left, std::int32_t top, std::int32_t right,
                                        std::int32_t bottom, DrawExtraSprite* out,
                                        std::int32_t max);  // environment/map_effect_queries.cpp
-
-using PrepareDrawDataFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::uint32_t force);
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).
@@ -1653,7 +1651,6 @@ void CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force
     Finish(f);
 }
 
-S3RE_HOOK(0x0051f110, CLogicThread_PrepareDrawData, decltype(&CLogicThread_PrepareDrawData), Original_CLogicThread_PrepareDrawData,
-          CLogicThread_PrepareDrawData);
+S3RE_FUNCTION(0x0051f110, CLogicThread_PrepareDrawData);
 
 }  // namespace s3re::game

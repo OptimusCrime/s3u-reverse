@@ -37,7 +37,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -80,10 +80,8 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 
 void CNetThread_OnPingTimeReceived(NetThread* self, void* edx, std::uint32_t player,
                                                        std::uint32_t ping);
-using OnPingFn = decltype(&CNetThread_OnPingTimeReceived);
 
-S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, decltype(&CNetThread_OnPingTimeReceived), Original_CNetThread_OnPingTimeReceived,
-          CNetThread_OnPingTimeReceived);
+S3RE_FUNCTION(0x0046ec90, CNetThread_OnPingTimeReceived);
 
 // Purpose: Records a player's measured ping, keeps a trimmed average of its
 // last pings and, once every player has been measured, adapts the network

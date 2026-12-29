@@ -29,7 +29,7 @@
 //   chunk handlers (png_rutil_chunks.cpp).
 
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
@@ -59,9 +59,6 @@ bool Usable(const PngStruct* png, const PngInfo* info) {
 
 }  // namespace
 
-using SetPairFn = void (*)(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y,
-                           std::int32_t unit);
-
 void png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour);
 void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
                   double greenX, double greenY, double blueX, double blueY);
@@ -79,33 +76,21 @@ void png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
 void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
                   const PngColor16* values);
 
-using SetColor16Fn = decltype(&png_set_bKGD);
-S3RE_HOOK(0x005b1550, png_set_bKGD, SetColor16Fn, Original_png_set_bKGD, png_set_bKGD);
-using SetChrmFn = decltype(&png_set_cHRM);
-S3RE_HOOK(0x005b1590, png_set_cHRM, SetChrmFn, Original_png_set_cHRM, png_set_cHRM);
-using SetGamaFn = decltype(&png_set_gAMA);
-S3RE_HOOK(0x005b1600, png_set_gAMA, SetGamaFn, Original_png_set_gAMA, png_set_gAMA);
-using SetPointerFn = decltype(&png_set_hIST);
-S3RE_HOOK(0x005b1630, png_set_hIST, SetPointerFn, Original_png_set_hIST, png_set_hIST);
-using SetIhdrFn = decltype(&png_set_IHDR);
-S3RE_HOOK(0x005b1660, png_set_IHDR, SetIhdrFn, Original_png_set_IHDR, png_set_IHDR);
-S3RE_HOOK(0x005b1720, png_set_oFFs, decltype(&png_set_oFFs), Original_png_set_oFFs, png_set_oFFs);
-S3RE_HOOK(0x005b1890, png_set_pHYs, decltype(&png_set_pHYs), Original_png_set_pHYs, png_set_pHYs);
-using SetPlteFn = decltype(&png_set_PLTE);
-S3RE_HOOK(0x005b18c0, png_set_PLTE, SetPlteFn, Original_png_set_PLTE, png_set_PLTE);
-using SetSbitFn = decltype(&png_set_sBIT);
-S3RE_HOOK(0x005b18f0, png_set_sBIT, SetSbitFn, Original_png_set_sBIT, png_set_sBIT);
-using SetSrgbFn = decltype(&png_set_sRGB_gAMA_and_cHRM);
-S3RE_HOOK(0x005b1920, png_set_sRGB_gAMA_and_cHRM, SetSrgbFn, Original_png_set_sRGB_gAMA_and_cHRM,
-          png_set_sRGB_gAMA_and_cHRM);
-using SetTimeFn = decltype(&png_set_tIME);
-S3RE_HOOK(0x005b1ab0, png_set_tIME, SetTimeFn, Original_png_set_tIME, png_set_tIME);
-using SetTrnsFn = decltype(&png_set_tRNS);
-S3RE_HOOK(0x005b1ae0, png_set_tRNS, SetTrnsFn, Original_png_set_tRNS, png_set_tRNS);
+S3RE_FUNCTION(0x005b1550, png_set_bKGD);
+S3RE_FUNCTION(0x005b1590, png_set_cHRM);
+S3RE_FUNCTION(0x005b1600, png_set_gAMA);
+S3RE_FUNCTION(0x005b1630, png_set_hIST);
+S3RE_FUNCTION(0x005b1660, png_set_IHDR);
+S3RE_FUNCTION(0x005b1720, png_set_oFFs);
+S3RE_FUNCTION(0x005b1890, png_set_pHYs);
+S3RE_FUNCTION(0x005b18c0, png_set_PLTE);
+S3RE_FUNCTION(0x005b18f0, png_set_sBIT);
+S3RE_FUNCTION(0x005b1920, png_set_sRGB_gAMA_and_cHRM);
+S3RE_FUNCTION(0x005b1ab0, png_set_tIME);
+S3RE_FUNCTION(0x005b1ae0, png_set_tRNS);
 
 void png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
-using SetTextFn = decltype(&png_set_text);
-S3RE_HOOK(0x005b19a0, png_set_text, SetTextFn, Original_png_set_text, png_set_text);
+S3RE_FUNCTION(0x005b19a0, png_set_text);
 
 // Purpose: Adds the texts of tEXt / zTXt chunks to the info structure.
 void png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count) {

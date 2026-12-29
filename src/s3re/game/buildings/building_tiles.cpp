@@ -31,7 +31,7 @@
 // the original's 32-bit arithmetic.
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -81,8 +81,6 @@ std::uint32_t MoveSettlerToBuildingTile(CGameData* world, std::uint32_t settlerI
 
 }  // namespace
 
-using IndexFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t index);
-
 // Purpose: Removes a building from the map: its tiles no longer point to it and it no longer belongs to a
 // player. Used when a building is destroyed or torn down. CGameData::RemoveBuildingFromTiles (0x4d9940).
 void CGameData_RemoveBuildingFromTiles(CGameData* world, void*,
@@ -125,13 +123,9 @@ void CGameData_MoveSettlerToBuildingTileB(CGameData* world, void*,
     MoveSettlerToBuildingTile(world, settler, kTileB);
 }
 
-S3RE_HOOK(0x004d9940, CGameData_RemoveBuildingFromTiles, decltype(&CGameData_RemoveBuildingFromTiles),
-          Original_CGameData_RemoveBuildingFromTiles, CGameData_RemoveBuildingFromTiles);
-S3RE_HOOK(0x0050cc10, CGameData_LeaveBuildingSlot, decltype(&CGameData_LeaveBuildingSlot), Original_CGameData_LeaveBuildingSlot,
-          CGameData_LeaveBuildingSlot);
-S3RE_HOOK(0x0050de90, CGameData_MoveSettlerToBuildingTileA, decltype(&CGameData_MoveSettlerToBuildingTileA),
-          Original_CGameData_MoveSettlerToBuildingTileA, CGameData_MoveSettlerToBuildingTileA);
-S3RE_HOOK(0x0050df40, CGameData_MoveSettlerToBuildingTileB, decltype(&CGameData_MoveSettlerToBuildingTileB),
-          Original_CGameData_MoveSettlerToBuildingTileB, CGameData_MoveSettlerToBuildingTileB);
+S3RE_FUNCTION(0x004d9940, CGameData_RemoveBuildingFromTiles);
+S3RE_FUNCTION(0x0050cc10, CGameData_LeaveBuildingSlot);
+S3RE_FUNCTION(0x0050de90, CGameData_MoveSettlerToBuildingTileA);
+S3RE_FUNCTION(0x0050df40, CGameData_MoveSettlerToBuildingTileB);
 
 }  // namespace s3re::game

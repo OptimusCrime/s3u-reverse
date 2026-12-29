@@ -43,7 +43,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
@@ -106,9 +106,7 @@ void DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(s
 
 CLogicThread* CLogicThread_Construct(CLogicThread* self, void* edx);
 
-using LogicThreadConstructFn = decltype(&CLogicThread_Construct);
-S3RE_HOOK(0x0053c5e0, CLogicThread_Construct, LogicThreadConstructFn, Original_CLogicThread_Construct,
-          CLogicThread_Construct);
+S3RE_FUNCTION(0x0053c5e0, CLogicThread_Construct);
 
 namespace {
 

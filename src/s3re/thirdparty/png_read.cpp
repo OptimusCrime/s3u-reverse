@@ -24,7 +24,7 @@
 
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -35,19 +35,15 @@
 
 namespace s3re::thirdparty {
 
-using PngInfoFn = void (*)(PngStruct* png, PngInfo* info);
-
 void png_read_info(PngStruct* png, PngInfo* info);
 void png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRow);
 void png_read_image(PngStruct* png, std::uint8_t** image);
 void png_read_end(PngStruct* png, PngInfo* info);
 
-S3RE_HOOK(0x005a5180, png_read_info, decltype(&png_read_info), Original_png_read_info, png_read_info);
-using ReadRowFn = decltype(&png_read_row);
-S3RE_HOOK(0x005a5440, png_read_row, ReadRowFn, Original_png_read_row, png_read_row);
-using ReadImageFn = decltype(&png_read_image);
-S3RE_HOOK(0x005a5890, png_read_image, ReadImageFn, Original_png_read_image, png_read_image);
-S3RE_HOOK(0x005a58f0, png_read_end, decltype(&png_read_end), Original_png_read_end, png_read_end);
+S3RE_FUNCTION(0x005a5180, png_read_info);
+S3RE_FUNCTION(0x005a5440, png_read_row);
+S3RE_FUNCTION(0x005a5890, png_read_image);
+S3RE_FUNCTION(0x005a58f0, png_read_end);
 
 namespace {
 

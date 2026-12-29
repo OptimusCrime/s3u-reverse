@@ -47,7 +47,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -85,9 +85,6 @@ SLink* StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, vo
 namespace s3re::game {
 
 using lobby::LobbySession;
-
-using ConnectionClosedFn = std::uint32_t (*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* address,
-                                                        std::uint32_t byLocal, std::uint32_t reason);
 
 void LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
                                                                       std::uint32_t byLocal, std::uint32_t reason);
@@ -285,8 +282,7 @@ void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::u
 
 }  // namespace
 
-S3RE_HOOK(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed, decltype(&LobbyClient_CLobbySession_OnConnectionClosed),
-          Original_LobbyClient_CLobbySession_OnConnectionClosed, LobbyClient_CLobbySession_OnConnectionClosed);
+S3RE_FUNCTION(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed);
 
 // Purpose: a lobby connection was closed: the server's (log out, report it
 // in the status messages, forget the server) or a private chat's (close the

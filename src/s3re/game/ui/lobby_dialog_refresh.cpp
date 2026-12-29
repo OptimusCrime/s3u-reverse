@@ -39,7 +39,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 
 #include <cstring>
@@ -214,9 +214,8 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
 }  // namespace
 
 void CLobbyDialog_Refresh(CLobbyDialog* self, void* edx, ChatMessageVector* messages);
-using RefreshFn = decltype(&CLobbyDialog_Refresh);
 
-S3RE_HOOK(0x00449b40, CLobbyDialog_Refresh, decltype(&CLobbyDialog_Refresh), Original_CLobbyDialog_Refresh, CLobbyDialog_Refresh);
+S3RE_FUNCTION(0x00449b40, CLobbyDialog_Refresh);
 
 // Purpose: Redraws the lobby dialog after news from the lobby server: the
 // title, the players list (keeping selection and scroll position), the

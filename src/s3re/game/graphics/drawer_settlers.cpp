@@ -51,7 +51,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -79,12 +79,6 @@ s3re::game::gfx::GfxDword* SequenceFrame_ColorIndexedImage(s3re::game::gfx::Sequ
 s3re::game::gfx::GfxDword* SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
 
 namespace {
-
-using Arg0Fn = std::uint32_t (*)(const void* self, void* edx);
-using Arg1Fn = std::uint32_t (*)(const void* self, void* edx, std::uint32_t a);
-using Arg2Fn = std::uint32_t (*)(const void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg5Fn = std::uint32_t (*)(const void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                 std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 using T = SettlerType;
 
@@ -746,8 +740,7 @@ void QueueWalking(Drawing& d) {
 
 void CDrawer_QueueSettler(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                           std::uint32_t row, std::int32_t x, std::int32_t y);
-using QueueSettlerFn = decltype(&CDrawer_QueueSettler);
-S3RE_HOOK(0x004c85a0, CDrawer_QueueSettler, QueueSettlerFn, Original_CDrawer_QueueSettler, CDrawer_QueueSettler);
+S3RE_FUNCTION(0x004c85a0, CDrawer_QueueSettler);
 
 // Purpose: Queues the settler standing on a visible map cell for drawing
 // in the frame: its body in the owner's colour (per type, carried good,

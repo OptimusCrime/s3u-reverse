@@ -46,7 +46,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "msvc6/game_heap.h"
@@ -339,10 +339,8 @@ void SetChecked(CButton& box, bool checked) {
 }  // namespace
 
 std::uint32_t CGameSetupDialog_UpdateControls(CGameSetupDialog* self, void* edx);
-using UpdateControlsFn = decltype(&CGameSetupDialog_UpdateControls);
 
-S3RE_HOOK(0x00488dc0, CGameSetupDialog_UpdateControls, UpdateControlsFn, Original_CGameSetupDialog_UpdateControls,
-          CGameSetupDialog_UpdateControls);
+S3RE_FUNCTION(0x00488dc0, CGameSetupDialog_UpdateControls);
 
 // Purpose: Shows the game setup dialog's settings in its controls: the
 // team setup and its variants, the team count and team sizes, the per-team

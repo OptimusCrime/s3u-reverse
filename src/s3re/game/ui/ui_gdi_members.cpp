@@ -63,7 +63,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/drawing.h"
 
 #include <cstddef>
@@ -312,18 +312,10 @@ void CControl_ShowTooltip(ui::CControl* self, void*) {
     root->AddChild(self->tooltip);
 }
 
-using FillBackgroundFn = std::uint32_t (*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
-                                           const PixelRect* rect);
-using ShowTooltipFn = std::uint32_t (*)(ui::CControl* self, void* edx);
-
-using StaticSurfaceDrawFn = decltype(&CStaticSurface_Draw);
-S3RE_HOOK(0x0041df40, CStaticSurface_Draw, StaticSurfaceDrawFn, Original_CStaticSurface_Draw, CStaticSurface_Draw);
-S3RE_HOOK(0x00421a20, CTextView_FillBackground, decltype(&CTextView_FillBackground), Original_CTextView_FillBackground,
-          CTextView_FillBackground);
-S3RE_HOOK(0x00420340, CListBox_FillBackground, decltype(&CListBox_FillBackground), Original_CListBox_FillBackground,
-          CListBox_FillBackground);
-using ProgressDrawFn = decltype(&CProgressBar_Draw);
-S3RE_HOOK(0x004232f0, CProgressBar_Draw, ProgressDrawFn, Original_CProgressBar_Draw, CProgressBar_Draw);
-S3RE_HOOK(0x00418550, CControl_ShowTooltip, decltype(&CControl_ShowTooltip), Original_CControl_ShowTooltip, CControl_ShowTooltip);
+S3RE_FUNCTION(0x0041df40, CStaticSurface_Draw);
+S3RE_FUNCTION(0x00421a20, CTextView_FillBackground);
+S3RE_FUNCTION(0x00420340, CListBox_FillBackground);
+S3RE_FUNCTION(0x004232f0, CProgressBar_Draw);
+S3RE_FUNCTION(0x00418550, CControl_ShowTooltip);
 
 }  // namespace s3re::game

@@ -53,7 +53,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
@@ -97,12 +97,6 @@ int LogAndPass(const GameText& text) {
 
 }  // namespace
 
-using SizeFn = std::uint32_t (*)(s3re::game::framework::CLMGeneric* self, void* edx);
-using ObjArgFn = std::uint32_t (*)(void* self, void* edx, const void* other);
-using OneArgFn = std::uint32_t (*)(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t n);
-using AppendBytesFn = std::uint32_t (*)(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
-using AtFn = std::uint8_t* (*)(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
-
 std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* edx);
 std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* edx, std::uint32_t n);
 void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
@@ -116,7 +110,7 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framew
 std::uint32_t Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* edx, const s3re::game::framework::CLMGeneric* other);
 void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
-S3RE_HOOK(0x00601270, Lobby_MemoryBlock_Size, decltype(&Lobby_MemoryBlock_Size), Original_Lobby_MemoryBlock_Size, Lobby_MemoryBlock_Size);
+S3RE_FUNCTION(0x00601270, Lobby_MemoryBlock_Size);
 
 // Purpose: The number of bytes in a protocol buffer.
 std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*/) {
@@ -165,8 +159,7 @@ void AppendBytes(framework::CMemoryBlock* self, const void* p, std::uint32_t n) 
 
 }  // namespace
 
-S3RE_HOOK(0x00601280, Lobby_MemoryBlock_Reserve, decltype(&Lobby_MemoryBlock_Reserve), Original_Lobby_MemoryBlock_Reserve,
-          Lobby_MemoryBlock_Reserve);
+S3RE_FUNCTION(0x00601280, Lobby_MemoryBlock_Reserve);
 
 // Purpose: Makes a protocol buffer big enough for n bytes (moving the data
 // to a new block), or frees it for 0.
@@ -181,8 +174,7 @@ std::uint32_t Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* /*e
     return 0;
 }
 
-S3RE_HOOK(0x00601170, Lobby_MemoryBlock_Append,decltype(&Lobby_MemoryBlock_Append), Original_Lobby_MemoryBlock_Append,
-          Lobby_MemoryBlock_Append);
+S3RE_FUNCTION(0x00601170, Lobby_MemoryBlock_Append);
 
 // Purpose: Appends the bytes of another protocol buffer.
 void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
@@ -194,8 +186,7 @@ void Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, cons
     }
 }
 
-S3RE_HOOK(0x006011c0, Lobby_MemoryBlock_AppendBytes, decltype(&Lobby_MemoryBlock_AppendBytes), Original_Lobby_MemoryBlock_AppendBytes,
-          Lobby_MemoryBlock_AppendBytes);
+S3RE_FUNCTION(0x006011c0, Lobby_MemoryBlock_AppendBytes);
 
 // Purpose: Appends n bytes to a protocol buffer (building a message).
 std::uint32_t Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* /*edx*/, const void* p, std::uint32_t n) {
@@ -209,7 +200,7 @@ std::uint32_t Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void*
     return 0;
 }
 
-S3RE_HOOK(0x00600ee0, Lobby_MemoryBlock_At, decltype(&Lobby_MemoryBlock_At), Original_Lobby_MemoryBlock_At, Lobby_MemoryBlock_At);
+S3RE_FUNCTION(0x00600ee0, Lobby_MemoryBlock_At);
 
 // Purpose: The address of byte `index` of a protocol buffer; writing just
 // past the end grows it by one byte.
@@ -222,7 +213,7 @@ std::uint8_t* Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* /*edx*/,
     return self->data + index;
 }
 
-S3RE_HOOK(0x00600ea0, Lobby_MemoryBlock_Equal, decltype(&Lobby_MemoryBlock_Equal), Original_Lobby_MemoryBlock_Equal, Lobby_MemoryBlock_Equal);
+S3RE_FUNCTION(0x00600ea0, Lobby_MemoryBlock_Equal);
 
 // Purpose: Compares two protocol buffers byte by byte (e.g. two messages).
 std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
@@ -236,7 +227,7 @@ std::uint32_t Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* /*edx
     return std::memcmp(self->data, other->data, n) == 0 ? 1 : 0;
 }
 
-S3RE_HOOK(0x00600e40, Lobby_MemoryBlock_Copy, decltype(&Lobby_MemoryBlock_Copy), Original_Lobby_MemoryBlock_Copy, Lobby_MemoryBlock_Copy);
+S3RE_FUNCTION(0x00600e40, Lobby_MemoryBlock_Copy);
 
 // Purpose: Copy constructor of a protocol buffer.
 s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
@@ -250,8 +241,7 @@ framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
     Lobby_MemoryBlock_Append(this, nullptr, &other);
 }
 
-S3RE_HOOK(0x00600e70, Lobby_MemoryBlock_Destroy,decltype(&Lobby_MemoryBlock_Destroy), Original_Lobby_MemoryBlock_Destroy,
-          Lobby_MemoryBlock_Destroy);
+S3RE_FUNCTION(0x00600e70, Lobby_MemoryBlock_Destroy);
 
 // Purpose: Destructor of a protocol buffer (frees its data).
 void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* /*edx*/) {
@@ -262,8 +252,7 @@ framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
     Lobby_FreeBlock_601250(this, nullptr);
 }
 
-S3RE_HOOK(0x00603270, Lobby_CLMGeneric_SetHeader,decltype(&Lobby_CLMGeneric_SetHeader), Original_Lobby_CLMGeneric_SetHeader,
-          Lobby_CLMGeneric_SetHeader);
+S3RE_FUNCTION(0x00603270, Lobby_CLMGeneric_SetHeader);
 
 // Purpose: Writes a protocol message's header dword (message id and size)
 // at the start of its bytes.
@@ -278,8 +267,7 @@ void Lobby_CLMGeneric_SetHeader(framework::CLMGeneric* self, void* /*edx*/, std:
     }
 }
 
-S3RE_HOOK(0x00601e80, Lobby_CLMGeneric_Construct, decltype(&Lobby_CLMGeneric_Construct), Original_Lobby_CLMGeneric_Construct,
-          Lobby_CLMGeneric_Construct);
+S3RE_FUNCTION(0x00601e80, Lobby_CLMGeneric_Construct);
 
 // Purpose: Constructor of a protocol message with the given message id and
 // an empty body (header only).
@@ -293,14 +281,14 @@ framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
     Lobby_CLMGeneric_SetHeader(this, nullptr, header);
 }
 
-S3RE_HOOK(0x006027d0, Lobby_CLMGeneric_Equal, decltype(&Lobby_CLMGeneric_Equal), Original_Lobby_CLMGeneric_Equal, Lobby_CLMGeneric_Equal);
+S3RE_FUNCTION(0x006027d0, Lobby_CLMGeneric_Equal);
 
 // Purpose: Compares two protocol messages byte by byte.
 std::uint32_t Lobby_CLMGeneric_Equal(framework::CLMGeneric* self, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
     return Lobby_MemoryBlock_Equal(self->block.get(), nullptr, other->block.get());
 }
 
-S3RE_HOOK(0x00602190, Lobby_CLMGeneric_Destroy, decltype(&Lobby_CLMGeneric_Destroy), Original_Lobby_CLMGeneric_Destroy, Lobby_CLMGeneric_Destroy);
+S3RE_FUNCTION(0x00602190, Lobby_CLMGeneric_Destroy);
 
 // Purpose: Destructor of a protocol message.
 void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {

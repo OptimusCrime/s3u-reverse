@@ -44,7 +44,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -102,9 +102,6 @@ void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
 }
 
 }  // namespace
-
-using ChildFn = std::uint32_t (*)(ui::CScreenGroup* self, void* edx, ui::CScreenElement* child);
-using PostCommandFn = std::uint32_t (*)(ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
@@ -202,10 +199,9 @@ std::uint32_t CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::u
     return self->QueueMessage(message);
 }
 
-S3RE_HOOK(0x00416f10, CScreenGroup_AddChild, decltype(&CScreenGroup_AddChild), Original_CScreenGroup_AddChild, CScreenGroup_AddChild);
-S3RE_HOOK(0x00416fe0, CScreenGroup_RemoveChild, decltype(&CScreenGroup_RemoveChild), Original_CScreenGroup_RemoveChild, CScreenGroup_RemoveChild);
-S3RE_HOOK(0x00417920, CScreenGroup_PushModal,decltype(&CScreenGroup_PushModal), Original_CScreenGroup_PushModal, CScreenGroup_PushModal);
-S3RE_HOOK(0x00416140, CScreenElement_PostCommand, decltype(&CScreenElement_PostCommand), Original_CScreenElement_PostCommand,
-          CScreenElement_PostCommand);
+S3RE_FUNCTION(0x00416f10, CScreenGroup_AddChild);
+S3RE_FUNCTION(0x00416fe0, CScreenGroup_RemoveChild);
+S3RE_FUNCTION(0x00417920, CScreenGroup_PushModal);
+S3RE_FUNCTION(0x00416140, CScreenElement_PostCommand);
 
 }  // namespace s3re::game

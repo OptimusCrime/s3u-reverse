@@ -45,7 +45,7 @@
 #include "game/replacements.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -80,8 +80,6 @@ std::uint32_t TileOwner(CGameData* world, const std::int32_t* point) {
 }
 
 }  // namespace
-
-using CountPerPlayerFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::int32_t* out);
 
 // Purpose: For the game-end check: counts each player's finished military buildings (small and large towers,
 // castles); a player without any has lost.
@@ -209,21 +207,11 @@ std::uint32_t CLogicThread_SumGoodsNear(CLogicThread* self, void*, std::uint32_t
     return sum;
 }
 
-S3RE_HOOK(0x00514a00, CLogicThread_CountMilitaryBuildings, decltype(&CLogicThread_CountMilitaryBuildings),
-          Original_CLogicThread_CountMilitaryBuildings, CLogicThread_CountMilitaryBuildings);
-using CountOwnedFn = decltype(&CLogicThread_CountTilesOwnedBy);
-S3RE_HOOK(0x00514a90, CLogicThread_CountTilesOwnedBy, CountOwnedFn, Original_CLogicThread_CountTilesOwnedBy,
-          CLogicThread_CountTilesOwnedBy);
-using CountOwnedEitherFn = decltype(&CLogicThread_CountTilesOwnedByEither);
-S3RE_HOOK(0x00514ae0, CLogicThread_CountTilesOwnedByEither, CountOwnedEitherFn,
-          Original_CLogicThread_CountTilesOwnedByEither, CLogicThread_CountTilesOwnedByEither);
-S3RE_HOOK(0x00514b40, CLogicThread_SumGoldPerPlayer, decltype(&CLogicThread_SumGoldPerPlayer),
-          Original_CLogicThread_SumGoldPerPlayer, CLogicThread_SumGoldPerPlayer);
-using IsBuildingNearFn = decltype(&CLogicThread_IsBuildingNear);
-S3RE_HOOK(0x00514bf0, CLogicThread_IsBuildingNear, IsBuildingNearFn, Original_CLogicThread_IsBuildingNear,
-          CLogicThread_IsBuildingNear);
-using SumGoodsNearFn = decltype(&CLogicThread_SumGoodsNear);
-S3RE_HOOK(0x00514cc0, CLogicThread_SumGoodsNear, SumGoodsNearFn, Original_CLogicThread_SumGoodsNear,
-          CLogicThread_SumGoodsNear);
+S3RE_FUNCTION(0x00514a00, CLogicThread_CountMilitaryBuildings);
+S3RE_FUNCTION(0x00514a90, CLogicThread_CountTilesOwnedBy);
+S3RE_FUNCTION(0x00514ae0, CLogicThread_CountTilesOwnedByEither);
+S3RE_FUNCTION(0x00514b40, CLogicThread_SumGoldPerPlayer);
+S3RE_FUNCTION(0x00514bf0, CLogicThread_IsBuildingNear);
+S3RE_FUNCTION(0x00514cc0, CLogicThread_SumGoodsNear);
 
 }  // namespace s3re::game

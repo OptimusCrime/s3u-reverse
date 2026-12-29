@@ -25,7 +25,7 @@
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -106,8 +106,6 @@ void CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* dire
     dialog->map_file = nullptr;
 }
 
-using GetSelectedMapFn = decltype(&CMapSelectDialog_GetSelectedMap);
-S3RE_HOOK(0x00481e90, CMapSelectDialog_GetSelectedMap, decltype(&CMapSelectDialog_GetSelectedMap), Original_CMapSelectDialog_GetSelectedMap,
-          CMapSelectDialog_GetSelectedMap);
+S3RE_FUNCTION(0x00481e90, CMapSelectDialog_GetSelectedMap);
 
 }  // namespace s3re::game

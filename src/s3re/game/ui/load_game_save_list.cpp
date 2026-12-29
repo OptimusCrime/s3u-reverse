@@ -55,7 +55,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -307,10 +307,8 @@ void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 }  // namespace
 
 void CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
-using FillSaveGameListFn = decltype(&CLoadGameDialog_FillSaveGameList);
 
-S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, decltype(&CLoadGameDialog_FillSaveGameList),
-          Original_CLoadGameDialog_FillSaveGameList, CLoadGameDialog_FillSaveGameList);
+S3RE_FUNCTION(0x0047b1d0, CLoadGameDialog_FillSaveGameList);
 
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the

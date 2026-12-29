@@ -40,7 +40,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -210,10 +210,8 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
 
 std::uint32_t CConnectionDialog_OnGameSelected(CConnectionDialog* self, void* edx, std::uintptr_t unused,
                                                std::uint32_t index);
-using GameSelectedFn = decltype(&CConnectionDialog_OnGameSelected);
 
-S3RE_HOOK(0x0047ecc0, CConnectionDialog_OnGameSelected, GameSelectedFn, Original_CConnectionDialog_OnGameSelected,
-          CConnectionDialog_OnGameSelected);
+S3RE_FUNCTION(0x0047ecc0, CConnectionDialog_OnGameSelected);
 
 // Purpose: A game was clicked in the connection dialog's list of network
 // games: remembers it as the game to join (or none) in the shared menu

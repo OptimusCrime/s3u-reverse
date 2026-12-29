@@ -39,7 +39,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/ui_message.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/value_slist.h"
 
 #include <cstdint>
@@ -63,8 +63,6 @@ namespace lobby = game::lobby;
 namespace ui = game::ui;
 
 namespace {
-
-using ThisFn = std::uint32_t (*)(IsvSList* self, void* edx);
 
 // The destructor of List on an object in place. EAX: what ~WCIsvListBase
 // leaves, the last link, null by then (no caller uses it).
@@ -90,11 +88,8 @@ std::uint32_t SListDestructor_5ddaf0(IsvSList* self, void*) {
     return DestroyValueList<WCQueue<lobby::StatusMessage>>(self);
 }
 
-S3RE_HOOK(0x00427ea0, SListDestructor_427ea0, decltype(&SListDestructor_427ea0), Original_SListDestructor_427ea0,
-          SListDestructor_427ea0);
-S3RE_HOOK(0x00427f10, SListDestructor_427f10, decltype(&SListDestructor_427f10), Original_SListDestructor_427f10,
-          SListDestructor_427f10);
-S3RE_HOOK(0x005ddaf0, SListDestructor_5ddaf0, decltype(&SListDestructor_5ddaf0), Original_SListDestructor_5ddaf0,
-          SListDestructor_5ddaf0);
+S3RE_FUNCTION(0x00427ea0, SListDestructor_427ea0);
+S3RE_FUNCTION(0x00427f10, SListDestructor_427f10);
+S3RE_FUNCTION(0x005ddaf0, SListDestructor_5ddaf0);
 
 }  // namespace s3re::watcom

@@ -26,7 +26,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "msvc6/allocator_byte.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -73,8 +73,6 @@ constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
 }  // namespace
-
-using ReadTextListFn = VectorBase* (*)(framework::CLMGeneric* self, void* edx, VectorBase* result, std::int32_t* cursor);
 
 // Purpose: Reads a counted list of texts out of a lobby message at the
 // cursor (a dword count, then the texts).
@@ -130,7 +128,6 @@ VectorBase* Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*e
     return result;
 }
 
-S3RE_HOOK(0x00602e40, Lobby_CLMGeneric_ReadTextList, decltype(&Lobby_CLMGeneric_ReadTextList), Original_Lobby_CLMGeneric_ReadTextList,
-          Lobby_CLMGeneric_ReadTextList);
+S3RE_FUNCTION(0x00602e40, Lobby_CLMGeneric_ReadTextList);
 
 }  // namespace s3re::game

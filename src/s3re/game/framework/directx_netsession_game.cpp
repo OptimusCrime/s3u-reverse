@@ -221,7 +221,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
@@ -405,7 +405,6 @@ constexpr std::uint32_t kFindExact = 1;
 constexpr std::uint32_t kFindInsert = 3;
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     return DirectX_ThrowIfDPFailed(hr, where.c_str());
 }
 
@@ -1018,40 +1017,23 @@ std::uint32_t framework::CGameRemotePlayer::DestroyPlayer() {
     return kAfterCatchRemoteDestroyPlayer;
 }
 
-S3RE_HOOK(0x005bb410, DirectX_CGameNetSession_Construct, decltype(&DirectX_CGameNetSession_Construct), Original_DirectX_CGameNetSession_Construct,
-          DirectX_CGameNetSession_Construct);
-S3RE_HOOK(0x005bb500, DirectX_CGameNetSession_ScalarDeletingDestructor, decltype(&DirectX_CGameNetSession_ScalarDeletingDestructor),
-          Original_DirectX_CGameNetSession_ScalarDeletingDestructor, DirectX_CGameNetSession_ScalarDeletingDestructor);
-S3RE_HOOK(0x005bb520, DirectX_CGameNetSession_Destroy,decltype(&DirectX_CGameNetSession_Destroy), Original_DirectX_CGameNetSession_Destroy,
-          DirectX_CGameNetSession_Destroy);
-S3RE_HOOK(0x005bb790, DirectX_CGameNetSession_Close, decltype(&DirectX_CGameNetSession_Close), Original_DirectX_CGameNetSession_Close,
-          DirectX_CGameNetSession_Close);
-S3RE_HOOK(0x005bb810, DirectX_CGameNetSession_Connect, decltype(&DirectX_CGameNetSession_Connect), Original_DirectX_CGameNetSession_Connect,
-          DirectX_CGameNetSession_Connect);
-S3RE_HOOK(0x005bb840, DirectX_CGameNetSession_Open, decltype(&DirectX_CGameNetSession_Open), Original_DirectX_CGameNetSession_Open,
-          DirectX_CGameNetSession_Open);
-S3RE_HOOK(0x005bb910, DirectX_CGameNetSession_OpenFromLobby, decltype(&DirectX_CGameNetSession_OpenFromLobby), Original_DirectX_CGameNetSession_OpenFromLobby,
-          DirectX_CGameNetSession_OpenFromLobby);
-S3RE_HOOK(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer, decltype(&DirectX_CGameNetSession_OnCreatePlayer),
-          Original_DirectX_CGameNetSession_OnCreatePlayer, DirectX_CGameNetSession_OnCreatePlayer);
-S3RE_HOOK(0x005bd080, DirectX_CGameNetSession_GetPlayer, decltype(&DirectX_CGameNetSession_GetPlayer), Original_DirectX_CGameNetSession_GetPlayer,
-          DirectX_CGameNetSession_GetPlayer);
-S3RE_HOOK(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex, decltype(&DirectX_CGameNetSession_ResizeIndex), Original_DirectX_CGameNetSession_ResizeIndex,
-          DirectX_CGameNetSession_ResizeIndex);
-S3RE_HOOK(0x005bd220, DirectX_CPlayerIndex_Construct, decltype(&DirectX_CPlayerIndex_Construct), Original_DirectX_CPlayerIndex_Construct,
-          DirectX_CPlayerIndex_Construct);
-S3RE_HOOK(0x005bd240, DirectX_CPlayerIndex_DeletePlayer, decltype(&DirectX_CPlayerIndex_DeletePlayer), Original_DirectX_CPlayerIndex_DeletePlayer,
-          DirectX_CPlayerIndex_DeletePlayer);
-S3RE_HOOK(0x005bd260, DirectX_CPlayerIndex_Less, decltype(&DirectX_CPlayerIndex_Less), Original_DirectX_CPlayerIndex_Less,
-          DirectX_CPlayerIndex_Less);
-S3RE_HOOK(0x005bd270, DirectX_CGameLocalPlayer_Construct, decltype(&DirectX_CGameLocalPlayer_Construct), Original_DirectX_CGameLocalPlayer_Construct,
-          DirectX_CGameLocalPlayer_Construct);
-S3RE_HOOK(0x005bd330, DirectX_CGameLocalPlayer_Clear, decltype(&DirectX_CGameLocalPlayer_Clear), Original_DirectX_CGameLocalPlayer_Clear,
-          DirectX_CGameLocalPlayer_Clear);
-S3RE_HOOK(0x005bd960, DirectX_CGameRemotePlayer_Construct, decltype(&DirectX_CGameRemotePlayer_Construct), Original_DirectX_CGameRemotePlayer_Construct,
-          DirectX_CGameRemotePlayer_Construct);
-S3RE_HOOK(0x005bd9f0, DirectX_CGameRemotePlayer_Clear, decltype(&DirectX_CGameRemotePlayer_Clear), Original_DirectX_CGameRemotePlayer_Clear,
-          DirectX_CGameRemotePlayer_Clear);
+S3RE_FUNCTION(0x005bb410, DirectX_CGameNetSession_Construct);
+S3RE_FUNCTION(0x005bb500, DirectX_CGameNetSession_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x005bb520, DirectX_CGameNetSession_Destroy);
+S3RE_FUNCTION(0x005bb790, DirectX_CGameNetSession_Close);
+S3RE_FUNCTION(0x005bb810, DirectX_CGameNetSession_Connect);
+S3RE_FUNCTION(0x005bb840, DirectX_CGameNetSession_Open);
+S3RE_FUNCTION(0x005bb910, DirectX_CGameNetSession_OpenFromLobby);
+S3RE_FUNCTION(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer);
+S3RE_FUNCTION(0x005bd080, DirectX_CGameNetSession_GetPlayer);
+S3RE_FUNCTION(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex);
+S3RE_FUNCTION(0x005bd220, DirectX_CPlayerIndex_Construct);
+S3RE_FUNCTION(0x005bd240, DirectX_CPlayerIndex_DeletePlayer);
+S3RE_FUNCTION(0x005bd260, DirectX_CPlayerIndex_Less);
+S3RE_FUNCTION(0x005bd270, DirectX_CGameLocalPlayer_Construct);
+S3RE_FUNCTION(0x005bd330, DirectX_CGameLocalPlayer_Clear);
+S3RE_FUNCTION(0x005bd960, DirectX_CGameRemotePlayer_Construct);
+S3RE_FUNCTION(0x005bd9f0, DirectX_CGameRemotePlayer_Clear);
 
 // ---------------------------------------------------------------------------
 // CGameNetSession: closing, starting, finding a session, system messages
@@ -1731,26 +1713,16 @@ void DirectX_CGameNetSession_OnSystemMessage(framework::CGameNetSession* self, v
     }
 }
 
-S3RE_HOOK(0x005bb950, DirectX_CGameNetSession_DPClose, decltype(&DirectX_CGameNetSession_DPClose), Original_DirectX_CGameNetSession_DPClose,
-          DirectX_CGameNetSession_DPClose);
-S3RE_HOOK(0x005bb630, DirectX_CGameNetSession_Startup, decltype(&DirectX_CGameNetSession_Startup), Original_DirectX_CGameNetSession_Startup,
-          DirectX_CGameNetSession_Startup);
-S3RE_HOOK(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc, decltype(&DirectX_CGameNetSession_GetSessionDesc),
-          Original_DirectX_CGameNetSession_GetSessionDesc, DirectX_CGameNetSession_GetSessionDesc);
-S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, decltype(&DirectX_CGameNetSession_FindSession),
-          Original_DirectX_CGameNetSession_FindSession, DirectX_CGameNetSession_FindSession);
-S3RE_HOOK(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, decltype(&DirectX_CTCPConnectionShortcut_Construct),
-          Original_DirectX_CTCPConnectionShortcut_Construct, DirectX_CTCPConnectionShortcut_Construct);
-S3RE_HOOK(0x005bc310, DirectX_CDirectPlay_CollectSession, decltype(&DirectX_CDirectPlay_CollectSession), Original_DirectX_CDirectPlay_CollectSession,
-          DirectX_CDirectPlay_CollectSession);
-S3RE_HOOK(0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer,decltype(&DirectX_CGameNetSession_OnDestroyPlayer),
-          Original_DirectX_CGameNetSession_OnDestroyPlayer, DirectX_CGameNetSession_OnDestroyPlayer);
-S3RE_HOOK(0x005bbd60, DirectX_CDirectPlay_EnumSessions, decltype(&DirectX_CDirectPlay_EnumSessions), Original_DirectX_CDirectPlay_EnumSessions,
-          DirectX_CDirectPlay_EnumSessions);
-S3RE_HOOK(0x005bbfe0, DirectX_CDirectPlay_GetPlayers, decltype(&DirectX_CDirectPlay_GetPlayers), Original_DirectX_CDirectPlay_GetPlayers,
-          DirectX_CDirectPlay_GetPlayers);
-S3RE_HOOK(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, decltype(&DirectX_CGameNetSession_OnSystemMessage),
-          Original_DirectX_CGameNetSession_OnSystemMessage, DirectX_CGameNetSession_OnSystemMessage);
+S3RE_FUNCTION(0x005bb950, DirectX_CGameNetSession_DPClose);
+S3RE_FUNCTION(0x005bb630, DirectX_CGameNetSession_Startup);
+S3RE_FUNCTION(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc);
+S3RE_FUNCTION(0x005bbed0, DirectX_CGameNetSession_FindSession);
+S3RE_FUNCTION(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct);
+S3RE_FUNCTION(0x005bc310, DirectX_CDirectPlay_CollectSession);
+S3RE_FUNCTION(0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer);
+S3RE_FUNCTION(0x005bbd60, DirectX_CDirectPlay_EnumSessions);
+S3RE_FUNCTION(0x005bbfe0, DirectX_CDirectPlay_GetPlayers);
+S3RE_FUNCTION(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage);
 
 // ---------------------------------------------------------------------------
 // CGameNetSession: the enumeration callbacks
@@ -1836,10 +1808,8 @@ std::uint32_t DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, std::uint3
     return 1;
 }
 
-S3RE_HOOK(0x005bc1a0, DirectX_CGameNetSession_CollectConnection, decltype(&DirectX_CGameNetSession_CollectConnection),
-          Original_DirectX_CGameNetSession_CollectConnection, DirectX_CGameNetSession_CollectConnection);
-S3RE_HOOK(0x005bc770, DirectX_CGameNetSession_CollectPlayer, decltype(&DirectX_CGameNetSession_CollectPlayer),
-          Original_DirectX_CGameNetSession_CollectPlayer, DirectX_CGameNetSession_CollectPlayer);
+S3RE_FUNCTION(0x005bc1a0, DirectX_CGameNetSession_CollectConnection);
+S3RE_FUNCTION(0x005bc770, DirectX_CGameNetSession_CollectPlayer);
 
 // The callbacks of Open and FindSession (b2-part2; function starts Ghidra
 // missed, re/extra_functions.tsv):
@@ -1897,11 +1867,8 @@ std::uint32_t DirectX_CGameNetSession_MatchSession(const std::uint8_t* desc, std
     return 0;
 }
 
-S3RE_HOOK(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer, decltype(&DirectX_CGameNetSession_IndexSessionPlayer),
-          Original_DirectX_CGameNetSession_IndexSessionPlayer, DirectX_CGameNetSession_IndexSessionPlayer);
-using MatchSessionFn = decltype(&DirectX_CGameNetSession_MatchSession);
-S3RE_HOOK(0x005bc580, DirectX_CGameNetSession_MatchSession, MatchSessionFn,
-          Original_DirectX_CGameNetSession_MatchSession, DirectX_CGameNetSession_MatchSession);
+S3RE_FUNCTION(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer);
+S3RE_FUNCTION(0x005bc580, DirectX_CGameNetSession_MatchSession);
 
 // ---------------------------------------------------------------------------
 // CGameNetSession::GetConnections
@@ -1988,7 +1955,6 @@ VectorBase* DirectX_CGameNetSession_GetConnections(framework::CGameNetSession* s
     return list;
 }
 
-S3RE_HOOK(0x005bbb00, DirectX_CGameNetSession_GetConnections, decltype(&DirectX_CGameNetSession_GetConnections),
-          Original_DirectX_CGameNetSession_GetConnections, DirectX_CGameNetSession_GetConnections);
+S3RE_FUNCTION(0x005bbb00, DirectX_CGameNetSession_GetConnections);
 
 }  // namespace s3re::game

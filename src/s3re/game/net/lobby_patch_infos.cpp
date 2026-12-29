@@ -58,7 +58,7 @@
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -248,9 +248,7 @@ std::uint32_t LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void* 
                                                       watcom::VectorBase* files, watcom::VectorBase* versions,
                                                       watcom::VectorBase* ids, std::uint32_t* dword);
 
-using GetPatchInfosFn = decltype(&LobbyClient_CLobbySession_GetPatchInfos);
-S3RE_HOOK(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos, GetPatchInfosFn,
-          Original_LobbyClient_CLobbySession_GetPatchInfos, LobbyClient_CLobbySession_GetPatchInfos);
+S3RE_FUNCTION(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos);
 
 // Purpose: asks the lobby's index servers which patches exist for this
 // version of the game (a CheckFileVersion request to every server address)

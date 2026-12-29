@@ -77,7 +77,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vectors.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -218,23 +218,14 @@ void DirkPlayer_AttachNetPlayer(DirkPlayer* self, void* edx, std::uint32_t id,
                                                          std::uint32_t b, s3re::game::framework::CPlayer* netPlayer, std::uint32_t flag);
 std::uint32_t DirkPlayer_Clan(const DirkPlayer* self, void* edx);
 
-S3RE_HOOK(0x00433e50, GameSettings_SetupLocalPlayer, decltype(&GameSettings_SetupLocalPlayer), Original_GameSettings_SetupLocalPlayer,
-          GameSettings_SetupLocalPlayer);
-using SettingsResultFn = decltype(&GameSettings_LowestFreeNetId);
-S3RE_HOOK(0x00433c80, GameSettings_LowestFreeNetId, SettingsResultFn, Original_GameSettings_LowestFreeNetId,
-          GameSettings_LowestFreeNetId);
-using SettingsArgFn = decltype(&GameSettings_FindTeamForClan);
-S3RE_HOOK(0x00433a90, GameSettings_FindTeamForClan, SettingsArgFn, Original_GameSettings_FindTeamForClan,
-          GameSettings_FindTeamForClan);
-using TeamResultFn = decltype(&CTeam_FirstClan);
-S3RE_HOOK(0x004a0cd0, CTeam_FirstClan, TeamResultFn, Original_CTeam_FirstClan, CTeam_FirstClan);
-S3RE_HOOK(0x004a0e10, CTeam_CheckClans, decltype(&CTeam_CheckClans), Original_CTeam_CheckClans, CTeam_CheckClans);
-using SetTypeFn = decltype(&DirkPlayer_SetType);
-S3RE_HOOK(0x0049f360, DirkPlayer_SetType, SetTypeFn, Original_DirkPlayer_SetType, DirkPlayer_SetType);
-S3RE_HOOK(0x0049f190, DirkPlayer_AttachNetPlayer, decltype(&DirkPlayer_AttachNetPlayer), Original_DirkPlayer_AttachNetPlayer,
-          DirkPlayer_AttachNetPlayer);
-using SetupResultFn = decltype(&DirkPlayer_Clan);
-S3RE_HOOK(0x004a01b0, DirkPlayer_Clan, SetupResultFn, Original_DirkPlayer_Clan, DirkPlayer_Clan);
+S3RE_FUNCTION(0x00433e50, GameSettings_SetupLocalPlayer);
+S3RE_FUNCTION(0x00433c80, GameSettings_LowestFreeNetId);
+S3RE_FUNCTION(0x00433a90, GameSettings_FindTeamForClan);
+S3RE_FUNCTION(0x004a0cd0, CTeam_FirstClan);
+S3RE_FUNCTION(0x004a0e10, CTeam_CheckClans);
+S3RE_FUNCTION(0x0049f360, DirkPlayer_SetType);
+S3RE_FUNCTION(0x0049f190, DirkPlayer_AttachNetPlayer);
+S3RE_FUNCTION(0x004a01b0, DirkPlayer_Clan);
 
 // Purpose: Decides which player slot of a new or loaded game is the one
 // played on this computer, gives it a free network id and marks it as the

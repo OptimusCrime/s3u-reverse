@@ -53,7 +53,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -307,9 +307,8 @@ void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& fram
 }  // namespace
 
 void CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender);
-using OnOkFn = decltype(&CGameSetupDialog_OnOk);
 
-S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
+S3RE_FUNCTION(0x00488300, CGameSetupDialog_OnOk);
 
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net

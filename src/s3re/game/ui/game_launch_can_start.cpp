@@ -31,7 +31,7 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -118,10 +118,8 @@ bool PlayersAreReady(CGameLaunchDialog* self) {
 }  // namespace
 
 std::uint32_t CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void* edx);
-using CanStartGameFn = decltype(&CGameLaunchDialog_CanStartGame);
 
-S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
-          Original_CGameLaunchDialog_CanStartGame, CGameLaunchDialog_CanStartGame);
+S3RE_FUNCTION(0x004912d0, CGameLaunchDialog_CanStartGame);
 
 // Purpose: Before a multiplayer game starts, checks that every player is
 // synchronized, ready and that all slots are filled; tells the host what is

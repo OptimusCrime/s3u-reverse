@@ -30,7 +30,7 @@
 #include "game/framework/virtuals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
@@ -93,10 +93,8 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
 }  // namespace
 
 void CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message);
-using OnNetExecuteToFn = decltype(&CNetThread_OnNetExecuteTo);
 
-S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecuteTo), Original_CNetThread_OnNetExecuteTo,
-          CNetThread_OnNetExecuteTo);
+S3RE_FUNCTION(0x0046d370, CNetThread_OnNetExecuteTo);
 
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries

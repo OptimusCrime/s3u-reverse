@@ -45,7 +45,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -79,11 +79,6 @@ std::uint16_t TileOccupant(CGameData* world, std::uint32_t x, std::uint32_t y) {
 constexpr int kNeighbours[6][2] = {{1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
 
 }  // namespace
-
-using TileCheckFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                      std::uint32_t y);
-using TileValueCheckFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                           std::uint32_t y, std::uint32_t value);
 
 // Purpose: Changes every tile of one terrain type into another. Used by map generation and by GrowTerrain.
 std::uint32_t CGameData_ReplaceTerrainType(CGameData* world, void* /*edx*/,
@@ -203,21 +198,12 @@ std::uint32_t CGameData_AreOffsetTilesClear(CGameData* world, void* /*edx*/,
     return 1;
 }
 
-S3RE_HOOK(0x0051b450, CGameData_IsNeighbourhoodTerrain, decltype(&CGameData_IsNeighbourhoodTerrain),
-          Original_CGameData_IsNeighbourhoodTerrain, CGameData_IsNeighbourhoodTerrain);
-S3RE_HOOK(0x0051b3c0, CGameData_AreOffsetTilesClear, decltype(&CGameData_AreOffsetTilesClear),
-          Original_CGameData_AreOffsetTilesClear, CGameData_AreOffsetTilesClear);
-using ReplaceTerrainFn = decltype(&CGameData_ReplaceTerrainType);
-S3RE_HOOK(0x00519210, CGameData_ReplaceTerrainType, ReplaceTerrainFn,
-          Original_CGameData_ReplaceTerrainType, CGameData_ReplaceTerrainType);
-S3RE_HOOK(0x00519860, CGameData_IsNeighbourhoodByte9Clear, decltype(&CGameData_IsNeighbourhoodByte9Clear),
-          Original_CGameData_IsNeighbourhoodByte9Clear, CGameData_IsNeighbourhoodByte9Clear);
-S3RE_HOOK(0x005198d0, CGameData_HasAtMostTwoType70Neighbours, decltype(&CGameData_HasAtMostTwoType70Neighbours),
-          Original_CGameData_HasAtMostTwoType70Neighbours,
-          CGameData_HasAtMostTwoType70Neighbours);
-S3RE_HOOK(0x00519960, CGameData_IsClearOfType70Nearby, decltype(&CGameData_IsClearOfType70Nearby),
-          Original_CGameData_IsClearOfType70Nearby, CGameData_IsClearOfType70Nearby);
-S3RE_HOOK(0x005199e0, CGameData_IsFreeOfCatapultsNearby, decltype(&CGameData_IsFreeOfCatapultsNearby),
-          Original_CGameData_IsFreeOfCatapultsNearby, CGameData_IsFreeOfCatapultsNearby);
+S3RE_FUNCTION(0x0051b450, CGameData_IsNeighbourhoodTerrain);
+S3RE_FUNCTION(0x0051b3c0, CGameData_AreOffsetTilesClear);
+S3RE_FUNCTION(0x00519210, CGameData_ReplaceTerrainType);
+S3RE_FUNCTION(0x00519860, CGameData_IsNeighbourhoodByte9Clear);
+S3RE_FUNCTION(0x005198d0, CGameData_HasAtMostTwoType70Neighbours);
+S3RE_FUNCTION(0x00519960, CGameData_IsClearOfType70Nearby);
+S3RE_FUNCTION(0x005199e0, CGameData_IsFreeOfCatapultsNearby);
 
 }  // namespace s3re::game

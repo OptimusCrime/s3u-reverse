@@ -22,7 +22,7 @@
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -53,8 +53,6 @@ void CopyString(String* target, std::uint8_t allocator, const String* source) {
 
 }  // namespace
 
-using ExceptionCopyFn = void* (*)(void* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
-
 String* GetMemberString1c(const framework::CHResult* self, void* edx, String* result);
 std::uint32_t GetMemberDword18(const framework::CHResult* self, void* edx);
 
@@ -67,10 +65,8 @@ S3RE_CONSTRUCT_PART(framework::CRunTimeError, Win32_CRunTimeError_CopyConstructP
                     const framework::CRunTimeError* other, std::uint32_t mostDerived);
 }
 
-using StringGetterFn = decltype(&GetMemberString1c);
-S3RE_HOOK(0x00613910, GetMemberString1c, StringGetterFn, Original_GetMemberString1c, GetMemberString1c);
-using DwordGetterFn = decltype(&GetMemberDword18);
-S3RE_HOOK(0x00613900, GetMemberDword18, DwordGetterFn, Original_GetMemberDword18, GetMemberDword18);
+S3RE_FUNCTION(0x00613910, GetMemberString1c);
+S3RE_FUNCTION(0x00613900, GetMemberDword18);
 
 framework::CException::CException(const CException& other)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject(other) {

@@ -41,7 +41,7 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,21 +82,15 @@ void Step(WrappedPos* position, std::uint32_t direction) {
 
 }  // namespace
 
-using AmountOfKindFn = std::uint32_t (*)(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
-
 std::uint32_t AI_ResourceAmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
 void AI_NextSparseMapOffset(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy);
 
-S3RE_HOOK(0x00571f60, AI_ResourceAmountOfKindAt, decltype(&AI_ResourceAmountOfKindAt), Original_AI_ResourceAmountOfKindAt,
-          AI_ResourceAmountOfKindAt);
-S3RE_HOOK(0x00571fa0, AI_ResourceAmountNear, decltype(&AI_ResourceAmountNear), Original_AI_ResourceAmountNear, AI_ResourceAmountNear);
-using IsFarmLandFn = decltype(&AI_IsFarmLand);
-S3RE_HOOK(0x0059a720, AI_IsFarmLand, IsFarmLandFn, Original_AI_IsFarmLand, AI_IsFarmLand);
-using SparseOffsetFn = decltype(&AI_NextSparseMapOffset);
-S3RE_HOOK(0x0058a250, AI_NextSparseMapOffset, SparseOffsetFn, Original_AI_NextSparseMapOffset,
-          AI_NextSparseMapOffset);
+S3RE_FUNCTION(0x00571f60, AI_ResourceAmountOfKindAt);
+S3RE_FUNCTION(0x00571fa0, AI_ResourceAmountNear);
+S3RE_FUNCTION(0x0059a720, AI_IsFarmLand);
+S3RE_FUNCTION(0x0058a250, AI_NextSparseMapOffset);
 
 // Purpose: How much of a given resource (coal, iron, gold, ...) lies in
 // the ground of a tile, for the computer players' mine planning (0 for

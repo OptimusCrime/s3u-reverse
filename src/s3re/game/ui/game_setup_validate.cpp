@@ -53,7 +53,7 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
@@ -288,10 +288,8 @@ void ShowEconomicWar(CGameSetupDialog* self) {
 }  // namespace
 
 std::uint32_t CGameSetupDialog_Validate(CGameSetupDialog* self, void* edx);
-using ValidateFn = decltype(&CGameSetupDialog_Validate);
 
-S3RE_HOOK(0x0048abd0, CGameSetupDialog_Validate, ValidateFn, Original_CGameSetupDialog_Validate,
-          CGameSetupDialog_Validate);
+S3RE_FUNCTION(0x0048abd0, CGameSetupDialog_Validate);
 
 // Purpose: Checks the multiplayer game settings before the host opens the
 // game (map available, a team setup, a game name, the player limit, the

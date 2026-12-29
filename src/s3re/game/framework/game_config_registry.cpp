@@ -125,7 +125,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -330,7 +330,7 @@ void GameConfig_ReadSerial(GameConfig* self, void*) {
     key->Destroy();
 }
 
-S3RE_HOOK(0x0040fb40, GameConfig_ReadSerial, decltype(&GameConfig_ReadSerial), Original_GameConfig_ReadSerial, GameConfig_ReadSerial);
+S3RE_FUNCTION(0x0040fb40, GameConfig_ReadSerial);
 
 // Purpose: Stores the serial number in the registry, encoded under a new
 // random seed, if it was read without one (the registry writer calls it
@@ -403,7 +403,7 @@ void GameConfig_WriteSerial(GameConfig* self, void*) {
     key->Destroy();
 }
 
-S3RE_HOOK(0x0040ff70, GameConfig_WriteSerial, decltype(&GameConfig_WriteSerial), Original_GameConfig_WriteSerial, GameConfig_WriteSerial);
+S3RE_FUNCTION(0x0040ff70, GameConfig_WriteSerial);
 
 namespace {
 
@@ -604,8 +604,7 @@ void GameConfig_ReadCampaigns(GameConfig* self, void*) {
     key->Destroy();
 }
 
-S3RE_HOOK(0x00410370, GameConfig_ReadCampaigns, decltype(&GameConfig_ReadCampaigns), Original_GameConfig_ReadCampaigns,
-          GameConfig_ReadCampaigns);
+S3RE_FUNCTION(0x00410370, GameConfig_ReadCampaigns);
 
 namespace {
 
@@ -736,8 +735,7 @@ void GameConfig_WriteCampaigns(GameConfig* self, void*) {
     key->Destroy();
 }
 
-S3RE_HOOK(0x00410910, GameConfig_WriteCampaigns, decltype(&GameConfig_WriteCampaigns), Original_GameConfig_WriteCampaigns,
-          GameConfig_WriteCampaigns);
+S3RE_FUNCTION(0x00410910, GameConfig_WriteCampaigns);
 
 namespace {
 
@@ -825,7 +823,6 @@ void GameConfig_WriteSettings(GameConfig* self, void*) {
     key->Destroy();
 }
 
-S3RE_HOOK(0x0040f4a0, GameConfig_WriteSettings, decltype(&GameConfig_WriteSettings), Original_GameConfig_WriteSettings,
-          GameConfig_WriteSettings);
+S3RE_FUNCTION(0x0040f4a0, GameConfig_WriteSettings);
 
 }  // namespace s3re::game::config_registry

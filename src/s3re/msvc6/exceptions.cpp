@@ -20,7 +20,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -119,15 +119,12 @@ void Bitset_Xran_58b520(const void* self, void* edx);
 void Bitset_Xran_596570(const void* self, void* edx);
 void LogicError_Doraise(const LogicError* self, void* edx);
 void OutOfRange_Doraise(const OutOfRange* self, void* edx);
-using XranFn = decltype(&Bitset_Xran);
-using LogicDoraiseFn = decltype(&LogicError_Doraise);
-using RangeDoraiseFn = decltype(&OutOfRange_Doraise);
 LogicError* LogicError_Copy(LogicError* self, void* edx, const LogicError* x);
 OutOfRange* OutOfRange_Copy(OutOfRange* self, void* edx, const OutOfRange* x);
 
-S3RE_HOOK(0x00559550, Bitset_Xran, decltype(&Bitset_Xran), Original_Bitset_Xran, Bitset_Xran);
-S3RE_HOOK(0x0058b520, Bitset_Xran_58b520, decltype(&Bitset_Xran_58b520), Original_Bitset_Xran_58b520, Bitset_Xran_58b520);
-S3RE_HOOK(0x00596570, Bitset_Xran_596570, decltype(&Bitset_Xran_596570), Original_Bitset_Xran_596570, Bitset_Xran_596570);
+S3RE_FUNCTION(0x00559550, Bitset_Xran);
+S3RE_FUNCTION(0x0058b520, Bitset_Xran_58b520);
+S3RE_FUNCTION(0x00596570, Bitset_Xran_596570);
 
 // Purpose: The error of a std::bitset when a bit position is out of range
 // (the computer players' per-building-type and per-settler bit sets):
@@ -146,8 +143,8 @@ void Bitset_Xran_596570(const void* /*self*/, void* /*edx*/) {
     ThrowInvalidBitsetPosition();
 }
 
-S3RE_HOOK(0x005597a0, LogicError_Doraise, decltype(&LogicError_Doraise), Original_LogicError_Doraise, LogicError_Doraise);
-S3RE_HOOK(0x00559830, OutOfRange_Doraise, decltype(&OutOfRange_Doraise), Original_OutOfRange_Doraise, OutOfRange_Doraise);
+S3RE_FUNCTION(0x005597a0, LogicError_Doraise);
+S3RE_FUNCTION(0x00559830, OutOfRange_Doraise);
 
 // Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
 // copy of the error (throw *this).
@@ -160,14 +157,10 @@ void OutOfRange_Doraise(const OutOfRange* self, void* /*edx*/) {
     self->OutOfRange::Doraise();
 }
 
-using CopyFn = decltype(&LogicError_Copy);
-using RangeCopyFn = decltype(&OutOfRange_Copy);
-
 const char* LogicError_What(const LogicError* self, void* edx);
 void LogicError_Destroy(LogicError* self, void* edx);
 LogicError* LogicError_DeletingDestructor(LogicError* self, void* edx, std::uint32_t flags);
-using WhatFn = decltype(&LogicError_What);
-S3RE_HOOK(0x00559630, LogicError_What, WhatFn, Original_LogicError_What, LogicError_What);
+S3RE_FUNCTION(0x00559630, LogicError_What);
 
 // Purpose: The error message of a standard library error (what()), shown
 // when the game reports one.
@@ -175,8 +168,7 @@ const char* LogicError_What(const LogicError* self, void* /*edx*/) {
     return self->LogicError::What();
 }
 
-using DestroyFn = decltype(&LogicError_Destroy);
-S3RE_HOOK(0x005597e0, LogicError_Destroy, DestroyFn, Original_LogicError_Destroy, LogicError_Destroy);
+S3RE_FUNCTION(0x005597e0, LogicError_Destroy);
 
 // Purpose: Destructor of std::logic_error (and the errors derived from it):
 // releases the message, then runs exception's destructor.
@@ -184,9 +176,7 @@ void LogicError_Destroy(LogicError* self, void* /*edx*/) {
     self->LogicError::~LogicError();
 }
 
-using DeletingDestructorFn = decltype(&LogicError_DeletingDestructor);
-S3RE_HOOK(0x005597c0, LogicError_DeletingDestructor, DeletingDestructorFn,
-          Original_LogicError_DeletingDestructor, LogicError_DeletingDestructor);
+S3RE_FUNCTION(0x005597c0, LogicError_DeletingDestructor);
 
 // Purpose: The compiler's deleting destructor of std::logic_error: destroys
 // the object and frees it when bit 0 of flags is set.
@@ -198,7 +188,7 @@ LogicError* LogicError_DeletingDestructor(LogicError* self, void* /*edx*/, std::
     return self;
 }
 
-S3RE_HOOK(0x00559640, LogicError_Copy, decltype(&LogicError_Copy), Original_LogicError_Copy, LogicError_Copy);
+S3RE_FUNCTION(0x00559640, LogicError_Copy);
 
 // Purpose: Copy constructor of std::logic_error (used when an error is
 // thrown or caught by value).
@@ -206,7 +196,7 @@ LogicError* LogicError_Copy(LogicError* self, void* /*edx*/, const LogicError* x
     return ::new (self) LogicError(*x);
 }
 
-S3RE_HOOK(0x00559850, OutOfRange_Copy, decltype(&OutOfRange_Copy), Original_OutOfRange_Copy, OutOfRange_Copy);
+S3RE_FUNCTION(0x00559850, OutOfRange_Copy);
 
 // Purpose: Copy constructor of std::out_of_range (the "invalid position"
 // error).

@@ -42,7 +42,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
@@ -71,7 +71,6 @@ constexpr std::uint32_t kTextLocalPlayer = 0x900c1;  // the single player's name
 constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name (a text id, raw-ok)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
-
 
 std::uint32_t Npos() {
     return g_stringNpos;
@@ -144,8 +143,7 @@ void SetName(String* name, std::uint32_t player) {
 }  // namespace
 
 void CGameData_InitPlayerInfo(CGameData* world, void* edx);
-using WorldFn = decltype(&CGameData_InitPlayerInfo);
-S3RE_HOOK(0x004fd0d0, CGameData_InitPlayerInfo, WorldFn, Original_CGameData_InitPlayerInfo, CGameData_InitPlayerInfo);
+S3RE_FUNCTION(0x004fd0d0, CGameData_InitPlayerInfo);
 
 // Purpose: Fills the table of player names and values that the statistics
 // and the end-of-game screen show (human, lobby or computer names), and

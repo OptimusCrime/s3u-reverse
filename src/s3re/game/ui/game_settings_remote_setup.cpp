@@ -79,7 +79,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -342,9 +342,7 @@ std::uint8_t GameSettings_RemoteSetup(
     std::uint32_t mapSize, std::uint32_t field0c, std::uint32_t symmetry, std::uint32_t mapSeed,
     std::uint32_t savegame, const std::uint32_t* guid, std::uint32_t counter, std::uint32_t savedSeed,
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
-using RemoteSetupFn = decltype(&GameSettings_RemoteSetup);
-S3RE_HOOK(0x004322e0, GameSettings_RemoteSetup, RemoteSetupFn, Original_GameSettings_RemoteSetup,
-          GameSettings_RemoteSetup);
+S3RE_FUNCTION(0x004322e0, GameSettings_RemoteSetup);
 
 // Purpose: On a client of a network game, takes the game setup the host
 // sent (map or savegame, options, the number of players) into the game

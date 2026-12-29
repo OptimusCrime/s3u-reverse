@@ -30,7 +30,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -160,8 +160,6 @@ void GameConfig_CheckWinsock(GameConfig* self, void*) {
     } S3RE_END;
 }
 
-using CheckWinsockFn = decltype(&GameConfig_CheckWinsock);
-S3RE_HOOK(0x004116c0, GameConfig_CheckWinsock, CheckWinsockFn, Original_GameConfig_CheckWinsock,
-          GameConfig_CheckWinsock);
+S3RE_FUNCTION(0x004116c0, GameConfig_CheckWinsock);
 
 }  // namespace s3re::game

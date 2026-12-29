@@ -27,7 +27,7 @@
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_base.h"
 
 #include <cstdint>
@@ -70,7 +70,6 @@ s3re::game::CCampaignEndDialog* CCampaignEndDialog_Construct(
     });
 }
 
-S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, decltype(&CCampaignEndDialog_Construct),
-          Original_CCampaignEndDialog_Construct, CCampaignEndDialog_Construct);
+S3RE_FUNCTION(0x00476d60, CCampaignEndDialog_Construct);
 
 }  // namespace s3re::game

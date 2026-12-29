@@ -44,7 +44,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/replacements.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -140,10 +140,8 @@ void AddCellDanger(std::uint32_t low, std::uint32_t high, std::uint16_t race, st
 void T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* edx);
 void T_SAFETY_AGENT_Run(SafetyAgent* self, void* edx);
 
-S3RE_HOOK(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell, decltype(&T_SAFETY_AGENT_CheckNextGridCell), Original_T_SAFETY_AGENT_CheckNextGridCell,
-          T_SAFETY_AGENT_CheckNextGridCell);
-using SafetyFn = decltype(&T_SAFETY_AGENT_Run);
-S3RE_HOOK(0x00586850, T_SAFETY_AGENT_Run, SafetyFn, Original_T_SAFETY_AGENT_Run, T_SAFETY_AGENT_Run);
+S3RE_FUNCTION(0x005868a0, T_SAFETY_AGENT_CheckNextGridCell);
+S3RE_FUNCTION(0x00586850, T_SAFETY_AGENT_Run);
 
 // Purpose: Checks the next cell of the land grid for valuable buildings of
 // the computer player that lack military protection, and asks for a large

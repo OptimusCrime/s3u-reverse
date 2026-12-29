@@ -51,7 +51,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
@@ -137,6 +137,6 @@ S3RE_DESTROY_PART(ui::ElementThis<CLobbyDialog>, CLobbyDialog_DestroyPart);
 void CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self, void*) {
     CLobbyDialog_DestroyPart(self);
 }
-S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, decltype(&CLobbyDialog_Destroy), Original_CLobbyDialog_Destroy, CLobbyDialog_Destroy);
+S3RE_FUNCTION(0x00441850, CLobbyDialog_Destroy);
 
 }  // namespace s3re::game

@@ -30,7 +30,7 @@
 // function's frame would move them. The in-process test compares the
 // callees' ECX and stack pointers and those leftover bytes.
 //
-// The hook stays installed in every mode (S3RE_HOOK_ALWAYS): in test mode
+// The hook stays installed in every mode (S3RE_TOOLED_FUNCTION): in test mode
 // (s3re_launcher --test) the game is not started and the test suite runs
 // instead (the number of failed tests becomes the exit code); in original
 // mode the original WinMain runs.
@@ -40,7 +40,7 @@
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/clock.h"
 #include "system/windowing.h"
@@ -86,18 +86,15 @@ int S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCo
 
 namespace {
 
-using WinMainFn = int (*)(void*, void*, char*, int);
-
 int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
 
-S3RE_HOOK_ALWAYS(0x0045a120, WinMain, WinMainFn, Original_WinMain, Hooked_WinMain);
+S3RE_TOOLED_FUNCTION(0x0045a120, Hooked_WinMain);
 
 int Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand) {
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
 
-    const int result = hooks::OriginalMode() ? Original_WinMain(instance, previous, commandLine, showCommand)
-                                             : S3_WinMain(instance, previous, commandLine, showCommand);
+    const int result = S3_WinMain(instance, previous, commandLine, showCommand);
     S3RE_LOG("WinMain returned %d", result);
     return result;
 }

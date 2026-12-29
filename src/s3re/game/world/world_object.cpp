@@ -12,7 +12,7 @@
 #include "game/call.h"
 #include "game/vtables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
@@ -23,11 +23,8 @@ namespace s3re::game {
 
 void CGameData_Destroy(CGameData* self, void* edx);
 CGameData* CGameData_DeletingDestroy(CGameData* self, void* edx, std::uint32_t flags);
-using WorldDestructorFn = decltype(&CGameData_Destroy);
-S3RE_HOOK(0x004fce80, CGameData_Destroy, WorldDestructorFn, Original_CGameData_Destroy, CGameData_Destroy);
-using WorldDeletingDestructorFn = decltype(&CGameData_DeletingDestroy);
-S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Original_CGameData_DeletingDestroy,
-          CGameData_DeletingDestroy);
+S3RE_FUNCTION(0x004fce80, CGameData_Destroy);
+S3RE_FUNCTION(0x004fce60, CGameData_DeletingDestroy);
 
 CGameData::~CGameData() noexcept(false) {
 }

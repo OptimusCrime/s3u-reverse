@@ -38,7 +38,7 @@
 #include "game/call.h"
 #include "watcom/vector_base.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstdint>
@@ -58,8 +58,6 @@ namespace {
 
 constexpr std::uint32_t kShortcutSize = sizeof(game::framework::CConnectionShortcut);
 constexpr std::uint32_t kServerDataSize = sizeof(game::lobby::ServerData);
-
-using CopyFn = std::uint32_t (*)(VectorBase* self, void* edx, const VectorBase* from);
 
 void CopyRaw(void* to, const void* from, std::uint32_t size) {
     std::memcpy(to, from, size);
@@ -167,14 +165,11 @@ void* ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
     return self->data;
 }
 
-S3RE_HOOK(0x005f40b0, ServerDataVector_Assign, decltype(&ServerDataVector_Assign), Original_ServerDataVector_Assign, ServerDataVector_Assign);
-S3RE_HOOK(0x004a1350, UShortVector_CopyPart, decltype(&UShortVector_CopyPart), Original_UShortVector_CopyPart, UShortVector_CopyPart);
-S3RE_HOOK(0x00473120, ConnectionShortcutVector_CopyPart, decltype(&ConnectionShortcutVector_CopyPart), Original_ConnectionShortcutVector_CopyPart,
-          ConnectionShortcutVector_CopyPart);
-S3RE_HOOK(0x00463a10, UShortVector_Assign, decltype(&UShortVector_Assign), Original_UShortVector_Assign, UShortVector_Assign);
-S3RE_HOOK(0x00463ab0, DwordVector_Assign, decltype(&DwordVector_Assign), Original_DwordVector_Assign, DwordVector_Assign);
-using ResizeFn = decltype(&ConnectionShortcutVector_BareResize);
-S3RE_HOOK(0x00463c10, ConnectionShortcutVector_BareResize, ResizeFn, Original_ConnectionShortcutVector_BareResize,
-          ConnectionShortcutVector_BareResize);
+S3RE_FUNCTION(0x005f40b0, ServerDataVector_Assign);
+S3RE_FUNCTION(0x004a1350, UShortVector_CopyPart);
+S3RE_FUNCTION(0x00473120, ConnectionShortcutVector_CopyPart);
+S3RE_FUNCTION(0x00463a10, UShortVector_Assign);
+S3RE_FUNCTION(0x00463ab0, DwordVector_Assign);
+S3RE_FUNCTION(0x00463c10, ConnectionShortcutVector_BareResize);
 
 }  // namespace s3re::watcom

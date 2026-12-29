@@ -28,7 +28,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -67,8 +67,7 @@ void Render_DrawValueBar(CDrawer* target, void* edx, std::uint32_t left, std::ui
                          std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
                          std::uint32_t limit);
 
-using DrawValueBarFn = decltype(&Render_DrawValueBar);
-S3RE_HOOK(0x004d79c0, Render_DrawValueBar, DrawValueBarFn, Original_Render_DrawValueBar, Render_DrawValueBar);
+S3RE_FUNCTION(0x004d79c0, Render_DrawValueBar);
 
 // Purpose: Draws a framed bar for a value against a limit: a gradient filled
 // in proportion when the value is above the limit, otherwise stripes

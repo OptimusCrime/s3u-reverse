@@ -64,7 +64,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -189,11 +189,9 @@ std::uint32_t ThreadExecute_AfterCatch(CThread* self) {
 
 std::uint32_t Win32_CThread_Execute(framework::CThread* self, void* edx);
 
-using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
 std::uint32_t framework::CThread::Execute() { return Win32_CThread_Execute(this, nullptr); }
 
-S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CThread_Execute,
-          Win32_CThread_Execute);
+S3RE_FUNCTION(0x0060e2d0, Win32_CThread_Execute);
 
 // Purpose: Runs a framework thread: its start (OnStart), its main loop
 // (Main) and its end (OnExit), and reports an exception any of them lets

@@ -45,7 +45,7 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_message.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -157,11 +157,7 @@ std::uint32_t CDialog_OnKeyDown(ui::ElementThis<ui::CDialog>* self, void*, ui::M
     }
 }
 
-using SetEnabledFn = void (*)(ui::CGroupControl* self, void* edx, std::uint32_t enabled);
-
-S3RE_HOOK(0x0041a680, CGroupControl_SetEnabled, decltype(&CGroupControl_SetEnabled), Original_CGroupControl_SetEnabled,
-          CGroupControl_SetEnabled);
-using DialogKeyFn = decltype(&CDialog_OnKeyDown);
-S3RE_HOOK(0x00427940, CDialog_OnKeyDown, DialogKeyFn, Original_CDialog_OnKeyDown, CDialog_OnKeyDown);
+S3RE_FUNCTION(0x0041a680, CGroupControl_SetEnabled);
+S3RE_FUNCTION(0x00427940, CDialog_OnKeyDown);
 
 }  // namespace s3re::game

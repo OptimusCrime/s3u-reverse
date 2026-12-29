@@ -20,7 +20,7 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/not_in_64bit.h"
@@ -92,25 +92,25 @@ void GuardedDestroy(volatile std::uint8_t& guard, std::uintptr_t dtor, std::uint
 // Purpose (each): Constructs one global at program start (its constructor
 // takes no arguments, so the stub is just the jump).
 std::uint32_t StaticInit_7a7c80() { return JumpWithThis(CallAddress(&game::String_EmptyHighByteAllocator), S3RE_DATA(0x7a7c80)); }  // raw-ok
-S3RE_HOOK(0x0040ce60, StaticInit_7a7c80, StubFn, Original_StaticInit_7a7c80, StaticInit_7a7c80);
+S3RE_FUNCTION(0x0040ce60, StaticInit_7a7c80);
 std::uint32_t StaticInit_7a7af0() { return JumpWithThis(CallAddress(&game::GameConfig_Construct), S3RE_DATA(0x7a7af0)); }  // raw-ok
-S3RE_HOOK(0x0040cea0, StaticInit_7a7af0, StubFn, Original_StaticInit_7a7af0, StaticInit_7a7af0);
+S3RE_FUNCTION(0x0040cea0, StaticInit_7a7af0);
 std::uint32_t StaticInit_7a7a18() { return JumpWithThis(CallAddress(&game::GameSettings_Construct), S3RE_DATA(0x7a7a18)); }  // raw-ok
-S3RE_HOOK(0x0040cee0, StaticInit_7a7a18, StubFn, Original_StaticInit_7a7a18, StaticInit_7a7a18);
+S3RE_FUNCTION(0x0040cee0, StaticInit_7a7a18);
 std::uint32_t StaticInit_7a7a00() { return JumpWithThis(CallAddress(&game::Win32_CCDAudio_Construct), S3RE_DATA(0x7a7a00)); }  // raw-ok
-S3RE_HOOK(0x0040d0b0, StaticInit_7a7a00, StubFn, Original_StaticInit_7a7a00, StaticInit_7a7a00);
+S3RE_FUNCTION(0x0040d0b0, StaticInit_7a7a00);
 // The jump goes to GameSettings::IsHost 0x4318a0: probably a constructor the
 // linker folded with it (identical bytes); kept as it is.
 std::uint32_t StaticInit_7a7a18_470e00() { return JumpWithThis(CallAddress(&game::GameSettings_IsHost), S3RE_DATA(0x7a7a18)); }  // raw-ok
-S3RE_HOOK(0x00470e00, StaticInit_7a7a18_470e00, StubFn, Original_StaticInit_7a7a18_470e00, StaticInit_7a7a18_470e00);
+S3RE_FUNCTION(0x00470e00, StaticInit_7a7a18_470e00);
 std::uint32_t StaticInit_7e5ef8() { return JumpWithThis(CallAddress(&game::AI_Census_Construct), S3RE_DATA(0x7e5ef8)); }  // raw-ok
-S3RE_HOOK(0x0058f820, StaticInit_7e5ef8, StubFn, Original_StaticInit_7e5ef8, StaticInit_7e5ef8);
+S3RE_FUNCTION(0x0058f820, StaticInit_7e5ef8);
 std::uint32_t StaticInit_7e5de8() { return JumpWithThis(CallAddress(&game::AI_InitBattleSpellSlots), S3RE_DATA(0x7e5de8)); }  // raw-ok
-S3RE_HOOK(0x0058f840, StaticInit_7e5de8, StubFn, Original_StaticInit_7e5de8, StaticInit_7e5de8);
+S3RE_FUNCTION(0x0058f840, StaticInit_7e5de8);
 std::uint32_t StaticInit_7e58c8() { return JumpWithThis(CallAddress(&game::AI_ArmyState_ArmyState), S3RE_DATA(0x7e58c8)); }  // raw-ok
-S3RE_HOOK(0x0058f880, StaticInit_7e58c8, StubFn, Original_StaticInit_7e58c8, StaticInit_7e58c8);
+S3RE_FUNCTION(0x0058f880, StaticInit_7e58c8);
 std::uint32_t StaticInit_7e37d0() { return JumpWithThis(CallAddress(&game::AI_Army_Army), S3RE_DATA(0x7e37d0)); }  // raw-ok
-S3RE_HOOK(0x0058f8a0, StaticInit_7e37d0, StubFn, Original_StaticInit_7e37d0, StaticInit_7e37d0);
+S3RE_FUNCTION(0x0058f8a0, StaticInit_7e37d0);
 
 // b2-part2: the atexit destructor stub 0x60e480 (a start Ghidra missed),
 // registered by Win32::CThread::Execute's guarded static initialization at
@@ -118,27 +118,27 @@ S3RE_HOOK(0x0058f8a0, StaticInit_7e37d0, StubFn, Original_StaticInit_7e37d0, Sta
 // Purpose: Destroys the static CStructuredException 0x7e8e30 (the copy
 // CThread::Execute keeps of a caught structured exception) at program exit.
 std::uint32_t StaticDtor_7e8e30() { return JumpWithThis(CallAddress(&game::Win32_CStructuredException_Destroy), S3RE_DATA(0x7e8e30)); }  // raw-ok
-S3RE_HOOK(0x0060e480, StaticDtor_7e8e30, StubFn, Original_StaticDtor_7e8e30, StaticDtor_7e8e30);
+S3RE_FUNCTION(0x0060e480, StaticDtor_7e8e30);
 
 // --- ctor call with two constant arguments ---------------------------------
 
 // Purpose: Constructs the global WCValOrderedVector<HFONT> 0x7a8048 at
 // program start (WCValOrderedVector(10, 5): initial size and growth step).
 std::uint32_t StaticInit_7a8048() { return CallWithThis(CallAddress(&watcom::VectorConstructor_427d60), S3RE_DATA(0x7a8048), 10, 5); }  // raw-ok
-S3RE_HOOK(0x004155d0, StaticInit_7a8048, StubFn, Original_StaticInit_7a8048, StaticInit_7a8048);
+S3RE_FUNCTION(0x004155d0, StaticInit_7a8048);
 // Purpose: Constructs the CD-audio skip-list dictionary 0x7e9180 at program
 // start (the Watcom constructor's arguments 3 and 8).
 std::uint32_t StaticInit_7e9180() { return CallWithThis(CallAddress(&watcom::SkipDictConstructor_616020), S3RE_DATA(0x7e9180), 3, 8); }  // raw-ok
-S3RE_HOOK(0x00615b90, StaticInit_7e9180, StubFn, Original_StaticInit_7e9180, StaticInit_7e9180);
+S3RE_FUNCTION(0x00615b90, StaticInit_7e9180);
 
 // --- guarded destructor stubs ----------------------------------------------
 
 // Purpose (each): Destroys a global at program exit, once (a guard bit
 // makes a second call do nothing).
 void StaticDtor_at_4155f0() { GuardedDestroy(game::g_dialogFontHandlesDestroyed.get(), CallAddress(&watcom::VectorDestructor_427de0), S3RE_DATA(0x7a8048)); }  // raw-ok
-S3RE_HOOK(0x004155f0, StaticDtor_at_4155f0, VoidStubFn, Original_StaticDtor_at_4155f0, StaticDtor_at_4155f0);
+S3RE_FUNCTION(0x004155f0, StaticDtor_at_4155f0);
 void StaticDtor_at_615bb0() { GuardedDestroy(game::g_cdAudioWindowsDestroyed.get(), CallAddress(&watcom::SkipListDestructor_616050), S3RE_DATA(0x7e9180)); }  // raw-ok
-S3RE_HOOK(0x00615bb0, StaticDtor_at_615bb0, VoidStubFn, Original_StaticDtor_at_615bb0, StaticDtor_at_615bb0);
+S3RE_FUNCTION(0x00615bb0, StaticDtor_at_615bb0);
 
 // --- eh vector constructor / destructor iterators --------------------------
 
@@ -148,10 +148,10 @@ std::uint32_t StaticInit_7acfa8() {
     return EhVectorConstruct(S3RE_DATA(0x7acfa8), sizeof(game::PlayerInfo), kPlayerCount, CallAddress(&PlayerInfo_Construct),  // raw-ok
                              CallAddress(&PlayerInfo_Destroy));  // raw-ok
 }
-S3RE_HOOK(0x00546950, StaticInit_7acfa8, StubFn, Original_StaticInit_7acfa8, StaticInit_7acfa8);
+S3RE_FUNCTION(0x00546950, StaticInit_7acfa8);
 // Purpose: Destroys the 20 player info records at program exit.
 std::uint32_t StaticDtor_at_546980() { return EhVectorDestroy(S3RE_DATA(0x7acfa8), sizeof(game::PlayerInfo), kPlayerCount, CallAddress(&PlayerInfo_Destroy)); }  // raw-ok
-S3RE_HOOK(0x00546980, StaticDtor_at_546980, StubFn, Original_StaticDtor_at_546980, StaticDtor_at_546980);
+S3RE_FUNCTION(0x00546980, StaticDtor_at_546980);
 
 // Purpose: Constructs the AI's 20 per-player hunter vectors (0x7e3688, 16
 // bytes each: ctor 0x58f910, dtor 0x596540).
@@ -159,20 +159,20 @@ std::uint32_t StaticInit_7e3688() {
     return EhVectorConstruct(S3RE_DATA(0x7e3688), sizeof(game::ai::AiHunterVector), kPlayerCount, CallAddress(&AiPairVector_Construct),  // raw-ok
                              CallAddress(&AiPairVector_Destroy));  // raw-ok
 }
-S3RE_HOOK(0x0058f8c0, StaticInit_7e3688, StubFn, Original_StaticInit_7e3688, StaticInit_7e3688);
+S3RE_FUNCTION(0x0058f8c0, StaticInit_7e3688);
 // Purpose: Destroys the hunter vectors at program exit.
 std::uint32_t StaticDtor_at_58f8f0() { return EhVectorDestroy(S3RE_DATA(0x7e3688), sizeof(game::ai::AiHunterVector), kPlayerCount, CallAddress(&AiPairVector_Destroy)); }  // raw-ok
-S3RE_HOOK(0x0058f8f0, StaticDtor_at_58f8f0, StubFn, Original_StaticDtor_at_58f8f0, StaticDtor_at_58f8f0);
+S3RE_FUNCTION(0x0058f8f0, StaticDtor_at_58f8f0);
 
 // Purpose: Constructs the AI's 20 per-player catapult vectors (0x7e7a20).
 std::uint32_t StaticInit_7e7a20() {
     return EhVectorConstruct(S3RE_DATA(0x7e7a20), sizeof(game::ai::AiCatapultVector), kPlayerCount, CallAddress(&AiPairVector_Construct),  // raw-ok
                              CallAddress(&AiPairVector_Destroy));  // raw-ok
 }
-S3RE_HOOK(0x0058f940, StaticInit_7e7a20, StubFn, Original_StaticInit_7e7a20, StaticInit_7e7a20);
+S3RE_FUNCTION(0x0058f940, StaticInit_7e7a20);
 // Purpose: Destroys the catapult vectors at program exit.
 std::uint32_t StaticDtor_at_58f970() { return EhVectorDestroy(S3RE_DATA(0x7e7a20), sizeof(game::ai::AiCatapultVector), kPlayerCount, CallAddress(&AiPairVector_Destroy)); }  // raw-ok
-S3RE_HOOK(0x0058f970, StaticDtor_at_58f970, StubFn, Original_StaticDtor_at_58f970, StaticDtor_at_58f970);
+S3RE_FUNCTION(0x0058f970, StaticDtor_at_58f970);
 
 // --- PlayerInfo::~PlayerInfo (0x5469c0) -------------------------------------
 
@@ -183,27 +183,25 @@ S3RE_HOOK(0x0058f970, StaticDtor_at_58f970, StubFn, Original_StaticDtor_at_58f97
 void PlayerInfo_Destroy(game::PlayerInfo* self, void* /*edx*/) {
     String_Destroy(&self->name, nullptr);
 }
-using PlayerInfoDestroyFn = decltype(&PlayerInfo_Destroy);
-S3RE_HOOK(0x005469c0, PlayerInfo_Destroy, PlayerInfoDestroyFn, Original_PlayerInfo_Destroy, PlayerInfo_Destroy);
+S3RE_FUNCTION(0x005469c0, PlayerInfo_Destroy);
 
 // --- constant and rand() stores ---------------------------------------------
 
 // Purpose: Initializes the AI's enemy-search limit (g_aiEnemySearch's first
 // dword) to 500 at program start.
 void StaticInit_at_58f860() { game::g_aiEnemySearch = 500; }
-S3RE_HOOK(0x0058f860, StaticInit_at_58f860, VoidStubFn, Original_StaticInit_at_58f860, StaticInit_at_58f860);
+S3RE_FUNCTION(0x0058f860, StaticInit_at_58f860);
 
 // Purpose: The initializer of a global whose dynamic initialization
 // compiled to nothing (a bare `ret`; its table entry 0x589820 jumps here),
 // probably a constructor the compiler inlined away (stubs-s1).
 void StaticInit_at_589830() {}
-S3RE_HOOK(0x00589830, StaticInit_at_589830, VoidStubFn, Original_StaticInit_at_589830, StaticInit_at_589830);
+S3RE_FUNCTION(0x00589830, StaticInit_at_589830);
 
 // Purpose: Empties the credits' font list (head 0x7e8630, Credits::TextStyle
 // nodes with their HFONTs) at program start.
 void Credits_FontCache_FontCache() { game::g_creditsFontCache = nullptr; }
-S3RE_HOOK(0x005a0930, Credits_FontCache_FontCache, VoidStubFn, Original_Credits_FontCache_FontCache,
-          Credits_FontCache_FontCache);
+S3RE_FUNCTION(0x005a0930, Credits_FontCache_FontCache);
 
 // Purpose: Seeds the Watcom skip lists' random level bits with the CRT's
 // rand() at program start; returns the value (EAX after the store).
@@ -212,7 +210,7 @@ std::uint32_t StaticInit_at_60b9e0() {
     game::g_skipListRandomBits = value;
     return value;
 }
-S3RE_HOOK(0x0060b9e0, StaticInit_at_60b9e0, StubFn, Original_StaticInit_at_60b9e0, StaticInit_at_60b9e0);
+S3RE_FUNCTION(0x0060b9e0, StaticInit_at_60b9e0);
 
 // --- the CRT iostream objects' destructor stubs -----------------------------
 
@@ -231,9 +229,9 @@ void DestroyStream(old_ios::OstreamWithassign* stream) {
 // Purpose (each): Destroys one of the CRT's standard stream objects at
 // program exit.
 void StaticDtor_at_61ca65() { DestroyStream(&game::g_cout.get()); }
-S3RE_HOOK(0x0061ca65, StaticDtor_at_61ca65, VoidStubFn, Original_StaticDtor_at_61ca65, StaticDtor_at_61ca65);
+S3RE_FUNCTION(0x0061ca65, StaticDtor_at_61ca65);
 void StaticDtor_at_61d677() { DestroyStream(&game::g_cerr.get()); }
-S3RE_HOOK(0x0061d677, StaticDtor_at_61d677, VoidStubFn, Original_StaticDtor_at_61d677, StaticDtor_at_61d677);
+S3RE_FUNCTION(0x0061d677, StaticDtor_at_61d677);
 
 // --- an initializer-table entry of two guarded statics ----------------------
 
@@ -244,8 +242,7 @@ std::uint32_t StaticInitEntry_at_61e6a0() {
     GuardThenJump(S3RE_DATA(0x7e9724), CallAddress(&AtexitReg_61e6ca));         // raw-ok
     return GuardThenJump(S3RE_DATA(0x7e9725), CallAddress(&AtexitReg_61e6d6));  // raw-ok
 }
-S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntry_at_61e6a0,
-          StaticInitEntry_at_61e6a0);
+S3RE_FUNCTION(0x0061e6a0, StaticInitEntry_at_61e6a0);
 
 // --- Win32::CThread::Execute through the virtual base (0x60f000) ------------
 
@@ -255,7 +252,6 @@ S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntr
 std::uint32_t CThread_ExecuteVbase([[maybe_unused]] std::uint8_t* self, void* /*edx*/) {
     NotIn64Bit("CThread_ExecuteVbase");  // (WinMain's 64-bit version calls Execute itself)
 }
-using VbaseExecuteFn = decltype(&CThread_ExecuteVbase);
-S3RE_HOOK(0x0060f000, CThread_ExecuteVbase, VbaseExecuteFn, Original_CThread_ExecuteVbase, CThread_ExecuteVbase);
+S3RE_FUNCTION(0x0060f000, CThread_ExecuteVbase);
 
 }  // namespace s3re::msvc6

@@ -38,7 +38,7 @@
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/wstring.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -133,10 +133,8 @@ const char16_t* TextOrEmpty(const WString& s) {
 
 std::uint32_t CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
                                            std::uint32_t row, std::uint32_t cell);
-using ChatCellFn = decltype(&CGameLaunchDialog_OnChatCell);
 
-S3RE_HOOK(0x0048d620, CGameLaunchDialog_OnChatCell, ChatCellFn, Original_CGameLaunchDialog_OnChatCell,
-          CGameLaunchDialog_OnChatCell);
+S3RE_FUNCTION(0x0048d620, CGameLaunchDialog_OnChatCell);
 
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of

@@ -51,7 +51,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/exceptions.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -92,9 +92,6 @@ constexpr std::uint32_t kExceptionKindInt = 2;
 constexpr std::uint32_t kExceptionKindChar = 3;
 constexpr char kThrownChar = 'a';
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-using Arg2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
 std::uint32_t CreateMessageQueue() {
     alignas(void*) std::uint8_t message[kMessageBytes];
     return static_cast<std::uint32_t>(LookForMessage(message, nullptr, 0, 0, kPeekNoRemove));
@@ -109,8 +106,6 @@ template <typename Value>
 
 }  // namespace
 
-using ThreadEqualFn = std::uint32_t (*)(framework::CThread* self, void* edx, const void* other);
-
 void Win32_CThread_OnStart(framework::CThread* self, void* edx);
 void Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* edx);
 std::uint32_t Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* edx);
@@ -124,27 +119,15 @@ std::uint32_t Win32_CThread_Equal(framework::CThread* self, void* edx, const voi
 std::uint64_t Win32_CApplication_ChecksumCode(framework::CApplication* self, void* edx);
 std::uint32_t Win32_CThread_ThreadProcedure(void* parameter);
 
-S3RE_HOOK(0x00610370, Win32_CThread_OnStart, decltype(&Win32_CThread_OnStart), Original_Win32_CThread_OnStart, Win32_CThread_OnStart);
-S3RE_HOOK(0x0060f430, Win32_CMessagedThread_OnStart, decltype(&Win32_CMessagedThread_OnStart), Original_Win32_CMessagedThread_OnStart,
-          Win32_CMessagedThread_OnStart);
-using ThreadOnStartFn = decltype(&Win32_CMessagedThread_Main);
-S3RE_HOOK(0x0060f470, Win32_CMessagedThread_Main, ThreadOnStartFn, Original_Win32_CMessagedThread_Main,
-          Win32_CMessagedThread_Main);
-S3RE_HOOK(0x0060f880, Win32_CWindowedApp_OnStart, decltype(&Win32_CWindowedApp_OnStart), Original_Win32_CWindowedApp_OnStart,
-          Win32_CWindowedApp_OnStart);
-using OnExceptionFn = decltype(&Win32_CWindowedApp_OnException);
-S3RE_HOOK(0x0060f8b0, Win32_CWindowedApp_OnException, OnExceptionFn, Original_Win32_CWindowedApp_OnException,
-          Win32_CWindowedApp_OnException);
-using ThreadMessageFn = decltype(&Win32_CWindowedApp_OnThreadMessage);
-S3RE_HOOK(0x0060f940, Win32_CWindowedApp_OnThreadMessage, ThreadMessageFn,
-          Original_Win32_CWindowedApp_OnThreadMessage, Win32_CWindowedApp_OnThreadMessage);
-S3RE_HOOK(0x0060ec00, Win32_CThread_Equal, decltype(&Win32_CThread_Equal), Original_Win32_CThread_Equal, Win32_CThread_Equal);
-using ChecksumFn = decltype(&Win32_CApplication_ChecksumCode);
-S3RE_HOOK(0x0060eff0, Win32_CApplication_ChecksumCode, ChecksumFn, Original_Win32_CApplication_ChecksumCode,
-          Win32_CApplication_ChecksumCode);
-using ThreadProcedureFn = decltype(&Win32_CThread_ThreadProcedure);
-S3RE_HOOK(0x0060ec20, Win32_CThread_ThreadProcedure, ThreadProcedureFn, Original_Win32_CThread_ThreadProcedure,
-          Win32_CThread_ThreadProcedure);
+S3RE_FUNCTION(0x00610370, Win32_CThread_OnStart);
+S3RE_FUNCTION(0x0060f430, Win32_CMessagedThread_OnStart);
+S3RE_FUNCTION(0x0060f470, Win32_CMessagedThread_Main);
+S3RE_FUNCTION(0x0060f880, Win32_CWindowedApp_OnStart);
+S3RE_FUNCTION(0x0060f8b0, Win32_CWindowedApp_OnException);
+S3RE_FUNCTION(0x0060f940, Win32_CWindowedApp_OnThreadMessage);
+S3RE_FUNCTION(0x0060ec00, Win32_CThread_Equal);
+S3RE_FUNCTION(0x0060eff0, Win32_CApplication_ChecksumCode);
+S3RE_FUNCTION(0x0060ec20, Win32_CThread_ThreadProcedure);
 
 // Purpose: start-up of every framework thread: Windows exceptions (access
 // violations...) in the thread are turned into the framework's C++

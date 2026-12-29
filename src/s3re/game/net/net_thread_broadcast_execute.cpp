@@ -27,7 +27,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -59,10 +59,8 @@ constexpr std::uint32_t kSendGuaranteed = 1;
 }  // namespace
 
 void CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void* edx);
-using BroadcastFn = decltype(&CNetThread_BroadcastCorrectExecuteTo);
 
-S3RE_HOOK(0x0046f250, CNetThread_BroadcastCorrectExecuteTo, decltype(&CNetThread_BroadcastCorrectExecuteTo), Original_CNetThread_BroadcastCorrectExecuteTo,
-          CNetThread_BroadcastCorrectExecuteTo);
+S3RE_FUNCTION(0x0046f250, CNetThread_BroadcastCorrectExecuteTo);
 
 // Purpose: Once every network player has reported how far it may execute,
 // fixes the step all may run to (the largest reported) and announces it

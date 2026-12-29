@@ -65,7 +65,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -147,8 +147,6 @@ constexpr std::uint32_t kRingPiles = 6;
 
 // TileDistance (stdcall) called as a thiscall on the world, as the original
 // does (the world in ECX is unused): S3RE_CALL_AS with this type.
-using TileDistanceThisFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                             std::uint32_t x1, std::uint32_t y1);
 
 // Record access by number (the numbers are not range-checked, as in the
 // original).
@@ -1367,8 +1365,6 @@ std::uint32_t CGameData_UpdateEconomy(CGameData* world, void*) {
     return next;
 }
 
-using UpdateEconomyFn = decltype(&CGameData_UpdateEconomy);
-S3RE_HOOK(0x004e05e0, CGameData_UpdateEconomy, UpdateEconomyFn, Original_CGameData_UpdateEconomy,
-          CGameData_UpdateEconomy);
+S3RE_FUNCTION(0x004e05e0, CGameData_UpdateEconomy);
 
 }  // namespace s3re::game

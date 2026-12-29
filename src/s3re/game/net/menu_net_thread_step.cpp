@@ -72,7 +72,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -369,8 +369,6 @@ void UpdateSession(menus::CNetThread& thread) {
 }
 
 }  // namespace
-
-using StepFn = void (*)(menus::CNetThread* self, void* edx);
 
 void menus::CNetThread::Step() {
     auto& thread = *this;

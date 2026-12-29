@@ -33,7 +33,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -148,8 +148,6 @@ void CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*s
     Free(&label);
 }
 
-using OnOptionButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00475640, CMainMenu_OnOptionButton,decltype(&CMainMenu_OnOptionButton), Original_CMainMenu_OnOptionButton,
-          CMainMenu_OnOptionButton);
+S3RE_FUNCTION(0x00475640, CMainMenu_OnOptionButton);
 
 }  // namespace s3re::game

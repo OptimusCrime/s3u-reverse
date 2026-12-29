@@ -50,7 +50,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/handles.h"
 #include "system/program.h"
@@ -81,7 +81,7 @@ const unsigned char* HostCrt_Mbsrchr(const unsigned char* text,
 }  // namespace s3re::msvc6
 
 // Our replacement called here. Its registration is
-// the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_HOOK_ALWAYS): the
+// the --lobby tooling hook (tooling/lobby_start.cpp, S3RE_TOOLED_FUNCTION): the
 // injected build still calls the address and so the tooling; the direct
 // build calls the replacement itself.
 namespace s3re::game::config_registry {
@@ -180,7 +180,6 @@ void CreateSynchronization(CConsoleThread* thread) {
     }
     g_mouseTypeChanged = event;
     if (event == nullptr) {
-        using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line);
         Win32_ThrowOutOfMemory(texts::kLpMouseTypeChanged.c_str(),
                                            texts::kConsoleInitFile.c_str(), kEventLine);
     }
@@ -316,8 +315,7 @@ void CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part,
         framework::ThreadOverridePlace<framework::CGameAppDraw>(thread), nullptr);
 }
 
-using OnStartFn = std::uint32_t (*)(std::uint8_t* base, void* edx);
-S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, decltype(&CConsoleThread_OnStart), Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
+S3RE_FUNCTION(0x0040b3f0, CConsoleThread_OnStart);
 
 void CConsoleThread::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
 

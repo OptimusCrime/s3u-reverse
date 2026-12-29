@@ -27,7 +27,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -83,14 +83,12 @@ void png_chunk_error(PngStruct* png, const char* message);
 void png_chunk_warning(PngStruct* png, const char* message);
 void png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
 
-S3RE_HOOK(0x005a9e20, png_error, decltype(&png_error), Original_png_error, png_error);
-S3RE_HOOK(0x005a9e60, png_warning, decltype(&png_warning), Original_png_warning, png_warning);
-using PngFormatBufferFn = decltype(&png_format_buffer);
-S3RE_HOOK(0x005a9ef0, png_format_buffer, PngFormatBufferFn, Original_png_format_buffer, png_format_buffer);
-S3RE_HOOK(0x005a9ea0, png_chunk_error, decltype(&png_chunk_error), Original_png_chunk_error, png_chunk_error);
-S3RE_HOOK(0x005a9f80, png_chunk_warning, decltype(&png_chunk_warning), Original_png_chunk_warning, png_chunk_warning);
-using PngSetErrorFn = decltype(&png_set_error_fn);
-S3RE_HOOK(0x005a9fe0, png_set_error_fn, PngSetErrorFn, Original_png_set_error_fn, png_set_error_fn);
+S3RE_FUNCTION(0x005a9e20, png_error);
+S3RE_FUNCTION(0x005a9e60, png_warning);
+S3RE_FUNCTION(0x005a9ef0, png_format_buffer);
+S3RE_FUNCTION(0x005a9ea0, png_chunk_error);
+S3RE_FUNCTION(0x005a9f80, png_chunk_warning);
+S3RE_FUNCTION(0x005a9fe0, png_set_error_fn);
 
 // Purpose: libpng's fatal error: reports the message and jumps back to the
 // decoder's setjmp (PaintLib's handler throws a CTextException first).

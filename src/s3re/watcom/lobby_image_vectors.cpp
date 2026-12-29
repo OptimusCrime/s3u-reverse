@@ -42,7 +42,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -57,8 +57,6 @@ namespace s3re::watcom {
 
 using msvc6::String;
 using game::lobby::ImageDescription;
-
-using ImageVectorFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t a);
 
 std::uint32_t LobbyImageVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);
@@ -111,10 +109,8 @@ void DestroyImageText(String* text) {
 
 }  // namespace
 
-S3RE_HOOK(0x005de720, LobbyImageVector_BareResize, decltype(&LobbyImageVector_BareResize), Original_LobbyImageVector_BareResize,
-          LobbyImageVector_BareResize);
-S3RE_HOOK(0x005e07b0, LobbyImageVector_CopyPart, decltype(&LobbyImageVector_CopyPart), Original_LobbyImageVector_CopyPart,
-          LobbyImageVector_CopyPart);
+S3RE_FUNCTION(0x005de720, LobbyImageVector_BareResize);
+S3RE_FUNCTION(0x005e07b0, LobbyImageVector_CopyPart);
 
 // Purpose: reallocates the image description list of a lobby group to n
 // entries, keeping the first ones.
@@ -172,9 +168,7 @@ std::uint32_t LobbyImageVector_CopyPart(VectorBase* self, void* /*edx*/, const s
 
 std::uint32_t LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
                                         const ImageDescription* value);
-using ImageInsertFn = decltype(&LobbyImageVector_InsertAt);
-S3RE_HOOK(0x005f4390, LobbyImageVector_InsertAt, ImageInsertFn, Original_LobbyImageVector_InsertAt,
-          LobbyImageVector_InsertAt);
+S3RE_FUNCTION(0x005f4390, LobbyImageVector_InsertAt);
 
 namespace {
 

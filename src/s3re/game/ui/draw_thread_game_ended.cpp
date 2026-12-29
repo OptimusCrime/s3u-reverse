@@ -55,7 +55,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
 #include "game/ui/screen_dialogs_layout.h"
@@ -350,10 +350,8 @@ void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& stat
 
 std::uint32_t MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using OnGameEndedFn = decltype(&MenuDrawThread_OnGameEnded);
 
-S3RE_HOOK(0x00496190, MenuDrawThread_OnGameEnded, OnGameEndedFn, Original_MenuDrawThread_OnGameEnded,
-          MenuDrawThread_OnGameEnded);
+S3RE_FUNCTION(0x00496190, MenuDrawThread_OnGameEnded);
 
 // Purpose: After a game has ended, decides where the menus go: back to the
 // lobby logon after online play, to the main menu, or on in the campaign

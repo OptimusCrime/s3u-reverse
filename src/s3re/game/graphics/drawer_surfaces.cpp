@@ -65,7 +65,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/virtual_class.h"
 #include "system/windowing.h"
@@ -142,22 +142,11 @@ void CDrawer_ReleaseSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphic
 std::uint32_t CDrawer_CreateSurfaces(CDrawer* self, void* edx, std::uint32_t flag);
 std::uint32_t CDrawer_SetConfiguredDisplayMode(CDrawer* self, void* edx);
 
-using SetMouseCursorFn = decltype(&CDrawer_SetMouseCursor);
-using RestoreSurfacesFn = decltype(&CDrawer_RestoreSurfaces);
-using ReleaseSurfacesFn = decltype(&CDrawer_ReleaseSurfaces);
-using CreateSurfacesFn = decltype(&CDrawer_CreateSurfaces);
-using SetConfiguredDisplayModeFn = decltype(&CDrawer_SetConfiguredDisplayMode);
-
-S3RE_HOOK(0x0042cb60, CDrawer_SetMouseCursor, SetMouseCursorFn, Original_CDrawer_SetMouseCursor,
-          CDrawer_SetMouseCursor);
-S3RE_HOOK(0x0042cb30, CDrawer_RestoreSurfaces, RestoreSurfacesFn, Original_CDrawer_RestoreSurfaces,
-          CDrawer_RestoreSurfaces);
-S3RE_HOOK(0x0042caa0, CDrawer_ReleaseSurfaces, ReleaseSurfacesFn, Original_CDrawer_ReleaseSurfaces,
-          CDrawer_ReleaseSurfaces);
-S3RE_HOOK(0x0042ca90, CDrawer_CreateSurfaces, CreateSurfacesFn, Original_CDrawer_CreateSurfaces,
-          CDrawer_CreateSurfaces);
-S3RE_HOOK(0x0042ca70, CDrawer_SetConfiguredDisplayMode, SetConfiguredDisplayModeFn,
-          Original_CDrawer_SetConfiguredDisplayMode, CDrawer_SetConfiguredDisplayMode);
+S3RE_FUNCTION(0x0042cb60, CDrawer_SetMouseCursor);
+S3RE_FUNCTION(0x0042cb30, CDrawer_RestoreSurfaces);
+S3RE_FUNCTION(0x0042caa0, CDrawer_ReleaseSurfaces);
+S3RE_FUNCTION(0x0042ca90, CDrawer_CreateSurfaces);
+S3RE_FUNCTION(0x0042ca70, CDrawer_SetConfiguredDisplayMode);
 
 // Purpose: changes the mouse cursor (pointer, wait, building placement,
 // ...): drawn into the software cursor's surface, or as the Windows cursor

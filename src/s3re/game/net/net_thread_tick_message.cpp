@@ -22,7 +22,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -91,12 +91,9 @@ net::CExecuteType* Element(ExecuteTypes* v, std::uint32_t index) {
 
 }  // namespace
 
-using OnLogicCurrentStepFn = std::uint32_t (*)(net::NetThread* self, void* edx, const TickMessage* message);
-
 void CNetThread_OnLogicCurrentStep(net::NetThread* self, void* edx, const TickMessage* message);
 
-S3RE_HOOK(0x0046c170, CNetThread_OnLogicCurrentStep,decltype(&CNetThread_OnLogicCurrentStep), Original_CNetThread_OnLogicCurrentStep,
-          CNetThread_OnLogicCurrentStep);
+S3RE_FUNCTION(0x0046c170, CNetThread_OnLogicCurrentStep);
 
 // Purpose: Probably the net thread's handling of a "tick" message: passes
 // the commands stored for the next tick on to the logic and acknowledges.

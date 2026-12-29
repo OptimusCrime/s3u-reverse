@@ -70,7 +70,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -572,9 +572,7 @@ void QueueMarkers(Drawing& d) {
 void CDrawer_QueueLandscapeObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                   std::uint32_t row, std::uint32_t x, std::uint32_t y,
                                   std::uint32_t object);
-using QueueLandscapeObjectFn = decltype(&CDrawer_QueueLandscapeObject);
-S3RE_HOOK(0x004d3050, CDrawer_QueueLandscapeObject, QueueLandscapeObjectFn, Original_CDrawer_QueueLandscapeObject,
-          CDrawer_QueueLandscapeObject);
+S3RE_FUNCTION(0x004d3050, CDrawer_QueueLandscapeObject);
 
 // Purpose: Queues the landscape object of a visible map cell (trees,
 // stones, fields, the water animation) and the markers drawn on the cell,

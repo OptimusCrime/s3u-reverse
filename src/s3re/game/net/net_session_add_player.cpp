@@ -50,7 +50,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -221,13 +221,10 @@ void BuildGameSetup(GameSetupPacket* packet) {
 
 std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(
     framework::CGameNetSession* self, void* edx, const framework::CreatePlayerMessage* message);  // game/framework/directx_netsession_game.cpp
-using OnCreatePlayerFn = std::uint32_t (*)(net::NetSession* self, void* edx,
-                                           const framework::CreatePlayerMessage* message);
 std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self, void* edx,
                                          const framework::CreatePlayerMessage* message);
 
-S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, decltype(&CNetSession_OnCreatePlayer), Original_CNetSession_OnCreatePlayer,
-          CNetSession_OnCreatePlayer);
+S3RE_FUNCTION(0x00470490, CNetSession_OnCreatePlayer);
 
 std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessage* message) {
     return CNetSession_OnCreatePlayer(this, nullptr, message);

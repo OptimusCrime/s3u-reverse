@@ -84,7 +84,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/framework/app_thread.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -644,8 +644,7 @@ void RevealWholeMap(CLogicThread* self) {
 
 void CLogicThread_OnStart(CLogicThread* self, void* edx);
 
-using OnStartFn = decltype(&CLogicThread_OnStart);
-S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnStart, CLogicThread_OnStart);
+S3RE_FUNCTION(0x0053c9e0, CLogicThread_OnStart);
 
 // Purpose: Starts the logic thread: builds the game's world from the
 // savegame, random map or map chosen in the menus, sets up the players and

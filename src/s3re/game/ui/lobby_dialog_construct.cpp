@@ -70,7 +70,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -421,7 +421,6 @@ s3re::game::CLobbyDialog* CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gf
     });
 }
 
-S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, decltype(&CLobbyDialog_Construct), Original_CLobbyDialog_Construct,
-          CLobbyDialog_Construct);
+S3RE_FUNCTION(0x0043e800, CLobbyDialog_Construct);
 
 }  // namespace s3re::game::ui

@@ -35,7 +35,7 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -118,11 +118,9 @@ void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
 
 }  // namespace
 
-using SendPlayerSetupsFn = std::uint32_t (*)(net::NetSession* self, void* edx, std::uint32_t closed);
 void CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
 
-S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPlayerSetups), Original_CNetSession_SendPlayerSetups,
-          CNetSession_SendPlayerSetups);
+S3RE_FUNCTION(0x004718b0, CNetSession_SendPlayerSetups);
 
 // Purpose: sends every player's setup (race, team, colour, ...) to all
 // players in one message, probably so the joined players' game launch

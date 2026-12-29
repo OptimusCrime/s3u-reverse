@@ -34,7 +34,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -69,12 +69,9 @@ std::uint32_t FirstPendingValue(net::NetThread* thread) {
 
 }  // namespace
 
-using SendStepMessagesFn = std::uint32_t (*)(net::NetThread* self, void* edx);
-
 void CNetThread_SendStepMessages(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages,decltype(&CNetThread_SendStepMessages), Original_CNetThread_SendStepMessages,
-          CNetThread_SendStepMessages);
+S3RE_FUNCTION(0x0046b270, CNetThread_SendStepMessages);
 
 // Purpose: Probably the net thread's regular send: the host tells every
 // other player up to which step the game may run (with ping information

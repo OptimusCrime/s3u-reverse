@@ -48,7 +48,7 @@
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -131,12 +131,6 @@ void BlockTiles(CGameData* world, std::uint32_t tile, std::uint32_t blockMode) {
 }
 
 }  // namespace
-
-using Scatter2Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
-using Scatter3Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                     std::uint32_t c);
-using Scatter6Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                     std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f);
 
 // Purpose: Map generation: scatters clusters of a resource value over suitable land (probably the hidden
 // resources a geologist finds: coal, iron, gold, stone).
@@ -241,15 +235,10 @@ void CGameData_ScatterObjectGroups(CGameData* world, void*, std::uint32_t requir
     }
 }
 
-S3RE_HOOK(0x0051ad40, CGameData_ScatterTileByte11, decltype(&CGameData_ScatterTileByte11), Original_CGameData_ScatterTileByte11,
-          CGameData_ScatterTileByte11);
-S3RE_HOOK(0x0051aed0, CGameData_ScatterTerrainNear, decltype(&CGameData_ScatterTerrainNear), Original_CGameData_ScatterTerrainNear,
-          CGameData_ScatterTerrainNear);
-using Scatter5Fn = decltype(&CGameData_ScatterObjects);
-S3RE_HOOK(0x0051b010, CGameData_ScatterObjects, Scatter5Fn, Original_CGameData_ScatterObjects,
-          CGameData_ScatterObjects);
-S3RE_HOOK(0x0051b1a0, CGameData_ScatterObjectGroups, decltype(&CGameData_ScatterObjectGroups), Original_CGameData_ScatterObjectGroups,
-          CGameData_ScatterObjectGroups);
+S3RE_FUNCTION(0x0051ad40, CGameData_ScatterTileByte11);
+S3RE_FUNCTION(0x0051aed0, CGameData_ScatterTerrainNear);
+S3RE_FUNCTION(0x0051b010, CGameData_ScatterObjects);
+S3RE_FUNCTION(0x0051b1a0, CGameData_ScatterObjectGroups);
 
 // ---------------------------------------------------------------------------
 // CGameData::ReplaceTerrainNextTo (0x00519270): (terrain, neighbour,
@@ -286,9 +275,7 @@ void CGameData_ReplaceTerrainNextTo(CGameData* world, void*, std::uint32_t terra
     }
 }
 
-using ReplaceNextToFn = decltype(&CGameData_ReplaceTerrainNextTo);
-S3RE_HOOK(0x00519270, CGameData_ReplaceTerrainNextTo, ReplaceNextToFn, Original_CGameData_ReplaceTerrainNextTo,
-          CGameData_ReplaceTerrainNextTo);
+S3RE_FUNCTION(0x00519270, CGameData_ReplaceTerrainNextTo);
 
 // ---------------------------------------------------------------------------
 // CGameData::ExpandTerrain (0x00519440): (terrain, into): one growth step:
@@ -308,10 +295,6 @@ S3RE_HOOK(0x00519270, CGameData_ReplaceTerrainNextTo, ReplaceNextToFn, Original_
 // (0x51a400) later turns the marks into a border terrain. EAX = mapSize - 1.
 // thiscall, ret 4. Called 4 times by CGameData::GenerateRandomMap, always with 0x10.
 // ---------------------------------------------------------------------------
-
-using ExpandTerrainFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t terrain,
-                                          std::uint32_t into);
-using MarkTerrainEdgeFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t terrain);
 
 namespace {
 constexpr std::uint32_t kGrowthMark = 0xf0;
@@ -348,9 +331,7 @@ void CGameData_MarkTerrainEdge(CGameData* world, void*, std::uint32_t terrain) {
     static_cast<std::uint32_t>(MapSize(world) - 1);
 }
 
-S3RE_HOOK(0x00519440, CGameData_ExpandTerrain, decltype(&CGameData_ExpandTerrain), Original_CGameData_ExpandTerrain,
-          CGameData_ExpandTerrain);
-S3RE_HOOK(0x0051a2e0, CGameData_MarkTerrainEdge, decltype(&CGameData_MarkTerrainEdge), Original_CGameData_MarkTerrainEdge,
-          CGameData_MarkTerrainEdge);
+S3RE_FUNCTION(0x00519440, CGameData_ExpandTerrain);
+S3RE_FUNCTION(0x0051a2e0, CGameData_MarkTerrainEdge);
 
 }  // namespace s3re::game

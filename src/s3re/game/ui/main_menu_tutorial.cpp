@@ -41,7 +41,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -213,8 +213,6 @@ void CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /
     StartTutorial(self, listA.Plain(), listB.Plain());
 }
 
-using OnTutorialButtonFn = std::uint32_t (*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x004753c0, CMainMenu_OnTutorialButton,decltype(&CMainMenu_OnTutorialButton), Original_CMainMenu_OnTutorialButton,
-          CMainMenu_OnTutorialButton);
+S3RE_FUNCTION(0x004753c0, CMainMenu_OnTutorialButton);
 
 }  // namespace s3re::game

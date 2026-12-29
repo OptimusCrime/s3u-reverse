@@ -12,7 +12,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstdint>
@@ -42,8 +42,7 @@ BlackBoardAgent* NewAgent(std::int32_t line) {
 
 ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);
 
-using CreateAgentFn = decltype(&AI_CreateAgent);
-S3RE_HOOK(0x0056f6d0, AI_CreateAgent, CreateAgentFn, Original_AI_CreateAgent, AI_CreateAgent);
+S3RE_FUNCTION(0x0056f6d0, AI_CreateAgent);
 
 // Purpose: Makes a computer player's agent of a kind (economy, attack,
 // safety, map worker, the request handlers, ...).

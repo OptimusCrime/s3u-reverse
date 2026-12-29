@@ -30,7 +30,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/ui/text_by_id.h"
 #include "msvc6/string.h"
 
@@ -98,12 +98,8 @@ void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void*) {
     CTextButton_DestroyPart(self);
 }
 
-using TextButtonConstructFn = decltype(&CTextButton_Construct);
-S3RE_HOOK(0x0041b470, CTextButton_Construct, TextButtonConstructFn, Original_CTextButton_Construct,
-          CTextButton_Construct);
-using TextButtonConstructIdFn = decltype(&CTextButton_ConstructTextId);
-S3RE_HOOK(0x0041b640, CTextButton_ConstructTextId, TextButtonConstructIdFn, Original_CTextButton_ConstructTextId,
-          CTextButton_ConstructTextId);
-S3RE_HOOK(0x0042ab70, CTextButton_Destroy, decltype(&CTextButton_Destroy), Original_CTextButton_Destroy, CTextButton_Destroy);
+S3RE_FUNCTION(0x0041b470, CTextButton_Construct);
+S3RE_FUNCTION(0x0041b640, CTextButton_ConstructTextId);
+S3RE_FUNCTION(0x0042ab70, CTextButton_Destroy);
 
 }  // namespace s3re::game

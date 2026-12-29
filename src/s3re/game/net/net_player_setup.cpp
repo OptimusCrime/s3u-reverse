@@ -64,7 +64,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
 #include "system/clock.h"
@@ -303,15 +303,12 @@ std::uint32_t DirkPlayer_PingBars(DirkPlayer* self, void*) {
     return 7 - above;
 }
 
-using ThisFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using This1Fn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-S3RE_HOOK(0x0049ded0, CEventFile_SetHeaderValue,decltype(&CEventFile_SetHeaderValue), Original_CEventFile_SetHeaderValue,
-          CEventFile_SetHeaderValue);
-S3RE_HOOK(0x0049dda0, CEventFile_Close, decltype(&CEventFile_Close), Original_CEventFile_Close, CEventFile_Close);
-S3RE_HOOK(0x0049ddf0, CEventFile_WriteEvent, decltype(&CEventFile_WriteEvent), Original_CEventFile_WriteEvent, CEventFile_WriteEvent);
-S3RE_HOOK(0x0049de10, CEventFile_ReadEvent, decltype(&CEventFile_ReadEvent), Original_CEventFile_ReadEvent, CEventFile_ReadEvent);
-S3RE_HOOK(0x0049fbb0, DirkPlayer_NetPlayer, decltype(&DirkPlayer_NetPlayer), Original_DirkPlayer_NetPlayer, DirkPlayer_NetPlayer);
-S3RE_HOOK(0x0049f4c0, DirkPlayer_Byte60, decltype(&DirkPlayer_Byte60), Original_DirkPlayer_Byte60, DirkPlayer_Byte60);
+S3RE_FUNCTION(0x0049ded0, CEventFile_SetHeaderValue);
+S3RE_FUNCTION(0x0049dda0, CEventFile_Close);
+S3RE_FUNCTION(0x0049ddf0, CEventFile_WriteEvent);
+S3RE_FUNCTION(0x0049de10, CEventFile_ReadEvent);
+S3RE_FUNCTION(0x0049fbb0, DirkPlayer_NetPlayer);
+S3RE_FUNCTION(0x0049f4c0, DirkPlayer_Byte60);
 
 // Getters of other classes that the linker folded with DirkPlayer's offsets,
 // under DirkPlayer's type (the methods
@@ -327,22 +324,16 @@ std::uint8_t DirkPlayer_IsLocal(const DirkPlayer* self, void*) {
 std::uint32_t DirkPlayer_GetRequestStamp(const DirkPlayer* self, void*) {
     return self->request74;
 }
-S3RE_HOOK(0x0049f4e0, DirkPlayer_Value58, decltype(&DirkPlayer_Value58), Original_DirkPlayer_Value58, DirkPlayer_Value58);
-S3RE_HOOK(0x0049f540, DirkPlayer_RequestedRace, decltype(&DirkPlayer_RequestedRace), Original_DirkPlayer_RequestedRace,
-          DirkPlayer_RequestedRace);
-S3RE_HOOK(0x0049f600, DirkPlayer_Flag54, decltype(&DirkPlayer_Flag54), Original_DirkPlayer_Flag54, DirkPlayer_Flag54);
-S3RE_HOOK(0x0049f610, DirkPlayer_SetFlag54,decltype(&DirkPlayer_SetFlag54), Original_DirkPlayer_SetFlag54,
-          DirkPlayer_SetFlag54);
-S3RE_HOOK(0x0049f4f0, DirkPlayer_SetValue58,decltype(&DirkPlayer_SetValue58), Original_DirkPlayer_SetValue58,
-          DirkPlayer_SetValue58);
-S3RE_HOOK(0x0049f520, DirkPlayer_SetRace,decltype(&DirkPlayer_SetRace), Original_DirkPlayer_SetRace, DirkPlayer_SetRace);
-S3RE_HOOK(0x0049fea0, DirkPlayer_RefreshSlots,decltype(&DirkPlayer_RefreshSlots), Original_DirkPlayer_RefreshSlots,
-          DirkPlayer_RefreshSlots);
-S3RE_HOOK(0x0049f550, DirkPlayer_SetRequestedRace,decltype(&DirkPlayer_SetRequestedRace), Original_DirkPlayer_SetRequestedRace,
-          DirkPlayer_SetRequestedRace);
-S3RE_HOOK(0x0049f5a0, DirkPlayer_RequestParty,decltype(&DirkPlayer_RequestParty), Original_DirkPlayer_RequestParty,
-          DirkPlayer_RequestParty);
-S3RE_HOOK(0x0049fae0, DirkPlayer_AddPing,decltype(&DirkPlayer_AddPing), Original_DirkPlayer_AddPing, DirkPlayer_AddPing);
-S3RE_HOOK(0x0049fb20, DirkPlayer_PingBars, decltype(&DirkPlayer_PingBars), Original_DirkPlayer_PingBars, DirkPlayer_PingBars);
+S3RE_FUNCTION(0x0049f4e0, DirkPlayer_Value58);
+S3RE_FUNCTION(0x0049f540, DirkPlayer_RequestedRace);
+S3RE_FUNCTION(0x0049f600, DirkPlayer_Flag54);
+S3RE_FUNCTION(0x0049f610, DirkPlayer_SetFlag54);
+S3RE_FUNCTION(0x0049f4f0, DirkPlayer_SetValue58);
+S3RE_FUNCTION(0x0049f520, DirkPlayer_SetRace);
+S3RE_FUNCTION(0x0049fea0, DirkPlayer_RefreshSlots);
+S3RE_FUNCTION(0x0049f550, DirkPlayer_SetRequestedRace);
+S3RE_FUNCTION(0x0049f5a0, DirkPlayer_RequestParty);
+S3RE_FUNCTION(0x0049fae0, DirkPlayer_AddPing);
+S3RE_FUNCTION(0x0049fb20, DirkPlayer_PingBars);
 
 }  // namespace s3re::game

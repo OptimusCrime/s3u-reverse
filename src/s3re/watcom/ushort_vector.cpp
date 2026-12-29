@@ -6,7 +6,7 @@
 // afterwards (e.g. DirkPlayer's vector at +0x38: length +0x14 = 0,
 // +0x18 = 5, vtable 0x657410). Layout as in ptr_vector.h.
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/bare_vector.h"
 
@@ -27,9 +27,7 @@ static_assert(sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>)
 
 UShortVectorBase* WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
 
-using UShortVectorConstructFn = decltype(&WCBareVectorBase_UShort_Construct);
-S3RE_HOOK(0x00462df0, WCBareVectorBase_UShort_Construct, UShortVectorConstructFn,
-          Original_WCBareVectorBase_UShort_Construct, WCBareVectorBase_UShort_Construct);
+S3RE_FUNCTION(0x00462df0, WCBareVectorBase_UShort_Construct);
 
 // Purpose: Sets up an empty Watcom vector of 16-bit values with room for n
 // of them (a member of the player setups and of menu objects).

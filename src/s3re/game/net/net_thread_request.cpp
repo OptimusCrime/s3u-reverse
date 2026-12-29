@@ -28,7 +28,7 @@
 #include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -118,12 +118,10 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
 
 std::uint32_t CNetThread_OnNetRequest(NetThread* self, void* edx, const std::uint8_t* message,
                                       std::uint32_t player);
-using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
 
-// The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
+// The hook (S3RE_TOOLED_FUNCTION, for --net-fixed-delay) is registered in
 // tooling/net_schedule.cpp: it runs this function, or the original in
 // original mode, with the tooling around it.
-extern OnNetRequestFn Original_CNetThread_OnNetRequest;
 
 // Purpose: Another player asks us to announce its command: unless it is
 // already pending, the request is stamped with the step it may execute

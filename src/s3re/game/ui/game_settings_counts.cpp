@@ -46,7 +46,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/game_settings_vectors.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 
@@ -83,7 +83,6 @@ const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
 }
 
 std::uint32_t SetupType(const DirkPlayer* setup) {
-    using GetterFn = std::uint32_t (*)(const DirkPlayer* self, void* edx);
     return setup->Type();
 }
 
@@ -138,7 +137,6 @@ std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self, void*) {
             }
         }
         if (pairs) {
-            using OptionFn = std::uint32_t (*)(GameSettings* self, void* edx);
             const bool option = (self->Option2A() & 0xff) != 0;
             return option ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
@@ -173,7 +171,6 @@ std::uint32_t GameSettings_TeamLayoutKind(GameSettings* self, void*) {
 // from the game launch dialog, telling the network code when the local
 // player leaves its slot.
 void GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type) {
-    using SetupGetterFn = std::uint32_t (*)(const DirkPlayer* self, void* edx);
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(&self->lock);
     const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
@@ -225,17 +222,10 @@ CTeam* GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
                            &CTeam_Destroy);
 }
 
-using CountFn = std::uint32_t (*)(GameSettings* self, void* edx);
-S3RE_HOOK(0x00435ac0, GameSettings_HumanPlayerCount, decltype(&GameSettings_HumanPlayerCount), Original_GameSettings_HumanPlayerCount,
-          GameSettings_HumanPlayerCount);
-S3RE_HOOK(0x00435ca0, GameSettings_ComputerPlayerCount, decltype(&GameSettings_ComputerPlayerCount), Original_GameSettings_ComputerPlayerCount,
-          GameSettings_ComputerPlayerCount);
-using TeamAtFn = decltype(&GameSettings_TeamAt);
-S3RE_HOOK(0x00435680, GameSettings_TeamAt, TeamAtFn, Original_GameSettings_TeamAt, GameSettings_TeamAt);
-S3RE_HOOK(0x00436b90, GameSettings_TeamLayoutKind, decltype(&GameSettings_TeamLayoutKind), Original_GameSettings_TeamLayoutKind,
-          GameSettings_TeamLayoutKind);
-using SetPlayerTypeFn = decltype(&GameSettings_SetPlayerType);
-S3RE_HOOK(0x004347f0, GameSettings_SetPlayerType, SetPlayerTypeFn, Original_GameSettings_SetPlayerType,
-          GameSettings_SetPlayerType);
+S3RE_FUNCTION(0x00435ac0, GameSettings_HumanPlayerCount);
+S3RE_FUNCTION(0x00435ca0, GameSettings_ComputerPlayerCount);
+S3RE_FUNCTION(0x00435680, GameSettings_TeamAt);
+S3RE_FUNCTION(0x00436b90, GameSettings_TeamLayoutKind);
+S3RE_FUNCTION(0x004347f0, GameSettings_SetPlayerType);
 
 }  // namespace s3re::game

@@ -39,7 +39,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/replacements.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/leftover_register.h"
 
 #include <cstddef>
@@ -79,12 +79,8 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
 std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
                                         std::uint16_t* y);
 
-using SameTypeFn = decltype(&AI_HasSameTypeWorkAreaNear);
-S3RE_HOOK(0x0058e390, AI_HasSameTypeWorkAreaNear, SameTypeFn, Original_AI_HasSameTypeWorkAreaNear,
-          AI_HasSameTypeWorkAreaNear);
-using WaterworksFn = decltype(&AI_FindWaterworksWorkArea);
-S3RE_HOOK(0x0059ba90, AI_FindWaterworksWorkArea, WaterworksFn, Original_AI_FindWaterworksWorkArea,
-          AI_FindWaterworksWorkArea);
+S3RE_FUNCTION(0x0058e390, AI_HasSameTypeWorkAreaNear);
+S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
 
 // Purpose: Whether another finished building of the same type and player
 // already works near a place (its work area within twice the type's work
@@ -109,7 +105,6 @@ std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t*
             continue;
         }
         const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t (*)(const std::uint32_t* building);
         if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
             continue;
         }

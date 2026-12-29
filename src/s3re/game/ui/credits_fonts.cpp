@@ -33,7 +33,7 @@
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/throw.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
@@ -114,18 +114,11 @@ void Credits_TextStueck_Measure(TextPiece* self, void* edx, void* dc);
 void Credits_TextStueck_Draw(TextPiece* self, void* edx, void* dc, void** current);
 void Credits_Scroller_Draw(Scroller* self, void* edx, void* dc, const std::int32_t* rect);
 
-using CreateFontFn = decltype(&Credits_TextStyle_CreateFont);
-S3RE_HOOK(0x005a1aa0, Credits_TextStyle_CreateFont, CreateFontFn, Original_Credits_TextStyle_CreateFont,
-          Credits_TextStyle_CreateFont);
-using AddFn = decltype(&Credits_FontCache_Add);
-S3RE_HOOK(0x005a1df0, Credits_FontCache_Add, AddFn, Original_Credits_FontCache_Add, Credits_FontCache_Add);
-using MeasureFn = decltype(&Credits_TextStueck_Measure);
-S3RE_HOOK(0x005a1cc0, Credits_TextStueck_Measure, MeasureFn, Original_Credits_TextStueck_Measure,
-          Credits_TextStueck_Measure);
-using DrawFn = decltype(&Credits_TextStueck_Draw);
-S3RE_HOOK(0x005a1930, Credits_TextStueck_Draw, DrawFn, Original_Credits_TextStueck_Draw, Credits_TextStueck_Draw);
-using ScrollerDrawFn = decltype(&Credits_Scroller_Draw);
-S3RE_HOOK(0x005a1bf0, Credits_Scroller_Draw, ScrollerDrawFn, Original_Credits_Scroller_Draw, Credits_Scroller_Draw);
+S3RE_FUNCTION(0x005a1aa0, Credits_TextStyle_CreateFont);
+S3RE_FUNCTION(0x005a1df0, Credits_FontCache_Add);
+S3RE_FUNCTION(0x005a1cc0, Credits_TextStueck_Measure);
+S3RE_FUNCTION(0x005a1930, Credits_TextStueck_Draw);
+S3RE_FUNCTION(0x005a1bf0, Credits_Scroller_Draw);
 
 // Purpose: Creates the GDI font of a credits text style (bold, italic,
 // underline from its flags).

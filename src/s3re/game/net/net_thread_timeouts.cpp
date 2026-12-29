@@ -46,7 +46,7 @@
 #include "game/logic/message_queue.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -88,11 +88,9 @@ const int* At(watcom::WCValSortedVector<int>& vector, std::uint32_t i) {
 
 }  // namespace
 
-using ReportSilentPlayersFn = std::uint32_t (*)(net::NetThread* self, void* edx);
 void CNetThread_ReportSilentPlayers(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers,decltype(&CNetThread_ReportSilentPlayers), Original_CNetThread_ReportSilentPlayers,
-          CNetThread_ReportSilentPlayers);
+S3RE_FUNCTION(0x0046de70, CNetThread_ReportSilentPlayers);
 
 // Purpose: In a network game, tells the game (net -> logic message 3) about
 // players that have been silent too long: nothing received from them, or

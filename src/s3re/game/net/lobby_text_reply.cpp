@@ -46,7 +46,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -155,8 +155,6 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 using lobby::VectorOf;
-
-using TextReplyFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
 
 void LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                              s3re::game::framework::CLMGeneric* message);
@@ -401,8 +399,7 @@ void TakeArguments(LobbySession* session, s3re::game::framework::CLMGeneric* mes
 
 }  // namespace
 
-S3RE_HOOK(0x005d8270, LobbyClient_CLobbySession_vf34_sub48, decltype(&LobbyClient_CLobbySession_vf34_sub48), Original_LobbyClient_CLobbySession_vf34_sub48,
-          LobbyClient_CLobbySession_vf34_sub48);
+S3RE_FUNCTION(0x005d8270, LobbyClient_CLobbySession_vf34_sub48);
 
 // Purpose: receives the lobby server's answer to a text-message request
 // (GetTextMessage): when it is the text asked for, keeps its text and
@@ -435,11 +432,9 @@ std::uint32_t Find(watcom::VectorBase* vector, const lobby::Group* value, std::u
 
 }  // namespace
 
-using AddVisibleGroupFn = std::uint32_t (*)(lobby::Group* self, void* edx, lobby::Group* group);
 void LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* edx, lobby::Group* group);
 
-S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup,decltype(&LobbyClient_CGroup_AddVisibleGroup), Original_LobbyClient_CGroup_AddVisibleGroup,
-          LobbyClient_CGroup_AddVisibleGroup);
+S3RE_FUNCTION(0x005db880, LobbyClient_CGroup_AddVisibleGroup);
 
 // Purpose: adds a group to this group's sorted list of visible groups
 // (asserting that it isn't there yet); used by the lobby protocol's group
@@ -511,8 +506,7 @@ lobby::Group* GroupAt(lobby::GroupVector* groups, std::int32_t i) {
 
 }  // namespace
 
-S3RE_HOOK(0x005d96b0, LobbyClient_CLobbySession_vf31_sub48, decltype(&LobbyClient_CLobbySession_vf31_sub48), Original_LobbyClient_CLobbySession_vf31_sub48,
-          LobbyClient_CLobbySession_vf31_sub48);
+S3RE_FUNCTION(0x005d96b0, LobbyClient_CLobbySession_vf31_sub48);
 
 // Purpose: probably the lobby server's player-status update for the game
 // groups: every group whose flag bit 7 is set takes the status from the
@@ -792,8 +786,7 @@ void HandleGroupList(s3re::game::lobby::CLMMessageHandler* self, lobby::SocketAd
 
 }  // namespace
 
-S3RE_HOOK(0x005d7d60, LobbyClient_CLobbySession_vf35_sub48, decltype(&LobbyClient_CLobbySession_vf35_sub48), Original_LobbyClient_CLobbySession_vf35_sub48,
-          LobbyClient_CLobbySession_vf35_sub48);
+S3RE_FUNCTION(0x005d7d60, LobbyClient_CLobbySession_vf35_sub48);
 
 // Purpose: probably the lobby server's id list of a group (its players or
 // subgroups): stored in the session's copy of that group.
@@ -826,8 +819,7 @@ struct GroupImages {
 
 }  // namespace
 
-S3RE_HOOK(0x005d4e50, LobbyClient_CLobbySession_vf39_sub48, decltype(&LobbyClient_CLobbySession_vf39_sub48), Original_LobbyClient_CLobbySession_vf39_sub48,
-          LobbyClient_CLobbySession_vf39_sub48);
+S3RE_FUNCTION(0x005d4e50, LobbyClient_CLobbySession_vf39_sub48);
 
 // Purpose: probably the lobby server's image list of a group: stored in
 // the session's copy of that group.
@@ -1059,8 +1051,7 @@ void UpdateVisibleGroups(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
 
 }  // namespace
 
-S3RE_HOOK(0x005d8a50, LobbyClient_CLobbySession_vf36_sub48, decltype(&LobbyClient_CLobbySession_vf36_sub48), Original_LobbyClient_CLobbySession_vf36_sub48,
-          LobbyClient_CLobbySession_vf36_sub48);
+S3RE_FUNCTION(0x005d8a50, LobbyClient_CLobbySession_vf36_sub48);
 
 // Purpose: probably the lobby server's update of a group: every group that
 // shows it among its visible groups gets the new data.
@@ -1075,8 +1066,7 @@ void LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* 
 // GetText3 0x5eb490, GetText2 0x5eb2f0, GetText1 0x5eb1c0, GetCount
 // 0x5eb9c0, Lobby_sub_5ebbb0).
 
-S3RE_HOOK(0x005d9090, LobbyClient_CLobbySession_vf37_sub48, decltype(&LobbyClient_CLobbySession_vf37_sub48), Original_LobbyClient_CLobbySession_vf37_sub48,
-          LobbyClient_CLobbySession_vf37_sub48);
+S3RE_FUNCTION(0x005d9090, LobbyClient_CLobbySession_vf37_sub48);
 
 // Purpose: probably another group update from the lobby server (message
 // 33), applied like vf36's to every group that shows the group.
@@ -1101,8 +1091,7 @@ constexpr std::int32_t kGroupSettingsLine = 2065;  // vf21's ASSERT(lpFrom == lp
 
 }  // namespace
 
-S3RE_HOOK(0x005d8580, LobbyClient_CLobbySession_vf21_sub48, decltype(&LobbyClient_CLobbySession_vf21_sub48), Original_LobbyClient_CLobbySession_vf21_sub48,
-          LobbyClient_CLobbySession_vf21_sub48);
+S3RE_FUNCTION(0x005d8580, LobbyClient_CLobbySession_vf21_sub48);
 
 // Purpose: probably the lobby server's new settings of a group: applied to
 // every group that shows it among its visible groups.
@@ -1241,8 +1230,7 @@ void RemoveFromParent(lobby::GroupVector* groups, std::uint32_t index, s3re::gam
 
 }  // namespace
 
-S3RE_HOOK(0x005d5360, LobbyClient_CLobbySession_vf27_sub48, decltype(&LobbyClient_CLobbySession_vf27_sub48), Original_LobbyClient_CLobbySession_vf27_sub48,
-          LobbyClient_CLobbySession_vf27_sub48);
+S3RE_FUNCTION(0x005d5360, LobbyClient_CLobbySession_vf27_sub48);
 
 // Purpose: the lobby server removed a group from another group: the parent
 // group (in the session's list) forgets it.
@@ -1309,8 +1297,7 @@ void TakeServers(LobbySession* session, s3re::game::framework::CLMGeneric* messa
 
 }  // namespace
 
-S3RE_HOOK(0x005cd310, LobbyClient_CLobbySession_vf22_sub48, decltype(&LobbyClient_CLobbySession_vf22_sub48), Original_LobbyClient_CLobbySession_vf22_sub48,
-          LobbyClient_CLobbySession_vf22_sub48);
+S3RE_FUNCTION(0x005cd310, LobbyClient_CLobbySession_vf22_sub48);
 
 // Purpose: the lobby server's answer to the logon (its server list): stores
 // the servers and updates the protocol's players.
@@ -1445,8 +1432,7 @@ void AssertBothCStrings(const char* condition, Thrower thrower, std::int32_t lin
 
 }  // namespace
 
-S3RE_HOOK(0x005ccc50, LobbyClient_CLobbySession_vf29_sub48, decltype(&LobbyClient_CLobbySession_vf29_sub48), Original_LobbyClient_CLobbySession_vf29_sub48,
-          LobbyClient_CLobbySession_vf29_sub48);
+S3RE_FUNCTION(0x005ccc50, LobbyClient_CLobbySession_vf29_sub48);
 
 // Purpose: the index server's answer to the logon: stores its lists, makes
 // the sender the session's server and updates the protocol's players.
@@ -1585,8 +1571,7 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
 
 // Verified by LobbyGroupIds_MatchOriginal (r19-part6: the earlier hang was
 // the test's double throw during unwinding, now one throw per run).
-S3RE_HOOK(0x005d2420, LobbyClient_CLobbySession_vf18_sub48, decltype(&LobbyClient_CLobbySession_vf18_sub48), Original_LobbyClient_CLobbySession_vf18_sub48,
-          LobbyClient_CLobbySession_vf18_sub48);
+S3RE_FUNCTION(0x005d2420, LobbyClient_CLobbySession_vf18_sub48);
 
 // Purpose: the lobby server's chat response: each of its texts becomes a
 // chat message for the session (and is logged).

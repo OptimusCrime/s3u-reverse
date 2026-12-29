@@ -15,7 +15,7 @@
 
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -69,13 +69,10 @@ std::uint32_t TeamVector_ResizeClampLength(TeamVector* vector, void*, std::uint3
     return resized;
 }
 
-S3RE_HOOK(0x004373b0, GameSettings_ClearSlotInfosRequested,decltype(&GameSettings_ClearSlotInfosRequested), Original_GameSettings_ClearSlotInfosRequested,
-          GameSettings_ClearSlotInfosRequested);
-S3RE_HOOK(0x004373f0, GameSettings_LocalNetId, decltype(&GameSettings_LocalNetId), Original_GameSettings_LocalNetId, GameSettings_LocalNetId);
-S3RE_HOOK(0x00437430, GameSettings_SavedTickAndSeed,decltype(&GameSettings_SavedTickAndSeed), Original_GameSettings_SavedTickAndSeed,
-          GameSettings_SavedTickAndSeed);
+S3RE_FUNCTION(0x004373b0, GameSettings_ClearSlotInfosRequested);
+S3RE_FUNCTION(0x004373f0, GameSettings_LocalNetId);
+S3RE_FUNCTION(0x00437430, GameSettings_SavedTickAndSeed);
 using Member1 = decltype(&TeamVector_ResizeClampLength);
-S3RE_HOOK(0x004382a0, TeamVector_ResizeClampLength, Member1, Original_TeamVector_ResizeClampLength,
-          TeamVector_ResizeClampLength);
+S3RE_FUNCTION(0x004382a0, TeamVector_ResizeClampLength);
 
 }  // namespace s3re::game

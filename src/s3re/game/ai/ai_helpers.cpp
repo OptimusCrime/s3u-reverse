@@ -63,7 +63,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -106,13 +106,8 @@ constexpr std::uint32_t kResetAgentDataResult = 10;
 
 }  // namespace
 
-using SetCurrentPlayerFn = std::uint32_t (*)(void* player);
 std::uint32_t AI_BuildingArea(const std::uint16_t* building);
 std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y);
-using WordListFn = std::uint32_t (*)(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
-using GridCellFn = ai::AiGridCell* (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-using FreeGridFn = void (*)(ai::AiLandEvaluation* self, void* edx);
-using SetWord4Fn = std::uint16_t (*)(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
 void AI_SetCurrentPlayer(ai::ComputerPlayer* player);
 std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
@@ -128,7 +123,7 @@ void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* edx);
 void AI_CopySixBytes(void* dst, const void* src);
 void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
-S3RE_HOOK(0x00551a30, AI_SetCurrentPlayer, decltype(&AI_SetCurrentPlayer), Original_AI_SetCurrentPlayer, AI_SetCurrentPlayer);
+S3RE_FUNCTION(0x00551a30, AI_SetCurrentPlayer);
 
 // Purpose: Makes a computer player the current one before it takes its turn:
 // the AI code finds "its" player number, settings and working data through
@@ -141,7 +136,7 @@ void AI_SetCurrentPlayer(ai::ComputerPlayer* player) {
     g_aiPlayerData = computer->data;
 }
 
-S3RE_HOOK(0x00551970, AI_WordListInsert, decltype(&AI_WordListInsert), Original_AI_WordListInsert, AI_WordListInsert);
+S3RE_FUNCTION(0x00551970, AI_WordListInsert);
 
 // Purpose: Adds an id (a note, building or settler id) to one of a
 // computer player's fixed-size lists, in the first free (kFreeSlot) slot.
@@ -156,7 +151,7 @@ std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::u
     return 0;
 }
 
-S3RE_HOOK(0x005519b0, AI_WordListRemove, decltype(&AI_WordListRemove), Original_AI_WordListRemove, AI_WordListRemove);
+S3RE_FUNCTION(0x005519b0, AI_WordListRemove);
 
 // Purpose: Removes a number from such a list, keeping the remaining entries
 // packed at the front.
@@ -178,16 +173,14 @@ std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::u
     return 0;
 }
 
-using IsOnMapFn = decltype(&AI_IsOnMap);
-S3RE_HOOK(0x00572090, AI_IsOnMap, IsOnMapFn, Original_AI_IsOnMap, AI_IsOnMap);
+S3RE_FUNCTION(0x00572090, AI_IsOnMap);
 
 // Purpose: Whether a coordinate lies on the map, for the computer players.
 bool AI_IsOnMap(std::int32_t v) {
     return v >= 0 && v < static_cast<std::int32_t>(g_aiWorld.get()->map_size);
 }
 
-using ClampToMapFn = decltype(&AI_ClampToMap);
-S3RE_HOOK(0x00572050, AI_ClampToMap, ClampToMapFn, Original_AI_ClampToMap, AI_ClampToMap);
+S3RE_FUNCTION(0x00572050, AI_ClampToMap);
 
 // Purpose: Pulls a position a computer player computed back onto the map.
 std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
@@ -208,8 +201,7 @@ std::uint32_t AI_ClampToMap(std::int32_t* x, std::int32_t* y) {
     return static_cast<std::uint32_t>(size2);
 }
 
-using AreaGoodsAmountFn = decltype(&AI_AreaGoodsAmount);
-S3RE_HOOK(0x0059dc10, AI_AreaGoodsAmount, AreaGoodsAmountFn, Original_AI_AreaGoodsAmount, AI_AreaGoodsAmount);
+S3RE_FUNCTION(0x0059dc10, AI_AreaGoodsAmount);
 
 // Purpose: How many units of a goods type lie on the piles of an economy
 // area, as the computer players see it.
@@ -227,8 +219,7 @@ std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t*
     return sum & 0xffff;
 }
 
-using GetBuildingFn = decltype(&AI_GetBuilding);
-S3RE_HOOK(0x0058e170, AI_GetBuilding, GetBuildingFn, Original_AI_GetBuilding, AI_GetBuilding);
+S3RE_FUNCTION(0x0058e170, AI_GetBuilding);
 
 // Purpose: Looks up a building record by number for the computer players;
 // null (with an error flag for a bad number) if there is no such building.
@@ -244,9 +235,7 @@ s3re::game::layout::Building* AI_GetBuilding(std::uint32_t id, std::uint32_t* er
     return building->owner != 0xff ? building : nullptr;
 }
 
-using RecordBestCandidateFn = decltype(&AI_RecordBestCandidate);
-S3RE_HOOK(0x0058ec50, AI_RecordBestCandidate, RecordBestCandidateFn, Original_AI_RecordBestCandidate,
-          AI_RecordBestCandidate);
+S3RE_FUNCTION(0x0058ec50, AI_RecordBestCandidate);
 
 // Purpose: Probably remembers, per building type, the best place a computer
 // player has found so far (score and position), after resetting a per-type
@@ -268,7 +257,7 @@ std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, s
     return i * 3 + 0x15;
 }
 
-S3RE_HOOK(0x00554700, AI_CEvaLand_GridCell, decltype(&AI_CEvaLand_GridCell), Original_AI_CEvaLand_GridCell, AI_CEvaLand_GridCell);
+S3RE_FUNCTION(0x00554700, AI_CEvaLand_GridCell);
 
 // Purpose: The cell at (x, y) of a computer player's map evaluation grid
 // (Cevaland, "evaluate land").
@@ -280,7 +269,7 @@ s3re::game::ai::AiGridCell* AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, voi
     return evaluation->cells + index;
 }
 
-S3RE_HOOK(0x00554040, AI_CEvaLand_FreeGrid, decltype(&AI_CEvaLand_FreeGrid), Original_AI_CEvaLand_FreeGrid, AI_CEvaLand_FreeGrid);
+S3RE_FUNCTION(0x00554040, AI_CEvaLand_FreeGrid);
 
 // Purpose: Frees a computer player's map evaluation grid.
 void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
@@ -291,8 +280,7 @@ void AI_CEvaLand_FreeGrid(ai::AiLandEvaluation* self, void* /*edx*/) {
     }
 }
 
-using CopySixBytesFn = decltype(&AI_CopySixBytes);
-S3RE_HOOK(0x0055a420, AI_CopySixBytes, CopySixBytesFn, Original_AI_CopySixBytes, AI_CopySixBytes);
+S3RE_FUNCTION(0x0055a420, AI_CopySixBytes);
 
 // Purpose: Copies a small 6-byte record into place (probably when a
 // container of the computer player grows).
@@ -305,7 +293,7 @@ void AI_CopySixBytes(void* dst, const void* src) {
     }
 }
 
-S3RE_HOOK(0x0055ca60, BLACK_BOARD_AGENT_Init, decltype(&BLACK_BOARD_AGENT_Init), Original_BLACK_BOARD_AGENT_Init, BLACK_BOARD_AGENT_Init);
+S3RE_FUNCTION(0x0055ca60, BLACK_BOARD_AGENT_Init);
 
 // Purpose: Sets the tag of a computer player's record (probably its kind;
 // called by the records' constructors).
@@ -313,8 +301,7 @@ void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* /*edx*/
     self->kind = static_cast<std::uint16_t>(value);
 }
 
-using BuildingAreaFn = decltype(&AI_BuildingArea);
-S3RE_HOOK(0x00599610, AI_BuildingArea, BuildingAreaFn, Original_AI_BuildingArea, AI_BuildingArea);
+S3RE_FUNCTION(0x00599610, AI_BuildingArea);
 
 // Purpose: The economy area a building stands in, for the computer players
 // (0xffff for a position off the map).
@@ -333,8 +320,7 @@ std::uint32_t AI_BuildingArea(const std::uint16_t* building) {
     return (index & 0xffff0000u) | TileAtOffset(world, TileOffset(x, y)).area;
 }
 
-using FreeTileAreaFn = decltype(&AI_FreeTileArea);
-S3RE_HOOK(0x0058b480, AI_FreeTileArea, FreeTileAreaFn, Original_AI_FreeTileArea, AI_FreeTileArea);
+S3RE_FUNCTION(0x0058b480, AI_FreeTileArea);
 
 // Purpose: The economy area at a map position for the computer players,
 // skipping blocked tiles in the +x direction; -1 off the map.
@@ -403,11 +389,6 @@ std::uint32_t AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 //              a CEvaLand area record's site tree); EAX = out. Was
 //              AI_ListFirst until session 50.
 
-using DoomNoteFn = std::uint32_t (*)(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
-using GridSumFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-using ClearGlobalsFn = std::uint32_t (*)();
-using SiteTreeBeginFn = ai::SiteTreeNode** (*)(ai::SiteTree* self, void* edx, ai::SiteTreeNode** out);
-
 std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
 std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
@@ -417,8 +398,7 @@ std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t AI_CEvaLand_ResetGlobals();
 ai::SiteTreeNode** AI_SiteTree_begin(ai::SiteTree* self, void* edx, ai::SiteTreeNode** out);
 
-using CountBuildingsFn = decltype(&AI_CountBuildings);
-S3RE_HOOK(0x0059dac0, AI_CountBuildings, CountBuildingsFn, Original_AI_CountBuildings, AI_CountBuildings);
+S3RE_FUNCTION(0x0059dac0, AI_CountBuildings);
 
 // Purpose: Counts a computer player's buildings of one type (probably "how
 // many sawmills do I have"), optionally restricted to an economy area.
@@ -441,8 +421,7 @@ std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::u
     return (error & 0xffff0000u) | (count & 0xffffu);
 }
 
-using AreaAlongRowFn = decltype(&AI_AreaAlongRow);
-S3RE_HOOK(0x005996c0, AI_AreaAlongRow, AreaAlongRowFn, Original_AI_AreaAlongRow, AI_AreaAlongRow);
+S3RE_FUNCTION(0x005996c0, AI_AreaAlongRow);
 
 // Purpose: The economy area at a map position for the computer players; on
 // a tile without an area it looks a few tiles further in +x (0xffff off the
@@ -477,7 +456,7 @@ std::uint32_t AI_AreaAlongRow(std::uint32_t x, std::uint32_t y) {
     return (upper & 0xffff0000u) | area(x);
 }
 
-S3RE_HOOK(0x00551910, CComputerPlayer_DoomNote, decltype(&CComputerPlayer_DoomNote), Original_CComputerPlayer_DoomNote, CComputerPlayer_DoomNote);
+S3RE_FUNCTION(0x00551910, CComputerPlayer_DoomNote);
 
 // Purpose: Marks a blackboard note of a computer player for deletion: adds
 // its id to the player's doomed notes (+0x200, up to 50), which
@@ -492,7 +471,7 @@ std::uint32_t CComputerPlayer_DoomNote(ai::ComputerPlayer* self, void* /*edx*/, 
     return added;
 }
 
-S3RE_HOOK(0x00554730, AI_CEvaLand_GridCellWrapped, decltype(&AI_CEvaLand_GridCellWrapped), Original_AI_CEvaLand_GridCellWrapped, AI_CEvaLand_GridCellWrapped);
+S3RE_FUNCTION(0x00554730, AI_CEvaLand_GridCellWrapped);
 
 // Purpose: A cell of a computer player's map evaluation grid, with the
 // coordinates wrapped around the grid size.
@@ -504,7 +483,7 @@ s3re::game::ai::AiGridCell* AI_CEvaLand_GridCellWrapped(ai::AiLandEvaluation* se
     return evaluation->cells + (row * width + column);
 }
 
-S3RE_HOOK(0x00554530, AI_CEvaLand_GridSumAround,decltype(&AI_CEvaLand_GridSumAround), Original_AI_CEvaLand_GridSumAround, AI_CEvaLand_GridSumAround);
+S3RE_FUNCTION(0x00554530, AI_CEvaLand_GridSumAround);
 
 // Purpose: Sums the evaluation values of the 3x3 grid cells around a cell
 // into it (probably how good the surroundings of a place are for a
@@ -552,8 +531,7 @@ void AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* /*edx*/, std::u
     cell->rice_land_around = percent(sumD);
 }
 
-using AgentResetFn = decltype(&AI_ResetAgentData);
-S3RE_HOOK(0x0055b770, AI_ResetAgentData, AgentResetFn, Original_AI_ResetAgentData, AI_ResetAgentData);
+S3RE_FUNCTION(0x0055b770, AI_ResetAgentData);
 
 // Purpose: Clears a computer player's working data (probably at the start
 // of a game or when it is created), and empties 20 shared vectors.
@@ -588,7 +566,7 @@ std::uint32_t AI_ResetAgentData(AiAgentData* data, void* /*edx*/) {
     return kResetAgentDataResult;
 }
 
-S3RE_HOOK(0x00553e00, AI_CEvaLand_ResetGlobals,decltype(&AI_CEvaLand_ResetGlobals), Original_AI_CEvaLand_ResetGlobals, AI_CEvaLand_ResetGlobals);
+S3RE_FUNCTION(0x00553e00, AI_CEvaLand_ResetGlobals);
 
 // Purpose: Resets two AI globals (0x7e0568, 0x7e056c; meaning unknown)
 // when a computer player's turn is set up.
@@ -598,7 +576,7 @@ std::uint32_t AI_CEvaLand_ResetGlobals() {
     return 0;
 }
 
-S3RE_HOOK(0x00559260, AI_SiteTree_begin, decltype(&AI_SiteTree_begin), Original_AI_SiteTree_begin, AI_SiteTree_begin);
+S3RE_FUNCTION(0x00559260, AI_SiteTree_begin);
 
 // Purpose: begin() of a CEvaLand area's site tree (an MSVC6 std::_Tree:
 // the head's left link, the leftmost node), as an iterator written to `out`.

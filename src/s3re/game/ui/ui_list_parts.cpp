@@ -19,7 +19,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
@@ -108,10 +108,7 @@ ListLine* CListView_CLine_CLine(ListLine* self, void*, std::uint32_t index, std:
     return self;
 }
 
-using ColumnConstructFn = decltype(&CListView_CColumn_CColumn);
-S3RE_HOOK(0x004274c0, CListView_CColumn_CColumn, ColumnConstructFn, Original_CListView_CColumn_CColumn,
-          CListView_CColumn_CColumn);
-using LineConstructFn = decltype(&CListView_CLine_CLine);
-S3RE_HOOK(0x004276d0, CListView_CLine_CLine, LineConstructFn, Original_CListView_CLine_CLine, CListView_CLine_CLine);
+S3RE_FUNCTION(0x004274c0, CListView_CColumn_CColumn);
+S3RE_FUNCTION(0x004276d0, CListView_CLine_CLine);
 
 }  // namespace s3re::game

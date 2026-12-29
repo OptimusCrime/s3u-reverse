@@ -42,7 +42,7 @@
 #include "game/graphics/text_surface.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
@@ -469,8 +469,7 @@ void PanelDrawer::DrawButtonRow() {
 
 void CDrawer_DrawPanel(CDrawer* self, void* edx, DrawDataView* data);
 
-using DrawPanelFn = decltype(&CDrawer_DrawPanel);
-S3RE_HOOK(0x004b4d00, CDrawer_DrawPanel, DrawPanelFn, Original_CDrawer_DrawPanel, CDrawer_DrawPanel);
+S3RE_FUNCTION(0x004b4d00, CDrawer_DrawPanel);
 
 // Purpose: draws the game screen's side panel (menu tabs, the open menu
 // with its pictures, numbers and texts, the buttons below it) each frame

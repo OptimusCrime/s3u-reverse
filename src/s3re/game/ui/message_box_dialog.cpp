@@ -39,7 +39,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 
@@ -148,7 +148,6 @@ s3re::game::CMessageBox* CMessageBox_Construct(CMessageBox* dialog, void*, gfx::
     });
 }
 
-S3RE_HOOK(0x004927e0, CMessageBox_Construct, decltype(&CMessageBox_Construct), Original_CMessageBox_Construct,
-          CMessageBox_Construct);
+S3RE_FUNCTION(0x004927e0, CMessageBox_Construct);
 
 }  // namespace s3re::game

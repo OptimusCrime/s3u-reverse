@@ -28,7 +28,7 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -112,12 +112,9 @@ bool MapEffect_IsVisibleIn(MapEffect* self, void*, std::int32_t tick, std::int32
            Plus(y, -kVisibleMargin) < bottom;
 }
 
-using TableFn = decltype(&MapEffects_Construct);
-S3RE_HOOK(0x005442c0, MapEffects_Construct, TableFn, Original_MapEffects_Construct, MapEffects_Construct);
-using TileAtFn = decltype(&MapEffect_TileAt);
-S3RE_HOOK(0x005441c0, MapEffect_TileAt, TileAtFn, Original_MapEffect_TileAt, MapEffect_TileAt);
-using VisibleFn = decltype(&MapEffect_IsVisibleIn);
-S3RE_HOOK(0x00544030, MapEffect_IsVisibleIn, VisibleFn, Original_MapEffect_IsVisibleIn, MapEffect_IsVisibleIn);
+S3RE_FUNCTION(0x005442c0, MapEffects_Construct);
+S3RE_FUNCTION(0x005441c0, MapEffect_TileAt);
+S3RE_FUNCTION(0x00544030, MapEffect_IsVisibleIn);
 
 // MapEffect::MakeDrawRecord (0x00544100): (DrawExtraSprite* out, tick, brightness) thiscall on a record,
 //   ret 0xc; called by MapEffects::CollectVisible for every visible effect. The pixel position at `tick`
@@ -165,9 +162,7 @@ DrawRecord* MapEffect_MakeDrawRecord(MapEffect* self, void*, DrawRecord* out, st
     return out;
 }
 
-using MakeDrawRecordFn = decltype(&MapEffect_MakeDrawRecord);
-S3RE_HOOK(0x00544100, MapEffect_MakeDrawRecord, MakeDrawRecordFn, Original_MapEffect_MakeDrawRecord,
-          MapEffect_MakeDrawRecord);
+S3RE_FUNCTION(0x00544100, MapEffect_MakeDrawRecord);
 
 // MapEffects::CollectVisible (0x00544390): (CGameData* world, tick, left,
 //   top, right, bottom, DrawRecord* out, max) thiscall on the table, ret
@@ -198,9 +193,7 @@ std::int32_t CellOf(MapEffectTable* table, std::int32_t x, std::int32_t y) {
 std::int32_t MapEffects_CollectVisible(MapEffectTable* self, void* edx, CGameData* world, std::int32_t tick,
                                        std::int32_t left, std::int32_t top, std::int32_t right,
                                        std::int32_t bottom, DrawRecord* out, std::int32_t max);
-using CollectVisibleFn = decltype(&MapEffects_CollectVisible);
-S3RE_HOOK(0x00544390, MapEffects_CollectVisible, CollectVisibleFn, Original_MapEffects_CollectVisible,
-          MapEffects_CollectVisible);
+S3RE_FUNCTION(0x00544390, MapEffects_CollectVisible);
 
 // Purpose: Collects the draw records of the map effects (flying stones,
 // spell effects...) in and near the visible part of the map for the draw

@@ -61,7 +61,7 @@
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -80,15 +80,11 @@ namespace s3re::thirdparty {
 
 using game::g_pngGammaShift;
 
-using PngBuildGammaTableFn = void (*)(PngStruct* png);
-
 void png_build_gamma_table(PngStruct* png);
 void png_init_read_transformations(PngStruct* png);
 
-S3RE_HOOK(0x005a93d0, png_build_gamma_table, decltype(&png_build_gamma_table), Original_png_build_gamma_table,
-          png_build_gamma_table);
-S3RE_HOOK(0x005a6220, png_init_read_transformations, decltype(&png_init_read_transformations), Original_png_init_read_transformations,
-          png_init_read_transformations);
+S3RE_FUNCTION(0x005a93d0, png_build_gamma_table);
+S3RE_FUNCTION(0x005a6220, png_init_read_transformations);
 
 namespace {
 

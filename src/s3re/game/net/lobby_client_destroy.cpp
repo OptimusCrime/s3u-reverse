@@ -16,7 +16,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -35,10 +35,8 @@ constexpr std::uint32_t kDeletingDestructorSlot = 1;
 
 }  // namespace
 
-using LobbyClientDestroyFn = std::uint32_t (*)(s3re::game::lobby::LobbyClient* self, void* edx);
 void LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* edx);
-S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CLobbyClient_Destroy), Original_LobbyClient_CLobbyClient_Destroy,
-          LobbyClient_CLobbyClient_Destroy);
+S3RE_FUNCTION(0x005dca40, LobbyClient_CLobbyClient_Destroy);
 
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
     if (session != nullptr) {

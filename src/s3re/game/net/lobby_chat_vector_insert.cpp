@@ -21,7 +21,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -78,9 +78,7 @@ void Assign(ChatMessage* to, const ChatMessage* from) {
 std::uint32_t ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
                                          const ChatMessage* value);
 
-using ChatInsertAtFn = decltype(&ChatMessageVector_InsertAt);
-S3RE_HOOK(0x00458ad0, ChatMessageVector_InsertAt, ChatInsertAtFn, Original_ChatMessageVector_InsertAt,
-          ChatMessageVector_InsertAt);
+S3RE_FUNCTION(0x00458ad0, ChatMessageVector_InsertAt);
 
 // Purpose: Inserts a copy of a lobby chat message into a vector of them
 // (the lobby's chat lines), growing it when full.

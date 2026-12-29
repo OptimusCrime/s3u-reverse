@@ -46,7 +46,7 @@
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 
 #include <cstdint>
@@ -82,8 +82,6 @@ constexpr std::uint32_t kThumbBottom = 0x20004;
 constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
-
-using GraphicsDataFn = std::uint32_t (*)();
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
 // the low dword (0 for NaN and out of range).
@@ -194,10 +192,7 @@ std::uint32_t CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, 
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
-using ScrollBarDrawFn = decltype(&CVScrollBar_Draw);
-S3RE_HOOK(0x0041e580, CVScrollBar_Draw, ScrollBarDrawFn, Original_CVScrollBar_Draw, CVScrollBar_Draw);
-using DialogFillBackgroundFn = decltype(&CDialog_FillBackground);
-S3RE_HOOK(0x00427b80, CDialog_FillBackground, DialogFillBackgroundFn, Original_CDialog_FillBackground,
-          CDialog_FillBackground);
+S3RE_FUNCTION(0x0041e580, CVScrollBar_Draw);
+S3RE_FUNCTION(0x00427b80, CDialog_FillBackground);
 
 }  // namespace s3re::game

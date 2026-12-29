@@ -27,7 +27,7 @@
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,8 +43,6 @@ constexpr std::uint32_t kStepX = kTileRowBytes;
 constexpr std::uint32_t kStepY = kTileBytes;
 
 }  // namespace
-
-using TileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 // Purpose: Recomputes how light the tile and its six neighbours are drawn after the tile's height
 // changed (e.g. while diggers level a building site).
@@ -99,9 +97,7 @@ void CGameData_MakeFieldTile(CGameData* world, void*, std::uint32_t x, std::uint
     centre.draw_flags |= layout::kTileDrawRedraw;
 }
 
-S3RE_HOOK(0x00519670, CGameData_UpdateShadeAround, decltype(&CGameData_UpdateShadeAround), Original_CGameData_UpdateShadeAround,
-          CGameData_UpdateShadeAround);
-S3RE_HOOK(0x0051ba00, CGameData_MakeFieldTile, decltype(&CGameData_MakeFieldTile), Original_CGameData_MakeFieldTile,
-          CGameData_MakeFieldTile);
+S3RE_FUNCTION(0x00519670, CGameData_UpdateShadeAround);
+S3RE_FUNCTION(0x0051ba00, CGameData_MakeFieldTile);
 
 }  // namespace s3re::game

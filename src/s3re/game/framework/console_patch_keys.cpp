@@ -39,7 +39,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
@@ -254,8 +254,6 @@ void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framework::CRegis
     } S3RE_END;
 }
 
-using DeletePatchKeysFn = decltype(&CConsoleThread_DeleteDonePatchKeys);
-S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
-          CConsoleThread_DeleteDonePatchKeys);
+S3RE_FUNCTION(0x00408f10, CConsoleThread_DeleteDonePatchKeys);
 
 }  // namespace s3re::game

@@ -95,7 +95,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -160,9 +160,6 @@ constexpr std::uint32_t kLineConnect = 287;
 constexpr std::uint32_t kLineGetFileAnswer = 320;
 constexpr std::uint32_t kLineGetFileServer = 321;
 constexpr std::uint32_t kLineGetFile = 324;
-
-using MemberFn = std::uint32_t (*)(void* self, void* edx);
-using SetStatusCallbackFn = std::uint32_t (*)(void* handle, std::uintptr_t callback);
 
 // The loader wrappers' "not loaded" result.
 std::uint32_t NotLoaded() {
@@ -289,26 +286,12 @@ std::uint32_t Win32_CWininetLoader_FtpGetFileA(void* connection, const char* rem
                             : NotLoaded();
 }
 
-using LoaderCloseFn = decltype(&Win32_CWininetLoader_InternetCloseHandle);
-using LoaderSetCallbackFn = decltype(&Win32_CWininetLoader_InternetSetStatusCallback);
-using LoaderOpenFn = decltype(&Win32_CWininetLoader_InternetOpenA);
-using LoaderConnectFn = decltype(&Win32_CWininetLoader_InternetConnectA);
-using LoaderResponseFn = decltype(&Win32_CWininetLoader_InternetGetLastResponseInfoA);
-using LoaderFtpGetFileFn = decltype(&Win32_CWininetLoader_FtpGetFileA);
-
-S3RE_HOOK(0x006183f0, Win32_CWininetLoader_InternetCloseHandle, LoaderCloseFn,
-          Original_Win32_CWininetLoader_InternetCloseHandle, Win32_CWininetLoader_InternetCloseHandle);
-S3RE_HOOK(0x00618410, Win32_CWininetLoader_InternetSetStatusCallback, LoaderSetCallbackFn,
-          Original_Win32_CWininetLoader_InternetSetStatusCallback, Win32_CWininetLoader_InternetSetStatusCallback);
-S3RE_HOOK(0x00618430, Win32_CWininetLoader_InternetOpenA, LoaderOpenFn, Original_Win32_CWininetLoader_InternetOpenA,
-          Win32_CWininetLoader_InternetOpenA);
-S3RE_HOOK(0x00618460, Win32_CWininetLoader_InternetConnectA, LoaderConnectFn,
-          Original_Win32_CWininetLoader_InternetConnectA, Win32_CWininetLoader_InternetConnectA);
-S3RE_HOOK(0x006184a0, Win32_CWininetLoader_InternetGetLastResponseInfoA, LoaderResponseFn,
-          Original_Win32_CWininetLoader_InternetGetLastResponseInfoA,
-          Win32_CWininetLoader_InternetGetLastResponseInfoA);
-S3RE_HOOK(0x006184d0, Win32_CWininetLoader_FtpGetFileA, LoaderFtpGetFileFn, Original_Win32_CWininetLoader_FtpGetFileA,
-          Win32_CWininetLoader_FtpGetFileA);
+S3RE_FUNCTION(0x006183f0, Win32_CWininetLoader_InternetCloseHandle);
+S3RE_FUNCTION(0x00618410, Win32_CWininetLoader_InternetSetStatusCallback);
+S3RE_FUNCTION(0x00618430, Win32_CWininetLoader_InternetOpenA);
+S3RE_FUNCTION(0x00618460, Win32_CWininetLoader_InternetConnectA);
+S3RE_FUNCTION(0x006184a0, Win32_CWininetLoader_InternetGetLastResponseInfoA);
+S3RE_FUNCTION(0x006184d0, Win32_CWininetLoader_FtpGetFileA);
 
 // ---------------------------------------------------------------------------
 // Win32::CInternetHandle
@@ -392,23 +375,13 @@ std::uint32_t Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInt
     return status;
 }
 
-using StatusCallbackFn = std::uint32_t (*)(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t status, const void* info,
-                                           std::uint32_t length);
-
-S3RE_HOOK(0x00618510, Win32_CInternetHandle_Construct, decltype(&Win32_CInternetHandle_Construct), Original_Win32_CInternetHandle_Construct,
-          Win32_CInternetHandle_Construct);
-S3RE_HOOK(0x00618540, Win32_CInternetHandle_ScalarDeletingDestructor, decltype(&Win32_CInternetHandle_ScalarDeletingDestructor),
-          Original_Win32_CInternetHandle_ScalarDeletingDestructor, Win32_CInternetHandle_ScalarDeletingDestructor);
-S3RE_HOOK(0x00618560, Win32_CInternetHandle_Destroy,decltype(&Win32_CInternetHandle_Destroy), Original_Win32_CInternetHandle_Destroy,
-          Win32_CInternetHandle_Destroy);
-S3RE_HOOK(0x00618580, Win32_CInternetHandle_Close, decltype(&Win32_CInternetHandle_Close), Original_Win32_CInternetHandle_Close,
-          Win32_CInternetHandle_Close);
-S3RE_HOOK(0x006187c0, Win32_CInternetHandle_Assign, decltype(&Win32_CInternetHandle_Assign), Original_Win32_CInternetHandle_Assign,
-          Win32_CInternetHandle_Assign);
-S3RE_HOOK(0x006187e0, Win32_CInternetHandle_Attach, decltype(&Win32_CInternetHandle_Attach), Original_Win32_CInternetHandle_Attach,
-          Win32_CInternetHandle_Attach);
-S3RE_HOOK(0x00618a20, Win32_CInternetHandle_OnStatusCallback, decltype(&Win32_CInternetHandle_OnStatusCallback),
-          Original_Win32_CInternetHandle_OnStatusCallback, Win32_CInternetHandle_OnStatusCallback);
+S3RE_FUNCTION(0x00618510, Win32_CInternetHandle_Construct);
+S3RE_FUNCTION(0x00618540, Win32_CInternetHandle_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00618560, Win32_CInternetHandle_Destroy);
+S3RE_FUNCTION(0x00618580, Win32_CInternetHandle_Close);
+S3RE_FUNCTION(0x006187c0, Win32_CInternetHandle_Assign);
+S3RE_FUNCTION(0x006187e0, Win32_CInternetHandle_Attach);
+S3RE_FUNCTION(0x00618a20, Win32_CInternetHandle_OnStatusCallback);
 
 // Purpose: WinINet's status callback for the framework's internet handles:
 // passes each status report on to the handle it belongs to (slot 1,
@@ -418,9 +391,7 @@ std::uint32_t Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, st
     return static_cast<CInternetHandle*>(context)->OnStatusCallback(status, info, length);
 }
 
-using StatusThunkFn = decltype(&Win32_CInternetHandle_StatusCallbackThunk);
-S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
-          Original_Win32_CInternetHandle_StatusCallbackThunk, Win32_CInternetHandle_StatusCallbackThunk);
+S3RE_FUNCTION(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk);
 
 // ---------------------------------------------------------------------------
 // Win32::CInternetConnection and Win32::CFTPSession
@@ -488,17 +459,10 @@ std::uint32_t Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSession* self
     return result;
 }
 
-S3RE_HOOK(0x00618a90, Win32_CInternetConnection_Open, decltype(&Win32_CInternetConnection_Open), Original_Win32_CInternetConnection_Open,
-          Win32_CInternetConnection_Open);
-S3RE_HOOK(0x00618cf0, Win32_CInternetConnection_FTPConnect, decltype(&Win32_CInternetConnection_FTPConnect),
-          Original_Win32_CInternetConnection_FTPConnect, Win32_CInternetConnection_FTPConnect);
-S3RE_HOOK(0x00619110, Win32_CFTPSession_Construct, decltype(&Win32_CFTPSession_Construct), Original_Win32_CFTPSession_Construct,
-          Win32_CFTPSession_Construct);
-S3RE_HOOK(0x00619140, Win32_CFTPSession_GetFile, decltype(&Win32_CFTPSession_GetFile), Original_Win32_CFTPSession_GetFile,
-          Win32_CFTPSession_GetFile);
-
-using FtpStatusCallbackFn = std::uint32_t (*)(s3re::game::framework::CFTPSession* self, void* edx, std::uint32_t status, const void* info,
-                                              std::uint32_t length);
+S3RE_FUNCTION(0x00618a90, Win32_CInternetConnection_Open);
+S3RE_FUNCTION(0x00618cf0, Win32_CInternetConnection_FTPConnect);
+S3RE_FUNCTION(0x00619110, Win32_CFTPSession_Construct);
+S3RE_FUNCTION(0x00619140, Win32_CFTPSession_GetFile);
 
 // Purpose: the FTP session's status callback: besides remembering the
 // status, counts the bytes received so far (the download progress the
@@ -513,7 +477,6 @@ std::uint32_t Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSess
     return result;
 }
 
-S3RE_HOOK(0x00619560, Win32_CFTPSession_OnStatusCallback, decltype(&Win32_CFTPSession_OnStatusCallback),
-          Original_Win32_CFTPSession_OnStatusCallback, Win32_CFTPSession_OnStatusCallback);
+S3RE_FUNCTION(0x00619560, Win32_CFTPSession_OnStatusCallback);
 
 }  // namespace s3re::game

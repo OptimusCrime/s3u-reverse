@@ -46,7 +46,7 @@
 #include "game/ui/credits_debug.h"
 #include "game/ui/credits_text.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
 #include "msvc6/format.h"
 
@@ -78,16 +78,12 @@ namespace {
 
 constexpr std::size_t kFileLineBuffer = 128;
 
-using PrintFn = void (*)(const char* text);
-
 void Print(const char* text) { Credits_DebugPrint(text); }
 void PrintFileLine(const char* file, std::uint32_t line) {
     Credits_DebugPrintFileLine(file, line);
 }
 
 }  // namespace
-
-using ReportFn = void (*)(const char* message, const char* file, std::uint32_t line);
 
 void Credits_DebugPrint(const char* text);
 void Credits_DebugPrintLine(const char* text);
@@ -103,31 +99,18 @@ void cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
 void cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
 std::uint32_t Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* edx);
 
-S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, decltype(&Credits_DebugPrint), Original_Credits_DebugPrint, Credits_DebugPrint);
-S3RE_HOOK(0x0059e700, Credits_DebugPrintLine, decltype(&Credits_DebugPrintLine), Original_Credits_DebugPrintLine, Credits_DebugPrintLine);
-using Print2Fn = decltype(&Credits_DebugPrint2);
-S3RE_HOOK(0x0059e720, Credits_DebugPrint2, Print2Fn, Original_Credits_DebugPrint2, Credits_DebugPrint2);
-using FileLineFn = decltype(&Credits_DebugPrintFileLine);
-S3RE_HOOK(0x0059e730, Credits_DebugPrintFileLine, FileLineFn, Original_Credits_DebugPrintFileLine,
-          Credits_DebugPrintFileLine);
-S3RE_HOOK(0x0059e760, Credits_ReportCaughtUnknown, decltype(&Credits_ReportCaughtUnknown), Original_Credits_ReportCaughtUnknown,
-          Credits_ReportCaughtUnknown);
-using ReportExceptionFn = decltype(&Credits_ReportCaughtException);
-S3RE_HOOK(0x0059e790, Credits_ReportCaughtException, ReportExceptionFn, Original_Credits_ReportCaughtException,
-          Credits_ReportCaughtException);
-S3RE_HOOK(0x0059e7d0, Credits_ReportCreatingException, decltype(&Credits_ReportCreatingException), Original_Credits_ReportCreatingException,
-          Credits_ReportCreatingException);
-using TimerConstructFn = decltype(&cmy_impuls_Timer_Construct);
-S3RE_HOOK(0x0059f210, cmy_impuls_Timer_Construct, TimerConstructFn, Original_cmy_impuls_Timer_Construct,
-          cmy_impuls_Timer_Construct);
-using TimerNowFn = decltype(&cmy_impuls_Timer_Fire);
-S3RE_HOOK(0x0059f230, cmy_impuls_Timer_Fire, TimerNowFn, Original_cmy_impuls_Timer_Fire, cmy_impuls_Timer_Fire);
-S3RE_HOOK(0x0059f250, cmy_impuls_Timer_Update, decltype(&cmy_impuls_Timer_Update), Original_cmy_impuls_Timer_Update, cmy_impuls_Timer_Update);
-S3RE_HOOK(0x0059f2a0, cmy_impuls_Timer_Restart, decltype(&cmy_impuls_Timer_Restart), Original_cmy_impuls_Timer_Restart,
-          cmy_impuls_Timer_Restart);
-using FileHandleFn = decltype(&Credits_FileHandle_Destroy);
-S3RE_HOOK(0x0059fdf0, Credits_FileHandle_Destroy, FileHandleFn, Original_Credits_FileHandle_Destroy,
-          Credits_FileHandle_Destroy);
+S3RE_FUNCTION(0x0059e6f0, Credits_DebugPrint);
+S3RE_FUNCTION(0x0059e700, Credits_DebugPrintLine);
+S3RE_FUNCTION(0x0059e720, Credits_DebugPrint2);
+S3RE_FUNCTION(0x0059e730, Credits_DebugPrintFileLine);
+S3RE_FUNCTION(0x0059e760, Credits_ReportCaughtUnknown);
+S3RE_FUNCTION(0x0059e790, Credits_ReportCaughtException);
+S3RE_FUNCTION(0x0059e7d0, Credits_ReportCreatingException);
+S3RE_FUNCTION(0x0059f210, cmy_impuls_Timer_Construct);
+S3RE_FUNCTION(0x0059f230, cmy_impuls_Timer_Fire);
+S3RE_FUNCTION(0x0059f250, cmy_impuls_Timer_Update);
+S3RE_FUNCTION(0x0059f2a0, cmy_impuls_Timer_Restart);
+S3RE_FUNCTION(0x0059fdf0, Credits_FileHandle_Destroy);
 
 // Purpose: The credits code's debug output of a text.
 void Credits_DebugPrint(const char* text) { TellDebugger(text); }

@@ -43,7 +43,7 @@
 #include "game/texts.h"
 #include "game/thread_order.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/windowing.h"
 
 #include <cstddef>
@@ -152,11 +152,7 @@ std::uint32_t CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView
     return 1;
 }
 
-using SetDisplayModeFn = decltype(&CDrawer_SetDisplayMode);
-S3RE_HOOK(0x0042ce90, CDrawer_SetDisplayMode, SetDisplayModeFn, Original_CDrawer_SetDisplayMode,
-          CDrawer_SetDisplayMode);
-using ChangeDisplayModeFn = decltype(&CDrawer_ChangeDisplayMode);
-S3RE_HOOK(0x004c7490, CDrawer_ChangeDisplayMode, ChangeDisplayModeFn, Original_CDrawer_ChangeDisplayMode,
-          CDrawer_ChangeDisplayMode);
+S3RE_FUNCTION(0x0042ce90, CDrawer_SetDisplayMode);
+S3RE_FUNCTION(0x004c7490, CDrawer_ChangeDisplayMode);
 
 }  // namespace s3re::game

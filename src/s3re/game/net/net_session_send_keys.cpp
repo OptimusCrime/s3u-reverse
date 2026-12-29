@@ -33,7 +33,7 @@
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
@@ -70,10 +70,8 @@ static_assert(offsetof(KeysMessage, keys) == offsetof(KeysMessage, type) + kHead
 }  // namespace
 
 void CNetSession_SendTypedKeys(net::NetSession* self, void* edx, const VectorBase* keys);
-using SendTypedKeysFn = decltype(&CNetSession_SendTypedKeys);
 
-S3RE_HOOK(0x00471ed0, CNetSession_SendTypedKeys, decltype(&CNetSession_SendTypedKeys), Original_CNetSession_SendTypedKeys,
-          CNetSession_SendTypedKeys);
+S3RE_FUNCTION(0x00471ed0, CNetSession_SendTypedKeys);
 
 // Purpose: Sends the keys the local player typed in the network game setup
 // (its chat line) to the other players as a message of type 0x1b.

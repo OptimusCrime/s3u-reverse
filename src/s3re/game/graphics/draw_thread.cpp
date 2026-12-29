@@ -8,7 +8,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,10 +26,8 @@ using gfx::CDrawThread;
 }  // namespace
 
 void CDrawThread_SignalFrameDone(gfx::CDrawThread* self, void* edx);
-using SignalFrameDoneFn = decltype(&CDrawThread_SignalFrameDone);
 
-S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, decltype(&CDrawThread_SignalFrameDone), Original_CDrawThread_SignalFrameDone,
-          CDrawThread_SignalFrameDone);
+S3RE_FUNCTION(0x0042c810, CDrawThread_SignalFrameDone);
 
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).

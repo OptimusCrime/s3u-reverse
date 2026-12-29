@@ -47,7 +47,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -105,13 +105,11 @@ void ResetPlayerFields(net::NetSession* session) {
 
 s3re::game::net::NetSession* CNetSession_Construct(net::NetSession* self, void* edx);
 void CNetSession_CloseSession(net::NetSession* self, void* edx);
-using SessionFn = decltype(&CNetSession_CloseSession);
 
-S3RE_HOOK(0x0046f9c0, CNetSession_Construct, decltype(&CNetSession_Construct), Original_CNetSession_Construct, CNetSession_Construct);
+S3RE_FUNCTION(0x0046f9c0, CNetSession_Construct);
 void CNetSession_Destroy(net::NetSession* self, void* edx);
-S3RE_HOOK(0x0046fad0, CNetSession_Destroy, decltype(&CNetSession_Destroy), Original_CNetSession_Destroy, CNetSession_Destroy);
-S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSession), Original_CNetSession_CloseSession,
-          CNetSession_CloseSession);
+S3RE_FUNCTION(0x0046fad0, CNetSession_Destroy);
+S3RE_FUNCTION(0x00470170, CNetSession_CloseSession);
 
 net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
     ResetPlayerFields(this);

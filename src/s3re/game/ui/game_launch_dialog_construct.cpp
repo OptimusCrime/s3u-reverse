@@ -75,7 +75,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_base.h"
 
 #include <cstddef>
@@ -242,7 +242,6 @@ CGameLaunchDialog* CGameLaunchDialog_Construct(CGameLaunchDialog* dialog, void*,
     });
 }
 
-S3RE_HOOK(0x0048b8d0, CGameLaunchDialog_Construct, decltype(&CGameLaunchDialog_Construct),
-          Original_CGameLaunchDialog_Construct, CGameLaunchDialog_Construct);
+S3RE_FUNCTION(0x0048b8d0, CGameLaunchDialog_Construct);
 
 }  // namespace s3re::game

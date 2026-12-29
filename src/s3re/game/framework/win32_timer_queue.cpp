@@ -20,7 +20,7 @@
 //   extended to 64 bits: 100 ns units).
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/handles.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -93,15 +93,9 @@ std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, vo
     return Win32_CTimer_Start(self, nullptr, &due, ms, 0);
 }
 
-using LoopFn = std::uint32_t (*)(void* self, void* edx);
-
-S3RE_HOOK(0x0060d6b0, Win32_CMessageQueue_Run, decltype(&Win32_CMessageQueue_Run), Original_Win32_CMessageQueue_Run, Win32_CMessageQueue_Run);
-S3RE_HOOK(0x0060d6d0, Win32_CMessageQueue_RunWithIdle, decltype(&Win32_CMessageQueue_RunWithIdle), Original_Win32_CMessageQueue_RunWithIdle,
-          Win32_CMessageQueue_RunWithIdle);
-using TimerCreateFn = decltype(&Win32_CTimer_Create);
-S3RE_HOOK(0x0060d040, Win32_CTimer_Create, TimerCreateFn, Original_Win32_CTimer_Create, Win32_CTimer_Create);
-using StartPeriodicFn = decltype(&Win32_CTimer_StartPeriodic);
-S3RE_HOOK(0x0060d3a0, Win32_CTimer_StartPeriodic, StartPeriodicFn, Original_Win32_CTimer_StartPeriodic,
-          Win32_CTimer_StartPeriodic);
+S3RE_FUNCTION(0x0060d6b0, Win32_CMessageQueue_Run);
+S3RE_FUNCTION(0x0060d6d0, Win32_CMessageQueue_RunWithIdle);
+S3RE_FUNCTION(0x0060d040, Win32_CTimer_Create);
+S3RE_FUNCTION(0x0060d3a0, Win32_CTimer_StartPeriodic);
 
 }  // namespace s3re::game

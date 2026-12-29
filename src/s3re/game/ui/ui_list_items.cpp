@@ -55,7 +55,7 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
 
@@ -169,11 +169,6 @@ void BuildString(String* result, const char* text) {
 
 }  // namespace
 
-using SetItemsFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uintptr_t items);
-using AddItemFn = std::uint32_t (*)(ui::CListBox* self, void* edx, std::uintptr_t item, std::uint32_t scrollTo);
-using Set1Fn = std::uint32_t (*)(CDropdown* self, void* edx, std::uint32_t a);
-using Set2Fn = std::uint32_t (*)(s3re::game::ui::CProgressBar* self, void* edx, std::uint32_t a, std::uint32_t b);
-
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
 void CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
@@ -273,10 +268,10 @@ void CProgressBar_SetProgress(ui::CProgressBar* bar, void*, std::uint32_t maximu
     CStaticText_SetText(&bar->text, nullptr, argument);
 }
 
-S3RE_HOOK(0x0041f0f0, CListBox_SetItems,decltype(&CListBox_SetItems), Original_CListBox_SetItems, CListBox_SetItems);
-S3RE_HOOK(0x0041f250, CListBox_AddItem,decltype(&CListBox_AddItem), Original_CListBox_AddItem, CListBox_AddItem);
-S3RE_HOOK(0x00422120, CDropdown_SetSelection,decltype(&CDropdown_SetSelection), Original_CDropdown_SetSelection, CDropdown_SetSelection);
-S3RE_HOOK(0x004221d0, CDropdown_SetItems,decltype(&CDropdown_SetItems), Original_CDropdown_SetItems, CDropdown_SetItems);
-S3RE_HOOK(0x00423160, CProgressBar_SetProgress, decltype(&CProgressBar_SetProgress), Original_CProgressBar_SetProgress, CProgressBar_SetProgress);
+S3RE_FUNCTION(0x0041f0f0, CListBox_SetItems);
+S3RE_FUNCTION(0x0041f250, CListBox_AddItem);
+S3RE_FUNCTION(0x00422120, CDropdown_SetSelection);
+S3RE_FUNCTION(0x004221d0, CDropdown_SetItems);
+S3RE_FUNCTION(0x00423160, CProgressBar_SetProgress);
 
 }  // namespace s3re::game

@@ -46,7 +46,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -142,10 +142,8 @@ void AppendPlayerName(String* message, std::uint32_t index) {
 }  // namespace
 
 void CDrawer_ShowPeerConnectionMessages(CDrawer* self, void* edx, void* surface, gfx::CGraphicsData* graphics);
-using ShowPeerConnectionMessagesFn = decltype(&CDrawer_ShowPeerConnectionMessages);
 
-S3RE_HOOK(0x0042de80, CDrawer_ShowPeerConnectionMessages, ShowPeerConnectionMessagesFn,
-          Original_CDrawer_ShowPeerConnectionMessages, CDrawer_ShowPeerConnectionMessages);
+S3RE_FUNCTION(0x0042de80, CDrawer_ShowPeerConnectionMessages);
 
 // Purpose: While a network game starts, shows the connection progress on
 // the screen: "initiating player-to-player communication", then the name

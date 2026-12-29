@@ -18,7 +18,7 @@
 //   Lobby_sub_439540. Was App_sub_411d10.
 
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -47,8 +47,6 @@ constexpr std::uint32_t kFirstPart[] = {5, 12, 2, 20, 17, 8, 21, 7, 22};
 constexpr std::uint32_t kSecondPart[] = {16, 0, 10, 11, 18, 23, 15, 1, 13};
 constexpr std::uint32_t kFirstCheckPosition = 6;
 constexpr std::uint32_t kSecondCheckPosition = 3;
-
-using CheckDigitFn = std::uint32_t (*)(const void* self, void* edx, const char* text);
 
 char SerialChar(const msvc6::String* serial, std::uint32_t pos) {
     return serial->IndexConst(pos)[0];
@@ -120,8 +118,6 @@ std::uint32_t GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::Str
     return 1;
 }
 
-using IsValidSerialFn = std::uint32_t (*)(GameConfig* self, void* edx, const msvc6::String* serial);
-S3RE_HOOK(0x00411d10, GameConfig_IsValidSerial, decltype(&GameConfig_IsValidSerial), Original_GameConfig_IsValidSerial,
-          GameConfig_IsValidSerial);
+S3RE_FUNCTION(0x00411d10, GameConfig_IsValidSerial);
 
 }  // namespace s3re::game

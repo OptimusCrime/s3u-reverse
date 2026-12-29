@@ -75,7 +75,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/game_settings_vectors.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -143,8 +143,6 @@ constexpr watcom::FindMode kFindMode{1};  // (an ordered vector ignores it)
 constexpr std::int32_t kNotFound = -1;
 
 using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using FindFn = std::uint32_t (*)(void* self, void* edx, const void* value, std::uint32_t occurrence,
-                                 std::int32_t* index);
 
 PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get(); }
 
@@ -219,8 +217,7 @@ DirkPlayer* SetupAtDeleting(PlayerSetupVector* vector, std::int32_t index) {
 
 std::uint8_t GameSettings_AddNetPlayer(GameSettings* self, void* edx, s3re::game::framework::CPlayer* player,
                                                    std::uint32_t netId);
-using AddFn = decltype(&GameSettings_AddNetPlayer);
-S3RE_HOOK(0x004342a0, GameSettings_AddNetPlayer, AddFn, Original_GameSettings_AddNetPlayer, GameSettings_AddNetPlayer);
+S3RE_FUNCTION(0x004342a0, GameSettings_AddNetPlayer);
 
 // Purpose: A network player joined the game setup: give it a free slot
 // (the one saved for it when a savegame is loaded, one in its clan's team,
@@ -305,9 +302,7 @@ std::uint8_t GameSettings_AddNetPlayer(GameSettings* self, void*, s3re::game::fr
 }
 
 std::uint32_t GameSettings_NetIdOfPlayer(GameSettings* self, void* edx, std::uint32_t id);
-using NetIdFn = decltype(&GameSettings_NetIdOfPlayer);
-S3RE_HOOK(0x00434ec0, GameSettings_NetIdOfPlayer, NetIdFn, Original_GameSettings_NetIdOfPlayer,
-          GameSettings_NetIdOfPlayer);
+S3RE_FUNCTION(0x00434ec0, GameSettings_NetIdOfPlayer);
 
 // Purpose: The game-setup network id of the local or computer player slot
 // that belongs to the network player `id` (-1 if none).
@@ -351,9 +346,7 @@ std::uint32_t GameSettings_NetIdOfPlayer(GameSettings* self, void*, std::uint32_
 }
 
 void GameSettings_DestroyPlayer(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
-using DestroyFn = std::uint32_t (*)(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
-S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, decltype(&GameSettings_DestroyPlayer), Original_GameSettings_DestroyPlayer,
-          GameSettings_DestroyPlayer);
+S3RE_FUNCTION(0x00434a00, GameSettings_DestroyPlayer);
 
 // Purpose: A network player left the game setup: its slot is marked (type
 // 3 with the flag, probably "left"; otherwise reset to an open human slot).
@@ -379,9 +372,7 @@ void GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std
 }
 
 void GameSettings_AttachNetPlayerToSlot(GameSettings* self, void* edx, s3re::game::framework::CPlayer* player);
-using AttachFn = std::uint32_t (*)(GameSettings* self, void* edx, framework::CPlayer* player);
-S3RE_HOOK(0x00434690, GameSettings_AttachNetPlayerToSlot, decltype(&GameSettings_AttachNetPlayerToSlot), Original_GameSettings_AttachNetPlayerToSlot,
-          GameSettings_AttachNetPlayerToSlot);
+S3RE_FUNCTION(0x00434690, GameSettings_AttachNetPlayerToSlot);
 
 // Purpose: On a client, attaches a network player that joined to the game
 // setup's slot with the same id.
@@ -411,9 +402,7 @@ void GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, s3re::game::f
 }
 
 void GameSettings_UpdatePlayerFromNet(GameSettings* self, void* edx, std::uint32_t id);
-using UpdateFn = std::uint32_t (*)(GameSettings* self, void* edx, std::uint32_t id);
-S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, decltype(&GameSettings_UpdatePlayerFromNet), Original_GameSettings_UpdatePlayerFromNet,
-          GameSettings_UpdatePlayerFromNet);
+S3RE_FUNCTION(0x00435820, GameSettings_UpdatePlayerFromNet);
 
 // Purpose: When a player's data arrives over the network during the game
 // setup, updates that player's setup; the host also applies the player's

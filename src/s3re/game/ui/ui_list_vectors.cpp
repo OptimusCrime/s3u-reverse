@@ -40,7 +40,7 @@
 
 #include "game/call.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 
@@ -117,9 +117,6 @@ std::uint32_t BareResize(watcom::WCBareVectorBase<T>* self, std::uint32_t n) {
 }
 
 }  // namespace
-
-using IndexCheckFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t index);
-using ResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
 
 // Purpose: The checked index of a vector of strings' operator[] (clamps it,
 // makes an empty vector one long).
@@ -218,21 +215,12 @@ std::uint32_t WCOrderedVectorBase_base_find(VectorBase* self, void*, const void*
     return 0;
 }
 
-S3RE_HOOK(0x00428c80, WCValOrderedVector_String_IndexCheck, decltype(&WCValOrderedVector_String_IndexCheck),
-          Original_WCValOrderedVector_String_IndexCheck, WCValOrderedVector_String_IndexCheck);
-S3RE_HOOK(0x00429180, WCValOrderedVector_CColumn_IndexCheck, decltype(&WCValOrderedVector_CColumn_IndexCheck),
-          Original_WCValOrderedVector_CColumn_IndexCheck, WCValOrderedVector_CColumn_IndexCheck);
-S3RE_HOOK(0x00429510, WCValOrderedVector_CLine_IndexCheck, decltype(&WCValOrderedVector_CLine_IndexCheck), Original_WCValOrderedVector_CLine_IndexCheck,
-          WCValOrderedVector_CLine_IndexCheck);
-S3RE_HOOK(0x00429a80, WCBareVectorBase_CColumn_resize, decltype(&WCBareVectorBase_CColumn_resize), Original_WCBareVectorBase_CColumn_resize,
-          WCBareVectorBase_CColumn_resize);
-S3RE_HOOK(0x00429b50, WCBareVectorBase_CLine_resize, decltype(&WCBareVectorBase_CLine_resize), Original_WCBareVectorBase_CLine_resize,
-          WCBareVectorBase_CLine_resize);
-using InsertAtFn = decltype(&WCValOrderedVector_CColumn_insertAt);
-S3RE_HOOK(0x00429210, WCValOrderedVector_CColumn_insertAt, InsertAtFn, Original_WCValOrderedVector_CColumn_insertAt,
-          WCValOrderedVector_CColumn_insertAt);
-using BaseFindFn = decltype(&WCOrderedVectorBase_base_find);
-S3RE_HOOK(0x004295a0, WCOrderedVectorBase_base_find, BaseFindFn, Original_WCOrderedVectorBase_base_find,
-          WCOrderedVectorBase_base_find);
+S3RE_FUNCTION(0x00428c80, WCValOrderedVector_String_IndexCheck);
+S3RE_FUNCTION(0x00429180, WCValOrderedVector_CColumn_IndexCheck);
+S3RE_FUNCTION(0x00429510, WCValOrderedVector_CLine_IndexCheck);
+S3RE_FUNCTION(0x00429a80, WCBareVectorBase_CColumn_resize);
+S3RE_FUNCTION(0x00429b50, WCBareVectorBase_CLine_resize);
+S3RE_FUNCTION(0x00429210, WCValOrderedVector_CColumn_insertAt);
+S3RE_FUNCTION(0x004295a0, WCOrderedVectorBase_base_find);
 
 }  // namespace s3re::game

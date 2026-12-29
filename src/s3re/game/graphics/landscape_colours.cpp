@@ -15,7 +15,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -62,8 +62,6 @@ std::uint32_t Landscape_FindOrAddColour(CLandscapeSurface* self, void*, std::uin
     return slot;
 }
 
-using FindOrAddColourFn = decltype(&Landscape_FindOrAddColour);
-S3RE_HOOK(0x0054c940, Landscape_FindOrAddColour, FindOrAddColourFn, Original_Landscape_FindOrAddColour,
-          Landscape_FindOrAddColour);
+S3RE_FUNCTION(0x0054c940, Landscape_FindOrAddColour);
 
 }  // namespace s3re::game

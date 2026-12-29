@@ -27,7 +27,7 @@
 #include "game/call.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -87,10 +87,8 @@ void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
 }  // namespace
 
 void CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void* edx);
-using UpdateSlotsFn = decltype(&CLobbyDialog_UpdatePrivateChatSlots);
 
-S3RE_HOOK(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots, UpdateSlotsFn,
-          Original_CLobbyDialog_UpdatePrivateChatSlots, CLobbyDialog_UpdatePrivateChatSlots);
+S3RE_FUNCTION(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots);
 
 // Purpose: Keeps the lobby dialog's three private chat slots in step with
 // the open private chats: a slot whose chat is gone takes the next slot's

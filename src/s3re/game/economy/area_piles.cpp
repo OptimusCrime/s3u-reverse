@@ -79,7 +79,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -147,8 +147,7 @@ void CGameData_AddTilePileToArea(CGameData* world, void*, std::uint32_t x, std::
     PushFront(world, pile, world->areas[area].piles_by_goods[Value(p.good)]);
 }
 
-S3RE_HOOK(0x005051b0, CGameData_AddTilePileToArea, decltype(&CGameData_AddTilePileToArea), Original_CGameData_AddTilePileToArea,
-          CGameData_AddTilePileToArea);
+S3RE_FUNCTION(0x005051b0, CGameData_AddTilePileToArea);
 
 // Purpose: One more unit of goods arrives on a pile. If the pile has become available for collection, it is
 // listed in its area so carriers can find it.
@@ -179,7 +178,7 @@ void CGameData_AddGoodsToPile(CGameData* world, void*, std::uint32_t pile) {
     }
 }
 
-S3RE_HOOK(0x00505650, CGameData_AddGoodsToPile, decltype(&CGameData_AddGoodsToPile), Original_CGameData_AddGoodsToPile, CGameData_AddGoodsToPile);
+S3RE_FUNCTION(0x00505650, CGameData_AddGoodsToPile);
 
 namespace {
 
@@ -246,8 +245,7 @@ void CGameData_PileIncAmountLeaving(CGameData* world, void*, std::uint32_t pile)
     }
 }
 
-S3RE_HOOK(0x005058c0, CGameData_PileIncAmountLeaving, decltype(&CGameData_PileIncAmountLeaving), Original_CGameData_PileIncAmountLeaving,
-          CGameData_PileIncAmountLeaving);
+S3RE_FUNCTION(0x005058c0, CGameData_PileIncAmountLeaving);
 
 // Purpose: One more unit of goods is on its way to a pile (counted in byte +0x3).
 void CGameData_PileIncAmountComing(CGameData* world, void*, std::uint32_t pile) {
@@ -268,12 +266,9 @@ void CGameData_RemovePileFromTile(CGameData* world, void*, std::uint32_t pile) {
     world->piles[pile].good = Good::Nothing;  // a free pile record
 }
 
-S3RE_HOOK(0x00505bc0, CGameData_PileIncAmountComing, decltype(&CGameData_PileIncAmountComing), Original_CGameData_PileIncAmountComing,
-          CGameData_PileIncAmountComing);
-S3RE_HOOK(0x00505bf0, CGameData_PileDecAmountComing, decltype(&CGameData_PileDecAmountComing), Original_CGameData_PileDecAmountComing,
-          CGameData_PileDecAmountComing);
-S3RE_HOOK(0x00504650, CGameData_RemovePileFromTile, decltype(&CGameData_RemovePileFromTile), Original_CGameData_RemovePileFromTile,
-          CGameData_RemovePileFromTile);
+S3RE_FUNCTION(0x00505bc0, CGameData_PileIncAmountComing);
+S3RE_FUNCTION(0x00505bf0, CGameData_PileDecAmountComing);
+S3RE_FUNCTION(0x00504650, CGameData_RemovePileFromTile);
 
 // Purpose: A carrier that was to take a unit from a pile won't (or has taken it): one unit less is leaving.
 // If the pile had been taken out of its area's list because everything on it was spoken for, it is listed
@@ -317,15 +312,13 @@ void CGameData_MakePileEmpty(CGameData* world, void*, std::uint32_t pile) {
     head = static_cast<std::uint16_t>(pile);
 }
 
-S3RE_HOOK(0x00505ac0, CGameData_PileDecAmountLeaving, decltype(&CGameData_PileDecAmountLeaving), Original_CGameData_PileDecAmountLeaving,
-          CGameData_PileDecAmountLeaving);
-S3RE_HOOK(0x00506080, CGameData_MakePileEmpty, decltype(&CGameData_MakePileEmpty), Original_CGameData_MakePileEmpty, CGameData_MakePileEmpty);
+S3RE_FUNCTION(0x00505ac0, CGameData_PileDecAmountLeaving);
+S3RE_FUNCTION(0x00506080, CGameData_MakePileEmpty);
 
 std::uint32_t CGameData_CreatePile(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                    std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
 
-using CreatePileFn = decltype(&CGameData_CreatePile);
-S3RE_HOOK(0x00504420, CGameData_CreatePile, CreatePileFn, Original_CGameData_CreatePile, CGameData_CreatePile);
+S3RE_FUNCTION(0x00504420, CGameData_CreatePile);
 
 namespace {
 

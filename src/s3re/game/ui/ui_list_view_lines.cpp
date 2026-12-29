@@ -44,7 +44,7 @@
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/ui/ui_control_fields.h"
 
 #include <cstddef>
@@ -204,10 +204,7 @@ void CListView_AddLine(ui::CListView* self, void*, std::uint32_t height, std::ui
     self->LayoutCells();
 }
 
-using LayoutFn = std::uint32_t (*)(ui::CListView* self, void* edx);
-using AddLineFn = std::uint32_t (*)(ui::CListView* self, void* edx, std::uint32_t height, std::uint32_t flag);
-
-S3RE_HOOK(0x004252c0, CListView_LayoutLines, decltype(&CListView_LayoutLines), Original_CListView_LayoutLines, CListView_LayoutLines);
-S3RE_HOOK(0x004240f0, CListView_AddLine,decltype(&CListView_AddLine), Original_CListView_AddLine, CListView_AddLine);
+S3RE_FUNCTION(0x004252c0, CListView_LayoutLines);
+S3RE_FUNCTION(0x004240f0, CListView_AddLine);
 
 }  // namespace s3re::game

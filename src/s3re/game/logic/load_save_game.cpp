@@ -27,7 +27,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -325,8 +325,6 @@ void CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMapFile* file
     world->minimap_ready = 1;
 }
 
-using LoadSaveGameFn = decltype(&CLogicThread_LoadSaveGame);
-S3RE_HOOK(0x00508fa0, CLogicThread_LoadSaveGame, LoadSaveGameFn, Original_CLogicThread_LoadSaveGame,
-          CLogicThread_LoadSaveGame);
+S3RE_FUNCTION(0x00508fa0, CLogicThread_LoadSaveGame);
 
 }  // namespace s3re::game

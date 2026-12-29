@@ -24,7 +24,7 @@
 #include "game/fileformats/savegame_chunks.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>

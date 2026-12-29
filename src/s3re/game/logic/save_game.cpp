@@ -42,7 +42,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -454,8 +454,6 @@ bool CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::Strin
     return ok;
 }
 
-using SaveGameFn = decltype(&CLogicThread_SaveGame);
-S3RE_HOOK(0x00509980, CLogicThread_SaveGame, SaveGameFn, Original_CLogicThread_SaveGame,
-          CLogicThread_SaveGame);
+S3RE_FUNCTION(0x00509980, CLogicThread_SaveGame);
 
 }  // namespace s3re::game

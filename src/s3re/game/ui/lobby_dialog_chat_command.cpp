@@ -26,7 +26,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -57,10 +57,8 @@ void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, Strin
 }  // namespace
 
 std::uint32_t CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
-using OnChatCommandFn = decltype(&CLobbyDialog_OnChatCommandButton);
 
-S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Original_CLobbyDialog_OnChatCommandButton,
-          CLobbyDialog_OnChatCommandButton);
+S3RE_FUNCTION(0x00446270, CLobbyDialog_OnChatCommandButton);
 
 // Purpose: Puts a chat command (/help, /whisper, /ignore) into the lobby's
 // chat line when its button is pressed; /help is sent right away.

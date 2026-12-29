@@ -43,7 +43,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -83,9 +83,6 @@ std::uint32_t PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t 
 std::uint32_t TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
-
-using DeletingDestructorFn = void* (*)(void* self, void* edx, std::uint32_t flags);
-using ResetFn = void (*)(GameSettings* self, void* edx);
 
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
@@ -171,9 +168,8 @@ void GameSettings_Destruct(GameSettings* self, void*) {
     self->lock.Destroy();
 }
 
-S3RE_HOOK(0x00433810, GameSettings_Reset, decltype(&GameSettings_Reset), Original_GameSettings_Reset, GameSettings_Reset);
-using ConstructFn = decltype(&GameSettings_Construct);
-S3RE_HOOK(0x00431780, GameSettings_Construct, ConstructFn, Original_GameSettings_Construct, GameSettings_Construct);
-S3RE_HOOK(0x0040cf10, GameSettings_Destruct, decltype(&GameSettings_Destruct), Original_GameSettings_Destruct, GameSettings_Destruct);
+S3RE_FUNCTION(0x00433810, GameSettings_Reset);
+S3RE_FUNCTION(0x00431780, GameSettings_Construct);
+S3RE_FUNCTION(0x0040cf10, GameSettings_Destruct);
 
 }  // namespace s3re::game

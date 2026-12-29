@@ -38,7 +38,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -184,8 +184,6 @@ void CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
     } S3RE_END;
 }
 
-using RenameMapsFn = decltype(&CConsoleThread_RenameOldMultiplayerMaps);
-S3RE_HOOK(0x00406420, CConsoleThread_RenameOldMultiplayerMaps, RenameMapsFn,
-          Original_CConsoleThread_RenameOldMultiplayerMaps, CConsoleThread_RenameOldMultiplayerMaps);
+S3RE_FUNCTION(0x00406420, CConsoleThread_RenameOldMultiplayerMaps);
 
 }  // namespace s3re::game

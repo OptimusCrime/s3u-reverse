@@ -16,7 +16,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/paintlib_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
@@ -73,8 +73,7 @@ void CPicDecoder_raiseError(std::int32_t code, const char* text) {
     msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
 }
 
-using RaiseErrorFn = decltype(&CPicDecoder_raiseError);
-S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder_raiseError, CPicDecoder_raiseError);
+S3RE_FUNCTION(0x005a4c40, CPicDecoder_raiseError);
 
 namespace {
 constexpr std::int32_t kPngErrorCode = 2;
@@ -86,7 +85,6 @@ void CPNGDecoder_PngError(PngStruct*, const char* message) {
     CPicDecoder_raiseError(kPngErrorCode, message);
 }
 
-using PngErrorFn = decltype(&CPNGDecoder_PngError);
-S3RE_HOOK(0x005a4970, CPNGDecoder_PngError, PngErrorFn, Original_CPNGDecoder_PngError, CPNGDecoder_PngError);
+S3RE_FUNCTION(0x005a4970, CPNGDecoder_PngError);
 
 }  // namespace s3re::thirdparty

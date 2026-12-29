@@ -18,7 +18,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
@@ -134,7 +134,6 @@ VectorBase* Lobby_CLMIdList_GetIds(framework::CLMGeneric* self, void* /*edx*/, V
     return result;
 }
 
-using GetIdsFn = decltype(&Lobby_CLMIdList_GetIds);
-S3RE_HOOK(0x005e9b70, Lobby_CLMIdList_GetIds, GetIdsFn, Original_Lobby_CLMIdList_GetIds, Lobby_CLMIdList_GetIds);
+S3RE_FUNCTION(0x005e9b70, Lobby_CLMIdList_GetIds);
 
 }  // namespace s3re::game

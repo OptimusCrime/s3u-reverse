@@ -27,7 +27,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "msvc6/virtual_class.h"
@@ -80,16 +80,9 @@ std::uint32_t DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevic
 void* DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* directDraw);
 std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self, void* edx);
 
-using IsEqualFn = decltype(&DirectX_CDirectDrawDevice_IsEqual);
-using ConstructFn = decltype(&DirectX_CGameDrawer_Construct);
-using ShutdownFn = decltype(&DirectX_CGameDrawer_Shutdown);
-
-S3RE_HOOK(0x005b69c0, DirectX_CDirectDrawDevice_IsEqual, IsEqualFn, Original_DirectX_CDirectDrawDevice_IsEqual,
-          DirectX_CDirectDrawDevice_IsEqual);
-S3RE_HOOK(0x005b6c80, DirectX_CGameDrawer_Construct, ConstructFn, Original_DirectX_CGameDrawer_Construct,
-          DirectX_CGameDrawer_Construct);
-S3RE_HOOK(0x005b6f00, DirectX_CGameDrawer_Shutdown, ShutdownFn, Original_DirectX_CGameDrawer_Shutdown,
-          DirectX_CGameDrawer_Shutdown);
+S3RE_FUNCTION(0x005b69c0, DirectX_CDirectDrawDevice_IsEqual);
+S3RE_FUNCTION(0x005b6c80, DirectX_CGameDrawer_Construct);
+S3RE_FUNCTION(0x005b6f00, DirectX_CGameDrawer_Shutdown);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
 std::uint32_t DirectX_CDirectDrawDevice_IsEqual(const framework::DirectDrawDevice* self, void* /*edx*/, const framework::DirectDrawDevice* other) {

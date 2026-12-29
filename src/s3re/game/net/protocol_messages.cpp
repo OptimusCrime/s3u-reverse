@@ -115,7 +115,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -175,11 +175,6 @@ constexpr std::int32_t kLineMessageIdSize = 654;
 constexpr std::int32_t kLineDwordPayloadSize = 735;
 
 // Game functions called through their S3.EXE addresses.
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = s3re::game::framework::CLMMessageBlock* (*)(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t a, std::uint32_t b);
-using This3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                          std::uint32_t c);
 
 S3RE_CODE_CONSTANT std::uintptr_t kThrowDataError = S3RE_CODE(0x005ffcc0, Lobby_ThrowDataError);
 
@@ -270,21 +265,6 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
 
 }  // namespace protocol
 
-using GetHeaderFn = std::uint32_t* (*)(void* self, void* edx, std::uint32_t* out);
-using CheckedAtFn = std::uint8_t* (*)(void* self, void* edx, std::uint32_t index);
-using GetDataFn = CMemoryBlock* (*)(void* self, void* edx);
-using WriteFn = std::uint32_t (*)(void* self, void* edx, const void* p, std::uint32_t n);
-using WriteStringFn = std::uint32_t (*)(framework::CLMGeneric* self, void* edx, const String* s);
-using ReadFn = std::uint32_t (*)(void* self, void* edx, void* out, std::uint32_t n, std::int32_t* offset);
-using ReadDwordFn = std::uint32_t (*)(framework::CLMGeneric* self, void* edx, std::int32_t* offset);
-using ReadStringFn = String* (*)(framework::CLMGeneric* self, void* edx, String* result, std::int32_t* offset);
-using FromDataFn = std::uint32_t (*)(s3re::game::framework::CLMGeneric* self, void* edx, const void* data, std::uint32_t size,
-                                     std::int32_t maxSize);
-using BlockFromBytesFn = std::uint32_t (*)(s3re::game::framework::CLMMessageBlock* self, void* edx, std::uint32_t key, const void* p,
-                                           std::uint32_t n);
-using OutFn = std::uint32_t* (*)(framework::CLMMessageBlock* self, void* edx, std::uint32_t* out);
-using ObjFn = std::uint32_t (*)(framework::CLMMessageBlock* self, void* edx, const void* other);
-
 std::uint8_t* Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t* Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* edx, std::uint32_t* out);
 std::uint32_t Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self, void* edx);
@@ -366,8 +346,7 @@ constexpr std::uint32_t IdNumber(MessageId id) { return static_cast<std::uint32_
 
 // --- CMemoryBlock ----------------------------------------------------------
 
-S3RE_HOOK(0x00600f10, Lobby_MemoryBlock_CheckedAt, decltype(&Lobby_MemoryBlock_CheckedAt), Original_Lobby_MemoryBlock_CheckedAt,
-          Lobby_MemoryBlock_CheckedAt);
+S3RE_FUNCTION(0x00600f10, Lobby_MemoryBlock_CheckedAt);
 
 // Purpose: The address of byte `index` of a protocol buffer, with a check
 // that it lies inside the used bytes (reading a received message).
@@ -384,8 +363,7 @@ std::uint8_t* Lobby_MemoryBlock_CheckedAt(framework::CMemoryBlock* self, void* /
 
 // --- CLMGeneric: the header and the bytes ----------------------------------
 
-S3RE_HOOK(0x00602ff0, Lobby_CLMGeneric_GetHeader, decltype(&Lobby_CLMGeneric_GetHeader), Original_Lobby_CLMGeneric_GetHeader,
-          Lobby_CLMGeneric_GetHeader);
+S3RE_FUNCTION(0x00602ff0, Lobby_CLMGeneric_GetHeader);
 
 // Purpose: Reads a protocol message's header dword (its id and size).
 std::uint32_t* Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t* out) {
@@ -402,7 +380,7 @@ std::uint32_t* Lobby_CLMGeneric_GetHeader(framework::CLMGeneric* self, void* /*e
     return out;
 }
 
-S3RE_HOOK(0x006021b0, Lobby_CLMGeneric_GetSize, decltype(&Lobby_CLMGeneric_GetSize), Original_Lobby_CLMGeneric_GetSize, Lobby_CLMGeneric_GetSize);
+S3RE_FUNCTION(0x006021b0, Lobby_CLMGeneric_GetSize);
 
 // Purpose: The size of a protocol message from its header (header
 // included), with checks that it has a valid header.
@@ -416,15 +394,14 @@ std::uint32_t Lobby_CLMGeneric_GetSize(framework::CLMGeneric* self, void* /*edx*
     return Header(self) >> 16;
 }
 
-S3RE_HOOK(0x006021a0, Lobby_CLMGeneric_GetId, decltype(&Lobby_CLMGeneric_GetId), Original_Lobby_CLMGeneric_GetId, Lobby_CLMGeneric_GetId);
+S3RE_FUNCTION(0x006021a0, Lobby_CLMGeneric_GetId);
 
 // Purpose: The id of a protocol message (which kind of message it is).
 std::uint32_t Lobby_CLMGeneric_GetId(framework::CLMGeneric* self, void* /*edx*/) {
     return Header(self) & 0xFF;  // AL only (see the file header)
 }
 
-S3RE_HOOK(0x00602580, Lobby_CLMGeneric_GetData, decltype(&Lobby_CLMGeneric_GetData), Original_Lobby_CLMGeneric_GetData,
-          Lobby_CLMGeneric_GetData);
+S3RE_FUNCTION(0x00602580, Lobby_CLMGeneric_GetData);
 
 // Purpose: The bytes of a protocol message, checked to hold a header.
 CMemoryBlock* Lobby_CLMGeneric_GetData(framework::CLMGeneric* self, void* /*edx*/) {
@@ -435,7 +412,7 @@ CMemoryBlock* Lobby_CLMGeneric_GetData(framework::CLMGeneric* self, void* /*edx*
     return block;
 }
 
-S3RE_HOOK(0x006027f0, Lobby_CLMGeneric_Write, decltype(&Lobby_CLMGeneric_Write), Original_Lobby_CLMGeneric_Write, Lobby_CLMGeneric_Write);
+S3RE_FUNCTION(0x006027f0, Lobby_CLMGeneric_Write);
 
 // Purpose: Appends n bytes to a protocol message's payload and adds them to
 // the size in its header.
@@ -446,8 +423,7 @@ std::uint32_t Lobby_CLMGeneric_Write(framework::CLMGeneric* self, void* /*edx*/,
     return self->block->AppendBytes(p, n);
 }
 
-S3RE_HOOK(0x00602830, Lobby_CLMGeneric_WriteString, decltype(&Lobby_CLMGeneric_WriteString), Original_Lobby_CLMGeneric_WriteString,
-          Lobby_CLMGeneric_WriteString);
+S3RE_FUNCTION(0x00602830, Lobby_CLMGeneric_WriteString);
 
 // Purpose: Appends a text with its terminating zero to a protocol message.
 std::uint32_t Lobby_CLMGeneric_WriteString(framework::CLMGeneric* self, void* /*edx*/, const String* s) {
@@ -455,7 +431,7 @@ std::uint32_t Lobby_CLMGeneric_WriteString(framework::CLMGeneric* self, void* /*
     return Write(self, text, s->len + 1);
 }
 
-S3RE_HOOK(0x00602850, Lobby_CLMGeneric_Read, decltype(&Lobby_CLMGeneric_Read), Original_Lobby_CLMGeneric_Read, Lobby_CLMGeneric_Read);
+S3RE_FUNCTION(0x00602850, Lobby_CLMGeneric_Read);
 
 // Purpose: Reads n bytes of a protocol message's payload at *offset (0
 // without one) and advances the offset (parsing a received message).
@@ -472,8 +448,7 @@ std::uint32_t Lobby_CLMGeneric_Read(framework::CLMGeneric* self, void* /*edx*/, 
     return n;
 }
 
-S3RE_HOOK(0x00602e20, Lobby_CLMGeneric_ReadDword, decltype(&Lobby_CLMGeneric_ReadDword), Original_Lobby_CLMGeneric_ReadDword,
-          Lobby_CLMGeneric_ReadDword);
+S3RE_FUNCTION(0x00602e20, Lobby_CLMGeneric_ReadDword);
 
 // Purpose: Reads a dword of a protocol message's payload at *offset.
 std::uint32_t Lobby_CLMGeneric_ReadDword(framework::CLMGeneric* self, void* /*edx*/, std::int32_t* offset) {
@@ -482,8 +457,7 @@ std::uint32_t Lobby_CLMGeneric_ReadDword(framework::CLMGeneric* self, void* /*ed
     return value;
 }
 
-S3RE_HOOK(0x00602af0, Lobby_CLMGeneric_ReadString, decltype(&Lobby_CLMGeneric_ReadString), Original_Lobby_CLMGeneric_ReadString,
-          Lobby_CLMGeneric_ReadString);
+S3RE_FUNCTION(0x00602af0, Lobby_CLMGeneric_ReadString);
 
 // Purpose: Reads a zero-terminated text of a protocol message's payload at
 // *offset into a string.
@@ -518,8 +492,7 @@ String* Lobby_CLMGeneric_ReadString(framework::CLMGeneric* self, void* /*edx*/, 
 
 // --- CLMGeneric: constructors -----------------------------------------------
 
-S3RE_HOOK(0x00601ef0, Lobby_CLMGeneric_ConstructFromData, decltype(&Lobby_CLMGeneric_ConstructFromData), Original_Lobby_CLMGeneric_ConstructFromData,
-          Lobby_CLMGeneric_ConstructFromData);
+S3RE_FUNCTION(0x00601ef0, Lobby_CLMGeneric_ConstructFromData);
 
 // Purpose: Constructor of a protocol message from received bytes (size 0:
 // take the size from their header, which may not exceed maxSize).
@@ -547,8 +520,7 @@ framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int
     }
 }
 
-S3RE_HOOK(0x00601e40, Lobby_CLMGeneric_ConstructEmpty, decltype(&Lobby_CLMGeneric_ConstructEmpty), Original_Lobby_CLMGeneric_ConstructEmpty,
-          Lobby_CLMGeneric_ConstructEmpty);
+S3RE_FUNCTION(0x00601e40, Lobby_CLMGeneric_ConstructEmpty);
 
 // Purpose: Default constructor of a protocol message (no bytes yet).
 s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ConstructEmpty(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
@@ -559,8 +531,7 @@ framework::CLMGeneric::CLMGeneric() {
     Lobby_CMemoryBlock_Construct(block.get(), nullptr);
 }
 
-S3RE_HOOK(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor, decltype(&Lobby_CLMGeneric_ScalarDeletingDestructor),
-          Original_Lobby_CLMGeneric_ScalarDeletingDestructor, Lobby_CLMGeneric_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor);
 
 // Purpose: Destroys a protocol message and frees it when asked (`delete`).
 s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ScalarDeletingDestructor(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t flags) {
@@ -573,8 +544,7 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ScalarDeletingDestructor(fra
 
 // --- the message classes ----------------------------------------------------
 
-S3RE_HOOK(0x006032b0, Lobby_CLMMessageId_Construct, decltype(&Lobby_CLMMessageId_Construct), Original_Lobby_CLMMessageId_Construct,
-          Lobby_CLMMessageId_Construct);
+S3RE_FUNCTION(0x006032b0, Lobby_CLMMessageId_Construct);
 
 // Purpose: Constructor of the protocol message that carries a message
 // number (id 2).
@@ -600,16 +570,14 @@ std::uint32_t DwordPayload(framework::CLMGeneric* self, const GameText& check, s
 
 }  // namespace
 
-S3RE_HOOK(0x00603310, Lobby_CLMMessageId_GetMessageId, decltype(&Lobby_CLMMessageId_GetMessageId), Original_Lobby_CLMMessageId_GetMessageId,
-          Lobby_CLMMessageId_GetMessageId);
+S3RE_FUNCTION(0x00603310, Lobby_CLMMessageId_GetMessageId);
 
 // Purpose: The message number a CLMMessageId carries.
 std::uint32_t Lobby_CLMMessageId_GetMessageId(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
     return DwordPayload(self, texts::kMessageIdPayloadSize, kLineMessageIdSize);
 }
 
-S3RE_HOOK(0x00603560, Lobby_CLMAcknowledgeMessages_Construct, decltype(&Lobby_CLMAcknowledgeMessages_Construct),
-          Original_Lobby_CLMAcknowledgeMessages_Construct, Lobby_CLMAcknowledgeMessages_Construct);
+S3RE_FUNCTION(0x00603560, Lobby_CLMAcknowledgeMessages_Construct);
 
 // Purpose: Constructor of the protocol message that acknowledges received
 // messages (id 0; the numbers are written by the caller).
@@ -620,8 +588,7 @@ s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::
 lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages() : CLMGeneric(IdNumber(MessageId::AcknowledgeMessages)) {
 }
 
-S3RE_HOOK(0x00603880, Lobby_CLMMinMissingAcknowledge_Construct, decltype(&Lobby_CLMMinMissingAcknowledge_Construct),
-          Original_Lobby_CLMMinMissingAcknowledge_Construct, Lobby_CLMMinMissingAcknowledge_Construct);
+S3RE_FUNCTION(0x00603880, Lobby_CLMMinMissingAcknowledge_Construct);
 
 // Purpose: Constructor of the protocol message that names the lowest
 // message number still missing an acknowledgement (id 1; no payload for 0).
@@ -636,16 +603,14 @@ lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge(std::uint32_t value)
     }
 }
 
-S3RE_HOOK(0x006038e0, Lobby_CLMGeneric_WriteDword, decltype(&Lobby_CLMGeneric_WriteDword), Original_Lobby_CLMGeneric_WriteDword,
-          Lobby_CLMGeneric_WriteDword);
+S3RE_FUNCTION(0x006038e0, Lobby_CLMGeneric_WriteDword);
 
 // Purpose: Appends a dword to a protocol message's payload.
 std::uint32_t Lobby_CLMGeneric_WriteDword(framework::CLMGeneric* self, void* /*edx*/, std::uint32_t value) {
     return Write(self, &value, sizeof(value));
 }
 
-S3RE_HOOK(0x006038f0, Lobby_CLMGeneric_GetDwordPayload, decltype(&Lobby_CLMGeneric_GetDwordPayload), Original_Lobby_CLMGeneric_GetDwordPayload,
-          Lobby_CLMGeneric_GetDwordPayload);
+S3RE_FUNCTION(0x006038f0, Lobby_CLMGeneric_GetDwordPayload);
 
 // Purpose: The dword payload of a protocol message that holds exactly one
 // (e.g. a CLMMinMissingAcknowledge's or CLMOpenConnection's value).
@@ -653,8 +618,7 @@ std::uint32_t Lobby_CLMGeneric_GetDwordPayload(framework::CLMGeneric* self, void
     return DwordPayload(self, texts::kDwordPayloadSize, kLineDwordPayloadSize);
 }
 
-S3RE_HOOK(0x00603b40, Lobby_CLMCloseConnection_Construct, decltype(&Lobby_CLMCloseConnection_Construct), Original_Lobby_CLMCloseConnection_Construct,
-          Lobby_CLMCloseConnection_Construct);
+S3RE_FUNCTION(0x00603b40, Lobby_CLMCloseConnection_Construct);
 
 // Purpose: Constructor of the protocol message that closes a connection
 // (id 3).
@@ -665,8 +629,7 @@ s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game
 lobby::CLMCloseConnection::CLMCloseConnection() : CLMGeneric(IdNumber(MessageId::CloseConnection)) {
 }
 
-S3RE_HOOK(0x00603b60, Lobby_CLMOpenConnection_Construct, decltype(&Lobby_CLMOpenConnection_Construct), Original_Lobby_CLMOpenConnection_Construct,
-          Lobby_CLMOpenConnection_Construct);
+S3RE_FUNCTION(0x00603b60, Lobby_CLMOpenConnection_Construct);
 
 // Purpose: Constructor of the protocol message that opens a connection
 // (id 255, with a dword).
@@ -678,8 +641,7 @@ lobby::CLMOpenConnection::CLMOpenConnection(std::uint32_t value) : CLMGeneric(Id
     WriteDword(value);
 }
 
-S3RE_HOOK(0x00603bc0, Lobby_CLMAdjustConnectionTimeout_Construct, decltype(&Lobby_CLMAdjustConnectionTimeout_Construct),
-          Original_Lobby_CLMAdjustConnectionTimeout_Construct, Lobby_CLMAdjustConnectionTimeout_Construct);
+S3RE_FUNCTION(0x00603bc0, Lobby_CLMAdjustConnectionTimeout_Construct);
 
 // Purpose: Constructor of the protocol message that changes a connection's
 // timeout (id 254, with the new value).
@@ -694,8 +656,7 @@ lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout(std::uint32_t valu
 
 // --- CLMMessageBlock --------------------------------------------------------
 
-S3RE_HOOK(0x00601370, Lobby_CLMMessageBlock_Construct, decltype(&Lobby_CLMMessageBlock_Construct), Original_Lobby_CLMMessageBlock_Construct,
-          Lobby_CLMMessageBlock_Construct);
+S3RE_FUNCTION(0x00601370, Lobby_CLMMessageBlock_Construct);
 
 // Purpose: Constructor of a block of protocol messages to send, starting
 // with a message number unless it is 0.
@@ -715,8 +676,7 @@ framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, std::uin
     }
 }
 
-S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, decltype(&Lobby_CLMMessageBlock_ConstructFromBytes),
-          Original_Lobby_CLMMessageBlock_ConstructFromBytes, Lobby_CLMMessageBlock_ConstructFromBytes);
+S3RE_FUNCTION(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes);
 
 // Purpose: Constructor of a block of protocol messages from their bytes
 // (probably a received block).
@@ -734,8 +694,7 @@ framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const vo
     block->AppendBytes(data, size);
 }
 
-S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy,decltype(&Lobby_CLMMessageBlock_Destroy), Original_Lobby_CLMMessageBlock_Destroy,
-          Lobby_CLMMessageBlock_Destroy);
+S3RE_FUNCTION(0x006014b0, Lobby_CLMMessageBlock_Destroy);
 
 // Purpose: Destructor of a block of protocol messages.
 void Lobby_CLMMessageBlock_Destroy(framework::CLMMessageBlock* self, void* /*edx*/) {
@@ -747,8 +706,7 @@ framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) {
     block->Destroy();
 }
 
-S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, decltype(&Lobby_CLMMessageBlock_ScalarDeletingDestructor),
-          Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor, Lobby_CLMMessageBlock_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor);
 
 // Purpose: Destroys a block of protocol messages and frees it when asked.
 s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDestructor(framework::CLMMessageBlock* self, void* /*edx*/,
@@ -760,8 +718,7 @@ s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ScalarDeletingDest
     return self;
 }
 
-S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, decltype(&Lobby_CLMMessageBlock_Assign), Original_Lobby_CLMMessageBlock_Assign,
-          Lobby_CLMMessageBlock_Assign);
+S3RE_FUNCTION(0x00601510, Lobby_CLMMessageBlock_Assign);
 
 // Purpose: Assignment of a block of protocol messages (bytes and resend
 // state).
@@ -779,8 +736,7 @@ s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Assign(framework::
     return self;
 }
 
-S3RE_HOOK(0x006017a0, Lobby_CLMMessageBlock_GetResendAt, decltype(&Lobby_CLMMessageBlock_GetResendAt), Original_Lobby_CLMMessageBlock_GetResendAt,
-          Lobby_CLMMessageBlock_GetResendAt);
+S3RE_FUNCTION(0x006017a0, Lobby_CLMMessageBlock_GetResendAt);
 
 // Purpose: When a block of protocol messages is due to be sent again.
 std::uint32_t* Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t* out) {
@@ -788,8 +744,7 @@ std::uint32_t* Lobby_CLMMessageBlock_GetResendAt(framework::CLMMessageBlock* sel
     return out;
 }
 
-S3RE_HOOK(0x006017b0, Lobby_CLMMessageBlock_SetSent,decltype(&Lobby_CLMMessageBlock_SetSent), Original_Lobby_CLMMessageBlock_SetSent,
-          Lobby_CLMMessageBlock_SetSent);
+S3RE_FUNCTION(0x006017b0, Lobby_CLMMessageBlock_SetSent);
 
 // Purpose: Stamps a block of protocol messages with the time it was sent.
 void Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* /*edx*/, std::uint32_t time) {
@@ -797,8 +752,7 @@ void Lobby_CLMMessageBlock_SetSent(framework::CLMMessageBlock* self, void* /*edx
     self->resendAt = time;
 }
 
-S3RE_HOOK(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend,decltype(&Lobby_CLMMessageBlock_ScheduleResend), Original_Lobby_CLMMessageBlock_ScheduleResend,
-          Lobby_CLMMessageBlock_ScheduleResend);
+S3RE_FUNCTION(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend);
 
 // Purpose: Schedules the next resend of an unacknowledged block of protocol
 // messages, waiting longer after each resend (750 ms up to 5 s).
@@ -813,8 +767,7 @@ void Lobby_CLMMessageBlock_ScheduleResend(framework::CLMMessageBlock* self, void
     }
 }
 
-S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage,decltype(&Lobby_CLMMessageBlock_AppendMessage), Original_Lobby_CLMMessageBlock_AppendMessage,
-          Lobby_CLMMessageBlock_AppendMessage);
+S3RE_FUNCTION(0x006017f0, Lobby_CLMMessageBlock_AppendMessage);
 
 // Purpose: Appends a protocol message to a block of messages to send.
 void Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void* /*edx*/, const void* message) {
@@ -822,8 +775,7 @@ void Lobby_CLMMessageBlock_AppendMessage(framework::CLMMessageBlock* self, void*
     self->block->Append(bytes);
 }
 
-S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId,decltype(&Lobby_CLMMessageBlock_AppendMessageId),
-          Original_Lobby_CLMMessageBlock_AppendMessageId, Lobby_CLMMessageBlock_AppendMessageId);
+S3RE_FUNCTION(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId);
 
 // Purpose: Appends a message number message (CLMMessageId) to a block of
 // messages to send.
@@ -834,8 +786,7 @@ void Lobby_CLMMessageBlock_AppendMessageId(framework::CLMMessageBlock* self, voi
     message->Destroy();
 }
 
-S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, decltype(&Lobby_CLMMessageBlock_FirstMessageId), Original_Lobby_CLMMessageBlock_FirstMessageId,
-          Lobby_CLMMessageBlock_FirstMessageId);
+S3RE_FUNCTION(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId);
 
 // Purpose: The message number at the start of a block of protocol messages
 // (0 if the block doesn't start with one).
@@ -856,8 +807,7 @@ std::uint32_t Lobby_CLMMessageBlock_FirstMessageId(framework::CLMMessageBlock* s
     return id;
 }
 
-S3RE_HOOK(0x00601e20, Lobby_CLMMessageBlock_Clear, decltype(&Lobby_CLMMessageBlock_Clear), Original_Lobby_CLMMessageBlock_Clear,
-          Lobby_CLMMessageBlock_Clear);
+S3RE_FUNCTION(0x00601e20, Lobby_CLMMessageBlock_Clear);
 
 // Purpose: Empties a block of protocol messages and resets its resend
 // state.
@@ -871,7 +821,7 @@ std::uint32_t Lobby_CLMMessageBlock_Clear(framework::CLMMessageBlock* self, void
     return 0;
 }
 
-S3RE_HOOK(0x00603ef0, Lobby_ResetRecord_603ef0, decltype(&Lobby_ResetRecord_603ef0), Original_Lobby_ResetRecord_603ef0, Lobby_ResetRecord_603ef0);
+S3RE_FUNCTION(0x00603ef0, Lobby_ResetRecord_603ef0);
 
 // Purpose: Resets four fields of a record that both the lobby protocol and a
 // player's protocol state hold (its meaning is not known; their

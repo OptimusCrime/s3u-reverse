@@ -29,7 +29,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
@@ -157,8 +157,6 @@ void GameConfig_DetectDirectX(GameConfig* self, void*) {
     TrySound(self, probes.sound.get());
 }
 
-using DetectFn = decltype(&GameConfig_DetectDirectX);
-S3RE_HOOK(0x00411540, GameConfig_DetectDirectX, DetectFn, Original_GameConfig_DetectDirectX,
-          GameConfig_DetectDirectX);
+S3RE_FUNCTION(0x00411540, GameConfig_DetectDirectX);
 
 }  // namespace s3re::game

@@ -12,7 +12,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -31,9 +31,7 @@ namespace s3re::game::lobby {
 using msvc6::String;
 
 String* LobbyClient_CGroup_GetAddressText(Group* self, void* edx, String* result);
-using GroupAddressTextFn = decltype(&LobbyClient_CGroup_GetAddressText);
-S3RE_HOOK(0x005db390, LobbyClient_CGroup_GetAddressText, GroupAddressTextFn, Original_LobbyClient_CGroup_GetAddressText,
-          LobbyClient_CGroup_GetAddressText);
+S3RE_FUNCTION(0x005db390, LobbyClient_CGroup_GetAddressText);
 
 namespace {
 

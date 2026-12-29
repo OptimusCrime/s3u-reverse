@@ -12,7 +12,7 @@ namespace s3re::host {
 // (generated: host/data_pointers.cpp).
 const std::uint32_t* DataPointers(std::size_t* count);
 
-// Direct build, after InstallJumps: rewrites those words in our variables
+// Direct build, after Start: rewrites those words in our variables
 // and constant tables: a data address to what we have for it, a code address
 // to our function. Otherwise does nothing.
 // False if something could not be (logged): the program must not go on.

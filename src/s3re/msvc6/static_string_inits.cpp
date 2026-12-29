@@ -20,7 +20,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/static_stubs.h"
 #include "msvc6/string.h"
 
@@ -44,8 +44,6 @@ void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t 
     String_AssignSubstr(dest, nullptr, &temp, 0, game::g_stringNpos);
     String_Destroy(&temp, nullptr);
 }
-
-using StaticInitFn = void (*)();
 
 // Purpose (each): Initializes one of the game's static path strings (a
 // registry key path) at program start. (destination, base string, text;

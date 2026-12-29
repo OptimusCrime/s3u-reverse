@@ -24,7 +24,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
@@ -72,10 +72,8 @@ constexpr std::size_t kLocked = 0x3250;
 
 std::uint32_t CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element,
                                                    std::uint32_t unused);
-using TeamSetupFn = decltype(&CGameSetupDialog_OnTeamSetupSelected);
 
-S3RE_HOOK(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected, TeamSetupFn,
-          Original_CGameSetupDialog_OnTeamSetupSelected, CGameSetupDialog_OnTeamSetupSelected);
+S3RE_FUNCTION(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected);
 
 // Purpose: A dropdown of the game setup dialog changed: reads the
 // controls into the settings, switches the team mode for the team setup

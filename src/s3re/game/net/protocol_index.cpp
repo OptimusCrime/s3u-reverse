@@ -61,7 +61,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
@@ -157,32 +157,16 @@ std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* se
                                             s3re::game::framework::CLMMessageBlock* value);
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
 
-using DeletingFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t flags);
-using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, s3re::game::framework::CLMMessageBlock* b);
-using BlockValueFn = std::uint32_t (*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
-using GenericValueFn = std::uint32_t (*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
-
-S3RE_HOOK(0x00603f00, Lobby_CPlayerProtocol_ScalarDeletingDestructor, decltype(&Lobby_CPlayerProtocol_ScalarDeletingDestructor),
-          Original_Lobby_CPlayerProtocol_ScalarDeletingDestructor, Lobby_CPlayerProtocol_ScalarDeletingDestructor);
-S3RE_HOOK(0x00606ed0, Lobby_CLobbyProtocol_ScalarDeletingDestructor, decltype(&Lobby_CLobbyProtocol_ScalarDeletingDestructor),
-          Original_Lobby_CLobbyProtocol_ScalarDeletingDestructor, Lobby_CLobbyProtocol_ScalarDeletingDestructor);
-S3RE_HOOK(0x00608ee0, Lobby_CLobbyProtocol_HasPlayer, decltype(&Lobby_CLobbyProtocol_HasPlayer), Original_Lobby_CLobbyProtocol_HasPlayer,
-          Lobby_CLobbyProtocol_HasPlayer);
-S3RE_HOOK(0x00608f80, Lobby_CLobbyProtocol_GetPlayerKeyAt, decltype(&Lobby_CLobbyProtocol_GetPlayerKeyAt), Original_Lobby_CLobbyProtocol_GetPlayerKeyAt,
-          Lobby_CLobbyProtocol_GetPlayerKeyAt);
-S3RE_HOOK(0x00609010, Lobby_CLobbyProtocol_GetPlayer, decltype(&Lobby_CLobbyProtocol_GetPlayer), Original_Lobby_CLobbyProtocol_GetPlayer,
-          Lobby_CLobbyProtocol_GetPlayer);
-S3RE_HOOK(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer,decltype(&Lobby_CLobbyProtocol_OpenPlayer), Original_Lobby_CLobbyProtocol_OpenPlayer,
-          Lobby_CLobbyProtocol_OpenPlayer);
-S3RE_HOOK(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer,decltype(&Lobby_CLobbyProtocol_AnswerPlayer), Original_Lobby_CLobbyProtocol_AnswerPlayer,
-          Lobby_CLobbyProtocol_AnswerPlayer);
-S3RE_HOOK(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo,decltype(&Lobby_CPlayerProtocol_AcknowledgeUpTo), Original_Lobby_CPlayerProtocol_AcknowledgeUpTo,
-          Lobby_CPlayerProtocol_AcknowledgeUpTo);
-S3RE_HOOK(0x00609b10, Lobby_MessageBlockDict_Insert, decltype(&Lobby_MessageBlockDict_Insert), Original_Lobby_MessageBlockDict_Insert,
-          Lobby_MessageBlockDict_Insert);
-S3RE_HOOK(0x0060acf0, Lobby_MessageBlockIterator_Value, decltype(&Lobby_MessageBlockIterator_Value), Original_Lobby_MessageBlockIterator_Value,
-          Lobby_MessageBlockIterator_Value);
+S3RE_FUNCTION(0x00603f00, Lobby_CPlayerProtocol_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00606ed0, Lobby_CLobbyProtocol_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00608ee0, Lobby_CLobbyProtocol_HasPlayer);
+S3RE_FUNCTION(0x00608f80, Lobby_CLobbyProtocol_GetPlayerKeyAt);
+S3RE_FUNCTION(0x00609010, Lobby_CLobbyProtocol_GetPlayer);
+S3RE_FUNCTION(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer);
+S3RE_FUNCTION(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer);
+S3RE_FUNCTION(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo);
+S3RE_FUNCTION(0x00609b10, Lobby_MessageBlockDict_Insert);
+S3RE_FUNCTION(0x0060acf0, Lobby_MessageBlockIterator_Value);
 
 // Purpose: The deleting destructor of a player's lobby protocol state.
 s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* /*edx*/,

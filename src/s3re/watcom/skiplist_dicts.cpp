@@ -60,7 +60,7 @@
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
@@ -103,10 +103,7 @@ s3re::watcom::KeyValue<std::uint32_t>* SoundEffectDictIter_KeyValue(const s3re::
     return node != nullptr ? &SkipNode<KeyValue<std::uint32_t>>::Of(node)->pair : nullptr;
 }
 
-S3RE_HOOK(0x00616050, SkipListDestructor_616050, decltype(&SkipListDestructor_616050), Original_SkipListDestructor_616050,
-          SkipListDestructor_616050);
-using IterPairFn = decltype(&SoundEffectDictIter_KeyValue);
-S3RE_HOOK(0x005ffc80, SoundEffectDictIter_KeyValue, IterPairFn, Original_SoundEffectDictIter_KeyValue,
-          SoundEffectDictIter_KeyValue);
+S3RE_FUNCTION(0x00616050, SkipListDestructor_616050);
+S3RE_FUNCTION(0x005ffc80, SoundEffectDictIter_KeyValue);
 
 }  // namespace s3re::watcom

@@ -62,8 +62,6 @@ static_assert(sizeof(void*) != 4 || offsetof(ThreadData, terminateHandler) == 0x
 static_assert(sizeof(void*) != 4 || offsetof(ThreadData, translator) == 0x68);
 static_assert(sizeof(void*) != 4 || sizeof(ThreadData) == 0x74);
 
-using GetPtdFn = ThreadData* (*)();
-
 // Our replacement (S3RE_CALL, game/call.h; msvc6/host_crt_threads.cpp, the
 // host's _getptd).
 ThreadData* HostCrt_GetPtd();

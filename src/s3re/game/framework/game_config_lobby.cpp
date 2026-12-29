@@ -20,7 +20,7 @@
 //   Caller: CConsoleThread::vf04. Was App_sub_4125c0.
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/game_config_registry.h"
@@ -70,13 +70,8 @@ std::uint32_t GameConfig_GetLobbyLogin(const GameConfig* self, void*, msvc6::Str
     return self->byte98;
 }
 
-using SetSerialFn = std::uint32_t (*)(GameConfig* self, void* edx, const msvc6::String* serial);
-S3RE_HOOK(0x00411bc0, GameConfig_SetSerial, decltype(&GameConfig_SetSerial), Original_GameConfig_SetSerial, GameConfig_SetSerial);
-using SetLoginFn = decltype(&GameConfig_SetLobbyLogin);
-S3RE_HOOK(0x00412380, GameConfig_SetLobbyLogin, SetLoginFn, Original_GameConfig_SetLobbyLogin,
-          GameConfig_SetLobbyLogin);
-using GetLoginFn = decltype(&GameConfig_GetLobbyLogin);
-S3RE_HOOK(0x004125c0, GameConfig_GetLobbyLogin, GetLoginFn, Original_GameConfig_GetLobbyLogin,
-          GameConfig_GetLobbyLogin);
+S3RE_FUNCTION(0x00411bc0, GameConfig_SetSerial);
+S3RE_FUNCTION(0x00412380, GameConfig_SetLobbyLogin);
+S3RE_FUNCTION(0x004125c0, GameConfig_GetLobbyLogin);
 
 }  // namespace s3re::game

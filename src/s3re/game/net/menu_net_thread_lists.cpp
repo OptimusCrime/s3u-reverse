@@ -71,7 +71,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -169,17 +169,10 @@ void MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void* edx);
 void MenuCNetThread_ResetSessions(menus::CNetThread* self, void* edx, std::uint32_t state);
 String* Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, String* result);
 
-using RefreshFn = std::uint32_t (*)(menus::CNetThread* self, void* edx);
-using ResetFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, std::uint32_t state);
-
-S3RE_HOOK(0x00460120, MenuCNetThread_RefreshConnectionShortcuts,decltype(&MenuCNetThread_RefreshConnectionShortcuts),
-          Original_MenuCNetThread_RefreshConnectionShortcuts, MenuCNetThread_RefreshConnectionShortcuts);
-S3RE_HOOK(0x00462650, MenuCNetThread_SendTypedKeys,decltype(&MenuCNetThread_SendTypedKeys), Original_MenuCNetThread_SendTypedKeys,
-          MenuCNetThread_SendTypedKeys);
-S3RE_HOOK(0x00461a20, MenuCNetThread_ResetSessions,decltype(&MenuCNetThread_ResetSessions), Original_MenuCNetThread_ResetSessions,
-          MenuCNetThread_ResetSessions);
-using TextFn = decltype(&Menu_FtpResponseText);
-S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseText, Menu_FtpResponseText);
+S3RE_FUNCTION(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);
+S3RE_FUNCTION(0x00462650, MenuCNetThread_SendTypedKeys);
+S3RE_FUNCTION(0x00461a20, MenuCNetThread_ResetSessions);
+S3RE_FUNCTION(0x004653f0, Menu_FtpResponseText);
 
 // Purpose: Fetches the list of available connections (DirectPlay service
 // providers) for the multiplayer menu and stores it in the shared menu data.

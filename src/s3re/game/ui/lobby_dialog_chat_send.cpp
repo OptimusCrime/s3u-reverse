@@ -26,7 +26,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -50,10 +50,8 @@ constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmen
 }  // namespace
 
 std::uint32_t CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
-using OnChatSendFn = decltype(&CLobbyDialog_OnPrivateChatSend);
 
-S3RE_HOOK(0x00445700, CLobbyDialog_OnPrivateChatSend, OnChatSendFn, Original_CLobbyDialog_OnPrivateChatSend,
-          CLobbyDialog_OnPrivateChatSend);
+S3RE_FUNCTION(0x00445700, CLobbyDialog_OnPrivateChatSend);
 
 // Purpose: Sends the line typed into one of the three private chat windows
 // to that chat's partner and empties the line.

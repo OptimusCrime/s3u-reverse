@@ -48,7 +48,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
@@ -99,10 +99,6 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
                             std::int32_t code);
 void Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* edx);
 
-using DestroyFn = std::uint32_t (*)(s3re::game::lobby::CSocketError*, void*);
-using ResolveFn = void (*)(lobby::SocketAddress*, void*);
-
-using ConstructFn = decltype(&Lobby_CSocketError_Construct);
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
@@ -110,20 +106,12 @@ S3RE_CONSTRUCT_PART(lobby::CSocketError, Lobby_CSocketError_ConstructPart, const
                     std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x005ed800, Lobby_CSocketError_Construct, ConstructFn, Original_Lobby_CSocketError_Construct,
-          Lobby_CSocketError_Construct);
-S3RE_HOOK(0x005ed990, Lobby_CSocketError_Destroy, decltype(&Lobby_CSocketError_Destroy), Original_Lobby_CSocketError_Destroy,
-          Lobby_CSocketError_Destroy);
-using DeletingFn = decltype(&Lobby_CSocketError_ScalarDeletingDestructor);
-S3RE_HOOK(0x005ed970, Lobby_CSocketError_ScalarDeletingDestructor, DeletingFn,
-          Original_Lobby_CSocketError_ScalarDeletingDestructor, Lobby_CSocketError_ScalarDeletingDestructor);
-using DescribeFn = decltype(&Lobby_CSocketError_Describe);
-S3RE_HOOK(0x005eda90, Lobby_CSocketError_Describe, DescribeFn, Original_Lobby_CSocketError_Describe,
-          Lobby_CSocketError_Describe);
-using ThrowFn = decltype(&Lobby_ThrowSocketError);
-S3RE_HOOK(0x005edd80, Lobby_ThrowSocketError, ThrowFn, Original_Lobby_ThrowSocketError, Lobby_ThrowSocketError);
-S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, decltype(&Lobby_CSocketAddress_Resolve), Original_Lobby_CSocketAddress_Resolve,
-          Lobby_CSocketAddress_Resolve);
+S3RE_FUNCTION(0x005ed800, Lobby_CSocketError_Construct);
+S3RE_FUNCTION(0x005ed990, Lobby_CSocketError_Destroy);
+S3RE_FUNCTION(0x005ed970, Lobby_CSocketError_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x005eda90, Lobby_CSocketError_Describe);
+S3RE_FUNCTION(0x005edd80, Lobby_ThrowSocketError);
+S3RE_FUNCTION(0x005ed710, Lobby_CSocketAddress_Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).

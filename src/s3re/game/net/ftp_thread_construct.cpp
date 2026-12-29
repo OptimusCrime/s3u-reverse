@@ -41,7 +41,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -122,13 +122,8 @@ void SplitUrl(CFTPThread* ftp, const String* url, std::uint8_t allocator) {
 
 }  // namespace
 
-using FtpThreadFilesFn = decltype(&CFTPThread_ConstructFiles);
-using FtpThreadFileFn = decltype(&CFTPThread_ConstructFile);
-
-S3RE_HOOK(0x00464a10, CFTPThread_ConstructFiles, FtpThreadFilesFn, Original_CFTPThread_ConstructFiles,
-          CFTPThread_ConstructFiles);
-S3RE_HOOK(0x00464df0, CFTPThread_ConstructFile, FtpThreadFileFn, Original_CFTPThread_ConstructFile,
-          CFTPThread_ConstructFile);
+S3RE_FUNCTION(0x00464a10, CFTPThread_ConstructFiles);
+S3RE_FUNCTION(0x00464df0, CFTPThread_ConstructFile);
 
 namespace menus {
 

@@ -23,7 +23,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -87,7 +87,6 @@ void Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* /*sen
     msvc6::detail::TidyFreeReturningEax(&message);
 }
 
-using FunctorFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00439f40, Lobby_ShowMessage90159, decltype(&Lobby_ShowMessage90159), Original_Lobby_ShowMessage90159, Lobby_ShowMessage90159);
+S3RE_FUNCTION(0x00439f40, Lobby_ShowMessage90159);
 
 }  // namespace s3re::game

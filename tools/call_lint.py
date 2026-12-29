@@ -3,7 +3,7 @@ stage 3).
 
 Every `S3RE_CALL(address, function)` and `S3RE_CODE(address, function)` must name a function that is
 registered for that address: an argument of a registration macro
-(`S3RE_HOOK*`, `S3RE_HOST_CRT`, or any other `S3RE_*(0x..., ...)` macro
+(`S3RE_FUNCTION`, `S3RE_HOST_CRT`, or any other `S3RE_*(0x..., ...)` macro
 whose first argument is the address). `address` is a hex literal or a
 named constant defined somewhere in src/ as `kName = 0x...`.
 
@@ -78,8 +78,8 @@ def scan():
 
 
 def wrappers(sites):
-    """The replacements registered with S3RE_HOOK_ALWAYS (our tooling around the function)."""
-    return {idents[-1] for macro, idents, _path in sites if macro.endswith("_ALWAYS")}
+    """The replacements registered with S3RE_TOOLED_FUNCTION (our tooling around the function)."""
+    return {idents[-1] for macro, idents, _path in sites if macro.startswith("S3RE_TOOLED")}
 
 
 def check(texts, registered, constants, sites):

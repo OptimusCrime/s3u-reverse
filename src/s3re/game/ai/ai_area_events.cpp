@@ -78,7 +78,7 @@
 #include "game/layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -186,13 +186,9 @@ void COMP_FoodForMinesOptimum(const std::uint16_t* player, const std::uint16_t* 
 void AI_CEvaLand_AddArea(AiLandEvaluation* self, void* edx, std::uint32_t area, std::uint32_t player);
 void COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);
 
-using MineFoodFn = decltype(&COMP_FoodForMines);
-S3RE_HOOK(0x005724e0, COMP_FoodForMines, MineFoodFn, Original_COMP_FoodForMines, COMP_FoodForMines);
-using FoodForMinesFn = decltype(&COMP_FoodForMinesOptimum);
-S3RE_HOOK(0x00572a30, COMP_FoodForMinesOptimum, FoodForMinesFn, Original_COMP_FoodForMinesOptimum,
-          COMP_FoodForMinesOptimum);
-using AddAreaFn = decltype(&AI_CEvaLand_AddArea);
-S3RE_HOOK(0x00555260, AI_CEvaLand_AddArea, AddAreaFn, Original_AI_CEvaLand_AddArea, AI_CEvaLand_AddArea);
+S3RE_FUNCTION(0x005724e0, COMP_FoodForMines);
+S3RE_FUNCTION(0x00572a30, COMP_FoodForMinesOptimum);
+S3RE_FUNCTION(0x00555260, AI_CEvaLand_AddArea);
 
 // Purpose: Tells a computer player's economy area which mine food to
 // produce: the food a mine eats that isn't in stock gets its production
@@ -388,9 +384,7 @@ void InitRecordFields(AiArea& record, std::uint32_t area) {
 // 0x55584d..0x555aa9: the new node's sites, mine food and tree pointers.
 void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
     const auto playerByte = static_cast<std::uint8_t>(*player);
-    using CountSitesFn = std::uint32_t (*)(const std::uint8_t* player, const void* area);
     value.sites = static_cast<std::uint16_t>(AI_CountSitesInArea(&playerByte, ai::LowWord(*area)));
-    using FoodFn = void (*)(const void* player, const void* area);
     COMP_FoodForMinesOptimum(ai::LowWord(*player), ai::LowWord(*area));
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         if (kSiteTreeOfType[type] >= 0) {
@@ -722,9 +716,7 @@ void OnWorkerIdle(std::uint32_t id) {
 
 std::uint32_t AI_CEvaLand_ProcessPendingEvents(AiLandEvaluation* self, void* edx);
 
-using ProcessPendingEventsFn = decltype(&AI_CEvaLand_ProcessPendingEvents);
-S3RE_HOOK(0x00554980, AI_CEvaLand_ProcessPendingEvents, ProcessPendingEventsFn,
-          Original_AI_CEvaLand_ProcessPendingEvents, AI_CEvaLand_ProcessPendingEvents);
+S3RE_FUNCTION(0x00554980, AI_CEvaLand_ProcessPendingEvents);
 
 // Purpose: Brings the computer players' land evaluation up to date with what
 // happened in the world since the last step (buildings finished, placed,

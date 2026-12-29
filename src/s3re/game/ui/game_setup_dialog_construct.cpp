@@ -67,7 +67,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 #include "watcom/value_vectors.h"
@@ -349,7 +349,6 @@ CGameSetupDialog* CGameSetupDialog_Construct(CGameSetupDialog* dialog, void*, gf
     });
 }
 
-S3RE_HOOK(0x00484410, CGameSetupDialog_Construct, decltype(&CGameSetupDialog_Construct),
-          Original_CGameSetupDialog_Construct, CGameSetupDialog_Construct);
+S3RE_FUNCTION(0x00484410, CGameSetupDialog_Construct);
 
 }  // namespace s3re::game

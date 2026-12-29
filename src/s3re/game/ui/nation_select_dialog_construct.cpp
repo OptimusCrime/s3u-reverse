@@ -36,7 +36,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -208,7 +208,6 @@ s3re::game::CNationSelectDialog* CNationSelectDialog_Construct(CNationSelectDial
     });
 }
 
-S3RE_HOOK(0x00476f10, CNationSelectDialog_Construct, decltype(&CNationSelectDialog_Construct),
-          Original_CNationSelectDialog_Construct, CNationSelectDialog_Construct);
+S3RE_FUNCTION(0x00476f10, CNationSelectDialog_Construct);
 
 }  // namespace s3re::game

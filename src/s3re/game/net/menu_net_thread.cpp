@@ -80,7 +80,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/framework/running_session.h"
@@ -258,9 +258,8 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
 // CThread, the hooked function its CWin32Handle part.
 S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
 
-S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);
-S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession,decltype(&MenuCNetThread_PollSession), Original_MenuCNetThread_PollSession,
-          MenuCNetThread_PollSession);
-S3RE_HOOK(0x0045ffd0, DirectX_CRunningSession_CopyConstruct, decltype(&DirectX_CRunningSession_CopyConstruct), Original_DirectX_CRunningSession_CopyConstruct, DirectX_CRunningSession_CopyConstruct);
+S3RE_FUNCTION(0x0045eee0, MenuCNetThread_Construct);
+S3RE_FUNCTION(0x004625e0, MenuCNetThread_PollSession);
+S3RE_FUNCTION(0x0045ffd0, DirectX_CRunningSession_CopyConstruct);
 
 }  // namespace s3re::game

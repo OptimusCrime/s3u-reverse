@@ -26,7 +26,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "system/media.h"
@@ -128,11 +128,7 @@ void Menus_StopBriefingAudio(menus::CDrawThread* /*self*/, void* /*edx*/) {
     DestroyInline(&stop);
 }
 
-using PlayBriefingFn = decltype(&Menus_PlayBriefingAudio);
-S3RE_HOOK(0x004977c0, Menus_PlayBriefingAudio, PlayBriefingFn, Original_Menus_PlayBriefingAudio,
-          Menus_PlayBriefingAudio);
-using StopBriefingFn = decltype(&Menus_StopBriefingAudio);
-S3RE_HOOK(0x004979e0, Menus_StopBriefingAudio, StopBriefingFn, Original_Menus_StopBriefingAudio,
-          Menus_StopBriefingAudio);
+S3RE_FUNCTION(0x004977c0, Menus_PlayBriefingAudio);
+S3RE_FUNCTION(0x004979e0, Menus_StopBriefingAudio);
 
 }  // namespace s3re::game

@@ -118,7 +118,6 @@ Building& BuildingAt(CGameData* world, std::uint32_t n) {
 
 // The text `id` of the graphics data.
 const char* GfxText(std::uint32_t id) {
-    using Fn = const char* (*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
     return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
@@ -134,7 +133,6 @@ void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
     String text;
-    using FromCharsFn = String* (*)(String*, void*, const char*, std::uint32_t);
     text.FromChars(buffer, kWholeString);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WString wide;
@@ -154,7 +152,6 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     void* setup = g_gameSettings->PlayerSetup(player);
     String name;
-    using NameFn = String* (*)(void*, void*, String*);
     String* got = static_cast<lobby::Group*>(setup)->GetText(&name);
     const char* nameText = got->CStr();
     char buffer[2048];

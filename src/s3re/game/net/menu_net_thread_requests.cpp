@@ -39,7 +39,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -109,16 +109,11 @@ void ClearPointers(MenuSharedData* shared) {
 
 }  // namespace
 
-using OpenConnectionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
-using SelectSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, framework::CRunningSession session);
-
 void MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
 void MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
-S3RE_HOOK(0x004602d0, MenuCNetThread_OpenConnection,decltype(&MenuCNetThread_OpenConnection), Original_MenuCNetThread_OpenConnection,
-          MenuCNetThread_OpenConnection);
-S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession,decltype(&MenuCNetThread_SelectSession), Original_MenuCNetThread_SelectSession,
-          MenuCNetThread_SelectSession);
+S3RE_FUNCTION(0x004602d0, MenuCNetThread_OpenConnection);
+S3RE_FUNCTION(0x00460420, MenuCNetThread_SelectSession);
 
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.

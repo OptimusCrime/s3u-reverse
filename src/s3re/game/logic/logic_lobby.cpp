@@ -129,7 +129,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -640,12 +640,9 @@ void PollStatus(Cleanups& c, CLogicThread* self) {
 
 }  // namespace
 
-using LogicVoidFn = void (*)(CLogicThread* self, void* edx);
-
 void CLogicThread_CheckLobbyConnections(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x005411b0, CLogicThread_CheckLobbyConnections, decltype(&CLogicThread_CheckLobbyConnections), Original_CLogicThread_CheckLobbyConnections,
-          CLogicThread_CheckLobbyConnections);
+S3RE_FUNCTION(0x005411b0, CLogicThread_CheckLobbyConnections);
 
 // Purpose: After a player left a ladder game: when no player is connected
 // to the lobby any more, tells the player that the game no longer counts
@@ -670,8 +667,7 @@ void CLogicThread_CheckLobbyConnections(CLogicThread* self, void*) {
 
 void CLogicThread_PollLobbyChat(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x00540f40, CLogicThread_PollLobbyChat, decltype(&CLogicThread_PollLobbyChat), Original_CLogicThread_PollLobbyChat,
-          CLogicThread_PollLobbyChat);
+S3RE_FUNCTION(0x00540f40, CLogicThread_PollLobbyChat);
 
 // Purpose: Every step of a lobby game: shows the lobby server's new chat
 // messages ("[Server]: ...") in the message list; other players' chat
@@ -683,8 +679,7 @@ void CLogicThread_PollLobbyChat(CLogicThread* self, void*) {
 
 void CLogicThread_PollLobbyStatus(CLogicThread* self, void* edx);
 
-S3RE_HOOK(0x00540980, CLogicThread_PollLobbyStatus, decltype(&CLogicThread_PollLobbyStatus), Original_CLogicThread_PollLobbyStatus,
-          CLogicThread_PollLobbyStatus);
+S3RE_FUNCTION(0x00540980, CLogicThread_PollLobbyStatus);
 
 // Purpose: Every step of a lobby game: handles the lobby server's status
 // answers: in a ladder game it says whether the game result was stored;
@@ -697,9 +692,7 @@ void CLogicThread_PollLobbyStatus(CLogicThread* self, void*) {
 
 void CLogicThread_SendGameStatusToLobby(CLogicThread* self, void* edx, std::uint32_t force);
 
-using SendStatusFn = decltype(&CLogicThread_SendGameStatusToLobby);
-S3RE_HOOK(0x00540500, CLogicThread_SendGameStatusToLobby, SendStatusFn, Original_CLogicThread_SendGameStatusToLobby,
-          CLogicThread_SendGameStatusToLobby);
+S3RE_FUNCTION(0x00540500, CLogicThread_SendGameStatusToLobby);
 
 // Purpose: Reports a lobby game's state to the lobby server: the players
 // (lobby ids, teams, races), the winning team (the only one with military

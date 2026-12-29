@@ -9,7 +9,7 @@
 // The callers don't use EAX of _Construct (asm_tools eax-use).
 
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,10 +29,8 @@ const auto GameMemmove = &Crt_memmove;
 void* CharTraits_Move(void* to, const void* from, std::size_t n);
 void Construct8(std::uint32_t* to, const std::uint32_t* from);
 
-using TraitsMoveFn = decltype(&CharTraits_Move);
-S3RE_HOOK(0x00459650, CharTraits_Move, TraitsMoveFn, Original_CharTraits_Move, CharTraits_Move);
-using ConstructFn = decltype(&Construct8);
-S3RE_HOOK(0x00596650, Construct8, ConstructFn, Original_Construct8, Construct8);
+S3RE_FUNCTION(0x00459650, CharTraits_Move);
+S3RE_FUNCTION(0x00596650, Construct8);
 
 // Purpose: Moves characters of a string within its buffer (overlap-safe).
 void* CharTraits_Move(void* to, const void* from, std::size_t n) {

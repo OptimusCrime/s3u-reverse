@@ -42,7 +42,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -106,10 +106,8 @@ void* CConsoleThread_ConstructBody(CConsoleThread* self, void* edx, void* instan
                                    std::uint32_t showCmd, std::uint32_t mostDerived);
 void* CConsoleThread_Construct(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
                                std::uint32_t showCmd, std::uint32_t mostDerived);
-using ConsoleThreadConstructFn = decltype(&CConsoleThread_Construct);
 
-S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
-          Original_CConsoleThread_Construct, CConsoleThread_Construct);
+S3RE_FUNCTION(0x004043d0, CConsoleThread_Construct);
 
 // Purpose: the entry: saves the stack leftover the original reads as its
 // folder text (see the header), then runs the constructor.

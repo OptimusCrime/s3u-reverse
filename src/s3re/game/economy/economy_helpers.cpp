@@ -15,7 +15,7 @@
 
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,8 +38,6 @@ std::uint32_t CGameData_CountOtherPileClaims(CGameData* world, void*, std::uint3
     return count;
 }
 
-using ClaimsFn = decltype(&CGameData_CountOtherPileClaims);
-S3RE_HOOK(0x00510800, CGameData_CountOtherPileClaims, ClaimsFn, Original_CGameData_CountOtherPileClaims,
-          CGameData_CountOtherPileClaims);
+S3RE_FUNCTION(0x00510800, CGameData_CountOtherPileClaims);
 
 }  // namespace s3re::game

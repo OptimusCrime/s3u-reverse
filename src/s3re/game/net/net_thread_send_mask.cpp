@@ -22,7 +22,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -52,12 +52,9 @@ using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a
 
 }  // namespace
 
-using SendToPlayerMaskFn = std::uint32_t (*)(net::NetThread* self, void* edx, const NetMessageHead* message);
-
 void CNetThread_SendToPlayerMask(net::NetThread* self, void* edx, const NetMessageHead* message);
 
-S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask,decltype(&CNetThread_SendToPlayerMask), Original_CNetThread_SendToPlayerMask,
-          CNetThread_SendToPlayerMask);
+S3RE_FUNCTION(0x0046c6e0, CNetThread_SendToPlayerMask);
 
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.

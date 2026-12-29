@@ -23,7 +23,7 @@
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
@@ -44,8 +44,6 @@ void NoOp();                                                                // g
 namespace s3re::game {
 
 using lobby::LobbySession;
-
-using ChatPartnerFn = std::uint32_t (*)(lobby::LobbySession* self, void* edx, std::uint32_t result, std::uint32_t id);
 
 s3re::game::lobby::Player* LobbyClient_CLobbySession_GetPrivateChatPartner(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result,
                                                                          const s3re::game::lobby::SocketAddress* id);
@@ -70,8 +68,7 @@ lobby::PrivateChat* PrivateChatAt(lobby::PrivateChatVector* chats, std::uint32_t
 
 }  // namespace
 
-S3RE_HOOK(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner, decltype(&LobbyClient_CLobbySession_GetPrivateChatPartner),
-          Original_LobbyClient_CLobbySession_GetPrivateChatPartner, LobbyClient_CLobbySession_GetPrivateChatPartner);
+S3RE_FUNCTION(0x005cb7e0, LobbyClient_CLobbySession_GetPrivateChatPartner);
 
 // Purpose: the lobby's private-chat handling: who the other side of the
 // private chat with a given id is (an empty player when there is none).

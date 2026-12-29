@@ -111,7 +111,7 @@
 #include "game/framework/main_window_layout.h"
 #include "msvc6/string.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
@@ -727,68 +727,34 @@ LobbyKeyedText* LobbyKeyedText_Construct(LobbyKeyedText* self, void*, const std:
     return self;
 }
 
-using SelectedTextFn = msvc6::String* (*)(CLobbyManager* self, void* edx, msvc6::String* result);
-
-using Fn0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using Fn1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t (*)(CLobbyManager* self, void* edx, std::uint32_t a, std::uint32_t b,
-                              std::uint32_t c);
-using RefreshGroupFn = decltype(&CLobbyManager_RefreshGroupFromVector);
-using FlagBitsFn = std::uint32_t (*)(std::uint32_t* flags, std::uint32_t bits, std::uint32_t set);
-
-S3RE_HOOK(0x00451110, CLobbyManager_ClearSuspended,decltype(&CLobbyManager_ClearSuspended), Original_CLobbyManager_ClearSuspended,
-          CLobbyManager_ClearSuspended);
-S3RE_HOOK(0x00451120, CLobbyManager_SetGroup, decltype(&CLobbyManager_SetGroup), Original_CLobbyManager_SetGroup, CLobbyManager_SetGroup);
-S3RE_HOOK(0x00451eb0, CLobbyManager_ReleaseGroup,decltype(&CLobbyManager_ReleaseGroup), Original_CLobbyManager_ReleaseGroup,
-          CLobbyManager_ReleaseGroup);
-S3RE_HOOK(0x00451ee0, CLobbyManager_LeaveState,decltype(&CLobbyManager_LeaveState), Original_CLobbyManager_LeaveState, CLobbyManager_LeaveState);
-S3RE_HOOK(0x004520e0, CLobbyManager_ChangeState,decltype(&CLobbyManager_ChangeState), Original_CLobbyManager_ChangeState, CLobbyManager_ChangeState);
-S3RE_HOOK(0x00452120, CLobbyManager_SwitchGroup,decltype(&CLobbyManager_SwitchGroup), Original_CLobbyManager_SwitchGroup,
-          CLobbyManager_SwitchGroup);
-S3RE_HOOK(0x00452390, CLobbyManager_GetStateGroup, decltype(&CLobbyManager_GetStateGroup), Original_CLobbyManager_GetStateGroup,
-          CLobbyManager_GetStateGroup);
-S3RE_HOOK(0x00454140, CLobbyManager_SendGroupChat,decltype(&CLobbyManager_SendGroupChat), Original_CLobbyManager_SendGroupChat,
-          CLobbyManager_SendGroupChat);
-S3RE_HOOK(0x00454170, CLobbyManager_TakeChatMessages, decltype(&CLobbyManager_TakeChatMessages), Original_CLobbyManager_TakeChatMessages,
-          CLobbyManager_TakeChatMessages);
-S3RE_HOOK(0x00454d80, CLobbyManager_SendGameStatus,decltype(&CLobbyManager_SendGameStatus), Original_CLobbyManager_SendGameStatus,
-          CLobbyManager_SendGameStatus);
-S3RE_HOOK(0x00455280, CLobbyManager_CanToggleGameFlag, decltype(&CLobbyManager_CanToggleGameFlag), Original_CLobbyManager_CanToggleGameFlag,
-          CLobbyManager_CanToggleGameFlag);
-S3RE_HOOK(0x004552c0, CLobbyManager_CanStartGame, decltype(&CLobbyManager_CanStartGame), Original_CLobbyManager_CanStartGame,
-          CLobbyManager_CanStartGame);
-S3RE_HOOK(0x00457030, CLobbyManager_SetOptionMask,decltype(&CLobbyManager_SetOptionMask), Original_CLobbyManager_SetOptionMask,
-          CLobbyManager_SetOptionMask);
-S3RE_HOOK(0x00457570, CLobbyManager_GetSelectionPosition, decltype(&CLobbyManager_GetSelectionPosition), Original_CLobbyManager_GetSelectionPosition,
-          CLobbyManager_GetSelectionPosition);
-S3RE_HOOK(0x00454c20, CLobbyManager_UnlinkGameGroups,decltype(&CLobbyManager_UnlinkGameGroups), Original_CLobbyManager_UnlinkGameGroups,
-          CLobbyManager_UnlinkGameGroups);
-S3RE_HOOK(0x004575f0, CLobbyManager_GetSelectedText, decltype(&CLobbyManager_GetSelectedText), Original_CLobbyManager_GetSelectedText,
-          CLobbyManager_GetSelectedText);
-S3RE_HOOK(0x00452160, CLobbyManager_JoinStateGroup,decltype(&CLobbyManager_JoinStateGroup), Original_CLobbyManager_JoinStateGroup,
-          CLobbyManager_JoinStateGroup);
-using KeyedTextFn = decltype(&LobbyKeyedText_Construct);
-S3RE_HOOK(0x00458060, LobbyKeyedText_Construct, KeyedTextFn, Original_LobbyKeyedText_Construct,
-          LobbyKeyedText_Construct);
-S3RE_HOOK(0x00457930, CLobbyManager_TakeSelectionChanged, decltype(&CLobbyManager_TakeSelectionChanged), Original_CLobbyManager_TakeSelectionChanged,
-          CLobbyManager_TakeSelectionChanged);
-S3RE_HOOK(0x00457940, CLobbyManager_FindSelectedEntry, decltype(&CLobbyManager_FindSelectedEntry), Original_CLobbyManager_FindSelectedEntry,
-          CLobbyManager_FindSelectedEntry);
-S3RE_HOOK(0x004579f0, CLobbyManager_GetSelection, decltype(&CLobbyManager_GetSelection), Original_CLobbyManager_GetSelection,
-          CLobbyManager_GetSelection);
-S3RE_HOOK(0x004524c0, CLobbyManager_RefreshGroupFromVector, RefreshGroupFn, Original_CLobbyManager_RefreshGroupFromVector,
-          CLobbyManager_RefreshGroupFromVector);
-S3RE_HOOK(0x0043c440, CCreatePlayerDialog_SetNameText,decltype(&CCreatePlayerDialog_SetNameText), Original_CCreatePlayerDialog_SetNameText,
-          CCreatePlayerDialog_SetNameText);
-S3RE_HOOK(0x0043d1a0, CDownloadDialog_Cancel, decltype(&CDownloadDialog_Cancel), Original_CDownloadDialog_Cancel, CDownloadDialog_Cancel);
-S3RE_HOOK(0x00444b00, Lobby_SetFlagBits,decltype(&Lobby_SetFlagBits), Original_Lobby_SetFlagBits, Lobby_SetFlagBits);
-using Std3Fn = decltype(&Lobby_SetButtonPressed);
-S3RE_HOOK(0x00447ec0, Lobby_SetButtonPressed, Std3Fn, Original_Lobby_SetButtonPressed, Lobby_SetButtonPressed);
-S3RE_HOOK(0x00448960, CLobbyDialog_CloseDownloadDialog,decltype(&CLobbyDialog_CloseDownloadDialog), Original_CLobbyDialog_CloseDownloadDialog,
-          CLobbyDialog_CloseDownloadDialog);
-S3RE_HOOK(0x0045ae60, CSiedlerMainWindow_SetActiveMode, decltype(&CSiedlerMainWindow_SetActiveMode), Original_CSiedlerMainWindow_SetActiveMode,
-          CSiedlerMainWindow_SetActiveMode);
+S3RE_FUNCTION(0x00451110, CLobbyManager_ClearSuspended);
+S3RE_FUNCTION(0x00451120, CLobbyManager_SetGroup);
+S3RE_FUNCTION(0x00451eb0, CLobbyManager_ReleaseGroup);
+S3RE_FUNCTION(0x00451ee0, CLobbyManager_LeaveState);
+S3RE_FUNCTION(0x004520e0, CLobbyManager_ChangeState);
+S3RE_FUNCTION(0x00452120, CLobbyManager_SwitchGroup);
+S3RE_FUNCTION(0x00452390, CLobbyManager_GetStateGroup);
+S3RE_FUNCTION(0x00454140, CLobbyManager_SendGroupChat);
+S3RE_FUNCTION(0x00454170, CLobbyManager_TakeChatMessages);
+S3RE_FUNCTION(0x00454d80, CLobbyManager_SendGameStatus);
+S3RE_FUNCTION(0x00455280, CLobbyManager_CanToggleGameFlag);
+S3RE_FUNCTION(0x004552c0, CLobbyManager_CanStartGame);
+S3RE_FUNCTION(0x00457030, CLobbyManager_SetOptionMask);
+S3RE_FUNCTION(0x00457570, CLobbyManager_GetSelectionPosition);
+S3RE_FUNCTION(0x00454c20, CLobbyManager_UnlinkGameGroups);
+S3RE_FUNCTION(0x004575f0, CLobbyManager_GetSelectedText);
+S3RE_FUNCTION(0x00452160, CLobbyManager_JoinStateGroup);
+S3RE_FUNCTION(0x00458060, LobbyKeyedText_Construct);
+S3RE_FUNCTION(0x00457930, CLobbyManager_TakeSelectionChanged);
+S3RE_FUNCTION(0x00457940, CLobbyManager_FindSelectedEntry);
+S3RE_FUNCTION(0x004579f0, CLobbyManager_GetSelection);
+S3RE_FUNCTION(0x004524c0, CLobbyManager_RefreshGroupFromVector);
+S3RE_FUNCTION(0x0043c440, CCreatePlayerDialog_SetNameText);
+S3RE_FUNCTION(0x0043d1a0, CDownloadDialog_Cancel);
+S3RE_FUNCTION(0x00444b00, Lobby_SetFlagBits);
+S3RE_FUNCTION(0x00447ec0, Lobby_SetButtonPressed);
+S3RE_FUNCTION(0x00448960, CLobbyDialog_CloseDownloadDialog);
+S3RE_FUNCTION(0x0045ae60, CSiedlerMainWindow_SetActiveMode);
 
 }  // namespace s3re::game::ui
 
@@ -816,8 +782,7 @@ std::uint32_t CLobbyManager_IsSuspended(const CLobbyManager* self, void*) {
     return self->suspended;
 }
 
-using GetMember8Fn = decltype(&Folded_GetMember8);
-S3RE_HOOK(0x00451100, Folded_GetMember8, GetMember8Fn, Original_Folded_GetMember8, Folded_GetMember8);
+S3RE_FUNCTION(0x00451100, Folded_GetMember8);
 
 }  // namespace s3re::game::ui
 
@@ -954,8 +919,7 @@ void CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uint32_t direc
     self->selection_changed = 1;
 }
 
-S3RE_HOOK(0x00457330, CLobbyManager_MoveSelection,decltype(&CLobbyManager_MoveSelection), Original_CLobbyManager_MoveSelection,
-          CLobbyManager_MoveSelection);
+S3RE_FUNCTION(0x00457330, CLobbyManager_MoveSelection);
 
 }  // namespace s3re::game::ui
 
@@ -1043,9 +1007,7 @@ watcom::VectorBase* CLobbyManager_GetSelectedStrings(CLobbyManager* self, void*,
     return result;
 }
 
-using StringsFn = watcom::VectorBase* (*)(CLobbyManager* self, void* edx, watcom::VectorBase* result);
-S3RE_HOOK(0x00457790, CLobbyManager_GetSelectedStrings, decltype(&CLobbyManager_GetSelectedStrings), Original_CLobbyManager_GetSelectedStrings,
-          CLobbyManager_GetSelectedStrings);
+S3RE_FUNCTION(0x00457790, CLobbyManager_GetSelectedStrings);
 
 }  // namespace s3re::game::ui
 
@@ -1134,8 +1096,7 @@ lobby::GroupVector* CLobbyManager_MergeGroupLists(CLobbyManager* self, void*, lo
     return result;
 }
 
-S3RE_HOOK(0x004570f0, CLobbyManager_MergeGroupLists, decltype(&CLobbyManager_MergeGroupLists), Original_CLobbyManager_MergeGroupLists,
-          CLobbyManager_MergeGroupLists);
+S3RE_FUNCTION(0x004570f0, CLobbyManager_MergeGroupLists);
 
 }  // namespace s3re::game::ui
 
@@ -1208,8 +1169,7 @@ msvc6::String* Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String
     return result;
 }
 
-using ToUpperFn = decltype(&Lobby_ToUpperCopy);
-S3RE_HOOK(0x00444580, Lobby_ToUpperCopy, ToUpperFn, Original_Lobby_ToUpperCopy, Lobby_ToUpperCopy);
+S3RE_FUNCTION(0x00444580, Lobby_ToUpperCopy);
 
 }  // namespace s3re::game::ui
 
@@ -1271,7 +1231,6 @@ void CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, void*, CListBox* listBox
     msvc6::String_Tidy(&selected, nullptr, 1);
 }
 
-S3RE_HOOK(0x00447c80, CLobbyDialog_FillGroupList,decltype(&CLobbyDialog_FillGroupList), Original_CLobbyDialog_FillGroupList,
-          CLobbyDialog_FillGroupList);
+S3RE_FUNCTION(0x00447c80, CLobbyDialog_FillGroupList);
 
 }  // namespace s3re::game::ui

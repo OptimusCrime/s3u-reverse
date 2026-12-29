@@ -35,7 +35,7 @@
 
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/memory.h"
 #include "system/program.h"
 #include "msvc6/string.h"
@@ -61,11 +61,6 @@ constexpr std::uint32_t kLineProtectChanged = 119;
 constexpr std::uint32_t kLineProtect = 123;
 constexpr std::uint32_t kLineRestore = 149;
 constexpr std::uint32_t kLineQuery = 159;
-
-using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                   std::uint32_t error, const msvc6::String* message);
-using ThrowHResultFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                std::uint32_t result, const msvc6::String* message);
 
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
@@ -98,9 +93,8 @@ void TouchPages(std::uint8_t* begin, const std::uint8_t* end) {
 }  // namespace
 
 std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);
-using DetachMemoryFn = decltype(&Win32_DetachMemory);
 
-S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachMemory, Win32_DetachMemory);
+S3RE_FUNCTION(0x0061ab60, Win32_DetachMemory);
 
 // Purpose: copies a mapped file's pages into private memory, so the game
 // keeps running when its CD is taken out ("detach" option of the graphics
@@ -197,8 +191,6 @@ std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section, const std:
     return (flags & kSectionReadable) != 0 ? kDetachReadOnly : kDetachSkip;
 }
 
-using SectionFlagFn = decltype(&Win32_GetSectionDetachFlag);
-S3RE_HOOK(0x0061b130, Win32_GetSectionDetachFlag, SectionFlagFn, Original_Win32_GetSectionDetachFlag,
-          Win32_GetSectionDetachFlag);
+S3RE_FUNCTION(0x0061b130, Win32_GetSectionDetachFlag);
 
 }  // namespace s3re::game

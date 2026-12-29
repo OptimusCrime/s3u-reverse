@@ -50,7 +50,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
@@ -156,11 +156,7 @@ framework::CSoundEffect* CSoundData_GetEffect(sound::CSoundData* self, void* edx
 void CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
                              std::uint32_t keep);
 
-using SndGetEffectFn = decltype(&CSoundData_GetEffect);
-using SndPurgeEffectsFn = decltype(&CSoundData_PurgeEffects);
-
-S3RE_HOOK(0x005ff700, CSoundData_PurgeEffects, SndPurgeEffectsFn, Original_CSoundData_PurgeEffects,
-          CSoundData_PurgeEffects);
+S3RE_FUNCTION(0x005ff700, CSoundData_PurgeEffects);
 
 // Purpose: deletes sound effects that have stopped playing (all of them
 // about once a minute, or the variants of one sound), to free the memory of
@@ -242,7 +238,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
 
 }  // namespace
 
-S3RE_HOOK(0x005ff4f0, CSoundData_GetEffect, SndGetEffectFn, Original_CSoundData_GetEffect, CSoundData_GetEffect);
+S3RE_FUNCTION(0x005ff4f0, CSoundData_GetEffect);
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.

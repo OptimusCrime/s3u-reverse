@@ -33,7 +33,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -213,10 +213,8 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
 
 std::uint32_t CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                             std::uint32_t index);
-using OnChatPlayerCellFn = decltype(&CLobbyDialog_OnChatPlayerCell);
 
-S3RE_HOOK(0x004440d0, CLobbyDialog_OnChatPlayerCell, OnChatPlayerCellFn, Original_CLobbyDialog_OnChatPlayerCell,
-          CLobbyDialog_OnChatPlayerCell);
+S3RE_FUNCTION(0x004440d0, CLobbyDialog_OnChatPlayerCell);
 
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",

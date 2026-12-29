@@ -29,7 +29,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/ui/screen_message_link.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/game_heap.h"
@@ -103,11 +103,8 @@ std::uint32_t CScreen_QueueMessage(ui::ElementThis<ui::CScreen>* self, void*, Me
     return result;
 }
 
-using ScreenConstructFn = decltype(&CScreen_Construct);
-S3RE_HOOK(0x00417d10, CScreen_Construct, ScreenConstructFn, Original_CScreen_Construct, CScreen_Construct);
-using NewLinkFn = decltype(&MsgConsoleList_NewLink);
-S3RE_HOOK(0x00429900, MsgConsoleList_NewLink, NewLinkFn, Original_MsgConsoleList_NewLink, MsgConsoleList_NewLink);
-using PostMessageFn = decltype(&CScreen_QueueMessage);
-S3RE_HOOK(0x00417fa0, CScreen_QueueMessage, PostMessageFn, Original_CScreen_QueueMessage, CScreen_QueueMessage);
+S3RE_FUNCTION(0x00417d10, CScreen_Construct);
+S3RE_FUNCTION(0x00429900, MsgConsoleList_NewLink);
+S3RE_FUNCTION(0x00417fa0, CScreen_QueueMessage);
 
 }  // namespace s3re::game

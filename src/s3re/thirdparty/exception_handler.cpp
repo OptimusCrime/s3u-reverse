@@ -12,7 +12,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -28,11 +28,8 @@ namespace s3re::thirdparty {
 const char* Win32_GetFilePart(const char* path, void* edx);
 const char* Win32_GetExceptionDescription(std::uint32_t code, void* edx);
 
-using GetFilePartFn = decltype(&Win32_GetFilePart);
-S3RE_HOOK(0x0061c4a0, Win32_GetFilePart, GetFilePartFn, Original_Win32_GetFilePart, Win32_GetFilePart);
-using GetExceptionDescriptionFn = decltype(&Win32_GetExceptionDescription);
-S3RE_HOOK(0x0061c2c0, Win32_GetExceptionDescription, GetExceptionDescriptionFn, Original_Win32_GetExceptionDescription,
-          Win32_GetExceptionDescription);
+S3RE_FUNCTION(0x0061c4a0, Win32_GetFilePart);
+S3RE_FUNCTION(0x0061c2c0, Win32_GetExceptionDescription);
 
 namespace {
 

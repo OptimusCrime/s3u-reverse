@@ -47,7 +47,7 @@
 #include "game/world/random.h"
 #include "game/raw.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/compiler.h"
 #include "system/environment_variables.h"
@@ -85,9 +85,7 @@ std::uint16_t CGameData_Random(CGameData* world, void* /*edx*/) {
     return result;
 }
 
-using CGameDataRandomFn = decltype(&CGameData_Random);
-S3RE_HOOK(0x004feb70, CGameData_Random, CGameDataRandomFn, Original_CGameData_Random,
-          CGameData_Random);
+S3RE_FUNCTION(0x004feb70, CGameData_Random);
 
 // CGameData::RandomBelow6 (0x00503880): (Random() & 0xff) % 6, i.e. 0..5
 // (EAX, used by all ten callers). Takes no arguments; ECX (the world) is
@@ -98,11 +96,7 @@ std::uint32_t CGameData_RandomBelow6(CGameData* world, void* /*edx*/) {
     return (CGameData_Random(world, nullptr) & 0xffu) % 6u;
 }
 
-using CGameDataRandomBelowFn = decltype(&CGameData_RandomBelow6);
-S3RE_HOOK(0x00503880, CGameData_RandomBelow6, CGameDataRandomBelowFn, Original_CGameData_RandomBelow6,
-          CGameData_RandomBelow6);
-
-using CGameDataSeedRandomFn = void (*)(CGameData* world, void* edx, std::uint32_t seed);
+S3RE_FUNCTION(0x00503880, CGameData_RandomBelow6);
 
 // The reimplementation, compared against the original by the tests.
 // Purpose: Starts the random number generator from a seed at the beginning of a game (each game gets a
@@ -135,8 +129,6 @@ std::int32_t SeedOverride() {
 
 }  // namespace
 
-extern CGameDataSeedRandomFn Original_CGameData_SeedRandom;
-
 namespace {
 std::atomic<std::int32_t> g_lastSeed{-1};
 }  // namespace
@@ -166,15 +158,10 @@ void CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed) {
              static_cast<unsigned>(g_gameSettings->randomRaceAmazons),
              static_cast<unsigned>(g_config->has_amazons));
     g_lastSeed = static_cast<std::int32_t>(seed & 0xFFFF);
-    if (hooks::OriginalMode()) {
-        Original_CGameData_SeedRandom(world, edx, seed);
-    } else {
-        CGameData_SeedRandom_Impl(world, edx, seed);
-    }
+    CGameData_SeedRandom_Impl(world, edx, seed);
 }
 
 // Stays installed in original mode, for --seed.
-S3RE_HOOK_ALWAYS(0x004feb40, CGameData_SeedRandom, CGameDataSeedRandomFn,
-          Original_CGameData_SeedRandom, CGameData_SeedRandom);
+S3RE_TOOLED_FUNCTION(0x004feb40, CGameData_SeedRandom);
 
 }  // namespace s3re::game

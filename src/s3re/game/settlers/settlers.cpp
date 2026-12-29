@@ -24,7 +24,7 @@
 #include "game/tables.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -89,11 +89,7 @@ std::uint32_t CGameData_SettlerGroup(CGameData* world, void* /*edx*/,
     return (job == SettlerJob::WalkToOwnArea || job == SettlerJob::SeekOwnArea) ? kGroup2 : kGroup1;
 }
 
-using CanEnterFn = decltype(&CGameData_CanSettlerEnterTile);
-S3RE_HOOK(0x00503760, CGameData_CanSettlerEnterTile, CanEnterFn,
-          Original_CGameData_CanSettlerEnterTile, CGameData_CanSettlerEnterTile);
-using SettlerGroupFn = decltype(&CGameData_SettlerGroup);
-S3RE_HOOK(0x005038e0, CGameData_SettlerGroup, SettlerGroupFn, Original_CGameData_SettlerGroup,
-          CGameData_SettlerGroup);
+S3RE_FUNCTION(0x00503760, CGameData_CanSettlerEnterTile);
+S3RE_FUNCTION(0x005038e0, CGameData_SettlerGroup);
 
 }  // namespace s3re::game

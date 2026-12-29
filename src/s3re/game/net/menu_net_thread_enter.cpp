@@ -38,7 +38,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -95,12 +95,9 @@ void DestroyString(msvc6::String& s) {
 
 }  // namespace
 
-using EnterSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx);
-
 void MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
 
-S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_EnterSession), Original_MenuCNetThread_EnterSession,
-          MenuCNetThread_EnterSession);
+S3RE_FUNCTION(0x00460e80, MenuCNetThread_EnterSession);
 
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state

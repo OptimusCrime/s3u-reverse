@@ -28,7 +28,7 @@
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <array>
 #include <cstddef>
@@ -61,15 +61,11 @@ void DestroyBuilding(std::uint32_t building) {
 
 }  // namespace
 
-using AgentFn = void (*)(EconomyAgent* self, void* edx);
-
 void T_ECONOMY_AGENT_DemolishSurplusResidence(EconomyAgent* self, void* edx);
 void T_ECONOMY_AGENT_PromoteSoldiers(EconomyAgent* self, void* edx);
 
-S3RE_HOOK(0x0056a000, T_ECONOMY_AGENT_DemolishSurplusResidence, decltype(&T_ECONOMY_AGENT_DemolishSurplusResidence),
-          Original_T_ECONOMY_AGENT_DemolishSurplusResidence, T_ECONOMY_AGENT_DemolishSurplusResidence);
-S3RE_HOOK(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers, decltype(&T_ECONOMY_AGENT_PromoteSoldiers), Original_T_ECONOMY_AGENT_PromoteSoldiers,
-          T_ECONOMY_AGENT_PromoteSoldiers);
+S3RE_FUNCTION(0x0056a000, T_ECONOMY_AGENT_DemolishSurplusResidence);
+S3RE_FUNCTION(0x0056a0f0, T_ECONOMY_AGENT_PromoteSoldiers);
 
 // Purpose: Tears down one of a computer player's residences when there are
 // many more beds than settlers (the larger the surplus, the larger the

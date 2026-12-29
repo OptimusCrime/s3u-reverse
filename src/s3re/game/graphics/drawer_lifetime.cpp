@@ -35,7 +35,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
@@ -92,11 +92,8 @@ T* NewConstructed(T*(* constructor)(T* self, void* edx)) {
 void* CDrawer_Construct(CDrawer* self, void* edx, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
 void CDrawer_Destroy(CDrawer* self, void* edx);
 
-using ConstructFn = decltype(&CDrawer_Construct);
-using DestroyFn = decltype(&CDrawer_Destroy);
-
-S3RE_HOOK(0x0042c820, CDrawer_Construct, ConstructFn, Original_CDrawer_Construct, CDrawer_Construct);
-S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDrawer_Destroy, CDrawer_Destroy);
+S3RE_FUNCTION(0x0042c820, CDrawer_Construct);
+S3RE_FUNCTION(0x0042ca00, CDrawer_Destroy);
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.

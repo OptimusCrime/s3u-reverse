@@ -31,7 +31,7 @@
 #include "game/layout.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -56,7 +56,6 @@ constexpr std::uint32_t kShortageStage = 1;        // the column the limits come
 constexpr std::uint8_t kShortBelow = 8;            // start below entry / 8
 constexpr std::int32_t kEnoughAbove = 6;           // end above entry / 6
 
-using AgentStepFn = void (*)(EconomyAgent* self, void* edx);
 using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
 // Player::race of a player of g_aiWorld (the number is not range-checked).
@@ -92,8 +91,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
 
 void T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* edx);
 
-S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONOMY_AGENT_UpdateMaterialShortages),
-          Original_T_ECONOMY_AGENT_UpdateMaterialShortages, T_ECONOMY_AGENT_UpdateMaterialShortages);
+S3RE_FUNCTION(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages);
 
 void EconomyAgent::Run() {
     area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);

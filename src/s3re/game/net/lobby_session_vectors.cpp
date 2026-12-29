@@ -37,7 +37,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -78,8 +78,6 @@ std::uint32_t PrivateChatVector_InsertAt(::s3re::watcom::VectorBase* self, void*
 namespace s3re::game {
 
 using lobby::LobbySession;
-
-using SessionResultFn = watcom::VectorBase* (*)(lobby::LobbySession* self, void* edx, watcom::VectorBase* result);
 
 s3re::game::lobby::ChatMessageVector* LobbyClient_CLobbySession_TakeChatMessages(lobby::LobbySession* self, void* edx, s3re::game::lobby::ChatMessageVector* result);
 s3re::game::lobby::PrivateChatVector* LobbyClient_CLobbySession_GetPrivateChats(lobby::LobbySession* self, void* edx, lobby::PrivateChatVector* result);
@@ -200,10 +198,8 @@ void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, lobby::Pr
 
 }  // namespace
 
-S3RE_HOOK(0x005c6160, LobbyClient_CLobbySession_TakeChatMessages, decltype(&LobbyClient_CLobbySession_TakeChatMessages),
-          Original_LobbyClient_CLobbySession_TakeChatMessages, LobbyClient_CLobbySession_TakeChatMessages);
-S3RE_HOOK(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats, decltype(&LobbyClient_CLobbySession_GetPrivateChats),
-          Original_LobbyClient_CLobbySession_GetPrivateChats, LobbyClient_CLobbySession_GetPrivateChats);
+S3RE_FUNCTION(0x005c6160, LobbyClient_CLobbySession_TakeChatMessages);
+S3RE_FUNCTION(0x005c9e20, LobbyClient_CLobbySession_GetPrivateChats);
 
 // Purpose: hands the lobby screen the chat messages received since the last
 // call (a copy) and empties the session's list.

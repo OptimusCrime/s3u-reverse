@@ -33,7 +33,7 @@
 #include "game/call.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 
@@ -64,8 +64,6 @@ std::uint32_t WithLowByte(std::uint32_t upper, bool value) {
 }
 
 }  // namespace
-
-using TeamDestructorFn = std::uint32_t (*)(Team* self, void* edx);
 
 // Purpose: Default constructor of a team of the game setup (no id yet,
 // empty player lists).
@@ -108,16 +106,11 @@ watcom::WCValSortedVector<int>* CTeam_PlayerIds(const Team* self, void*,
     return ::new (static_cast<void*>(result)) watcom::WCValSortedVector<int>(*self->player_ids);
 }
 
-using TeamPlayerIdsFn = decltype(&CTeam_PlayerIds);
-S3RE_HOOK(0x004a07b0, CTeam_PlayerIds, TeamPlayerIdsFn, Original_CTeam_PlayerIds, CTeam_PlayerIds);
-using TeamFn = decltype(&CTeam_Construct);
-S3RE_HOOK(0x004a0200, CTeam_Construct, TeamFn, Original_CTeam_Construct, CTeam_Construct);
-using TeamIdFn = decltype(&CTeam_ConstructId);
-S3RE_HOOK(0x004a02d0, CTeam_ConstructId, TeamIdFn, Original_CTeam_ConstructId, CTeam_ConstructId);
-S3RE_HOOK(0x004a04d0, CTeam_Destroy, decltype(&CTeam_Destroy), Original_CTeam_Destroy, CTeam_Destroy);
-using TeamLessFn = decltype(&CTeam_Less);
-S3RE_HOOK(0x004a05a0, CTeam_Less, TeamLessFn, Original_CTeam_Less, CTeam_Less);
-using PlayerEqualFn = decltype(&DirkPlayer_Equal);
-S3RE_HOOK(0x0049f100, DirkPlayer_Equal, PlayerEqualFn, Original_DirkPlayer_Equal, DirkPlayer_Equal);
+S3RE_FUNCTION(0x004a07b0, CTeam_PlayerIds);
+S3RE_FUNCTION(0x004a0200, CTeam_Construct);
+S3RE_FUNCTION(0x004a02d0, CTeam_ConstructId);
+S3RE_FUNCTION(0x004a04d0, CTeam_Destroy);
+S3RE_FUNCTION(0x004a05a0, CTeam_Less);
+S3RE_FUNCTION(0x0049f100, DirkPlayer_Equal);
 
 }  // namespace s3re::game

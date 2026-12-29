@@ -15,7 +15,7 @@
 
 #include "game/call.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -71,9 +71,7 @@ void MapEffects_ExpireSome(MapEffectTable* self, void*, std::uint32_t tick) {
     }
 }
 
-using IsExpiredFn = decltype(&MapEffect_IsExpired);
-S3RE_HOOK(0x005440c0, MapEffect_IsExpired, IsExpiredFn, Original_MapEffect_IsExpired, MapEffect_IsExpired);
-using ExpireFn = decltype(&MapEffects_ExpireSome);
-S3RE_HOOK(0x00545d40, MapEffects_ExpireSome, ExpireFn, Original_MapEffects_ExpireSome, MapEffects_ExpireSome);
+S3RE_FUNCTION(0x005440c0, MapEffect_IsExpired);
+S3RE_FUNCTION(0x00545d40, MapEffects_ExpireSome);
 
 }  // namespace s3re::game

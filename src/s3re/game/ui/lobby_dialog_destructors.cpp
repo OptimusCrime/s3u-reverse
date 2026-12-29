@@ -54,7 +54,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/dictionary_lifetime.h"
@@ -90,7 +90,6 @@ void InlineTidy(msvc6::String& s) {
     if (s.ptr != nullptr) {
         auto* const count = &s.ReferenceCount();
         if (*count == 0 || *count == kFrozen) {
-            using DeleteFn = void (*)(void*);
             msvc6::GameOperatorDelete(count);
         } else {
             --*count;
@@ -199,16 +198,11 @@ CLobbyManager::~CLobbyManager() noexcept(false) {
 
 namespace s3re::game::ui {
 
-using DestroyFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
-
-S3RE_HOOK(0x0044ec50, CCreatePlayerDialog_Destroy, decltype(&CCreatePlayerDialog_Destroy), Original_CCreatePlayerDialog_Destroy,
-          CCreatePlayerDialog_Destroy);
-S3RE_HOOK(0x0044efc0, CCreateGroupDialog_Destroy, decltype(&CCreateGroupDialog_Destroy), Original_CCreateGroupDialog_Destroy,
-          CCreateGroupDialog_Destroy);
-S3RE_HOOK(0x0044f340, CLogonDialog_Destroy, decltype(&CLogonDialog_Destroy), Original_CLogonDialog_Destroy, CLogonDialog_Destroy);
-S3RE_HOOK(0x0044f780, CLogonStatusDialog_Destroy, decltype(&CLogonStatusDialog_Destroy), Original_CLogonStatusDialog_Destroy,
-          CLogonStatusDialog_Destroy);
-S3RE_HOOK(0x0043d090, CDownloadDialog_Destroy, decltype(&CDownloadDialog_Destroy), Original_CDownloadDialog_Destroy, CDownloadDialog_Destroy);
-S3RE_HOOK(0x00450c10, CLobbyManager_Destroy,decltype(&CLobbyManager_Destroy), Original_CLobbyManager_Destroy, CLobbyManager_Destroy);
+S3RE_FUNCTION(0x0044ec50, CCreatePlayerDialog_Destroy);
+S3RE_FUNCTION(0x0044efc0, CCreateGroupDialog_Destroy);
+S3RE_FUNCTION(0x0044f340, CLogonDialog_Destroy);
+S3RE_FUNCTION(0x0044f780, CLogonStatusDialog_Destroy);
+S3RE_FUNCTION(0x0043d090, CDownloadDialog_Destroy);
+S3RE_FUNCTION(0x00450c10, CLobbyManager_Destroy);
 
 }  // namespace s3re::game::ui

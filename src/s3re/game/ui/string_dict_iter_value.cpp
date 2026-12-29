@@ -14,7 +14,7 @@
 
 #include "game/call.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -84,7 +84,6 @@ String* StringDictIter_Value(const watcom::SkipListIterBase* self, void*, String
     return result;
 }
 
-using ValueFn = decltype(&StringDictIter_Value);
-S3RE_HOOK(0x00499e40, StringDictIter_Value, ValueFn, Original_StringDictIter_Value, StringDictIter_Value);
+S3RE_FUNCTION(0x00499e40, StringDictIter_Value);
 
 }  // namespace s3re::game

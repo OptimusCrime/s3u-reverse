@@ -57,7 +57,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -107,10 +107,6 @@ void PushFront(CGameData* world, std::uint32_t pile, std::uint16_t& head) {
 }
 
 }  // namespace
-
-using SetPileGoodFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t pile, std::uint32_t good);
-using DropGoodNearFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t good,
-                                         std::uint32_t amount, std::uint32_t x, std::uint32_t y);
 
 // Purpose: An empty pile slot (e.g. a building's output place) gets a goods type again: it moves from
 // its area's list of empty piles to the list of piles of that goods type, where carriers look.
@@ -350,12 +346,9 @@ std::uint32_t CGameData_StealGoodFromPile(CGameData* world, void*, std::uint32_t
     return 1;
 }
 
-using PileFn = decltype(&CGameData_StealGoodFromPile);
-S3RE_HOOK(0x00505c20, CGameData_StealGoodFromPile, PileFn, Original_CGameData_StealGoodFromPile,
-          CGameData_StealGoodFromPile);
-S3RE_HOOK(0x00505820, CGameData_TakeGoodFromPile, decltype(&CGameData_TakeGoodFromPile), Original_CGameData_TakeGoodFromPile,
-          CGameData_TakeGoodFromPile);
-S3RE_HOOK(0x005061b0, CGameData_SetPileGood, decltype(&CGameData_SetPileGood), Original_CGameData_SetPileGood, CGameData_SetPileGood);
-S3RE_HOOK(0x005046b0, CGameData_DropGoodNear, decltype(&CGameData_DropGoodNear), Original_CGameData_DropGoodNear, CGameData_DropGoodNear);
+S3RE_FUNCTION(0x00505c20, CGameData_StealGoodFromPile);
+S3RE_FUNCTION(0x00505820, CGameData_TakeGoodFromPile);
+S3RE_FUNCTION(0x005061b0, CGameData_SetPileGood);
+S3RE_FUNCTION(0x005046b0, CGameData_DropGoodNear);
 
 }  // namespace s3re::game

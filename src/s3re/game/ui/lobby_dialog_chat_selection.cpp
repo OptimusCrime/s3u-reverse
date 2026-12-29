@@ -21,7 +21,7 @@
 #include "game/tables.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 #include "watcom/error_hook.h"
 
@@ -85,10 +85,8 @@ std::int32_t FindSelected(CLobbyDialog* self) {
 }  // namespace
 
 void CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, std::uintptr_t a, Dword index);
-using OnChatPlayerSelectionFn = decltype(&CLobbyDialog_OnChatPlayerSelection);
 
-S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog_OnChatPlayerSelection),
-          Original_CLobbyDialog_OnChatPlayerSelection, CLobbyDialog_OnChatPlayerSelection);
+S3RE_FUNCTION(0x004449a0, CLobbyDialog_OnChatPlayerSelection);
 
 // Purpose: The chat player list's selection moved: remembers the id of the
 // player at the new position and where the selected chat partner is

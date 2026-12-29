@@ -38,7 +38,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/leftover_register.h"
@@ -105,8 +105,6 @@ const auto CrtWctomb = &HostCrt_Wctomb;               // wctomb (wchar_t in the 
 
 }  // namespace
 
-using GetIntArgFn = std::uint32_t (*)(ArgumentList* argptr);
-
 std::int32_t* Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
 void Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
 void Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
@@ -115,19 +113,13 @@ std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr);
 std::uint32_t Crt_OutputGetShortArg(ArgumentList* argptr);
 std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
-using WriteCharFn = decltype(&Crt_OutputWriteChar);
-S3RE_HOOK(0x006253f1, Crt_OutputWriteChar, WriteCharFn, Original_Crt_OutputWriteChar, Crt_OutputWriteChar);
-using WriteMultiCharFn = decltype(&Crt_OutputWriteMultiChar);
-S3RE_HOOK(0x00625426, Crt_OutputWriteMultiChar, WriteMultiCharFn, Original_Crt_OutputWriteMultiChar,
-          Crt_OutputWriteMultiChar);
-using WriteStringFn = decltype(&Crt_OutputWriteString);
-S3RE_HOOK(0x00625457, Crt_OutputWriteString, WriteStringFn, Original_Crt_OutputWriteString, Crt_OutputWriteString);
-S3RE_HOOK(0x0062548f, Crt_OutputGetIntArg, decltype(&Crt_OutputGetIntArg), Original_Crt_OutputGetIntArg, Crt_OutputGetIntArg);
-using GetInt64ArgFn = decltype(&Crt_OutputGetInt64Arg);
-S3RE_HOOK(0x0062549c, Crt_OutputGetInt64Arg, GetInt64ArgFn, Original_Crt_OutputGetInt64Arg, Crt_OutputGetInt64Arg);
-S3RE_HOOK(0x006254ac, Crt_OutputGetShortArg, decltype(&Crt_OutputGetShortArg), Original_Crt_OutputGetShortArg, Crt_OutputGetShortArg);
-using OutputFn = decltype(&Crt_Output);
-S3RE_HOOK(0x00624cb0, Crt_Output, OutputFn, Original_Crt_Output, Crt_Output);
+S3RE_FUNCTION(0x006253f1, Crt_OutputWriteChar);
+S3RE_FUNCTION(0x00625426, Crt_OutputWriteMultiChar);
+S3RE_FUNCTION(0x00625457, Crt_OutputWriteString);
+S3RE_FUNCTION(0x0062548f, Crt_OutputGetIntArg);
+S3RE_FUNCTION(0x0062549c, Crt_OutputGetInt64Arg);
+S3RE_FUNCTION(0x006254ac, Crt_OutputGetShortArg);
+S3RE_FUNCTION(0x00624cb0, Crt_Output);
 
 // Purpose: printf's output of one character into the stream, counting it
 // (or -1 once a write failed).

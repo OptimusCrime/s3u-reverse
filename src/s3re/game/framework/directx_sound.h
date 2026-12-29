@@ -10,21 +10,6 @@ namespace s3re::game::framework { struct WaveFormat; }
 
 namespace s3re::game {
 
-using DSErrorTextFn = const char* (*)(std::int32_t hr);
-using CheckDSResultFn = std::uint32_t (*)(void* self, void* edx, std::int32_t hr, const char* where);
-using DSThisFn = void* (*)(void* self, void* edx);
-using DSValueFn = std::uint32_t (*)(void* self, void* edx);
-using DSDeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
-using DSConnectFn = std::uint32_t (*)(void* self, void* edx, const void* device);
-using DSDuplicateFn = std::uint32_t (*)(void* self, void* edx, void* original, void** copy);
-using DSCopyFn = void* (*)(void* self, void* edx, const void* other);
-using DSCheckResultFn = std::int32_t (*)(void* self, void* edx, std::int32_t hr, const char* where);
-using DSSetFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t value);
-using DSCreateFn = void* (*)(void* self, void* edx, void* desc);
-using DSGetVolumeFn = std::int32_t (*)(void* self, void* edx, std::int32_t* volume);
-using DSPrimaryCreateFn = void* (*)(void* self, void* edx);
-using DSSecondaryCreateFn = void* (*)(void* self, void* edx, const void* format, std::uint32_t bytes);
-
 const char* DirectX_DSErrorText(std::int32_t hr);
 std::uint32_t DirectX_CheckDSResult(void* self, void* edx, std::int32_t hr, const char* where);
 framework::CDirectSound* DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* edx);
@@ -55,32 +40,5 @@ framework::DirectSoundBuffer* DirectX_CPrimaryBuffer_Create(s3re::game::framewor
 framework::CSecondaryBuffer* DirectX_CSecondaryBuffer_Construct(s3re::game::framework::CSecondaryBuffer* self, void* edx);
 framework::DirectSoundBuffer* DirectX_CSecondaryBuffer_Create(s3re::game::framework::CSecondaryBuffer* self, void* edx, framework::WaveFormat* format, std::uint32_t bytes);
 framework::CSoundEffectBuffer* DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* edx, framework::CSoundEffect* effect);
-
-extern decltype(&DirectX_DSErrorText) Original_DirectX_DSErrorText;
-extern CheckDSResultFn Original_DirectX_CheckDSResult;
-extern decltype(&DirectX_CDirectSound_Construct) Original_DirectX_CDirectSound_Construct;
-extern decltype(&DirectX_CDirectSound_Destroy) Original_DirectX_CDirectSound_Destroy;
-extern decltype(&DirectX_CDirectSound_DeletingDestroy) Original_DirectX_CDirectSound_DeletingDestroy;
-extern decltype(&DirectX_CDirectSound_Connect) Original_DirectX_CDirectSound_Connect;
-extern decltype(&DirectX_CDirectSound_Disconnect) Original_DirectX_CDirectSound_Disconnect;
-extern decltype(&DirectX_CDirectSound_DSDuplicateSoundBuffer) Original_DirectX_CDirectSound_DSDuplicateSoundBuffer;
-extern decltype(&DirectX_CDirectSoundBuffer_Release) Original_DirectX_CDirectSoundBuffer_Release;
-extern decltype(&DirectX_CDirectSoundBuffer_Destroy) Original_DirectX_CDirectSoundBuffer_Destroy;
-extern decltype(&DirectX_CDirectSoundBuffer_DeletingDestroy) Original_DirectX_CDirectSoundBuffer_DeletingDestroy;
-extern decltype(&DirectX_CPrimaryBuffer_DeletingDestroy) Original_DirectX_CPrimaryBuffer_DeletingDestroy;
-extern decltype(&DirectX_CDirectSoundBuffer_CopyConstruct) Original_DirectX_CDirectSoundBuffer_CopyConstruct;
-extern decltype(&DirectX_CDirectSoundBuffer_Assign) Original_DirectX_CDirectSoundBuffer_Assign;
-extern decltype(&DirectX_CDirectSoundBuffer_CheckResult) Original_DirectX_CDirectSoundBuffer_CheckResult;
-extern decltype(&DirectX_CDirectSoundBuffer_SetCreateFlags) Original_DirectX_CDirectSoundBuffer_SetCreateFlags;
-extern decltype(&DirectX_CDirectSoundBuffer_DSCreateSoundBuffer) Original_DirectX_CDirectSoundBuffer_DSCreateSoundBuffer;
-extern decltype(&DirectX_CDirectSoundBuffer_DSGetStatus) Original_DirectX_CDirectSoundBuffer_DSGetStatus;
-extern decltype(&DirectX_CDirectSoundBuffer_RestoreAll) Original_DirectX_CDirectSoundBuffer_RestoreAll;
-extern decltype(&DirectX_CDirectSoundBuffer_DSRestore) Original_DirectX_CDirectSoundBuffer_DSRestore;
-extern decltype(&DirectX_CDirectSoundBuffer_DSGetVolume) Original_DirectX_CDirectSoundBuffer_DSGetVolume;
-extern decltype(&DirectX_CPrimaryBuffer_Construct) Original_DirectX_CPrimaryBuffer_Construct;
-extern decltype(&DirectX_CPrimaryBuffer_Create) Original_DirectX_CPrimaryBuffer_Create;
-extern decltype(&DirectX_CSecondaryBuffer_Construct) Original_DirectX_CSecondaryBuffer_Construct;
-extern decltype(&DirectX_CSecondaryBuffer_Create) Original_DirectX_CSecondaryBuffer_Create;
-extern decltype(&DirectX_CSoundEffectBuffer_Construct) Original_DirectX_CSoundEffectBuffer_Construct;
 
 }  // namespace s3re::game

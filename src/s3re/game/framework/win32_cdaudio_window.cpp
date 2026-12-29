@@ -22,7 +22,7 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/windowing.h"
@@ -49,9 +49,6 @@ using framework::CCDAudio;
 
 constexpr std::uint32_t kLineRegisterClass = 104;  // Win32\cdaudio.cpp
 constexpr std::uint32_t kLineCreateWindow = 107;
-
-using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                   std::uint32_t error, const String* location);
 
 void Throw(const GameText& expression, std::uint32_t line, const String* location) {
     const std::uint32_t error = LastSystemError();
@@ -80,9 +77,7 @@ void AssignThroughAssignAndCopy(String* target, const char* text, const std::uin
 
 void Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void* edx);
 
-using CreateCallbackWindowFn = decltype(&Win32_CCDAudio_CreateCallbackWindow);
-S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowFn,
-          Original_Win32_CCDAudio_CreateCallbackWindow, Win32_CCDAudio_CreateCallbackWindow);
+S3RE_FUNCTION(0x006157c0, Win32_CCDAudio_CreateCallbackWindow);
 
 // Purpose: creates the hidden window the CD music player's commands and
 // notifications go through.

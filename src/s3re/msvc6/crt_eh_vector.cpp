@@ -35,7 +35,7 @@
 #include "common/word_size.h"
 #include "msvc6/catch_match.h"
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/not_in_64bit.h"
 #include "msvc6/try_finally.h"
@@ -75,14 +75,11 @@ void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
 
 }  // namespace
 
-using DestroyIteratorFn = void (*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
-
 void EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
-using ConstructIteratorFn = decltype(&EhVector_Construct);
-S3RE_HOOK(0x0061ff7f, EhVector_Construct, ConstructIteratorFn, Original_EhVector_Construct, EhVector_Construct);
-S3RE_HOOK(0x0061f18a, EhVector_Destroy, decltype(&EhVector_Destroy), Original_EhVector_Destroy, EhVector_Destroy);
-S3RE_HOOK(0x0061f20a, EhVector_ArrayUnwind, decltype(&EhVector_ArrayUnwind), Original_EhVector_ArrayUnwind, EhVector_ArrayUnwind);
+S3RE_FUNCTION(0x0061ff7f, EhVector_Construct);
+S3RE_FUNCTION(0x0061f18a, EhVector_Destroy);
+S3RE_FUNCTION(0x0061f20a, EhVector_ArrayUnwind);
 
 // Purpose: Constructs the elements of an array (new T[n], static arrays);
 // destroys the built ones again if a constructor throws.
@@ -146,10 +143,7 @@ void EhVector_DestroyFinally() {
     NotIn64Bit("EhVector_DestroyFinally");
 }
 
-using FinallyFn = void (*)();
-S3RE_HOOK_NAKED(0x0061ffe9, EhVector_ConstructFinally, FinallyFn, Original_EhVector_ConstructFinally,
-                EhVector_ConstructFinally);
-S3RE_HOOK_NAKED(0x0061f1f2, EhVector_DestroyFinally, FinallyFn, Original_EhVector_DestroyFinally,
-                EhVector_DestroyFinally);
+S3RE_FUNCTION(0x0061ffe9, EhVector_ConstructFinally);
+S3RE_FUNCTION(0x0061f1f2, EhVector_DestroyFinally);
 
 }  // namespace s3re::msvc6

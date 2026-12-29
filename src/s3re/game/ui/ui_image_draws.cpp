@@ -59,7 +59,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/graphics/gfx_lookup.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/try_finally.h"
@@ -264,9 +264,6 @@ void ImageButtonBody(ControlDrawState<CImageButton>& state) {
 
 }  // namespace
 
-using DrawFn = std::uint32_t (*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const PixelRect* clip,
-                                 const PixelRect* b);
-
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
 std::uint32_t CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, framework::CSurface* surface, const PixelRect* clip,
                                 const PixelRect* b) {
@@ -324,12 +321,10 @@ std::uint32_t CImageButton_Draw(ui::ElementThis<ui::CImageButton>* self, void*, 
     return EndButton(state, button, b);
 }
 
-S3RE_HOOK(0x0041d7d0, CStaticImage_Draw, decltype(&CStaticImage_Draw), Original_CStaticImage_Draw, CStaticImage_Draw);
-S3RE_HOOK(0x0041d9e0, CStaticFrame_Draw, decltype(&CStaticFrame_Draw), Original_CStaticFrame_Draw, CStaticFrame_Draw);
-S3RE_HOOK(0x0041dbe0, CStaticColorIndexedFrame_Draw, decltype(&CStaticColorIndexedFrame_Draw), Original_CStaticColorIndexedFrame_Draw,
-          CStaticColorIndexedFrame_Draw);
-S3RE_HOOK(0x0041b2b0, CAnimatedButton_Draw, decltype(&CAnimatedButton_Draw), Original_CAnimatedButton_Draw, CAnimatedButton_Draw);
-S3RE_HOOK(0x0041ad70, CImageButton_Draw, decltype(&CImageButton_Draw), Original_CImageButton_Draw,
-          CImageButton_Draw);
+S3RE_FUNCTION(0x0041d7d0, CStaticImage_Draw);
+S3RE_FUNCTION(0x0041d9e0, CStaticFrame_Draw);
+S3RE_FUNCTION(0x0041dbe0, CStaticColorIndexedFrame_Draw);
+S3RE_FUNCTION(0x0041b2b0, CAnimatedButton_Draw);
+S3RE_FUNCTION(0x0041ad70, CImageButton_Draw);
 
 }  // namespace s3re::game

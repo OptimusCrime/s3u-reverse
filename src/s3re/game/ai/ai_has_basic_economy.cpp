@@ -6,7 +6,7 @@
 
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -19,7 +19,6 @@ std::uint32_t AI_HasBasicEconomy() {
     return g_aiPlayerData.get()->value.basic_economy;
 }
 
-using HasBasicEconomyFn = decltype(&AI_HasBasicEconomy);
-S3RE_HOOK(0x005720b0, AI_HasBasicEconomy, HasBasicEconomyFn, Original_AI_HasBasicEconomy, AI_HasBasicEconomy);
+S3RE_FUNCTION(0x005720b0, AI_HasBasicEconomy);
 
 }  // namespace s3re::game

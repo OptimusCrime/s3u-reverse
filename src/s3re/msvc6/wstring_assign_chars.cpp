@@ -11,7 +11,7 @@
 //   by CLogicThread::ProcessEvents and the game-setup code.
 
 #include "game/call.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/wstring.h"
 
 #include <cstddef>
@@ -76,7 +76,6 @@ WString* WString_AssignChars(WString* self, void*, const char16_t* s, std::uint3
     return self;
 }
 
-using WStringAssignCharsFn = decltype(&WString_AssignChars);
-S3RE_HOOK(0x004a0f50, WString_AssignChars, WStringAssignCharsFn, Original_WString_AssignChars, WString_AssignChars);
+S3RE_FUNCTION(0x004a0f50, WString_AssignChars);
 
 }  // namespace s3re::msvc6

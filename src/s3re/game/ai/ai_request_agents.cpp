@@ -41,7 +41,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -82,7 +82,6 @@ constexpr std::uint32_t kSmallTowerPriority = 20000;
 constexpr std::uint32_t kAnyPlace = 0xffffffff;
 
 void ActivateNote(BlackBoardNote* note) {
-    using Fn = std::uint32_t (*)(ComputerPlayer* player, void* edx, BlackBoardNote* note);
     CComputerPlayer_ActivateNoteOf(g_aiPlayer, nullptr, note);
 }
 
@@ -99,11 +98,8 @@ void Report(BlackBoardNote* note, std::uint32_t result, std::uint32_t value) {
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(ai::HouseGroundRequestAgent* self, void* edx, HouseGroundRequestNote* note);
 void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* edx);
 
-using GroundWorkFn = decltype(&HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
-S3RE_HOOK(0x00576530, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote, GroundWorkFn,
-          Original_HOUSE_GROUND_REQUEST_AGENT_WorkOnNote, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
-using RunFn = decltype(&COMPUTER_PLAYER_AGENT_Run);
-S3RE_HOOK(0x005846a0, COMPUTER_PLAYER_AGENT_Run, RunFn, Original_COMPUTER_PLAYER_AGENT_Run, COMPUTER_PLAYER_AGENT_Run);
+S3RE_FUNCTION(0x00576530, HOUSE_GROUND_REQUEST_AGENT_WorkOnNote);
+S3RE_FUNCTION(0x005846a0, COMPUTER_PLAYER_AGENT_Run);
 
 void DoBuildHouseAgent::NoteReported(BlackBoardNote* parentNote, BlackBoardNote* /*child*/, std::uint32_t result, std::uint32_t value) {
     auto* const parent = static_cast<DoBuildHouseNote*>(parentNote);
@@ -150,7 +146,6 @@ std::uint32_t HouseGroundRequestAgent::WorkOnNote(BlackBoardNote* activeNote) {
         if (note->skip_check == 0) {
             const std::uint32_t x = static_cast<std::uint16_t>(note->spiral.x);
             const std::uint32_t y = static_cast<std::uint16_t>(note->spiral.y);
-            using OwnerFn = std::uint32_t (*)(const std::uint32_t* x, const std::uint32_t* y);
             if (static_cast<std::uint16_t>(AI_TileOwner(ai::LowWord(x), ai::LowWord(y))) == g_aiPlayerNumber &&
                 HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(note, nullptr) != 0) {
                 note->found = 1;
@@ -227,9 +222,7 @@ void COMPUTER_PLAYER_AGENT_Run(ComputerPlayerAgent* self, void* /*edx*/) {
 
 std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* edx, HouseRequestNote* note);
 
-using TakeNoteFn = decltype(&HOUSE_REQUEST_AGENT_TakeNote);
-S3RE_HOOK(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote, TakeNoteFn, Original_HOUSE_REQUEST_AGENT_TakeNote,
-          HOUSE_REQUEST_AGENT_TakeNote);
+S3RE_FUNCTION(0x005787c0, HOUSE_REQUEST_AGENT_TakeNote);
 
 namespace {
 
@@ -316,9 +309,7 @@ std::uint32_t HOUSE_REQUEST_AGENT_TakeNote(ai::HouseRequestAgent* self, void* /*
 
 std::uint32_t T_DO_BUILD_HOUSE_AGENT_WorkOnNote(ai::DoBuildHouseAgent* self, void* edx, DoBuildHouseNote* note);
 
-using BuildWorkFn = decltype(&T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
-S3RE_HOOK(0x005655c0, T_DO_BUILD_HOUSE_AGENT_WorkOnNote, BuildWorkFn, Original_T_DO_BUILD_HOUSE_AGENT_WorkOnNote,
-          T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
+S3RE_FUNCTION(0x005655c0, T_DO_BUILD_HOUSE_AGENT_WorkOnNote);
 
 namespace {
 

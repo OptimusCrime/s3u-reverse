@@ -13,15 +13,13 @@
 // The loops are written byte by byte (the original's dword reads past a
 // terminator only read, they never change what is returned or written).
 
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::msvc6 {
-
-using StrchrFn = char* (*)(const char* s, int c);
 
 std::size_t Crt_strlen(const char* s);
 int Crt_strcmp(const char* a, const char* b);
@@ -32,21 +30,14 @@ void* Crt_memset(void* to, int c, std::size_t n);
 void* Crt_memchr(const void* p, int c, std::size_t n);
 void* Crt_memmove(void* to, const void* from, std::size_t n);
 
-using StrlenFn = decltype(&Crt_strlen);
-S3RE_HOOK(0x00622c50, Crt_strlen, StrlenFn, Original_Crt_strlen, Crt_strlen);
-using StrcmpFn = decltype(&Crt_strcmp);
-S3RE_HOOK(0x00624ab0, Crt_strcmp, StrcmpFn, Original_Crt_strcmp, Crt_strcmp);
-using StrncmpFn = decltype(&Crt_strncmp);
-S3RE_HOOK(0x006213d0, Crt_strncmp, StrncmpFn, Original_Crt_strncmp, Crt_strncmp);
-using StrncpyFn = decltype(&Crt_strncpy);
-S3RE_HOOK(0x00621a80, Crt_strncpy, StrncpyFn, Original_Crt_strncpy, Crt_strncpy);
-S3RE_HOOK(0x00622aa0, Crt_strrchr, decltype(&Crt_strrchr), Original_Crt_strrchr, Crt_strrchr);
-using MemsetFn = decltype(&Crt_memset);
-S3RE_HOOK(0x00627cd0, Crt_memset, MemsetFn, Original_Crt_memset, Crt_memset);
-using MemchrFn = decltype(&Crt_memchr);
-S3RE_HOOK(0x0061f3b0, Crt_memchr, MemchrFn, Original_Crt_memchr, Crt_memchr);
-using MemmoveFn = decltype(&Crt_memmove);
-S3RE_HOOK(0x0061e860, Crt_memmove, MemmoveFn, Original_Crt_memmove, Crt_memmove);
+S3RE_FUNCTION(0x00622c50, Crt_strlen);
+S3RE_FUNCTION(0x00624ab0, Crt_strcmp);
+S3RE_FUNCTION(0x006213d0, Crt_strncmp);
+S3RE_FUNCTION(0x00621a80, Crt_strncpy);
+S3RE_FUNCTION(0x00622aa0, Crt_strrchr);
+S3RE_FUNCTION(0x00627cd0, Crt_memset);
+S3RE_FUNCTION(0x0061f3b0, Crt_memchr);
+S3RE_FUNCTION(0x0061e860, Crt_memmove);
 
 namespace {
 

@@ -31,7 +31,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -91,7 +91,6 @@ void SendWorkArea(WorkAreaFinder finder, const layout::Building* building, std::
 }
 
 void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* area) {
-    using Fn = std::uint32_t (*)(const std::uint8_t*, const std::uint8_t*, const void*);
     AI_EnsureGoodsSupply(&goods, &owner, ai::LowWord(*area));
 }
 
@@ -101,7 +100,6 @@ void DestroyGoldIndustry(std::uint8_t owner) {
     std::uint32_t id = 0;
     do {
         ++id;
-        using GetFn = const layout::Building* (*)(std::uint32_t, std::uint32_t*);
         const layout::Building* other = ai::BuildingOf(id, &error);
         if (other != nullptr && other->owner == owner &&
             (other->art == BuildingType::GoldMine || other->art == BuildingType::GoldSmelter)) {
@@ -114,15 +112,13 @@ void DestroyGoldIndustry(std::uint8_t owner) {
 }  // namespace
 
 void AI_OnBuildingFinished(std::uint32_t id);
-using FinishedFn = decltype(&AI_OnBuildingFinished);
-S3RE_HOOK(0x00573890, AI_OnBuildingFinished, FinishedFn, Original_AI_OnBuildingFinished, AI_OnBuildingFinished);
+S3RE_FUNCTION(0x00573890, AI_OnBuildingFinished);
 
 // Purpose: A computer player's building was finished: its type may be
 // planned again in that area, and some types need a follow-up order (a work
 // area, tool settings, goods, a garrison, or tearing down the gold industry
 // for a gem mine).
 void AI_OnBuildingFinished(std::uint32_t id) {
-    using LookupFn = const layout::Building* (*)(std::uint32_t);
     const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
         GameDebugLog(texts::kAiFinishedHouseGone);
@@ -137,7 +133,6 @@ void AI_OnBuildingFinished(std::uint32_t id) {
     const std::uint8_t type = Value(building->art);
     const std::uint32_t area = [&] {
         const std::uint32_t building32 = id;
-        using AreaFn = std::uint32_t (*)(const void*);
         return AI_BuildingArea(ai::LowWord(building32));
     }();
     UnblockType(owner, static_cast<std::uint16_t>(area), type);

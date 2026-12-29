@@ -58,7 +58,7 @@
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
@@ -272,8 +272,6 @@ void MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     GameDebugLog(texts::kMenuDrawInitDone);
 }
 
-using MenuDrawThreadOnStartFn = decltype(&MenuDrawThread_OnStart);
-S3RE_HOOK(0x004932e0, MenuDrawThread_OnStart, decltype(&MenuDrawThread_OnStart), Original_MenuDrawThread_OnStart,
-          MenuDrawThread_OnStart);
+S3RE_FUNCTION(0x004932e0, MenuDrawThread_OnStart);
 
 }  // namespace s3re::game

@@ -45,7 +45,7 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/sound/sound_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_thread_data.h"
 
 #include <cstddef>
@@ -86,8 +86,6 @@ constexpr std::int32_t kSilence = -10000;  // DirectSound: DSBVOLUME_MIN
 constexpr std::int32_t kVolumeSpan = 1500;  // AmbientSoundVolume: count low..high spans 15 dB
 
 }  // namespace
-
-using ModeFn = std::uint32_t (*)(std::uint32_t mode);
 
 // Purpose: Sets up the screen layout (screen size, view, sidebar, minimap and
 // cell sizes) for the chosen display resolution.
@@ -226,11 +224,7 @@ std::uint32_t CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView
     return 0;
 }
 
-using PlayAmbientFn = decltype(&CDrawer_PlayAmbientSounds);
-S3RE_HOOK(0x004c7730, CDrawer_PlayAmbientSounds, PlayAmbientFn, Original_CDrawer_PlayAmbientSounds,
-          CDrawer_PlayAmbientSounds);
-
-using ApplyLayoutFn = std::uint32_t (*)(CDrawer* self, void* edx);
+S3RE_FUNCTION(0x004c7730, CDrawer_PlayAmbientSounds);
 
 // Purpose: Sets up the screen layout (sizes of the map view and panels) for
 // the display mode chosen in the configuration.
@@ -240,15 +234,10 @@ void CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
     Render_SetScreenLayout(mode);  // Render::SetScreenLayout
 }
 
-S3RE_HOOK(0x004c6d40, CDrawer_ApplyScreenLayout, decltype(&CDrawer_ApplyScreenLayout), Original_CDrawer_ApplyScreenLayout,
-          CDrawer_ApplyScreenLayout);
-S3RE_HOOK(0x004c6d70, Render_SetScreenLayout, decltype(&Render_SetScreenLayout), Original_Render_SetScreenLayout, Render_SetScreenLayout);
-using NearViewFn = decltype(&Render_IsNearView);
-S3RE_HOOK(0x004c7b50, Render_IsNearView, NearViewFn, Original_Render_IsNearView, Render_IsNearView);
-using PanFn = decltype(&CDrawer_AmbientSoundPan);
-S3RE_HOOK(0x004c79f0, CDrawer_AmbientSoundPan, PanFn, Original_CDrawer_AmbientSoundPan, CDrawer_AmbientSoundPan);
-using VolumeFn = decltype(&CDrawer_AmbientSoundVolume);
-S3RE_HOOK(0x004c7a50, CDrawer_AmbientSoundVolume, VolumeFn, Original_CDrawer_AmbientSoundVolume,
-          CDrawer_AmbientSoundVolume);
+S3RE_FUNCTION(0x004c6d40, CDrawer_ApplyScreenLayout);
+S3RE_FUNCTION(0x004c6d70, Render_SetScreenLayout);
+S3RE_FUNCTION(0x004c7b50, Render_IsNearView);
+S3RE_FUNCTION(0x004c79f0, CDrawer_AmbientSoundPan);
+S3RE_FUNCTION(0x004c7a50, CDrawer_AmbientSoundVolume);
 
 }  // namespace s3re::game

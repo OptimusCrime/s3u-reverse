@@ -51,7 +51,7 @@
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/throw.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/exception_record.h"
@@ -129,15 +129,11 @@ s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, void* 
 std::uint32_t Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
                                        std::int32_t width, std::int32_t height);
 
-using ViewFn = decltype(&Credits_CreditsView_Draw);
-S3RE_HOOK(0x005a4160, Credits_CreditsView_Draw, ViewFn, Original_Credits_CreditsView_Draw, Credits_CreditsView_Draw);
-using FileDataConstructFn = decltype(&Credits_FileData_Construct);
-S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_Credits_FileData_Construct,
-          Credits_FileData_Construct);
-using LoadFn = decltype(&Credits_CreditsText_Load);
-S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
+S3RE_FUNCTION(0x005a4160, Credits_CreditsView_Draw);
+S3RE_FUNCTION(0x0059fcd0, Credits_FileData_Construct);
+S3RE_FUNCTION(0x005a1f70, Credits_CreditsText_Load);
 void Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
-S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_Init), Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
+S3RE_FUNCTION(0x005a3fc0, Credits_CreditsView_Init);
 
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.

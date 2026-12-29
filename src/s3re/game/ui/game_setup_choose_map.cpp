@@ -46,7 +46,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
@@ -295,10 +295,8 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
 }  // namespace
 
 std::uint32_t CGameSetupDialog_OnChooseMap(CGameSetupDialog* self, void* edx, const ui::CScreenElement* sender);
-using OnChooseMapFn = decltype(&CGameSetupDialog_OnChooseMap);
 
-S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGameSetupDialog_OnChooseMap,
-          CGameSetupDialog_OnChooseMap);
+S3RE_FUNCTION(0x004878b0, CGameSetupDialog_OnChooseMap);
 
 // Purpose: Opens the map selection dialog from the game setup screen and,
 // when the player picks a map, takes over its players and team setups.

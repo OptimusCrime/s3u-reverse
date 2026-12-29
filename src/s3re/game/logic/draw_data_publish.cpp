@@ -10,7 +10,7 @@
 #include "game/graphics/draw_data_slot.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,8 +29,6 @@ std::uint32_t CLogicThread_PublishDrawData(CLogicThread* self, void*) {
     return self->draw_event->Set();
 }
 
-using PublishFn = decltype(&CLogicThread_PublishDrawData);
-S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,
-          CLogicThread_PublishDrawData);
+S3RE_FUNCTION(0x0051f0e0, CLogicThread_PublishDrawData);
 
 }  // namespace s3re::game

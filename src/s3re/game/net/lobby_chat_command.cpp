@@ -49,7 +49,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -526,9 +526,7 @@ std::uint32_t LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*
     return 0;  // (left over in the original, no caller reads it)
 }
 
-using RunChatCommandFn = decltype(&LobbyClient_CLobbySession_RunChatCommand);
-S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCommandFn,
-                Original_LobbyClient_CLobbySession_RunChatCommand, LobbyClient_CLobbySession_RunChatCommand);
+S3RE_FUNCTION(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand);
 
 // Purpose: runs a "/" command typed into the lobby chat: ignoring or
 // no longer ignoring a player, switching the chat log, whispering to a

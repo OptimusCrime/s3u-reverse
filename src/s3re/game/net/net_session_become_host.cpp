@@ -24,7 +24,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -46,9 +46,8 @@ constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType
 }  // namespace
 
 void CNetSession_BecomeHost(net::NetSession* self, void* edx, const std::uint32_t* message);
-using BecomeHostFn = decltype(&CNetSession_BecomeHost);
 
-S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, decltype(&CNetSession_BecomeHost), Original_CNetSession_BecomeHost, CNetSession_BecomeHost);
+S3RE_FUNCTION(0x00470b40, CNetSession_BecomeHost);
 
 void net::NetSession::OnSessionLost(const std::uint32_t* message) { CNetSession_BecomeHost(this, nullptr, message); }
 

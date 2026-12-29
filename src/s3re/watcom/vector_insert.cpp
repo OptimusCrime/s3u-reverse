@@ -43,7 +43,7 @@
 
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -128,9 +128,6 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const void* source,
 constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the insert passes it
 
 }  // namespace
-
-using VectorResizeFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
-using InsertAtFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t index, const void* value);
 
 // Purpose: Resizes the map file's vector of chunk descriptions (its bare
 // part / the ordered vector, which also shortens its length).
@@ -238,22 +235,15 @@ std::uint32_t DwordSortedVectorInsert(VectorBase* self, void*, const std::uint32
     return 1;
 }
 
-S3RE_HOOK(0x005f4830, GamePlayerStatusBareResize, decltype(&GamePlayerStatusBareResize), Original_GamePlayerStatusBareResize,
-          GamePlayerStatusBareResize);
-S3RE_HOOK(0x005f4740, GamePlayerStatusResize, decltype(&GamePlayerStatusResize), Original_GamePlayerStatusResize, GamePlayerStatusResize);
-using VectorIndexFn = decltype(&GamePlayerStatusIndex);
-S3RE_HOOK(0x005f4610, GamePlayerStatusIndex, VectorIndexFn, Original_GamePlayerStatusIndex, GamePlayerStatusIndex);
-using SortedInsertFn = decltype(&DwordSortedVectorInsert);
-S3RE_HOOK(0x005f3fc0, DwordSortedVectorInsert, SortedInsertFn, Original_DwordSortedVectorInsert,
-          DwordSortedVectorInsert);
-S3RE_HOOK(0x00463d30, UShortVectorBareResize, decltype(&UShortVectorBareResize), Original_UShortVectorBareResize, UShortVectorBareResize);
-S3RE_HOOK(0x004a1000, UShortVectorInsertAt, decltype(&UShortVectorInsertAt), Original_UShortVectorInsertAt, UShortVectorInsertAt);
-S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, decltype(&ChunkDescriptionBareResize), Original_ChunkDescriptionBareResize,
-          ChunkDescriptionBareResize);
-S3RE_HOOK(0x00428d10, WordVectorInsertAt, decltype(&WordVectorInsertAt), Original_WordVectorInsertAt, WordVectorInsertAt);
-S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, decltype(&ChunkDescriptionInsertAt), Original_ChunkDescriptionInsertAt,
-          ChunkDescriptionInsertAt);
-S3RE_HOOK(0x005419f0, GamePlayerStatusInsertAt, decltype(&GamePlayerStatusInsertAt), Original_GamePlayerStatusInsertAt,
-          GamePlayerStatusInsertAt);
+S3RE_FUNCTION(0x005f4830, GamePlayerStatusBareResize);
+S3RE_FUNCTION(0x005f4740, GamePlayerStatusResize);
+S3RE_FUNCTION(0x005f4610, GamePlayerStatusIndex);
+S3RE_FUNCTION(0x005f3fc0, DwordSortedVectorInsert);
+S3RE_FUNCTION(0x00463d30, UShortVectorBareResize);
+S3RE_FUNCTION(0x004a1000, UShortVectorInsertAt);
+S3RE_FUNCTION(0x00499790, ChunkDescriptionBareResize);
+S3RE_FUNCTION(0x00428d10, WordVectorInsertAt);
+S3RE_FUNCTION(0x00499980, ChunkDescriptionInsertAt);
+S3RE_FUNCTION(0x005419f0, GamePlayerStatusInsertAt);
 
 }  // namespace s3re::watcom

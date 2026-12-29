@@ -68,7 +68,7 @@
 #include "game/call.h"
 #include "game/vtables.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/vector_lifetime.h"
@@ -97,7 +97,7 @@ String* Entries(PtrVector* self) {
 
 std::uint32_t StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
 
-S3RE_HOOK(0x0040a580, StringVector_Resize, PtrVectorResizeFn, Original_StringVector_Resize, StringVector_Resize);
+S3RE_FUNCTION(0x0040a580, StringVector_Resize);
 
 // Purpose: Changes the number of strings a string vector has room for,
 // keeping the ones that fit (used by the console/menu code for lists of
@@ -128,8 +128,6 @@ std::uint32_t StringVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t 
     self->capacity = n;
     return 1;
 }
-
-using StringVectorDestructorFn = std::uint32_t (*)(VectorBase* self, void* edx);
 
 // Purpose: Destructors of the console's and menus' vectors of strings:
 // destroy each string, then free the block.
@@ -260,9 +258,7 @@ void StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3re::watcom::
     }
 }
 
-using StringVectorBaseCopyFn = decltype(&StringVector_BaseCopy);
-S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_StringVector_BaseCopy,
-          StringVector_BaseCopy);
+S3RE_FUNCTION(0x0040a380, StringVector_BaseCopy);
 
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose
@@ -274,26 +270,14 @@ KeyedStringVector* KeyedStringVector_Construct(KeyedStringVector* self, void* /*
     return self;
 }
 
-using KeyedCopyFn = decltype(&KeyedStringVector_Construct);
-S3RE_HOOK(0x004582b0, KeyedStringVector_Construct, KeyedCopyFn, Original_KeyedStringVector_Construct,
-          KeyedStringVector_Construct);
-using StringVectorCopyFn = decltype(&StringVector_CopyConstruct);
-S3RE_HOOK(0x00409c40, StringVector_CopyConstruct, StringVectorCopyFn, Original_StringVector_CopyConstruct,
-          StringVector_CopyConstruct);
-using StringInsertAtFn = decltype(&StringVector_InsertAt);
-S3RE_HOOK(0x004148a0, StringVector_InsertAt, StringInsertAtFn, Original_StringVector_InsertAt,
-          StringVector_InsertAt);
-using StringRemoveAtFn = decltype(&StringVector_RemoveAt);
-S3RE_HOOK(0x00429750, StringVector_RemoveAt, StringRemoveAtFn, Original_StringVector_RemoveAt,
-          StringVector_RemoveAt);
+S3RE_FUNCTION(0x004582b0, KeyedStringVector_Construct);
+S3RE_FUNCTION(0x00409c40, StringVector_CopyConstruct);
+S3RE_FUNCTION(0x004148a0, StringVector_InsertAt);
+S3RE_FUNCTION(0x00429750, StringVector_RemoveAt);
 
-S3RE_HOOK(0x00409d50, StringVectorDestructor_409d50, decltype(&StringVectorDestructor_409d50),
-          Original_StringVectorDestructor_409d50, StringVectorDestructor_409d50);
-S3RE_HOOK(0x0044c980, StringVectorDestructor_44c980, decltype(&StringVectorDestructor_44c980),
-          Original_StringVectorDestructor_44c980, StringVectorDestructor_44c980);
-S3RE_HOOK(0x0040a280, StringVectorDestructor_40a280, decltype(&StringVectorDestructor_40a280),
-          Original_StringVectorDestructor_40a280, StringVectorDestructor_40a280);
-S3RE_HOOK(0x005df310, StringVectorDestructor_5df310, decltype(&StringVectorDestructor_5df310),
-          Original_StringVectorDestructor_5df310, StringVectorDestructor_5df310);
+S3RE_FUNCTION(0x00409d50, StringVectorDestructor_409d50);
+S3RE_FUNCTION(0x0044c980, StringVectorDestructor_44c980);
+S3RE_FUNCTION(0x0040a280, StringVectorDestructor_40a280);
+S3RE_FUNCTION(0x005df310, StringVectorDestructor_5df310);
 
 }  // namespace s3re::watcom

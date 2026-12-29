@@ -37,7 +37,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/files.h"
@@ -104,9 +104,8 @@ std::int32_t AccessJoined(const char* root, const String* file, std::uint32_t mo
 }  // namespace
 
 String* GameConfig_FindCDDrive(String* result, const String* file);
-using FindCDDriveFn = decltype(&GameConfig_FindCDDrive);
 
-S3RE_HOOK(0x004137e0, GameConfig_FindCDDrive, FindCDDriveFn, Original_GameConfig_FindCDDrive, GameConfig_FindCDDrive);
+S3RE_FUNCTION(0x004137e0, GameConfig_FindCDDrive);
 
 // Purpose: finds the drive (or the current folder, ".") on which a file of
 // the game CD exists and returns its root, or "" when there is none.
@@ -140,9 +139,6 @@ String* GameConfig_FindCDDrive(String* result, const String* file) {
 
 namespace {
 
-using PathIndexFn = std::int32_t (*)(const GameConfig* self, void* edx, std::int32_t kind);
-using AssertFn = void (*)(const char* expression, const char* file, std::uint32_t line);
-
 // folder = PathString(PathIndexForFileKind(kind)) + suffix; the temporaries
 // destroyed with erase + _Tidy (callErase) or ~string.
 void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind, const char* suffix,
@@ -175,10 +171,8 @@ const char* AddOnSuffix(const GameConfig* config) {
 
 String* GameConfig_GetCDVideoDirectory(const GameConfig* self, void* edx, String* result,
                                                    std::int32_t which);
-using GetCDVideoDirectoryFn = decltype(&GameConfig_GetCDVideoDirectory);
 
-S3RE_HOOK(0x00412c30, GameConfig_GetCDVideoDirectory, GetCDVideoDirectoryFn, Original_GameConfig_GetCDVideoDirectory,
-          GameConfig_GetCDVideoDirectory);
+S3RE_FUNCTION(0x00412c30, GameConfig_GetCDVideoDirectory);
 
 // Purpose: gives the folder (on the CD or the installation) that holds the
 // videos of the main game, the add-on or the quota add-on.
@@ -233,9 +227,8 @@ constexpr std::uint32_t kLastPathSlot = 5;
 }  // namespace
 
 String* GameConfig_SetCDDrive(GameConfig* self, void* edx, std::int32_t which, const String* path);
-using SetCDDriveFn = decltype(&GameConfig_SetCDDrive);
 
-S3RE_HOOK(0x00412830, GameConfig_SetCDDrive, SetCDDriveFn, Original_GameConfig_SetCDDrive, GameConfig_SetCDDrive);
+S3RE_FUNCTION(0x00412830, GameConfig_SetCDDrive);
 
 // Purpose: remembers where one of the game's data sets (CD or
 // installation folder) was found.
@@ -317,9 +310,8 @@ void AssignFromText(String* target, const char* text, const std::uint8_t* alloca
 }  // namespace
 
 std::uint32_t GameConfig_FindCD(GameConfig* self, void* edx, std::int32_t* which);
-using FindCDFn = decltype(&GameConfig_FindCD);
 
-S3RE_HOOK(0x004131d0, GameConfig_FindCD, FindCDFn, Original_GameConfig_FindCD, GameConfig_FindCD);
+S3RE_FUNCTION(0x004131d0, GameConfig_FindCD);
 
 // Purpose: looks for one of the game's CDs (or the first CD of a group) in
 // the drives and remembers where it is (the start-up and the "insert CD"

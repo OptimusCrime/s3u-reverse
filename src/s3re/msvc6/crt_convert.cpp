@@ -10,25 +10,22 @@
 // _ltoa (0x006212f7): the same code as _itoa (a separate copy: CGraphicsData::Open
 //   and the lobby call it).
 
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::msvc6 {
 
-using ItoaFn = char* (*)(std::uint32_t value, char* buffer, std::uint32_t radix);
-
 std::uint32_t Crt_xtoa(std::uint32_t value, char* buffer, std::uint32_t radix, int negative);
 char* Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 char* Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 char* Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 
-using XtoaFn = decltype(&Crt_xtoa);
-S3RE_HOOK(0x00621324, Crt_xtoa, XtoaFn, Original_Crt_xtoa, Crt_xtoa);
-S3RE_HOOK(0x00621380, Crt_itoa, decltype(&Crt_itoa), Original_Crt_itoa, Crt_itoa);
-S3RE_HOOK(0x006213aa, Crt_ultoa, decltype(&Crt_ultoa), Original_Crt_ultoa, Crt_ultoa);
-S3RE_HOOK(0x006212f7, Crt_ltoa, decltype(&Crt_ltoa), Original_Crt_ltoa, Crt_ltoa);
+S3RE_FUNCTION(0x00621324, Crt_xtoa);
+S3RE_FUNCTION(0x00621380, Crt_itoa);
+S3RE_FUNCTION(0x006213aa, Crt_ultoa);
+S3RE_FUNCTION(0x006212f7, Crt_ltoa);
 
 namespace {
 constexpr std::uint32_t kDecimal = 10;

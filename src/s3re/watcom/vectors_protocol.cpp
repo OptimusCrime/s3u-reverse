@@ -17,7 +17,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>
@@ -43,13 +43,9 @@ std::uint32_t ElementVectorDestructor_60a630(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
 
-S3RE_HOOK(0x00609940, ElementVectorDestructor_609940, decltype(&ElementVectorDestructor_609940),
-          Original_ElementVectorDestructor_609940, ElementVectorDestructor_609940);
-S3RE_HOOK(0x0060a130, ElementVectorDestructor_60a130, decltype(&ElementVectorDestructor_60a130),
-          Original_ElementVectorDestructor_60a130, ElementVectorDestructor_60a130);
-S3RE_HOOK(0x0060a590, ElementVectorDestructor_60a590, decltype(&ElementVectorDestructor_60a590),
-          Original_ElementVectorDestructor_60a590, ElementVectorDestructor_60a590);
-S3RE_HOOK(0x0060a630, ElementVectorDestructor_60a630, decltype(&ElementVectorDestructor_60a630),
-          Original_ElementVectorDestructor_60a630, ElementVectorDestructor_60a630);
+S3RE_FUNCTION(0x00609940, ElementVectorDestructor_609940);
+S3RE_FUNCTION(0x0060a130, ElementVectorDestructor_60a130);
+S3RE_FUNCTION(0x0060a590, ElementVectorDestructor_60a590);
+S3RE_FUNCTION(0x0060a630, ElementVectorDestructor_60a630);
 
 }  // namespace s3re::watcom

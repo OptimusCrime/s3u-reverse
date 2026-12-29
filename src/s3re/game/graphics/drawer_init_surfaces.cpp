@@ -24,7 +24,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -76,10 +76,8 @@ void DestroyParameter(String* text) {
 }  // namespace
 
 void CDrawer_ShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text);
-using ShowTextScreenFn = decltype(&CDrawer_ShowTextScreen);
 
-S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, decltype(&CDrawer_ShowTextScreen), Original_CDrawer_ShowTextScreen,
-          CDrawer_ShowTextScreen);
+S3RE_FUNCTION(0x0042dbb0, CDrawer_ShowTextScreen);
 
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.

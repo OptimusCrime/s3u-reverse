@@ -28,7 +28,7 @@
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -105,12 +105,9 @@ void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
 
 }  // namespace
 
-using ConnectToLobbyFn = std::uint32_t (*)(MenuSharedData* self, void* edx);
-
 void CMenuSharedData_ConnectToLobby(MenuSharedData* self, void* edx);
 
-S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby,decltype(&CMenuSharedData_ConnectToLobby), Original_CMenuSharedData_ConnectToLobby,
-          CMenuSharedData_ConnectToLobby);
+S3RE_FUNCTION(0x004676e0, CMenuSharedData_ConnectToLobby);
 
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.

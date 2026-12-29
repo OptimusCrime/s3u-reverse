@@ -20,7 +20,7 @@
 // (command 3). thiscall, no arguments, plain ret; EAX ends up 0.
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -51,8 +51,6 @@ bool CountersFrozen(CGameData* world, std::uint32_t player) {
 }
 
 }  // namespace
-
-using ClearFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // EAX: `player` when nothing is done, else the counter's address.
 // Purpose: Adds to one of a player's per-goods counters (how much of each kind of goods the player has).
@@ -96,12 +94,8 @@ void CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/) {
     std::memset(world->active_settler_counts, 0, sizeof(world->active_settler_counts));
 }
 
-S3RE_HOOK(0x004ffb00, CGameData_AddPlayerCounter, decltype(&CGameData_AddPlayerCounter),
-          Original_CGameData_AddPlayerCounter, CGameData_AddPlayerCounter);
-using PlayerCounterFn = decltype(&CGameData_SubtractPlayerCounter);
-S3RE_HOOK(0x004ffb40, CGameData_SubtractPlayerCounter, PlayerCounterFn,
-          Original_CGameData_SubtractPlayerCounter, CGameData_SubtractPlayerCounter);
-S3RE_HOOK(0x0050c9c0, CGameData_ClearPlayerListLengths, decltype(&CGameData_ClearPlayerListLengths),
-          Original_CGameData_ClearPlayerListLengths, CGameData_ClearPlayerListLengths);
+S3RE_FUNCTION(0x004ffb00, CGameData_AddPlayerCounter);
+S3RE_FUNCTION(0x004ffb40, CGameData_SubtractPlayerCounter);
+S3RE_FUNCTION(0x0050c9c0, CGameData_ClearPlayerListLengths);
 
 }  // namespace s3re::game

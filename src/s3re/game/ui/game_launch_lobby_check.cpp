@@ -39,7 +39,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -171,10 +171,8 @@ void EmptyString(String* target, const std::uint8_t* allocator) {
 }  // namespace
 
 void CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, void* edx);
-using CheckLobbyConnectionFn = decltype(&CGameLaunchDialog_CheckLobbyConnection);
 
-S3RE_HOOK(0x00490f30, CGameLaunchDialog_CheckLobbyConnection, decltype(&CGameLaunchDialog_CheckLobbyConnection),
-          Original_CGameLaunchDialog_CheckLobbyConnection, CGameLaunchDialog_CheckLobbyConnection);
+S3RE_FUNCTION(0x00490f30, CGameLaunchDialog_CheckLobbyConnection);
 
 // Purpose: While the game launch screen waits for a lobby game, notices
 // that the lobby server connection was lost: tells the player, leaves the

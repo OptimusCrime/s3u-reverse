@@ -27,7 +27,7 @@
 #include "game/enums/spells.h"
 #include "game/globals.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -174,8 +174,6 @@ void CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int32_t x, std
     }
 }
 
-using SpawnSpellFn = decltype(&CGameData_SpawnSpellEffects);
-S3RE_HOOK(0x005474e0, CGameData_SpawnSpellEffects, SpawnSpellFn, Original_CGameData_SpawnSpellEffects,
-          CGameData_SpawnSpellEffects);
+S3RE_FUNCTION(0x005474e0, CGameData_SpawnSpellEffects);
 
 }  // namespace s3re::game

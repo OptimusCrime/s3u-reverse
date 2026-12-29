@@ -34,7 +34,7 @@
 
 #include "common/word_size.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -101,9 +101,7 @@ void FreeAfterError(PngStruct* png) {
 
 PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn, PngMessageFn warnFn);
 
-using CreateReadStructFn = decltype(&png_create_read_struct);
-S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_create_read_struct,
-          png_create_read_struct);
+S3RE_FUNCTION(0x005a5030, png_create_read_struct);
 
 static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, png_create_struct);
 

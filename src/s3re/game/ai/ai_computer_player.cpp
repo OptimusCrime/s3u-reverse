@@ -91,7 +91,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
@@ -110,14 +110,6 @@ std::uint32_t AI_WordListInsert(std::uint32_t value, std::uint16_t* list, std::u
 std::uint32_t AI_WordListRemove(std::uint32_t value, std::uint16_t* list, std::uint32_t count);
 
 using namespace ai;
-
-using NoteIdFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t id);
-using NoteFn = std::uint32_t (*)(s3re::game::ai::BlackBoardNote* self, void* edx);
-using NoteVoidArgFn = void (*)(ai::ComputerPlayer* self, void* edx, std::uint32_t arg);
-using AddNoteFn = std::uint32_t (*)(ai::ComputerPlayer* self, void* edx, std::uint32_t note, std::uint32_t parent,
-                                    std::uint32_t requester);
-using NoteReportFn = std::uint32_t (*)(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t result, std::uint32_t value);
-using DeletingDestroyFn = void* (*)(s3re::game::ai::ComputerPlayer* self, void* edx, std::uint32_t flags);
 
 void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
 void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* edx, std::uint32_t id);
@@ -193,8 +185,7 @@ std::uint32_t RemoveFromList(std::uint32_t id, std::uint16_t* list, std::size_t 
 
 // ---------------------------------------------------------------- id lists
 
-S3RE_HOOK(0x005517f0, CComputerPlayer_AddRootNote,decltype(&CComputerPlayer_AddRootNote), Original_CComputerPlayer_AddRootNote,
-          CComputerPlayer_AddRootNote);
+S3RE_FUNCTION(0x005517f0, CComputerPlayer_AddRootNote);
 
 // Purpose: Records an note without a parent as one of the computer
 // player's root notes (its top-level goals, probably).
@@ -203,8 +194,7 @@ void CComputerPlayer_AddRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::u
     AddToList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
 }
 
-S3RE_HOOK(0x00551820, CComputerPlayer_RemoveRootNote,decltype(&CComputerPlayer_RemoveRootNote), Original_CComputerPlayer_RemoveRootNote,
-          CComputerPlayer_RemoveRootNote);
+S3RE_FUNCTION(0x00551820, CComputerPlayer_RemoveRootNote);
 
 // Purpose: Forgets a root note (when it is deleted, 0x551330).
 void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
@@ -212,8 +202,7 @@ void CComputerPlayer_RemoveRootNote(ai::ComputerPlayer* self, void* /*edx*/, std
     RemoveFromList(id, player->root_notes, kRootNoteSlots, player->root_note_count);
 }
 
-S3RE_HOOK(0x00551850, CComputerPlayer_AddPendingNote, decltype(&CComputerPlayer_AddPendingNote), Original_CComputerPlayer_AddPendingNote,
-          CComputerPlayer_AddPendingNote);
+S3RE_FUNCTION(0x00551850, CComputerPlayer_AddPendingNote);
 
 // Purpose: Queues a new note (note) for its handler, which 0x5514c0 calls
 // on the next step.
@@ -222,8 +211,7 @@ std::uint32_t CComputerPlayer_AddPendingNote(ai::ComputerPlayer* self, void* /*e
     return AddToList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
 }
 
-S3RE_HOOK(0x00551880, CComputerPlayer_RemovePendingNote,decltype(&CComputerPlayer_RemovePendingNote), Original_CComputerPlayer_RemovePendingNote,
-          CComputerPlayer_RemovePendingNote);
+S3RE_FUNCTION(0x00551880, CComputerPlayer_RemovePendingNote);
 
 // Purpose: Takes a note off the queue of new notes (handled or deleted).
 void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
@@ -231,8 +219,7 @@ void CComputerPlayer_RemovePendingNote(ai::ComputerPlayer* self, void* /*edx*/, 
     RemoveFromList(id, player->pending_notes, kPendingNoteSlots, player->pending_note_count);
 }
 
-S3RE_HOOK(0x005518b0, CComputerPlayer_AddActiveNote,decltype(&CComputerPlayer_AddActiveNote), Original_CComputerPlayer_AddActiveNote,
-          CComputerPlayer_AddActiveNote);
+S3RE_FUNCTION(0x005518b0, CComputerPlayer_AddActiveNote);
 
 // Purpose: Adds an note to the computer player's active notes.
 void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
@@ -240,8 +227,7 @@ void CComputerPlayer_AddActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std:
     AddToList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
 }
 
-S3RE_HOOK(0x005518e0, CComputerPlayer_RemoveActiveNote,decltype(&CComputerPlayer_RemoveActiveNote), Original_CComputerPlayer_RemoveActiveNote,
-          CComputerPlayer_RemoveActiveNote);
+S3RE_FUNCTION(0x005518e0, CComputerPlayer_RemoveActiveNote);
 
 // Purpose: Removes an note from the active notes.
 void CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* /*edx*/, std::uint32_t id) {
@@ -249,8 +235,7 @@ void CComputerPlayer_RemoveActiveNote(ai::ComputerPlayer* self, void* /*edx*/, s
     RemoveFromList(id, player->active_notes, kActiveNoteSlots, player->active_note_count);
 }
 
-S3RE_HOOK(0x00551940, CComputerPlayer_RemoveDoomedNote,decltype(&CComputerPlayer_RemoveDoomedNote), Original_CComputerPlayer_RemoveDoomedNote,
-          CComputerPlayer_RemoveDoomedNote);
+S3RE_FUNCTION(0x00551940, CComputerPlayer_RemoveDoomedNote);
 
 // Purpose: Removes an id from the computer player's fourth id list (the one
 // CComputerPlayer_DoomNote fills; its meaning is not known yet).
@@ -261,8 +246,7 @@ void CComputerPlayer_RemoveDoomedNote(ai::ComputerPlayer* self, void* /*edx*/, s
 
 // ---------------------------------------------------------------- activation
 
-S3RE_HOOK(0x005515e0, CComputerPlayer_ActivateNote, decltype(&CComputerPlayer_ActivateNote), Original_CComputerPlayer_ActivateNote,
-          CComputerPlayer_ActivateNote);
+S3RE_FUNCTION(0x005515e0, CComputerPlayer_ActivateNote);
 
 // Purpose: Makes an note active: listed among the active notes and
 // marked with the active flag.
@@ -273,16 +257,14 @@ std::uint32_t CComputerPlayer_ActivateNote(ai::ComputerPlayer* self, void* /*edx
     return BLACK_BOARD_NOTE_SetFlags(note, nullptr, kNoteActive);
 }
 
-S3RE_HOOK(0x005515c0, CComputerPlayer_ActivateNoteOf, decltype(&CComputerPlayer_ActivateNoteOf), Original_CComputerPlayer_ActivateNoteOf,
-          CComputerPlayer_ActivateNoteOf);
+S3RE_FUNCTION(0x005515c0, CComputerPlayer_ActivateNoteOf);
 
 // Purpose: ActivateNote for an note given by pointer.
 std::uint32_t CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
     return CComputerPlayer_ActivateNote(self, nullptr, note->id);
 }
 
-S3RE_HOOK(0x00551630, CComputerPlayer_DeactivateNote,decltype(&CComputerPlayer_DeactivateNote), Original_CComputerPlayer_DeactivateNote,
-          CComputerPlayer_DeactivateNote);
+S3RE_FUNCTION(0x00551630, CComputerPlayer_DeactivateNote);
 
 // Purpose: Makes an active note inactive again (nothing happens to an
 // inactive one).
@@ -295,8 +277,7 @@ void CComputerPlayer_DeactivateNote(ai::ComputerPlayer* self, void* /*edx*/, std
     BLACK_BOARD_NOTE_ClearFlags(note, nullptr, kNoteActive);
 }
 
-S3RE_HOOK(0x00551610, CComputerPlayer_DeactivateNoteOf,decltype(&CComputerPlayer_DeactivateNoteOf), Original_CComputerPlayer_DeactivateNoteOf,
-          CComputerPlayer_DeactivateNoteOf);
+S3RE_FUNCTION(0x00551610, CComputerPlayer_DeactivateNoteOf);
 
 // Purpose: DeactivateNote for an note given by pointer.
 void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
@@ -305,8 +286,7 @@ void CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s
 
 // ---------------------------------------------------------------- build priorities
 
-S3RE_HOOK(0x00551b10, CComputerPlayer_RaiseBuildPriorities, decltype(&CComputerPlayer_RaiseBuildPriorities),
-          Original_CComputerPlayer_RaiseBuildPriorities, CComputerPlayer_RaiseBuildPriorities);
+S3RE_FUNCTION(0x00551b10, CComputerPlayer_RaiseBuildPriorities);
 
 // Purpose: Lets every wanted building type become more urgent over time:
 // each non-zero build priority grows by its type's step until it nears the
@@ -329,8 +309,7 @@ void CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, void* /*edx*
 
 // ---------------------------------------------------------------- BLACK_BOARD_NOTE
 
-S3RE_HOOK(0x00582400, BLACK_BOARD_NOTE_ResetLinks,decltype(&BLACK_BOARD_NOTE_ResetLinks), Original_BLACK_BOARD_NOTE_ResetLinks,
-          BLACK_BOARD_NOTE_ResetLinks);
+S3RE_FUNCTION(0x00582400, BLACK_BOARD_NOTE_ResetLinks);
 
 // Purpose: Clears an note's flags and type and unlinks it (no id, parent,
 // sibling or children yet); part of setting up a new note.
@@ -348,7 +327,7 @@ void BLACK_BOARD_NOTE_ResetLinks(s3re::game::ai::BlackBoardNote* self, void* /*e
     note->requester = kNoAgent;
 }
 
-S3RE_HOOK(0x005823e0, BLACK_BOARD_NOTE_Init,decltype(&BLACK_BOARD_NOTE_Init), Original_BLACK_BOARD_NOTE_Init, BLACK_BOARD_NOTE_Init);
+S3RE_FUNCTION(0x005823e0, BLACK_BOARD_NOTE_Init);
 
 // Purpose: Sets up a new note of a given type (called by the derived
 // notes' constructors).
@@ -357,16 +336,14 @@ void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, 
     self->type = static_cast<std::uint16_t>(type);
 }
 
-S3RE_HOOK(0x00582430, BLACK_BOARD_NOTE_MarkDispatched, decltype(&BLACK_BOARD_NOTE_MarkDispatched), Original_BLACK_BOARD_NOTE_MarkDispatched,
-          BLACK_BOARD_NOTE_MarkDispatched);
+S3RE_FUNCTION(0x00582430, BLACK_BOARD_NOTE_MarkDispatched);
 
 // Purpose: Marks a note as handed to its handler (0x551510).
 void BLACK_BOARD_NOTE_MarkDispatched(s3re::game::ai::BlackBoardNote* self, void* /*edx*/) {
     BLACK_BOARD_NOTE_SetFlags(self, nullptr, kNoteDispatched);
 }
 
-S3RE_HOOK(0x00582440, BLACK_BOARD_NOTE_SetFlags, decltype(&BLACK_BOARD_NOTE_SetFlags), Original_BLACK_BOARD_NOTE_SetFlags,
-          BLACK_BOARD_NOTE_SetFlags);
+S3RE_FUNCTION(0x00582440, BLACK_BOARD_NOTE_SetFlags);
 
 // Purpose: Sets flag bits of an note.
 std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
@@ -375,8 +352,7 @@ std::uint32_t BLACK_BOARD_NOTE_SetFlags(s3re::game::ai::BlackBoardNote* self, vo
     return low;  // AX; the original keeps the caller's upper half of EAX
 }
 
-S3RE_HOOK(0x00582450, BLACK_BOARD_NOTE_ClearFlags, decltype(&BLACK_BOARD_NOTE_ClearFlags), Original_BLACK_BOARD_NOTE_ClearFlags,
-          BLACK_BOARD_NOTE_ClearFlags);
+S3RE_FUNCTION(0x00582450, BLACK_BOARD_NOTE_ClearFlags);
 
 // Purpose: Clears flag bits of an note.
 std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
@@ -384,8 +360,7 @@ std::uint32_t BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, 
     return ~bits;
 }
 
-S3RE_HOOK(0x00582460, BLACK_BOARD_NOTE_HasFlags, decltype(&BLACK_BOARD_NOTE_HasFlags), Original_BLACK_BOARD_NOTE_HasFlags,
-          BLACK_BOARD_NOTE_HasFlags);
+S3RE_FUNCTION(0x00582460, BLACK_BOARD_NOTE_HasFlags);
 
 // Purpose: Whether all the given flag bits of an note are set.
 std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* /*edx*/, std::uint32_t bits) {
@@ -393,8 +368,7 @@ std::uint32_t BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, vo
     return (self->flags & low) == low ? 1 : 0;
 }
 
-S3RE_HOOK(0x005824d0, BLACK_BOARD_NOTE_FindChildOfType, decltype(&BLACK_BOARD_NOTE_FindChildOfType), Original_BLACK_BOARD_NOTE_FindChildOfType,
-          BLACK_BOARD_NOTE_FindChildOfType);
+S3RE_FUNCTION(0x005824d0, BLACK_BOARD_NOTE_FindChildOfType);
 
 // Purpose: Finds a child note of a given type (e.g. whether a house
 // request already has a building order; callers 0x5656e0, 0x5789b0).
@@ -464,7 +438,7 @@ constexpr std::size_t kMaxAgentNoteTypes = 50;      // AddAgent's 0x64-byte buff
 
 }  // namespace
 
-S3RE_HOOK(0x00551270, CComputerPlayer_AddNote, decltype(&CComputerPlayer_AddNote), Original_CComputerPlayer_AddNote, CComputerPlayer_AddNote);
+S3RE_FUNCTION(0x00551270, CComputerPlayer_AddNote);
 
 // Purpose: Puts a new note (a request) on the computer player's
 // blackboard: gives it the first free id, hangs it below its parent note
@@ -502,8 +476,7 @@ std::uint32_t CComputerPlayer_AddNote(ai::ComputerPlayer* self, void* /*edx*/, s
     return CComputerPlayer_AddPendingNote(self, nullptr, id);
 }
 
-S3RE_HOOK(0x00551230, CComputerPlayer_AddNoteUnder, decltype(&CComputerPlayer_AddNoteUnder), Original_CComputerPlayer_AddNoteUnder,
-          CComputerPlayer_AddNoteUnder);
+S3RE_FUNCTION(0x00551230, CComputerPlayer_AddNoteUnder);
 
 // Purpose: AddNote with the parent given as a note (or none): how the
 // agents put their sub-requests on the blackboard (0x5654d0, 0x5787c0).
@@ -514,8 +487,7 @@ std::uint32_t CComputerPlayer_AddNoteUnder(ai::ComputerPlayer* self, void* /*edx
     return CComputerPlayer_AddNote(self, nullptr, note, parentId, requester);
 }
 
-S3RE_HOOK(0x00551330, CComputerPlayer_DeleteNote, decltype(&CComputerPlayer_DeleteNote), Original_CComputerPlayer_DeleteNote,
-          CComputerPlayer_DeleteNote);
+S3RE_FUNCTION(0x00551330, CComputerPlayer_DeleteNote);
 
 // Purpose: Takes a note off the blackboard together with all notes below
 // it (a request that is done or given up, with its sub-requests): unlinks
@@ -542,8 +514,7 @@ std::uint32_t CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, void* /*edx*/
     return DeleteNoteObject(note);
 }
 
-S3RE_HOOK(0x00551400, CComputerPlayer_AddAgent, decltype(&CComputerPlayer_AddAgent), Original_CComputerPlayer_AddAgent,
-          CComputerPlayer_AddAgent);
+S3RE_FUNCTION(0x00551400, CComputerPlayer_AddAgent);
 
 // Purpose: Gives the computer player one of its agents (from its
 // constructor 0x550a30, one per kind): stores it by kind and makes it the
@@ -566,8 +537,7 @@ void CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/, s3re::gam
     }
 }
 
-S3RE_HOOK(0x00551490, CComputerPlayer_DeleteAgent, decltype(&CComputerPlayer_DeleteAgent), Original_CComputerPlayer_DeleteAgent,
-          CComputerPlayer_DeleteAgent);
+S3RE_FUNCTION(0x00551490, CComputerPlayer_DeleteAgent);
 
 // Purpose: Removes one of the computer player's agents and destroys it
 // (Shutdown, for each agent).
@@ -579,8 +549,7 @@ void CComputerPlayer_DeleteAgent(ai::ComputerPlayer* self, void* /*edx*/, s3re::
     delete agent;  // (nothing for null)
 }
 
-S3RE_HOOK(0x00551510, CComputerPlayer_DispatchNote, decltype(&CComputerPlayer_DispatchNote), Original_CComputerPlayer_DispatchNote,
-          CComputerPlayer_DispatchNote);
+S3RE_FUNCTION(0x00551510, CComputerPlayer_DispatchNote);
 
 // Purpose: Hands a new note to the agent that handles its type (agent
 // slot 3); a note that no agent handles is deleted.
@@ -598,8 +567,7 @@ void CComputerPlayer_DispatchNote(ai::ComputerPlayer* self, void* /*edx*/, s3re:
     player->agents[handler]->TakeNote(note);
 }
 
-S3RE_HOOK(0x005514c0, CComputerPlayer_DispatchPendingNotes, decltype(&CComputerPlayer_DispatchPendingNotes),
-          Original_CComputerPlayer_DispatchPendingNotes, CComputerPlayer_DispatchPendingNotes);
+S3RE_FUNCTION(0x005514c0, CComputerPlayer_DispatchPendingNotes);
 
 // Purpose: Hands every note queued since the last step to its handler
 // (UpdateBlackboard, once per computer-player step).
@@ -613,8 +581,7 @@ void CComputerPlayer_DispatchPendingNotes(ai::ComputerPlayer* self, void* /*edx*
     }
 }
 
-S3RE_HOOK(0x00551590, CComputerPlayer_RunAgents, decltype(&CComputerPlayer_RunAgents), Original_CComputerPlayer_RunAgents,
-          CComputerPlayer_RunAgents);
+S3RE_FUNCTION(0x00551590, CComputerPlayer_RunAgents);
 
 // Purpose: Lets each agent do its own work if it wants to (agent slots 7
 // and 8), once per computer-player step.
@@ -626,8 +593,7 @@ void CComputerPlayer_RunAgents(ai::ComputerPlayer* self, void* /*edx*/) {
     }
 }
 
-S3RE_HOOK(0x005516e0, CComputerPlayer_WorkOnNote, decltype(&CComputerPlayer_WorkOnNote), Original_CComputerPlayer_WorkOnNote,
-          CComputerPlayer_WorkOnNote);
+S3RE_FUNCTION(0x005516e0, CComputerPlayer_WorkOnNote);
 
 // Purpose: Gives the handler of an active note a turn on it (agent slot 4,
 // unless the agent says it is busy), then deletes the notes marked for
@@ -650,8 +616,7 @@ void CComputerPlayer_WorkOnNote(ai::ComputerPlayer* self, void* /*edx*/, const s
     CComputerPlayer_DeleteDoomedNotes(self, nullptr);
 }
 
-S3RE_HOOK(0x00551670, CComputerPlayer_WorkOnNextActiveNote, decltype(&CComputerPlayer_WorkOnNextActiveNote),
-          Original_CComputerPlayer_WorkOnNextActiveNote, CComputerPlayer_WorkOnNextActiveNote);
+S3RE_FUNCTION(0x00551670, CComputerPlayer_WorkOnNextActiveNote);
 
 // Purpose: Works on the active notes round robin, one per computer-player
 // step (UpdateBlackboard).
@@ -674,8 +639,7 @@ void CComputerPlayer_WorkOnNextActiveNote(ai::ComputerPlayer* self, void* /*edx*
     CComputerPlayer_WorkOnNote(self, nullptr, player->notes[id]);
 }
 
-S3RE_HOOK(0x00551790, CComputerPlayer_DeleteDoomedNotes, decltype(&CComputerPlayer_DeleteDoomedNotes), Original_CComputerPlayer_DeleteDoomedNotes,
-          CComputerPlayer_DeleteDoomedNotes);
+S3RE_FUNCTION(0x00551790, CComputerPlayer_DeleteDoomedNotes);
 
 // Purpose: Deletes the notes that were marked for deletion (CComputerPlayer_DoomNote,
 // e.g. by the agents' slot 3 through 0x551760) since the last time.
@@ -688,8 +652,7 @@ void CComputerPlayer_DeleteDoomedNotes(ai::ComputerPlayer* self, void* /*edx*/) 
     }
 }
 
-S3RE_HOOK(0x005517d0, CComputerPlayer_UpdateBlackboard, decltype(&CComputerPlayer_UpdateBlackboard), Original_CComputerPlayer_UpdateBlackboard,
-          CComputerPlayer_UpdateBlackboard);
+S3RE_FUNCTION(0x005517d0, CComputerPlayer_UpdateBlackboard);
 
 // Purpose: The blackboard's part of a computer-player step (0x550f80):
 // the agents' own work, then the new notes to their handlers, then one
@@ -702,8 +665,7 @@ void CComputerPlayer_UpdateBlackboard(ai::ComputerPlayer* self, void* /*edx*/) {
 
 // ---------------------------------------------------------------- destruction
 
-S3RE_HOOK(0x00550f30, CComputerPlayer_Shutdown, decltype(&CComputerPlayer_Shutdown), Original_CComputerPlayer_Shutdown,
-          CComputerPlayer_Shutdown);
+S3RE_FUNCTION(0x00550f30, CComputerPlayer_Shutdown);
 
 // Purpose: Clears a computer player away (from its destructor): deletes
 // every note tree and every agent and lets go of the shared land
@@ -722,8 +684,7 @@ void CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* /*edx*/) {
     AI_CEvaLand_Release();  // a tail call in the original
 }
 
-using NoteVoidFn = decltype(&CComputerPlayer_Destroy);
-S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPlayer_Destroy, CComputerPlayer_Destroy);
+S3RE_FUNCTION(0x005509d0, CComputerPlayer_Destroy);
 
 ai::ComputerPlayer::~ComputerPlayer() noexcept(false) {
     world = nullptr;
@@ -737,8 +698,7 @@ void CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/) {
     self->ComputerPlayer::~ComputerPlayer();
 }
 
-S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, decltype(&CComputerPlayer_DeletingDestroy), Original_CComputerPlayer_DeletingDestroy,
-          CComputerPlayer_DeletingDestroy);
+S3RE_FUNCTION(0x005509b0, CComputerPlayer_DeletingDestroy);
 
 // Purpose: The compiler-generated "delete this computer player" entry of
 // its vtable: destroys it and frees it if asked to.
@@ -752,8 +712,7 @@ ai::ComputerPlayer* CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlay
 
 // ---------------------------------------------------------------- building
 
-S3RE_HOOK(0x00551a70, CComputerPlayer_StartBestBuilding, decltype(&CComputerPlayer_StartBestBuilding), Original_CComputerPlayer_StartBestBuilding,
-          CComputerPlayer_StartBestBuilding);
+S3RE_FUNCTION(0x00551a70, CComputerPlayer_StartBestBuilding);
 
 // Purpose: While the current area has fewer than four construction sites
 // of this player, hands on the building type with the highest build
@@ -796,8 +755,7 @@ void CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void* /*edx*/) 
 
 // ---------------------------------------------------------------- note callbacks
 
-S3RE_HOOK(0x00582480, BLACK_BOARD_NOTE_ReportToRequester, decltype(&BLACK_BOARD_NOTE_ReportToRequester), Original_BLACK_BOARD_NOTE_ReportToRequester,
-          BLACK_BOARD_NOTE_ReportToRequester);
+S3RE_FUNCTION(0x00582480, BLACK_BOARD_NOTE_ReportToRequester);
 
 // Purpose: A note reports back to the agent that asked for it (its slot 9,
 // with the parent note, the note, a result (0 or 100 at the callers) and a
@@ -815,8 +773,7 @@ void BLACK_BOARD_NOTE_ReportToRequester(s3re::game::ai::BlackBoardNote* self, vo
     requester->NoteReported(parent, note, result, value);
 }
 
-S3RE_HOOK(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler, decltype(&BLACK_BOARD_NOTE_ExecuteAtHandler), Original_BLACK_BOARD_NOTE_ExecuteAtHandler,
-          BLACK_BOARD_NOTE_ExecuteAtHandler);
+S3RE_FUNCTION(0x00582510, BLACK_BOARD_NOTE_ExecuteAtHandler);
 
 // Purpose: Tells the agent that took a note to carry the request out (its
 // slot 10): T_DO_BUILD_HOUSE_AGENT's slot 10 0x5656e0 and

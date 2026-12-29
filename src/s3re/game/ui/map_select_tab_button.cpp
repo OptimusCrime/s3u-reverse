@@ -20,7 +20,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -62,10 +62,8 @@ bool Is(const ui::CScreenElement* sender, const ui::WithElement<ui::CTextButton>
 }  // namespace
 
 std::uint32_t CMapSelectDialog_OnTabButton(CMapSelectDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
-using OnTabButtonFn = decltype(&CMapSelectDialog_OnTabButton);
 
-S3RE_HOOK(0x00482fb0, CMapSelectDialog_OnTabButton, OnTabButtonFn, Original_CMapSelectDialog_OnTabButton,
-          CMapSelectDialog_OnTabButton);
+S3RE_FUNCTION(0x00482fb0, CMapSelectDialog_OnTabButton);
 
 // Purpose: A map type tab of the map select dialog (single player, multi
 // player, user maps, saved multi player games): switches the directory the

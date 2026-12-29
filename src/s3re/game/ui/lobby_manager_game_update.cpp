@@ -32,7 +32,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
@@ -96,11 +96,6 @@ void CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::Stri
     description->Destroy();
 }
 
-using UpdateGameGroupFn = std::uint32_t (*)(CLobbyManager* self, void* edx, std::uint32_t name,
-                                            std::uint32_t value, std::uint32_t b, std::uint32_t a,
-                                            std::uint32_t c);
-
-S3RE_HOOK(0x00454db0, CLobbyManager_UpdateGameGroup,decltype(&CLobbyManager_UpdateGameGroup), Original_CLobbyManager_UpdateGameGroup,
-          CLobbyManager_UpdateGameGroup);
+S3RE_FUNCTION(0x00454db0, CLobbyManager_UpdateGameGroup);
 
 }  // namespace s3re::game::ui

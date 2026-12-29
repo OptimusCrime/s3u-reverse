@@ -39,7 +39,7 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -152,8 +152,6 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
     }
 }
 
-using DeletingFn = void* (*)(std::uintptr_t self, void* edx, std::uint32_t flags);
-
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
 // player's protocol state and clones the other entry's.
 s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(PlayerIndex* self, void* /*edx*/, const s3re::game::lobby_protocol::PlayerIndex* otherPtr) {
@@ -171,11 +169,8 @@ s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Assign(PlayerIndex* 
     return self;
 }
 
-S3RE_HOOK(0x00606ae0, Lobby_CPlayerIndex_Assign, decltype(&Lobby_CPlayerIndex_Assign), Original_Lobby_CPlayerIndex_Assign,
-          Lobby_CPlayerIndex_Assign);
+S3RE_FUNCTION(0x00606ae0, Lobby_CPlayerIndex_Assign);
 
-using PlayerIndexCopyFn = decltype(&Lobby_CPlayerIndex_Copy);
-S3RE_HOOK(0x00606630, Lobby_CPlayerIndex_Copy, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Copy,
-          Lobby_CPlayerIndex_Copy);
+S3RE_FUNCTION(0x00606630, Lobby_CPlayerIndex_Copy);
 
 }  // namespace s3re::game

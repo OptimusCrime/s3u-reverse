@@ -54,7 +54,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 #include "system/clock.h"
@@ -140,7 +140,6 @@ s3re::game::CLogonStatusDialog* CLogonStatusDialog_Construct(
     });
 }
 
-S3RE_HOOK(0x0043a5a0, CLogonStatusDialog_Construct, decltype(&CLogonStatusDialog_Construct), Original_CLogonStatusDialog_Construct,
-          CLogonStatusDialog_Construct);
+S3RE_FUNCTION(0x0043a5a0, CLogonStatusDialog_Construct);
 
 }  // namespace s3re::game::ui

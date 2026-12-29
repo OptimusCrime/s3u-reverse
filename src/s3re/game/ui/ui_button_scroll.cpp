@@ -68,7 +68,7 @@
 #include "game/globals.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -297,33 +297,19 @@ std::uint32_t CDropdown_Draw(ui::ElementThis<CDropdown>* self, void*, framework:
     return dropdown->CScreenGroup::Draw(surface, a, b);
 }
 
-using ButtonClickFn = std::uint32_t (*)(CButton* self, void* edx);
-using ButtonSetFn = std::uint32_t (*)(CButton* self, void* edx, std::uint32_t value);
-using ElementMessageFn = std::uint32_t (*)(std::uintptr_t self, void* edx, Message message);
-using ScrollRangeFn = std::uint32_t (*)(CVScrollBar* self, void* edx, std::int32_t position,
-                                        std::int32_t range, std::int32_t page);
-using ArrowFn = std::uint32_t (*)(CDropdown* self, void* edx, std::uint32_t button);
-
-using ButtonGetFn = decltype(&CButton_IsPressed);
-S3RE_HOOK(0x0041a990, CButton_IsPressed, ButtonGetFn, Original_CButton_IsPressed, CButton_IsPressed);
-S3RE_HOOK(0x0041a9b0, CButton_Click, decltype(&CButton_Click), Original_CButton_Click, CButton_Click);
-S3RE_HOOK(0x0041aa20, CButton_SetChecked, decltype(&CButton_SetChecked), Original_CButton_SetChecked, CButton_SetChecked);
-using ElementFn = decltype(&CButton_KillFocus);
-S3RE_HOOK(0x0041aa40, CButton_KillFocus, ElementFn, Original_CButton_KillFocus, CButton_KillFocus);
-S3RE_HOOK(0x0041aaa0, CButton_OnLButtonDown, decltype(&CButton_OnLButtonDown), Original_CButton_OnLButtonDown, CButton_OnLButtonDown);
-S3RE_HOOK(0x0041ab10, CButton_OnLButtonUp, decltype(&CButton_OnLButtonUp), Original_CButton_OnLButtonUp, CButton_OnLButtonUp);
-S3RE_HOOK(0x0041ab70, CButton_OnMouseLeave, decltype(&CButton_OnMouseLeave), Original_CButton_OnMouseLeave, CButton_OnMouseLeave);
-using ScrollByFn = decltype(&CVScrollBar_ScrollBy);
-S3RE_HOOK(0x0041e290, CVScrollBar_ScrollBy, ScrollByFn, Original_CVScrollBar_ScrollBy, CVScrollBar_ScrollBy);
-S3RE_HOOK(0x0041e330, CVScrollBar_SetPosition, decltype(&CVScrollBar_SetPosition), Original_CVScrollBar_SetPosition, CVScrollBar_SetPosition);
-S3RE_HOOK(0x0041e380, CVScrollBar_SetRange, decltype(&CVScrollBar_SetRange), Original_CVScrollBar_SetRange, CVScrollBar_SetRange);
-using ScrollGetFn = decltype(&CVScrollBar_GetPosition);
-S3RE_HOOK(0x0041e400, CVScrollBar_GetPosition, ScrollGetFn, Original_CVScrollBar_GetPosition, CVScrollBar_GetPosition);
-S3RE_HOOK(0x00422590, CDropdown_OnArrowClicked, decltype(&CDropdown_OnArrowClicked), Original_CDropdown_OnArrowClicked, CDropdown_OnArrowClicked);
-using ElementArgFn = decltype(&CDropdown_OnFocusChanged);
-S3RE_HOOK(0x00422770, CDropdown_OnFocusChanged, ElementArgFn, Original_CDropdown_OnFocusChanged,
-          CDropdown_OnFocusChanged);
-using ElementDrawFn = decltype(&CDropdown_Draw);
-S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CDropdown_Draw);
+S3RE_FUNCTION(0x0041a990, CButton_IsPressed);
+S3RE_FUNCTION(0x0041a9b0, CButton_Click);
+S3RE_FUNCTION(0x0041aa20, CButton_SetChecked);
+S3RE_FUNCTION(0x0041aa40, CButton_KillFocus);
+S3RE_FUNCTION(0x0041aaa0, CButton_OnLButtonDown);
+S3RE_FUNCTION(0x0041ab10, CButton_OnLButtonUp);
+S3RE_FUNCTION(0x0041ab70, CButton_OnMouseLeave);
+S3RE_FUNCTION(0x0041e290, CVScrollBar_ScrollBy);
+S3RE_FUNCTION(0x0041e330, CVScrollBar_SetPosition);
+S3RE_FUNCTION(0x0041e380, CVScrollBar_SetRange);
+S3RE_FUNCTION(0x0041e400, CVScrollBar_GetPosition);
+S3RE_FUNCTION(0x00422590, CDropdown_OnArrowClicked);
+S3RE_FUNCTION(0x00422770, CDropdown_OnFocusChanged);
+S3RE_FUNCTION(0x004227d0, CDropdown_Draw);
 
 }  // namespace s3re::game

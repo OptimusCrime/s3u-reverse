@@ -31,7 +31,7 @@ it.
 | `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `frontier.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
 | `docs/recording_a_game.md` | the user's guide to recording a game |
 | `docs/source_layout_plan.md` | history and plan of the source tree layout |
-| `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py`; stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
+| `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking); stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
 | `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
 | `docs/game_folder.md` | every file of the original's folder: what it is, who reads it, whether we need it (2026-12-28) |
 | `docs/original_network_plan.md` | plan: network games with the original (Windows' DirectPlay packets): what the game uses, protocol, open questions, stages |
@@ -184,8 +184,8 @@ C++ code.
   `cmake --preset x64`, `cmake --build --preset x64-release` -> `build/x64/bin/Release/s3re.exe`, with Windows' own functions
   (still the default of several checks). Linux: `tools/wsl_build.sh`; macOS: preset `macos`.
 - **Code layout:**
-  - `src/s3re/`: the game. `S3RE_HOOK(address, ...)` now only says which function of ours stands for an address of S3.EXE
-    (`hooks.h`, `game/call.h`: `S3RE_CODE`); calls name the function itself; step 7 of the clean-up removes it.
+  - `src/s3re/`: the game. `S3RE_FUNCTION(address, function)` says which function of ours stands for an address of S3.EXE
+    (`registration.h`, `game/call.h`: `S3RE_CODE`); calls name the function itself.
     Game code goes under `src/s3re/game/` (decided 2026-11-23, plan and
     history in `docs/source_layout_plan.md`; the move was made by
     `tools/move_sources.py`). The shared headers stay in `game/` itself

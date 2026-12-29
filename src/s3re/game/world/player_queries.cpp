@@ -37,7 +37,7 @@
 #include "game/enums/terrain.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -100,8 +100,6 @@ std::uint32_t SurveyWeight(std::uint32_t index) {
 
 }  // namespace
 
-using LogLandFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t player);
-
 // Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
 // player's start position. Probably a leftover from tuning the maps or the computer players.
 void CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
@@ -153,13 +151,8 @@ void CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t pla
                  sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
 }
 
-S3RE_HOOK(0x00507f60, CGameData_LogPlayerLandResources, decltype(&CGameData_LogPlayerLandResources), Original_CGameData_LogPlayerLandResources,
-          CGameData_LogPlayerLandResources);
-using FindPlayerFn = decltype(&CGameData_FindPlayerByField0C);
-S3RE_HOOK(0x00507f10, CGameData_FindPlayerByField0C, FindPlayerFn,
-          Original_CGameData_FindPlayerByField0C, CGameData_FindPlayerByField0C);
-using RaceTypeFn = decltype(&GoodAllowedForRace);
-S3RE_HOOK(0x004ffd60, GoodAllowedForRace, RaceTypeFn, Original_GoodAllowedForRace,
-          GoodAllowedForRace);
+S3RE_FUNCTION(0x00507f60, CGameData_LogPlayerLandResources);
+S3RE_FUNCTION(0x00507f10, CGameData_FindPlayerByField0C);
+S3RE_FUNCTION(0x004ffd60, GoodAllowedForRace);
 
 }  // namespace s3re::game

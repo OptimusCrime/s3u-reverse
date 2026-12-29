@@ -12,7 +12,7 @@
 // zlib::zcfree (0x005b1540): zcfree(opaque, ptr) = free(ptr) (0x621b7e).
 
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 
 #include <cstdint>
@@ -35,14 +35,10 @@ std::uint32_t zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std:
 void* zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
 void zlib_zcfree(void* opaque, void* block);
 
-using Crc32Fn = decltype(&zlib_crc32);
-S3RE_HOOK(0x005aa130, zlib_crc32, Crc32Fn, Original_zlib_crc32, zlib_crc32);
-using Adler32Fn = decltype(&zlib_adler32);
-S3RE_HOOK(0x005b13f0, zlib_adler32, Adler32Fn, Original_zlib_adler32, zlib_adler32);
-using ZcallocFn = decltype(&zlib_zcalloc);
-S3RE_HOOK(0x005b1520, zlib_zcalloc, ZcallocFn, Original_zlib_zcalloc, zlib_zcalloc);
-using ZcfreeFn = decltype(&zlib_zcfree);
-S3RE_HOOK(0x005b1540, zlib_zcfree, ZcfreeFn, Original_zlib_zcfree, zlib_zcfree);
+S3RE_FUNCTION(0x005aa130, zlib_crc32);
+S3RE_FUNCTION(0x005b13f0, zlib_adler32);
+S3RE_FUNCTION(0x005b1520, zlib_zcalloc);
+S3RE_FUNCTION(0x005b1540, zlib_zcfree);
 
 // Purpose: The CRC-32 of a block of bytes, continuing a running value
 // (libpng checks every PNG chunk with it).

@@ -12,7 +12,7 @@
 // All: thiscall (ECX = world), two stack arguments, ret 8, full EAX result.
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -25,9 +25,6 @@ std::uint32_t MapSize(CGameData* world) {
 }
 
 }  // namespace
-
-using MapXYFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                  std::uint32_t y);
 
 // Purpose: Checks that a tile coordinate is inside the map at all. Guards almost every map access.
 std::uint32_t CGameData_IsOnMap(CGameData* world, void* /*edx*/, std::uint32_t x,
@@ -60,12 +57,9 @@ std::uint32_t CGameData_TileScreenY(CGameData* world, void* /*edx*/, std::uint32
     return 9u * y - height + 0xb6u;
 }
 
-S3RE_HOOK(0x005194e0, CGameData_IsOnMap, decltype(&CGameData_IsOnMap), Original_CGameData_IsOnMap, CGameData_IsOnMap);
-S3RE_HOOK(0x00519510, CGameData_IsInsideMapBorder, decltype(&CGameData_IsInsideMapBorder), Original_CGameData_IsInsideMapBorder,
-          CGameData_IsInsideMapBorder);
-S3RE_HOOK(0x00519610, CGameData_TileScreenX, decltype(&CGameData_TileScreenX), Original_CGameData_TileScreenX,
-          CGameData_TileScreenX);
-S3RE_HOOK(0x00519640, CGameData_TileScreenY, decltype(&CGameData_TileScreenY), Original_CGameData_TileScreenY,
-          CGameData_TileScreenY);
+S3RE_FUNCTION(0x005194e0, CGameData_IsOnMap);
+S3RE_FUNCTION(0x00519510, CGameData_IsInsideMapBorder);
+S3RE_FUNCTION(0x00519610, CGameData_TileScreenX);
+S3RE_FUNCTION(0x00519640, CGameData_TileScreenY);
 
 }  // namespace s3re::game

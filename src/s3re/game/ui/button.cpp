@@ -21,7 +21,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -62,8 +62,7 @@ void CButton_Destroy(ui::ElementThis<CButton>* self, void*) {
     CButton_DestroyPart(self);
 }
 
-using ButtonConstructFn = decltype(&CButton_Construct);
-S3RE_HOOK(0x0041a830, CButton_Construct, ButtonConstructFn, Original_CButton_Construct, CButton_Construct);
-S3RE_HOOK(0x0041a900, CButton_Destroy, decltype(&CButton_Destroy), Original_CButton_Destroy, CButton_Destroy);
+S3RE_FUNCTION(0x0041a830, CButton_Construct);
+S3RE_FUNCTION(0x0041a900, CButton_Destroy);
 
 }  // namespace s3re::game

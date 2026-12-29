@@ -23,7 +23,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -110,9 +110,7 @@ std::uint32_t CGameData_NotifyLocalPlayer(CGameData* world, void*, std::uint32_t
     return 0;  // callers don't use EAX
 }
 
-using NotifyFn = decltype(&CGameData_NotifyLocalPlayer);
-S3RE_HOOK(0x004fec10, CGameData_NotifyLocalPlayer, NotifyFn, Original_CGameData_NotifyLocalPlayer,
-          CGameData_NotifyLocalPlayer);
+S3RE_FUNCTION(0x004fec10, CGameData_NotifyLocalPlayer);
 
 // CGameData::GoToNotification (0x004fee90): (list) thiscall, ret 4; ProcessEvents calls it when the player
 //   clicks one of the four notification buttons (list 1..4, not checked). Takes the list's oldest entry:
@@ -160,8 +158,6 @@ std::uint32_t CGameData_GoToNotification(CGameData* world, void*, std::uint32_t 
     return 0;
 }
 
-using GoToFn = decltype(&CGameData_GoToNotification);
-S3RE_HOOK(0x004fee90, CGameData_GoToNotification, GoToFn, Original_CGameData_GoToNotification,
-          CGameData_GoToNotification);
+S3RE_FUNCTION(0x004fee90, CGameData_GoToNotification);
 
 }  // namespace s3re::game

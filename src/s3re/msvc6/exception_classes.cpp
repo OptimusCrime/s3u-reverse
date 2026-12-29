@@ -32,7 +32,7 @@
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -130,29 +130,16 @@ void LengthError_Doraise(LengthError* self, void* edx);
 NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);
 BadCast* BadCast_Construct(BadCast* self, void* edx, const char* const* what);
 
-using FromTextFn = decltype(&Exception_FromText);
-using CopyFn = decltype(&Exception_Copy);
-using DestroyFn = decltype(&Exception_Destroy);
-using BadCastFn = decltype(&BadCast_Construct);
-using LengthCopyFn = decltype(&LengthError_Copy);
-using LengthDestroyFn = decltype(&LengthError_Destroy);
-using DoraiseFn = decltype(&LengthError_Doraise);
-
-S3RE_HOOK(0x006215c3, Exception_FromText, decltype(&Exception_FromText), Original_Exception_FromText, Exception_FromText);
-S3RE_HOOK(0x00621600, Exception_Copy, decltype(&Exception_Copy), Original_Exception_Copy, Exception_Copy);
-S3RE_HOOK(0x0062164a, Exception_Destroy, decltype(&Exception_Destroy), Original_Exception_Destroy, Exception_Destroy);
-using FromStringFn = decltype(&LogicError_FromString);
-S3RE_HOOK(0x0061e554, LogicError_FromString, FromStringFn, Original_LogicError_FromString, LogicError_FromString);
-S3RE_HOOK(0x0061e62e, LengthError_Copy, decltype(&LengthError_Copy), Original_LengthError_Copy, LengthError_Copy);
-S3RE_HOOK(0x0061e5b8, LengthError_Destroy, decltype(&LengthError_Destroy), Original_LengthError_Destroy, LengthError_Destroy);
-using DeletingFn = decltype(&LengthError_DeletingDestructor);
-S3RE_HOOK(0x0061e612, LengthError_DeletingDestructor, DeletingFn, Original_LengthError_DeletingDestructor,
-          LengthError_DeletingDestructor);
-S3RE_HOOK(0x0061e5f5, LengthError_Doraise, decltype(&LengthError_Doraise), Original_LengthError_Doraise, LengthError_Doraise);
-using FromTextValueFn = decltype(&NonRttiObject_Construct);
-S3RE_HOOK(0x0061f8ba, NonRttiObject_Construct, FromTextValueFn, Original_NonRttiObject_Construct,
-          NonRttiObject_Construct);
-S3RE_HOOK(0x0061fb07, BadCast_Construct, decltype(&BadCast_Construct), Original_BadCast_Construct, BadCast_Construct);
+S3RE_FUNCTION(0x006215c3, Exception_FromText);
+S3RE_FUNCTION(0x00621600, Exception_Copy);
+S3RE_FUNCTION(0x0062164a, Exception_Destroy);
+S3RE_FUNCTION(0x0061e554, LogicError_FromString);
+S3RE_FUNCTION(0x0061e62e, LengthError_Copy);
+S3RE_FUNCTION(0x0061e5b8, LengthError_Destroy);
+S3RE_FUNCTION(0x0061e612, LengthError_DeletingDestructor);
+S3RE_FUNCTION(0x0061e5f5, LengthError_Doraise);
+S3RE_FUNCTION(0x0061f8ba, NonRttiObject_Construct);
+S3RE_FUNCTION(0x0061fb07, BadCast_Construct);
 
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).

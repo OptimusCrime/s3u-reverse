@@ -48,7 +48,7 @@
 #include "game/graphics/direct_draw.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/value_vector.h"
 
@@ -57,9 +57,6 @@
 #include <vector>
 
 namespace s3re::watcom {
-
-using SortedFindFn = std::uint32_t (*)(VectorBase* self, void* edx, const void* element, std::int32_t mode,
-                                       std::int32_t* index);
 
 namespace {
 

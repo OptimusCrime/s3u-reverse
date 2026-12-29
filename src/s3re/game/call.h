@@ -1,7 +1,7 @@
 #pragma once
 
 // The functions that stand for addresses of S3.EXE. Every function of ours was registered for the address of the
-// original it replaces (S3RE_HOOK, hooks.h); calls name the function itself. An address is still needed
+// original it replaces (S3RE_FUNCTION, registration.h); calls name the function itself. An address is still needed
 //
 // - where the original stored a function as a number (a destructor on a cleanup stack, a callback, a table):
 //
@@ -25,7 +25,7 @@
 #define S3RE_CODE_CONSTANT const
 #define S3RE_CODE_PARAM const std::uintptr_t&
 #define S3RE_CODE(address, function) (s3re_code_##address)
-// In the registration macros (hooks.h, host/host_mode.h). GCC would give one inside an anonymous
+// In the registration macros (registration.h, host/host_mode.h). GCC would give one inside an anonymous
 // namespace a name of its own, although it is extern "C": there the name is said.
 #if defined(__GNUC__) && !defined(__clang__)
 #define S3RE_DETAIL_CODE_NAME(address) __asm__("s3re_code_" #address)

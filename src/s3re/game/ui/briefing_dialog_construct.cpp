@@ -34,7 +34,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 
@@ -101,7 +101,6 @@ s3re::game::CBriefingDialog* CBriefingDialog_Construct(CBriefingDialog* dialog, 
     });
 }
 
-S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, decltype(&CBriefingDialog_Construct), Original_CBriefingDialog_Construct,
-          CBriefingDialog_Construct);
+S3RE_FUNCTION(0x00479de0, CBriefingDialog_Construct);
 
 }  // namespace s3re::game

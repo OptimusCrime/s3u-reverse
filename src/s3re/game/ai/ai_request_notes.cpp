@@ -42,7 +42,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -57,13 +57,6 @@ void BLACK_BOARD_AGENT_Init(s3re::game::ai::BlackBoardAgent* self, void* edx, st
 void BLACK_BOARD_NOTE_Init(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 
 using namespace ai;
-
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-using DeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
-using Init3Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
-                                  std::uint32_t y);
-using Init4Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t type, std::uint32_t x,
-                                  std::uint32_t y, std::uint32_t value);
 
 std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self, void* edx);
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self, void* edx);
@@ -102,8 +95,7 @@ void SetRequest(TrackedRequestNote* note, NoteType type, std::uint32_t buildingT
 
 // ---------------------------------------------------------------- request agents
 
-S3RE_HOOK(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Init, decltype(&LOCAL_WARE_REQUEST_AGENT_Init), Original_LOCAL_WARE_REQUEST_AGENT_Init,
-          LOCAL_WARE_REQUEST_AGENT_Init);
+S3RE_FUNCTION(0x0057ab50, LOCAL_WARE_REQUEST_AGENT_Init);
 
 // Purpose: Sets up the agent that handles requests for goods at a
 // building site, probably (kind 0, handles LOCAL_WARE_REQUEST_NOTEs).
@@ -112,8 +104,7 @@ std::uint32_t LOCAL_WARE_REQUEST_AGENT_Init(ai::LocalWareRequestAgent* self, voi
     return 0;
 }
 
-S3RE_HOOK(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Init, decltype(&HOUSE_GROUND_REQUEST_AGENT_Init), Original_HOUSE_GROUND_REQUEST_AGENT_Init,
-          HOUSE_GROUND_REQUEST_AGENT_Init);
+S3RE_FUNCTION(0x005764f0, HOUSE_GROUND_REQUEST_AGENT_Init);
 
 // Purpose: Sets up the agent that finds ground for a requested
 // building, probably (kind 1).
@@ -122,8 +113,7 @@ std::uint32_t HOUSE_GROUND_REQUEST_AGENT_Init(ai::HouseGroundRequestAgent* self,
     return 0;
 }
 
-S3RE_HOOK(0x005787a0, HOUSE_REQUEST_AGENT_Init, decltype(&HOUSE_REQUEST_AGENT_Init), Original_HOUSE_REQUEST_AGENT_Init,
-          HOUSE_REQUEST_AGENT_Init);
+S3RE_FUNCTION(0x005787a0, HOUSE_REQUEST_AGENT_Init);
 
 // Purpose: Sets up the agent that handles building requests (kind 2;
 // it asks for ground and goods with sub-notes).
@@ -132,8 +122,7 @@ std::uint32_t HOUSE_REQUEST_AGENT_Init(ai::HouseRequestAgent* self, void* /*edx*
     return 0;
 }
 
-S3RE_HOOK(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Init, decltype(&T_DO_BUILD_HOUSE_AGENT_Init), Original_T_DO_BUILD_HOUSE_AGENT_Init,
-          T_DO_BUILD_HOUSE_AGENT_Init);
+S3RE_FUNCTION(0x005654b0, T_DO_BUILD_HOUSE_AGENT_Init);
 
 // Purpose: Sets up the agent that carries out "build this house"
 // orders (kind 4; it turns them into building requests).
@@ -159,8 +148,7 @@ DoBuildHouseAgent::DoBuildHouseAgent() {
 
 // ---------------------------------------------------------------- request notes
 
-S3RE_HOOK(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init,decltype(&LOCAL_WARE_REQUEST_NOTE_Init), Original_LOCAL_WARE_REQUEST_NOTE_Init,
-          LOCAL_WARE_REQUEST_NOTE_Init);
+S3RE_FUNCTION(0x0057ab20, LOCAL_WARE_REQUEST_NOTE_Init);
 
 // Purpose: Sets up a request for goods for a building (made by the house
 // request agent's slot 3 from its house request).
@@ -172,7 +160,7 @@ void LOCAL_WARE_REQUEST_NOTE_Init(ai::LocalWareRequestNote* self, void* /*edx*/,
     self->y = static_cast<std::uint16_t>(y);
 }
 
-S3RE_HOOK(0x00578760, HOUSE_REQUEST_NOTE_Init, decltype(&HOUSE_REQUEST_NOTE_Init), Original_HOUSE_REQUEST_NOTE_Init, HOUSE_REQUEST_NOTE_Init);
+S3RE_FUNCTION(0x00578760, HOUSE_REQUEST_NOTE_Init);
 
 // Purpose: Sets up a building request (made by the build-house agent's slot
 // 3 from its order).
@@ -181,8 +169,7 @@ void HOUSE_REQUEST_NOTE_Init(ai::HouseRequestNote* self, void* /*edx*/, std::uin
     SetRequest(self, NoteType::HouseRequest, buildingType, x, y, value);
 }
 
-S3RE_HOOK(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init,decltype(&T_DO_BUILD_HOUSE_NOTE_Init), Original_T_DO_BUILD_HOUSE_NOTE_Init,
-          T_DO_BUILD_HOUSE_NOTE_Init);
+S3RE_FUNCTION(0x00565470, T_DO_BUILD_HOUSE_NOTE_Init);
 
 // Purpose: Sets up an order to build a house (e.g. a small tower to expand
 // the land, 0x56d510).
@@ -198,9 +185,7 @@ constexpr std::uint16_t kNoValue = 0xffff;
 
 }  // namespace
 
-using GroundInitFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_Init);
-S3RE_HOOK(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init, GroundInitFn, Original_HOUSE_GROUND_REQUEST_NOTE_Init,
-          HOUSE_GROUND_REQUEST_NOTE_Init);
+S3RE_FUNCTION(0x00575d60, HOUSE_GROUND_REQUEST_NOTE_Init);
 
 // Purpose: Sets up a request for ground for a building (made by the house
 // request agent's slot 3): where the search for a site starts, how far it
@@ -255,9 +240,7 @@ HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::
 
 // ---------------------------------------------------------------- BLACK_BOARD_NOTE
 
-using VoidThisFn = decltype(&BLACK_BOARD_NOTE_Destroy);
-S3RE_HOOK(0x00565590, BLACK_BOARD_NOTE_Destroy, VoidThisFn, Original_BLACK_BOARD_NOTE_Destroy,
-          BLACK_BOARD_NOTE_Destroy);
+S3RE_FUNCTION(0x00565590, BLACK_BOARD_NOTE_Destroy);
 
 // Purpose: The base notes' destructor (only the vtable).
 void BLACK_BOARD_NOTE_Destroy(BlackBoardNote* self, void* /*edx*/) {

@@ -39,12 +39,11 @@
 #include "system/environment_variables.h"
 #include "tooling/fast.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "system/compiler.h"
-
 
 #include <cstddef>
 #include <cstdint>
@@ -62,25 +61,18 @@ const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
 
-using WaitFn = void* (*)(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                         int throwOnTimeout);
-
 void* Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
                                        int throwOnTimeout);
 
-// The reimplementation is S3RE_HOOK_ALWAYS because it carries --fast (which
+// The reimplementation is S3RE_TOOLED_FUNCTION because it carries --fast (which
 // also works in original mode); in original mode it runs the original code.
-S3RE_HOOK_ALWAYS(0x00463100, CWin32WaitableBag_WaitFor, WaitFn, Original_CWin32WaitableBag_WaitFor,
-                 Hooked_CWin32WaitableBag_WaitFor);
+S3RE_TOOLED_FUNCTION(0x00463100, Hooked_CWin32WaitableBag_WaitFor);
 
 constexpr std::uintptr_t kStepWaitReturn = 0x0053dc6d;  // after the call in Step
 
 // The wait itself: the original code in original mode, else ours
 // (Win32_CWin32WaitableBag_WaitFor, framework/win32_waitable_bag.cpp).
 void* Wait(CWin32WaitableBag* self, void* edx, unsigned timeoutMs, int throwOnTimeout) {
-    if (hooks::OriginalMode()) {
-        return Original_CWin32WaitableBag_WaitFor(self, edx, timeoutMs, throwOnTimeout);
-    }
     return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), edx, timeoutMs,
                                                  static_cast<std::uint32_t>(throwOnTimeout));
 }

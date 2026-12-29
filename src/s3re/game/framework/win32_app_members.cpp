@@ -37,7 +37,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/thread_layout.h"
@@ -73,11 +73,6 @@ void Assert(const GameText& expression, const GameText& file, std::uint32_t line
 
 }  // namespace
 
-using IsSameFn = std::uint32_t (*)(framework::CWin32Waitable* self, void* edx, void* other);
-using TimeoutFn = std::uint32_t (*)(std::uint32_t kind);
-using DisplacementFn = std::uint32_t (*)(void* self, void* edx);
-using VoidMemberFn = void (*)(void* self, void* edx);
-
 s3re::game::framework::CWindow* Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* edx);
 s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* edx);
 s3re::game::framework::CDirectXMainWindow* DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self, void* edx);
@@ -88,21 +83,15 @@ std::uint32_t Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);
 void Win32_CMessageQueue_OnIdle(framework::CMessageQueue* self, void* edx);
 
-S3RE_HOOK(0x0060fe50, Win32_CWindow_Construct, decltype(&Win32_CWindow_Construct), Original_Win32_CWindow_Construct, Win32_CWindow_Construct);
-S3RE_HOOK(0x006100a0, Win32_CMainWindow_Construct, decltype(&Win32_CMainWindow_Construct), Original_Win32_CMainWindow_Construct,
-          Win32_CMainWindow_Construct);
-S3RE_HOOK(0x005b8fc0, DirectX_CDirectXMainWindow_Construct, decltype(&DirectX_CDirectXMainWindow_Construct), Original_DirectX_CDirectXMainWindow_Construct,
-          DirectX_CDirectXMainWindow_Construct);
-S3RE_HOOK(0x005b5cf0, DirectX_CGameMainWindow_Construct, decltype(&DirectX_CGameMainWindow_Construct), Original_DirectX_CGameMainWindow_Construct,
-          DirectX_CGameMainWindow_Construct);
-S3RE_HOOK(0x0060c770, Win32_CSemaphore_Construct, decltype(&Win32_CSemaphore_Construct), Original_Win32_CSemaphore_Construct,
-          Win32_CSemaphore_Construct);
-S3RE_HOOK(0x0060c500, Win32_CWin32Waitable_IsSame, decltype(&Win32_CWin32Waitable_IsSame), Original_Win32_CWin32Waitable_IsSame,
-          Win32_CWin32Waitable_IsSame);
-S3RE_HOOK(0x0060df50, Win32_GetTimeout, decltype(&Win32_GetTimeout), Original_Win32_GetTimeout, Win32_GetTimeout);
-S3RE_HOOK(0x005b8c10, DirectX_GetTimeout, decltype(&DirectX_GetTimeout), Original_DirectX_GetTimeout, DirectX_GetTimeout);
-S3RE_HOOK(0x0060d720, Win32_CMessageQueue_OnIdle, decltype(&Win32_CMessageQueue_OnIdle), Original_Win32_CMessageQueue_OnIdle,
-          Win32_CMessageQueue_OnIdle);
+S3RE_FUNCTION(0x0060fe50, Win32_CWindow_Construct);
+S3RE_FUNCTION(0x006100a0, Win32_CMainWindow_Construct);
+S3RE_FUNCTION(0x005b8fc0, DirectX_CDirectXMainWindow_Construct);
+S3RE_FUNCTION(0x005b5cf0, DirectX_CGameMainWindow_Construct);
+S3RE_FUNCTION(0x0060c770, Win32_CSemaphore_Construct);
+S3RE_FUNCTION(0x0060c500, Win32_CWin32Waitable_IsSame);
+S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
+S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
+S3RE_FUNCTION(0x0060d720, Win32_CMessageQueue_OnIdle);
 
 // Purpose: Constructor of a framework window (no window handle yet).
 s3re::game::framework::CWindow* Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* /*edx*/) {

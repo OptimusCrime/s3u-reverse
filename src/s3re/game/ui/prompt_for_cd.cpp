@@ -53,7 +53,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -325,10 +325,8 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
 
 String* MenuDrawThread_PromptForCD(menus::CDrawThread* self, void* edx, String* result, std::uint32_t fileKind,
                                            std::uint32_t embeddedCheck);
-using PromptForCDFn = decltype(&MenuDrawThread_PromptForCD);
 
-S3RE_HOOK(0x00497040, MenuDrawThread_PromptForCD, PromptForCDFn, Original_MenuDrawThread_PromptForCD,
-          MenuDrawThread_PromptForCD);
+S3RE_FUNCTION(0x00497040, MenuDrawThread_PromptForCD);
 
 // Purpose: Makes sure the CD a file kind needs is in a drive: looks for
 // it, asks the player to insert it until it is found or the player cancels,

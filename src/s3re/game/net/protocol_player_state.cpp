@@ -86,7 +86,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/clock.h"
@@ -194,32 +194,17 @@ void Lobby_CPlayerProtocol_ReceivedCloseConnection(lobby_protocol::PlayerProtoco
 void Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value,
                                                                      std::uint32_t flag);
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-using This1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
-S3RE_HOOK(0x006042e0, Lobby_CPlayerProtocol_Reset,decltype(&Lobby_CPlayerProtocol_Reset), Original_Lobby_CPlayerProtocol_Reset,
-          Lobby_CPlayerProtocol_Reset);
-S3RE_HOOK(0x00605970, Lobby_CPlayerProtocol_ReceiveBlock, decltype(&Lobby_CPlayerProtocol_ReceiveBlock), Original_Lobby_CPlayerProtocol_ReceiveBlock,
-          Lobby_CPlayerProtocol_ReceiveBlock);
-S3RE_HOOK(0x00605840, Lobby_CPlayerProtocol_TakeNextBlock, decltype(&Lobby_CPlayerProtocol_TakeNextBlock), Original_Lobby_CPlayerProtocol_TakeNextBlock,
-          Lobby_CPlayerProtocol_TakeNextBlock);
-S3RE_HOOK(0x00604420, Lobby_CPlayerProtocol_Open,decltype(&Lobby_CPlayerProtocol_Open), Original_Lobby_CPlayerProtocol_Open,
-          Lobby_CPlayerProtocol_Open);
-S3RE_HOOK(0x006045c0, Lobby_CPlayerProtocol_Answer,decltype(&Lobby_CPlayerProtocol_Answer), Original_Lobby_CPlayerProtocol_Answer,
-          Lobby_CPlayerProtocol_Answer);
-S3RE_HOOK(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements,decltype(&Lobby_CPlayerProtocol_SendAcknowledgements),
-          Original_Lobby_CPlayerProtocol_SendAcknowledgements, Lobby_CPlayerProtocol_SendAcknowledgements);
-S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages,decltype(&Lobby_CPlayerProtocol_SendQueuedMessages),
-          Original_Lobby_CPlayerProtocol_SendQueuedMessages, Lobby_CPlayerProtocol_SendQueuedMessages);
-S3RE_HOOK(0x00604790, Lobby_CPlayerProtocol_Close, decltype(&Lobby_CPlayerProtocol_Close), Original_Lobby_CPlayerProtocol_Close,
-          Lobby_CPlayerProtocol_Close);
-S3RE_HOOK(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection,decltype(&Lobby_CPlayerProtocol_ReceivedOpenConnection),
-          Original_Lobby_CPlayerProtocol_ReceivedOpenConnection, Lobby_CPlayerProtocol_ReceivedOpenConnection);
-S3RE_HOOK(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection,decltype(&Lobby_CPlayerProtocol_ReceivedCloseConnection),
-          Original_Lobby_CPlayerProtocol_ReceivedCloseConnection, Lobby_CPlayerProtocol_ReceivedCloseConnection);
-S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, decltype(&Lobby_MessagesHaveOnlyIds0And1), Original_Lobby_MessagesHaveOnlyIds0And1,
-          Lobby_MessagesHaveOnlyIds0And1);
+S3RE_FUNCTION(0x006042e0, Lobby_CPlayerProtocol_Reset);
+S3RE_FUNCTION(0x00605970, Lobby_CPlayerProtocol_ReceiveBlock);
+S3RE_FUNCTION(0x00605840, Lobby_CPlayerProtocol_TakeNextBlock);
+S3RE_FUNCTION(0x00604420, Lobby_CPlayerProtocol_Open);
+S3RE_FUNCTION(0x006045c0, Lobby_CPlayerProtocol_Answer);
+S3RE_FUNCTION(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements);
+S3RE_FUNCTION(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages);
+S3RE_FUNCTION(0x00604790, Lobby_CPlayerProtocol_Close);
+S3RE_FUNCTION(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection);
+S3RE_FUNCTION(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection);
+S3RE_FUNCTION(0x00608080, Lobby_MessagesHaveOnlyIds0And1);
 
 // Purpose: Resets a player's protocol state for a new connection: empties
 // its message lists, restarts its timers, picks a new random id and the

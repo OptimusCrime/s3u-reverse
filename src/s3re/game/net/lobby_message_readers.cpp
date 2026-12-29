@@ -44,7 +44,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
@@ -121,13 +121,10 @@ void FixAllocators(Vector* result, const char* returnSlot) {
 
 }  // namespace
 
-using ReaderFn = VectorBase* (*)(void* self, void* edx, VectorBase* result);
 VectorBase* Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
 VectorBase* Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* edx, VectorBase* result);
-S3RE_HOOK(0x005ec000, Lobby_CLMImageList_GetImageList, decltype(&Lobby_CLMImageList_GetImageList), Original_Lobby_CLMImageList_GetImageList,
-          Lobby_CLMImageList_GetImageList);
-S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, decltype(&Lobby_CLMTextList_GetTextList), Original_Lobby_CLMTextList_GetTextList,
-          Lobby_CLMTextList_GetTextList);
+S3RE_FUNCTION(0x005ec000, Lobby_CLMImageList_GetImageList);
+S3RE_FUNCTION(0x005ea0f0, Lobby_CLMTextList_GetTextList);
 
 // Purpose: Reads the lobby server's image list (per image two values and
 // a name, probably the images the lobby can show) out of its reply message.

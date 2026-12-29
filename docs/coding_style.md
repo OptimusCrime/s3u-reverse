@@ -127,9 +127,8 @@ The category fields of `layout.h` have their enum types: `settler.art`
 - `const` wherever a value doesn't change; `constexpr` for compile-time
   constants; no macros except the registration macros and the
   exception blocks (`S3RE_TRY`, `S3RE_TRY_CATCH`: standard C++ in 64-bit).
-- Calling conventions stay as the original needs them (`__fastcall` with
-  the dummy EDX for `__thiscall`, see `hooks.h`); wrap the convention at
-  the boundary and write the body in plain C++.
+- No calling conventions (`__fastcall`, ...) and no unused second argument (the original's EDX): everything is
+  64-bit, where they mean nothing (removed 2026-12-29).
 - Formatting: 4 spaces, braces on the same line, ~110 columns (as the
   existing code).
 
@@ -144,15 +143,13 @@ classes: the function by its name.
 the linker merged identical code (`NoOp`, `NoOp_retN`, the jump and
 adjustor thunks, the shared field getters such as 0x412340), each
 signature gets a typed alias, a function of its own with the trivial body
-the shared code amounts to, registered with
-`S3RE_FOLDED(address, SharedFunction, Alias);` (`game/call.h`), and is
-called by its own name: no `S3RE_CALL_AS`, no cast at the call. A jump thunk's alias is its target (registered by
-`tools/thunks.py gen`). The Watcom containers' exception hook is
+the shared code amounts to, and is called by its own name: no `S3RE_CALL_AS`,
+no cast at the call; its comment names the address. The Watcom containers' exception hook is
 `watcom::ErrorHook(&container)`; a shared getter of a class in
 `class_methods.py` gets an alias per class (`GameConfig_SoundFormat`,
 `GameSettings_MapFile`) named in `SHARED_GETTERS`. DebugLog's bare `ret`
 (0x428720), which also serves as an empty destructor, is
-`EmptyDestructor(object, nullptr)` (or
+`EmptyDestructor(object)` (or
 `EmptyCleanup`, game/debug_log.h).
 
 - **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the

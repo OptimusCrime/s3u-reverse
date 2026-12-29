@@ -36,7 +36,7 @@
 #include "game/tables.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -177,9 +177,6 @@ void CGameLaunchDialog_OnTeamCell(CGameLaunchDialog* self, void* /*edx*/, std::u
     JoinTeamOfRow(self, row);
 }
 
-using OnTeamCellFn = std::uint32_t (*)(CGameLaunchDialog* self, void* edx, std::uint32_t column,
-                                       std::uint32_t row, std::uint32_t c);
-S3RE_HOOK(0x0048d9e0, CGameLaunchDialog_OnTeamCell,decltype(&CGameLaunchDialog_OnTeamCell), Original_CGameLaunchDialog_OnTeamCell,
-          CGameLaunchDialog_OnTeamCell);
+S3RE_FUNCTION(0x0048d9e0, CGameLaunchDialog_OnTeamCell);
 
 }  // namespace s3re::game

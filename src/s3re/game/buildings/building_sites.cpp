@@ -111,7 +111,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 
 #include <cmath>
@@ -280,15 +280,9 @@ std::uint32_t CGameData_PlanSiteLevelling(CGameData* world, void* edx, std::uint
 std::uint32_t CGameData_AddBuildingSite(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
                                         std::uint32_t player, std::uint32_t type);
 
-using CheckBuildingSiteFn = decltype(&CGameData_CheckBuildingSite);
-S3RE_HOOK(0x004d99e0, CGameData_CheckBuildingSite, CheckBuildingSiteFn, Original_CGameData_CheckBuildingSite,
-          CGameData_CheckBuildingSite);
-using PlanSiteLevellingFn = decltype(&CGameData_PlanSiteLevelling);
-S3RE_HOOK(0x004da440, CGameData_PlanSiteLevelling, PlanSiteLevellingFn, Original_CGameData_PlanSiteLevelling,
-          CGameData_PlanSiteLevelling);
-using AddBuildingSiteFn = decltype(&CGameData_AddBuildingSite);
-S3RE_HOOK(0x004dd280, CGameData_AddBuildingSite, AddBuildingSiteFn, Original_CGameData_AddBuildingSite,
-          CGameData_AddBuildingSite);
+S3RE_FUNCTION(0x004d99e0, CGameData_CheckBuildingSite);
+S3RE_FUNCTION(0x004da440, CGameData_PlanSiteLevelling);
+S3RE_FUNCTION(0x004dd280, CGameData_AddBuildingSite);
 
 // Purpose: Works out how the ground around a planned building has to be
 // levelled: the building's tiles get one height and the slopes around them
@@ -771,12 +765,8 @@ std::uint32_t CGameData_IsFreeSmallTowerSite(CGameData* world, void* edx, std::u
 std::uint32_t CGameData_IsGoodStartPosition(CGameData* world, void* edx, std::uint32_t player,
                                             std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
 
-using SmallTowerSiteFn = decltype(&CGameData_IsFreeSmallTowerSite);
-S3RE_HOOK(0x00508420, CGameData_IsFreeSmallTowerSite, SmallTowerSiteFn,
-          Original_CGameData_IsFreeSmallTowerSite, CGameData_IsFreeSmallTowerSite);
-using StartPositionFn = decltype(&CGameData_IsGoodStartPosition);
-S3RE_HOOK(0x005081a0, CGameData_IsGoodStartPosition, StartPositionFn, Original_CGameData_IsGoodStartPosition,
-          CGameData_IsGoodStartPosition);
+S3RE_FUNCTION(0x00508420, CGameData_IsFreeSmallTowerSite);
+S3RE_FUNCTION(0x005081a0, CGameData_IsGoodStartPosition);
 
 // Purpose: Whether a player's castle could stand at (x, y) on land nobody
 // owns yet; used when the start positions are chosen (0x5074b0). It checks the small tower's footprint

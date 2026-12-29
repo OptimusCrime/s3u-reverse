@@ -65,7 +65,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -379,7 +379,6 @@ void CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId) {
     CreateInputPiles(world, building);
 }
 
-using BuildingDoneFn = decltype(&CGameData_BuildingDone);
-S3RE_HOOK(0x004dbc50, CGameData_BuildingDone, BuildingDoneFn, Original_CGameData_BuildingDone, CGameData_BuildingDone);
+S3RE_FUNCTION(0x004dbc50, CGameData_BuildingDone);
 
 }  // namespace s3re::game

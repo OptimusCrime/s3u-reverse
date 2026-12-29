@@ -40,7 +40,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/net/socket_address.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -213,17 +213,13 @@ void HandleOwnPlayer(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lob
 
 }  // namespace
 
-using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
-
 void LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d7300, LobbyClient_CLobbySession_OnMessage14, decltype(&LobbyClient_CLobbySession_OnMessage14), Original_LobbyClient_CLobbySession_OnMessage14,
-          LobbyClient_CLobbySession_OnMessage14);
-S3RE_HOOK(0x005d7830, LobbyClient_CLobbySession_OnClanLogon, decltype(&LobbyClient_CLobbySession_OnClanLogon), Original_LobbyClient_CLobbySession_OnClanLogon,
-          LobbyClient_CLobbySession_OnClanLogon);
+S3RE_FUNCTION(0x005d7300, LobbyClient_CLobbySession_OnMessage14);
+S3RE_FUNCTION(0x005d7830, LobbyClient_CLobbySession_OnClanLogon);
 
 // Purpose: probably the lobby server's logon answer with the own player's
 // id: the session creates its own player record.

@@ -38,7 +38,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "system/windowing.h"
 
@@ -139,8 +139,6 @@ std::uint32_t MenuDrawer_SetCursor(CDrawer* self, void* /*edx*/, std::int32_t cu
     return result;
 }
 
-using MenuDrawerSetCursorFn = decltype(&MenuDrawer_SetCursor);
-S3RE_HOOK(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_MenuDrawer_SetCursor,
-          MenuDrawer_SetCursor);
+S3RE_FUNCTION(0x004986b0, MenuDrawer_SetCursor);
 
 }  // namespace s3re::game

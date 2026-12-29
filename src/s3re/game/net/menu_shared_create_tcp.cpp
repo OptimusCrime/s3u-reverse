@@ -29,7 +29,7 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
@@ -79,15 +79,10 @@ void DestroyInline(msvc6::String& s) {
 
 }  // namespace
 
-using RequestCreateSessionTcpFn = std::uint32_t (*)(MenuSharedData* self, void* edx,
-                                                    const msvc6::String* gameName,
-                                                    const msvc6::String* playerName);
-
 std::uint32_t CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void* edx, const s3re::msvc6::String* gameName,
                                                       const s3re::msvc6::String* playerName);
 
-S3RE_HOOK(0x00467c80, CMenuSharedData_RequestCreateSessionTCP, decltype(&CMenuSharedData_RequestCreateSessionTCP),
-          Original_CMenuSharedData_RequestCreateSessionTCP, CMenuSharedData_RequestCreateSessionTCP);
+S3RE_FUNCTION(0x00467c80, CMenuSharedData_RequestCreateSessionTCP);
 
 namespace {
 

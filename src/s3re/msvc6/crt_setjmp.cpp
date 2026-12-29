@@ -13,10 +13,10 @@
 //              1 the original reads the try level from the unwind
 //              function's +0x0c (EAX was reused): kept.
 // It works on the caller's registers and stack, so ours is assembly as
-// well (S3RE_HOOK_NAKED).
+// well.
 
 #include "common/word_size.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
@@ -24,11 +24,9 @@
 
 namespace s3re::msvc6 {
 
-using SetjmpFn = std::int32_t (*)(std::uint32_t* buffer, std::uint32_t count, ...);
-
 void Crt_setjmp3();
 
-S3RE_HOOK_NAKED(0x00621d18, Crt_setjmp3, SetjmpFn, Original_Crt_setjmp3, Crt_setjmp3);
+S3RE_FUNCTION(0x00621d18, Crt_setjmp3);
 
 // Purpose: setjmp (libpng's error recovery point): saves the caller's
 // registers, stack and exception registration into a jump buffer.

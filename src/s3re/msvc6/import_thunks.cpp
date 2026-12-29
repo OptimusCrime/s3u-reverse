@@ -22,7 +22,7 @@
 #include "common/word_size.h"
 #include "game/global_access.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
@@ -34,7 +34,6 @@ namespace {
 
 // The thunk's caller sees the imported function's registers (CoUninitialize
 // is void; its EAX is whatever ole32 leaves).
-using NakedFn = void (*)();
 
 constexpr std::uint8_t kGroup5Opcode = 0xFF;       // FF /4: jmp r/m32
 constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]

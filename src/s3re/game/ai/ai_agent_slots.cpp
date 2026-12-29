@@ -30,7 +30,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -62,18 +62,11 @@ std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) 
 
 }  // namespace
 
-using TypesFn = std::uint16_t (*)(ai::BlackBoardAgent* self, void* edx, std::uint16_t* types);
-using ArgFn = std::uint32_t (*)(ai::BlackBoardAgent* self, void* edx, std::uint32_t arg);
-
 std::uint32_t HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
 void BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* edx);
 
-using NoteFn = decltype(&HOUSE_GROUND_REQUEST_AGENT_TakeNote);
-S3RE_HOOK(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote, NoteFn, Original_HOUSE_GROUND_REQUEST_AGENT_TakeNote,
-          HOUSE_GROUND_REQUEST_AGENT_TakeNote);
-using VoidFn = decltype(&BLACK_BOARD_AGENT_Destructor);
-S3RE_HOOK(0x0056fac0, BLACK_BOARD_AGENT_Destructor, VoidFn, Original_BLACK_BOARD_AGENT_Destructor,
-          BLACK_BOARD_AGENT_Destructor);
+S3RE_FUNCTION(0x00576510, HOUSE_GROUND_REQUEST_AGENT_TakeNote);
+S3RE_FUNCTION(0x0056fac0, BLACK_BOARD_AGENT_Destructor);
 
 // ---------------------------------------------------------------- the classes
 

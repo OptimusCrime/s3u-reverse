@@ -112,7 +112,7 @@
 #include "game/enums/directions.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -202,15 +202,9 @@ void RunQueue(CGameData* world, Visit visit) {
 
 }  // namespace
 
-using FloodFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                  std::uint32_t y, std::uint32_t value);
-
 // logic_helpers.cpp
 void CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
                                                            std::uint32_t y);
-using MoveTileFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x,
-                                     std::uint32_t y, std::uint32_t oldArea,
-                                     std::uint32_t newArea);
 
 // Purpose: Renumbers a whole connected region: every tile reachable from the start with the same region
 // number gets the new one. Used when two regions merge.
@@ -302,20 +296,12 @@ void CGameData_MoveTileToAreaAndQueue(CGameData* world, void*, std::uint32_t x,
     write = next == kTileRingEntries ? 0 : next;
 }
 
-S3RE_HOOK(0x0051c6c0, CGameData_FloodFillTileWord16, decltype(&CGameData_FloodFillTileWord16), Original_CGameData_FloodFillTileWord16,
-          CGameData_FloodFillTileWord16);
-S3RE_HOOK(0x0051c8a0, CGameData_FloodFillTileByte10, decltype(&CGameData_FloodFillTileByte10), Original_CGameData_FloodFillTileByte10,
-          CGameData_FloodFillTileByte10);
-S3RE_HOOK(0x0051cee0, CGameData_FloodMarkAreaTerrain5To7, decltype(&CGameData_FloodMarkAreaTerrain5To7),
-          Original_CGameData_FloodMarkAreaTerrain5To7, CGameData_FloodMarkAreaTerrain5To7);
-S3RE_HOOK(0x0051d450, CGameData_FloodSetByte10MarkedTiles, decltype(&CGameData_FloodSetByte10MarkedTiles),
-          Original_CGameData_FloodSetByte10MarkedTiles, CGameData_FloodSetByte10MarkedTiles);
-S3RE_HOOK(0x0051d2b0, CGameData_FloodSetWord16RoomyTiles, decltype(&CGameData_FloodSetWord16RoomyTiles),
-          Original_CGameData_FloodSetWord16RoomyTiles, CGameData_FloodSetWord16RoomyTiles);
-S3RE_HOOK(0x004e6430, CGameData_MoveTileToAreaAndQueue, decltype(&CGameData_MoveTileToAreaAndQueue),
-          Original_CGameData_MoveTileToAreaAndQueue, CGameData_MoveTileToAreaAndQueue);
-
-using MergeFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
+S3RE_FUNCTION(0x0051c6c0, CGameData_FloodFillTileWord16);
+S3RE_FUNCTION(0x0051c8a0, CGameData_FloodFillTileByte10);
+S3RE_FUNCTION(0x0051cee0, CGameData_FloodMarkAreaTerrain5To7);
+S3RE_FUNCTION(0x0051d450, CGameData_FloodSetByte10MarkedTiles);
+S3RE_FUNCTION(0x0051d2b0, CGameData_FloodSetWord16RoomyTiles);
+S3RE_FUNCTION(0x004e6430, CGameData_MoveTileToAreaAndQueue);
 
 // Purpose: Moves all tiles connected to a starting tile from one area to another, spreading outwards like
 // paint. Used when areas are joined or split, e.g. after territory changes.
@@ -415,15 +401,10 @@ void CGameData_MergeTileByte10Regions(CGameData* world, void*, std::uint32_t x, 
     TileAt(world, x, y).walk_region = static_cast<std::uint8_t>(id);
 }
 
-S3RE_HOOK(0x004e62c0, CGameData_FloodMoveArea, decltype(&CGameData_FloodMoveArea), Original_CGameData_FloodMoveArea, CGameData_FloodMoveArea);
-using FloodAssignFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                        std::uint32_t area, std::uint32_t player);
-S3RE_HOOK(0x004e6cd0, CGameData_FloodAssignMarkedTiles, decltype(&CGameData_FloodAssignMarkedTiles), Original_CGameData_FloodAssignMarkedTiles,
-          CGameData_FloodAssignMarkedTiles);
-S3RE_HOOK(0x0051c5e0, CGameData_MergeTileWord16Regions, decltype(&CGameData_MergeTileWord16Regions), Original_CGameData_MergeTileWord16Regions,
-          CGameData_MergeTileWord16Regions);
-S3RE_HOOK(0x0051ca00, CGameData_MergeTileByte10Regions, decltype(&CGameData_MergeTileByte10Regions), Original_CGameData_MergeTileByte10Regions,
-          CGameData_MergeTileByte10Regions);
+S3RE_FUNCTION(0x004e62c0, CGameData_FloodMoveArea);
+S3RE_FUNCTION(0x004e6cd0, CGameData_FloodAssignMarkedTiles);
+S3RE_FUNCTION(0x0051c5e0, CGameData_MergeTileWord16Regions);
+S3RE_FUNCTION(0x0051ca00, CGameData_MergeTileByte10Regions);
 
 // Purpose: After something changed near a tile, gives region numbers to the nearby tiles that should have
 // one now (no blocked tile or mountain within two steps) but don't yet.
@@ -456,8 +437,7 @@ void CGameData_AssignWord16RegionsAround(CGameData* world, void*, std::uint32_t 
     // on, and none of UnblockTile's reads it.
 }
 
-S3RE_HOOK(0x0051c0f0, CGameData_AssignWord16RegionsAround, decltype(&CGameData_AssignWord16RegionsAround), Original_CGameData_AssignWord16RegionsAround,
-          CGameData_AssignWord16RegionsAround);
+S3RE_FUNCTION(0x0051c0f0, CGameData_AssignWord16RegionsAround);
 
 namespace {
 
@@ -586,8 +566,6 @@ void SplitTileRegion(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 }  // namespace
 
-using SplitFn = void (*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-
 // Purpose: When a tile stops being part of the walkable network (e.g. something is built on it), its
 // region may fall apart into pieces that can no longer reach each other; each cut-off piece gets a new
 // region number.
@@ -615,11 +593,8 @@ std::uint32_t CGameData_SplitWord16RegionsAround(CGameData* world, void*, std::u
     return 0;
 }
 
-S3RE_HOOK(0x0051c1f0, CGameData_SplitTileWord16Region, decltype(&CGameData_SplitTileWord16Region), Original_CGameData_SplitTileWord16Region,
-          CGameData_SplitTileWord16Region);
-S3RE_HOOK(0x0051caf0, CGameData_SplitTileByte10Region, decltype(&CGameData_SplitTileByte10Region), Original_CGameData_SplitTileByte10Region,
-          CGameData_SplitTileByte10Region);
-S3RE_HOOK(0x0051c080, CGameData_SplitWord16RegionsAround, decltype(&CGameData_SplitWord16RegionsAround), Original_CGameData_SplitWord16RegionsAround,
-          CGameData_SplitWord16RegionsAround);
+S3RE_FUNCTION(0x0051c1f0, CGameData_SplitTileWord16Region);
+S3RE_FUNCTION(0x0051caf0, CGameData_SplitTileByte10Region);
+S3RE_FUNCTION(0x0051c080, CGameData_SplitWord16RegionsAround);
 
 }  // namespace s3re::game

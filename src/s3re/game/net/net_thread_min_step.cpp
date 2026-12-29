@@ -21,7 +21,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -43,10 +43,8 @@ constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 }  // namespace
 
 std::uint32_t CNetThread_MinActivePlayerStep(NetThread* self, void* edx);
-using MinStepFn = decltype(&CNetThread_MinActivePlayerStep);
 
-S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetThread_MinActivePlayerStep,
-          CNetThread_MinActivePlayerStep);
+S3RE_FUNCTION(0x0046dc60, CNetThread_MinActivePlayerStep);
 
 // Purpose: The lowest step any active network player has reached (the
 // lockstep's limit for how far the game may run).

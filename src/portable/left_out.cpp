@@ -12,7 +12,7 @@
 #include "host/display.h"
 #include "host/host_mode.h"
 #include "host/registry_view.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "msvc6/catch_match.h"
 #include "pristine_code.h"
@@ -39,11 +39,6 @@ bool Provided(std::uintptr_t address) {
 namespace s3re::crash {
 void LogAllThreadStacks(const char*) {}
 }  // namespace s3re::crash
-
-// Hooks: our functions are called directly.
-namespace s3re::hooks {
-bool OriginalMode() { return false; }
-}  // namespace s3re::hooks
 
 // S3.EXE's code is there to be read (the game adds it up at its start).
 namespace s3re::pristine {

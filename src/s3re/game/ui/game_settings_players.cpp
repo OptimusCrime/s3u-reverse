@@ -77,7 +77,7 @@
 //   a, b, c, colour) ret 0x24: +0x60 = byte60 (low byte), +0x5c = type,
 //   +0x14 = party, +0x70 = party if it was -1, +0x64 = race, +0x6c = race if
 //   it was -1, +0x68 = raceByte (low byte), +0xa8/+0xac/+0xb0 = a/b/c, +0xb4
-//   = colour. EAX = colour. The installed hook is S3RE_HOOK_ALWAYS: it first
+//   = colour. EAX = colour. The installed hook is S3RE_TOOLED_FUNCTION: it first
 //   applies the --race override of the --random-map tooling
 //   (tooling/random_map_start.cpp), then runs ours (the original in
 //   original mode).
@@ -108,7 +108,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
 #include "tooling/random_map_start.h"
@@ -232,9 +232,7 @@ void WriteChunk(CMapFile* file, SaveChunk type, const fileformats::ChunkHeader* 
 }  // namespace
 
 DirkPlayer* DirkPlayer_Construct(DirkPlayer* self, void* edx);
-using SetupConstructHookFn = decltype(&DirkPlayer_Construct);
-S3RE_HOOK(0x0049e8f0, DirkPlayer_Construct, SetupConstructHookFn, Original_DirkPlayer_Construct,
-          DirkPlayer_Construct);
+S3RE_FUNCTION(0x0049e8f0, DirkPlayer_Construct);
 
 namespace {
 
@@ -293,8 +291,7 @@ DirkPlayer* DirkPlayer_Construct(DirkPlayer* self, void* /*edx*/) {
 
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::uint32_t id);
 using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer* self, void* edx, std::uint32_t id);
-S3RE_HOOK(0x0049e9f0, DirkPlayer_ConstructId, SetupConstructIdFn, Original_DirkPlayer_ConstructId,
-          DirkPlayer_ConstructId);
+S3RE_FUNCTION(0x0049e9f0, DirkPlayer_ConstructId);
 
 // Purpose: Sets up an empty player setup record for a given player id (the
 // network and game settings code).
@@ -349,10 +346,8 @@ void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) 
 DirkPlayer* DirkPlayer_CopyConstruct(DirkPlayer* self, void* edx,
                                                           const DirkPlayer* from);
 DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, void* edx, const DirkPlayer* from);
-S3RE_HOOK(0x0049eaf0, DirkPlayer_CopyConstruct, decltype(&DirkPlayer_CopyConstruct), Original_DirkPlayer_CopyConstruct,
-          DirkPlayer_CopyConstruct);
-S3RE_HOOK(0x0049edf0, DirkPlayer_Assign, decltype(&DirkPlayer_Assign), Original_DirkPlayer_Assign,
-          DirkPlayer_Assign);
+S3RE_FUNCTION(0x0049eaf0, DirkPlayer_CopyConstruct);
+S3RE_FUNCTION(0x0049edf0, DirkPlayer_Assign);
 
 // Purpose: Copies a player setup into a new record (the player-setup
 // vector's growth, the game settings dialogs); the strings are shared or
@@ -389,10 +384,6 @@ DirkPlayer* DirkPlayer_Assign(DirkPlayer* self, void* /*edx*/, const DirkPlayer*
     return self;
 }
 
-using SetupSetFn = std::uint32_t (*)(DirkPlayer* self, void* edx, std::uint32_t type,
-                                             std::uint32_t byte60, std::uint32_t party, std::uint32_t race,
-                                             std::uint32_t raceByte, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                             std::uint32_t colour);
 std::uint32_t DirkPlayer_Set(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
                                              std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                              std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
@@ -401,7 +392,7 @@ std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type
                                                  std::uint32_t raceByte, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c, std::uint32_t colour);
 // Stays installed in original mode, for the --race override of --random-map.
-S3RE_HOOK_ALWAYS(0x0049f120, DirkPlayer_Set, SetupSetFn, Original_DirkPlayer_Set, DirkPlayer_SetHook);
+S3RE_TOOLED_FUNCTION(0x0049f120, DirkPlayer_SetHook);
 
 // Purpose: Fills in a player setup (type, party, race, start position
 // values, colour) when the game setup dialogs or the map loader set a
@@ -434,9 +425,6 @@ std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type
                                                  std::uint32_t raceByte, std::uint32_t a, std::uint32_t b,
                                                  std::uint32_t c, std::uint32_t colour) {
     tooling::ApplyHumanRaceOverride(type, party, race, raceByte);
-    if (hooks::OriginalMode()) {
-        return Original_DirkPlayer_Set(self, edx, type, byte60, party, race, raceByte, a, b, c, colour);
-    }
     return DirkPlayer_Set(self, edx, type, byte60, party, race, raceByte, a, b, c, colour);
 }
 
@@ -450,19 +438,12 @@ DirkPlayer* GameSettings_PlayerSetup(GameSettings* self, void* edx, std::int32_t
 void GameSettings_SaveSetup(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
                             std::uint32_t seed);
 
-using PlayerSetupFn = decltype(&GameSettings_PlayerSetup);
-S3RE_HOOK(0x004351e0, GameSettings_PlayerSetup, PlayerSetupFn, Original_GameSettings_PlayerSetup,
-          GameSettings_PlayerSetup);
-using SaveSetupFn = decltype(&GameSettings_SaveSetup);
-S3RE_HOOK(0x00433490, GameSettings_SaveSetup, SaveSetupFn, Original_GameSettings_SaveSetup, GameSettings_SaveSetup);
+S3RE_FUNCTION(0x004351e0, GameSettings_PlayerSetup);
+S3RE_FUNCTION(0x00433490, GameSettings_SaveSetup);
 DirkPlayer* GameSettings_PlayerSetupById(GameSettings* self, void* edx, std::uint32_t id);
 std::uint32_t GameSettings_HasPlayerId(GameSettings* self, void* edx, std::uint32_t id);
-using HasPlayerIdFn = decltype(&GameSettings_HasPlayerId);
-S3RE_HOOK(0x00435590, GameSettings_HasPlayerId, HasPlayerIdFn, Original_GameSettings_HasPlayerId,
-          GameSettings_HasPlayerId);
-using PlayerSetupByIdFn = decltype(&GameSettings_PlayerSetupById);
-S3RE_HOOK(0x00435390, GameSettings_PlayerSetupById, PlayerSetupByIdFn, Original_GameSettings_PlayerSetupById,
-          GameSettings_PlayerSetupById);
+S3RE_FUNCTION(0x00435590, GameSettings_HasPlayerId);
+S3RE_FUNCTION(0x00435390, GameSettings_PlayerSetupById);
 
 // Purpose: Gives one player's setup of the game being started (colour,
 // race, party...); the map loading, the game start and the setup dialogs

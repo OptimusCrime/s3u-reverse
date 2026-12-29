@@ -51,7 +51,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/threads.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -184,12 +184,8 @@ CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* ed
 CApplication* Win32_CApplication_Construct(CApplication* self, void* edx, void* instance,
                                            std::uint32_t mostDerived);
 
-using MessagedThreadCtorFn = decltype(&Win32_CMessagedThread_Construct);
-S3RE_HOOK(0x0060f290, Win32_CMessagedThread_Construct, MessagedThreadCtorFn, Original_Win32_CMessagedThread_Construct,
-          Win32_CMessagedThread_Construct);
-using ApplicationCtorFn = decltype(&Win32_CApplication_Construct);
-S3RE_HOOK(0x0060ec50, Win32_CApplication_Construct, ApplicationCtorFn, Original_Win32_CApplication_Construct,
-          Win32_CApplication_Construct);
+S3RE_FUNCTION(0x0060f290, Win32_CMessagedThread_Construct);
+S3RE_FUNCTION(0x0060ec50, Win32_CApplication_Construct);
 
 // Purpose: constructor of a thread with a message queue.
 CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*edx*/, std::uint32_t a,

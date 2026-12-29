@@ -45,7 +45,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,8 +61,6 @@ std::uint32_t Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void
 std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
-
-using Arg2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 constexpr std::uint32_t kBltColourFill = 0x400;                                // DDBLT_COLORFILL
 
@@ -353,13 +351,9 @@ std::uint32_t CLandscapeSurface_Create(CLandscapeSurface* self, void* edx, std::
                                        std::int32_t top, std::int32_t right, std::int32_t bottom);
 framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* edx,
                                                                        framework::SurfaceCopyFn fn);
-using CreateFn = decltype(&CLandscapeSurface_Create);
-using SetBlitFunctionFn = decltype(&CLandscapeSurface_SetBlitFunction);
 
-S3RE_HOOK(0x0054bec0, CLandscapeSurface_Create, CreateFn, Original_CLandscapeSurface_Create,
-          CLandscapeSurface_Create);
-S3RE_HOOK(0x0054c930, CLandscapeSurface_SetBlitFunction, SetBlitFunctionFn,
-          Original_CLandscapeSurface_SetBlitFunction, CLandscapeSurface_SetBlitFunction);
+S3RE_FUNCTION(0x0054bec0, CLandscapeSurface_Create);
+S3RE_FUNCTION(0x0054c930, CLandscapeSurface_SetBlitFunction);
 
 // Purpose: creates the off-screen surface the map's terrain is drawn into
 // and prepares what the terrain renderer needs: the pixel format, the

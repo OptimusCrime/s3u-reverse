@@ -38,7 +38,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_slist.h"
 #include "watcom/value_slist_iter.h"
@@ -57,13 +57,6 @@ namespace {
 
 }  // namespace
 
-using IsvListConstructFn = IsvListBase* (*)(IsvListBase* self, void* edx);
-
-using SListConstructFn = IsvSList* (*)(IsvSList* self, void* edx, IsvSList::Allocator allocate,
-                                       IsvSList::Deallocator deallocate);
-
-template <typename Base>
-using BaseDestructorFn = void (*)(Base* self, void* edx);
 
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
@@ -90,11 +83,8 @@ std::uint32_t SkipListIter_Increment(SkipListIterBase* self, void*) {
     return 1;
 }
 
-using SkipListIterIncrementFn = decltype(&SkipListIter_Increment);
-S3RE_HOOK(0x00499df0, SkipListIter_Increment, SkipListIterIncrementFn, Original_SkipListIter_Increment,
-          SkipListIter_Increment);
-S3RE_HOOK(0x00499620, WCIterExcept_Destroy, decltype(&WCIterExcept_Destroy), Original_WCIterExcept_Destroy, WCIterExcept_Destroy);
-S3RE_HOOK(0x00423a10, WCSkipNonTempBase_Destroy, decltype(&WCSkipNonTempBase_Destroy), Original_WCSkipNonTempBase_Destroy,
-          WCSkipNonTempBase_Destroy);
+S3RE_FUNCTION(0x00499df0, SkipListIter_Increment);
+S3RE_FUNCTION(0x00499620, static_cast<void (*)(WCIterExcept*, void*)>(WCIterExcept_Destroy));
+S3RE_FUNCTION(0x00423a10, WCSkipNonTempBase_Destroy);
 
 }  // namespace s3re::watcom

@@ -55,7 +55,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/ui_captions.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -310,7 +310,6 @@ void CListView_CreateCell(ui::CListView* self, void*, std::uint32_t line, std::u
     LineBare(self, line).cells->AddChild(cell);
 }
 
-using CreateCellFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
-S3RE_HOOK(0x00425ca0, CListView_CreateCell, decltype(&CListView_CreateCell), Original_CListView_CreateCell, CListView_CreateCell);
+S3RE_FUNCTION(0x00425ca0, CListView_CreateCell);
 
 }  // namespace s3re::game

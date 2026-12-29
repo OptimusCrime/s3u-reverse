@@ -32,7 +32,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/virtual_base.h"
 
 #include <cstdint>
@@ -84,7 +84,6 @@ s3re::game::CCreditsDialog* CCreditsDialog_Construct(CCreditsDialog* dialog, voi
     });
 }
 
-S3RE_HOOK(0x004923d0, CCreditsDialog_Construct, decltype(&CCreditsDialog_Construct), Original_CCreditsDialog_Construct,
-          CCreditsDialog_Construct);
+S3RE_FUNCTION(0x004923d0, CCreditsDialog_Construct);
 
 }  // namespace s3re::game

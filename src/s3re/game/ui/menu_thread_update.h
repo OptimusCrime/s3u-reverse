@@ -2,7 +2,7 @@
 
 // Menus::CDrawThread::Update (0x00493880), the menu thread's per-frame
 // update (menu_thread_update.cpp). Its hook is installed by the --load-save
-// tooling (tooling/savegame_start.cpp, S3RE_HOOK_ALWAYS), which calls the
+// tooling (tooling/savegame_start.cpp, S3RE_TOOLED_FUNCTION), which calls the
 // original in original mode and this otherwise.
 
 #include "game/ui/menus_layout.h"
@@ -27,8 +27,5 @@ bool IsStartupMapNewGameCall();
 // (tooling/simulate.cpp): the new game from the startup map (`-map`). False
 // when the game's CD is missing or the start was refused.
 bool StartGameFromStartMap(menus::CDrawThread* self);
-
-using MenuDrawThreadUpdateFn = std::uint32_t (*)(menus::CDrawThread* self, void* edx,
-                                                 std::uint32_t redraw);
 
 }  // namespace s3re::game

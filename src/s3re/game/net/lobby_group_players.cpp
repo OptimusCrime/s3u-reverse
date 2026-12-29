@@ -37,7 +37,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -184,8 +184,6 @@ void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
 
 }  // namespace
 
-using HandlerFn = std::uint32_t (*)(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);
-
 void LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                       s3re::game::framework::CLMGeneric* message);
 void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
@@ -193,12 +191,9 @@ void LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler*
 void LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* sender,
                                                                s3re::game::framework::CLMGeneric* message);
 
-S3RE_HOOK(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup, decltype(&LobbyClient_CLobbySession_OnAddPlayerToGroup),
-          Original_LobbyClient_CLobbySession_OnAddPlayerToGroup, LobbyClient_CLobbySession_OnAddPlayerToGroup);
-S3RE_HOOK(0x005d5f60, LobbyClient_CLobbySession_OnMessage37, decltype(&LobbyClient_CLobbySession_OnMessage37), Original_LobbyClient_CLobbySession_OnMessage37,
-          LobbyClient_CLobbySession_OnMessage37);
-S3RE_HOOK(0x005d6520, LobbyClient_CLobbySession_OnMessage38, decltype(&LobbyClient_CLobbySession_OnMessage38), Original_LobbyClient_CLobbySession_OnMessage38,
-          LobbyClient_CLobbySession_OnMessage38);
+S3RE_FUNCTION(0x005d5990, LobbyClient_CLobbySession_OnAddPlayerToGroup);
+S3RE_FUNCTION(0x005d5f60, LobbyClient_CLobbySession_OnMessage37);
+S3RE_FUNCTION(0x005d6520, LobbyClient_CLobbySession_OnMessage38);
 
 // Purpose: the lobby server added a player to a group: the session's copy
 // of the group gets the player.

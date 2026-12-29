@@ -141,7 +141,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/leftover_register.h"
@@ -566,39 +566,32 @@ void CNetThread_PostStatus(net::NetThread* self, void*, const net::PingInfoMessa
     self->last_status = self->now;
 }
 
-S3RE_HOOK(0x0046d610, CNetThread_OnNetCurrentStep,decltype(&CNetThread_OnNetCurrentStep), Original_CNetThread_OnNetCurrentStep,
-          CNetThread_OnNetCurrentStep);
-S3RE_HOOK(0x0046db40, CNetThread_PostStatus,decltype(&CNetThread_PostStatus), Original_CNetThread_PostStatus, CNetThread_PostStatus);
-S3RE_HOOK(0x0046c6c0, CNetThread_MarkPlayerAndUpdate,decltype(&CNetThread_MarkPlayerAndUpdate), Original_CNetThread_MarkPlayerAndUpdate,
-          CNetThread_MarkPlayerAndUpdate);
-S3RE_HOOK(0x0046c8b0, CNetThread_PassToLogic,decltype(&CNetThread_PassToLogic), Original_CNetThread_PassToLogic, CNetThread_PassToLogic);
-S3RE_HOOK(0x0046dc20, CNetThread_InitCrcTable,decltype(&CNetThread_InitCrcTable), Original_CNetThread_InitCrcTable, CNetThread_InitCrcTable);
-using CrcFn = std::uint32_t (*)(net::NetThread* self, void* edx, const void* data, std::int32_t dwords);
-S3RE_HOOK(0x0046dbd0, CNetThread_Crc32, decltype(&CNetThread_Crc32), Original_CNetThread_Crc32, CNetThread_Crc32);
-S3RE_HOOK(0x0046fab0, CNetSession_ScalarDeletingDestructor, decltype(&CNetSession_ScalarDeletingDestructor), Original_CNetSession_ScalarDeletingDestructor,
-          CNetSession_ScalarDeletingDestructor);
-S3RE_HOOK(0x00470df0, CNetSession_RemotePlayer, decltype(&CNetSession_RemotePlayer), Original_CNetSession_RemotePlayer, CNetSession_RemotePlayer);
-S3RE_HOOK(0x00470b10, CNetSession_vf11, decltype(&CNetSession_vf11), Original_CNetSession_vf11, CNetSession_vf11);
-S3RE_HOOK(0x004714d0, CNetSession_RememberRemotePlayer,decltype(&CNetSession_RememberRemotePlayer), Original_CNetSession_RememberRemotePlayer,
-          CNetSession_RememberRemotePlayer);
-S3RE_HOOK(0x00471800, CNetSession_SendKillPlayer,decltype(&CNetSession_SendKillPlayer), Original_CNetSession_SendKillPlayer,
-          CNetSession_SendKillPlayer);
-S3RE_HOOK(0x004717e0, CNetSession_KillPlayer,decltype(&CNetSession_KillPlayer), Original_CNetSession_KillPlayer, CNetSession_KillPlayer);
-S3RE_HOOK(0x00471590, NetPlayerOfId, decltype(&NetPlayerOfId), Original_NetPlayerOfId, NetPlayerOfId);
-S3RE_HOOK(0x00470440, Net_IsLocalPlayerId, decltype(&Net_IsLocalPlayerId), Original_Net_IsLocalPlayerId, Net_IsLocalPlayerId);
-S3RE_HOOK(0x00470160, Net_CallSession5bb910, decltype(&Net_CallSession5bb910), Original_Net_CallSession5bb910, Net_CallSession5bb910);
-S3RE_HOOK(0x00473100, Net_IsvListFirst20, decltype(&Net_IsvListFirst20), Original_Net_IsvListFirst20, Net_IsvListFirst20);
-S3RE_HOOK(0x00473110, Net_IsvListFirst0c, decltype(&Net_IsvListFirst0c), Original_Net_IsvListFirst0c, Net_IsvListFirst0c);
-S3RE_HOOK(0x00473270, Net_LinkInit, decltype(&Net_LinkInit), Original_Net_LinkInit, Net_LinkInit);
-S3RE_HOOK(0x00472ad0, ConnectionShortcutVector_Assign, decltype(&ConnectionShortcutVector_Assign), Original_ConnectionShortcutVector_Assign, ConnectionShortcutVector_Assign);
-S3RE_HOOK(0x00463b80, RunningSessionVector_Assign, decltype(&RunningSessionVector_Assign), Original_RunningSessionVector_Assign, RunningSessionVector_Assign);
-using IndexFn = std::uint32_t (*)(watcom::PtrVector* self, void* edx, std::int32_t index);
-S3RE_HOOK(0x004730c0, Net_PtrVectorRemoveAt, decltype(&Net_PtrVectorRemoveAt), Original_Net_PtrVectorRemoveAt, Net_PtrVectorRemoveAt);
-S3RE_HOOK(0x004619d0, Menu_LeaveSessionState, decltype(&Menu_LeaveSessionState), Original_Menu_LeaveSessionState, Menu_LeaveSessionState);
-S3RE_HOOK(0x00462ff0, Menu_RemoveWaitable, decltype(&Menu_RemoveWaitable), Original_Menu_RemoveWaitable, Menu_RemoveWaitable);
-S3RE_HOOK(0x00463bc0, RunningSessionVector_Resize, decltype(&RunningSessionVector_Resize), Original_RunningSessionVector_Resize, RunningSessionVector_Resize);
-S3RE_HOOK(0x004653a0, Menu_FtpPosition, decltype(&Menu_FtpPosition), Original_Menu_FtpPosition, Menu_FtpPosition);
-S3RE_HOOK(0x004653c0, Menu_FtpByte8C, decltype(&Menu_FtpByte8C), Original_Menu_FtpByte8C, Menu_FtpByte8C);
-S3RE_HOOK(0x004653d0, Menu_FtpCloseHandle,decltype(&Menu_FtpCloseHandle), Original_Menu_FtpCloseHandle, Menu_FtpCloseHandle);
+S3RE_FUNCTION(0x0046d610, CNetThread_OnNetCurrentStep);
+S3RE_FUNCTION(0x0046db40, CNetThread_PostStatus);
+S3RE_FUNCTION(0x0046c6c0, CNetThread_MarkPlayerAndUpdate);
+S3RE_FUNCTION(0x0046c8b0, CNetThread_PassToLogic);
+S3RE_FUNCTION(0x0046dc20, CNetThread_InitCrcTable);
+S3RE_FUNCTION(0x0046dbd0, CNetThread_Crc32);
+S3RE_FUNCTION(0x0046fab0, CNetSession_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00470df0, CNetSession_RemotePlayer);
+S3RE_FUNCTION(0x00470b10, CNetSession_vf11);
+S3RE_FUNCTION(0x004714d0, CNetSession_RememberRemotePlayer);
+S3RE_FUNCTION(0x00471800, CNetSession_SendKillPlayer);
+S3RE_FUNCTION(0x004717e0, CNetSession_KillPlayer);
+S3RE_FUNCTION(0x00471590, NetPlayerOfId);
+S3RE_FUNCTION(0x00470440, Net_IsLocalPlayerId);
+S3RE_FUNCTION(0x00470160, Net_CallSession5bb910);
+S3RE_FUNCTION(0x00473100, Net_IsvListFirst20);
+S3RE_FUNCTION(0x00473110, Net_IsvListFirst0c);
+S3RE_FUNCTION(0x00473270, Net_LinkInit);
+S3RE_FUNCTION(0x00472ad0, ConnectionShortcutVector_Assign);
+S3RE_FUNCTION(0x00463b80, RunningSessionVector_Assign);
+S3RE_FUNCTION(0x004730c0, Net_PtrVectorRemoveAt);
+S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
+S3RE_FUNCTION(0x00462ff0, Menu_RemoveWaitable);
+S3RE_FUNCTION(0x00463bc0, RunningSessionVector_Resize);
+S3RE_FUNCTION(0x004653a0, Menu_FtpPosition);
+S3RE_FUNCTION(0x004653c0, Menu_FtpByte8C);
+S3RE_FUNCTION(0x004653d0, Menu_FtpCloseHandle);
 
 }  // namespace s3re::game

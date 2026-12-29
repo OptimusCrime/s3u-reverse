@@ -30,7 +30,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -70,9 +70,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
 }  // namespace
 
 lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, void* edx, LobbyClientArgs args);
-using LobbyClientConstructFn = decltype(&LobbyClient_CLobbyClient_Construct);
-S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn,
-          Original_LobbyClient_CLobbyClient_Construct, LobbyClient_CLobbyClient_Construct);
+S3RE_FUNCTION(0x005dc870, LobbyClient_CLobbyClient_Construct);
 
 lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game,
                                 std::uint8_t addressAllocator)

@@ -112,7 +112,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "game/framework/app_thread.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
@@ -728,56 +728,31 @@ std::uint32_t CDrawer::RestoreSurfaces() {
     return SetCursor(cursor);
 }
 
-using MessageFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,
-                                    std::uint32_t, std::uint32_t, std::uint32_t);
-
-S3RE_HOOK(0x00493750, MenuDrawThread_OnExit,decltype(&MenuDrawThread_OnExit), Original_MenuDrawThread_OnExit, MenuDrawThread_OnExit);
-S3RE_HOOK(0x00493800, MenuDrawThread_CreateDrawer, decltype(&MenuDrawThread_CreateDrawer), Original_MenuDrawThread_CreateDrawer,
-          MenuDrawThread_CreateDrawer);
-S3RE_HOOK(0x004941c0, MenuDrawThread_OnSkipVideoMessage, decltype(&MenuDrawThread_OnSkipVideoMessage), Original_MenuDrawThread_OnSkipVideoMessage,
-          MenuDrawThread_OnSkipVideoMessage);
-S3RE_HOOK(0x00494210, MenuDrawThread_OnKeyDown, decltype(&MenuDrawThread_OnKeyDown), Original_MenuDrawThread_OnKeyDown,
-          MenuDrawThread_OnKeyDown);
-S3RE_HOOK(0x00495ce0, MenuDrawThread_OnMessageBoxResult, decltype(&MenuDrawThread_OnMessageBoxResult), Original_MenuDrawThread_OnMessageBoxResult,
-          MenuDrawThread_OnMessageBoxResult);
-S3RE_HOOK(0x00495d00, MenuDrawThread_OnModalDialogResult, decltype(&MenuDrawThread_OnModalDialogResult), Original_MenuDrawThread_OnModalDialogResult,
-          MenuDrawThread_OnModalDialogResult);
-S3RE_HOOK(0x00496170, MenuDrawThread_OnCreditsResult, decltype(&MenuDrawThread_OnCreditsResult), Original_MenuDrawThread_OnCreditsResult,
-          MenuDrawThread_OnCreditsResult);
-S3RE_HOOK(0x00496c30, MenuDrawThread_OnCampaignEndResult, decltype(&MenuDrawThread_OnCampaignEndResult), Original_MenuDrawThread_OnCampaignEndResult,
-          MenuDrawThread_OnCampaignEndResult);
-S3RE_HOOK(0x004953d0, MenuDrawThread_OnLoadGameResult, decltype(&MenuDrawThread_OnLoadGameResult), Original_MenuDrawThread_OnLoadGameResult,
-          MenuDrawThread_OnLoadGameResult);
-S3RE_HOOK(0x00495130, MenuDrawThread_OnCampaignSelectResult, decltype(&MenuDrawThread_OnCampaignSelectResult),
-          Original_MenuDrawThread_OnCampaignSelectResult, MenuDrawThread_OnCampaignSelectResult);
-S3RE_HOOK(0x00495230, MenuDrawThread_OnCampaignResult, decltype(&MenuDrawThread_OnCampaignResult), Original_MenuDrawThread_OnCampaignResult,
-          MenuDrawThread_OnCampaignResult);
-S3RE_HOOK(0x00495300, MenuDrawThread_OnBriefingResult, decltype(&MenuDrawThread_OnBriefingResult), Original_MenuDrawThread_OnBriefingResult,
-          MenuDrawThread_OnBriefingResult);
-S3RE_HOOK(0x00495450, MenuDrawThread_OnConnectionResult, decltype(&MenuDrawThread_OnConnectionResult), Original_MenuDrawThread_OnConnectionResult,
-          MenuDrawThread_OnConnectionResult);
-S3RE_HOOK(0x00495e40, MenuDrawThread_OnLobbyResult, decltype(&MenuDrawThread_OnLobbyResult), Original_MenuDrawThread_OnLobbyResult,
-          MenuDrawThread_OnLobbyResult);
-S3RE_HOOK(0x00495d30, MenuDrawThread_OnLogonResult, decltype(&MenuDrawThread_OnLogonResult), Original_MenuDrawThread_OnLogonResult,
-          MenuDrawThread_OnLogonResult);
-S3RE_HOOK(0x00495fb0, MenuDrawThread_OnGameSetupResult, decltype(&MenuDrawThread_OnGameSetupResult), Original_MenuDrawThread_OnGameSetupResult,
-          MenuDrawThread_OnGameSetupResult);
-S3RE_HOOK(0x00496c50, MenuDrawThread_PopEvent, decltype(&MenuDrawThread_PopEvent), Original_MenuDrawThread_PopEvent, MenuDrawThread_PopEvent);
-S3RE_HOOK(0x00496c90, MenuDrawThread_ExitMenus,decltype(&MenuDrawThread_ExitMenus), Original_MenuDrawThread_ExitMenus,
-          MenuDrawThread_ExitMenus);
-S3RE_HOOK(0x00496cd0, MenuDrawThread_RunModalDialog, decltype(&MenuDrawThread_RunModalDialog), Original_MenuDrawThread_RunModalDialog,
-          MenuDrawThread_RunModalDialog);
-S3RE_HOOK(0x00496f20, MenuDrawThread_ShowMessageBox3, decltype(&MenuDrawThread_ShowMessageBox3), Original_MenuDrawThread_ShowMessageBox3,
-          MenuDrawThread_ShowMessageBox3);
-S3RE_HOOK(0x00496d50, MenuDrawThread_ShowMessageBox, decltype(&MenuDrawThread_ShowMessageBox), Original_MenuDrawThread_ShowMessageBox,
-          MenuDrawThread_ShowMessageBox);
-S3RE_HOOK(0x00497020, MenuDrawThread_IsCDPresent, decltype(&MenuDrawThread_IsCDPresent), Original_MenuDrawThread_IsCDPresent,
-          MenuDrawThread_IsCDPresent);
-S3RE_HOOK(0x00497c40, MenuDrawThread_OnVideoFinished, decltype(&MenuDrawThread_OnVideoFinished), Original_MenuDrawThread_OnVideoFinished,
-          MenuDrawThread_OnVideoFinished);
-S3RE_HOOK(0x00497d20, MenuDrawThread_SetCursor, decltype(&MenuDrawThread_SetCursor), Original_MenuDrawThread_SetCursor,
-          MenuDrawThread_SetCursor);
-S3RE_HOOK(0x00497d50, MenuDrawer_Construct, decltype(&MenuDrawer_Construct), Original_MenuDrawer_Construct, MenuDrawer_Construct);
-S3RE_HOOK(0x00497e50, MenuDrawer_DrawAndFlip, decltype(&MenuDrawer_DrawAndFlip), Original_MenuDrawer_DrawAndFlip, MenuDrawer_DrawAndFlip);
+S3RE_FUNCTION(0x00493750, MenuDrawThread_OnExit);
+S3RE_FUNCTION(0x00493800, MenuDrawThread_CreateDrawer);
+S3RE_FUNCTION(0x004941c0, MenuDrawThread_OnSkipVideoMessage);
+S3RE_FUNCTION(0x00494210, MenuDrawThread_OnKeyDown);
+S3RE_FUNCTION(0x00495ce0, MenuDrawThread_OnMessageBoxResult);
+S3RE_FUNCTION(0x00495d00, MenuDrawThread_OnModalDialogResult);
+S3RE_FUNCTION(0x00496170, MenuDrawThread_OnCreditsResult);
+S3RE_FUNCTION(0x00496c30, MenuDrawThread_OnCampaignEndResult);
+S3RE_FUNCTION(0x004953d0, MenuDrawThread_OnLoadGameResult);
+S3RE_FUNCTION(0x00495130, MenuDrawThread_OnCampaignSelectResult);
+S3RE_FUNCTION(0x00495230, MenuDrawThread_OnCampaignResult);
+S3RE_FUNCTION(0x00495300, MenuDrawThread_OnBriefingResult);
+S3RE_FUNCTION(0x00495450, MenuDrawThread_OnConnectionResult);
+S3RE_FUNCTION(0x00495e40, MenuDrawThread_OnLobbyResult);
+S3RE_FUNCTION(0x00495d30, MenuDrawThread_OnLogonResult);
+S3RE_FUNCTION(0x00495fb0, MenuDrawThread_OnGameSetupResult);
+S3RE_FUNCTION(0x00496c50, MenuDrawThread_PopEvent);
+S3RE_FUNCTION(0x00496c90, MenuDrawThread_ExitMenus);
+S3RE_FUNCTION(0x00496cd0, MenuDrawThread_RunModalDialog);
+S3RE_FUNCTION(0x00496f20, MenuDrawThread_ShowMessageBox3);
+S3RE_FUNCTION(0x00496d50, MenuDrawThread_ShowMessageBox);
+S3RE_FUNCTION(0x00497020, MenuDrawThread_IsCDPresent);
+S3RE_FUNCTION(0x00497c40, MenuDrawThread_OnVideoFinished);
+S3RE_FUNCTION(0x00497d20, MenuDrawThread_SetCursor);
+S3RE_FUNCTION(0x00497d50, MenuDrawer_Construct);
+S3RE_FUNCTION(0x00497e50, MenuDrawer_DrawAndFlip);
 
 }  // namespace s3re::game

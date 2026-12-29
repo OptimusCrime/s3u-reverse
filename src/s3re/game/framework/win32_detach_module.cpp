@@ -29,7 +29,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
@@ -130,8 +130,7 @@ std::uint32_t DriveBit(char* root, std::uint32_t flags) {
 
 std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);
 
-using DetachModuleFn = decltype(&Win32_DetachModule);
-S3RE_HOOK(0x0061b190, Win32_DetachModule, DetachModuleFn, Original_Win32_DetachModule, Win32_DetachModule);
+S3RE_FUNCTION(0x0061b190, Win32_DetachModule);
 
 // Purpose: copies a loaded module's pages into memory, so that the game
 // keeps running when its CD is taken out ("detach from medium").

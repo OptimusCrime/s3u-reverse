@@ -29,7 +29,7 @@
 #include "common/word_size.h"
 #include "game/class_types.h"
 #include "game/ui/ui_message.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
@@ -56,16 +56,8 @@ std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*
     return 0;
 }
 
-using NakedFn = void (*)();
-
-S3RE_HOOK_NAKED(0x00415c80, CScreenElement_OnLButtonDown, decltype(&CScreenElement_OnLButtonDown),
-                Original_CScreenElement_OnLButtonDown,
-                CScreenElement_OnLButtonDown);
-S3RE_HOOK_NAKED(0x00415c90, CScreenElement_OnFocusChanged, decltype(&CScreenElement_OnFocusChanged),
-                Original_CScreenElement_OnFocusChanged,
-                CScreenElement_OnFocusChanged);
-S3RE_HOOK_NAKED(0x00416180, CScreenElement_AcceptsFocus, decltype(&CScreenElement_AcceptsFocus),
-                Original_CScreenElement_AcceptsFocus,
-                CScreenElement_AcceptsFocus);
+S3RE_FUNCTION(0x00415c80, CScreenElement_OnLButtonDown);
+S3RE_FUNCTION(0x00415c90, CScreenElement_OnFocusChanged);
+S3RE_FUNCTION(0x00416180, CScreenElement_AcceptsFocus);
 
 }  // namespace s3re::game

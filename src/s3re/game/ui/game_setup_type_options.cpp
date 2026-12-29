@@ -22,7 +22,7 @@
 
 #include "game/call.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -62,10 +62,8 @@ std::int32_t EntryInlined(watcom::PtrVector& vector, std::int32_t index, watcom:
 }  // namespace
 
 void CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, void* edx);
-using UpdateGameTypeOptionsFn = decltype(&CGameSetupDialog_UpdateGameTypeOptions);
 
-S3RE_HOOK(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions, decltype(&CGameSetupDialog_UpdateGameTypeOptions),
-          Original_CGameSetupDialog_UpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions);
+S3RE_FUNCTION(0x004887d0, CGameSetupDialog_UpdateGameTypeOptions);
 
 // Purpose: Checks which game types the chosen map's team setup allows and
 // sets the game type flags again where they are still possible.

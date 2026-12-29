@@ -24,7 +24,7 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/files.h"
@@ -46,17 +46,13 @@ using gfx::CGraphicsData;
 constexpr std::uint32_t kDriveRemovable = 2;  // DRIVE_REMOVABLE
 constexpr std::uint32_t kDriveCdrom = 5;      // DRIVE_CDROM
 
-using VirtualFn = void (*)(void* self, void* edx);
-
 }  // namespace
 
 void CGraphicsData_Close(gfx::CGraphicsData* self, void* edx);
 std::uint32_t IsPathOnRemovableDrive(void* self, void* edx, const msvc6::String* path,
                                      std::uint32_t otherwise);
 
-using CloseFn = void (*)(gfx::CGraphicsData* self, void* edx);
-
-S3RE_HOOK(0x005fa690, CGraphicsData_Close, decltype(&CGraphicsData_Close), Original_CGraphicsData_Close, CGraphicsData_Close);
+S3RE_FUNCTION(0x005fa690, CGraphicsData_Close);
 
 // Purpose: unmaps the graphics files (when the drawing surfaces are
 // released or the game ends) and forgets every table.
@@ -84,8 +80,7 @@ void CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
     gfx->language = 0;
 }
 
-using RemovableFn = decltype(&IsPathOnRemovableDrive);
-S3RE_HOOK(0x005fa750, IsPathOnRemovableDrive, RemovableFn, Original_IsPathOnRemovableDrive, IsPathOnRemovableDrive);
+S3RE_FUNCTION(0x005fa750, IsPathOnRemovableDrive);
 
 // Purpose: whether the graphics folder is on a removable drive or CD (the
 // "detach" option then copies the mapped files into memory, so the CD can

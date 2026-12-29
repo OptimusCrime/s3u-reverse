@@ -31,7 +31,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
 
@@ -162,9 +162,7 @@ std::uint32_t CLogicThread_ReadSaveSlotInfo(CLogicThread* self, void* edx, std::
                                             std::uint32_t unused, String* label, String* race,
                                             String* date);
 
-using ReadSaveSlotInfoFn = decltype(&CLogicThread_ReadSaveSlotInfo);
-S3RE_HOOK(0x0050b670, CLogicThread_ReadSaveSlotInfo, ReadSaveSlotInfoFn, Original_CLogicThread_ReadSaveSlotInfo,
-          CLogicThread_ReadSaveSlotInfo);
+S3RE_FUNCTION(0x0050b670, CLogicThread_ReadSaveSlotInfo);
 
 // Purpose: Reads what the save/load menu shows for one savegame slot: the
 // map or mission, the race and the date, and whether the slot can be loaded.

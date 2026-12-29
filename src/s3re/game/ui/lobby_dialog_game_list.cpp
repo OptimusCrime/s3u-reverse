@@ -40,7 +40,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/virtual_class.h"
 
@@ -191,10 +191,8 @@ void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
 }  // namespace
 
 void CLobbyDialog_FillGameList(CLobbyDialog* self, void* edx, ui::CListView* list);
-using FillGameListFn = decltype(&CLobbyDialog_FillGameList);
 
-S3RE_HOOK(0x0044aeb0, CLobbyDialog_FillGameList, decltype(&CLobbyDialog_FillGameList), Original_CLobbyDialog_FillGameList,
-          CLobbyDialog_FillGameList);
+S3RE_FUNCTION(0x0044aeb0, CLobbyDialog_FillGameList);
 
 // Purpose: Refills the lobby's list of games on offer (name, description,
 // a number, players and league per game) and keeps the scroll position.

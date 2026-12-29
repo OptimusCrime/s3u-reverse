@@ -40,7 +40,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/text_by_id.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -75,15 +75,12 @@ using ui::CStaticText;
 
 }  // namespace
 
-using SetFontTypeFn = std::uint32_t (*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
-
 ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const PixelRect* rect, const String* text,
                                        std::uint32_t font);
 void CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-using StaticTextDestroyFn = std::uint32_t (*)(s3re::game::ui::CStaticText* self, void* edx);
 void CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
-S3RE_HOOK(0x0041c580, CStaticText_Destroy, decltype(&CStaticText_Destroy), Original_CStaticText_Destroy, CStaticText_Destroy);
+S3RE_FUNCTION(0x0041c580, CStaticText_Destroy);
 
 ui::CStaticText::~CStaticText() noexcept(false) {
     msvc6::String_Destroy(&text, nullptr);
@@ -95,9 +92,7 @@ void CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* /*edx*/) {
     self->CStaticText::~CStaticText();
 }
 
-using StaticTextCtorFn = decltype(&CStaticText_Construct);
-S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticText_Construct,
-          CStaticText_Construct);
+S3RE_FUNCTION(0x0041c3e0, CStaticText_Construct);
 
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
@@ -132,11 +127,9 @@ ui::CStaticText* CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, 
     return ::new (self) CStaticText(rect, textId, font);
 }
 
-using StaticTextConstructIdFn = decltype(&CStaticText_ConstructTextId);
-S3RE_HOOK(0x0041c680, CStaticText_ConstructTextId, StaticTextConstructIdFn, Original_CStaticText_ConstructTextId,
-          CStaticText_ConstructTextId);
+S3RE_FUNCTION(0x0041c680, CStaticText_ConstructTextId);
 
-S3RE_HOOK(0x0041ca60, CStaticText_SetFontType,decltype(&CStaticText_SetFontType), Original_CStaticText_SetFontType, CStaticText_SetFontType);
+S3RE_FUNCTION(0x0041ca60, CStaticText_SetFontType);
 
 // Purpose: Sets a text label's font type (the Dialog font and colour index;
 // the tooltip uses 0xc).
@@ -144,9 +137,8 @@ void CStaticText_SetFontType(ui::CStaticText* self, void* /*edx*/, std::uint32_t
     self->font_type = fontType;
 }
 
-using SetTextFn = std::uint32_t (*)(ui::CStaticText* self, void* edx, String text);
 void CStaticText_SetText(ui::CStaticText* self, void* edx, String text);
-S3RE_HOOK(0x0041c810, CStaticText_SetText,decltype(&CStaticText_SetText), Original_CStaticText_SetText, CStaticText_SetText);
+S3RE_FUNCTION(0x0041c810, CStaticText_SetText);
 
 namespace {
 void Invalidate(ui::CStaticText* self) {

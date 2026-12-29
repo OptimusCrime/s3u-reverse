@@ -50,7 +50,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 
@@ -278,28 +278,15 @@ std::uint32_t LobbyMessageBlockVector_InsertAt(VectorBase* self, void* /*edx*/, 
                     [self](std::uint32_t n) { return BareResize(self, n, CopyMessageBlock); });
 }
 
-using VectorNFn = std::uint32_t (*)(VectorBase* self, void* edx, std::uint32_t n);
-S3RE_HOOK(0x0060a1d0, LobbyMessageVector_BareResize, decltype(&LobbyMessageVector_BareResize), Original_LobbyMessageVector_BareResize,
-          LobbyMessageVector_BareResize);
-S3RE_HOOK(0x0060a820, LobbyPlayerIndexVector_BareResize, decltype(&LobbyPlayerIndexVector_BareResize), Original_LobbyPlayerIndexVector_BareResize,
-          LobbyPlayerIndexVector_BareResize);
-S3RE_HOOK(0x0060b2e0, LobbyMessageBlockVector_BareResize, decltype(&LobbyMessageBlockVector_BareResize), Original_LobbyMessageBlockVector_BareResize,
-          LobbyMessageBlockVector_BareResize);
-S3RE_HOOK(0x0060a390, LobbyMessageVector_IndexCheck, decltype(&LobbyMessageVector_IndexCheck), Original_LobbyMessageVector_IndexCheck,
-          LobbyMessageVector_IndexCheck);
-S3RE_HOOK(0x0060a940, LobbyPlayerIndexVector_IndexCheck, decltype(&LobbyPlayerIndexVector_IndexCheck), Original_LobbyPlayerIndexVector_IndexCheck,
-          LobbyPlayerIndexVector_IndexCheck);
-S3RE_HOOK(0x0060ae10, LobbyMessageBlockVector_IndexCheck, decltype(&LobbyMessageBlockVector_IndexCheck),
-          Original_LobbyMessageBlockVector_IndexCheck, LobbyMessageBlockVector_IndexCheck);
-using VectorInsertFn = std::uint32_t (*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
-S3RE_HOOK(0x0060a420, LobbyMessageVector_InsertAt, decltype(&LobbyMessageVector_InsertAt), Original_LobbyMessageVector_InsertAt,
-          LobbyMessageVector_InsertAt);
-S3RE_HOOK(0x0060a9d0, LobbyPlayerIndexVector_InsertAt, decltype(&LobbyPlayerIndexVector_InsertAt), Original_LobbyPlayerIndexVector_InsertAt,
-          LobbyPlayerIndexVector_InsertAt);
-S3RE_HOOK(0x0060aea0, LobbyMessageBlockVector_InsertAt, decltype(&LobbyMessageBlockVector_InsertAt), Original_LobbyMessageBlockVector_InsertAt,
-          LobbyMessageBlockVector_InsertAt);
-using VectorCopyFn = decltype(&LobbyMessageVector_CopyPart);
-S3RE_HOOK(0x0060b0c0, LobbyMessageVector_CopyPart, VectorCopyFn, Original_LobbyMessageVector_CopyPart,
-          LobbyMessageVector_CopyPart);
+S3RE_FUNCTION(0x0060a1d0, LobbyMessageVector_BareResize);
+S3RE_FUNCTION(0x0060a820, LobbyPlayerIndexVector_BareResize);
+S3RE_FUNCTION(0x0060b2e0, LobbyMessageBlockVector_BareResize);
+S3RE_FUNCTION(0x0060a390, LobbyMessageVector_IndexCheck);
+S3RE_FUNCTION(0x0060a940, LobbyPlayerIndexVector_IndexCheck);
+S3RE_FUNCTION(0x0060ae10, LobbyMessageBlockVector_IndexCheck);
+S3RE_FUNCTION(0x0060a420, LobbyMessageVector_InsertAt);
+S3RE_FUNCTION(0x0060a9d0, LobbyPlayerIndexVector_InsertAt);
+S3RE_FUNCTION(0x0060aea0, LobbyMessageBlockVector_InsertAt);
+S3RE_FUNCTION(0x0060b0c0, LobbyMessageVector_CopyPart);
 
 }  // namespace s3re::watcom

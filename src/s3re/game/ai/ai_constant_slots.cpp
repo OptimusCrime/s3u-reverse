@@ -29,7 +29,7 @@
 //   shared by 9 vtable slots.
 
 #include "common/word_size.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
@@ -40,8 +40,6 @@ namespace s3re::game {
 // classes share.
 void NoOp() {}
 
-using NakedFn = void (*)();
-
-S3RE_HOOK_NAKED(0x0059f200, NoOp, NakedFn, Original_NoOp, NoOp);
+S3RE_FUNCTION(0x0059f200, NoOp);
 
 }  // namespace s3re::game

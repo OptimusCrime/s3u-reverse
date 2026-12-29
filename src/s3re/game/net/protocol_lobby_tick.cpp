@@ -20,7 +20,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/protocol_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/clock.h"
 #include "watcom/vector_base.h"
 
@@ -54,9 +54,6 @@ using lobby_protocol::LobbyProtocol;
 
 constexpr std::uint32_t kSlotPlayerClosed = 5;         // the listener's +0x14: (key, 1, kind)
 
-using Fn3 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                              std::uint32_t c);
-
 // The inlined checked index whose empty-vector case resizes with 0x60b280
 // and does not clamp the length.
 std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
@@ -78,8 +75,6 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
 }
 
 }  // namespace
-
-using UpdatePlayersFn = std::uint32_t (*)(lobby_protocol::LobbyProtocol* self, void* edx);
 
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
@@ -121,7 +116,6 @@ void Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, voi
     }
 }
 
-S3RE_HOOK(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers, decltype(&Lobby_CLobbyProtocol_UpdatePlayers),
-          Original_Lobby_CLobbyProtocol_UpdatePlayers, Lobby_CLobbyProtocol_UpdatePlayers);
+S3RE_FUNCTION(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers);
 
 }  // namespace s3re::game

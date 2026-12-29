@@ -34,7 +34,7 @@
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/leftover_register.h"
 
@@ -130,18 +130,14 @@ void CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScree
     });
 }
 
-using ZoneButtonFn = std::uint32_t (*)(CLobbyDialog* self, void* edx, std::uint32_t button);
-
 // Purpose: Leaves the current lobby zone (probably the dialog's back or
 // leave button): the lobby manager changes to state -1.
 void CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uintptr_t /*button*/) {
     WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
 }
 
-S3RE_HOOK(0x004427e0, CLobbyDialog_OnLeaveButton, decltype(&CLobbyDialog_OnLeaveButton), Original_LobbyDialog_OnLeaveButton,
-          CLobbyDialog_OnLeaveButton);
+S3RE_FUNCTION(0x004427e0, CLobbyDialog_OnLeaveButton);
 
-S3RE_HOOK(0x004424a0, CLobbyDialog_OnZoneButton, decltype(&CLobbyDialog_OnZoneButton), Original_LobbyDialog_OnZoneButton,
-          CLobbyDialog_OnZoneButton);
+S3RE_FUNCTION(0x004424a0, CLobbyDialog_OnZoneButton);
 
 }  // namespace s3re::game::ui

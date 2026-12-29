@@ -9,7 +9,7 @@
 //   assign left (the caller ignores it); ours is void.
 
 #include "game/net/lobby_client_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
@@ -26,12 +26,9 @@ constexpr std::uint32_t kTextOffsets[3] = {0x6c, 0x80, 0x90};
 
 }  // namespace
 
-using LobbyClientSetTextsFn = void (*)(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
-                                       const String* c);
 void LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* edx, const String* a, const String* b,
                                        const String* c);
-S3RE_HOOK(0x005dce50, LobbyClient_CLobbyClient_SetTexts, decltype(&LobbyClient_CLobbyClient_SetTexts),
-          Original_LobbyClient_CLobbyClient_SetTexts, LobbyClient_CLobbyClient_SetTexts);
+S3RE_FUNCTION(0x005dce50, LobbyClient_CLobbyClient_SetTexts);
 
 // Purpose: stores three texts in the lobby client (probably the login
 // name, password and a third login field).

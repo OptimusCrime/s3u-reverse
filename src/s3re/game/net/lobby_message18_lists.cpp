@@ -61,7 +61,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -272,14 +272,9 @@ VectorBase* Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* me
     return RunInFrame(&GetEntryIdsBody, message, ReaderArgs{result});
 }
 
-using ReaderFn = decltype(&Lobby_CLMMessage18_GetSortedTexts);
-
-S3RE_HOOK_NAKED(0x005e8640, Lobby_CLMMessage18_GetSortedTexts, ReaderFn, Original_Lobby_CLMMessage18_GetSortedTexts,
-                Lobby_CLMMessage18_GetSortedTexts);
-S3RE_HOOK_NAKED(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts, ReaderFn, Original_Lobby_CLMMessage18_GetEntryTexts,
-                Lobby_CLMMessage18_GetEntryTexts);
-S3RE_HOOK_NAKED(0x005e9220, Lobby_CLMMessage18_GetEntryIds, ReaderFn, Original_Lobby_CLMMessage18_GetEntryIds,
-                Lobby_CLMMessage18_GetEntryIds);
+S3RE_FUNCTION(0x005e8640, Lobby_CLMMessage18_GetSortedTexts);
+S3RE_FUNCTION(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts);
+S3RE_FUNCTION(0x005e9220, Lobby_CLMMessage18_GetEntryIds);
 
 // Purpose: reads the first text list of the index server's logon answer,
 // sorted (the session keeps it at +0x84).

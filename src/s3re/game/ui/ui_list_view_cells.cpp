@@ -56,7 +56,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -100,13 +100,6 @@ constexpr std::int32_t kScrollBarWidth = 12;
 constexpr std::int32_t kClientRightWithBar = 16;  // the client's right edge, inset from the right with a scroll bar
 
 }  // namespace
-
-using SetUpDownFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                             std::uint32_t minimum, std::uint32_t maximum, std::uint32_t value);
-using SetProgressFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                               std::uint32_t maximum, std::uint32_t value);
-using SetTooltipFn = void (*)(ui::CListView* self, void* edx, std::uint32_t column, std::uint32_t textId);
-using UpdateFn = std::uint32_t (*)(ui::CListView* self, void* edx);
 
 // Purpose: Sets the range and value of the up-down field in a list view cell.
 void CListView_SetCellUpDown(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column,
@@ -204,19 +197,12 @@ void CListView_SetCellTextColor(ui::CListView* self, void*, std::uint32_t line, 
     CellAs<ui::CStaticText>(self, CellKey(line, column), type_descriptor::kCStaticText)->SetColor(colour);
 }
 
-using SetColourFn = void (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column,
-                             std::uint32_t colour);
-S3RE_HOOK(0x00424780, CListView_SetCellTextColor, decltype(&CListView_SetCellTextColor), Original_CListView_SetCellTextColor,
-          CListView_SetCellTextColor);
+S3RE_FUNCTION(0x00424780, CListView_SetCellTextColor);
 
-using LayoutFn = void (*)(ui::CListView* self, void* edx);
-S3RE_HOOK(0x00425150, CListView_LayoutColumns, decltype(&CListView_LayoutColumns), Original_CListView_LayoutColumns, CListView_LayoutColumns);
-S3RE_HOOK(0x00424c70, CListView_SetCellUpDown, decltype(&CListView_SetCellUpDown), Original_CListView_SetCellUpDown, CListView_SetCellUpDown);
-S3RE_HOOK(0x00424d70, CListView_SetCellProgress, decltype(&CListView_SetCellProgress), Original_CListView_SetCellProgress,
-          CListView_SetCellProgress);
-S3RE_HOOK(0x00423fe0, CListView_SetColumnTooltip, decltype(&CListView_SetColumnTooltip), Original_CListView_SetColumnTooltip,
-          CListView_SetColumnTooltip);
-S3RE_HOOK(0x00425b50, CListView_UpdateScrollBar, decltype(&CListView_UpdateScrollBar), Original_CListView_UpdateScrollBar,
-          CListView_UpdateScrollBar);
+S3RE_FUNCTION(0x00425150, CListView_LayoutColumns);
+S3RE_FUNCTION(0x00424c70, CListView_SetCellUpDown);
+S3RE_FUNCTION(0x00424d70, CListView_SetCellProgress);
+S3RE_FUNCTION(0x00423fe0, CListView_SetColumnTooltip);
+S3RE_FUNCTION(0x00425b50, CListView_UpdateScrollBar);
 
 }  // namespace s3re::game

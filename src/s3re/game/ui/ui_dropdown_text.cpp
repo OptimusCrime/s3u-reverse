@@ -32,7 +32,7 @@
 #include "watcom/ptr_vector.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -96,10 +96,6 @@ std::uint32_t StringIndex(watcom::StringVector& items, std::int32_t index) {
 
 }  // namespace
 
-using SetTextFn = std::uint32_t (*)(ui::CEditControl* self, void* edx, std::uint32_t text);
-using OnListSelectFn = std::uint32_t (*)(CDropdown* self, void* edx, std::uint32_t list,
-                                         std::uint32_t index);
-
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
     msvc6::WString wide;  // filled by NarrowToWideString
@@ -135,7 +131,7 @@ std::uint32_t CDropdown_OnListSelect(CDropdown* self, void*, std::uintptr_t /*li
     return listener->Invoke(self->Element(), index);
 }
 
-S3RE_HOOK(0x00418b40, CEditControl_SetText, decltype(&CEditControl_SetText), Original_CEditControl_SetText, CEditControl_SetText);
-S3RE_HOOK(0x00422670, CDropdown_OnListSelect, decltype(&CDropdown_OnListSelect), Original_CDropdown_OnListSelect, CDropdown_OnListSelect);
+S3RE_FUNCTION(0x00418b40, CEditControl_SetText);
+S3RE_FUNCTION(0x00422670, CDropdown_OnListSelect);
 
 }  // namespace s3re::game

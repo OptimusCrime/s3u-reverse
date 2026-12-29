@@ -33,7 +33,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -81,10 +81,8 @@ void StartChat(CLobbyDialog* self) {
 }  // namespace
 
 void CLobbyDialog_OnPrivateChatButton(CLobbyDialog* self, void* edx, std::uintptr_t unused);
-using OnPrivateChatFn = decltype(&CLobbyDialog_OnPrivateChatButton);
 
-S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, decltype(&CLobbyDialog_OnPrivateChatButton), Original_CLobbyDialog_OnPrivateChatButton,
-          CLobbyDialog_OnPrivateChatButton);
+S3RE_FUNCTION(0x00444f50, CLobbyDialog_OnPrivateChatButton);
 
 // Purpose: Starts a private chat with the player selected in the lobby's
 // player list (in a free chat slot), or tells the player to pick someone

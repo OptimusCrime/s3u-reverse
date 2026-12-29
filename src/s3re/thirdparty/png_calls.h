@@ -205,15 +205,8 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kPngDefaultReadData = S3RE_CODE(0x005a9
 
 // zlib 1.1.3.
 
-using MallocFn = void* (*)(std::size_t size);
-using CallocFn = void* (*)(std::size_t count, std::size_t size);
-using FreadFn = std::size_t (*)(void* buffer, std::size_t size, std::size_t count, void* file);
 using PngMessageFn = thirdparty::PngMessageFn;
-using PngFormatBufferFn = void (*)(PngStruct* png, char* buffer, const char* message);
-using PngCreateStructFn = void* (*)(std::int32_t type);
-using PngMallocFn = void* (*)(PngStruct* png, std::uint32_t size);
 using PngDataFn = thirdparty::PngDataFn;
-using Crc32Fn = std::uint32_t (*)(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
 
 }  // namespace calls
 }  // namespace s3re::thirdparty

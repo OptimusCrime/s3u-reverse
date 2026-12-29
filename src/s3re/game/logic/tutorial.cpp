@@ -43,7 +43,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -87,8 +87,6 @@ constexpr std::int32_t kKindTutorial = 253;   // a text that waits for the playe
 constexpr std::int32_t kKindLastLine = 252;   // its last line
 constexpr std::int32_t kKindFollowLine = 255;  // the second to fourth line of a text
 
-using AdvanceFn = void (*)(CLogicThread* self, void* edx);
-
 // The inlined ~wstring: one reference less of a shared buffer, else freed.
 void DestroyWide(WString* s) {
     if (s->ptr != nullptr) {
@@ -110,13 +108,9 @@ void CLogicThread_ShowTutorialText(CLogicThread* self, void* edx, const WString*
 void CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* edx);
 void CLogicThread_UpdateTutorial(CLogicThread* self, void* edx);
 
-using ShowTutorialTextFn = decltype(&CLogicThread_ShowTutorialText);
-S3RE_HOOK(0x00540400, CLogicThread_ShowTutorialText, ShowTutorialTextFn, Original_CLogicThread_ShowTutorialText,
-          CLogicThread_ShowTutorialText);
-S3RE_HOOK(0x0053f950, CLogicThread_AdvanceTutorialStep, decltype(&CLogicThread_AdvanceTutorialStep), Original_CLogicThread_AdvanceTutorialStep,
-          CLogicThread_AdvanceTutorialStep);
-S3RE_HOOK(0x0053fbb0, CLogicThread_UpdateTutorial, decltype(&CLogicThread_UpdateTutorial), Original_CLogicThread_UpdateTutorial,
-          CLogicThread_UpdateTutorial);
+S3RE_FUNCTION(0x00540400, CLogicThread_ShowTutorialText);
+S3RE_FUNCTION(0x0053f950, CLogicThread_AdvanceTutorialStep);
+S3RE_FUNCTION(0x0053fbb0, CLogicThread_UpdateTutorial);
 
 namespace {
 
@@ -286,7 +280,6 @@ void CLogicThread_AdvanceTutorialStep(CLogicThread* self, void* /*edx*/) {
     const TutorialStep& entry = g_tutorialSteps[index];
     world->tutorial_step = entry.next;
     self->world->StartTutorialWait();
-    using TextFn = const char* (*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t language);
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;
     framework::MakeEmpty(&narrow, 0);

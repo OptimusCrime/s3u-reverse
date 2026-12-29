@@ -62,7 +62,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
@@ -344,12 +344,10 @@ void StartName(Cleanups& c, String* name) {
 // AddChatMessage
 // ---------------------------------------------------------------------------
 
-using AddChatMessageFn = std::uint32_t (*)(LobbySession* self, void* edx, s3re::game::lobby::ChatMessage* message);
 void LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, void* edx,
                                                                   s3re::game::lobby::ChatMessage* message);
 
-S3RE_HOOK(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage, decltype(&LobbyClient_CLobbySession_AddChatMessage),
-          Original_LobbyClient_CLobbySession_AddChatMessage, LobbyClient_CLobbySession_AddChatMessage);
+S3RE_FUNCTION(0x005cbd00, LobbyClient_CLobbySession_AddChatMessage);
 
 // Purpose: keeps a chat line (sent, received or a status text) in the lobby
 // session and writes it to the chat log file when the log is on (otherwise
@@ -461,9 +459,7 @@ void LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lo
     RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, self, ToggleChatLogArgs{group});
 }
 
-using ToggleChatLogFn = decltype(&LobbyClient_CLobbySession_ToggleChatLog);
-S3RE_HOOK_NAKED(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog, ToggleChatLogFn,
-                Original_LobbyClient_CLobbySession_ToggleChatLog, LobbyClient_CLobbySession_ToggleChatLog);
+S3RE_FUNCTION(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog);
 
 // Purpose: the lobby chat command "/CHATLOG": switches the chat log file on
 // (writing the backlog of lines kept while it was off) or off, and says so

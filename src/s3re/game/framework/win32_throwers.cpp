@@ -95,7 +95,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -189,8 +189,7 @@ S3RE_CONSTRUCT_PART(framework::CMCIException, Win32_CMCIException_ConstructPart,
                     std::uint32_t code, std::uint32_t mostDerived);
 }
 
-S3RE_HOOK(0x00613220, Win32_CHResult_Construct, decltype(&Win32_CHResult_Construct), Original_Win32_CHResult_Construct,
-          Win32_CHResult_Construct);
+S3RE_FUNCTION(0x00613220, Win32_CHResult_Construct);
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
@@ -242,8 +241,7 @@ std::uint32_t FormatSystemMessage(std::uint32_t id, char** text) {
 
 }  // namespace
 
-S3RE_HOOK(0x006134d0, Win32_CHResult_Describe, decltype(&Win32_CHResult_Describe), Original_Win32_CHResult_Describe,
-          Win32_CHResult_Describe);
+S3RE_FUNCTION(0x006134d0, Win32_CHResult_Describe);
 
 // Purpose: the text of a Windows error for the error report: "Windows error
 // #<code> (<the system's message>) occured at <where>".
@@ -309,8 +307,7 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
 
 }  // namespace
 
-S3RE_HOOK(0x00610de0, Win32_ThrowWin32Error, decltype(&Win32_ThrowWin32Error),
-          Original_Win32_ThrowWin32Error, Win32_ThrowWin32Error);
+S3RE_FUNCTION(0x00610de0, Win32_ThrowWin32Error);
 
 // Purpose: the framework's check of a Windows call: throws CHResult with the
 // GetLastError code (as an HRESULT) and the place of the call.
@@ -320,7 +317,7 @@ void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line
     ThrowHResultObject(text, file, line, hr, location);
 }
 
-S3RE_HOOK(0x00611050, Win32_ThrowHResult, decltype(&Win32_ThrowHResult), Original_Win32_ThrowHResult, Win32_ThrowHResult);
+S3RE_FUNCTION(0x00611050, Win32_ThrowHResult);
 
 // Purpose: the same for a call that returns an HRESULT itself.
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
@@ -332,8 +329,7 @@ void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, s
 // CTimeout
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00615120, Win32_CTimeout_Construct, decltype(&Win32_CTimeout_Construct), Original_Win32_CTimeout_Construct,
-          Win32_CTimeout_Construct);
+S3RE_FUNCTION(0x00615120, Win32_CTimeout_Construct);
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
@@ -345,8 +341,7 @@ framework::CTimeout::CTimeout(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCTimeout)), CRunTimeError(text) {
 }
 
-using ThrowPlaceFn = decltype(&Win32_ThrowTimeout);
-S3RE_HOOK(0x00610ba0, Win32_ThrowTimeout, ThrowPlaceFn, Original_Win32_ThrowTimeout, Win32_ThrowTimeout);
+S3RE_FUNCTION(0x00610ba0, Win32_ThrowTimeout);
 
 // Purpose: throws CTimeout with the place of the wait that timed out.
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
@@ -364,8 +359,7 @@ void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
 // CMMException, CMCIException
 // ---------------------------------------------------------------------------
 
-S3RE_HOOK(0x00613a40, Win32_CMMException_Construct, decltype(&Win32_CMMException_Construct), Original_Win32_CMMException_Construct,
-          Win32_CMMException_Construct);
+S3RE_FUNCTION(0x00613a40, Win32_CMMException_Construct);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
@@ -378,8 +372,7 @@ framework::CMMException::CMMException(const String* text, std::uint32_t code_)
     framework::DropDescription(this, &Win32_CMMException_Describe);
 }
 
-S3RE_HOOK(0x00613cd0, Win32_CMMException_Describe, decltype(&Win32_CMMException_Describe), Original_Win32_CMMException_Describe,
-          Win32_CMMException_Describe);
+S3RE_FUNCTION(0x00613cd0, Win32_CMMException_Describe);
 
 // Purpose: the text of a multimedia error: "Multimedia Error #<code> at
 // <where>".
@@ -408,7 +401,7 @@ String* framework::CMMException::Describe(String* result) {
     return result;
 }
 
-S3RE_HOOK(0x006112a0, Win32_ThrowMMError, decltype(&Win32_ThrowMMError), Original_Win32_ThrowMMError, Win32_ThrowMMError);
+S3RE_FUNCTION(0x006112a0, Win32_ThrowMMError);
 
 // Purpose: throws CMMException for a failed multimedia timer call.
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
@@ -423,8 +416,7 @@ void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, s
         throw_info::kCMMExceptionPointer);
 }
 
-S3RE_HOOK(0x00613fc0, Win32_CMCIException_Construct, decltype(&Win32_CMCIException_Construct), Original_Win32_CMCIException_Construct,
-          Win32_CMCIException_Construct);
+S3RE_FUNCTION(0x00613fc0, Win32_CMCIException_Construct);
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
@@ -437,8 +429,7 @@ framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
     framework::DropDescription(this, &Win32_CMCIException_Describe);
 }
 
-S3RE_HOOK(0x00614250, Win32_CMCIException_Describe, decltype(&Win32_CMCIException_Describe), Original_Win32_CMCIException_Describe,
-          Win32_CMCIException_Describe);
+S3RE_FUNCTION(0x00614250, Win32_CMCIException_Describe);
 
 // Purpose: the text of an MCI error: "MCI Error #<code> (<MCI's message>)
 // at <where>".
@@ -476,7 +467,7 @@ String* framework::CMCIException::Describe(String* result) {
     return result;
 }
 
-S3RE_HOOK(0x006114f0, Win32_ThrowMCIError, decltype(&Win32_ThrowMCIError), Original_Win32_ThrowMCIError, Win32_ThrowMCIError);
+S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 
 // Purpose: throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
@@ -528,8 +519,7 @@ framework::CException::~CException() noexcept(false) {
     framework::DestroyMember(&message);
 }
 
-S3RE_HOOK(0x0060e490, Win32_CStructuredException_Destroy,decltype(&Win32_CStructuredException_Destroy),
-          Original_Win32_CStructuredException_Destroy, Win32_CStructuredException_Destroy);
+S3RE_FUNCTION(0x0060e490, Win32_CStructuredException_Destroy);
 
 // Purpose: destructor of the structured (Windows) exception (frees its message).
 void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* /*edx*/) {

@@ -34,7 +34,7 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <array>
 #include <cstddef>
@@ -66,7 +66,6 @@ constexpr std::uint32_t kEconomyStart = 4;
 constexpr std::uint32_t kNoArea = 0xffffffff;    // area before the first step (Init)
 constexpr std::size_t kRunSlot = 8;              // BlackBoardAgent vtable slot 8 (+0x20): Run
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
 AiLandEvaluation* LandOf(const ComputerPlayer* self) {
     return self->land_evaluation;
 }
@@ -117,8 +116,7 @@ std::uint32_t WordSlot(std::uint32_t value) {
 
 void CComputerPlayer_Step(ComputerPlayer* self, void* edx);
 
-using StepFn = decltype(&CComputerPlayer_Step);
-S3RE_HOOK(0x00550f80, CComputerPlayer_Step, StepFn, Original_CComputerPlayer_Step, CComputerPlayer_Step);
+S3RE_FUNCTION(0x00550f80, CComputerPlayer_Step);
 
 // Purpose: One logic step of a computer player: keeps its land evaluation
 // current, then works on one of its economy areas in turn (the blackboard

@@ -36,7 +36,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -150,8 +150,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
 }  // namespace
 
 void CCentrumCheckAgent_Run(ai::CentrumCheckAgent* self, void* edx);
-using CentrumRunFn = decltype(&CCentrumCheckAgent_Run);
-S3RE_HOOK(0x00560e00, CCentrumCheckAgent_Run, CentrumRunFn, Original_CCentrumCheckAgent_Run, CCentrumCheckAgent_Run);
+S3RE_FUNCTION(0x00560e00, CCentrumCheckAgent_Run);
 
 void CentrumCheckAgent::Run() {
     ++unk0a;

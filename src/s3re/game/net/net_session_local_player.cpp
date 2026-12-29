@@ -24,7 +24,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -68,13 +68,10 @@ void CopyText(char* to, const char* from) {
 
 }  // namespace
 
-using CreateLocalPlayerFn = std::uint32_t (*)(net::NetSession* self, void* edx, const void* name,
-                                              std::uint32_t clan, std::uint32_t text);
 framework::CLocalPlayer* CNetSession_CreateLocalPlayer(net::NetSession* self, void* edx, const s3re::msvc6::String* name,
                                                        std::uint32_t clan, msvc6::String* text);
 
-S3RE_HOOK(0x00470250, CNetSession_CreateLocalPlayer, decltype(&CNetSession_CreateLocalPlayer), Original_CNetSession_CreateLocalPlayer,
-          CNetSession_CreateLocalPlayer);
+S3RE_FUNCTION(0x00470250, CNetSession_CreateLocalPlayer);
 
 // Purpose: creates the local player in the DirectPlay session under the
 // player's name (or the lobby's names), with the player data the others

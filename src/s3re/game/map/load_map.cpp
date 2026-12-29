@@ -55,7 +55,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -83,8 +83,6 @@ constexpr std::uint32_t kDeepWater = 7;     // everything further out
 
 }  // namespace
 
-using PrepareTerrainFn = std::uint32_t (*)(CGameData* world, void* edx);
-
 // Purpose: After a map's landscape is loaded, turns all water into plain water and then gives it depth
 // levels by its distance from the shore (shallow along the coast, deep further out).
 void CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
@@ -106,8 +104,7 @@ void CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
     CGameData_ReplaceTerrainType(world, nullptr, kShoreWaterMark, kShallowWater);
 }
 
-S3RE_HOOK(0x00519540, CGameData_PrepareLoadedTerrain, decltype(&CGameData_PrepareLoadedTerrain), Original_CGameData_PrepareLoadedTerrain,
-          CGameData_PrepareLoadedTerrain);
+S3RE_FUNCTION(0x00519540, CGameData_PrepareLoadedTerrain);
 
 // ---------------------------------------------------------------------------
 // CGameData::LoadMap (0x004fd540)
@@ -770,7 +767,6 @@ void CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* file, const st
     ApplyMissionFixUps(world);
 }
 
-using LoadMapFn = decltype(&CGameData_LoadMap);
-S3RE_HOOK(0x004fd540, CGameData_LoadMap, LoadMapFn, Original_CGameData_LoadMap, CGameData_LoadMap);
+S3RE_FUNCTION(0x004fd540, CGameData_LoadMap);
 
 }  // namespace s3re::game

@@ -22,7 +22,7 @@
 // Only reached under PNG_BACKGROUND (0x80), which the game's DoDecode never
 // sets.
 
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_struct.h"
 
 #include <cstdint>
@@ -37,8 +37,7 @@ void png_do_background(PngRowInfo* info, std::uint8_t* row, const PngColor16* tr
                        const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
                        std::uint16_t** gamma16To1, std::int32_t gammaShift);
 
-using PngDoBackgroundFn = decltype(&png_do_background);
-S3RE_HOOK(0x005a7900, png_do_background, PngDoBackgroundFn, Original_png_do_background, png_do_background);
+S3RE_FUNCTION(0x005a7900, png_do_background);
 
 namespace {
 

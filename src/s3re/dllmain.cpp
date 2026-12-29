@@ -1,13 +1,10 @@
 // The direct build has no DLL: s3re.exe's main (src/host/host_main.cpp) calls
 // StartProgram here, and the program's TLS callback does the shutdown.
 //
-// s3re.dll: loaded into the original S3.EXE by s3re_launcher before any game
-// code runs. Installs the hooks that redirect original functions to our
-// reimplementations.
+// Opens the log, fills the game's variables and starts the tooling before any game code runs.
 
 #include "common/word_size.h"
 #include "crash_log.h"
-#include "hooks.h"
 #include "host/host_mode.h"
 #include "host/our_data.h"
 #include "log.h"
@@ -68,12 +65,12 @@ void Startup(HMODULE self) {
     s3re::crash::Install();
 
     if (!IsExpectedGameBuild()) {
-        S3RE_LOG("unexpected host executable; no hooks installed, game runs unmodified");
+        S3RE_LOG("unexpected host executable; the tooling is not started");
         return;
     }
-    s3re::pristine::SnapshotGameCode();  // before the hooks' jumps are written
-    if (!s3re::hooks::InstallAll()) {
-        S3RE_LOG("hook installation failed; game runs unmodified");
+    s3re::pristine::SnapshotGameCode();
+    if (!s3re::host::Start()) {
+        S3RE_LOG("the start failed");
     }
     s3re::tooling::StartExitTimer();
     s3re::tooling::InstallWindowedMode();
@@ -85,8 +82,6 @@ void Startup(HMODULE self) {
 
 void Shutdown() {
     S3RE_LOG("process detaching");
-    s3re::hooks::LogCallCounts();
-    s3re::hooks::UninstallAll();
     s3re::trace::CloseDeterminismTrace();
     s3re::log::Close();
 }

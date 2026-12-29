@@ -23,7 +23,7 @@
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/drawing.h"
 
@@ -131,8 +131,7 @@ std::int32_t CTextView_Reflow(ui::CTextView* self, void*) {
     return static_cast<std::int32_t>(self->max_lines);
 }
 
-S3RE_HOOK(0x00421210, DirectX_CSurface_ReleaseDC, decltype(&DirectX_CSurface_ReleaseDC),
-          Original_DirectX_CSurface_ReleaseDC, DirectX_CSurface_ReleaseDC);
-S3RE_HOOK(0x00420eb0, CTextView_Reflow, decltype(&CTextView_Reflow), Original_CTextView_Reflow, CTextView_Reflow);
+S3RE_FUNCTION(0x00421210, DirectX_CSurface_ReleaseDC);
+S3RE_FUNCTION(0x00420eb0, CTextView_Reflow);
 
 }  // namespace s3re::game

@@ -33,7 +33,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
 
@@ -97,16 +97,11 @@ void Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
 std::int32_t Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
 std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);
 
-using HexToDecFn = decltype(&Crt_InputHexToDec);
-S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
-using IncFn = decltype(&Crt_InputInc);
-S3RE_HOOK(0x00629a6d, Crt_InputInc, IncFn, Original_Crt_InputInc, Crt_InputInc);
-using UnIncFn = decltype(&Crt_InputUnInc);
-S3RE_HOOK(0x00629a87, Crt_InputUnInc, UnIncFn, Original_Crt_InputUnInc, Crt_InputUnInc);
-using WhiteOutFn = decltype(&Crt_InputWhiteOut);
-S3RE_HOOK(0x00629a9e, Crt_InputWhiteOut, WhiteOutFn, Original_Crt_InputWhiteOut, Crt_InputWhiteOut);
-using InputFn = decltype(&Crt_Input);
-S3RE_HOOK(0x00629011, Crt_Input, InputFn, Original_Crt_Input, Crt_Input);
+S3RE_FUNCTION(0x00629a36, Crt_InputHexToDec);
+S3RE_FUNCTION(0x00629a6d, Crt_InputInc);
+S3RE_FUNCTION(0x00629a87, Crt_InputUnInc);
+S3RE_FUNCTION(0x00629a9e, Crt_InputWhiteOut);
+S3RE_FUNCTION(0x00629011, Crt_Input);
 
 namespace {
 

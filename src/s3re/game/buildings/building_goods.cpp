@@ -50,7 +50,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -114,9 +114,6 @@ void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std:
 
 }  // namespace
 
-using GetInputFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t building,
-                                     std::uint32_t goods);
-
 // Purpose: Every building takes in up to three kinds of goods (a construction site takes building
 // materials). For one kind of goods, this reads the link to the next building in the area's 'wants
 // these goods' list.
@@ -144,15 +141,10 @@ void CGameData_SetBuildingInputWord24(CGameData* world, void*, std::uint32_t bui
     SetWord(world, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
 }
 
-S3RE_HOOK(0x004df150, CGameData_BuildingInputWord2A, decltype(&CGameData_BuildingInputWord2A), Original_CGameData_BuildingInputWord2A,
-          CGameData_BuildingInputWord2A);
-S3RE_HOOK(0x004df220, CGameData_BuildingInputWord24, decltype(&CGameData_BuildingInputWord24), Original_CGameData_BuildingInputWord24,
-          CGameData_BuildingInputWord24);
-S3RE_HOOK(0x004df2f0, CGameData_SetBuildingInputWord2A, decltype(&CGameData_SetBuildingInputWord2A), Original_CGameData_SetBuildingInputWord2A,
-          CGameData_SetBuildingInputWord2A);
-using SetInputFn = decltype(&CGameData_SetBuildingInputWord24);
-S3RE_HOOK(0x004df3c0, CGameData_SetBuildingInputWord24, SetInputFn, Original_CGameData_SetBuildingInputWord24,
-          CGameData_SetBuildingInputWord24);
+S3RE_FUNCTION(0x004df150, CGameData_BuildingInputWord2A);
+S3RE_FUNCTION(0x004df220, CGameData_BuildingInputWord24);
+S3RE_FUNCTION(0x004df2f0, CGameData_SetBuildingInputWord2A);
+S3RE_FUNCTION(0x004df3c0, CGameData_SetBuildingInputWord24);
 
 namespace {
 
@@ -226,12 +218,8 @@ void CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void*, std::uint
     }
 }
 
-using AddRequestFn = decltype(&CGameData_AddBuildingGoodsRequest);
-S3RE_HOOK(0x004ddf30, CGameData_AddBuildingGoodsRequest, AddRequestFn, Original_CGameData_AddBuildingGoodsRequest,
-          CGameData_AddBuildingGoodsRequest);
-using RemoveRequestsFn = decltype(&CGameData_RemoveBuildingFromAreaRequests);
-S3RE_HOOK(0x004def80, CGameData_RemoveBuildingFromAreaRequests, RemoveRequestsFn,
-          Original_CGameData_RemoveBuildingFromAreaRequests, CGameData_RemoveBuildingFromAreaRequests);
+S3RE_FUNCTION(0x004ddf30, CGameData_AddBuildingGoodsRequest);
+S3RE_FUNCTION(0x004def80, CGameData_RemoveBuildingFromAreaRequests);
 
 // ---------------------------------------------------------------------------
 // CGameData::GoodsRequestPriority (0x004ff380): (amount, coming) -> 64000 -
@@ -251,8 +239,6 @@ std::uint32_t CGameData_GoodsRequestPriority(CGameData*, void*, std::uint32_t am
     return kEmptyPriority - amount * kPerUnitThere - coming * kPerUnitComing;  // 32-bit wrap as in the original
 }
 
-using PriorityFn = decltype(&CGameData_GoodsRequestPriority);
-S3RE_HOOK(0x004ff380, CGameData_GoodsRequestPriority, PriorityFn, Original_CGameData_GoodsRequestPriority,
-          CGameData_GoodsRequestPriority);
+S3RE_FUNCTION(0x004ff380, CGameData_GoodsRequestPriority);
 
 }  // namespace s3re::game

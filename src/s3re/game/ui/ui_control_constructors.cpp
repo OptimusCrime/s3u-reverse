@@ -89,7 +89,7 @@
 #include "game/ui/control_building.h"
 #include "game/ui/list_view_access.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
@@ -320,17 +320,10 @@ s3re::game::CVScrollBar* CVScrollBar_Construct(CVScrollBar* control, void*, cons
     });
 }
 
-using DialogConstructFn = decltype(&CDialog_Construct);
-S3RE_HOOK(0x00427850, CDialog_Construct, DialogConstructFn, Original_CDialog_Construct, CDialog_Construct);
-using ProgressConstructFn = decltype(&CProgressBar_Construct);
-S3RE_HOOK(0x00422ef0, CProgressBar_Construct, ProgressConstructFn, Original_CProgressBar_Construct,
-          CProgressBar_Construct);
-using UpDownConstructFn = decltype(&CUpDown_Construct);
-S3RE_HOOK(0x00422830, CUpDown_Construct, UpDownConstructFn, Original_CUpDown_Construct, CUpDown_Construct);
-using ScrollBarConstructFn = decltype(&CVScrollBar_Construct);
-S3RE_HOOK(0x0041df70, CVScrollBar_Construct, ScrollBarConstructFn, Original_CVScrollBar_Construct,
-          CVScrollBar_Construct);
-using ListViewConstructFn = decltype(&CListView_Construct);
-S3RE_HOOK(0x00423540, CListView_Construct, ListViewConstructFn, Original_CListView_Construct, CListView_Construct);
+S3RE_FUNCTION(0x00427850, CDialog_Construct);
+S3RE_FUNCTION(0x00422ef0, CProgressBar_Construct);
+S3RE_FUNCTION(0x00422830, CUpDown_Construct);
+S3RE_FUNCTION(0x0041df70, CVScrollBar_Construct);
+S3RE_FUNCTION(0x00423540, CListView_Construct);
 
 }  // namespace s3re::game

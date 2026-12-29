@@ -55,7 +55,7 @@
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "system/clock.h"
 #include "game/framework/thread_layout.h"
@@ -80,8 +80,6 @@ std::uint32_t Win32_CMessagedThread_PostThreadMessage(
 namespace s3re::game {
 
 using lobby::CHelperThread;
-
-using Thread0Fn = std::uint32_t (*)(void* self, void* edx);
 
 s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(s3re::game::lobby::CHelperThread* self, void* edx, lobby_protocol::LobbyProtocol* protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
@@ -174,9 +172,7 @@ void ReceiveFramesLocked(CHelperThread* thread, framework::CLock* lock, char* bu
 
 }  // namespace
 
-using Thread4Fn = decltype(&LobbyClient_CHelperThread_Construct);
-S3RE_HOOK(0x005c43c0, LobbyClient_CHelperThread_Construct, Thread4Fn, Original_LobbyClient_CHelperThread_Construct,
-          LobbyClient_CHelperThread_Construct);
+S3RE_FUNCTION(0x005c43c0, LobbyClient_CHelperThread_Construct);
 
 // The class's vtables (the constructor and the destructor store them).
 static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {
@@ -213,8 +209,7 @@ s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(CHelperThr
     return HelperThread_ConstructPart(thread, protocol, session, lock, mostDerived);
 }
 
-S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CHelperThread_OnIdle), Original_LobbyClient_CHelperThread_OnIdle,
-          LobbyClient_CHelperThread_OnIdle);
+S3RE_FUNCTION(0x005c4520, LobbyClient_CHelperThread_OnIdle);
 
 // Purpose: the worker thread's idle work: waits up to half a second on the
 // lobby socket and hands every received frame to the protocol handler; a

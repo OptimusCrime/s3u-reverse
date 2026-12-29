@@ -39,7 +39,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
@@ -269,7 +269,6 @@ void* Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* s
     return pen;
 }
 
-using InitFn = decltype(&Dialog_Init);
-S3RE_HOOK(0x00416190, Dialog_Init, InitFn, Original_Dialog_Init, Dialog_Init);
+S3RE_FUNCTION(0x00416190, Dialog_Init);
 
 }  // namespace s3re::game

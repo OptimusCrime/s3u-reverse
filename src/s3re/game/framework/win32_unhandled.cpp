@@ -46,7 +46,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/string.h"
@@ -187,12 +187,9 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
 void Win32_CThread_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self, void* edx, std::uint32_t kind,
                                                  void* exception);
-using HandleUnhandledFn = decltype(&Win32_CThread_HandleUnhandledException);
 
-S3RE_HOOK(0x0060e5e0, Win32_CThread_HandleUnhandledException, HandleUnhandledFn,
-          Original_Win32_CThread_HandleUnhandledException, Win32_CThread_HandleUnhandledException);
-S3RE_HOOK(0x0060f010, Win32_CApplication_HandleUnhandledException, decltype(&Win32_CApplication_HandleUnhandledException),
-          Original_Win32_CApplication_HandleUnhandledException, Win32_CApplication_HandleUnhandledException);
+S3RE_FUNCTION(0x0060e5e0, Win32_CThread_HandleUnhandledException);
+S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
 
 // Purpose: reports an exception that ended a framework thread: tells the
 // parent (or the application) thread by a message so that it can react;

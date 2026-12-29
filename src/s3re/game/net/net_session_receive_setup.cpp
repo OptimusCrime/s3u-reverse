@@ -59,7 +59,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/error_hook.h"
@@ -285,11 +285,9 @@ void UpdateWhileOpen(net::NetSession* self) {
 
 }  // namespace
 
-using ReceiveSetupMessageFn = std::uint32_t (*)(net::NetSession* self, void* edx);
 std::uint32_t CNetSession_ReceiveSetupMessage(net::NetSession* self, void* edx);
 
-S3RE_HOOK(0x00470e10, CNetSession_ReceiveSetupMessage, decltype(&CNetSession_ReceiveSetupMessage),
-          Original_CNetSession_ReceiveSetupMessage, CNetSession_ReceiveSetupMessage);
+S3RE_FUNCTION(0x00470e10, CNetSession_ReceiveSetupMessage);
 
 // Purpose: In the network game lobby, takes one message of the game setup
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the

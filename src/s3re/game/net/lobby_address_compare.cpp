@@ -26,7 +26,7 @@
 #include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <algorithm>
@@ -87,11 +87,9 @@ std::uint32_t Lobby_CServerData_Equal(const lobby::ServerData* self, void* edx, 
 std::uint32_t Lobby_CSocketAddress_Equal(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 std::uint32_t Lobby_CSocketAddress_Less(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
 
-S3RE_HOOK(0x005e1cb0, Lobby_CServerData_Equal, decltype(&Lobby_CServerData_Equal), Original_Lobby_CServerData_Equal, Lobby_CServerData_Equal);
-S3RE_HOOK(0x005ed220, Lobby_CSocketAddress_Equal, decltype(&Lobby_CSocketAddress_Equal), Original_Lobby_CSocketAddress_Equal,
-          Lobby_CSocketAddress_Equal);
-S3RE_HOOK(0x005ed3e0, Lobby_CSocketAddress_Less, decltype(&Lobby_CSocketAddress_Less), Original_Lobby_CSocketAddress_Less,
-          Lobby_CSocketAddress_Less);
+S3RE_FUNCTION(0x005e1cb0, Lobby_CServerData_Equal);
+S3RE_FUNCTION(0x005ed220, Lobby_CSocketAddress_Equal);
+S3RE_FUNCTION(0x005ed3e0, Lobby_CSocketAddress_Less);
 
 // Purpose: Tells whether two entries of the lobby's server list are the
 // same (both strings, probably name and address, equal).

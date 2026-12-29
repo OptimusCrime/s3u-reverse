@@ -55,7 +55,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/replacements.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -89,8 +89,6 @@ constexpr std::uint32_t kUnk504 = 300;
 constexpr std::uint32_t kUnk50c = 500;
 
 std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
-    using Fn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                 std::uint32_t);
     return TileDistance(x1, y1, x2, y2);
 }
 
@@ -100,10 +98,6 @@ bool IsMilitary(BuildingType type) {
 }
 
 }  // namespace
-
-using NearFn = std::uint32_t (*)(std::uint32_t type, std::uint32_t x, std::uint32_t y,
-                                 std::uint32_t distance, std::uint32_t player);
-using ResetGroupFn = std::uint32_t (*)(std::uint32_t player, std::uint32_t group);
 
 std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);
 std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
@@ -116,21 +110,14 @@ void AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_
 std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
 s3re::game::ai::AiArmyState* AI_ArmyState_Reset(AiArmyState* self, void* edx);
 
-using HasNoteFn = decltype(&AI_HasSiteNoteInArea);
-S3RE_HOOK(0x00571d00, AI_HasSiteNoteInArea, HasNoteFn, Original_AI_HasSiteNoteInArea, AI_HasSiteNoteInArea);
-S3RE_HOOK(0x00571d90, AI_HasBuildingNear, decltype(&AI_HasBuildingNear), Original_AI_HasBuildingNear, AI_HasBuildingNear);
-S3RE_HOOK(0x00571e30, AI_CountBuildingsNear, decltype(&AI_CountBuildingsNear), Original_AI_CountBuildingsNear, AI_CountBuildingsNear);
-using NextMilitaryFn = decltype(&AI_NextGarrisonedMilitaryBuilding);
-S3RE_HOOK(0x00571ee0, AI_NextGarrisonedMilitaryBuilding, NextMilitaryFn, Original_AI_NextGarrisonedMilitaryBuilding,
-          AI_NextGarrisonedMilitaryBuilding);
-using BasicEconomyFn = decltype(&AI_CheckBasicEconomy);
-S3RE_HOOK(0x005720c0, AI_CheckBasicEconomy, BasicEconomyFn, Original_AI_CheckBasicEconomy, AI_CheckBasicEconomy);
-using CountNodeBuildingsFn = decltype(&AI_CountNodeBuildingsByType);
-S3RE_HOOK(0x00572420, AI_CountNodeBuildingsByType, CountNodeBuildingsFn, Original_AI_CountNodeBuildingsByType,
-          AI_CountNodeBuildingsByType);
-S3RE_HOOK(0x005930f0, AI_ResetUnitGroup,decltype(&AI_ResetUnitGroup), Original_AI_ResetUnitGroup, AI_ResetUnitGroup);
-using ArmyResetFn = decltype(&AI_ArmyState_Reset);
-S3RE_HOOK(0x00593f50, AI_ArmyState_Reset, ArmyResetFn, Original_AI_ArmyState_Reset, AI_ArmyState_Reset);
+S3RE_FUNCTION(0x00571d00, AI_HasSiteNoteInArea);
+S3RE_FUNCTION(0x00571d90, AI_HasBuildingNear);
+S3RE_FUNCTION(0x00571e30, AI_CountBuildingsNear);
+S3RE_FUNCTION(0x00571ee0, AI_NextGarrisonedMilitaryBuilding);
+S3RE_FUNCTION(0x005720c0, AI_CheckBasicEconomy);
+S3RE_FUNCTION(0x00572420, AI_CountNodeBuildingsByType);
+S3RE_FUNCTION(0x005930f0, AI_ResetUnitGroup);
+S3RE_FUNCTION(0x00593f50, AI_ArmyState_Reset);
 
 // Purpose: Whether the computer player already has a building order for
 // this type (or a ground request for another type) in an economy area,
@@ -197,7 +184,6 @@ std::uint32_t AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::ui
 // going round the building ids (probably to pick the next one to take
 // soldiers from or to check).
 std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
-    using LookupFn = std::uint32_t (*)(std::uint32_t id);
     const auto player = static_cast<std::uint8_t>(playerArg);
     const auto last = static_cast<std::uint16_t>(g_aiWorld.get()->building_high_water);
     // 0x571ef4..0x571f06: the id after `start`, or 0.

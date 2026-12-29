@@ -64,7 +64,7 @@
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/game_settings_vectors.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/except.h"
 #include "watcom/vector_base.h"
@@ -351,9 +351,7 @@ void Resolver::Run() {
 }  // namespace
 
 void GameSettings_ResolveTeamRequests(GameSettings* self, void* edx);
-using ResolveFn = std::uint32_t (*)(GameSettings* self, void* edx);
-S3RE_HOOK(0x004360e0, GameSettings_ResolveTeamRequests, decltype(&GameSettings_ResolveTeamRequests), Original_GameSettings_ResolveTeamRequests,
-          GameSettings_ResolveTeamRequests);
+S3RE_FUNCTION(0x004360e0, GameSettings_ResolveTeamRequests);
 
 // Purpose: On the host, moves the players who asked for another team
 // (party) there, oldest request first, as far as the teams' free slots

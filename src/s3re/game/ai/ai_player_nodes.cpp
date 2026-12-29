@@ -17,7 +17,7 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -30,11 +30,8 @@ using namespace ai;
 AiAreaNode** AI_FindNode(AiAreaNode** out, std::uint32_t player, std::uint32_t area);
 std::uint32_t AI_IsForceProduction(std::uint32_t player, std::uint32_t area);
 
-using FindNodeFn = decltype(&AI_FindNode);
-S3RE_HOOK(0x00573be0, AI_FindNode, FindNodeFn, Original_AI_FindNode, AI_FindNode);
-using ForceProductionFn = decltype(&AI_IsForceProduction);
-S3RE_HOOK(0x00572fa0, AI_IsForceProduction, ForceProductionFn, Original_AI_IsForceProduction,
-          AI_IsForceProduction);
+S3RE_FUNCTION(0x00573be0, AI_FindNode);
+S3RE_FUNCTION(0x00572fa0, AI_IsForceProduction);
 
 // Purpose: Finds a computer player's data for one economy area (its build
 // priorities, building counts and flags).

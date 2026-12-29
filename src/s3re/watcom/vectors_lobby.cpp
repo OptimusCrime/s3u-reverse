@@ -63,7 +63,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>
@@ -139,39 +139,22 @@ std::uint32_t ElementVectorDestructor_5de9d0(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<ImageDescription>>(self);
 }
 
-S3RE_HOOK(0x00541690, VectorDestructor_541690, decltype(&VectorDestructor_541690), Original_VectorDestructor_541690,
-          VectorDestructor_541690);
-S3RE_HOOK(0x005f3de0, VectorDestructor_5f3de0, decltype(&VectorDestructor_5f3de0), Original_VectorDestructor_5f3de0,
-          VectorDestructor_5f3de0);
-S3RE_HOOK(0x0044c4e0, ElementVectorDestructor_44c4e0, decltype(&ElementVectorDestructor_44c4e0),
-          Original_ElementVectorDestructor_44c4e0, ElementVectorDestructor_44c4e0);
-S3RE_HOOK(0x005de450, ElementVectorDestructor_5de450, decltype(&ElementVectorDestructor_5de450),
-          Original_ElementVectorDestructor_5de450, ElementVectorDestructor_5de450);
-S3RE_HOOK(0x0044c580, ElementVectorDestructor_44c580, decltype(&ElementVectorDestructor_44c580),
-          Original_ElementVectorDestructor_44c580, ElementVectorDestructor_44c580);
-S3RE_HOOK(0x00458980, ElementVectorDestructor_458980, decltype(&ElementVectorDestructor_458980),
-          Original_ElementVectorDestructor_458980, ElementVectorDestructor_458980);
-S3RE_HOOK(0x0044cbe0, ElementVectorDestructor_44cbe0, decltype(&ElementVectorDestructor_44cbe0),
-          Original_ElementVectorDestructor_44cbe0, ElementVectorDestructor_44cbe0);
-S3RE_HOOK(0x00458d80, ElementVectorDestructor_458d80, decltype(&ElementVectorDestructor_458d80),
-          Original_ElementVectorDestructor_458d80, ElementVectorDestructor_458d80);
-S3RE_HOOK(0x0044cb20, ElementVectorDestructor_44cb20, decltype(&ElementVectorDestructor_44cb20),
-          Original_ElementVectorDestructor_44cb20, ElementVectorDestructor_44cb20);
-S3RE_HOOK(0x005dfd90, ElementVectorDestructor_5dfd90, decltype(&ElementVectorDestructor_5dfd90),
-          Original_ElementVectorDestructor_5dfd90, ElementVectorDestructor_5dfd90);
-S3RE_HOOK(0x005dd760, ElementVectorDestructor_5dd760, decltype(&ElementVectorDestructor_5dd760),
-          Original_ElementVectorDestructor_5dd760, ElementVectorDestructor_5dd760);
-S3RE_HOOK(0x005dd8a0, ElementVectorDestructor_5dd8a0, decltype(&ElementVectorDestructor_5dd8a0),
-          Original_ElementVectorDestructor_5dd8a0, ElementVectorDestructor_5dd8a0);
-S3RE_HOOK(0x005dd9c0, ElementVectorDestructor_5dd9c0, decltype(&ElementVectorDestructor_5dd9c0),
-          Original_ElementVectorDestructor_5dd9c0, ElementVectorDestructor_5dd9c0);
-S3RE_HOOK(0x005df7a0, ElementVectorDestructor_5df7a0, decltype(&ElementVectorDestructor_5df7a0),
-          Original_ElementVectorDestructor_5df7a0, ElementVectorDestructor_5df7a0);
-S3RE_HOOK(0x005ddba0, ElementVectorDestructor_5ddba0, decltype(&ElementVectorDestructor_5ddba0),
-          Original_ElementVectorDestructor_5ddba0, ElementVectorDestructor_5ddba0);
-S3RE_HOOK(0x005e0390, ElementVectorDestructor_5e0390, decltype(&ElementVectorDestructor_5e0390),
-          Original_ElementVectorDestructor_5e0390, ElementVectorDestructor_5e0390);
-S3RE_HOOK(0x005de9d0, ElementVectorDestructor_5de9d0, decltype(&ElementVectorDestructor_5de9d0),
-          Original_ElementVectorDestructor_5de9d0, ElementVectorDestructor_5de9d0);
+S3RE_FUNCTION(0x00541690, VectorDestructor_541690);
+S3RE_FUNCTION(0x005f3de0, VectorDestructor_5f3de0);
+S3RE_FUNCTION(0x0044c4e0, ElementVectorDestructor_44c4e0);
+S3RE_FUNCTION(0x005de450, ElementVectorDestructor_5de450);
+S3RE_FUNCTION(0x0044c580, ElementVectorDestructor_44c580);
+S3RE_FUNCTION(0x00458980, ElementVectorDestructor_458980);
+S3RE_FUNCTION(0x0044cbe0, ElementVectorDestructor_44cbe0);
+S3RE_FUNCTION(0x00458d80, ElementVectorDestructor_458d80);
+S3RE_FUNCTION(0x0044cb20, ElementVectorDestructor_44cb20);
+S3RE_FUNCTION(0x005dfd90, ElementVectorDestructor_5dfd90);
+S3RE_FUNCTION(0x005dd760, ElementVectorDestructor_5dd760);
+S3RE_FUNCTION(0x005dd8a0, ElementVectorDestructor_5dd8a0);
+S3RE_FUNCTION(0x005dd9c0, ElementVectorDestructor_5dd9c0);
+S3RE_FUNCTION(0x005df7a0, ElementVectorDestructor_5df7a0);
+S3RE_FUNCTION(0x005ddba0, ElementVectorDestructor_5ddba0);
+S3RE_FUNCTION(0x005e0390, ElementVectorDestructor_5e0390);
+S3RE_FUNCTION(0x005de9d0, ElementVectorDestructor_5de9d0);
 
 }  // namespace s3re::watcom

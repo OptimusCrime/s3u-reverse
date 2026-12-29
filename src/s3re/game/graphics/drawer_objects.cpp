@@ -35,7 +35,7 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,9 +65,7 @@ std::uint32_t AnimationId(std::uint32_t index) {
 
 void CDrawer_QueueCellObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                              std::uint32_t row, std::uint32_t x, std::uint32_t y);
-using QueueCellObjectFn = decltype(&CDrawer_QueueCellObject);
-S3RE_HOOK(0x004d5a50, CDrawer_QueueCellObject, QueueCellObjectFn, Original_CDrawer_QueueCellObject,
-          CDrawer_QueueCellObject);
+S3RE_FUNCTION(0x004d5a50, CDrawer_QueueCellObject);
 
 // Purpose: Queues the shadow and the sprite of an animated object of a map
 // cell (from the draw data) for drawing in the frame.

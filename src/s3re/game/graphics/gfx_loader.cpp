@@ -97,7 +97,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -196,32 +196,6 @@ static_assert(offsetof(GfxFileHeader, textTable) == 0x34);
 static_assert(offsetof(GfxFileHeader, paletteTable) == 0x50);
 
 using watcom::StringVector;
-
-using MemberFn = std::uint32_t (*)(void* self, void* edx);
-using DeletingFn = void* (*)(void* self, void* edx, std::uint32_t flags);
-using ThrowAtFn = void (*)(const char* text, const char* file, std::uint32_t line);
-using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                   std::uint32_t error, const String* message);
-using ThrowHResultFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                std::uint32_t result, const String* message);
-using CFileNotFoundConstructFn = void* (*)(void* self, void* edx, const char* name,
-                                           std::uint32_t mostDerived);
-using IndexFn = std::uint32_t (*)(void* vector, void* edx, std::uint32_t index);
-using VectorConstructFn = void* (*)(void* vector, void* edx, std::uint32_t capacity, std::uint32_t grow);
-using InsertAtFn = std::uint32_t (*)(void* vector, void* edx, std::uint32_t index, const String* value);
-using NotEqualTextFn = bool (*)(const String* self, const char* text);
-using CompareTextFn = std::int32_t (*)(const String* self, void* edx, const char* text);
-using RemovableFn = std::uint32_t (*)(void* self, void* edx, const String* path, std::uint32_t otherwise);
-using DetachMemoryFn = std::int32_t (*)(std::uint32_t start, std::uint32_t size);
-using FileOpenFn = std::uint32_t (*)(void* self, void* edx, const char* name, std::uint32_t access,
-                                     std::uint32_t share, void* security, std::uint32_t disposition,
-                                     std::uint32_t flags, void* templateFile);
-using FileGetSizeFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t* high);
-using MappingMapViewFn = std::uint32_t (*)(void* self, void* edx, std::uint32_t access,
-                                           std::uint32_t offsetHigh, std::uint32_t offsetLow,
-                                           std::uint32_t size);
-using SetShadowSpanFn = void (*)(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
-                                 std::uint32_t mask1c, std::uint32_t method);
 
 const char* CStr(const String* s) {
     return msvc6::detail::CStr(s);
@@ -360,13 +334,7 @@ void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::ui
 void CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
                         std::uint32_t detachMode, std::uint32_t groupSet);
 
-using GfxDeletingFn = decltype(&CGraphicsData_DeletingDestroy);
-using GfxDestroyFn = decltype(&CGraphicsData_Destroy);
-using GfxFindDirectoryFn = decltype(&CGraphicsData_FindDirectoryContainingFile);
-using GfxOpenFn = decltype(&CGraphicsData_Open);
-
-S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, decltype(&CGraphicsData_Construct), Original_CGraphicsData_Construct,
-          CGraphicsData_Construct);
+S3RE_FUNCTION(0x005f67c0, CGraphicsData_Construct);
 
 gfx::CGraphicsData::CGraphicsData() {
     name.allocator = 0;  // the original's is an uninitialized local (known difference)
@@ -393,7 +361,7 @@ s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(CGraphicsData* self, voi
     return ::new (self) CGraphicsData();
 }
 
-S3RE_HOOK(0x005f68b0, CGraphicsData_Destroy, GfxDestroyFn, Original_CGraphicsData_Destroy, CGraphicsData_Destroy);
+S3RE_FUNCTION(0x005f68b0, CGraphicsData_Destroy);
 
 gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
     if (views[0] != nullptr) {
@@ -414,8 +382,7 @@ void CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) 
     self->CGraphicsData::~CGraphicsData();
 }
 
-S3RE_HOOK(0x005f6890, CGraphicsData_DeletingDestroy, GfxDeletingFn, Original_CGraphicsData_DeletingDestroy,
-          CGraphicsData_DeletingDestroy);
+S3RE_FUNCTION(0x005f6890, CGraphicsData_DeletingDestroy);
 
 // Purpose: the compiler-generated "delete this object" entry of the vtable.
 gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t flags) {
@@ -426,8 +393,7 @@ gfx::CGraphicsData* CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData
     return self;
 }
 
-S3RE_HOOK(0x005f6a10, CGraphicsData_FindDirectoryContainingFile, GfxFindDirectoryFn,
-          Original_CGraphicsData_FindDirectoryContainingFile, CGraphicsData_FindDirectoryContainingFile);
+S3RE_FUNCTION(0x005f6a10, CGraphicsData_FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
@@ -478,8 +444,7 @@ String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, void* /*edx*/,
     return result;
 }
 
-S3RE_HOOK(0x005fa7c0, CGraphicsData_DetachFromMedium, decltype(&CGraphicsData_DetachFromMedium), Original_CGraphicsData_DetachFromMedium,
-          CGraphicsData_DetachFromMedium);
+S3RE_FUNCTION(0x005fa7c0, CGraphicsData_DetachFromMedium);
 
 // Purpose: when the graphics come from a CD (or removable drive), copies
 // all mapped files into memory so the CD can be taken out.
@@ -505,7 +470,7 @@ void CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* /*edx*/, std
     }
 }
 
-S3RE_HOOK(0x005f6fd0, CGraphicsData_Open, GfxOpenFn, Original_CGraphicsData_Open, CGraphicsData_Open);
+S3RE_FUNCTION(0x005f6fd0, CGraphicsData_Open);
 
 // Purpose: loads the graphics: finds the GFX folder, maps every graphics
 // file of the screen's pixel format into memory and records where its

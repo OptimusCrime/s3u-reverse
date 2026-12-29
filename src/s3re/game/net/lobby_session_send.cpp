@@ -23,7 +23,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/throw.h"
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
@@ -50,13 +50,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re:
 s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
 
 using lobby::LobbySession;
-
-using Send2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Send6Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                  std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
-using Send10Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                   std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                   std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10);
 
 void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* edx, const s3re::game::lobby::Group* group,
                                                               std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4,
@@ -111,8 +104,7 @@ void SendLocked(LobbySession* session, Build build) {
 
 }  // namespace
 
-S3RE_HOOK(0x005caa90, LobbyClient_CLobbySession_UpdateGroup,decltype(&LobbyClient_CLobbySession_UpdateGroup), Original_LobbyClient_CLobbySession_UpdateGroup,
-          LobbyClient_CLobbySession_UpdateGroup);
+S3RE_FUNCTION(0x005caa90, LobbyClient_CLobbySession_UpdateGroup);
 
 // Purpose: sends the lobby server a group's changed settings.
 void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
@@ -125,8 +117,7 @@ void LobbyClient_CLobbySession_UpdateGroup(lobby::LobbySession* self, void* /*ed
     });
 }
 
-S3RE_HOOK(0x005caf60, LobbyClient_CLobbySession_RemoveGroup,decltype(&LobbyClient_CLobbySession_RemoveGroup), Original_LobbyClient_CLobbySession_RemoveGroup,
-          LobbyClient_CLobbySession_RemoveGroup);
+S3RE_FUNCTION(0x005caf60, LobbyClient_CLobbySession_RemoveGroup);
 
 // Purpose: asks the lobby server to remove a group from its parent group.
 void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,
@@ -138,8 +129,7 @@ void LobbyClient_CLobbySession_RemoveGroup(lobby::LobbySession* self, void* /*ed
     });
 }
 
-S3RE_HOOK(0x005cb000, LobbyClient_CLobbySession_SendGameStatus,decltype(&LobbyClient_CLobbySession_SendGameStatus),
-          Original_LobbyClient_CLobbySession_SendGameStatus, LobbyClient_CLobbySession_SendGameStatus);
+S3RE_FUNCTION(0x005cb000, LobbyClient_CLobbySession_SendGameStatus);
 
 // Purpose: sends the lobby server the status of a game group.
 void LobbyClient_CLobbySession_SendGameStatus(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::Group* group,

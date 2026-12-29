@@ -46,7 +46,7 @@
 #include "game/raw.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/exceptions.h"
 #include "system/threads.h"
@@ -88,14 +88,6 @@ using framework::CLandscapeSurface;
 using framework::CSimpleSurface;
 
 }  // namespace
-
-using ThrowIfFailedFn = std::uint32_t (*)(std::int32_t hr, const char* where);
-using CheckResultFn = std::int32_t (*)(framework::CSimpleSurface* self, void* edx, std::int32_t hr, const char* where);
-using DDBltFn = std::uint32_t (*)(framework::CSimpleSurface* self, void* edx, const PixelRect* dst, framework::CSimpleSurface* src,
-                                  const PixelRect* srcRect, std::uint32_t flags, void* fx);
-
-using DDBltFastFn = std::uint32_t (*)(framework::CSimpleSurface* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                      framework::CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags);
 
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
@@ -143,8 +135,7 @@ void ThrowGameException(ExceptionCtor<Exception> ctor, const msvc6::ThrowInfo* t
 
 }  // namespace
 
-S3RE_HOOK(0x00405d10, DirectX_ThrowIfDDFailed, decltype(&DirectX_ThrowIfDDFailed), Original_DirectX_ThrowIfDDFailed,
-          DirectX_ThrowIfDDFailed);
+S3RE_FUNCTION(0x00405d10, DirectX_ThrowIfDDFailed);
 
 // Purpose: Turns a failed DirectDraw call into the game's C++ exception
 // (CDirectDrawException with the error code and the name of the call); the
@@ -156,8 +147,7 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where) {
     return 0;
 }
 
-S3RE_HOOK(0x005bb890, DirectX_ThrowIfDPFailed, decltype(&DirectX_ThrowIfDPFailed), Original_DirectX_ThrowIfDPFailed,
-          DirectX_ThrowIfDPFailed);
+S3RE_FUNCTION(0x005bb890, DirectX_ThrowIfDPFailed);
 
 // Purpose: Turns a failed DirectPlay call (network play) into the game's
 // C++ exception (CDirectPlayException); unlike the DirectDraw check, any
@@ -169,8 +159,7 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where) {
     return 0;
 }
 
-S3RE_HOOK(0x005bf2e0, DirectX_CSimpleSurface_CheckResult, decltype(&DirectX_CSimpleSurface_CheckResult), Original_DirectX_CSimpleSurface_CheckResult,
-          DirectX_CSimpleSurface_CheckResult);
+S3RE_FUNCTION(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);
 
 // Purpose: Checks the result of a DirectDraw call on a surface: a lost
 // surface is restored through its owner, other failures become the game's
@@ -184,7 +173,7 @@ std::int32_t DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self,
     return hr;
 }
 
-S3RE_HOOK(0x005bf0c0, DirectX_CSimpleSurface_DDBlt, decltype(&DirectX_CSimpleSurface_DDBlt), Original_DirectX_CSimpleSurface_DDBlt, DirectX_CSimpleSurface_DDBlt);
+S3RE_FUNCTION(0x005bf0c0, DirectX_CSimpleSurface_DDBlt);
 
 // Purpose: Copies or fills a rectangle on a DirectDraw surface (the game's
 // basic drawing call for the menus and the map), waiting while the card is
@@ -205,8 +194,7 @@ std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void
     return 0;
 }
 
-S3RE_HOOK(0x005bf130, DirectX_CSimpleSurface_DDBltFast, decltype(&DirectX_CSimpleSurface_DDBltFast), Original_DirectX_CSimpleSurface_DDBltFast,
-          DirectX_CSimpleSurface_DDBltFast);
+S3RE_FUNCTION(0x005bf130, DirectX_CSimpleSurface_DDBltFast);
 
 // Purpose: Copies a rectangle of one surface to a position on another
 // without scaling (DirectDraw's fast blit), with the same waiting and error
@@ -247,8 +235,6 @@ std::uint32_t DirectX_CSimpleSurface_DDBltFast(framework::CSimpleSurface* self, 
 //   shading tables.)
 // CLandscapeSurface scalar deleting destructor (0x0054be40): the same shape.
 
-using SurfaceFn = std::uint32_t (*)(s3re::game::framework::CSurface* self, void* edx);
-
 void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
 framework::CSurface* DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
 
@@ -261,8 +247,7 @@ std::uint32_t framework::CSurface::Release() {
     return 0;
 }
 
-S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, decltype(&DirectX_CSurface_Destroy), Original_DirectX_CSurface_Destroy,
-          DirectX_CSurface_Destroy);
+S3RE_FUNCTION(0x005bf240, DirectX_CSurface_Destroy);
 
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
@@ -276,9 +261,7 @@ framework::CSurface::~CSurface() noexcept(false) {
     }
 }
 
-using SurfaceDeletingFn = decltype(&DirectX_CSurface_DeletingDestroy);
-S3RE_HOOK(0x005bf220, DirectX_CSurface_DeletingDestroy, SurfaceDeletingFn,
-          Original_DirectX_CSurface_DeletingDestroy, DirectX_CSurface_DeletingDestroy);
+S3RE_FUNCTION(0x005bf220, DirectX_CSurface_DeletingDestroy);
 
 // Purpose: The compiler's deleting destructor of a surface wrapper
 // (destroys it and frees it when bit 0 of flags is set).
@@ -361,8 +344,6 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
     }
 }
 
-using LandscapeConstructFn = decltype(&CLandscapeSurface_Construct);
-S3RE_HOOK(0x0054bd30, CLandscapeSurface_Construct, LandscapeConstructFn, Original_CLandscapeSurface_Construct,
-          CLandscapeSurface_Construct);
+S3RE_FUNCTION(0x0054bd30, CLandscapeSurface_Construct);
 
 }  // namespace s3re::game

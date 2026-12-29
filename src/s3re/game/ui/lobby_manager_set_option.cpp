@@ -24,7 +24,7 @@
 #include "game/call.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -156,10 +156,8 @@ void AddOption(CLobbyManager* self, Dword type) {
 }  // namespace
 
 std::uint32_t CLobbyManager_SetOption(CLobbyManager* self, void* edx, Dword on, Dword type);
-using SetOptionFn = decltype(&CLobbyManager_SetOption);
 
-S3RE_HOOK(0x004564a0, CLobbyManager_SetOption, SetOptionFn, Original_CLobbyManager_SetOption,
-          CLobbyManager_SetOption);
+S3RE_FUNCTION(0x004564a0, CLobbyManager_SetOption);
 
 // Purpose: Turns one game option on or off in the lobby: adds or removes the
 // option's group (type 30 + option) in the manager's list of option groups.

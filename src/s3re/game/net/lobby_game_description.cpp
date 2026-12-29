@@ -21,7 +21,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 
@@ -92,14 +92,8 @@ String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void
     return result;
 }
 
-using ConstructFn = decltype(&CLMGameDescription_Construct);
-S3RE_HOOK(0x004504e0, CLMGameDescription_Construct, ConstructFn, Original_CLMGameDescription_Construct,
-          CLMGameDescription_Construct);
-using FromDataFn = decltype(&CLMGameDescription_ConstructFromData);
-S3RE_HOOK(0x00450560, CLMGameDescription_ConstructFromData, FromDataFn, Original_CLMGameDescription_ConstructFromData,
-          CLMGameDescription_ConstructFromData);
-using GetNameFn = decltype(&CLMGameDescription_GetName);
-S3RE_HOOK(0x00450590, CLMGameDescription_GetName, GetNameFn, Original_CLMGameDescription_GetName,
-          CLMGameDescription_GetName);
+S3RE_FUNCTION(0x004504e0, CLMGameDescription_Construct);
+S3RE_FUNCTION(0x00450560, CLMGameDescription_ConstructFromData);
+S3RE_FUNCTION(0x00450590, CLMGameDescription_GetName);
 
 }  // namespace s3re::game

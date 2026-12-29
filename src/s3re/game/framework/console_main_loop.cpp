@@ -53,7 +53,7 @@
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "system/windowing.h"
 #include "game/call.h"
@@ -123,7 +123,6 @@ int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
 }
 
 [[noreturn]] void Rethrow(const CaughtInput& caught) {
-    using ThrowFn = void (*)(void* object, const void* throwInfo);
     void* thrown = caught.thrown;
     msvc6::ThrowObject(&thrown, caught.info);
     S3RE_UNREACHABLE();
@@ -227,8 +226,7 @@ std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>*
     }
 }
 
-using MainFn = decltype(&CConsoleThread_Main);
-S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main, CConsoleThread_Main);
+S3RE_FUNCTION(0x00404860, CConsoleThread_Main);
 
 std::uint32_t CConsoleThread::Main() {
     return CConsoleThread_Main(framework::ThreadOverridePlace(this), nullptr);

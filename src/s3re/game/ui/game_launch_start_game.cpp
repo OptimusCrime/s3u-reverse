@@ -33,7 +33,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/debug_log.h"
 #include "msvc6/try_finally.h"
@@ -111,10 +111,8 @@ bool DiffersFrom(const String& s, const char* text) {
 }  // namespace
 
 void CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uintptr_t sender);
-using StartGameFn = decltype(&CGameLaunchDialog_OnStartGame);
 
-S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, decltype(&CGameLaunchDialog_OnStartGame), Original_CGameLaunchDialog_OnStartGame,
-          CGameLaunchDialog_OnStartGame);
+S3RE_FUNCTION(0x0048c590, CGameLaunchDialog_OnStartGame);
 
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an

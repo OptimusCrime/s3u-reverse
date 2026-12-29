@@ -29,7 +29,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/format.h"
@@ -146,10 +146,8 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
 }  // namespace
 
 void CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
-using FillCampaignListFn = decltype(&CLoadGameDialog_FillCampaignList);
 
-S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
-          Original_CLoadGameDialog_FillCampaignList, CLoadGameDialog_FillCampaignList);
+S3RE_FUNCTION(0x0047ad90, CLoadGameDialog_FillCampaignList);
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".

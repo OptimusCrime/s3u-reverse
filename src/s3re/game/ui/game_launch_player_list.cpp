@@ -62,7 +62,7 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "watcom/value_vectors.h"
@@ -470,10 +470,8 @@ void UpdatePlayerList(CGameLaunchDialog* self) {
 }  // namespace
 
 void CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
-using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
 
-S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, decltype(&CGameLaunchDialog_UpdatePlayerList),
-          Original_CGameLaunchDialog_UpdatePlayerList, CGameLaunchDialog_UpdatePlayerList);
+S3RE_FUNCTION(0x0048fb30, CGameLaunchDialog_UpdatePlayerList);
 
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,

@@ -24,7 +24,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -86,10 +86,7 @@ void CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::u
     cost = static_cast<std::int32_t>(((needed - 1) >> 2) + 1 + needed);
 }
 
-using PayFn = decltype(&CGameData_PayForSpell);
-S3RE_HOOK(0x0054b2b0, CGameData_PayForSpell, PayFn, Original_CGameData_PayForSpell, CGameData_PayForSpell);
-using HasManaFn = decltype(&CGameData_HasManaForSpell);
-S3RE_HOOK(0x0054b240, CGameData_HasManaForSpell, HasManaFn, Original_CGameData_HasManaForSpell,
-          CGameData_HasManaForSpell);
+S3RE_FUNCTION(0x0054b2b0, CGameData_PayForSpell);
+S3RE_FUNCTION(0x0054b240, CGameData_HasManaForSpell);
 
 }  // namespace s3re::game

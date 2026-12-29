@@ -25,7 +25,7 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/windowing.h"
 #include "game/call.h"
 #include "watcom/skip_list.h"
@@ -97,8 +97,6 @@ std::intptr_t Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t
     }
 }
 
-using WindowProcFn = decltype(&Win32_CCDAudio_CallbackWindowProc);
-S3RE_HOOK(0x00615bd0, Win32_CCDAudio_CallbackWindowProc, WindowProcFn, Original_Win32_CCDAudio_CallbackWindowProc,
-          Win32_CCDAudio_CallbackWindowProc);
+S3RE_FUNCTION(0x00615bd0, Win32_CCDAudio_CallbackWindowProc);
 
 }  // namespace s3re::game

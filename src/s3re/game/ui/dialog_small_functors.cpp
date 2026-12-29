@@ -70,7 +70,7 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 
 #include <cstddef>
@@ -301,27 +301,17 @@ void CGameLaunchDialog_OnReadyCell(CGameLaunchDialog* self, void*, std::uintptr_
         ->SetFlag54(ready ? 0u : 1u);
 }
 
-S3RE_HOOK(0x00439f30, CLogonDialog_OnCancel,decltype(&CLogonDialog_OnCancel), Original_CLogonDialog_OnCancel, CLogonDialog_OnCancel);
-S3RE_HOOK(0x0043ada0, CLogonStatusDialog_OnCancel,decltype(&CLogonStatusDialog_OnCancel), Original_CLogonStatusDialog_OnCancel,
-          CLogonStatusDialog_OnCancel);
-S3RE_HOOK(0x0043e770, CCreateGroupDialog_OnThirdButton, decltype(&CCreateGroupDialog_OnThirdButton), Original_CCreateGroupDialog_OnThirdButton,
-          CCreateGroupDialog_OnThirdButton);
-S3RE_HOOK(0x004427c0, CLobbyDialog_OnExitButton, decltype(&CLobbyDialog_OnExitButton), Original_CLobbyDialog_OnExitButton,
-          CLobbyDialog_OnExitButton);
-S3RE_HOOK(0x00443d10, CLobbyDialog_OnEditActivated, decltype(&CLobbyDialog_OnEditActivated), Original_CLobbyDialog_OnEditActivated,
-          CLobbyDialog_OnEditActivated);
-S3RE_HOOK(0x00445bf0, CLobbyDialog_OnClosePrivateChat,decltype(&CLobbyDialog_OnClosePrivateChat), Original_CLobbyDialog_OnClosePrivateChat,
-          CLobbyDialog_OnClosePrivateChat);
-S3RE_HOOK(0x00482c10, CMapSelectDialog_OnCancel,decltype(&CMapSelectDialog_OnCancel), Original_CMapSelectDialog_OnCancel,
-          CMapSelectDialog_OnCancel);
-S3RE_HOOK(0x00482c30, CMapSelectDialog_OnOk,decltype(&CMapSelectDialog_OnOk), Original_CMapSelectDialog_OnOk, CMapSelectDialog_OnOk);
-S3RE_HOOK(0x004882e0, CGameSetupDialog_OnCancel,decltype(&CGameSetupDialog_OnCancel), Original_CGameSetupDialog_OnCancel,
-          CGameSetupDialog_OnCancel);
-S3RE_HOOK(0x0048c530, CGameLaunchDialog_OnHoverOn, decltype(&CGameLaunchDialog_OnHoverOn), Original_CGameLaunchDialog_OnHoverOn,
-          CGameLaunchDialog_OnHoverOn);
-S3RE_HOOK(0x0048c540, CGameLaunchDialog_OnHoverOff, decltype(&CGameLaunchDialog_OnHoverOff), Original_CGameLaunchDialog_OnHoverOff,
-          CGameLaunchDialog_OnHoverOff);
-S3RE_HOOK(0x0048d930, CGameLaunchDialog_OnReadyCell,decltype(&CGameLaunchDialog_OnReadyCell), Original_CGameLaunchDialog_OnReadyCell,
-          CGameLaunchDialog_OnReadyCell);
+S3RE_FUNCTION(0x00439f30, CLogonDialog_OnCancel);
+S3RE_FUNCTION(0x0043ada0, CLogonStatusDialog_OnCancel);
+S3RE_FUNCTION(0x0043e770, CCreateGroupDialog_OnThirdButton);
+S3RE_FUNCTION(0x004427c0, CLobbyDialog_OnExitButton);
+S3RE_FUNCTION(0x00443d10, CLobbyDialog_OnEditActivated);
+S3RE_FUNCTION(0x00445bf0, CLobbyDialog_OnClosePrivateChat);
+S3RE_FUNCTION(0x00482c10, CMapSelectDialog_OnCancel);
+S3RE_FUNCTION(0x00482c30, CMapSelectDialog_OnOk);
+S3RE_FUNCTION(0x004882e0, CGameSetupDialog_OnCancel);
+S3RE_FUNCTION(0x0048c530, CGameLaunchDialog_OnHoverOn);
+S3RE_FUNCTION(0x0048c540, CGameLaunchDialog_OnHoverOff);
+S3RE_FUNCTION(0x0048d930, CGameLaunchDialog_OnReadyCell);
 
 }  // namespace s3re::game

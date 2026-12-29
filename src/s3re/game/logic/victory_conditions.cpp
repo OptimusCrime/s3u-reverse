@@ -37,7 +37,7 @@
 #include "game/replacements.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -252,8 +252,6 @@ std::int32_t CLogicThread_CheckVictoryConditions(CLogicThread* self, void*) {
     return DecideByTeams(self, military, result, anyCondition);
 }
 
-using CheckVictoryConditionsFn = decltype(&CLogicThread_CheckVictoryConditions);
-S3RE_HOOK(0x005145c0, CLogicThread_CheckVictoryConditions, CheckVictoryConditionsFn,
-          Original_CLogicThread_CheckVictoryConditions, CLogicThread_CheckVictoryConditions);
+S3RE_FUNCTION(0x005145c0, CLogicThread_CheckVictoryConditions);
 
 }  // namespace s3re::game

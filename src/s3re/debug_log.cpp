@@ -22,7 +22,7 @@
 #include "game/debug_log.h"
 #include "common/word_size.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 
 #include <windows.h>
@@ -113,8 +113,6 @@ void LogCallers([[maybe_unused]] const std::uintptr_t* stack) {
 }
 
 }  // namespace
-
-using DebugLogFn = void (*)(const char* format, ...);
 
 namespace {
 
@@ -230,7 +228,7 @@ void LogMessageGuarded(const std::uintptr_t* stack) {
 // The original is a bare `ret` that leaves every register as it was; ours
 // does the same (saves and restores all registers and flags, and the last
 // error), so no caller can notice it, whatever it assumes. It stays
-// installed in original mode (S3RE_HOOK_ALWAYS) for the log; since the
+// installed in original mode (S3RE_TOOLED_FUNCTION) for the log; since the
 // original's whole effect is returning, ours needs no call of it there.
 // (In 64 bits a variadic function keeps its first four arguments in the slots
 // its caller leaves above the return address, so the stack reads the same.)
@@ -243,7 +241,7 @@ void Hooked_DebugLog(const char* format, ...) {
     va_end(arguments);
 }
 
-S3RE_HOOK_ALWAYS(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_DebugLog);
+S3RE_TOOLED_FUNCTION(0x00428720, Hooked_DebugLog);
 
 // Purpose: The empty destructors and cleanups the linker folded into
 // DebugLog's bare `ret` (debug_log.h): typed aliases of 0x428720.

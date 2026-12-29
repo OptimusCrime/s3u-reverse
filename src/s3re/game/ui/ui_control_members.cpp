@@ -102,7 +102,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "msvc6/leftover_register.h"
@@ -148,7 +148,6 @@ using Thiscall0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
-using MessageHandlerFn = std::uint32_t (*)(std::uintptr_t self, void* edx, Message message);
 
 constexpr std::uint32_t kScrollArrowHeight = 12;  // the scroll bar's arrow buttons
 constexpr std::int32_t kDropButtonWidth = 12;     // the dropdown's and up-down's buttons
@@ -441,62 +440,31 @@ char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) 
     return to;
 }
 
-using ColumnCopyFn = ListColumn* (*)(ListColumn*, void*, ListColumn*);
-using LineCopyFn = ListLine* (*)(ListLine*, void*, ListLine*);
-using SetPositionFn = std::uint32_t (*)(ListColumn*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
-using StaticImageFn = decltype(&CStaticImage_Construct);
-using StaticFrameFn = decltype(&CStaticFrame_Construct);
-using StaticColorFrameFn = decltype(&CStaticColorIndexedFrame_Construct);
-using OnResizedFn = std::uint32_t (*)(std::uintptr_t, void*, const PixelRect*, std::uint32_t);
-using DestroyFn = std::uint32_t (*)(std::uintptr_t, void*);
-
-S3RE_HOOK(0x004187d0, CControl_Draw, decltype(&CControl_Draw), Original_CControl_Draw, CControl_Draw);
-using SetEnabledFn = decltype(&CControl_SetEnabled);
-S3RE_HOOK(0x00418810, CControl_SetEnabled, SetEnabledFn, Original_CControl_SetEnabled, CControl_SetEnabled);
-S3RE_HOOK(0x00418330, CControl_SetTooltipTextId, decltype(&CControl_SetTooltipTextId), Original_CControl_SetTooltipTextId,
-          CControl_SetTooltipTextId);
-using HasQueuedFn = decltype(&CScreen_HasQueuedMessages);
-S3RE_HOOK(0x00417f50, CScreen_HasQueuedMessages, HasQueuedFn, Original_CScreen_HasQueuedMessages,
-          CScreen_HasQueuedMessages);
-using OnLButtonDownFn = decltype(&CEditControl_OnLButtonDown);
-S3RE_HOOK(0x00419b30, CEditControl_OnLButtonDown, OnLButtonDownFn, Original_CEditControl_OnLButtonDown,
-          CEditControl_OnLButtonDown);
-using OnMovedFn = decltype(&CVScrollBar_OnMoved);
-S3RE_HOOK(0x0041e9e0, CVScrollBar_OnMoved, OnMovedFn, Original_CVScrollBar_OnMoved, CVScrollBar_OnMoved);
-using SetFlagFn = decltype(&CDropdown_SetFlag1F);
-S3RE_HOOK(0x00422490, CDropdown_SetFlag1F, SetFlagFn, Original_CDropdown_SetFlag1F, CDropdown_SetFlag1F);
-using HeaderHeightFn = decltype(&CListView_GetHeaderHeight);
-S3RE_HOOK(0x00424590, CListView_GetHeaderHeight, HeaderHeightFn, Original_CListView_GetHeaderHeight,
-          CListView_GetHeaderHeight);
-S3RE_HOOK(0x004275a0, CColumn_CopyConstruct, decltype(&CColumn_CopyConstruct), Original_CColumn_CopyConstruct, CColumn_CopyConstruct);
-S3RE_HOOK(0x00427600, CColumn_Assign, decltype(&CColumn_Assign), Original_CColumn_Assign, CColumn_Assign);
-S3RE_HOOK(0x004277a0, CLine_CopyConstruct, decltype(&CLine_CopyConstruct), Original_CLine_CopyConstruct, CLine_CopyConstruct);
-S3RE_HOOK(0x00427800, CLine_Assign, decltype(&CLine_Assign), Original_CLine_Assign, CLine_Assign);
-using ColumnEqualFn = decltype(&CColumn_Equal);
-S3RE_HOOK(0x00427830, CColumn_Equal, ColumnEqualFn, Original_CColumn_Equal, CColumn_Equal);
-S3RE_HOOK(0x00427650, CColumn_SetPosition, decltype(&CColumn_SetPosition), Original_CColumn_SetPosition, CColumn_SetPosition);
-S3RE_HOOK(0x0041d7a0, CStaticImage_Construct, StaticImageFn, Original_CStaticImage_Construct,
-          CStaticImage_Construct);
-S3RE_HOOK(0x0041d960, CStaticFrame_Construct, StaticFrameFn, Original_CStaticFrame_Construct,
-          CStaticFrame_Construct);
-S3RE_HOOK(0x0041db90, CStaticColorIndexedFrame_Construct, StaticColorFrameFn,
-          Original_CStaticColorIndexedFrame_Construct, CStaticColorIndexedFrame_Construct);
-using MoveWordsFn = decltype(&UI_MoveWords);
-S3RE_HOOK(0x00418cf0, UI_MoveWords, MoveWordsFn, Original_UI_MoveWords, UI_MoveWords);
-S3RE_HOOK(0x0041e940, CVScrollBar_OnResized, decltype(&CVScrollBar_OnResized), Original_CVScrollBar_OnResized, CVScrollBar_OnResized);
-S3RE_HOOK(0x004224c0, CDropdown_OnResized, decltype(&CDropdown_OnResized), Original_CDropdown_OnResized, CDropdown_OnResized);
-S3RE_HOOK(0x00422d90, CUpDown_OnResized, decltype(&CUpDown_OnResized), Original_CUpDown_OnResized, CUpDown_OnResized);
-using ControlDrawFn = decltype(&CListView_Draw);
-S3RE_HOOK(0x004267c0, CListView_Draw, ControlDrawFn, Original_CListView_Draw, CListView_Draw);
-using ListFillFn = decltype(&CListView_FillBackground);
-S3RE_HOOK(0x004273f0, CListView_FillBackground, ListFillFn, Original_CListView_FillBackground,
-          CListView_FillBackground);
-using BaseEquivalentFn = decltype(&CColumnVector_BaseEquivalent);
-S3RE_HOOK(0x00427fc0, CColumnVector_BaseEquivalent, BaseEquivalentFn, Original_CColumnVector_BaseEquivalent,
-          CColumnVector_BaseEquivalent);
-using ListDeleteFn = decltype(&WCIsvSListBase_ListDelete);
-S3RE_HOOK(0x00428300, WCIsvSListBase_ListDelete, ListDeleteFn, Original_WCIsvSListBase_ListDelete,
-          WCIsvSListBase_ListDelete);
-S3RE_HOOK(0x00421f50, CEditControl_Destroy, decltype(&CEditControl_Destroy), Original_CEditControl_Destroy, CEditControl_Destroy);
+S3RE_FUNCTION(0x004187d0, CControl_Draw);
+S3RE_FUNCTION(0x00418810, CControl_SetEnabled);
+S3RE_FUNCTION(0x00418330, CControl_SetTooltipTextId);
+S3RE_FUNCTION(0x00417f50, CScreen_HasQueuedMessages);
+S3RE_FUNCTION(0x00419b30, CEditControl_OnLButtonDown);
+S3RE_FUNCTION(0x0041e9e0, CVScrollBar_OnMoved);
+S3RE_FUNCTION(0x00422490, CDropdown_SetFlag1F);
+S3RE_FUNCTION(0x00424590, CListView_GetHeaderHeight);
+S3RE_FUNCTION(0x004275a0, CColumn_CopyConstruct);
+S3RE_FUNCTION(0x00427600, CColumn_Assign);
+S3RE_FUNCTION(0x004277a0, CLine_CopyConstruct);
+S3RE_FUNCTION(0x00427800, CLine_Assign);
+S3RE_FUNCTION(0x00427830, CColumn_Equal);
+S3RE_FUNCTION(0x00427650, CColumn_SetPosition);
+S3RE_FUNCTION(0x0041d7a0, CStaticImage_Construct);
+S3RE_FUNCTION(0x0041d960, CStaticFrame_Construct);
+S3RE_FUNCTION(0x0041db90, CStaticColorIndexedFrame_Construct);
+S3RE_FUNCTION(0x00418cf0, UI_MoveWords);
+S3RE_FUNCTION(0x0041e940, CVScrollBar_OnResized);
+S3RE_FUNCTION(0x004224c0, CDropdown_OnResized);
+S3RE_FUNCTION(0x00422d90, CUpDown_OnResized);
+S3RE_FUNCTION(0x004267c0, CListView_Draw);
+S3RE_FUNCTION(0x004273f0, CListView_FillBackground);
+S3RE_FUNCTION(0x00427fc0, CColumnVector_BaseEquivalent);
+S3RE_FUNCTION(0x00428300, WCIsvSListBase_ListDelete);
+S3RE_FUNCTION(0x00421f50, CEditControl_Destroy);
 
 }  // namespace s3re::game

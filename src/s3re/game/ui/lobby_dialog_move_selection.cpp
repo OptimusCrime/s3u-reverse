@@ -36,7 +36,7 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/allocator_byte.h"
 
@@ -75,10 +75,8 @@ void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
 }  // namespace
 
 void CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
-using OnMoveSelectionFn = decltype(&CLobbyDialog_OnMoveSelectionButton);
 
-S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, decltype(&CLobbyDialog_OnMoveSelectionButton),
-          Original_CLobbyDialog_OnMoveSelectionButton, CLobbyDialog_OnMoveSelectionButton);
+S3RE_FUNCTION(0x00445f90, CLobbyDialog_OnMoveSelectionButton);
 
 // Purpose: One of the three buttons of the lobby dialog that move a
 // selection (probably the player or group list's) was pressed: the lobby

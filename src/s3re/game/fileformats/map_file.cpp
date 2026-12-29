@@ -41,7 +41,7 @@
 
 #include "game/debug_log.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
 #include "msvc6/leftover_register.h"
@@ -250,18 +250,12 @@ void CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t type, std::u
     *self->chunks->ValueOf(key) = buffer;
 }
 
-using StreamHasErrorHookFn = decltype(&CMapFileStream_HasError);
-S3RE_HOOK(0x004a5a60, CMapFileStream_HasError, StreamHasErrorHookFn, Original_CMapFileStream_HasError,
-          CMapFileStream_HasError);
-using MapFileVoidFn = decltype(&CMapFile_SetMemoryOnly);
-S3RE_HOOK(0x004a60c0, CMapFile_SetMemoryOnly, MapFileVoidFn, Original_CMapFile_SetMemoryOnly, CMapFile_SetMemoryOnly);
-S3RE_HOOK(0x004a60d0, CMapFile_GetError, decltype(&CMapFile_GetError), Original_CMapFile_GetError, CMapFile_GetError);
-S3RE_HOOK(0x004a6a30, CMapFile_GetChecksum, decltype(&CMapFile_GetChecksum), Original_CMapFile_GetChecksum, CMapFile_GetChecksum);
-using GetChunkFn = decltype(&CMapFile_GetChunk);
-S3RE_HOOK(0x004a60f0, CMapFile_GetChunk, GetChunkFn, Original_CMapFile_GetChunk, CMapFile_GetChunk);
-using ReleaseChunkFn = decltype(&CMapFile_ReleaseChunk);
-S3RE_HOOK(0x004a6310, CMapFile_ReleaseChunk, ReleaseChunkFn, Original_CMapFile_ReleaseChunk, CMapFile_ReleaseChunk);
-using AddChunkFn = decltype(&CMapFile_AddChunk);
-S3RE_HOOK(0x004a63f0, CMapFile_AddChunk, AddChunkFn, Original_CMapFile_AddChunk, CMapFile_AddChunk);
+S3RE_FUNCTION(0x004a5a60, CMapFileStream_HasError);
+S3RE_FUNCTION(0x004a60c0, CMapFile_SetMemoryOnly);
+S3RE_FUNCTION(0x004a60d0, CMapFile_GetError);
+S3RE_FUNCTION(0x004a6a30, CMapFile_GetChecksum);
+S3RE_FUNCTION(0x004a60f0, CMapFile_GetChunk);
+S3RE_FUNCTION(0x004a6310, CMapFile_ReleaseChunk);
+S3RE_FUNCTION(0x004a63f0, CMapFile_AddChunk);
 
 }  // namespace s3re::game

@@ -3,7 +3,7 @@
 
 #include "watcom/ptr_vector.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstring>
@@ -51,7 +51,7 @@ void LengthChanged(PtrVector* self) {
 
 }  // namespace
 
-S3RE_HOOK(0x00429a00, PtrVector_Resize, PtrVectorResizeFn, Original_PtrVector_Resize, PtrVector_Resize);
+S3RE_FUNCTION(0x00429a00, PtrVector_Resize);
 
 // Purpose: Changes the number of entries a pointer vector has room for
 // (keeping the ones that fit); the screen groups use it to grow their child
@@ -60,8 +60,7 @@ std::uint32_t PtrVector_Resize(PtrVector* self, void* /*edx*/, std::uint32_t n) 
     return Reallocate(self, n) ? 1 : 0;
 }
 
-S3RE_HOOK(0x00437fe0, PtrVector_ResizeClampLength, PtrVectorResizeFn, Original_PtrVector_ResizeClampLength,
-          PtrVector_ResizeClampLength);
+S3RE_FUNCTION(0x00437fe0, PtrVector_ResizeClampLength);
 
 // Purpose: The same resize for another vector type, which also shortens the
 // used length to the new size.
@@ -75,7 +74,7 @@ std::uint32_t PtrVector_ResizeClampLength(PtrVector* self, void* /*edx*/, std::u
     return 1;
 }
 
-S3RE_HOOK(0x00428ee0, PtrVector_Index, PtrVectorIndexFn, Original_PtrVector_Index, PtrVector_Index);
+S3RE_FUNCTION(0x00428ee0, PtrVector_Index);
 
 // Purpose: The bounds check of a vector access: an index outside the
 // vector is replaced by the nearest valid one, and an empty vector first gets

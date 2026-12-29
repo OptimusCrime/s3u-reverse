@@ -41,7 +41,7 @@
 #include "game/vtables.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -200,7 +200,6 @@ CGameData* CGameData_Construct(CGameData* self, void*) {
     return ::new (self) CGameData();
 }
 
-using GameDataConstructFn = decltype(&CGameData_Construct);
-S3RE_HOOK(0x004fc990, CGameData_Construct, GameDataConstructFn, Original_CGameData_Construct, CGameData_Construct);
+S3RE_FUNCTION(0x004fc990, CGameData_Construct);
 
 }  // namespace s3re::game

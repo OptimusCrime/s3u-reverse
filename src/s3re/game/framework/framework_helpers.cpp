@@ -40,7 +40,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/threads.h"
@@ -81,7 +81,6 @@ using framework::CRunningSession;
 
 }  // namespace
 
-using ObjFn = std::uint32_t (*)(void* self, void* edx);
 ::s3re::game::framework::SessionPlayerIndex* DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void* edx, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);
 ::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void* edx);
@@ -97,9 +96,7 @@ std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-using Obj2Fn = decltype(&DirectX_CPlayerIndex_ConstructFromId);
-S3RE_HOOK(0x005bd200, DirectX_CPlayerIndex_ConstructFromId, Obj2Fn, Original_DirectX_CPlayerIndex_ConstructFromId,
-          DirectX_CPlayerIndex_ConstructFromId);
+S3RE_FUNCTION(0x005bd200, DirectX_CPlayerIndex_ConstructFromId);
 
 // Purpose: Constructor of a network session's table entry: a player's id
 // and the player (DirectX::CGameNetSession::CPlayerIndex; CAcknowledgeType's is folded with it).
@@ -110,8 +107,7 @@ S3RE_HOOK(0x005bd200, DirectX_CPlayerIndex_ConstructFromId, Obj2Fn, Original_Dir
     return self;
 }
 
-S3RE_HOOK(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty, decltype(&LobbyClient_CStatusMessage_ConstructEmpty), Original_LobbyClient_CStatusMessage_ConstructEmpty,
-          LobbyClient_CStatusMessage_ConstructEmpty);
+S3RE_FUNCTION(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
 
 // Purpose: Constructor of an empty lobby status message
 // (LobbyClient::CStatusMessage).
@@ -122,8 +118,7 @@ S3RE_HOOK(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty, decltype(&Lobby
     return self;
 }
 
-S3RE_HOOK(0x006065f0, Lobby_CPlayerIndex_Construct, decltype(&Lobby_CPlayerIndex_Construct), Original_Lobby_CPlayerIndex_Construct,
-          Lobby_CPlayerIndex_Construct);
+S3RE_FUNCTION(0x006065f0, Lobby_CPlayerIndex_Construct);
 
 // Purpose: Constructor of the online lobby's player index (a player number
 // with one more field).
@@ -136,8 +131,7 @@ lobby_protocol::PlayerIndex::PlayerIndex(lobby::SocketAddress* key_) {
     protocol = nullptr;
 }
 
-S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, decltype(&Lobby_CMemoryBlock_Construct), Original_Lobby_CMemoryBlock_Construct,
-          Lobby_CMemoryBlock_Construct);
+S3RE_FUNCTION(0x00600e00, Lobby_CMemoryBlock_Construct);
 
 // Purpose: Constructor of an empty memory block of the online lobby code.
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(CMemoryBlock* block, void* /*edx*/) {
@@ -150,8 +144,7 @@ framework::CMemoryBlock::CMemoryBlock() {
     used = 0;
 }
 
-S3RE_HOOK(0x005ec1e0, Lobby_CGamePlayerStatus_Construct, decltype(&Lobby_CGamePlayerStatus_Construct), Original_Lobby_CGamePlayerStatus_Construct,
-          Lobby_CGamePlayerStatus_Construct);
+S3RE_FUNCTION(0x005ec1e0, Lobby_CGamePlayerStatus_Construct);
 
 // Purpose: Constructor of an empty Lobby::CGamePlayerStatus (six numbers;
 // also a server's statistics).
@@ -162,7 +155,7 @@ std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers, void* /
     return numbers;
 }
 
-S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, decltype(&Credits_TextStyle_Construct), Original_Credits_TextStyle_Construct, Credits_TextStyle_Construct);
+S3RE_FUNCTION(0x005a0960, Credits_TextStyle_Construct);
 
 // Purpose: Sets up a text record of the credits screen with its defaults
 // (face "Times New Roman", height 12, colour 255).
@@ -176,7 +169,7 @@ credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* 
     return self;
 }
 
-S3RE_HOOK(0x006195c0, Win32_CFile_Construct, decltype(&Win32_CFile_Construct), Original_Win32_CFile_Construct, Win32_CFile_Construct);
+S3RE_FUNCTION(0x006195c0, Win32_CFile_Construct);
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
@@ -187,7 +180,7 @@ s3re::game::framework::CFile* Win32_CFile_Construct(framework::CFile* self, void
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {
 }
 
-S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, decltype(&DirectX_CRunningSession_ConstructEmpty), Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);
+S3RE_FUNCTION(0x005bb040, DirectX_CRunningSession_ConstructEmpty);
 
 // Purpose: Empties a network-session record (probably the constructor of a
 // container with an allocator byte at +0x50).
@@ -200,7 +193,7 @@ s3re::game::framework::CRunningSession* DirectX_CRunningSession_ConstructEmpty(C
     return session;
 }
 
-S3RE_HOOK(0x005ebfb0, Lobby_CImageDescription_Construct, decltype(&Lobby_CImageDescription_Construct), Original_Lobby_CImageDescription_Construct, Lobby_CImageDescription_Construct);
+S3RE_FUNCTION(0x005ebfb0, Lobby_CImageDescription_Construct);
 
 // Purpose: Constructor of an empty Lobby::CImageDescription.
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* /*edx*/) {
@@ -213,7 +206,7 @@ S3RE_HOOK(0x005ebfb0, Lobby_CImageDescription_Construct, decltype(&Lobby_CImageD
     return self;
 }
 
-S3RE_HOOK(0x00601250, Lobby_FreeBlock_601250,decltype(&Lobby_FreeBlock_601250), Original_Lobby_FreeBlock_601250, Lobby_FreeBlock_601250);
+S3RE_FUNCTION(0x00601250, Lobby_FreeBlock_601250);
 
 // Purpose: Frees the buffer of a lobby memory block and empties it.
 void Lobby_FreeBlock_601250(CMemoryBlock* block, void* /*edx*/) {
@@ -223,7 +216,7 @@ void Lobby_FreeBlock_601250(CMemoryBlock* block, void* /*edx*/) {
     block->reserved = 0;
 }
 
-S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, decltype(&DirectX_CPlayer_Clear), Original_DirectX_CPlayer_Clear, DirectX_CPlayer_Clear);
+S3RE_FUNCTION(0x005c0ef0, DirectX_CPlayer_Clear);
 
 // EAX: the first name's address, as the assignment leaves it (no caller
 // reads it).
@@ -241,7 +234,7 @@ std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/) {
     return self->CPlayer::Clear();
 }
 
-S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, decltype(&Win32_CWin32Handle_Close), Original_Win32_CWin32Handle_Close, Win32_CWin32Handle_Close);
+S3RE_FUNCTION(0x0060bf20, Win32_CWin32Handle_Close);
 
 // Purpose: Closes the Windows handle a framework object owns (events,
 // threads, files) and forgets it.
@@ -260,7 +253,7 @@ std::uint32_t framework::CWin32Handle::Close() {
     return result;
 }
 
-S3RE_HOOK(0x0060df70, Win32_CThread_Construct, decltype(&Win32_CThread_Construct), Original_Win32_CThread_Construct, Win32_CThread_Construct);
+S3RE_FUNCTION(0x0060df70, Win32_CThread_Construct);
 
 // Purpose: Constructor of the framework's thread class (the base of the
 // game's logic, draw and network threads); the thread itself is started
@@ -297,9 +290,7 @@ namespace {
 
 }  // namespace
 
-using DestroyMembersFn = decltype(&DirkPlayer_Destruct);
-S3RE_HOOK(0x0049ec80, DirkPlayer_Destruct, DestroyMembersFn, Original_DirkPlayer_Destruct,
-          DirkPlayer_Destruct);
+S3RE_FUNCTION(0x0049ec80, DirkPlayer_Destruct);
 
 // Purpose: Destructor of a network helper record with three texts and a
 // list (probably a message or session description of the network code).

@@ -27,7 +27,7 @@
 //   while first is erased (state 2) it frees first's buffer.
 
 #include "game/framework/framework_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -41,9 +41,6 @@ namespace s3re::game {
 
 using framework::CLobbyServer;
 using msvc6::String;
-
-using LobbyServerGetFn = std::uint32_t (*)(s3re::game::framework::CLobbyServer* self, void* edx);
-using LobbyServerLessFn = std::uint32_t (*)(framework::CLobbyServer* self, void* edx, const void* other);
 
 void* LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void* edx);
 framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* edx, const String* first,
@@ -80,9 +77,7 @@ int CompareStrings(const String& mine, const String& theirs) {
 
 }  // namespace
 
-using LobbyServerCtorFn = decltype(&LobbyClient_CLobbyServer_Construct);
-S3RE_HOOK(0x005c46b0, LobbyClient_CLobbyServer_Construct, LobbyServerCtorFn,
-          Original_LobbyClient_CLobbyServer_Construct, LobbyClient_CLobbyServer_Construct);
+S3RE_FUNCTION(0x005c46b0, LobbyClient_CLobbyServer_Construct);
 
 // Purpose: constructor of an empty lobby server record.
 void* LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
@@ -92,9 +87,7 @@ void* LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* se
     return self;
 }
 
-using LobbyServerCtor2Fn = decltype(&LobbyClient_CLobbyServer_ConstructFrom);
-S3RE_HOOK(0x005c46e0, LobbyClient_CLobbyServer_ConstructFrom, LobbyServerCtor2Fn,
-          Original_LobbyClient_CLobbyServer_ConstructFrom, LobbyClient_CLobbyServer_ConstructFrom);
+S3RE_FUNCTION(0x005c46e0, LobbyClient_CLobbyServer_ConstructFrom);
 
 // Purpose: constructor of a lobby server record from its two strings.
 framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(s3re::game::framework::CLobbyServer* self, void* /*edx*/, const String* first,
@@ -108,16 +101,14 @@ framework::CLobbyServer* LobbyClient_CLobbyServer_ConstructFrom(s3re::game::fram
     return self;
 }
 
-S3RE_HOOK(0x005c4820, LobbyClient_CLobbyServer_GetSecond, decltype(&LobbyClient_CLobbyServer_GetSecond),
-          Original_LobbyClient_CLobbyServer_GetSecond, LobbyClient_CLobbyServer_GetSecond);
+S3RE_FUNCTION(0x005c4820, LobbyClient_CLobbyServer_GetSecond);
 
 // Purpose: the record's sort key (the string at +0x10).
 msvc6::String* LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void* /*edx*/) {
     return &self->address;
 }
 
-S3RE_HOOK(0x005c4830, LobbyClient_CLobbyServer_Less, decltype(&LobbyClient_CLobbyServer_Less), Original_LobbyClient_CLobbyServer_Less,
-          LobbyClient_CLobbyServer_Less);
+S3RE_FUNCTION(0x005c4830, LobbyClient_CLobbyServer_Less);
 
 // Purpose: the order of the Watcom container of lobby servers: by the
 // second string, then by the first.
@@ -143,8 +134,7 @@ void EraseAndFree(String* s) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c5a70, LobbyClient_CLobbyServer_Destroy, decltype(&LobbyClient_CLobbyServer_Destroy), Original_LobbyClient_CLobbyServer_Destroy,
-          LobbyClient_CLobbyServer_Destroy);
+S3RE_FUNCTION(0x005c5a70, LobbyClient_CLobbyServer_Destroy);
 
 // Purpose: destructor of a lobby server record (GetLobbyServer's local, when
 // an exception unwinds it).

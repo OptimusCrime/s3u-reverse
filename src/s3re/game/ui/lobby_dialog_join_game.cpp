@@ -48,7 +48,7 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 
@@ -115,10 +115,8 @@ void Join(CLobbyDialog* self, const Group& game) {
 }  // namespace
 
 void CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, std::uintptr_t unused, Dword index);
-using OnJoinGameFn = decltype(&CLobbyDialog_OnJoinGame);
 
-S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame), Original_CLobbyDialog_OnJoinGame,
-          CLobbyDialog_OnJoinGame);
+S3RE_FUNCTION(0x004435f0, CLobbyDialog_OnJoinGame);
 
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;

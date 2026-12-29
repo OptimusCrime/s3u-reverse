@@ -21,7 +21,7 @@
 // leaves the function (an empty allocator's byte, never read).
 
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -52,8 +52,7 @@ constexpr std::uint32_t kAll = 0xFFFFFFFFu;
 }  // namespace
 
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
-using WideToNarrowFn = decltype(&WideToNarrowString);
-S3RE_HOOK(0x0060b6a0, WideToNarrowString, WideToNarrowFn, Original_WideToNarrowString, WideToNarrowString);
+S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
 msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
@@ -127,8 +126,7 @@ constexpr std::uint8_t kSharedCountFrozen = 0xFF;
 }  // namespace
 
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-using NarrowToWideFn = decltype(&NarrowToWideString);
-S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideString, NarrowToWideString);
+S3RE_FUNCTION(0x0060b840, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
 msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {

@@ -18,7 +18,7 @@
 // re/update_settlers_jobs.csv.
 
 #include "game/settlers/jobs/settler_jobs.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstring>
 #include <vector>
@@ -101,8 +101,6 @@ std::uint32_t CGameData_UpdateSettlers(CGameData* world, void*) {
     return world->settler_high_water;
 }
 
-using UpdateSettlersFn = std::uint32_t (*)(CGameData* world, void* edx);
-S3RE_HOOK(0x004e9670, CGameData_UpdateSettlers, UpdateSettlersFn, Original_CGameData_UpdateSettlers,
-          CGameData_UpdateSettlers);
+S3RE_FUNCTION(0x004e9670, CGameData_UpdateSettlers);
 
 }  // namespace s3re::game

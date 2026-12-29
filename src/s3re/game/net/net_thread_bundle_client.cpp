@@ -25,7 +25,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -63,14 +63,10 @@ std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-using BundleNetDataClientFn = std::uint32_t (*)(net::NetThread* self, void* edx, std::uint32_t unused1,
-                                                const net::PingInfoMessage* unused2);
-
 void CNetThread_BundleNetDataClient(net::NetThread* self, void* edx, std::uint32_t unused1,
                                                         const net::PingInfoMessage* unused2);
 
-S3RE_HOOK(0x0046b940, CNetThread_BundleNetDataClient,decltype(&CNetThread_BundleNetDataClient), Original_CNetThread_BundleNetDataClient,
-          CNetThread_BundleNetDataClient);
+S3RE_FUNCTION(0x0046b940, CNetThread_BundleNetDataClient);
 
 // Purpose: A client's packet to the host: its current step and the packets
 // it still has to deliver or repeat, checksummed and sent twice.

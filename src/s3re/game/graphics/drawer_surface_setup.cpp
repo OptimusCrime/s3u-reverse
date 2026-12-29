@@ -110,7 +110,7 @@
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
@@ -638,9 +638,7 @@ void BuildSurfacesProtected(Setup& s) {
 
 std::uint32_t CDrawer_InitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
 
-using InitSurfacesFn = decltype(&CDrawer_InitSurfaces);
-S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_InitSurfaces,
-          CDrawer_InitSurfaces);
+S3RE_FUNCTION(0x0042e430, CDrawer_InitSurfaces);
 
 // Purpose: (re)creates the in-game drawer's surfaces after a display mode
 // change or at the start: primary / back surfaces, the graphics and sound

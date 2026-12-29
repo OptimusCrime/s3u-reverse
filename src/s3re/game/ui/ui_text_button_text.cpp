@@ -7,7 +7,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/list_view_access.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -33,8 +33,6 @@ std::uint32_t CTextButton_SetText(ui::CTextButton* self, void*, const String* te
     return element->Invalidate();
 }
 
-using SetTextFn = std::uint32_t (*)(ui::CTextButton* self, void* edx, const String* text);
-
-S3RE_HOOK(0x0041b810, CTextButton_SetText, decltype(&CTextButton_SetText), Original_CTextButton_SetText, CTextButton_SetText);
+S3RE_FUNCTION(0x0041b810, CTextButton_SetText);
 
 }  // namespace s3re::game

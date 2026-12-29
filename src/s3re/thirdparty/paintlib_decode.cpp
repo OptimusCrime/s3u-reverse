@@ -71,7 +71,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "thirdparty/paintlib_layout.h"
@@ -155,14 +155,6 @@ void PaintlibPngWarning(PngStruct*, const char*) {}
 void PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     CPNGDecoder_ReadData(png, data, length);
 }
-
-using SourceOpenFn = std::int32_t (*)(CFileSource* self, void* edx, const char* name);
-using SourceVoidFn = void (*)(CFileSource* self, void* edx);
-using SourceDeleteFn = void* (*)(CFileSource* self, void* edx, std::uint32_t flags);
-using DecoderMakeBmpFn = void (*)(CPicDecoder* self, void* edx, CDataSource* source, CBmp* bitmap,
-                                  std::int32_t bppWanted);
-using ExceptionConstructFn = void* (*)(void* self, void* edx, std::int32_t code, const char* text);
-using ThrowFn = void (*)(void* object, const void* throwInfo);
 
 // The filter standing for the catch (CTextException) blocks: notes a
 // CTextException (the clause's type descriptor 0x69a4b0), handles nothing.
@@ -363,11 +355,8 @@ void CPNGDecoder_DoDecode(CPNGDecoder* self, void* edx);
 void CPicDecoder_MakeBmpFromFile(CPicDecoder* self, void* edx, const char* fileName, CBmp* bitmap,
                                  std::int32_t bppWanted);
 
-using DoDecodeFn = decltype(&CPNGDecoder_DoDecode);
-S3RE_HOOK(0x005a4680, CPNGDecoder_DoDecode, DoDecodeFn, Original_CPNGDecoder_DoDecode, CPNGDecoder_DoDecode);
-using MakeBmpFromFileFn = decltype(&CPicDecoder_MakeBmpFromFile);
-S3RE_HOOK(0x005a4a00, CPicDecoder_MakeBmpFromFile, MakeBmpFromFileFn, Original_CPicDecoder_MakeBmpFromFile,
-          CPicDecoder_MakeBmpFromFile);
+S3RE_FUNCTION(0x005a4680, CPNGDecoder_DoDecode);
+S3RE_FUNCTION(0x005a4a00, CPicDecoder_MakeBmpFromFile);
 
 // Purpose: Decodes a PNG (the online lobby's banner) with libpng into the
 // decoder's bitmap, choosing 8 bits with a palette or 32-bit BGRA.

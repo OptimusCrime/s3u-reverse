@@ -23,7 +23,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
 #include "system/program.h"
@@ -59,9 +59,7 @@ std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
 std::uint32_t CLogicThread_SaveGameToSlot(CLogicThread* self, void* edx, std::uint32_t multiplayer,
                                           std::int32_t slot);
 
-using SaveGameToSlotFn = decltype(&CLogicThread_SaveGameToSlot);
-S3RE_HOOK(0x0050ac40, CLogicThread_SaveGameToSlot, SaveGameToSlotFn, Original_CLogicThread_SaveGameToSlot,
-          CLogicThread_SaveGameToSlot);
+S3RE_FUNCTION(0x0050ac40, CLogicThread_SaveGameToSlot);
 
 // Purpose: Saves the running game into a numbered savegame slot ("slot 3")
 // or, in a multiplayer game, into the shared multiplayer save file.

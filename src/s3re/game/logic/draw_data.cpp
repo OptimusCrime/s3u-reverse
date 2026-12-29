@@ -24,7 +24,7 @@
 
 #include "game/call.h"
 #include "game/graphics/draw_data_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -44,11 +44,8 @@ DrawExtraSprite* DrawExtraSprite_Construct(DrawExtraSprite* self, void*);  // gr
 DrawDataView* DrawData_Construct(DrawDataView* self, void* edx);
 msvc6::String* String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 
-using DrawDataConstructFn = decltype(&DrawData_Construct);
-S3RE_HOOK(0x00523480, DrawData_Construct, DrawDataConstructFn, Original_DrawData_Construct, DrawData_Construct);
-using StringEmptyFn = decltype(&String_EmptyHighByteAllocator);
-S3RE_HOOK(0x00523540, String_EmptyHighByteAllocator, StringEmptyFn, Original_String_EmptyHighByteAllocator,
-          String_EmptyHighByteAllocator);
+S3RE_FUNCTION(0x00523480, DrawData_Construct);
+S3RE_FUNCTION(0x00523540, String_EmptyHighByteAllocator);
 
 // Purpose: Makes an empty std::string (the element constructor of string
 // arrays in several classes).

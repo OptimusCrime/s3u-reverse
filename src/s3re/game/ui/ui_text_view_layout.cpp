@@ -37,7 +37,7 @@
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,8 +74,6 @@ void SetScrollRange(ui::CTextView* view) {
 }
 
 }  // namespace
-
-using UpdateLayoutFn = std::uint32_t (*)(ui::CTextView* self, void* edx);
 
 // Purpose: Fits a text view's client area and scroll bar to its rectangle
 // (the bar only when the text is longer than the view) and rewraps the text.
@@ -141,10 +139,8 @@ std::uint32_t CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, void*,
     return (list->Element()->Invalidate() & 0xffffff00u) | 1;
 }
 
-S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, decltype(&CTextView_UpdateLayout), Original_CTextView_UpdateLayout, CTextView_UpdateLayout);
-using OnResizedFn = decltype(&CTextView_OnResized);
-S3RE_HOOK(0x00421bb0, CTextView_OnResized, OnResizedFn, Original_CTextView_OnResized, CTextView_OnResized);
-using OnLButtonDownFn = decltype(&CListBox_OnLButtonDown);
-S3RE_HOOK(0x004203f0, CListBox_OnLButtonDown, OnLButtonDownFn, Original_CListBox_OnLButtonDown, CListBox_OnLButtonDown);
+S3RE_FUNCTION(0x00420d90, CTextView_UpdateLayout);
+S3RE_FUNCTION(0x00421bb0, CTextView_OnResized);
+S3RE_FUNCTION(0x004203f0, CListBox_OnLButtonDown);
 
 }  // namespace s3re::game

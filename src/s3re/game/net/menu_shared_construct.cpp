@@ -41,7 +41,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -94,10 +94,8 @@ void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t lin
 
 MenuSharedData* CMenuSharedData_Construct(MenuSharedData* self, void* edx, s3re::game::lobby::LobbyClient* lobbyClient,
                                           s3re::game::CLobbyManager* lobbyManager);
-using MenuSharedConstructFn = decltype(&CMenuSharedData_Construct);
 
-S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original_CMenuSharedData_Construct,
-          CMenuSharedData_Construct);
+S3RE_FUNCTION(0x00466dd0, CMenuSharedData_Construct);
 
 // Purpose: builds the data the menus share with the menu net thread: empty
 // lists and strings, the two thread events, and (when the game was started

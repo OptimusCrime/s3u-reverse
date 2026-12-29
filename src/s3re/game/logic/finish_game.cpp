@@ -22,7 +22,7 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "game/framework/app_thread.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -97,8 +97,6 @@ void CLogicThread_FinishGame(CLogicThread* self, void*) {
     PostToApp(kMessageGameFinished);
 }
 
-using FinishGameFn = decltype(&CLogicThread_FinishGame);
-S3RE_HOOK(0x0053e720, CLogicThread_FinishGame, FinishGameFn, Original_CLogicThread_FinishGame,
-          CLogicThread_FinishGame);
+S3RE_FUNCTION(0x0053e720, CLogicThread_FinishGame);
 
 }  // namespace s3re::game

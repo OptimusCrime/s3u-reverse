@@ -24,7 +24,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -46,12 +46,9 @@ using Member1 = std::uint32_t (*)(std::uint32_t self, void* edx, std::uint32_t a
 
 }  // namespace
 
-using CheckPlayersOverdueFn = std::uint32_t (*)(net::NetThread* self, void* edx);
-
 std::uint32_t CNetThread_CheckPlayersOverdue(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046bd40, CNetThread_CheckPlayersOverdue, decltype(&CNetThread_CheckPlayersOverdue), Original_CNetThread_CheckPlayersOverdue,
-          CNetThread_CheckPlayersOverdue);
+S3RE_FUNCTION(0x0046bd40, CNetThread_CheckPlayersOverdue);
 
 // Purpose: Probably decides whether some player has not been heard from
 // for five seconds (at most once every five seconds), so the net thread can

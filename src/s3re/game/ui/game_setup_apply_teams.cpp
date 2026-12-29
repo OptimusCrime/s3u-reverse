@@ -37,7 +37,7 @@
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
@@ -219,10 +219,8 @@ bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
 }  // namespace
 
 void CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void* edx);
-using ApplyTeamsFn = decltype(&CGameSetupDialog_ApplyTeamSetup);
 
-S3RE_HOOK(0x0048a150, CGameSetupDialog_ApplyTeamSetup, decltype(&CGameSetupDialog_ApplyTeamSetup), Original_CGameSetupDialog_ApplyTeamSetup,
-          CGameSetupDialog_ApplyTeamSetup);
+S3RE_FUNCTION(0x0048a150, CGameSetupDialog_ApplyTeamSetup);
 
 // Purpose: Turns the chosen team setup of the game setup dialog (from the
 // map, free, or one of the fixed setups) into the per-team lists the

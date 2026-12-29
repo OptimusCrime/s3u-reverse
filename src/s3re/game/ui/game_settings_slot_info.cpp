@@ -29,7 +29,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/game_settings_vectors.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -114,8 +114,6 @@ std::uint32_t GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo inf
     return (eax & 0xffffff00u) | local;
 }
 
-using ApplySlotInfoFn = decltype(&GameSettings_ApplySlotInfo);
-S3RE_HOOK(0x00437080, GameSettings_ApplySlotInfo, ApplySlotInfoFn, Original_GameSettings_ApplySlotInfo,
-          GameSettings_ApplySlotInfo);
+S3RE_FUNCTION(0x00437080, GameSettings_ApplySlotInfo);
 
 }  // namespace s3re::game

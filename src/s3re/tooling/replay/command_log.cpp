@@ -6,7 +6,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/message_queue.h"
 #include "game/world/random.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "msvc6/system_c.h"
 #include "system/c_library.h"
@@ -40,18 +40,11 @@ namespace {
 // message_queue.cpp, wip/logic-r8); the hook stays installed in original
 // mode for the recorder and replay, and pushes through the original code
 // there and through ours otherwise (ForwardPush).
-using PushFn = void (*)(MessageQueue* self, void* edx, const std::uint32_t* dwords,
-                        int count, int signal);
 
-S3RE_HOOK_ALWAYS(0x004309c0, MessageQueue_Push, PushFn, Original_MessageQueue_Push,
-                 Hooked_MessageQueue_Push);
+S3RE_TOOLED_FUNCTION(0x004309c0, Hooked_MessageQueue_Push);
 
 void ForwardPush(MessageQueue* self, void* edx, const std::uint32_t* dwords, int count, int signal) {
-    if (hooks::OriginalMode()) {
-        Original_MessageQueue_Push(self, edx, dwords, count, signal);
-    } else {
-        game::MessageQueue_Push(self, edx, dwords, count, static_cast<std::uint32_t>(signal));
-    }
+    game::MessageQueue_Push(self, edx, dwords, count, static_cast<std::uint32_t>(signal));
 }
 
 constexpr std::uint8_t kStepMessage = 0x20;

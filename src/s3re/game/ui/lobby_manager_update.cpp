@@ -53,7 +53,7 @@
 #include "game/vtables.h"
 #include "game/ui/lobby_kit.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/vector_lifetime.h"
@@ -304,9 +304,8 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
 }  // namespace
 
 std::uint32_t CLobbyManager_Update(CLobbyManager* self, void* edx, Dword unused);
-using UpdateFn = decltype(&CLobbyManager_Update);
 
-S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Update, CLobbyManager_Update);
+S3RE_FUNCTION(0x004532f0, CLobbyManager_Update);
 
 // Purpose: The lobby manager's per-frame update: takes the server's group
 // list and new chat messages, refreshes the groups of the current screen,

@@ -44,7 +44,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/handles.h"
 
 #include <cstdint>
@@ -102,9 +102,6 @@ std::uint8_t GetMemberByte68(const DirkPlayer* self, void*) {
     return self->race_byte;
 }
 
-using SavedValuesFn = std::uint32_t (*)(DirkPlayer* self, void* edx, std::uint32_t* a, std::uint32_t* b,
-                                        std::uint32_t* c);
-
 // Purpose: Gives three values of a player setup that the savegame and the setup dialogs store
 // (probably start-position data from the map).
 std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b,
@@ -115,7 +112,7 @@ std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, 
     return self->saved_values[2];
 }
 
-S3RE_HOOK(0x00618250, Folded_GetMember4, decltype(&Folded_GetMember4), Original_Folded_GetMember4, Folded_GetMember4);
+S3RE_FUNCTION(0x00618250, Folded_GetMember4);
 
 // The same function (0x618250) as the handle getters of the classes whose
 // +4 is a handle or a pointer (the methods
@@ -182,14 +179,13 @@ std::uint32_t GameConfig_ScreenLayout(const GameConfig* self, void*) { return se
 // Purpose: The last step in the header of a recorded game's event file.
 std::uint32_t CEventFile_GetLastStep(const net::CEventFile* self, void*) { return self->header[1]; }
 
-S3RE_HOOK(0x0049f4d0, GetMemberDword10, decltype(&GetMemberDword10), Original_GetMemberDword10, GetMemberDword10);
-S3RE_HOOK(0x0049f590, GetMemberDword14, decltype(&GetMemberDword14), Original_GetMemberDword14, GetMemberDword14);
-S3RE_HOOK(0x0049f350, GetMemberDword5C, decltype(&GetMemberDword5C), Original_GetMemberDword5C, GetMemberDword5C);
-S3RE_HOOK(0x0049dec0, GetMemberDword70, decltype(&GetMemberDword70), Original_GetMemberDword70, GetMemberDword70);
-S3RE_HOOK(0x0049f580, GetMemberByte68, decltype(&GetMemberByte68), Original_GetMemberByte68, GetMemberByte68);
-S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, decltype(&DirkPlayer_SavedValues), Original_DirkPlayer_SavedValues,
-          DirkPlayer_SavedValues);
-S3RE_HOOK(0x0049f510, GetMemberDword64, decltype(&GetMemberDword64), Original_GetMemberDword64, GetMemberDword64);
-S3RE_HOOK(0x00414030, GetMemberByte189, decltype(&GetMemberByte189), Original_GetMemberByte189, GetMemberByte189);
+S3RE_FUNCTION(0x0049f4d0, GetMemberDword10);
+S3RE_FUNCTION(0x0049f590, GetMemberDword14);
+S3RE_FUNCTION(0x0049f350, GetMemberDword5C);
+S3RE_FUNCTION(0x0049dec0, GetMemberDword70);
+S3RE_FUNCTION(0x0049f580, GetMemberByte68);
+S3RE_FUNCTION(0x0049fed0, DirkPlayer_SavedValues);
+S3RE_FUNCTION(0x0049f510, GetMemberDword64);
+S3RE_FUNCTION(0x00414030, GetMemberByte189);
 
 }  // namespace s3re::game

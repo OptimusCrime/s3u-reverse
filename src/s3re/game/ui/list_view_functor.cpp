@@ -12,7 +12,7 @@
 #include "game/ui/functors.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -29,7 +29,6 @@ std::uint32_t CListViewFunctor_Invoke(ui::CListViewFunctor<CGameSetupDialog>* se
     return self->CListViewFunctor::Invoke(sender, line, column);
 }
 
-using InvokeFn = decltype(&CListViewFunctor_Invoke);
-S3RE_HOOK(0x00499120, CListViewFunctor_Invoke, InvokeFn, Original_CListViewFunctor_Invoke, CListViewFunctor_Invoke);
+S3RE_FUNCTION(0x00499120, CListViewFunctor_Invoke);
 
 }  // namespace s3re::game

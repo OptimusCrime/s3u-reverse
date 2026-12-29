@@ -17,7 +17,7 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
 #include "game/framework/win32_internet_layout.h"
 
@@ -87,8 +87,6 @@ framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoa
     return self;
 }
 
-using ConstructFn = decltype(&Win32_CWininetLoader_Construct);
-S3RE_HOOK(0x006182c0, Win32_CWininetLoader_Construct, ConstructFn, Original_Win32_CWininetLoader_Construct,
-          Win32_CWininetLoader_Construct);
+S3RE_FUNCTION(0x006182c0, Win32_CWininetLoader_Construct);
 
 }  // namespace s3re::game

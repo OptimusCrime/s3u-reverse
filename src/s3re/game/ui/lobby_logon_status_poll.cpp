@@ -67,7 +67,7 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -498,9 +498,6 @@ std::uint32_t CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::ui
     return eax;
 }
 
-using OnPollFn = std::uint32_t (*)(CLogonStatusDialog* self, void* edx, std::uint32_t unused);
-
-S3RE_HOOK(0x0043adb0, CLogonStatusDialog_OnPoll, decltype(&CLogonStatusDialog_OnPoll), Original_CLogonStatusDialog_OnPoll,
-          CLogonStatusDialog_OnPoll);
+S3RE_FUNCTION(0x0043adb0, CLogonStatusDialog_OnPoll);
 
 }  // namespace s3re::game::ui

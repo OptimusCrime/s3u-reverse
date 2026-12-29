@@ -52,7 +52,7 @@
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "msvc6/wstring.h"
@@ -133,27 +133,17 @@ void CopyKeys(VectorBase* to, const VectorBase* from) {
 
 }  // namespace
 
-using ChatLineFn = WString* (*)(DirkPlayer* self, void* edx, WString* result);
-using TypeKeyFn = std::uint32_t (*)(DirkPlayer* self, void* edx, std::uint32_t ch);
-using TakeKeysFn = VectorBase* (*)(DirkPlayer* self, void* edx, VectorBase* result);
-using SendSetupFn = std::uint32_t (*)(DirkPlayer* self, void* edx);
-
 WString* DirkPlayer_ChatLine(DirkPlayer* self, void* edx, WString* result);
 WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
 void DirkPlayer_TypeChatKey(DirkPlayer* self, void* edx, std::uint32_t ch);
 VectorBase* DirkPlayer_TakeTypedKeys(DirkPlayer* self, void* edx, VectorBase* result);
 void DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
 
-S3RE_HOOK(0x0049f620, DirkPlayer_ChatLine, decltype(&DirkPlayer_ChatLine), Original_DirkPlayer_ChatLine,
-          DirkPlayer_ChatLine);
-using PlusCharFn = decltype(&WString_PlusChar);
-S3RE_HOOK(0x004a1240, WString_PlusChar, PlusCharFn, Original_WString_PlusChar, WString_PlusChar);
-S3RE_HOOK(0x0049f750, DirkPlayer_TypeChatKey,decltype(&DirkPlayer_TypeChatKey), Original_DirkPlayer_TypeChatKey,
-          DirkPlayer_TypeChatKey);
-S3RE_HOOK(0x0049f9d0, DirkPlayer_TakeTypedKeys, decltype(&DirkPlayer_TakeTypedKeys), Original_DirkPlayer_TakeTypedKeys,
-          DirkPlayer_TakeTypedKeys);
-S3RE_HOOK(0x0049fdf0, DirkPlayer_SendSetup,decltype(&DirkPlayer_SendSetup), Original_DirkPlayer_SendSetup,
-          DirkPlayer_SendSetup);
+S3RE_FUNCTION(0x0049f620, DirkPlayer_ChatLine);
+S3RE_FUNCTION(0x004a1240, WString_PlusChar);
+S3RE_FUNCTION(0x0049f750, DirkPlayer_TypeChatKey);
+S3RE_FUNCTION(0x0049f9d0, DirkPlayer_TakeTypedKeys);
+S3RE_FUNCTION(0x0049fdf0, DirkPlayer_SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).

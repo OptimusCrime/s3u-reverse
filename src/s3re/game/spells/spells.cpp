@@ -53,7 +53,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -114,10 +114,6 @@ void ForArea(CGameData* world, Spell spell, std::int32_t x, std::int32_t y, Visi
 }
 
 }  // namespace
-
-using SpellFn = U (*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y);
-using RevealMapFn = U (*)(CGameData* world, void* edx, U player);
-using ExecuteFn = U (*)(CGameData* world, void* edx, U player, std::int32_t x, std::int32_t y, U a4, U spell);
 
 // Purpose: Spell 5: lets the casting (local) player see a spot of the map for a while.
 void CGameData_SpellRevealSpot(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
@@ -335,17 +331,12 @@ void CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int32_t x, s
     }
 }
 
-S3RE_HOOK(0x005480b0, CGameData_ExecuteSpell, decltype(&CGameData_ExecuteSpell), Original_CGameData_ExecuteSpell, CGameData_ExecuteSpell);
-S3RE_HOOK(0x00549530, CGameData_SpellRevealSpot, decltype(&CGameData_SpellRevealSpot), Original_CGameData_SpellRevealSpot,
-          CGameData_SpellRevealSpot);
-S3RE_HOOK(0x005495d0, CGameData_SpellRevealMap, decltype(&CGameData_SpellRevealMap), Original_CGameData_SpellRevealMap,
-          CGameData_SpellRevealMap);
-S3RE_HOOK(0x00549650, CGameData_SpellBurnTrees, decltype(&CGameData_SpellBurnTrees), Original_CGameData_SpellBurnTrees,
-          CGameData_SpellBurnTrees);
-S3RE_HOOK(0x00549700, CGameData_SpellAddFish, decltype(&CGameData_SpellAddFish), Original_CGameData_SpellAddFish, CGameData_SpellAddFish);
-S3RE_HOOK(0x005497f0, CGameData_SpellHalveResources, decltype(&CGameData_SpellHalveResources), Original_CGameData_SpellHalveResources,
-          CGameData_SpellHalveResources);
-S3RE_HOOK(0x005498a0, CGameData_SpellGrowCrops, decltype(&CGameData_SpellGrowCrops), Original_CGameData_SpellGrowCrops,
-          CGameData_SpellGrowCrops);
+S3RE_FUNCTION(0x005480b0, CGameData_ExecuteSpell);
+S3RE_FUNCTION(0x00549530, CGameData_SpellRevealSpot);
+S3RE_FUNCTION(0x005495d0, CGameData_SpellRevealMap);
+S3RE_FUNCTION(0x00549650, CGameData_SpellBurnTrees);
+S3RE_FUNCTION(0x00549700, CGameData_SpellAddFish);
+S3RE_FUNCTION(0x005497f0, CGameData_SpellHalveResources);
+S3RE_FUNCTION(0x005498a0, CGameData_SpellGrowCrops);
 
 }  // namespace s3re::game

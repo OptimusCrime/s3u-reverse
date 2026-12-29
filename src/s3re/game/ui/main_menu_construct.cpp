@@ -70,7 +70,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -258,6 +258,6 @@ s3re::game::CMainMenu* CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraph
     });
 }
 
-S3RE_HOOK(0x00474010, CMainMenu_Construct, decltype(&CMainMenu_Construct), Original_CMainMenu_Construct, CMainMenu_Construct);
+S3RE_FUNCTION(0x00474010, CMainMenu_Construct);
 
 }  // namespace s3re::game

@@ -56,7 +56,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -325,12 +325,9 @@ std::uint32_t CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void
                                                    std::uint32_t row, std::uint32_t unused);
 std::uint32_t CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
                                                 std::uint32_t row, std::uint32_t unused);
-using CellFn = decltype(&CGameLaunchDialog_OnRemovePlayerCell);
 
-S3RE_HOOK(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell, CellFn, Original_CGameLaunchDialog_OnRemovePlayerCell,
-          CGameLaunchDialog_OnRemovePlayerCell);
-S3RE_HOOK(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell, decltype(&CGameLaunchDialog_OnCloseSlotCell), Original_CGameLaunchDialog_OnCloseSlotCell,
-          CGameLaunchDialog_OnCloseSlotCell);
+S3RE_FUNCTION(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell);
+S3RE_FUNCTION(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell);
 
 // Purpose: The host clicked the "remove player" cell of a player row:
 // opens the slot of a computer player, or kicks a human player after a

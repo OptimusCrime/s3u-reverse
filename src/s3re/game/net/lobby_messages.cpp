@@ -59,7 +59,7 @@
 #include "game/net/lobby_message_classes.h"
 #include "game/net/socket_address.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
@@ -418,36 +418,21 @@ lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorB
     }
 }
 
-using GameStatusFn = decltype(&Lobby_CLMGameStatus_Construct);
-S3RE_HOOK(0x005ec280, Lobby_CLMGameStatus_Construct, decltype(&Lobby_CLMGameStatus_Construct), Original_Lobby_CLMGameStatus_Construct,
-          Lobby_CLMGameStatus_Construct);
+S3RE_FUNCTION(0x005ec280, Lobby_CLMGameStatus_Construct);
 
-S3RE_HOOK(0x005e1d50, Lobby_CLMLogon_Construct, decltype(&Lobby_CLMLogon_Construct), Original_Lobby_CLMLogon_Construct, Lobby_CLMLogon_Construct);
-S3RE_HOOK(0x005e1dd0, Lobby_CLMResult_Construct, decltype(&Lobby_CLMResult_Construct), Original_Lobby_CLMResult_Construct,
-          Lobby_CLMResult_Construct);
-S3RE_HOOK(0x005e22d0, Lobby_CLMLogout_Construct, decltype(&Lobby_CLMLogout_Construct), Original_Lobby_CLMLogout_Construct,
-          Lobby_CLMLogout_Construct);
-S3RE_HOOK(0x005e2ad0, Lobby_CLMChatMessage2_Construct, decltype(&Lobby_CLMChatMessage2_Construct), Original_Lobby_CLMChatMessage2_Construct,
-          Lobby_CLMChatMessage2_Construct);
-S3RE_HOOK(0x005e2c80, Lobby_CLMChatCommand_Construct, decltype(&Lobby_CLMChatCommand_Construct), Original_Lobby_CLMChatCommand_Construct,
-          Lobby_CLMChatCommand_Construct);
-S3RE_HOOK(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct, decltype(&Lobby_CLMRemoveGroupFromGroup_Construct),
-          Original_Lobby_CLMRemoveGroupFromGroup_Construct, Lobby_CLMRemoveGroupFromGroup_Construct);
-S3RE_HOOK(0x005e7af0, Lobby_CLMRemovePlayerFromGroup_Construct, decltype(&Lobby_CLMRemovePlayerFromGroup_Construct),
-          Original_Lobby_CLMRemovePlayerFromGroup_Construct, Lobby_CLMRemovePlayerFromGroup_Construct);
-S3RE_HOOK(0x005e8380, Lobby_CLMCheckFileVersion_Construct, decltype(&Lobby_CLMCheckFileVersion_Construct), Original_Lobby_CLMCheckFileVersion_Construct,
-          Lobby_CLMCheckFileVersion_Construct);
-S3RE_HOOK(0x005ea2c0, Lobby_CLMGetTextMessage_Construct, decltype(&Lobby_CLMGetTextMessage_Construct), Original_Lobby_CLMGetTextMessage_Construct,
-          Lobby_CLMGetTextMessage_Construct);
-S3RE_HOOK(0x005ebf50, Lobby_CLMGetImageList_Construct, decltype(&Lobby_CLMGetImageList_Construct), Original_Lobby_CLMGetImageList_Construct,
-          Lobby_CLMGetImageList_Construct);
-S3RE_HOOK(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct, decltype(&Lobby_CLMAddGroupToGroup_Construct), Original_Lobby_CLMAddGroupToGroup_Construct,
-          Lobby_CLMAddGroupToGroup_Construct);
-S3RE_HOOK(0x005e3b40, Lobby_CLMAddGroupToGroup2_Construct, decltype(&Lobby_CLMAddGroupToGroup2_Construct), Original_Lobby_CLMAddGroupToGroup2_Construct,
-          Lobby_CLMAddGroupToGroup2_Construct);
-S3RE_HOOK(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct, decltype(&Lobby_CLMAddPlayerToGroup_Construct), Original_Lobby_CLMAddPlayerToGroup_Construct,
-          Lobby_CLMAddPlayerToGroup_Construct);
-S3RE_HOOK(0x005ea320, Lobby_CLMUpdateGroup_Construct, decltype(&Lobby_CLMUpdateGroup_Construct), Original_Lobby_CLMUpdateGroup_Construct,
-          Lobby_CLMUpdateGroup_Construct);
+S3RE_FUNCTION(0x005e1d50, Lobby_CLMLogon_Construct);
+S3RE_FUNCTION(0x005e1dd0, Lobby_CLMResult_Construct);
+S3RE_FUNCTION(0x005e22d0, Lobby_CLMLogout_Construct);
+S3RE_FUNCTION(0x005e2ad0, Lobby_CLMChatMessage2_Construct);
+S3RE_FUNCTION(0x005e2c80, Lobby_CLMChatCommand_Construct);
+S3RE_FUNCTION(0x005e4900, Lobby_CLMRemoveGroupFromGroup_Construct);
+S3RE_FUNCTION(0x005e7af0, Lobby_CLMRemovePlayerFromGroup_Construct);
+S3RE_FUNCTION(0x005e8380, Lobby_CLMCheckFileVersion_Construct);
+S3RE_FUNCTION(0x005ea2c0, Lobby_CLMGetTextMessage_Construct);
+S3RE_FUNCTION(0x005ebf50, Lobby_CLMGetImageList_Construct);
+S3RE_FUNCTION(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct);
+S3RE_FUNCTION(0x005e3b40, Lobby_CLMAddGroupToGroup2_Construct);
+S3RE_FUNCTION(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct);
+S3RE_FUNCTION(0x005ea320, Lobby_CLMUpdateGroup_Construct);
 
 }  // namespace s3re::game

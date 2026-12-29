@@ -31,7 +31,7 @@
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
@@ -147,10 +147,8 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
 }  // namespace
 
 std::uint32_t CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uintptr_t a);
-using OnTeamCountChangedFn = decltype(&CGameSetupDialog_OnTeamCountChanged);
 
-S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
-          Original_CGameSetupDialog_OnTeamCountChanged, CGameSetupDialog_OnTeamCountChanged);
+S3RE_FUNCTION(0x00487030, CGameSetupDialog_OnTeamCountChanged);
 
 // Purpose: The team count of the game setup dialog changed: the per-team
 // lists get one entry per team (new teams with the default values), then

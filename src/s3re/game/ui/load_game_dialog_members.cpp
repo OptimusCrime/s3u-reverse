@@ -23,7 +23,7 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,7 +63,7 @@ void CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
     }
 }
 
-S3RE_HOOK(0x0047a7b0, CLoadGameDialog_FillList, decltype(&CLoadGameDialog_FillList), Original_CLoadGameDialog_FillList, CLoadGameDialog_FillList);
+S3RE_FUNCTION(0x0047a7b0, CLoadGameDialog_FillList);
 
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
@@ -79,7 +79,6 @@ void CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, ui::CScreenElemen
     self->FillList();
 }
 
-S3RE_HOOK(0x0047a7d0, CLoadGameDialog_OnTabButton, decltype(&CLoadGameDialog_OnTabButton), Original_CLoadGameDialog_OnTabButton,
-          CLoadGameDialog_OnTabButton);
+S3RE_FUNCTION(0x0047a7d0, CLoadGameDialog_OnTabButton);
 
 }  // namespace s3re::game

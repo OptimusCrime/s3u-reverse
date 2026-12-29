@@ -32,7 +32,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "system/exceptions.h"
 #include "system/files.h"
@@ -61,8 +61,6 @@ namespace s3re::thirdparty {
 const char* Win32_GetFilePart(const char* path, void* edx);
 const char* Win32_GetExceptionDescription(std::uint32_t code, void* edx);
 
-using RecordFileFn = void (*)(void* file);
-
 void Win32_hprintf(void* file, const char* format, ...);
 void Win32_PrintTime(char* output, void* edx, FILETIME time);
 void Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
@@ -70,18 +68,12 @@ void Win32_RecordModuleList(void* file);
 void Win32_RecordSystemInformation(void* file);
 int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message);
 
-using HprintfFn = decltype(&Win32_hprintf);
-S3RE_HOOK(0x0061be90, Win32_hprintf, HprintfFn, Original_Win32_hprintf, Win32_hprintf);
-using PrintTimeFn = decltype(&Win32_PrintTime);
-S3RE_HOOK(0x0061c110, Win32_PrintTime, PrintTimeFn, Original_Win32_PrintTime, Win32_PrintTime);
-using ShowModuleInfoFn = decltype(&Win32_ShowModuleInfo);
-S3RE_HOOK(0x0061bf80, Win32_ShowModuleInfo, ShowModuleInfoFn, Original_Win32_ShowModuleInfo, Win32_ShowModuleInfo);
-S3RE_HOOK(0x0061bee0, Win32_RecordModuleList, decltype(&Win32_RecordModuleList), Original_Win32_RecordModuleList, Win32_RecordModuleList);
-S3RE_HOOK(0x0061c1b0, Win32_RecordSystemInformation, decltype(&Win32_RecordSystemInformation), Original_Win32_RecordSystemInformation,
-          Win32_RecordSystemInformation);
-using RecordExceptionInfoFn = decltype(&Win32_RecordExceptionInfo);
-S3RE_HOOK(0x0061b990, Win32_RecordExceptionInfo, RecordExceptionInfoFn, Original_Win32_RecordExceptionInfo,
-          Win32_RecordExceptionInfo);
+S3RE_FUNCTION(0x0061be90, Win32_hprintf);
+S3RE_FUNCTION(0x0061c110, Win32_PrintTime);
+S3RE_FUNCTION(0x0061bf80, Win32_ShowModuleInfo);
+S3RE_FUNCTION(0x0061bee0, Win32_RecordModuleList);
+S3RE_FUNCTION(0x0061c1b0, Win32_RecordSystemInformation);
+S3RE_FUNCTION(0x0061b990, Win32_RecordExceptionInfo);
 
 namespace {
 

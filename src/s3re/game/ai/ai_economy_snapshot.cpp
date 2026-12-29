@@ -25,7 +25,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,11 +63,8 @@ std::uint16_t NodeCount(B type) {
 std::uint32_t T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* edx);
 std::uint32_t AI_AreaPopulation(const std::uint16_t* area);
 
-using SnapshotFn = decltype(&T_ECONOMY_AGENT_TakeAreaSnapshot);
-S3RE_HOOK(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot, SnapshotFn, Original_T_ECONOMY_AGENT_TakeAreaSnapshot,
-          T_ECONOMY_AGENT_TakeAreaSnapshot);
-using AreaPopulationFn = decltype(&AI_AreaPopulation);
-S3RE_HOOK(0x0059dcc0, AI_AreaPopulation, AreaPopulationFn, Original_AI_AreaPopulation, AI_AreaPopulation);
+S3RE_FUNCTION(0x00567910, T_ECONOMY_AGENT_TakeAreaSnapshot);
+S3RE_FUNCTION(0x0059dcc0, AI_AreaPopulation);
 
 // Purpose: How many civilians the player has in an economy area (the
 // economy agent's population, and the land evaluation's).

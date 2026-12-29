@@ -29,7 +29,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -96,9 +96,6 @@ s3re::game::CLobbyManager* CLobbyManager_Start(CLobbyManager* self, void*, const
     return self;
 }
 
-using StartFn = std::uint32_t (*)(CLobbyManager* self, void* edx, const msvc6::String* playerName,
-                                  std::uint32_t value, std::uint32_t offline);
-
-S3RE_HOOK(0x00450e60, CLobbyManager_Start, decltype(&CLobbyManager_Start), Original_CLobbyManager_Start, CLobbyManager_Start);
+S3RE_FUNCTION(0x00450e60, CLobbyManager_Start);
 
 }  // namespace s3re::game::ui

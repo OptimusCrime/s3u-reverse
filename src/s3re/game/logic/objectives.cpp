@@ -40,7 +40,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -181,17 +181,9 @@ void CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
     g_victoryProtectActive = 1;
 }
 
-using ChooseObjectivesFn = decltype(&CGameData_ChooseNewGameObjectives);
-S3RE_HOOK(0x004ffbc0, CGameData_ChooseNewGameObjectives, ChooseObjectivesFn,
-          Original_CGameData_ChooseNewGameObjectives, CGameData_ChooseNewGameObjectives);
-using IsChosenFn = decltype(&CGameData_IsNgoObjectiveChosen);
-S3RE_HOOK(0x004ffb90, CGameData_IsNgoObjectiveChosen, IsChosenFn, Original_CGameData_IsNgoObjectiveChosen,
-          CGameData_IsNgoObjectiveChosen);
-using DecideNgoOutcomeFn = decltype(&CGameData_DecideNgoOutcome);
-S3RE_HOOK(0x004ffc80, CGameData_DecideNgoOutcome, DecideNgoOutcomeFn, Original_CGameData_DecideNgoOutcome,
-          CGameData_DecideNgoOutcome);
-using PlayerOfColourFn = decltype(&CGameData_PlayerOfColour);
-S3RE_HOOK(0x004ffe00, CGameData_PlayerOfColour, PlayerOfColourFn, Original_CGameData_PlayerOfColour,
-          CGameData_PlayerOfColour);
+S3RE_FUNCTION(0x004ffbc0, CGameData_ChooseNewGameObjectives);
+S3RE_FUNCTION(0x004ffb90, CGameData_IsNgoObjectiveChosen);
+S3RE_FUNCTION(0x004ffc80, CGameData_DecideNgoOutcome);
+S3RE_FUNCTION(0x004ffe00, CGameData_PlayerOfColour);
 
 }  // namespace s3re::game

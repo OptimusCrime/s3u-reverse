@@ -66,7 +66,7 @@
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -337,8 +337,6 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     return SetCursor(static_cast<std::uint32_t>(kCursorWait));
 }
 
-using MenuDrawerInitSurfacesFn = decltype(&MenuDrawer_InitSurfaces);
-S3RE_HOOK(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Original_MenuDrawer_InitSurfaces,
-          MenuDrawer_InitSurfaces);
+S3RE_FUNCTION(0x00497ef0, MenuDrawer_InitSurfaces);
 
 }  // namespace s3re::game

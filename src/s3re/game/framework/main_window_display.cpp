@@ -43,7 +43,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/windowing.h"
@@ -107,17 +107,13 @@ void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t a
 void* CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd,
                                                             std::uint32_t bits, std::uint32_t width,
                                                             std::uint32_t height);
-using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
 
-S3RE_HOOK(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange, OnDisplayChangeFn,
-          Original_CSiedlerMainWindow_OnDisplayChange, CSiedlerMainWindow_OnDisplayChange);
+S3RE_FUNCTION(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange);
 
 void CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd,
                                                           std::uint32_t id);
-using SetGameCursorFn = decltype(&CSiedlerMainWindow_SetGameCursor);
 
-S3RE_HOOK(0x0045c3a0, CSiedlerMainWindow_SetGameCursor, SetGameCursorFn, Original_CSiedlerMainWindow_SetGameCursor,
-          CSiedlerMainWindow_SetGameCursor);
+S3RE_FUNCTION(0x0045c3a0, CSiedlerMainWindow_SetGameCursor);
 
 // Purpose: the screen mode changed (e.g. the game switched to full screen):
 // loads the Windows cursor again and sets it, unless the game draws its own.

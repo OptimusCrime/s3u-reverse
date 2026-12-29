@@ -28,7 +28,7 @@
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -61,16 +61,11 @@ std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-using BundleNetDataServerFn = std::uint32_t (*)(net::NetThread* self, void* edx, std::uint32_t id,
-                                                const net::ExecuteToMessage* message, std::uint32_t withStatus,
-                                                const net::PingInfoMessage* status);
-
 void CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status);
 
-S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer,decltype(&CNetThread_BundleNetDataServer), Original_CNetThread_BundleNetDataServer,
-          CNetThread_BundleNetDataServer);
+S3RE_FUNCTION(0x0046b5d0, CNetThread_BundleNetDataServer);
 
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not

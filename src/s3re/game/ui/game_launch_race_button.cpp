@@ -36,7 +36,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <array>
@@ -110,10 +110,8 @@ void ShowRaceLocked(CGameLaunchDialog* self, std::uint8_t allocator) {
 }  // namespace
 
 void CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void* edx, std::uintptr_t sender);
-using OnRaceButtonFn = decltype(&CGameLaunchDialog_OnRaceButton);
 
-S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, decltype(&CGameLaunchDialog_OnRaceButton), Original_CGameLaunchDialog_OnRaceButton,
-          CGameLaunchDialog_OnRaceButton);
+S3RE_FUNCTION(0x0048ddf0, CGameLaunchDialog_OnRaceButton);
 
 // Purpose: A race button of the game launch dialog: the local player asks
 // for that race (or a random one), unless the player's choice is locked;

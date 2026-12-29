@@ -33,7 +33,7 @@
 #include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
@@ -81,10 +81,6 @@ void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);  // msvc6/host_crt
 namespace s3re::game {
 
 using lobby::LobbySession;
-
-using Session0Fn = std::uint32_t (*)(s3re::game::lobby::LobbySession* self, void* edx);
-using Session1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-using Session2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* edx);
 void LobbyClient_CLobbySession_Destroy(s3re::game::lobby::LobbySession* self, void* edx);
@@ -247,8 +243,7 @@ void DestroySessionMembers(LobbySession* session) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&LobbyClient_CLobbySession_StopHelperThread),
-          Original_LobbyClient_CLobbySession_StopHelperThread, LobbyClient_CLobbySession_StopHelperThread);
+S3RE_FUNCTION(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread);
 
 // Purpose: stops the session's helper thread (a quit message, up to five
 // seconds' wait) and deletes it.
@@ -270,8 +265,7 @@ void LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void*
     session->helperThread = nullptr;
 }
 
-S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, decltype(&LobbyClient_CLobbySession_Destroy), Original_LobbyClient_CLobbySession_Destroy,
-          LobbyClient_CLobbySession_Destroy);
+S3RE_FUNCTION(0x005c4d30, LobbyClient_CLobbySession_Destroy);
 
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.

@@ -54,7 +54,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 
@@ -203,7 +203,6 @@ s3re::game::CCampaignDialog* CCampaignDialog_Construct(CCampaignDialog* dialog, 
     });
 }
 
-S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Construct), Original_CCampaignDialog_Construct,
-          CCampaignDialog_Construct);
+S3RE_FUNCTION(0x00478b90, CCampaignDialog_Construct);
 
 }  // namespace s3re::game

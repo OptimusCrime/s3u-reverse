@@ -36,7 +36,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 #include "watcom/ptr_vector.h"
@@ -86,14 +86,10 @@ framework::CWin32Waitable* PlayerLink(const menus::CNetThread* thread) {
 
 }  // namespace
 
-using LeaveSessionFn = std::uint32_t (*)(menus::CNetThread* self, void* edx, std::uint32_t state,
-                                         std::uint32_t setRequest);
-
 void MenuCNetThread_LeaveSession(menus::CNetThread* self, void* edx, std::uint32_t state,
                                                      std::uint32_t setRequest);
 
-S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_LeaveSession), Original_MenuCNetThread_LeaveSession,
-          MenuCNetThread_LeaveSession);
+S3RE_FUNCTION(0x00461c00, MenuCNetThread_LeaveSession);
 
 // Purpose: Probably leaves the multiplayer session from the menus: takes
 // the local player out of the list, resets the shared state to `state`,

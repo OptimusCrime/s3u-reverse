@@ -57,7 +57,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -95,8 +95,6 @@ using layout::Pile;
 using layout::Settler;
 using layout::Tile;
 using U = std::uint32_t;
-
-using SrandFn = void (*)(unsigned);
 
 constexpr U kEffectKindSettler = 9;
 constexpr U kEffectKindChange = 12;
@@ -191,9 +189,6 @@ void SubtractFromOwner(CGameData* world, U pile, U good) {
 }
 
 }  // namespace
-
-using Spell3Fn = U (*)(CGameData* world, void* edx, U player, U x, U y);
-using Spell4Fn = U (*)(CGameData* world, void* edx, U player, U x, U y, U a4);
 
 // Purpose: Spells 18, 19, 20 and 27 (one per race): turns the goods of one kind around a spot into a
 // more valuable kind (e.g. Roman iron into gold).
@@ -399,12 +394,9 @@ void CGameData_SpellGoodsSummon(CGameData* world, void*, U player, U x, U y, U s
     }
 }
 
-S3RE_HOOK(0x00549bd0, CGameData_SpellConvertGoods, decltype(&CGameData_SpellConvertGoods), Original_CGameData_SpellConvertGoods,
-          CGameData_SpellConvertGoods);
-S3RE_HOOK(0x005499b0, CGameData_SpellGodlyGoods, decltype(&CGameData_SpellGodlyGoods), Original_CGameData_SpellGodlyGoods,
-          CGameData_SpellGodlyGoods);
-S3RE_HOOK(0x0054aa40, CGameData_SpellGoodsBan, decltype(&CGameData_SpellGoodsBan), Original_CGameData_SpellGoodsBan, CGameData_SpellGoodsBan);
-S3RE_HOOK(0x0054acd0, CGameData_SpellGoodsSummon, decltype(&CGameData_SpellGoodsSummon), Original_CGameData_SpellGoodsSummon,
-          CGameData_SpellGoodsSummon);
+S3RE_FUNCTION(0x00549bd0, CGameData_SpellConvertGoods);
+S3RE_FUNCTION(0x005499b0, CGameData_SpellGodlyGoods);
+S3RE_FUNCTION(0x0054aa40, CGameData_SpellGoodsBan);
+S3RE_FUNCTION(0x0054acd0, CGameData_SpellGoodsSummon);
 
 }  // namespace s3re::game

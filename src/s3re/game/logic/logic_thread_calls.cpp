@@ -25,7 +25,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -80,15 +80,11 @@ constexpr std::uint32_t kDeleteObject = 1;                // the deleting destru
 
 }  // namespace
 
-using ThreadVoidFn = void (*)(CLogicThread* self, void* edx);
 std::uint32_t CLogicThread_TakeDrawRequest(CLogicThread* self, void* edx);
 void CLogicThread_UpdateLobby(CLogicThread* self, void* edx);
 
-using TakeDrawRequestFn = decltype(&CLogicThread_TakeDrawRequest);
-S3RE_HOOK(0x0051f0b0, CLogicThread_TakeDrawRequest, TakeDrawRequestFn, Original_CLogicThread_TakeDrawRequest,
-          CLogicThread_TakeDrawRequest);
-S3RE_HOOK(0x00541170, CLogicThread_UpdateLobby, decltype(&CLogicThread_UpdateLobby), Original_CLogicThread_UpdateLobby,
-          CLogicThread_UpdateLobby);
+S3RE_FUNCTION(0x0051f0b0, CLogicThread_TakeDrawRequest);
+S3RE_FUNCTION(0x00541170, CLogicThread_UpdateLobby);
 
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).

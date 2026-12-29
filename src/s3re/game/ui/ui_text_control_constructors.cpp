@@ -104,7 +104,7 @@
 #include "game/ui/text_by_id.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -436,19 +436,11 @@ s3re::game::CDropdown* CDropdown_Construct(CDropdown* control, void*, const Pixe
     });
 }
 
-using StaticSurfaceConstructFn = decltype(&CStaticSurface_Construct);
-S3RE_HOOK(0x0041dd60, CStaticSurface_Construct, StaticSurfaceConstructFn, Original_CStaticSurface_Construct,
-          CStaticSurface_Construct);
-S3RE_HOOK(0x0041dea0, CStaticSurface_Destroy, decltype(&CStaticSurface_Destroy), Original_CStaticSurface_Destroy,
-          CStaticSurface_Destroy);
-using EditConstructFn = decltype(&CEditControl_Construct);
-S3RE_HOOK(0x00418820, CEditControl_Construct, EditConstructFn, Original_CEditControl_Construct,
-          CEditControl_Construct);
-using TextViewConstructFn = decltype(&CTextView_Construct);
-S3RE_HOOK(0x00420510, CTextView_Construct, TextViewConstructFn, Original_CTextView_Construct, CTextView_Construct);
-using ListBoxConstructFn = decltype(&CListBox_Construct);
-S3RE_HOOK(0x0041ea20, CListBox_Construct, ListBoxConstructFn, Original_CListBox_Construct, CListBox_Construct);
-using DropdownConstructFn = decltype(&CDropdown_Construct);
-S3RE_HOOK(0x00421c90, CDropdown_Construct, DropdownConstructFn, Original_CDropdown_Construct, CDropdown_Construct);
+S3RE_FUNCTION(0x0041dd60, CStaticSurface_Construct);
+S3RE_FUNCTION(0x0041dea0, CStaticSurface_Destroy);
+S3RE_FUNCTION(0x00418820, CEditControl_Construct);
+S3RE_FUNCTION(0x00420510, CTextView_Construct);
+S3RE_FUNCTION(0x0041ea20, CListBox_Construct);
+S3RE_FUNCTION(0x00421c90, CDropdown_Construct);
 
 }  // namespace s3re::game

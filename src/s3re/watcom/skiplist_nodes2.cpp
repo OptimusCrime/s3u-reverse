@@ -53,7 +53,7 @@
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
@@ -115,14 +115,10 @@ s3re::game::lobby_protocol::BlockDict* SkipDictCopy_609a20(s3re::game::lobby_pro
 void VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
 s3re::watcom::VectorBase* SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::watcom::VectorBase* result);
 
-using DictConstructFn = decltype(&SkipDictConstructor_457c10);
-S3RE_HOOK(0x00457c10, SkipDictConstructor_457c10, DictConstructFn, Original_SkipDictConstructor_457c10,
-          SkipDictConstructor_457c10);
-using BaseCopyFn = decltype(&VectorBaseCopy_4732f0);
-S3RE_HOOK(0x004732f0, VectorBaseCopy_4732f0, BaseCopyFn, Original_VectorBaseCopy_4732f0, VectorBaseCopy_4732f0);
-using DictCopyFn = decltype(&SkipDictCopy_609a20);
-S3RE_HOOK(0x00609a20, SkipDictCopy_609a20, DictCopyFn, Original_SkipDictCopy_609a20, SkipDictCopy_609a20);
-S3RE_HOOK(0x00472ef0, SkipIterValue_472ef0, decltype(&SkipIterValue_472ef0), Original_SkipIterValue_472ef0, SkipIterValue_472ef0);
+S3RE_FUNCTION(0x00457c10, SkipDictConstructor_457c10);
+S3RE_FUNCTION(0x004732f0, VectorBaseCopy_4732f0);
+S3RE_FUNCTION(0x00609a20, SkipDictCopy_609a20);
+S3RE_FUNCTION(0x00472ef0, SkipIterValue_472ef0);
 
 namespace {
 

@@ -43,7 +43,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -86,11 +86,6 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 }
 
 }  // namespace
-
-using HitAreaFn = std::uint32_t (*)(std::uint32_t kind, std::uint32_t x, std::uint32_t y,
-                                    std::uint32_t value1, std::uint32_t value2);
-using DrawerPixelsFn = std::uint32_t (*)(CDrawer* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                         std::uint32_t a3);
 
 // Purpose: Queues the shadow of an object for drawing in its screen row
 // (drawn before the objects themselves).
@@ -251,18 +246,14 @@ void CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint3
     }
 }
 
-S3RE_HOOK(0x004d7c90, CDrawer_QueueShadow, decltype(&CDrawer_QueueShadow), Original_CDrawer_QueueShadow, CDrawer_QueueShadow);
-S3RE_HOOK(0x004d7d50, CDrawer_QueueShadowPart, decltype(&CDrawer_QueueShadowPart), Original_CDrawer_QueueShadowPart, CDrawer_QueueShadowPart);
-S3RE_HOOK(0x004d7e10, CDrawer_QueueSprite, decltype(&CDrawer_QueueSprite), Original_CDrawer_QueueSprite, CDrawer_QueueSprite);
-S3RE_HOOK(0x004d7f30, CDrawer_QueueSpritePart, decltype(&CDrawer_QueueSpritePart), Original_CDrawer_QueueSpritePart, CDrawer_QueueSpritePart);
-S3RE_HOOK(0x004d8050, CDrawer_QueueSpriteWithColour, decltype(&CDrawer_QueueSpriteWithColour), Original_CDrawer_QueueSpriteWithColour,
-          CDrawer_QueueSpriteWithColour);
-using Queue5Fn = decltype(&CDrawer_QueueColourLayer);
-S3RE_HOOK(0x004d8170, CDrawer_QueueColourLayer, Queue5Fn, Original_CDrawer_QueueColourLayer,
-          CDrawer_QueueColourLayer);
-S3RE_HOOK(0x004d8240, CDrawer_AddHitArea,decltype(&CDrawer_AddHitArea), Original_CDrawer_AddHitArea, CDrawer_AddHitArea);
-S3RE_HOOK(0x004d7bd0, CDrawer_DrawStatisticsBar, decltype(&CDrawer_DrawStatisticsBar), Original_CDrawer_DrawStatisticsBar,
-          CDrawer_DrawStatisticsBar);
-S3RE_HOOK(0x004d6950, CDrawer_DrawGlyphRow, decltype(&CDrawer_DrawGlyphRow), Original_CDrawer_DrawGlyphRow, CDrawer_DrawGlyphRow);
+S3RE_FUNCTION(0x004d7c90, CDrawer_QueueShadow);
+S3RE_FUNCTION(0x004d7d50, CDrawer_QueueShadowPart);
+S3RE_FUNCTION(0x004d7e10, CDrawer_QueueSprite);
+S3RE_FUNCTION(0x004d7f30, CDrawer_QueueSpritePart);
+S3RE_FUNCTION(0x004d8050, CDrawer_QueueSpriteWithColour);
+S3RE_FUNCTION(0x004d8170, CDrawer_QueueColourLayer);
+S3RE_FUNCTION(0x004d8240, CDrawer_AddHitArea);
+S3RE_FUNCTION(0x004d7bd0, CDrawer_DrawStatisticsBar);
+S3RE_FUNCTION(0x004d6950, CDrawer_DrawGlyphRow);
 
 }  // namespace s3re::game

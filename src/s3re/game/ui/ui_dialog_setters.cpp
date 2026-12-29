@@ -103,7 +103,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -155,8 +155,6 @@ using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_
 using Message = ui::Message;
 }  // namespace
 
-using Set1Fn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Set2Fn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 // ---------------------------------------------------------------------------
 // Getters
 // ---------------------------------------------------------------------------
@@ -341,7 +339,6 @@ std::uint32_t CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line)
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
 void CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_t textId) {
-    using GraphicsDataFn = std::uint32_t (*)();
     auto* graphics = Dialog_GraphicsData();
     const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
@@ -470,56 +467,44 @@ std::uint32_t CScreenElement_QueueMessage(ui::CScreenElement* self, void*, Messa
     return parent->Element()->QueueMessage(message);
 }
 
-using GetFn = decltype(&CScreen_GetScreen);
-S3RE_HOOK(0x00417f90, CScreen_GetScreen, GetFn, Original_CScreen_GetScreen, CScreen_GetScreen);
-S3RE_HOOK(0x0041a9a0, CButton_IsChecked, decltype(&CButton_IsChecked), Original_CButton_IsChecked, CButton_IsChecked);
-S3RE_HOOK(0x0041df30, CStaticSurface_GetSurface, decltype(&CStaticSurface_GetSurface), Original_CStaticSurface_GetSurface, CStaticSurface_GetSurface);
-S3RE_HOOK(0x0041f240, CListBox_GetItems, decltype(&CListBox_GetItems), Original_CListBox_GetItems, CListBox_GetItems);
-S3RE_HOOK(0x0041f3a0, CListBox_GetSelection, decltype(&CListBox_GetSelection), Original_CListBox_GetSelection, CListBox_GetSelection);
-S3RE_HOOK(0x00424570, CListView_GetFullyVisibleLineCount, decltype(&CListView_GetFullyVisibleLineCount), Original_CListView_GetFullyVisibleLineCount,
-          CListView_GetFullyVisibleLineCount);
-S3RE_HOOK(0x00424580, CListView_GetLineCount, decltype(&CListView_GetLineCount), Original_CListView_GetLineCount, CListView_GetLineCount);
-S3RE_HOOK(0x004245b0, CListView_GetDefaultLineHeight, decltype(&CListView_GetDefaultLineHeight), Original_CListView_GetDefaultLineHeight,
-          CListView_GetDefaultLineHeight);
-S3RE_HOOK(0x0041acb0, CImageButton_SetGfxFile,decltype(&CImageButton_SetGfxFile), Original_CImageButton_SetGfxFile, CImageButton_SetGfxFile);
-S3RE_HOOK(0x0041ca50, CStaticText_SetFormat,decltype(&CStaticText_SetFormat), Original_CStaticText_SetFormat, CStaticText_SetFormat);
-S3RE_HOOK(0x004276a0, CColumn_SetTooltipTextId,decltype(&CColumn_SetTooltipTextId), Original_CColumn_SetTooltipTextId, CColumn_SetTooltipTextId);
-S3RE_HOOK(0x00427920, CDialog_SetDefaultButton, decltype(&CDialog_SetDefaultButton), Original_CDialog_SetDefaultButton, CDialog_SetDefaultButton);
-S3RE_HOOK(0x00427930, CDialog_SetCancelButton,decltype(&CDialog_SetCancelButton), Original_CDialog_SetCancelButton, CDialog_SetCancelButton);
-S3RE_HOOK(0x0041ca20, CStaticText_SetHighlight,decltype(&CStaticText_SetHighlight), Original_CStaticText_SetHighlight, CStaticText_SetHighlight);
-S3RE_HOOK(0x0041ca30, CStaticText_SetColor,decltype(&CStaticText_SetColor), Original_CStaticText_SetColor, CStaticText_SetColor);
-S3RE_HOOK(0x0041d7c0, CStaticImage_SetImage,decltype(&CStaticImage_SetImage), Original_CStaticImage_SetImage, CStaticImage_SetImage);
-S3RE_HOOK(0x0041d9c0, CStaticFrame_SetFrame,decltype(&CStaticFrame_SetFrame), Original_CStaticFrame_SetFrame, CStaticFrame_SetFrame);
-S3RE_HOOK(0x0041dbc0, CStaticColorIndexedFrame_SetFrame,decltype(&CStaticColorIndexedFrame_SetFrame), Original_CStaticColorIndexedFrame_SetFrame,
-          CStaticColorIndexedFrame_SetFrame);
-S3RE_HOOK(0x0041acc0, CImageButton_SetImages, decltype(&CImageButton_SetImages), Original_CImageButton_SetImages, CImageButton_SetImages);
-S3RE_HOOK(0x0041b960, CTextButton_SetStyle,decltype(&CTextButton_SetStyle), Original_CTextButton_SetStyle, CTextButton_SetStyle);
-S3RE_HOOK(0x00419b10, CEditControl_OnFocusChanged, decltype(&CEditControl_OnFocusChanged), Original_CEditControl_OnFocusChanged,
-          CEditControl_OnFocusChanged);
-S3RE_HOOK(0x00417f30, CScreen_InitDialogs, decltype(&CScreen_InitDialogs), Original_CScreen_InitDialogs, CScreen_InitDialogs);
-S3RE_HOOK(0x00420d40, CTextView_SetMaxLines,decltype(&CTextView_SetMaxLines), Original_CTextView_SetMaxLines, CTextView_SetMaxLines);
-S3RE_HOOK(0x00420730, CTextView_Clear, decltype(&CTextView_Clear), Original_CTextView_Clear, CTextView_Clear);
-S3RE_HOOK(0x00420d60, CTextView_ScrollTo, decltype(&CTextView_ScrollTo), Original_CTextView_ScrollTo, CTextView_ScrollTo);
-S3RE_HOOK(0x00425110, CListView_ScrollTo, decltype(&CListView_ScrollTo), Original_CListView_ScrollTo, CListView_ScrollTo);
-S3RE_HOOK(0x0041c9f0, CStaticText_SetTextId,decltype(&CStaticText_SetTextId), Original_CStaticText_SetTextId, CStaticText_SetTextId);
-S3RE_HOOK(0x00422460, CDropdown_SetEnabled, decltype(&CDropdown_SetEnabled), Original_CDropdown_SetEnabled, CDropdown_SetEnabled);
-S3RE_HOOK(0x0041a570, CEditControl_NotifyRejectedChar,decltype(&CEditControl_NotifyRejectedChar), Original_CEditControl_NotifyRejectedChar,
-          CEditControl_NotifyRejectedChar);
-S3RE_HOOK(0x004268c0, CListView_OnResized, decltype(&CListView_OnResized), Original_CListView_OnResized, CListView_OnResized);
-S3RE_HOOK(0x00423a20, CListView_Clear, decltype(&CListView_Clear), Original_CListView_Clear, CListView_Clear);
-S3RE_HOOK(0x00423a70, CListView_RemoveAllLines,decltype(&CListView_RemoveAllLines), Original_CListView_RemoveAllLines, CListView_RemoveAllLines);
-S3RE_HOOK(0x00424e60, CListView_GetCell, decltype(&CListView_GetCell), Original_CListView_GetCell, CListView_GetCell);
-S3RE_HOOK(0x00429940, WCValOrderedVector_CColumn_resize, decltype(&WCValOrderedVector_CColumn_resize), Original_WCValOrderedVector_CColumn_resize,
-          WCValOrderedVector_CColumn_resize);
-S3RE_HOOK(0x00429960, WCValOrderedVector_CLine_resize, decltype(&WCValOrderedVector_CLine_resize), Original_WCValOrderedVector_CLine_resize,
-          WCValOrderedVector_CLine_resize);
-using NewLinkFn = decltype(&WCValSList_bool_NewLink);
-S3RE_HOOK(0x004298d0, WCValSList_bool_NewLink, NewLinkFn, Original_WCValSList_bool_NewLink, WCValSList_bool_NewLink);
-S3RE_HOOK(0x00419ae0, DirectX_CSurface_DDGetDC, decltype(&DirectX_CSurface_DDGetDC), Original_DirectX_CSurface_DDGetDC, DirectX_CSurface_DDGetDC);
-using ReleaseDCFn = decltype(&CScreenElement_ReleaseDC);
-S3RE_HOOK(0x00416080, CScreenElement_ReleaseDC, ReleaseDCFn, Original_CScreenElement_ReleaseDC,
-          CScreenElement_ReleaseDC);
-S3RE_HOOK(0x004160f0, CScreenElement_QueueMessage, decltype(&CScreenElement_QueueMessage), Original_CScreenElement_QueueMessage,
-          CScreenElement_QueueMessage);
+S3RE_FUNCTION(0x00417f90, CScreen_GetScreen);
+S3RE_FUNCTION(0x0041a9a0, CButton_IsChecked);
+S3RE_FUNCTION(0x0041df30, CStaticSurface_GetSurface);
+S3RE_FUNCTION(0x0041f240, CListBox_GetItems);
+S3RE_FUNCTION(0x0041f3a0, CListBox_GetSelection);
+S3RE_FUNCTION(0x00424570, CListView_GetFullyVisibleLineCount);
+S3RE_FUNCTION(0x00424580, CListView_GetLineCount);
+S3RE_FUNCTION(0x004245b0, CListView_GetDefaultLineHeight);
+S3RE_FUNCTION(0x0041acb0, CImageButton_SetGfxFile);
+S3RE_FUNCTION(0x0041ca50, CStaticText_SetFormat);
+S3RE_FUNCTION(0x004276a0, CColumn_SetTooltipTextId);
+S3RE_FUNCTION(0x00427920, CDialog_SetDefaultButton);
+S3RE_FUNCTION(0x00427930, CDialog_SetCancelButton);
+S3RE_FUNCTION(0x0041ca20, CStaticText_SetHighlight);
+S3RE_FUNCTION(0x0041ca30, CStaticText_SetColor);
+S3RE_FUNCTION(0x0041d7c0, CStaticImage_SetImage);
+S3RE_FUNCTION(0x0041d9c0, CStaticFrame_SetFrame);
+S3RE_FUNCTION(0x0041dbc0, CStaticColorIndexedFrame_SetFrame);
+S3RE_FUNCTION(0x0041acc0, CImageButton_SetImages);
+S3RE_FUNCTION(0x0041b960, CTextButton_SetStyle);
+S3RE_FUNCTION(0x00419b10, CEditControl_OnFocusChanged);
+S3RE_FUNCTION(0x00417f30, CScreen_InitDialogs);
+S3RE_FUNCTION(0x00420d40, CTextView_SetMaxLines);
+S3RE_FUNCTION(0x00420730, CTextView_Clear);
+S3RE_FUNCTION(0x00420d60, CTextView_ScrollTo);
+S3RE_FUNCTION(0x00425110, CListView_ScrollTo);
+S3RE_FUNCTION(0x0041c9f0, CStaticText_SetTextId);
+S3RE_FUNCTION(0x00422460, CDropdown_SetEnabled);
+S3RE_FUNCTION(0x0041a570, CEditControl_NotifyRejectedChar);
+S3RE_FUNCTION(0x004268c0, CListView_OnResized);
+S3RE_FUNCTION(0x00423a20, CListView_Clear);
+S3RE_FUNCTION(0x00423a70, CListView_RemoveAllLines);
+S3RE_FUNCTION(0x00424e60, CListView_GetCell);
+S3RE_FUNCTION(0x00429940, WCValOrderedVector_CColumn_resize);
+S3RE_FUNCTION(0x00429960, WCValOrderedVector_CLine_resize);
+S3RE_FUNCTION(0x004298d0, WCValSList_bool_NewLink);
+S3RE_FUNCTION(0x00419ae0, DirectX_CSurface_DDGetDC);
+S3RE_FUNCTION(0x00416080, CScreenElement_ReleaseDC);
+S3RE_FUNCTION(0x004160f0, CScreenElement_QueueMessage);
 
 }  // namespace s3re::game

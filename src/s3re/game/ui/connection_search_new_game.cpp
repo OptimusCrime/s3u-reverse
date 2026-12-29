@@ -45,7 +45,7 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -149,12 +149,9 @@ void StartNewGame(CConnectionDialog* self) {
 
 void CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uintptr_t sender);
 void CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uintptr_t sender);
-using ConnectionButtonFn = decltype(&CConnectionDialog_OnSearchGames);
 
-S3RE_HOOK(0x0047df70, CConnectionDialog_OnSearchGames, decltype(&CConnectionDialog_OnSearchGames), Original_CConnectionDialog_OnSearchGames,
-          CConnectionDialog_OnSearchGames);
-S3RE_HOOK(0x0047efd0, CConnectionDialog_OnNewGame,decltype(&CConnectionDialog_OnNewGame), Original_CConnectionDialog_OnNewGame,
-          CConnectionDialog_OnNewGame);
+S3RE_FUNCTION(0x0047df70, CConnectionDialog_OnSearchGames);
+S3RE_FUNCTION(0x0047efd0, CConnectionDialog_OnNewGame);
 
 // Purpose: The connection dialog's "search games" button: opens the chosen
 // connection (with the address typed in) so that the running games can be

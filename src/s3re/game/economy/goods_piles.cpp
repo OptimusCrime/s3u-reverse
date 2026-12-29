@@ -33,7 +33,7 @@
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -58,8 +58,6 @@ constexpr std::uint8_t kNoBuilding = 0xff;  // PileNeighbourBuildingByteE: no bu
 constexpr std::uint8_t kLastCountedPileKind = 8;
 
 }  // namespace
-
-using RecountFn = std::uint32_t (*)(CGameData* world, void* edx);
 
 // Purpose: Whether one of a building's goods piles (its input or output stock) has anything on it. Checked
 // constantly by settlers deciding what to do next.
@@ -135,13 +133,8 @@ std::uint32_t CGameData_PileNeighbourBuildingByteE(CGameData* world, void*,
     return ((building * 7) & 0xffffff00u) | byteE;  // upper bytes: the original's index arithmetic
 }
 
-using PileSlotFn = decltype(&CGameData_BuildingPileHasGoods);
-S3RE_HOOK(0x004df9b0, CGameData_BuildingPileHasGoods, PileSlotFn,
-          Original_CGameData_BuildingPileHasGoods, CGameData_BuildingPileHasGoods);
-S3RE_HOOK(0x004ffa50, CGameData_RecountPlayerGoods, decltype(&CGameData_RecountPlayerGoods), Original_CGameData_RecountPlayerGoods,
-          CGameData_RecountPlayerGoods);
-using PileFn = decltype(&CGameData_PileNeighbourBuildingByteE);
-S3RE_HOOK(0x00505fd0, CGameData_PileNeighbourBuildingByteE, PileFn,
-          Original_CGameData_PileNeighbourBuildingByteE, CGameData_PileNeighbourBuildingByteE);
+S3RE_FUNCTION(0x004df9b0, CGameData_BuildingPileHasGoods);
+S3RE_FUNCTION(0x004ffa50, CGameData_RecountPlayerGoods);
+S3RE_FUNCTION(0x00505fd0, CGameData_PileNeighbourBuildingByteE);
 
 }  // namespace s3re::game

@@ -43,7 +43,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,10 +63,6 @@ s3re::game::gfx::GfxDword* GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* 
 s3re::game::gfx::GfxDword* GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
-
-using Arg2Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg5Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                 std::uint32_t d, std::uint32_t e);
 
 constexpr std::uint32_t kParamMask = 0x3f;
 constexpr std::int32_t kDetailParam = 0x48;      // hit areas, smoke and sequences only above this
@@ -420,8 +416,7 @@ void QueueFinished(const Drawing& d) {
 
 void CDrawer_QueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                            std::uint32_t row, std::uint32_t x, std::uint32_t y);
-using QueueBuildingFn = decltype(&CDrawer_QueueBuilding);
-S3RE_HOOK(0x004a9960, CDrawer_QueueBuilding, QueueBuildingFn, Original_CDrawer_QueueBuilding, CDrawer_QueueBuilding);
+S3RE_FUNCTION(0x004a9960, CDrawer_QueueBuilding);
 
 // Purpose: Queues a building of a visible map cell (finished or under
 // construction, with its workers, smoke and stock) and its hit areas for

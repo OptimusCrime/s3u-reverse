@@ -47,7 +47,7 @@
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
@@ -236,10 +236,7 @@ LobbySession* LobbyClient_CLobbySession_Construct(LobbySession* self, void*) {
     return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
 }
 
-using SessionConstructFn = decltype(&LobbyClient_CLobbySession_Construct);
-
-S3RE_HOOK_NAKED(0x005c4930, LobbyClient_CLobbySession_Construct, SessionConstructFn,
-                Original_LobbyClient_CLobbySession_Construct, LobbyClient_CLobbySession_Construct);
+S3RE_FUNCTION(0x005c4930, LobbyClient_CLobbySession_Construct);
 
 // Purpose: builds the lobby session: its lists, its lock, the UDP socket
 // (first free port from 3343), the protocol on top of it and the helper

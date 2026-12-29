@@ -26,7 +26,7 @@
 #include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/framework/framework_layout.h"
 #include "watcom/error_hook.h"
 
@@ -53,8 +53,6 @@ namespace s3re::game {
 using lobby::LobbySession;
 using lobby::StatusMessage;
 
-using Session1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t a);
-
 void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, void* edx, framework::CException* error);
 s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySession* self, void* edx, s3re::game::lobby::Player* result);
 std::uint32_t LobbyClient_CLobbySession_TakeStatusMessage(lobby::LobbySession* self, void* edx, s3re::game::lobby::StatusMessage* message);
@@ -66,8 +64,7 @@ constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lo
 
 }  // namespace
 
-S3RE_HOOK(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError,decltype(&LobbyClient_CLobbySession_ReportConnectionError),
-          Original_LobbyClient_CLobbySession_ReportConnectionError, LobbyClient_CLobbySession_ReportConnectionError);
+S3RE_FUNCTION(0x005c4fe0, LobbyClient_CLobbySession_ReportConnectionError);
 
 // Purpose: marks the session's connection as lost and queues a status
 // message with the error's code for the lobby screens.
@@ -90,8 +87,7 @@ void LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySession* self, 
     list->last = link;
 }
 
-S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyClient_CLobbySession_GetOwnPlayer),
-          Original_LobbyClient_CLobbySession_GetOwnPlayer, LobbyClient_CLobbySession_GetOwnPlayer);
+S3RE_FUNCTION(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer);
 
 // Purpose: a copy of the own player's record (an empty one before the
 // login has made it).
@@ -105,8 +101,7 @@ s3re::game::lobby::Player* LobbyClient_CLobbySession_GetOwnPlayer(lobby::LobbySe
     return result;
 }
 
-S3RE_HOOK(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage, decltype(&LobbyClient_CLobbySession_TakeStatusMessage),
-          Original_LobbyClient_CLobbySession_TakeStatusMessage, LobbyClient_CLobbySession_TakeStatusMessage);
+S3RE_FUNCTION(0x005cbc70, LobbyClient_CLobbySession_TakeStatusMessage);
 
 // Purpose: takes the oldest queued status message (connection errors,
 // server notices) for the lobby screens; false when there is none.

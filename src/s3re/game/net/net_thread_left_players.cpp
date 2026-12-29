@@ -69,7 +69,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
@@ -266,11 +266,9 @@ void TakeOverAsHost(net::NetThread* thread) {
 
 }  // namespace
 
-using UpdatePlayerPresenceFn = std::uint32_t (*)(net::NetThread* self, void* edx);
 void CNetThread_UpdatePlayerPresence(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046e290, CNetThread_UpdatePlayerPresence,decltype(&CNetThread_UpdatePlayerPresence),
-          Original_CNetThread_UpdatePlayerPresence, CNetThread_UpdatePlayerPresence);
+S3RE_FUNCTION(0x0046e290, CNetThread_UpdatePlayerPresence);
 
 // Purpose: In a network game, notices players that have left (marked, or
 // gone from the session): stops waiting for their acknowledgements, tells

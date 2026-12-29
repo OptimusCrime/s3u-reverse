@@ -43,7 +43,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -147,11 +147,9 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
 
 }  // namespace
 
-using CorrectExecuteToFn = std::uint32_t (*)(net::NetThread* self, void* edx, const ExecuteToMessage* message);
 std::uint32_t CNetThread_CorrectExecuteTo(net::NetThread* self, void* edx, const ExecuteToMessage* message);
 
-S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectExecuteTo), Original_CNetThread_CorrectExecuteTo,
-          CNetThread_CorrectExecuteTo);
+S3RE_FUNCTION(0x0046d820, CNetThread_CorrectExecuteTo);
 
 // Purpose: In a network game, resets the lockstep to a step the host sends
 // (probably after a player joined late or the host changed): executes up to

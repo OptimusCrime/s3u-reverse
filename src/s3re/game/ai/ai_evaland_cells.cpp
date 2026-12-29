@@ -91,7 +91,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -214,23 +214,15 @@ std::uint8_t StoredCount(std::uint32_t count) {
 
 }  // namespace
 
-using EvaluateCellFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-using EvaluationFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx);
-using AroundTileFn = std::uint32_t (*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-
 void AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
 void AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* edx);
 void AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* edx);
 void AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 
-S3RE_HOOK(0x005540f0, AI_CEvaLand_EvaluateCell,decltype(&AI_CEvaLand_EvaluateCell), Original_AI_CEvaLand_EvaluateCell,
-          AI_CEvaLand_EvaluateCell);
-S3RE_HOOK(0x005540a0, AI_CEvaLand_EvaluateAllCells,decltype(&AI_CEvaLand_EvaluateAllCells), Original_AI_CEvaLand_EvaluateAllCells,
-          AI_CEvaLand_EvaluateAllCells);
-S3RE_HOOK(0x005547a0, AI_CEvaLand_UpdateNextCells,decltype(&AI_CEvaLand_UpdateNextCells), Original_AI_CEvaLand_UpdateNextCells,
-          AI_CEvaLand_UpdateNextCells);
-S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile,decltype(&AI_CEvaLand_ReevaluateAroundTile), Original_AI_CEvaLand_ReevaluateAroundTile,
-          AI_CEvaLand_ReevaluateAroundTile);
+S3RE_FUNCTION(0x005540f0, AI_CEvaLand_EvaluateCell);
+S3RE_FUNCTION(0x005540a0, AI_CEvaLand_EvaluateAllCells);
+S3RE_FUNCTION(0x005547a0, AI_CEvaLand_UpdateNextCells);
+S3RE_FUNCTION(0x005548b0, AI_CEvaLand_ReevaluateAroundTile);
 
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
@@ -438,12 +430,9 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
 
 }  // namespace
 
-using DiscountFn = std::uint32_t (*)(std::uint32_t player);
-
 void AI_DiscountExploitedResources(std::uint32_t player);
 
-S3RE_HOOK(0x0059bc20, AI_DiscountExploitedResources, decltype(&AI_DiscountExploitedResources), Original_AI_DiscountExploitedResources,
-          AI_DiscountExploitedResources);
+S3RE_FUNCTION(0x0059bc20, AI_DiscountExploitedResources);
 
 // Purpose: Makes a computer player's land evaluation count the resources
 // its woodcutters, stonecutters, mines and fisheries already work on as
@@ -482,19 +471,13 @@ constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
 }  // namespace
 
-using CellPointerFn = std::uint32_t (*)(const std::uint16_t* x, const std::uint16_t* y);
-using MarkTypesFn = std::uint32_t (*)();
-
 std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
 std::uint32_t AI_MarkBuildingTypesInLandGrid();
 
-S3RE_HOOK(0x0059c200, AI_HasForeignCellAround, decltype(&AI_HasForeignCellAround), Original_AI_HasForeignCellAround,
-          AI_HasForeignCellAround);
-S3RE_HOOK(0x0059c2c0, AI_FewUnownedTilesNear, decltype(&AI_FewUnownedTilesNear), Original_AI_FewUnownedTilesNear,
-          AI_FewUnownedTilesNear);
-S3RE_HOOK(0x005723a0, AI_MarkBuildingTypesInLandGrid,decltype(&AI_MarkBuildingTypesInLandGrid), Original_AI_MarkBuildingTypesInLandGrid,
-          AI_MarkBuildingTypesInLandGrid);
+S3RE_FUNCTION(0x0059c200, AI_HasForeignCellAround);
+S3RE_FUNCTION(0x0059c2c0, AI_FewUnownedTilesNear);
+S3RE_FUNCTION(0x005723a0, AI_MarkBuildingTypesInLandGrid);
 
 // Purpose: Whether, next to a tile's cell, there is a cell with land that
 // isn't the computer player's (probably a sign that the place is at the

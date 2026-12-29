@@ -30,7 +30,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
@@ -61,24 +61,17 @@ constexpr std::size_t kTextBufferSize = 1024;
 
 }  // namespace
 
-using SetValueFn = std::uint32_t (*)(CUpDown* self, void* edx, std::int32_t value);
-using SetRangeFn = std::uint32_t (*)(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
-using UpdateTextFn = std::uint32_t (*)(CUpDown* self, void* edx);
-using OnButtonClickedFn = std::uint32_t (*)(CUpDown* self, void* edx, std::uintptr_t button);
-
 std::int32_t CUpDown_GetValue(CUpDown* self, void* edx);
 void CUpDown_SetValue(CUpDown* self, void* edx, std::int32_t value);
 void CUpDown_SetRange(CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
 void CUpDown_UpdateText(CUpDown* self, void* edx);
 void CUpDown_OnButtonClicked(CUpDown* self, void* edx, ui::CScreenElement* button);
 
-using GetValueFn = decltype(&CUpDown_GetValue);
-S3RE_HOOK(0x00422b80, CUpDown_GetValue, GetValueFn, Original_CUpDown_GetValue, CUpDown_GetValue);
-S3RE_HOOK(0x00422b90, CUpDown_SetValue, decltype(&CUpDown_SetValue), Original_CUpDown_SetValue, CUpDown_SetValue);
-S3RE_HOOK(0x00422bf0, CUpDown_SetRange, decltype(&CUpDown_SetRange), Original_CUpDown_SetRange, CUpDown_SetRange);
-S3RE_HOOK(0x00422c20, CUpDown_UpdateText, decltype(&CUpDown_UpdateText), Original_CUpDown_UpdateText, CUpDown_UpdateText);
-S3RE_HOOK(0x00422e50, CUpDown_OnButtonClicked, decltype(&CUpDown_OnButtonClicked), Original_CUpDown_OnButtonClicked,
-          CUpDown_OnButtonClicked);
+S3RE_FUNCTION(0x00422b80, CUpDown_GetValue);
+S3RE_FUNCTION(0x00422b90, CUpDown_SetValue);
+S3RE_FUNCTION(0x00422bf0, CUpDown_SetRange);
+S3RE_FUNCTION(0x00422c20, CUpDown_UpdateText);
+S3RE_FUNCTION(0x00422e50, CUpDown_OnButtonClicked);
 
 // Purpose: Returns the number a spinner shows.
 std::int32_t CUpDown_GetValue(CUpDown* self, void* /*edx*/) {

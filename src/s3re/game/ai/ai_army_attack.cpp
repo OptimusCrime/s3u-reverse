@@ -130,7 +130,7 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
 #include "msvc6/format.h"
@@ -615,8 +615,6 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 
 }  // namespace
 
-using CatapultsFn = void (*)(AiGroupOrders* self, void* edx, std::uint32_t player);
-
 void AI_ArmyState_TickAttackDelays(AiArmyState* self, void* edx);
 void AI_Army_AttackEnemyCatapults(AiGroupOrders* self, void* edx, std::uint32_t player);
 void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx, void* edx);
@@ -626,21 +624,13 @@ void AI_Army_HuntEnemyMages(AiGroupOrders* self, void* edx, std::uint32_t player
 
 void AI_StartAttack(std::uint32_t player, void* edx, float ratio);
 
-using TickDelaysFn = decltype(&AI_ArmyState_TickAttackDelays);
-S3RE_HOOK(0x00594000, AI_ArmyState_TickAttackDelays, TickDelaysFn, Original_AI_ArmyState_TickAttackDelays,
-          AI_ArmyState_TickAttackDelays);
-S3RE_HOOK(0x00593180, AI_Army_AttackEnemyCatapults, decltype(&AI_Army_AttackEnemyCatapults), Original_AI_Army_AttackEnemyCatapults,
-          AI_Army_AttackEnemyCatapults);
-using SendHunterFn = decltype(&AI_Army_SendHunter);
-S3RE_HOOK(0x005935b0, AI_Army_SendHunter, SendHunterFn, Original_AI_Army_SendHunter, AI_Army_SendHunter);
-S3RE_HOOK(0x00593ad0, AI_Army_HuntEnemyThieves, decltype(&AI_Army_HuntEnemyThieves), Original_AI_Army_HuntEnemyThieves,
-          AI_Army_HuntEnemyThieves);
-S3RE_HOOK(0x00593bd0, AI_Army_HuntEnemyMages, decltype(&AI_Army_HuntEnemyMages), Original_AI_Army_HuntEnemyMages, AI_Army_HuntEnemyMages);
-using StartAttackFn = decltype(&AI_StartAttack);
-S3RE_HOOK(0x00594080, AI_StartAttack, StartAttackFn, Original_AI_StartAttack, AI_StartAttack);
-using RecruitFn = decltype(&AI_RecruitGeologistsAndThieves);
-S3RE_HOOK(0x00592e60, AI_RecruitGeologistsAndThieves, RecruitFn, Original_AI_RecruitGeologistsAndThieves,
-          AI_RecruitGeologistsAndThieves);
+S3RE_FUNCTION(0x00594000, AI_ArmyState_TickAttackDelays);
+S3RE_FUNCTION(0x00593180, AI_Army_AttackEnemyCatapults);
+S3RE_FUNCTION(0x005935b0, AI_Army_SendHunter);
+S3RE_FUNCTION(0x00593ad0, AI_Army_HuntEnemyThieves);
+S3RE_FUNCTION(0x00593bd0, AI_Army_HuntEnemyMages);
+S3RE_FUNCTION(0x00594080, AI_StartAttack);
+S3RE_FUNCTION(0x00592e60, AI_RecruitGeologistsAndThieves);
 
 // Purpose: Counts down the computer players' attack delays; a group whose
 // delay runs out gives up its attack (or hunt) and is reset.

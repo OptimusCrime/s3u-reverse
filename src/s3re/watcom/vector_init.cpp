@@ -48,7 +48,7 @@
 #include "game/graphics/direct_draw.h"
 #include "game/net/protocol_layout.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "watcom/value_vector.h"
 
@@ -82,7 +82,5 @@ static_assert(sizeof(void*) != 4 || (sizeof(game::lobby_protocol::PlayerIndex) =
 static_assert(sizeof(void*) != 4 || sizeof(msvc6::String) == 0x10);
 
 }  // namespace
-
-using InitUpToFn = void (*)(VectorBase* self, void* edx, std::int32_t n);
 
 }  // namespace s3re::watcom

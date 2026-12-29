@@ -36,7 +36,7 @@
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -141,8 +141,6 @@ bool HasRoomAround(CGameData* world, std::uint32_t tile) {
 
 }  // namespace
 
-using BuildRegionsFn = std::uint32_t (*)(CGameData* world, void* edx);
-
 // Purpose: After a map was loaded or generated, numbers its connected walkable regions, splits the
 // players' land into economy areas, numbers the lakes and seas, and numbers the wide open regions used by
 // path finding.
@@ -194,7 +192,6 @@ void CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
     MapSize(world);
 }
 
-S3RE_HOOK(0x0051a580, CGameData_BuildRegionsAndAreas, decltype(&CGameData_BuildRegionsAndAreas), Original_CGameData_BuildRegionsAndAreas,
-          CGameData_BuildRegionsAndAreas);
+S3RE_FUNCTION(0x0051a580, CGameData_BuildRegionsAndAreas);
 
 }  // namespace s3re::game

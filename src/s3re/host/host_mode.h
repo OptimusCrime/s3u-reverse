@@ -18,24 +18,16 @@ namespace s3re::host {
 // True inside s3re_host.exe (the host sets S3RE_HOST before loading us).
 bool Active();
 
-// One jump to write: the original function's address and ours.
+// One of the host's C runtime functions: the original function's address and ours.
 struct Jump {
     const char* name;
     std::uintptr_t address;
     void* target;
 };
 
-// Fills S3.EXE's code section with `int 3`, then writes a `jmp target` at
-// every address of `jumps` and of the host's C runtime functions. Where two
-// starts lie closer than a jump's 5 bytes, the earlier one keeps its
-// `int 3` and is sent on by the breakpoint handler. Any other `int 3`
-// reached means original code we don't provide: it is logged with its
-// address and the process ends.
-//
-// The direct build (S3RE_DIRECT_CALLS) calls our functions directly and has
-// no code range: the jumps become the table CodeTarget looks up, for the
-// function pointers in S3.EXE's data (host/data_relocation.cpp).
-bool InstallJumps(std::vector<Jump> jumps);
+// Sorts the host's C runtime functions into the table CodeTarget looks up, for the function pointers in
+// S3.EXE's data (host/data_relocation.cpp), and frees the image's block. False if two have one address.
+bool Start();
 
 // 64-bit build: our functions for the code addresses in S3.EXE's data, sorted
 // (generated: host/code_targets.cpp).

@@ -7,7 +7,7 @@
 
 #include "game/call.h"
 #include "game/global_access.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/static_stub_decls.h"
 #include "msvc6/static_stubs.h"
 
@@ -18,12 +18,12 @@ namespace s3re::msvc6 {
 // Purpose (each): Builds one global std::string by concatenating another
 // global string and a literal at program start.
 void StaticInit_7a7808() { ConcatInit(S3RE_DATA(0x7a7808), S3RE_DATA(0x7a7838), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
-S3RE_HOOK(0x00403ce0, StaticInit_7a7808, VoidStubFn, Original_StaticInit_7a7808, StaticInit_7a7808);
+S3RE_FUNCTION(0x00403ce0, StaticInit_7a7808);
 void StaticInit_7a7fb8() { ConcatInit(S3RE_DATA(0x7a7fb8), S3RE_DATA(0x7a7fc8), S3RE_DATA(0x6959f4)); }  // raw-ok  // "\\General"
-S3RE_HOOK(0x0040bb40, StaticInit_7a7fb8, VoidStubFn, Original_StaticInit_7a7fb8, StaticInit_7a7fb8);
+S3RE_FUNCTION(0x0040bb40, StaticInit_7a7fb8);
 void StaticInit_7a7fa8() { ConcatInit(S3RE_DATA(0x7a7fa8), S3RE_DATA(0x7a7fc8), S3RE_DATA(0x695a00)); }  // raw-ok  // "\\Index Server"
-S3RE_HOOK(0x0040bca0, StaticInit_7a7fa8, VoidStubFn, Original_StaticInit_7a7fa8, StaticInit_7a7fa8);
+S3RE_FUNCTION(0x0040bca0, StaticInit_7a7fa8);
 void StaticInit_7a91b8() { ConcatInit(S3RE_DATA(0x7a91b8), S3RE_DATA(0x7a91e8), S3RE_DATA(0x695a10)); }  // raw-ok  // "\\Patches"
-S3RE_HOOK(0x004643c0, StaticInit_7a91b8, VoidStubFn, Original_StaticInit_7a91b8, StaticInit_7a91b8);
+S3RE_FUNCTION(0x004643c0, StaticInit_7a91b8);
 
 }  // namespace s3re::msvc6

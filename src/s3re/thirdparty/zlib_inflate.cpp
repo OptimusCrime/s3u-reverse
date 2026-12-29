@@ -32,10 +32,9 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
-
 
 #include <cstdint>
 
@@ -56,24 +55,14 @@ std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std:
                                         std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
                                         InflateHuft** td, InflateHuft* hp, ZStream* z);
 
-using InflateFn = decltype(&zlib_inflate);
-S3RE_HOOK(0x005aa4a0, zlib_inflate, InflateFn, Original_zlib_inflate, zlib_inflate);
-using BlocksFn = decltype(&zlib_inflate_blocks);
-S3RE_HOOK(0x005b0660, zlib_inflate_blocks, BlocksFn, Original_zlib_inflate_blocks, zlib_inflate_blocks);
-using CodesFn = decltype(&zlib_inflate_codes);
-S3RE_HOOK(0x005b1b90, zlib_inflate_codes, CodesFn, Original_zlib_inflate_codes, zlib_inflate_codes);
-using FastFn = decltype(&zlib_inflate_fast);
-S3RE_HOOK(0x005b2be0, zlib_inflate_fast, FastFn, Original_zlib_inflate_fast, zlib_inflate_fast);
-using FlushFn = decltype(&zlib_inflate_flush);
-S3RE_HOOK(0x005b2aa0, zlib_inflate_flush, FlushFn, Original_zlib_inflate_flush, zlib_inflate_flush);
-using HuftBuildFn = decltype(&zlib_huft_build);
-S3RE_HOOK(0x005b2410, zlib_huft_build, HuftBuildFn, Original_zlib_huft_build, zlib_huft_build);
-using TreesBitsFn = decltype(&zlib_inflate_trees_bits);
-S3RE_HOOK(0x005b2360, zlib_inflate_trees_bits, TreesBitsFn, Original_zlib_inflate_trees_bits,
-          zlib_inflate_trees_bits);
-using TreesDynamicFn = decltype(&zlib_inflate_trees_dynamic);
-S3RE_HOOK(0x005b28e0, zlib_inflate_trees_dynamic, TreesDynamicFn, Original_zlib_inflate_trees_dynamic,
-          zlib_inflate_trees_dynamic);
+S3RE_FUNCTION(0x005aa4a0, zlib_inflate);
+S3RE_FUNCTION(0x005b0660, zlib_inflate_blocks);
+S3RE_FUNCTION(0x005b1b90, zlib_inflate_codes);
+S3RE_FUNCTION(0x005b2be0, zlib_inflate_fast);
+S3RE_FUNCTION(0x005b2aa0, zlib_inflate_flush);
+S3RE_FUNCTION(0x005b2410, zlib_huft_build);
+S3RE_FUNCTION(0x005b2360, zlib_inflate_trees_bits);
+S3RE_FUNCTION(0x005b28e0, zlib_inflate_trees_dynamic);
 
 namespace {
 

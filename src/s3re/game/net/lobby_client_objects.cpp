@@ -48,7 +48,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -151,8 +151,7 @@ lobby::LobbySession* NewSession() {
 
 }  // namespace
 
-S3RE_HOOK(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct, decltype(&Lobby_CLMGetLobbyServerList_Construct), Original_Lobby_CLMGetLobbyServerList_Construct,
-          Lobby_CLMGetLobbyServerList_Construct);
+S3RE_FUNCTION(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct);
 
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
@@ -163,8 +162,7 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(framewo
 lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {
 }
 
-S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_AdjustConnectionTimeout,decltype(&LobbyClient_CLobbySession_AdjustConnectionTimeout), Original_LobbyClient_CLobbySession_AdjustConnectionTimeout,
-          LobbyClient_CLobbySession_AdjustConnectionTimeout);
+S3RE_FUNCTION(0x005cba60, LobbyClient_CLobbySession_AdjustConnectionTimeout);
 
 // Purpose: changes the connection timeout of the lobby server (the lobby
 // manager sets 60 seconds or 10 minutes), unless the connection is lost (CLobbyClient::Forward_5cba60 0x5dd730).
@@ -187,8 +185,7 @@ void LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession
     lock.Unlock();
 }
 
-S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, decltype(&LobbyClient_CPlayer_Construct), Original_LobbyClient_CPlayer_Construct,
-          LobbyClient_CPlayer_Construct);
+S3RE_FUNCTION(0x005d9e20, LobbyClient_CPlayer_Construct);
 
 // Purpose: constructor of an empty lobby player record.
 s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* /*edx*/) {
@@ -200,8 +197,7 @@ lobby::Player::Player() {
     BuildPlayer(this, 0, 0);  // allocator bytes: see the header
 }
 
-S3RE_HOOK(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId, decltype(&LobbyClient_CPlayer_ConstructWithId), Original_LobbyClient_CPlayer_ConstructWithId,
-          LobbyClient_CPlayer_ConstructWithId);
+S3RE_FUNCTION(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);
 
 // Purpose: constructor of a lobby player record for a player id.
 lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id) {
@@ -213,8 +209,7 @@ lobby::Player::Player(std::uint32_t id) {
     BuildPlayer(this, id, static_cast<std::uint8_t>(id));  // allocator bytes: the id's slot
 }
 
-S3RE_HOOK(0x005db790, LobbyClient_CGroup_InsertVector9c, decltype(&LobbyClient_CGroup_InsertVector9c), Original_LobbyClient_CGroup_InsertVector9c,
-          LobbyClient_CGroup_InsertVector9c);
+S3RE_FUNCTION(0x005db790, LobbyClient_CGroup_InsertVector9c);
 
 // Purpose: inserts a value into the group's sorted vector at +0x9c at its
 // place (probably the group's member list).
@@ -228,8 +223,7 @@ std::uint32_t LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* /*edx*
         vector, nullptr, static_cast<std::uint32_t>(index), value);
 }
 
-S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CChatMessage_Equal), Original_LobbyClient_CChatMessage_Equal,
-          LobbyClient_CChatMessage_Equal);
+S3RE_FUNCTION(0x005dc460, LobbyClient_CChatMessage_Equal);
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
@@ -247,8 +241,7 @@ std::uint32_t LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*e
     return a->text.len == b->text.len ? 1 : 0;
 }
 
-S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_CLobbyClient_NewSession), Original_LobbyClient_CLobbyClient_NewSession,
-          LobbyClient_CLobbyClient_NewSession);
+S3RE_FUNCTION(0x005dcbd0, LobbyClient_CLobbyClient_NewSession);
 
 // Purpose: replaces the lobby client's session by a fresh one (before a
 // login), handing it the client's saved vector.

@@ -35,7 +35,7 @@
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
@@ -144,12 +144,9 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
 
 }  // namespace
 
-using PlayEventsFn = void (*)(net::NetThread* self, void* edx);
-
 void CNetThread_PlayEventsFromFile(net::NetThread* self, void* edx);
 
-S3RE_HOOK(0x0046b080, CNetThread_PlayEventsFromFile, decltype(&CNetThread_PlayEventsFromFile), Original_CNetThread_PlayEventsFromFile,
-          CNetThread_PlayEventsFromFile);
+S3RE_FUNCTION(0x0046b080, CNetThread_PlayEventsFromFile);
 
 // Purpose: The -play option: replays the packets recorded by -record, each
 // handed to the network code as if it had just arrived, up to 300 steps

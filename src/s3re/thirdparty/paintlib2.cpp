@@ -51,7 +51,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/game_heap.h"
@@ -81,12 +81,6 @@ std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, void*, con
                                  std::uint32_t size);  // paintlib.cpp
 std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self, void*);    // paintlib.cpp
 
-using ThisFn = void* (*)(void* self, void* edx);
-using DeletingFn = void* (*)(s3re::thirdparty::CPicDecoder* self, void* edx, std::uint32_t flags);
-using ResultFn = std::uint32_t (*)(s3re::thirdparty::CPicDecoder* self, void* edx);
-using ExceptionConstructFn = void* (*)(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
-using OpenFn = std::uint32_t (*)(s3re::thirdparty::CFileSource* self, void* edx, const char* path);
-
 CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, void* edx, std::int32_t code, const char* text);
 CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void* edx);
 void CPNGDecoder_Destroy(s3re::thirdparty::CPNGDecoder* self, void* edx);
@@ -95,18 +89,13 @@ CTextException* CTextException_CopyConstruct(s3re::thirdparty::CTextException* s
                                              const s3re::thirdparty::CTextException* other);
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 
-S3RE_HOOK(0x005a4230, CTextException_Construct, decltype(&CTextException_Construct), Original_CTextException_Construct,
-          CTextException_Construct);
-S3RE_HOOK(0x005a45c0, CPNGDecoder_Construct, decltype(&CPNGDecoder_Construct), Original_CPNGDecoder_Construct, CPNGDecoder_Construct);
-S3RE_HOOK(0x005a4600, CPNGDecoder_Destroy,decltype(&CPNGDecoder_Destroy), Original_CPNGDecoder_Destroy, CPNGDecoder_Destroy);
-S3RE_HOOK(0x005a9b90, CFileSource_Construct, decltype(&CFileSource_Construct), Original_CFileSource_Construct, CFileSource_Construct);
+S3RE_FUNCTION(0x005a4230, CTextException_Construct);
+S3RE_FUNCTION(0x005a45c0, CPNGDecoder_Construct);
+S3RE_FUNCTION(0x005a4600, CPNGDecoder_Destroy);
+S3RE_FUNCTION(0x005a9b90, CFileSource_Construct);
 
-using CopyConstructFn = decltype(&CTextException_CopyConstruct);
-
-S3RE_HOOK(0x005a42c0, CTextException_CopyConstruct, decltype(&CTextException_CopyConstruct), Original_CTextException_CopyConstruct,
-          CTextException_CopyConstruct);
-using ReadDataFn = decltype(&CPNGDecoder_ReadData);
-S3RE_HOOK(0x005a4610, CPNGDecoder_ReadData, ReadDataFn, Original_CPNGDecoder_ReadData, CPNGDecoder_ReadData);
+S3RE_FUNCTION(0x005a42c0, CTextException_CopyConstruct);
+S3RE_FUNCTION(0x005a4610, CPNGDecoder_ReadData);
 
 namespace {
 

@@ -68,7 +68,7 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/lockit.h"
 
@@ -190,11 +190,6 @@ void InitHead(SiteTree* tree) {
 
 }  // namespace
 
-using SiteTreeVoidFn = void (*)(SiteTree* self, void* edx);
-using SiteTreeEraseFn = SiteTreeNode** (*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                           SiteTreeNode* where);
-using SiteTreeIteratorFn = void (*)(SiteTreeNode** self, void* edx);
-
 SiteTree* AI_SiteTree_Construct(SiteTree* self, void* edx, const std::uint8_t* pred,
                                 const std::uint8_t* alloc);
 void AI_SiteTree_Destruct(SiteTree* self, void* edx);
@@ -214,45 +209,26 @@ SiteTree* AI_SiteTree_CopyConstruct(SiteTree* self, void* edx, const SiteTree* o
 void AI_SiteTree_Copy(SiteTree* self, void* edx, const SiteTree* other);
 SiteTreeNode* AI_SiteTree_CopySubtree(SiteTree* self, void* edx, SiteTreeNode* node, SiteTreeNode* parent);
 
-using SiteTreeCtorFn = decltype(&AI_SiteTree_Construct);
-S3RE_HOOK(0x005590a0, AI_SiteTree_Construct, SiteTreeCtorFn, Original_AI_SiteTree_Construct, AI_SiteTree_Construct);
-S3RE_HOOK(0x00559170, AI_SiteTree_Destruct, decltype(&AI_SiteTree_Destruct), Original_AI_SiteTree_Destruct, AI_SiteTree_Destruct);
-using SiteTreeInsertFn = decltype(&AI_SiteTree_insert);
-S3RE_HOOK(0x00559270, AI_SiteTree_insert, SiteTreeInsertFn, Original_AI_SiteTree_insert, AI_SiteTree_insert);
-using SiteTreeEraseRangeFn = decltype(&AI_SiteTree_erase_range);
-S3RE_HOOK(0x005593a0, AI_SiteTree_erase_range, SiteTreeEraseRangeFn, Original_AI_SiteTree_erase_range,
-          AI_SiteTree_erase_range);
-using SiteTreeClearFn = decltype(&AI_SiteTree_clear);
-S3RE_HOOK(0x005594d0, AI_SiteTree_clear, SiteTreeClearFn, Original_AI_SiteTree_clear, AI_SiteTree_clear);
-S3RE_HOOK(0x005599b0, AI_SiteTree_erase, decltype(&AI_SiteTree_erase), Original_AI_SiteTree_erase, AI_SiteTree_erase);
-using SiteTreeEraseSubtreeFn = decltype(&AI_SiteTree_EraseSubtree);
-S3RE_HOOK(0x00559ed0, AI_SiteTree_EraseSubtree, SiteTreeEraseSubtreeFn, Original_AI_SiteTree_EraseSubtree,
-          AI_SiteTree_EraseSubtree);
-using SiteTreeInsertBelowFn = decltype(&AI_SiteTree_InsertBelow);
-S3RE_HOOK(0x00559f60, AI_SiteTree_InsertBelow, SiteTreeInsertBelowFn, Original_AI_SiteTree_InsertBelow,
-          AI_SiteTree_InsertBelow);
-S3RE_HOOK(0x0055a260, AI_SiteTree_iterator_Dec, decltype(&AI_SiteTree_iterator_Dec), Original_AI_SiteTree_iterator_Dec,
-          AI_SiteTree_iterator_Dec);
-S3RE_HOOK(0x0055a320, AI_SiteTree_iterator_Inc, decltype(&AI_SiteTree_iterator_Inc), Original_AI_SiteTree_iterator_Inc,
-          AI_SiteTree_iterator_Inc);
-S3RE_HOOK(0x0055a970, AI_SiteTree_Init, decltype(&AI_SiteTree_Init), Original_AI_SiteTree_Init, AI_SiteTree_Init);
-using SiteTreeCopyCtorFn = decltype(&AI_SiteTree_CopyConstruct);
-S3RE_HOOK(0x0055aa20, AI_SiteTree_CopyConstruct, SiteTreeCopyCtorFn, Original_AI_SiteTree_CopyConstruct,
-          AI_SiteTree_CopyConstruct);
-using SiteTreeCopyFn = decltype(&AI_SiteTree_Copy);
-S3RE_HOOK(0x0055aa50, AI_SiteTree_Copy, SiteTreeCopyFn, Original_AI_SiteTree_Copy, AI_SiteTree_Copy);
+S3RE_FUNCTION(0x005590a0, AI_SiteTree_Construct);
+S3RE_FUNCTION(0x00559170, AI_SiteTree_Destruct);
+S3RE_FUNCTION(0x00559270, AI_SiteTree_insert);
+S3RE_FUNCTION(0x005593a0, AI_SiteTree_erase_range);
+S3RE_FUNCTION(0x005594d0, AI_SiteTree_clear);
+S3RE_FUNCTION(0x005599b0, AI_SiteTree_erase);
+S3RE_FUNCTION(0x00559ed0, AI_SiteTree_EraseSubtree);
+S3RE_FUNCTION(0x00559f60, AI_SiteTree_InsertBelow);
+S3RE_FUNCTION(0x0055a260, AI_SiteTree_iterator_Dec);
+S3RE_FUNCTION(0x0055a320, AI_SiteTree_iterator_Inc);
+S3RE_FUNCTION(0x0055a970, AI_SiteTree_Init);
+S3RE_FUNCTION(0x0055aa20, AI_SiteTree_CopyConstruct);
+S3RE_FUNCTION(0x0055aa50, AI_SiteTree_Copy);
 SiteTreeNode** AI_SiteTree_EraseIterator(SiteTree* self, void* edx, SiteTreeNode** out,
                                          SiteTreeNode* where);
 SiteTreeNode** AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self, void* edx, SiteTreeNode** out,
                                                   std::uint32_t unused);
-S3RE_HOOK(0x00580240, AI_SiteTree_EraseIterator, decltype(&AI_SiteTree_EraseIterator), Original_AI_SiteTree_EraseIterator,
-          AI_SiteTree_EraseIterator);
-using SiteTreePostDecrementFn = decltype(&AI_SiteTree_iterator_PostDecrement);
-S3RE_HOOK(0x00580270, AI_SiteTree_iterator_PostDecrement, SiteTreePostDecrementFn,
-          Original_AI_SiteTree_iterator_PostDecrement, AI_SiteTree_iterator_PostDecrement);
-using SiteTreeCopySubtreeFn = decltype(&AI_SiteTree_CopySubtree);
-S3RE_HOOK(0x0055abc0, AI_SiteTree_CopySubtree, SiteTreeCopySubtreeFn, Original_AI_SiteTree_CopySubtree,
-          AI_SiteTree_CopySubtree);
+S3RE_FUNCTION(0x00580240, AI_SiteTree_EraseIterator);
+S3RE_FUNCTION(0x00580270, AI_SiteTree_iterator_PostDecrement);
+S3RE_FUNCTION(0x0055abc0, AI_SiteTree_CopySubtree);
 
 // Purpose: Constructs an empty site tree of a CEvaLand area record (AddArea
 // 0x555260 makes 38 per record).

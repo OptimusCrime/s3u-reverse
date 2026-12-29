@@ -21,7 +21,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/graphics/gfx_layout.h"
 
 #include <cstddef>
@@ -69,8 +69,6 @@ s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(ui::CAnimatedButton* 
     return CAnimatedButton_ConstructPart(button, rect, toggle, a, b, c, d, mostDerived);
 }
 
-using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);
-S3RE_HOOK(0x0041b0a0, CAnimatedButton_Construct, AnimatedButtonConstructFn, Original_CAnimatedButton_Construct,
-          CAnimatedButton_Construct);
+S3RE_FUNCTION(0x0041b0a0, CAnimatedButton_Construct);
 
 }  // namespace s3re::game

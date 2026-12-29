@@ -31,7 +31,7 @@
 //   0x005f3e40 WCValOrderedVector<unsigned int>  0x656d44
 
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstdint>
@@ -59,8 +59,6 @@ VectorBase* VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capa
     return ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
 }
 
-using CopyConstructorFn = VectorBase* (*)(VectorBase* self, void* edx, const VectorBase* from);
-
 // Purpose: Copy constructors of the lobby's vectors of ids.
 VectorBase* VectorCopy_5f3cc0(VectorBase* self, void*, const VectorBase* from) {
     return CopyConstructVectorOf<WCValSortedVector<unsigned int>>(self, from);
@@ -69,19 +67,13 @@ VectorBase* VectorCopy_5f3e40(VectorBase* self, void*, const VectorBase* from) {
     return CopyConstructVectorOf<WCValOrderedVector<unsigned int>>(self, from);
 }
 
-S3RE_HOOK(0x00437570, VectorDestructor_437570, decltype(&VectorDestructor_437570), Original_VectorDestructor_437570,
-          VectorDestructor_437570);
-S3RE_HOOK(0x0044caa0, VectorDestructor_44caa0, decltype(&VectorDestructor_44caa0), Original_VectorDestructor_44caa0,
-          VectorDestructor_44caa0);
-S3RE_HOOK(0x00457a10, VectorDestructor_457a10, decltype(&VectorDestructor_457a10), Original_VectorDestructor_457a10,
-          VectorDestructor_457a10);
-S3RE_HOOK(0x005de270, VectorDestructor_5de270, decltype(&VectorDestructor_5de270), Original_VectorDestructor_5de270,
-          VectorDestructor_5de270);
-S3RE_HOOK(0x005de2d0, VectorDestructor_5de2d0, decltype(&VectorDestructor_5de2d0), Original_VectorDestructor_5de2d0,
-          VectorDestructor_5de2d0);
-S3RE_HOOK(0x005fda00, VectorConstructor_5fda00, decltype(&VectorConstructor_5fda00), Original_VectorConstructor_5fda00,
-          VectorConstructor_5fda00);
-S3RE_HOOK(0x005f3cc0, VectorCopy_5f3cc0, decltype(&VectorCopy_5f3cc0), Original_VectorCopy_5f3cc0, VectorCopy_5f3cc0);
-S3RE_HOOK(0x005f3e40, VectorCopy_5f3e40, decltype(&VectorCopy_5f3e40), Original_VectorCopy_5f3e40, VectorCopy_5f3e40);
+S3RE_FUNCTION(0x00437570, VectorDestructor_437570);
+S3RE_FUNCTION(0x0044caa0, VectorDestructor_44caa0);
+S3RE_FUNCTION(0x00457a10, VectorDestructor_457a10);
+S3RE_FUNCTION(0x005de270, VectorDestructor_5de270);
+S3RE_FUNCTION(0x005de2d0, VectorDestructor_5de2d0);
+S3RE_FUNCTION(0x005fda00, VectorConstructor_5fda00);
+S3RE_FUNCTION(0x005f3cc0, VectorCopy_5f3cc0);
+S3RE_FUNCTION(0x005f3e40, VectorCopy_5f3e40);
 
 }  // namespace s3re::watcom

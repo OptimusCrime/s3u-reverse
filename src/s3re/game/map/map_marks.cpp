@@ -22,7 +22,7 @@
 // All thiscall (ECX = world).
 
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -68,9 +68,6 @@ void WriteDiagonals(CGameData* world, std::uint32_t flags, std::uint8_t value) {
 
 }  // namespace
 
-using FlagsFn = void (*)(CGameData* world, void* edx, std::uint32_t flags);
-using SliceFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t first);
-
 // The original reads only the low byte of the argument.
 // Purpose: Map setup: marks the tiles along the map's diagonals (the map is drawn as a diamond, so these
 // are probably its visible edges).
@@ -102,11 +99,8 @@ void CGameData_ClearSightSlice(CGameData* world, void*,
     }
 }
 
-S3RE_HOOK(0x00518d10, CGameData_SetDiagonalTileByteB, decltype(&CGameData_SetDiagonalTileByteB),
-          Original_CGameData_SetDiagonalTileByteB, CGameData_SetDiagonalTileByteB);
-S3RE_HOOK(0x00518dc0, CGameData_ClearDiagonalTileByteB, decltype(&CGameData_ClearDiagonalTileByteB),
-          Original_CGameData_ClearDiagonalTileByteB, CGameData_ClearDiagonalTileByteB);
-S3RE_HOOK(0x00518ec0, CGameData_ClearSightSlice, decltype(&CGameData_ClearSightSlice),
-          Original_CGameData_ClearSightSlice, CGameData_ClearSightSlice);
+S3RE_FUNCTION(0x00518d10, CGameData_SetDiagonalTileByteB);
+S3RE_FUNCTION(0x00518dc0, CGameData_ClearDiagonalTileByteB);
+S3RE_FUNCTION(0x00518ec0, CGameData_ClearSightSlice);
 
 }  // namespace s3re::game

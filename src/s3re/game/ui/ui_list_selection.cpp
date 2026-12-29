@@ -30,7 +30,7 @@
 #include "game/ui/list_view_access.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -95,9 +95,6 @@ void EnsureVisible(std::int32_t selection, const std::int32_t& firstLine, const 
 
 }  // namespace
 
-using CellFn = std::uint32_t (*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);
-using SelectFn = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t index, std::uint32_t flag);
-
 // Purpose: The edit field in a list view cell (null if the cell is another control).
 ui::CEditControl* CListView_GetCellEdit(ui::CListView* self, void*, std::uint32_t line, std::uint32_t column) {
     return CellAs<ui::CEditControl>(self, CellKey(line, column), type_descriptor::kCEditControl);
@@ -156,16 +153,13 @@ void CListBox_SelectString(ui::CListBox* self, void*, const msvc6::String* text,
     self->SetSelection(selection, ensureVisible);
 }
 
-S3RE_HOOK(0x00424eb0, CListView_GetCellEdit, decltype(&CListView_GetCellEdit), Original_CListView_GetCellEdit, CListView_GetCellEdit);
-S3RE_HOOK(0x00424f10, CListView_GetCellStaticText, decltype(&CListView_GetCellStaticText), Original_CListView_GetCellStaticText,
-          CListView_GetCellStaticText);
-S3RE_HOOK(0x00424f70, CListView_GetCellImageButton, decltype(&CListView_GetCellImageButton), Original_CListView_GetCellImageButton,
-          CListView_GetCellImageButton);
-S3RE_HOOK(0x00424fd0, CListView_GetCellStaticFrame, decltype(&CListView_GetCellStaticFrame), Original_CListView_GetCellStaticFrame,
-          CListView_GetCellStaticFrame);
-S3RE_HOOK(0x00425030, CListView_GetCellUpDown, decltype(&CListView_GetCellUpDown), Original_CListView_GetCellUpDown, CListView_GetCellUpDown);
-S3RE_HOOK(0x00425090, CListView_SelectLine,decltype(&CListView_SelectLine), Original_CListView_SelectLine, CListView_SelectLine);
-S3RE_HOOK(0x0041f3b0, CListBox_SetSelection,decltype(&CListBox_SetSelection), Original_CListBox_SetSelection, CListBox_SetSelection);
-S3RE_HOOK(0x0041f4f0, CListBox_SelectString,decltype(&CListBox_SelectString), Original_CListBox_SelectString, CListBox_SelectString);
+S3RE_FUNCTION(0x00424eb0, CListView_GetCellEdit);
+S3RE_FUNCTION(0x00424f10, CListView_GetCellStaticText);
+S3RE_FUNCTION(0x00424f70, CListView_GetCellImageButton);
+S3RE_FUNCTION(0x00424fd0, CListView_GetCellStaticFrame);
+S3RE_FUNCTION(0x00425030, CListView_GetCellUpDown);
+S3RE_FUNCTION(0x00425090, CListView_SelectLine);
+S3RE_FUNCTION(0x0041f3b0, CListBox_SetSelection);
+S3RE_FUNCTION(0x0041f4f0, CListBox_SelectString);
 
 }  // namespace s3re::game

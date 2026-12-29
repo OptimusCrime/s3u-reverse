@@ -74,7 +74,7 @@
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
@@ -222,14 +222,12 @@ CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CC
     return dialog;
 }
 
-S3RE_HOOK(0x00492c50, CMessageBox_Destroy, decltype(&CMessageBox_Destroy), Original_CMessageBox_Destroy, CMessageBox_Destroy);
-S3RE_HOOK(0x00492620, CCreditsDialog_Destroy, decltype(&CCreditsDialog_Destroy), Original_CCreditsDialog_Destroy, CCreditsDialog_Destroy);
-S3RE_HOOK(0x00492270, CGameStatsDialog_Destroy, decltype(&CGameStatsDialog_Destroy), Original_CGameStatsDialog_Destroy, CGameStatsDialog_Destroy);
-S3RE_HOOK(0x0049a1d0, CCampaignEndDialog_Destroy, decltype(&CCampaignEndDialog_Destroy), Original_CCampaignEndDialog_Destroy,
-          CCampaignEndDialog_Destroy);
-S3RE_HOOK(0x0049b1c0, CBriefingDialog_Destroy, decltype(&CBriefingDialog_Destroy), Original_CBriefingDialog_Destroy, CBriefingDialog_Destroy);
-S3RE_HOOK(0x0049b650, CLoadGameDialog_Destroy, decltype(&CLoadGameDialog_Destroy), Original_CLoadGameDialog_Destroy, CLoadGameDialog_Destroy);
-S3RE_HOOK(0x0049b980, CConnectionDialog_ScalarDeletingDestructor, decltype(&CConnectionDialog_ScalarDeletingDestructor),
-          Original_CConnectionDialog_ScalarDeletingDestructor, CConnectionDialog_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x00492c50, CMessageBox_Destroy);
+S3RE_FUNCTION(0x00492620, CCreditsDialog_Destroy);
+S3RE_FUNCTION(0x00492270, CGameStatsDialog_Destroy);
+S3RE_FUNCTION(0x0049a1d0, CCampaignEndDialog_Destroy);
+S3RE_FUNCTION(0x0049b1c0, CBriefingDialog_Destroy);
+S3RE_FUNCTION(0x0049b650, CLoadGameDialog_Destroy);
+S3RE_FUNCTION(0x0049b980, CConnectionDialog_ScalarDeletingDestructor);
 
 }  // namespace s3re::game

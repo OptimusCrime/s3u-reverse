@@ -36,7 +36,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/replacements.h"
@@ -73,8 +73,6 @@ Object* ObjectOf(framework::CWin32Handle* self) {
 
 }  // namespace
 
-using CriticalSectionDestroyFn = std::uint32_t (*)(s3re::game::framework::CCriticalSection* self, void* edx);
-
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
 void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
@@ -103,7 +101,6 @@ void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
 framework::CThread::~CThread() noexcept(false) {
     CWin32Handle* const handlePart = this;
     if ((state & kThreadRunning) != 0) {
-        using ThrowFn = void (*)(const char*, const char*, std::uint32_t);
         Win32_ThrowAssertmentFailed(
             texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
     }
@@ -126,10 +123,8 @@ framework::CGameThread::~CGameThread() noexcept(false) {
     }
 }
 
-S3RE_HOOK(0x0060beb0, Win32_CWin32Handle_Destroy, decltype(&Win32_CWin32Handle_Destroy), Original_Win32_CWin32Handle_Destroy,
-          Win32_CWin32Handle_Destroy);
-S3RE_HOOK(0x0060dff0, Win32_CThread_Destroy, decltype(&Win32_CThread_Destroy), Original_Win32_CThread_Destroy, Win32_CThread_Destroy);
-S3RE_HOOK(0x0060d660, Win32_CCriticalSection_Destroy, decltype(&Win32_CCriticalSection_Destroy),
-          Original_Win32_CCriticalSection_Destroy, Win32_CCriticalSection_Destroy);
+S3RE_FUNCTION(0x0060beb0, Win32_CWin32Handle_Destroy);
+S3RE_FUNCTION(0x0060dff0, Win32_CThread_Destroy);
+S3RE_FUNCTION(0x0060d660, Win32_CCriticalSection_Destroy);
 
 }  // namespace s3re::game

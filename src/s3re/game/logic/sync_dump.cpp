@@ -22,7 +22,7 @@
 #include "game/call.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 
 #include <cstdint>
@@ -121,9 +121,7 @@ void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, co
 void CGameData_DumpTableToFile(CGameData* world, void* edx, const std::uint8_t* start,
                                const std::uint8_t* end, std::uint32_t kind);
 
-using DumpTableFn = decltype(&CGameData_DumpTableToFile);
-S3RE_HOOK(0x004ff6d0, CGameData_DumpTableToFile, DumpTableFn, Original_CGameData_DumpTableToFile,
-          CGameData_DumpTableToFile);
+S3RE_FUNCTION(0x004ff6d0, CGameData_DumpTableToFile);
 
 // Purpose: Writes one of the world's tables (tiles, areas, trade, players,
 // piles, settlers, buildings) as text to a debug file on drive D:, to find

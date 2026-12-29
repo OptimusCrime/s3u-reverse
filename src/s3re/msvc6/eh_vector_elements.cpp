@@ -21,7 +21,7 @@
 
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 
@@ -45,19 +45,13 @@ static_assert(sizeof(EmptyVector) == sizeof(game::ai::AiHunterVector) &&
                   offsetof(EmptyVector, begin) == offsetof(game::ai::AiHunterVector, begin),
               "another description of the AI's vectors");
 
-using AiPairVectorConstructFn = std::uint32_t (*)(EmptyVector* self, void* edx);
-
 game::PlayerInfo* PlayerInfo_Construct(game::PlayerInfo* self, void* edx);
 std::uint32_t AiPairVector_Construct(EmptyVector* self, void* edx);
 std::uint32_t AiPairVector_Destroy(EmptyVector* self, void* edx);
 
-using PlayerInfoConstructFn = decltype(&PlayerInfo_Construct);
-S3RE_HOOK(0x005469a0, PlayerInfo_Construct, PlayerInfoConstructFn, Original_PlayerInfo_Construct,
-          PlayerInfo_Construct);
-S3RE_HOOK(0x0058f910, AiPairVector_Construct, decltype(&AiPairVector_Construct), Original_AiPairVector_Construct,
-          AiPairVector_Construct);
-S3RE_HOOK(0x00596540, AiPairVector_Destroy, decltype(&AiPairVector_Destroy), Original_AiPairVector_Destroy,
-          AiPairVector_Destroy);
+S3RE_FUNCTION(0x005469a0, PlayerInfo_Construct);
+S3RE_FUNCTION(0x0058f910, AiPairVector_Construct);
+S3RE_FUNCTION(0x00596540, AiPairVector_Destroy);
 
 // Purpose: Constructor of one player info record (g_playerInfo; FinishGame,
 // the savegame): its name starts empty.

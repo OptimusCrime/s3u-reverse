@@ -34,7 +34,7 @@
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
 
@@ -123,9 +123,8 @@ void LogOnNow(CLogonDialog* self) {
 }  // namespace
 
 void CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uintptr_t a);
-using OnPollFn = decltype(&CLogonDialog_OnPoll);
 
-S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, decltype(&CLogonDialog_OnPoll), Original_CLogonDialog_OnPoll, CLogonDialog_OnPoll);
+S3RE_FUNCTION(0x00439c20, CLogonDialog_OnPoll);
 
 // Purpose: The logon dialog's regular poll: asks whether to log on when a
 // handler asked for that, and logs on (or, when already logged on, stores

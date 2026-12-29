@@ -29,7 +29,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "watcom/skip_list.h"
 
@@ -69,11 +69,9 @@ framework::CPlayer* GetPlayerGuarded(framework::CGameNetSession* self, std::uint
 void DirectX_CGameNetSession_OnDestroyPlayer(framework::CGameNetSession* self, void* edx,
                                              const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
-using OnDeletePlayerFn = decltype(&CNetSession_OnDeletePlayer);
 std::uint32_t CNetSession_OnDeletePlayer(net::NetSession* self, void* edx, const std::uint32_t* message);
 
-S3RE_HOOK(0x00470980, CNetSession_OnDeletePlayer, decltype(&CNetSession_OnDeletePlayer), Original_CNetSession_OnDeletePlayer,
-          CNetSession_OnDeletePlayer);
+S3RE_FUNCTION(0x00470980, CNetSession_OnDeletePlayer);
 
 void net::NetSession::OnDestroyPlayer(const std::uint32_t* message) { CNetSession_OnDeletePlayer(this, nullptr, message); }
 

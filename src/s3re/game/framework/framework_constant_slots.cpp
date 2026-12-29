@@ -17,7 +17,7 @@
 
 #include "common/word_size.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/not_in_64bit.h"
 
 #include <cstdint>
@@ -37,7 +37,5 @@ std::uint32_t framework::CThread::IsMessagedThread() { return 0; }
 std::uint32_t framework::CMessagedThread::IsMessagedThread() { return 1; }
 std::uint32_t framework::CThread::Main() { return 0; }
 void framework::CThread::OnExit() {}
-
-using NakedFn = void (*)();
 
 }  // namespace s3re::game

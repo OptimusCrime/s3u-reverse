@@ -18,7 +18,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
@@ -93,8 +93,6 @@ void Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, con
     } S3RE_END;
 }
 
-using InvalidMessageFn = decltype(&Lobby_CLMMessageHandler_OnInvalidMessage);
-S3RE_HOOK(0x00603c20, Lobby_CLMMessageHandler_OnInvalidMessage, InvalidMessageFn,
-          Original_Lobby_CLMMessageHandler_OnInvalidMessage, Lobby_CLMMessageHandler_OnInvalidMessage);
+S3RE_FUNCTION(0x00603c20, Lobby_CLMMessageHandler_OnInvalidMessage);
 
 }  // namespace s3re::game

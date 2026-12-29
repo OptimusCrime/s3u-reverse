@@ -72,7 +72,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -398,15 +398,10 @@ std::int32_t CTextButton_Draw(ui::ElementThis<ui::CTextButton>* self, void*, fra
     return element->ReleaseDC(surface, dc);
 }
 
-S3RE_HOOK(0x00415cd0, CScreenElement_GetClippedDC, decltype(&CScreenElement_GetClippedDC), Original_CScreenElement_GetClippedDC,
-          CScreenElement_GetClippedDC);
-using TextViewDrawFn = decltype(&CTextView_Draw);
-S3RE_HOOK(0x004212b0, CTextView_Draw, TextViewDrawFn, Original_CTextView_Draw, CTextView_Draw);
-using ListBoxDrawFn = std::int32_t (*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
-                                       const PixelRect* clip, const PixelRect* b);
-S3RE_HOOK(0x0041f700, CListBox_Draw, decltype(&CListBox_Draw), Original_CListBox_Draw, CListBox_Draw);
-S3RE_HOOK(0x0041b980, CTextButton_Draw, decltype(&CTextButton_Draw), Original_CTextButton_Draw, CTextButton_Draw);
-using StaticTextDrawFn = decltype(&CStaticText_Draw);
-S3RE_HOOK(0x0041ca70, CStaticText_Draw, StaticTextDrawFn, Original_CStaticText_Draw, CStaticText_Draw);
+S3RE_FUNCTION(0x00415cd0, CScreenElement_GetClippedDC);
+S3RE_FUNCTION(0x004212b0, CTextView_Draw);
+S3RE_FUNCTION(0x0041f700, CListBox_Draw);
+S3RE_FUNCTION(0x0041b980, CTextButton_Draw);
+S3RE_FUNCTION(0x0041ca70, CStaticText_Draw);
 
 }  // namespace s3re::game

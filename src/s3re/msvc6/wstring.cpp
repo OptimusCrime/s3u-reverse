@@ -126,7 +126,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/leftover_register.h"
 
 #include <cstdint>
@@ -298,10 +298,7 @@ std::uint32_t Allocator_Deallocate(void* /*self*/, void* /*edx*/, void* p, std::
     return GameOperatorDelete(p);
 }
 
-using WStringTidyFn = decltype(&WString_Tidy);
-S3RE_HOOK(0x004286d0, WString_Tidy, WStringTidyFn, Original_WString_Tidy, WString_Tidy);
-
-using WStringMaxSizeFn = void (*)();
+S3RE_FUNCTION(0x004286d0, WString_Tidy);
 
 static_assert(kMaxSize == 0x7FFFFFFDu);
 
@@ -316,15 +313,11 @@ void WString_Destroy(WString* self, void* edx) {
     WString_Tidy(self, edx, 1);
 }
 
-using WStringDestroyFn = decltype(&WString_Destroy);
-S3RE_HOOK(0x00409a50, WString_Destroy, WStringDestroyFn, Original_WString_Destroy, WString_Destroy);
-using WStringCompareCharsFn = decltype(&WString_CompareChars);
-S3RE_HOOK(0x00429980, WString_CompareChars, WStringCompareCharsFn, Original_WString_CompareChars,
-          WString_CompareChars);
-using DeallocateFn = decltype(&Allocator_Deallocate);
-S3RE_HOOK(0x00486920, Allocator_Deallocate, DeallocateFn, Original_Allocator_Deallocate, Allocator_Deallocate);
+S3RE_FUNCTION(0x00409a50, WString_Destroy);
+S3RE_FUNCTION(0x00429980, WString_CompareChars);
+S3RE_FUNCTION(0x00486920, Allocator_Deallocate);
 
-S3RE_HOOK(0x004289e0, WString_Copy, WStringCopyFn, Original_WString_Copy, WString_Copy);
+S3RE_FUNCTION(0x004289e0, WString_Copy);
 
 namespace {
 
@@ -383,7 +376,7 @@ void WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
     }
 }
 
-S3RE_HOOK(0x004288a0, WString_Grow, WStringGrowFn, Original_WString_Grow, WString_Grow);
+S3RE_FUNCTION(0x004288a0, WString_Grow);
 
 // Purpose: Standard wide-string helper: before a wide string is overwritten,
 // makes sure it has an unshared buffer with room for n characters (or
@@ -424,7 +417,7 @@ bool WString_Grow(WString* self, void* /*edx*/, std::uint32_t n, std::uint32_t t
     return true;
 }
 
-S3RE_HOOK(0x00428af0, WString_Split, WStringSplitFn, Original_WString_Split, WString_Split);
+S3RE_FUNCTION(0x00428af0, WString_Split);
 
 // Purpose: Standard wide-string helper: a wide string that shares its
 // buffer with copies gets its own copy of the text before it is changed.
@@ -454,8 +447,7 @@ void WString_Split(WString* self, void* /*edx*/) {
     self->ptr[length] = 0;
 }
 
-S3RE_HOOK(0x00534d30, WString_CopyConstruct, WStringCopyConstructFn, Original_WString_CopyConstruct,
-          WString_CopyConstruct);
+S3RE_FUNCTION(0x00534d30, WString_CopyConstruct);
 
 // Purpose: Standard wide string: the copy constructor (shares the other's
 // buffer where it can).
@@ -468,8 +460,7 @@ WString* WString_CopyConstruct(WString* self, void* /*edx*/, const WString* x) {
     return self;
 }
 
-S3RE_HOOK(0x005418a0, WString_ConcatWcsLeft, WStringConcatWcsLeftFn, Original_WString_ConcatWcsLeft,
-          WString_ConcatWcsLeft);
+S3RE_FUNCTION(0x005418a0, WString_ConcatWcsLeft);
 
 // Purpose: Standard wide string: text + string as a new string (the chat
 // prompt in front of the input).
@@ -510,8 +501,7 @@ WString* WString_ConcatWcsLeft(WString* result, const char16_t* text, const WStr
     return result;
 }
 
-S3RE_HOOK(0x00541410, WString_SubstrConstruct, WStringSubstrConstructFn, Original_WString_SubstrConstruct,
-          WString_SubstrConstruct);
+S3RE_FUNCTION(0x00541410, WString_SubstrConstruct);
 
 // Purpose: Standard wide string: constructs a string from part of another
 // (the tutorial text's lines).
@@ -528,7 +518,7 @@ WString* WString_SubstrConstruct(WString* self, void* /*edx*/, const WString* x,
     return self;
 }
 
-S3RE_HOOK(0x00428730, WString_Erase, WStringEraseFn, Original_WString_Erase, WString_Erase);
+S3RE_FUNCTION(0x00428730, WString_Erase);
 
 // Purpose: Standard wide string: removes n characters at pos (the chat
 // input's backspace and the message lines).
@@ -596,8 +586,7 @@ WString* WString_Erase(WString* self, void* /*edx*/, std::uint32_t pos, std::uin
     return self;
 }
 
-S3RE_HOOK(0x00428400, WString_AssignSubstr, WStringAssignSubstrFn, Original_WString_AssignSubstr,
-          WString_AssignSubstr);
+S3RE_FUNCTION(0x00428400, WString_AssignSubstr);
 
 // Purpose: Standard wide string: sets a wide string to (part of) another
 // one; a full copy shares the other's buffer instead of copying it. The
@@ -657,7 +646,7 @@ std::uint32_t GameWcslen(const char16_t* text) {
 
 }  // namespace
 
-S3RE_HOOK(0x0053ba60, WString_FromWcs, WStringFromWcsFn, Original_WString_FromWcs, WString_FromWcs);
+S3RE_FUNCTION(0x0053ba60, WString_FromWcs);
 
 // Purpose: Standard wide string: constructs a string from a zero-terminated
 // wide text (the logic thread's chat and tutorial texts).
@@ -685,7 +674,7 @@ WString* WString_FromWcs(WString* self, void* /*edx*/, const char16_t* text,
     return self;
 }
 
-S3RE_HOOK(0x00534e50, WString_ConcatWcs, WStringConcatWcsFn, Original_WString_ConcatWcs, WString_ConcatWcs);
+S3RE_FUNCTION(0x00534e50, WString_ConcatWcs);
 
 // Purpose: Standard wide string: string + text as a new string.
 WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t* text) {
@@ -720,7 +709,7 @@ WString* WString_ConcatWcs(WString* result, const WString* left, const char16_t*
     return result;
 }
 
-S3RE_HOOK(0x00523a40, WString_AssignCopy, WStringAssignCopyFn, Original_WString_AssignCopy, WString_AssignCopy);
+S3RE_FUNCTION(0x00523a40, WString_AssignCopy);
 
 // Purpose: Standard wide string: assignment from another string (shares
 // its buffer where it can).
@@ -751,8 +740,7 @@ WString* WString_AssignCopy(WString* self, void* /*edx*/, const WString* x) {
     return self;
 }
 
-S3RE_HOOK(0x00428610, WString_AssignRepeat, WStringAssignRepeatFn, Original_WString_AssignRepeat,
-          WString_AssignRepeat);
+S3RE_FUNCTION(0x00428610, WString_AssignRepeat);
 
 // Purpose: Standard wide string: assign(n, ch), the string becomes n copies
 // of one character (the edit field's password stars, probably).
@@ -789,7 +777,7 @@ WString* WString_AssignRepeat(WString* self, void* /*edx*/, std::uint32_t n, std
     return self;
 }
 
-S3RE_HOOK(0x00429600, WString_Concat, WStringConcatFn, Original_WString_Concat, WString_Concat);
+S3RE_FUNCTION(0x00429600, WString_Concat);
 
 // Purpose: Standard wide string: string + string as a new string.
 WString* WString_Concat(WString* result, const WString* left, const WString* right) {

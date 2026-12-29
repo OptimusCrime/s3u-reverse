@@ -35,7 +35,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/exceptions.h"
@@ -70,10 +70,6 @@ constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@"
 constexpr char kWin32ExceptionName[] = ".PAVCException@Win32@@";
 
 using gfx::CDrawThread;
-
-using MemberFn = std::uint32_t (*)(void* self, void* edx);
-using DescribeFn = msvc6::String* (*)(void* self, void* edx, msvc6::String* out);
-using DeleteFn = void* (*)(void* self, void* edx, std::uint32_t flags);
 
 // The try block (0x42c3ba..0x42c3fa).
 void StartDrawing(CDrawThread* self) {
@@ -173,8 +169,6 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
 }
 
 }  // namespace
-
-using OnStartFn = void (*)(gfx::CDrawThread* self, void* edx);
 
 void gfx::CDrawThread::OnStart() {
     Catch caught;

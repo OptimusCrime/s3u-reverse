@@ -54,7 +54,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
@@ -97,9 +97,6 @@ constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
 const msvc6::rtti::TypeDescriptor* const& kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
 
 using framework::CGameDrawThread;
-
-using MemberFn = std::uint32_t (*)(void* self, void* edx);
-using Member1Fn = std::uint32_t (*)(void* self, void* edx, std::uint32_t argument);
 
 // CGameDrawThread as its hooked constructor builds it: with the class's own
 // vtable (CreateDrawer and Draw are pure), so this class's isn't stored.
@@ -159,23 +156,12 @@ std::uint32_t DirectX_CGameDrawThread_StartWithWindow(framework::CGameDrawThread
 void DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);
 void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self, void* edx);
 
-using ThreadFn = decltype(&DirectX_CGameThread_Start);
-using ThreadArgFn = decltype(&DirectX_CGameThread_OnActivate);
-using ConstructFn = decltype(&DirectX_CGameDrawThread_Construct);
-using StartWithWindowFn = decltype(&DirectX_CGameDrawThread_StartWithWindow);
-
-S3RE_HOOK(0x005b6130, DirectX_CGameThread_Start, ThreadFn, Original_DirectX_CGameThread_Start,
-          DirectX_CGameThread_Start);
-S3RE_HOOK(0x005b6520, DirectX_CGameThread_OnActivate, ThreadArgFn, Original_DirectX_CGameThread_OnActivate,
-          DirectX_CGameThread_OnActivate);
-S3RE_HOOK(0x005b6530, DirectX_CGameDrawThread_Construct, decltype(&DirectX_CGameDrawThread_Construct), Original_DirectX_CGameDrawThread_Construct,
-          DirectX_CGameDrawThread_Construct);
-S3RE_HOOK(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow, StartWithWindowFn,
-          Original_DirectX_CGameDrawThread_StartWithWindow, DirectX_CGameDrawThread_StartWithWindow);
-S3RE_HOOK(0x005b65d0, DirectX_CGameDrawThread_OnStart,decltype(&DirectX_CGameDrawThread_OnStart), Original_DirectX_CGameDrawThread_OnStart,
-          DirectX_CGameDrawThread_OnStart);
-S3RE_HOOK(0x005b6670, DirectX_CGameDrawThread_OnExit,decltype(&DirectX_CGameDrawThread_OnExit), Original_DirectX_CGameDrawThread_OnExit,
-          DirectX_CGameDrawThread_OnExit);
+S3RE_FUNCTION(0x005b6130, DirectX_CGameThread_Start);
+S3RE_FUNCTION(0x005b6520, DirectX_CGameThread_OnActivate);
+S3RE_FUNCTION(0x005b6530, DirectX_CGameDrawThread_Construct);
+S3RE_FUNCTION(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow);
+S3RE_FUNCTION(0x005b65d0, DirectX_CGameDrawThread_OnStart);
+S3RE_FUNCTION(0x005b6670, DirectX_CGameDrawThread_OnExit);
 
 // Purpose: starts a game thread, with the application as its parent.
 std::uint32_t DirectX_CGameThread_Start(framework::CGameThread* self, void* /*edx*/) {

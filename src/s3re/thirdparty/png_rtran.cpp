@@ -23,7 +23,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "msvc6/format.h"
@@ -42,11 +42,8 @@ void png_do_read_transformations(PngStruct* png);
 void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
                   std::int32_t gammaShift);
 
-using GammaRowFn = decltype(&png_do_gamma);
-S3RE_HOOK(0x005a8900, png_do_gamma, GammaRowFn, Original_png_do_gamma, png_do_gamma);
-using PngRowFn = decltype(&png_do_read_transformations);
-S3RE_HOOK(0x005a6c30, png_do_read_transformations, PngRowFn, Original_png_do_read_transformations,
-          png_do_read_transformations);
+S3RE_FUNCTION(0x005a8900, png_do_gamma);
+S3RE_FUNCTION(0x005a6c30, png_do_read_transformations);
 
 namespace {
 

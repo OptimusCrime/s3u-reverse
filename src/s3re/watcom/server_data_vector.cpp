@@ -31,7 +31,7 @@
 
 #include "game/call.h"
 #include "game/net/lobby_client_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -86,11 +86,8 @@ std::uint32_t ServerDataVector_InsertAt(VectorBase* self, void* edx, std::int32_
                                         const ServerData* value);
 std::uint32_t LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
                                         const ServerData* value);
-using ServerInsertFn = decltype(&ServerDataVector_InsertAt);
-S3RE_HOOK(0x005f40f0, ServerDataVector_InsertAt, decltype(&ServerDataVector_InsertAt), Original_ServerDataVector_InsertAt,
-          ServerDataVector_InsertAt);
-S3RE_HOOK(0x005e0ea0, LobbyPairVector_InsertAt2, decltype(&LobbyPairVector_InsertAt2), Original_LobbyPairVector_InsertAt2,
-          LobbyPairVector_InsertAt2);
+S3RE_FUNCTION(0x005f40f0, ServerDataVector_InsertAt);
+S3RE_FUNCTION(0x005e0ea0, LobbyPairVector_InsertAt2);
 
 namespace {
 

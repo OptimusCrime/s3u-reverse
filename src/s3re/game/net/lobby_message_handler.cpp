@@ -25,7 +25,7 @@
 #include "game/net/message_handler.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/compiler.h"
 #include "system/exceptions.h"
@@ -86,9 +86,6 @@ void AssignThroughTemporaries(String* target, const char* text) {
 [[noreturn]] void LobbyAssertFalse(std::int32_t line) {
     LobbyAssertFailed(texts::kFalse, line);
 }
-
-using HandlerFn = void (*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* sender,
-                           framework::CLMGeneric* message);
 
 // Purpose (each): A lobby message the client doesn't expect: the base
 // handler class's slot for it is an assertion that throws a data error
@@ -156,40 +153,40 @@ S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage29, OnMessage29, 0xb45)
 S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage28, OnMessage28, 0xb4a)
 S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage31, OnMessage31, 0xb4f)
 
-S3RE_HOOK(0x005ef190, Lobby_CLMMessageHandler_OnMessage04, decltype(&Lobby_CLMMessageHandler_OnMessage04), Original_Lobby_CLMMessageHandler_OnMessage04, Lobby_CLMMessageHandler_OnMessage04);
-S3RE_HOOK(0x005ef3c0, Lobby_CLMMessageHandler_OnMessage05, decltype(&Lobby_CLMMessageHandler_OnMessage05), Original_Lobby_CLMMessageHandler_OnMessage05, Lobby_CLMMessageHandler_OnMessage05);
-S3RE_HOOK(0x005ef5f0, Lobby_CLMMessageHandler_OnMessage06, decltype(&Lobby_CLMMessageHandler_OnMessage06), Original_Lobby_CLMMessageHandler_OnMessage06, Lobby_CLMMessageHandler_OnMessage06);
-S3RE_HOOK(0x005ef820, Lobby_CLMMessageHandler_OnMessage07, decltype(&Lobby_CLMMessageHandler_OnMessage07), Original_Lobby_CLMMessageHandler_OnMessage07, Lobby_CLMMessageHandler_OnMessage07);
-S3RE_HOOK(0x005efa50, Lobby_CLMMessageHandler_OnMessage08, decltype(&Lobby_CLMMessageHandler_OnMessage08), Original_Lobby_CLMMessageHandler_OnMessage08, Lobby_CLMMessageHandler_OnMessage08);
-S3RE_HOOK(0x005efc80, Lobby_CLMMessageHandler_OnMessage09, decltype(&Lobby_CLMMessageHandler_OnMessage09), Original_Lobby_CLMMessageHandler_OnMessage09, Lobby_CLMMessageHandler_OnMessage09);
-S3RE_HOOK(0x005efeb0, Lobby_CLMMessageHandler_OnMessage10, decltype(&Lobby_CLMMessageHandler_OnMessage10), Original_Lobby_CLMMessageHandler_OnMessage10, Lobby_CLMMessageHandler_OnMessage10);
-S3RE_HOOK(0x005f00e0, Lobby_CLMMessageHandler_OnMessage11, decltype(&Lobby_CLMMessageHandler_OnMessage11), Original_Lobby_CLMMessageHandler_OnMessage11, Lobby_CLMMessageHandler_OnMessage11);
-S3RE_HOOK(0x005f0310, Lobby_CLMMessageHandler_OnMessage30, decltype(&Lobby_CLMMessageHandler_OnMessage30), Original_Lobby_CLMMessageHandler_OnMessage30, Lobby_CLMMessageHandler_OnMessage30);
-S3RE_HOOK(0x005f0540, Lobby_CLMMessageHandler_OnMessage34, decltype(&Lobby_CLMMessageHandler_OnMessage34), Original_Lobby_CLMMessageHandler_OnMessage34, Lobby_CLMMessageHandler_OnMessage34);
-S3RE_HOOK(0x005f0770, Lobby_CLMMessageHandler_OnMessage35, decltype(&Lobby_CLMMessageHandler_OnMessage35), Original_Lobby_CLMMessageHandler_OnMessage35, Lobby_CLMMessageHandler_OnMessage35);
-S3RE_HOOK(0x005f09a0, Lobby_CLMMessageHandler_OnMessage12, decltype(&Lobby_CLMMessageHandler_OnMessage12), Original_Lobby_CLMMessageHandler_OnMessage12, Lobby_CLMMessageHandler_OnMessage12);
-S3RE_HOOK(0x005f0bd0, Lobby_CLMMessageHandler_OnMessage37, decltype(&Lobby_CLMMessageHandler_OnMessage37), Original_Lobby_CLMMessageHandler_OnMessage37, Lobby_CLMMessageHandler_OnMessage37);
-S3RE_HOOK(0x005f0e00, Lobby_CLMMessageHandler_OnMessage38, decltype(&Lobby_CLMMessageHandler_OnMessage38), Original_Lobby_CLMMessageHandler_OnMessage38, Lobby_CLMMessageHandler_OnMessage38);
-S3RE_HOOK(0x005f1030, Lobby_CLMMessageHandler_OnMessage13, decltype(&Lobby_CLMMessageHandler_OnMessage13), Original_Lobby_CLMMessageHandler_OnMessage13, Lobby_CLMMessageHandler_OnMessage13);
-S3RE_HOOK(0x005f1260, Lobby_CLMMessageHandler_OnMessage14, decltype(&Lobby_CLMMessageHandler_OnMessage14), Original_Lobby_CLMMessageHandler_OnMessage14, Lobby_CLMMessageHandler_OnMessage14);
-S3RE_HOOK(0x005f1490, Lobby_CLMMessageHandler_OnMessage36, decltype(&Lobby_CLMMessageHandler_OnMessage36), Original_Lobby_CLMMessageHandler_OnMessage36, Lobby_CLMMessageHandler_OnMessage36);
-S3RE_HOOK(0x005f16c0, Lobby_CLMMessageHandler_OnMessage15, decltype(&Lobby_CLMMessageHandler_OnMessage15), Original_Lobby_CLMMessageHandler_OnMessage15, Lobby_CLMMessageHandler_OnMessage15);
-S3RE_HOOK(0x005f18f0, Lobby_CLMMessageHandler_OnMessage32, decltype(&Lobby_CLMMessageHandler_OnMessage32), Original_Lobby_CLMMessageHandler_OnMessage32, Lobby_CLMMessageHandler_OnMessage32);
-S3RE_HOOK(0x005f1b20, Lobby_CLMMessageHandler_OnMessage16, decltype(&Lobby_CLMMessageHandler_OnMessage16), Original_Lobby_CLMMessageHandler_OnMessage16, Lobby_CLMMessageHandler_OnMessage16);
-S3RE_HOOK(0x005f1d50, Lobby_CLMMessageHandler_OnMessage17, decltype(&Lobby_CLMMessageHandler_OnMessage17), Original_Lobby_CLMMessageHandler_OnMessage17, Lobby_CLMMessageHandler_OnMessage17);
-S3RE_HOOK(0x005f1f80, Lobby_CLMMessageHandler_OnMessage18, decltype(&Lobby_CLMMessageHandler_OnMessage18), Original_Lobby_CLMMessageHandler_OnMessage18, Lobby_CLMMessageHandler_OnMessage18);
-S3RE_HOOK(0x005f21b0, Lobby_CLMMessageHandler_OnMessage20, decltype(&Lobby_CLMMessageHandler_OnMessage20), Original_Lobby_CLMMessageHandler_OnMessage20, Lobby_CLMMessageHandler_OnMessage20);
-S3RE_HOOK(0x005f23e0, Lobby_CLMMessageHandler_OnMessage21, decltype(&Lobby_CLMMessageHandler_OnMessage21), Original_Lobby_CLMMessageHandler_OnMessage21, Lobby_CLMMessageHandler_OnMessage21);
-S3RE_HOOK(0x005f2610, Lobby_CLMMessageHandler_OnMessage22, decltype(&Lobby_CLMMessageHandler_OnMessage22), Original_Lobby_CLMMessageHandler_OnMessage22, Lobby_CLMMessageHandler_OnMessage22);
-S3RE_HOOK(0x005f2840, Lobby_CLMMessageHandler_OnMessage23, decltype(&Lobby_CLMMessageHandler_OnMessage23), Original_Lobby_CLMMessageHandler_OnMessage23, Lobby_CLMMessageHandler_OnMessage23);
-S3RE_HOOK(0x005f2a70, Lobby_CLMMessageHandler_OnMessage24, decltype(&Lobby_CLMMessageHandler_OnMessage24), Original_Lobby_CLMMessageHandler_OnMessage24, Lobby_CLMMessageHandler_OnMessage24);
-S3RE_HOOK(0x005f2ca0, Lobby_CLMMessageHandler_OnMessage25, decltype(&Lobby_CLMMessageHandler_OnMessage25), Original_Lobby_CLMMessageHandler_OnMessage25, Lobby_CLMMessageHandler_OnMessage25);
-S3RE_HOOK(0x005f2ed0, Lobby_CLMMessageHandler_OnMessage33, decltype(&Lobby_CLMMessageHandler_OnMessage33), Original_Lobby_CLMMessageHandler_OnMessage33, Lobby_CLMMessageHandler_OnMessage33);
-S3RE_HOOK(0x005f3100, Lobby_CLMMessageHandler_OnMessage26, decltype(&Lobby_CLMMessageHandler_OnMessage26), Original_Lobby_CLMMessageHandler_OnMessage26, Lobby_CLMMessageHandler_OnMessage26);
-S3RE_HOOK(0x005f3330, Lobby_CLMMessageHandler_OnMessage27, decltype(&Lobby_CLMMessageHandler_OnMessage27), Original_Lobby_CLMMessageHandler_OnMessage27, Lobby_CLMMessageHandler_OnMessage27);
-S3RE_HOOK(0x005f3560, Lobby_CLMMessageHandler_OnMessage29, decltype(&Lobby_CLMMessageHandler_OnMessage29), Original_Lobby_CLMMessageHandler_OnMessage29, Lobby_CLMMessageHandler_OnMessage29);
-S3RE_HOOK(0x005f3790, Lobby_CLMMessageHandler_OnMessage28, decltype(&Lobby_CLMMessageHandler_OnMessage28), Original_Lobby_CLMMessageHandler_OnMessage28, Lobby_CLMMessageHandler_OnMessage28);
-S3RE_HOOK(0x005f39c0, Lobby_CLMMessageHandler_OnMessage31, decltype(&Lobby_CLMMessageHandler_OnMessage31), Original_Lobby_CLMMessageHandler_OnMessage31, Lobby_CLMMessageHandler_OnMessage31);
+S3RE_FUNCTION(0x005ef190, Lobby_CLMMessageHandler_OnMessage04);
+S3RE_FUNCTION(0x005ef3c0, Lobby_CLMMessageHandler_OnMessage05);
+S3RE_FUNCTION(0x005ef5f0, Lobby_CLMMessageHandler_OnMessage06);
+S3RE_FUNCTION(0x005ef820, Lobby_CLMMessageHandler_OnMessage07);
+S3RE_FUNCTION(0x005efa50, Lobby_CLMMessageHandler_OnMessage08);
+S3RE_FUNCTION(0x005efc80, Lobby_CLMMessageHandler_OnMessage09);
+S3RE_FUNCTION(0x005efeb0, Lobby_CLMMessageHandler_OnMessage10);
+S3RE_FUNCTION(0x005f00e0, Lobby_CLMMessageHandler_OnMessage11);
+S3RE_FUNCTION(0x005f0310, Lobby_CLMMessageHandler_OnMessage30);
+S3RE_FUNCTION(0x005f0540, Lobby_CLMMessageHandler_OnMessage34);
+S3RE_FUNCTION(0x005f0770, Lobby_CLMMessageHandler_OnMessage35);
+S3RE_FUNCTION(0x005f09a0, Lobby_CLMMessageHandler_OnMessage12);
+S3RE_FUNCTION(0x005f0bd0, Lobby_CLMMessageHandler_OnMessage37);
+S3RE_FUNCTION(0x005f0e00, Lobby_CLMMessageHandler_OnMessage38);
+S3RE_FUNCTION(0x005f1030, Lobby_CLMMessageHandler_OnMessage13);
+S3RE_FUNCTION(0x005f1260, Lobby_CLMMessageHandler_OnMessage14);
+S3RE_FUNCTION(0x005f1490, Lobby_CLMMessageHandler_OnMessage36);
+S3RE_FUNCTION(0x005f16c0, Lobby_CLMMessageHandler_OnMessage15);
+S3RE_FUNCTION(0x005f18f0, Lobby_CLMMessageHandler_OnMessage32);
+S3RE_FUNCTION(0x005f1b20, Lobby_CLMMessageHandler_OnMessage16);
+S3RE_FUNCTION(0x005f1d50, Lobby_CLMMessageHandler_OnMessage17);
+S3RE_FUNCTION(0x005f1f80, Lobby_CLMMessageHandler_OnMessage18);
+S3RE_FUNCTION(0x005f21b0, Lobby_CLMMessageHandler_OnMessage20);
+S3RE_FUNCTION(0x005f23e0, Lobby_CLMMessageHandler_OnMessage21);
+S3RE_FUNCTION(0x005f2610, Lobby_CLMMessageHandler_OnMessage22);
+S3RE_FUNCTION(0x005f2840, Lobby_CLMMessageHandler_OnMessage23);
+S3RE_FUNCTION(0x005f2a70, Lobby_CLMMessageHandler_OnMessage24);
+S3RE_FUNCTION(0x005f2ca0, Lobby_CLMMessageHandler_OnMessage25);
+S3RE_FUNCTION(0x005f2ed0, Lobby_CLMMessageHandler_OnMessage33);
+S3RE_FUNCTION(0x005f3100, Lobby_CLMMessageHandler_OnMessage26);
+S3RE_FUNCTION(0x005f3330, Lobby_CLMMessageHandler_OnMessage27);
+S3RE_FUNCTION(0x005f3560, Lobby_CLMMessageHandler_OnMessage29);
+S3RE_FUNCTION(0x005f3790, Lobby_CLMMessageHandler_OnMessage28);
+S3RE_FUNCTION(0x005f39c0, Lobby_CLMMessageHandler_OnMessage31);
 // clang-format on
 
 // Purpose: Hands a message from the lobby server to the handler for its
@@ -245,9 +242,6 @@ void Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self, void* /*ed
     self->CLMMessageHandler::Dispatch(block, message);
 }
 
-using DispatchFn = decltype(&Lobby_CLMMessageHandler_Dispatch);
-
-S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, decltype(&Lobby_CLMMessageHandler_Dispatch), Original_Lobby_CLMMessageHandler_Dispatch,
-          Lobby_CLMMessageHandler_Dispatch);
+S3RE_FUNCTION(0x005eec50, Lobby_CLMMessageHandler_Dispatch);
 
 }  // namespace s3re::game

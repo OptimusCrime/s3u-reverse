@@ -25,7 +25,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/leftover_register.h"
 #include "msvc6/virtual_class.h"
 
@@ -68,8 +68,7 @@ std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, vo
     return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);
 }
 
-S3RE_HOOK(0x0041a5a0, CGroupControl_Construct, decltype(&CGroupControl_Construct), Original_CGroupControl_Construct,
-          CGroupControl_Construct);
-S3RE_HOOK(0x00429f10, CGroupControl_OnTimer, decltype(&CGroupControl_OnTimer), Original_CGroupControl_OnTimer, CGroupControl_OnTimer);
+S3RE_FUNCTION(0x0041a5a0, CGroupControl_Construct);
+S3RE_FUNCTION(0x00429f10, CGroupControl_OnTimer);
 
 }  // namespace s3re::game

@@ -41,7 +41,7 @@
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -74,8 +74,6 @@ namespace {
 
 using menus::CDrawer;
 using msvc6::String;
-
-using Slot1Fn = std::uint32_t (*)(CDrawer* self, void* edx, std::uint32_t argument);
 
 constexpr std::uint32_t kSlotReleaseSurfaces = 5;       // +0x14: (keepGraphics)
 constexpr std::uint32_t kKeepGraphics = 1;
@@ -188,8 +186,6 @@ std::uint32_t MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, const String* f
     return SendLogged(playCommand, answer, kAnswerBytes, WindowOf(self), file);
 }
 
-using MenuDrawerPlayVideoFn = decltype(&MenuDrawer_PlayVideo);
-S3RE_HOOK(0x004988d0, MenuDrawer_PlayVideo, MenuDrawerPlayVideoFn, Original_MenuDrawer_PlayVideo,
-          MenuDrawer_PlayVideo);
+S3RE_FUNCTION(0x004988d0, MenuDrawer_PlayVideo);
 
 }  // namespace s3re::game

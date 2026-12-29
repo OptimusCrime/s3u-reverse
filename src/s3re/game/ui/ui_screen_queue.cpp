@@ -29,7 +29,7 @@
 #include "game/ui/ui_message.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -83,9 +83,6 @@ std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
 }
 
 }  // namespace
-
-using ProcessFn = std::uint32_t (*)(std::uintptr_t self, void* edx);
-using PopModalFn = std::uint32_t (*)(ui::CScreenGroup* self, void* edx, std::uint32_t child);
 
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
@@ -144,10 +141,8 @@ void CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScree
     focus->SetFocus(nullptr);
 }
 
-S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, decltype(&CScreen_ProcessQueuedMessage), Original_CScreen_ProcessQueuedMessage,
-          CScreen_ProcessQueuedMessage);
-using OnMessageFn = decltype(&CScreen_OnMessage);
-S3RE_HOOK(0x00417e70, CScreen_OnMessage, OnMessageFn, Original_CScreen_OnMessage, CScreen_OnMessage);
-S3RE_HOOK(0x00417a30, CScreenGroup_PopModal,decltype(&CScreenGroup_PopModal), Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
+S3RE_FUNCTION(0x00417df0, CScreen_ProcessQueuedMessage);
+S3RE_FUNCTION(0x00417e70, CScreen_OnMessage);
+S3RE_FUNCTION(0x00417a30, CScreenGroup_PopModal);
 
 }  // namespace s3re::game

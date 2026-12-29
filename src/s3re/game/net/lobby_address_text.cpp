@@ -30,7 +30,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/throw.h"
@@ -52,10 +52,8 @@ char* Lobby_Winsock_inet_ntoa(std::uint32_t address);
 
 using msvc6::String;
 
-using AddressTextFn = String* (*)(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
 String* Lobby_CSocketAddress_GetText(lobby::SocketAddress* self, void* edx, String* result, std::uint32_t withPort);
-S3RE_HOOK(0x005ecee0, Lobby_CSocketAddress_GetText, decltype(&Lobby_CSocketAddress_GetText), Original_Lobby_CSocketAddress_GetText,
-          Lobby_CSocketAddress_GetText);
+S3RE_FUNCTION(0x005ecee0, Lobby_CSocketAddress_GetText);
 
 namespace {
 

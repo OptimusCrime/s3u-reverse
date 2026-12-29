@@ -29,7 +29,7 @@
 #include "game/call.h"
 #include "game/vtables.h"
 #include "game/raw.h"
-#include "hooks.h"
+#include "registration.h"
 #include "watcom/dictionary_lifetime.h"
 #include "msvc6/leftover_register.h"
 
@@ -39,12 +39,6 @@
 #include <vector>
 
 namespace s3re::watcom {
-
-using SkipBaseConstructFn = SkipNonTempBase* (*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
-                                                 std::uint32_t b, std::uint32_t c);
-using SkipInsertFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, const SkipLinks* node);
-using SkipInsertPairFn = std::uint32_t (*)(SkipNonTempBase* self, void* edx, const std::uint32_t* key,
-                                           const std::uint32_t* value);
 
 namespace {
 
@@ -94,15 +88,10 @@ std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, 
     return InsertPair(self, key, value);
 }
 
-S3RE_HOOK(0x0060b9f0, WCSkipNonTempBase_Construct, decltype(&WCSkipNonTempBase_Construct), Original_WCSkipNonTempBase_Construct,
-          WCSkipNonTempBase_Construct);
-using SkipDictConstructFn = decltype(&SkipDictConstructor_616020);
-S3RE_HOOK(0x00616020, SkipDictConstructor_616020, SkipDictConstructFn, Original_SkipDictConstructor_616020,
-          SkipDictConstructor_616020);
-S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, decltype(&SkipInsertPair_4a6aa0), Original_SkipInsertPair_4a6aa0,
-          SkipInsertPair_4a6aa0);
-S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, decltype(&SkipInsertPair_4a6ba0), Original_SkipInsertPair_4a6ba0,
-          SkipInsertPair_4a6ba0);
+S3RE_FUNCTION(0x0060b9f0, WCSkipNonTempBase_Construct);
+S3RE_FUNCTION(0x00616020, SkipDictConstructor_616020);
+S3RE_FUNCTION(0x004a6aa0, SkipInsertPair_4a6aa0);
+S3RE_FUNCTION(0x004a6ba0, SkipInsertPair_4a6ba0);
 
 // ---------------------------------------------------------------------------
 // WCValSkipListDict<K, V>::insert(const K& key, const V& value) ret 8
@@ -130,7 +119,6 @@ std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, 
     return InsertKeyValue(self, key, value);
 }
 
-using KeyValueInsertFn = decltype(&SkipDictInsert_6160b0);
-S3RE_HOOK(0x006160b0, SkipDictInsert_6160b0, KeyValueInsertFn, Original_SkipDictInsert_6160b0, SkipDictInsert_6160b0);
+S3RE_FUNCTION(0x006160b0, SkipDictInsert_6160b0);
 
 }  // namespace s3re::watcom

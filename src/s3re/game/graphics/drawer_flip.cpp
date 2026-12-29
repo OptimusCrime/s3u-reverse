@@ -32,7 +32,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/virtual_class.h"
 
@@ -94,9 +94,8 @@ void LogFlipCrash() {
 }  // namespace
 
 std::uint32_t CDrawer_DoFlip(CDrawer* self, void* edx);
-using DoFlipFn = decltype(&CDrawer_DoFlip);
 
-S3RE_HOOK(0x0042cd70, CDrawer_DoFlip, DoFlipFn, Original_CDrawer_DoFlip, CDrawer_DoFlip);
+S3RE_FUNCTION(0x0042cd70, CDrawer_DoFlip);
 
 // Purpose: puts the finished frame on the screen: flips the primary surface,
 // or copies the drawn picture with the blit function chosen for the pixel

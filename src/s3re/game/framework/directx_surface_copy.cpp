@@ -84,7 +84,7 @@
 #include "game/framework/surface_access.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
@@ -379,7 +379,7 @@ bool ReadCpuid(Cpuid* out) {
 
 }  // namespace
 
-S3RE_HOOK(0x005c3900, Cpu_GetSignature, decltype(&Cpu_GetSignature), Original_Cpu_GetSignature, Cpu_GetSignature);
+S3RE_FUNCTION(0x005c3900, Cpu_GetSignature);
 
 // Purpose: the CPU's family / model / stepping (0 without cpuid), for the
 // CPU name and the copy benchmark.
@@ -388,7 +388,7 @@ std::uint32_t Cpu_GetSignature() {
     return ReadCpuid(&cpu) ? cpu.eax & kSignatureMask : 0;
 }
 
-S3RE_HOOK(0x005c3970, Cpu_HasMmx, decltype(&Cpu_HasMmx), Original_Cpu_HasMmx, Cpu_HasMmx);
+S3RE_FUNCTION(0x005c3970, Cpu_HasMmx);
 
 // Purpose: whether the CPU has MMX (and emms runs), so that the benchmark
 // may try the MMX copy.
@@ -406,7 +406,7 @@ std::uint32_t Cpu_HasMmx() {
     return succeeded;
 }
 
-S3RE_HOOK(0x005c3810, Cpu_Detect,decltype(&Cpu_Detect), Original_Cpu_Detect, Cpu_Detect);
+S3RE_FUNCTION(0x005c3810, Cpu_Detect);
 
 // Purpose: identifies the CPU (signature, MMX, a name for Intel Pentium /
 // Pentium Pro / Pentium II and some AMD models) before the copy benchmark.
@@ -445,8 +445,7 @@ std::uint32_t Cpu_Detect() {
     return 0;
 }
 
-S3RE_HOOK(0x005c3a60, SurfaceCopy_CopyRectsMovs, decltype(&SurfaceCopy_CopyRectsMovs), Original_SurfaceCopy_CopyRectsMovs,
-          SurfaceCopy_CopyRectsMovs);
+S3RE_FUNCTION(0x005c3a60, SurfaceCopy_CopyRectsMovs);
 
 // Purpose: copies rectangles between two locked surfaces row by row with
 // rep movs (one of the benchmarked copies).
@@ -457,8 +456,7 @@ std::uint32_t SurfaceCopy_CopyRectsMovs(std::uint8_t* srcBits, std::int32_t srcP
     return CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, 0);
 }
 
-S3RE_HOOK(0x005c3d60, SurfaceCopy_CopyRectsFpu, decltype(&SurfaceCopy_CopyRectsFpu), Original_SurfaceCopy_CopyRectsFpu,
-          SurfaceCopy_CopyRectsFpu);
+S3RE_FUNCTION(0x005c3d60, SurfaceCopy_CopyRectsFpu);
 
 // Purpose: the same copy with 16-byte blocks through the FPU's 64-bit
 // integer loads and stores (a fast copy on Pentium-era CPUs).
@@ -469,8 +467,7 @@ std::uint32_t SurfaceCopy_CopyRectsFpu(std::uint8_t* srcBits, std::int32_t srcPi
     return CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, kFpuBlock);
 }
 
-S3RE_HOOK(0x005c3f00, SurfaceCopy_CopyRectsMmx, decltype(&SurfaceCopy_CopyRectsMmx), Original_SurfaceCopy_CopyRectsMmx,
-          SurfaceCopy_CopyRectsMmx);
+S3RE_FUNCTION(0x005c3f00, SurfaceCopy_CopyRectsMmx);
 
 // Purpose: the same copy with 8-byte MMX moves.
 std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPitch,
@@ -482,9 +479,7 @@ std::uint32_t SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::int32_t srcPi
     return result;
 }
 
-using LockedCopyHookFn = decltype(&SurfaceCopy_LockedCopy);
-S3RE_HOOK(0x005c3b40, SurfaceCopy_LockedCopy, LockedCopyHookFn, Original_SurfaceCopy_LockedCopy,
-          SurfaceCopy_LockedCopy);
+S3RE_FUNCTION(0x005c3b40, SurfaceCopy_LockedCopy);
 
 // Purpose: locks both surfaces, runs a row copy on their pixels and
 // unlocks them again (also when the copy throws).
@@ -496,7 +491,7 @@ std::uint32_t SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::
     return UnlockChecked(dst, dstDesc.surface);
 }
 
-S3RE_HOOK(0x005c3a40, SurfaceCopy_Movs, decltype(&SurfaceCopy_Movs), Original_SurfaceCopy_Movs, SurfaceCopy_Movs);
+S3RE_FUNCTION(0x005c3a40, SurfaceCopy_Movs);
 
 // Purpose: copies rectangles from one surface to another with rep movs.
 std::uint32_t SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const PixelRect* srcRects,
@@ -505,7 +500,7 @@ std::uint32_t SurfaceCopy_Movs(framework::CSimpleSurface* src, framework::CSimpl
                                                    &SurfaceCopy_CopyRectsMovs);
 }
 
-S3RE_HOOK(0x005c3d40, SurfaceCopy_Fpu, decltype(&SurfaceCopy_Fpu), Original_SurfaceCopy_Fpu, SurfaceCopy_Fpu);
+S3RE_FUNCTION(0x005c3d40, SurfaceCopy_Fpu);
 
 // Purpose: copies rectangles from one surface to another through the FPU.
 std::uint32_t SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const PixelRect* srcRects,
@@ -514,7 +509,7 @@ std::uint32_t SurfaceCopy_Fpu(framework::CSimpleSurface* src, framework::CSimple
                                                    &SurfaceCopy_CopyRectsFpu);
 }
 
-S3RE_HOOK(0x005c3ee0, SurfaceCopy_Mmx, decltype(&SurfaceCopy_Mmx), Original_SurfaceCopy_Mmx, SurfaceCopy_Mmx);
+S3RE_FUNCTION(0x005c3ee0, SurfaceCopy_Mmx);
 
 // Purpose: copies rectangles from one surface to another with MMX.
 std::uint32_t SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const PixelRect* srcRects,
@@ -523,7 +518,7 @@ std::uint32_t SurfaceCopy_Mmx(framework::CSimpleSurface* src, framework::CSimple
                                                    &SurfaceCopy_CopyRectsMmx);
 }
 
-S3RE_HOOK(0x005c4070, SurfaceCopy_Blt, decltype(&SurfaceCopy_Blt), Original_SurfaceCopy_Blt, SurfaceCopy_Blt);
+S3RE_FUNCTION(0x005c4070, SurfaceCopy_Blt);
 
 // Purpose: copies rectangles from one surface to another with DirectDraw's
 // Blt (SRCCOPY, no tearing).
@@ -541,8 +536,7 @@ std::uint32_t SurfaceCopy_Blt(framework::CSimpleSurface* src, framework::CSimple
     return result;
 }
 
-S3RE_HOOK(0x005c40f0, SurfaceCopy_BltFast, decltype(&SurfaceCopy_BltFast), Original_SurfaceCopy_BltFast,
-          SurfaceCopy_BltFast);
+S3RE_FUNCTION(0x005c40f0, SurfaceCopy_BltFast);
 
 // Purpose: copies rectangles from one surface to another with DirectDraw's
 // BltFast.
@@ -557,8 +551,7 @@ std::uint32_t SurfaceCopy_BltFast(framework::CSimpleSurface* src, framework::CSi
     return result;
 }
 
-S3RE_HOOK(0x005c4140, SurfaceCopy_MeasureTime, decltype(&SurfaceCopy_MeasureTime), Original_SurfaceCopy_MeasureTime,
-          SurfaceCopy_MeasureTime);
+S3RE_FUNCTION(0x005c4140, SurfaceCopy_MeasureTime);
 
 // Purpose: times a copy routine on the common area of two surfaces (about
 // 0.2 s or 50 runs) and gives the mean time per copy in seconds.
@@ -599,9 +592,7 @@ void SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpl
     *out = seconds / static_cast<double>(static_cast<std::int32_t>(calls));
 }
 
-using SelectFastestFn = decltype(&SurfaceCopy_SelectFastest);
-S3RE_HOOK(0x005c3740, SurfaceCopy_SelectFastest, SelectFastestFn, Original_SurfaceCopy_SelectFastest,
-          SurfaceCopy_SelectFastest);
+S3RE_FUNCTION(0x005c3740, SurfaceCopy_SelectFastest);
 
 // Purpose: picks the fastest way to copy between the drawer's surfaces on
 // this machine (rep movs, FPU, MMX, Blt or BltFast) by timing each.

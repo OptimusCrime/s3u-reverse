@@ -57,7 +57,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "system/files.h"
@@ -335,8 +335,6 @@ void CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
     RunFileConvert();
 }
 
-using InstallMissionFn = decltype(&CConsoleThread_InstallMissionCDGraphics);
-S3RE_HOOK(0x00409270, CConsoleThread_InstallMissionCDGraphics, InstallMissionFn,
-          Original_CConsoleThread_InstallMissionCDGraphics, CConsoleThread_InstallMissionCDGraphics);
+S3RE_FUNCTION(0x00409270, CConsoleThread_InstallMissionCDGraphics);
 
 }  // namespace s3re::game

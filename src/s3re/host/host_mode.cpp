@@ -392,7 +392,8 @@ void StartWithoutImage() {
 
 }  // namespace
 
-bool InstallJumps(std::vector<Jump> jumps) {
+bool Start() {
+    std::vector<Jump> jumps;
     for (const Crt& crt : CrtRegistry()) {
         jumps.push_back({crt.name, crt.address, crt.function});
     }

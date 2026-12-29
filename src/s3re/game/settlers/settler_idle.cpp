@@ -34,7 +34,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -278,8 +278,6 @@ void LogTile(const Tile& tile, std::uint32_t owner) {
 
 }  // namespace
 
-using SettlerFn = std::uint32_t (*)(CGameData* world, void* edx, std::uint32_t settler);
-
 // Purpose: Takes a settler off its current job (e.g. when its building is destroyed or the player
 // changes something): reservations of piles and building slots are given back, carried goods are
 // dropped, and the settler becomes idle.
@@ -403,7 +401,6 @@ void CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settler
     }
 }
 
-S3RE_HOOK(0x0050cf50, CGameData_ResetSettlerToIdle, decltype(&CGameData_ResetSettlerToIdle), Original_CGameData_ResetSettlerToIdle,
-          CGameData_ResetSettlerToIdle);
+S3RE_FUNCTION(0x0050cf50, CGameData_ResetSettlerToIdle);
 
 }  // namespace s3re::game

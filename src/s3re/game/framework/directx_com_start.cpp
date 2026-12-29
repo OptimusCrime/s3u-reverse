@@ -32,7 +32,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "game/call.h"
@@ -64,9 +64,6 @@ constexpr std::uint32_t kLineGamebase = 369;  // DirectX\Gamebase.cpp
 constexpr std::uint32_t kLineDxbase = 75;     // DirectX\Dxbase.cpp
 constexpr std::uint32_t kWindowedAppOffset = 4;  // CApplication::OnStart's ECX minus the CWindowedApp
 
-using ThisFn = std::uint32_t (*)(void* self, void* edx);
-using ThrowWin32ErrorFn = void (*)(const char* expression, const char* file, std::uint32_t line,
-                                   std::uint32_t error, const String* location);
 using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
 
 // VERIFY(hKernel != NULL), then CoInitializeEx or, without it, CoInitialize.
@@ -99,8 +96,7 @@ void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDire
 std::uint32_t DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* edx, std::uint32_t active);
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* edx);
 
-S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart,decltype(&DirectX_CGameThread_OnStart), Original_DirectX_CGameThread_OnStart,
-          DirectX_CGameThread_OnStart);
+S3RE_FUNCTION(0x005b6160, DirectX_CGameThread_OnStart);
 
 // Purpose: start-up of every game thread (logic, draw, network): the base
 // thread's start-up, then COM for this thread (counted, so that the
@@ -115,8 +111,7 @@ void framework::CGameThread::OnStart() {
     ++com_count;
 }
 
-S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, decltype(&DirectX_CApplication_OnStart), Original_DirectX_CApplication_OnStart,
-          DirectX_CApplication_OnStart);
+S3RE_FUNCTION(0x005b8d40, DirectX_CApplication_OnStart);
 
 // Purpose: start-up of the application's (main) thread: the windowed
 // application's start-up (message queue), then COM for this thread.
@@ -128,9 +123,7 @@ void DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDire
 
 void framework::CDirectXApplication::OnStart() { DirectX_CApplication_OnStart(ThreadOverridePlace(this), nullptr); }
 
-using AppSetActiveFn = decltype(&DirectX_CApplication_SetActive);
-S3RE_HOOK(0x005b8c30, DirectX_CApplication_SetActive, AppSetActiveFn, Original_DirectX_CApplication_SetActive,
-          DirectX_CApplication_SetActive);
+S3RE_FUNCTION(0x005b8c30, DirectX_CApplication_SetActive);
 
 // Purpose: remembers whether the application window is active (the DirectX
 // wrappers stop drawing and playing sound while it isn't).
@@ -144,9 +137,7 @@ std::uint32_t framework::CDirectXApplication::SetActive(std::uint32_t nowActive)
     return DirectX_CApplication_SetActive(this, nullptr, nowActive);
 }
 
-using IsActiveFn = decltype(&DirectX_CApplication_IsActive);
-S3RE_HOOK(0x005b8c40, DirectX_CApplication_IsActive, IsActiveFn, Original_DirectX_CApplication_IsActive,
-          DirectX_CApplication_IsActive);
+S3RE_FUNCTION(0x005b8c40, DirectX_CApplication_IsActive);
 
 // Purpose: whether the application window is active (see SetActive).
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/) {

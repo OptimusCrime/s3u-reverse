@@ -77,7 +77,7 @@
 #include "game/ui/lobby_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/try_finally.h"
 #include "watcom/vector_lifetime.h"
 
@@ -503,9 +503,8 @@ void ShowPage(CLobbyDialog* self, Locals& l) {
 }  // namespace
 
 std::uint32_t CLobbyDialog_OnIdle(CLobbyDialog* self, void* edx, std::uintptr_t unused);
-using LobbyOnIdleFn = decltype(&CLobbyDialog_OnIdle);
 
-S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_OnIdle, CLobbyDialog_OnIdle);
+S3RE_FUNCTION(0x004465e0, CLobbyDialog_OnIdle);
 
 // Purpose: Keeps the lobby dialog up to date while it is open: takes what
 // the lobby manager collected (server info, zones and channels, chat

@@ -26,7 +26,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -94,8 +94,6 @@ std::int32_t CGameLaunchDialog_PlayerIdForRow(CGameLaunchDialog*, void*, std::ui
     return kNoPlayer;
 }
 
-using PlayerIdForRowFn = std::int32_t (*)(std::uintptr_t self, void* edx, std::uint32_t row);
-S3RE_HOOK(0x004916d0, CGameLaunchDialog_PlayerIdForRow, decltype(&CGameLaunchDialog_PlayerIdForRow), Original_CGameLaunchDialog_PlayerIdForRow,
-          CGameLaunchDialog_PlayerIdForRow);
+S3RE_FUNCTION(0x004916d0, CGameLaunchDialog_PlayerIdForRow);
 
 }  // namespace s3re::game

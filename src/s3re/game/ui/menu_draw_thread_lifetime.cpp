@@ -45,7 +45,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -154,8 +154,6 @@ s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, voi
     return MenusDrawThread_ConstructPart(self, eventQueue, a2, a3, startInSetup, menuState, mostDerived);
 }
 
-using ConstructFn = decltype(&MenusDrawThread_Construct);
-S3RE_HOOK(0x00492f50, MenusDrawThread_Construct, ConstructFn, Original_MenusDrawThread_Construct,
-          MenusDrawThread_Construct);
+S3RE_FUNCTION(0x00492f50, MenusDrawThread_Construct);
 
 }  // namespace s3re::game

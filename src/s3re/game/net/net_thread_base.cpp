@@ -31,7 +31,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/framework/app_thread.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
@@ -117,18 +117,10 @@ void net::NetThreadBase::OnStart() {
     GameDebugLog(texts::kNetThreadInitDone);
 }
 
-using DestroyFn = std::uint32_t (*)(std::uintptr_t part, void* edx);
-using OnStartFn = std::uint32_t (*)(NetThreadBase* self, void* edx);
-using ConstructFn = decltype(&CNetThreadBase_Construct);
-S3RE_HOOK(0x0046a000, CNetThreadBase_Construct, ConstructFn, Original_CNetThreadBase_Construct,
-          CNetThreadBase_Construct);
-S3RE_HOOK(0x0046a050, CNetThreadBase_Destroy, decltype(&CNetThreadBase_Destroy), Original_CNetThreadBase_Destroy, CNetThreadBase_Destroy);
-using DeletingFn = decltype(&CNetThreadBase_ScalarDeletingDestructor);
-S3RE_HOOK(0x0046a020, CNetThreadBase_ScalarDeletingDestructor, DeletingFn,
-          Original_CNetThreadBase_ScalarDeletingDestructor, CNetThreadBase_ScalarDeletingDestructor);
-using SetConnectionsFn = decltype(&CNetThreadBase_SetConnections);
-S3RE_HOOK(0x0046a070, CNetThreadBase_SetConnections, SetConnectionsFn, Original_CNetThreadBase_SetConnections,
-          CNetThreadBase_SetConnections);
-S3RE_HOOK(0x0046a090, CNetThreadBase_OnStart, decltype(&CNetThreadBase_OnStart), Original_CNetThreadBase_OnStart, CNetThreadBase_OnStart);
+S3RE_FUNCTION(0x0046a000, CNetThreadBase_Construct);
+S3RE_FUNCTION(0x0046a050, CNetThreadBase_Destroy);
+S3RE_FUNCTION(0x0046a020, CNetThreadBase_ScalarDeletingDestructor);
+S3RE_FUNCTION(0x0046a070, CNetThreadBase_SetConnections);
+S3RE_FUNCTION(0x0046a090, CNetThreadBase_OnStart);
 
 }  // namespace s3re::game

@@ -47,7 +47,7 @@
 #include "watcom/vector_base.h"
 #include "game/ui/control_building.h"
 #include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
@@ -117,8 +117,8 @@ void CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     CListView_DestroyPart(self);
 }
 
-S3RE_HOOK(0x00421fc0, CListBox_Destroy, decltype(&CListBox_Destroy), Original_CListBox_Destroy, CListBox_Destroy);
-S3RE_HOOK(0x0042b380, CDropdown_Destroy, decltype(&CDropdown_Destroy), Original_CDropdown_Destroy, CDropdown_Destroy);
-S3RE_HOOK(0x00423870, CListView_Destroy, decltype(&CListView_Destroy), Original_CListView_Destroy, CListView_Destroy);
+S3RE_FUNCTION(0x00421fc0, CListBox_Destroy);
+S3RE_FUNCTION(0x0042b380, CDropdown_Destroy);
+S3RE_FUNCTION(0x00423870, CListView_Destroy);
 
 }  // namespace s3re::game

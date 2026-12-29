@@ -43,7 +43,7 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,7 +63,6 @@ constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no gr
 
 }  // namespace
 
-using ThreadFn = std::uint32_t (*)(CLogicThread* self, void* edx);
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
@@ -178,21 +177,13 @@ DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, st
     return self;
 }
 
-S3RE_HOOK(0x0053c970, CLogicThread_Setup,decltype(&CLogicThread_Setup), Original_CLogicThread_Setup, CLogicThread_Setup);
-S3RE_HOOK(0x0051e650, CLogicThread_ClearMessages, decltype(&CLogicThread_ClearMessages), Original_CLogicThread_ClearMessages,
-          CLogicThread_ClearMessages);
-S3RE_HOOK(0x0051e680, CLogicThread_AgeMessages, decltype(&CLogicThread_AgeMessages), Original_CLogicThread_AgeMessages,
-          CLogicThread_AgeMessages);
-S3RE_HOOK(0x00542630, CLogicThread_ClearSelection, decltype(&CLogicThread_ClearSelection), Original_CLogicThread_ClearSelection,
-          CLogicThread_ClearSelection);
-S3RE_HOOK(0x00542820, CLogicThread_StoreSettlerGroup, decltype(&CLogicThread_StoreSettlerGroup), Original_CLogicThread_StoreSettlerGroup,
-          CLogicThread_StoreSettlerGroup);
-using ThreadPairFn = decltype(&CLogicThread_GoodsPriorityPosition);
-S3RE_HOOK(0x00542d40, CLogicThread_GoodsPriorityPosition, ThreadPairFn,
-          Original_CLogicThread_GoodsPriorityPosition, CLogicThread_GoodsPriorityPosition);
-using Record24Fn = decltype(&DrawExtraSprite_Construct_args);
-S3RE_HOOK(0x005437e0, DrawExtraSprite_Construct_args, Record24Fn, Original_DrawExtraSprite_Construct_args,
-          DrawExtraSprite_Construct_args);
+S3RE_FUNCTION(0x0053c970, CLogicThread_Setup);
+S3RE_FUNCTION(0x0051e650, CLogicThread_ClearMessages);
+S3RE_FUNCTION(0x0051e680, CLogicThread_AgeMessages);
+S3RE_FUNCTION(0x00542630, CLogicThread_ClearSelection);
+S3RE_FUNCTION(0x00542820, CLogicThread_StoreSettlerGroup);
+S3RE_FUNCTION(0x00542d40, CLogicThread_GoodsPriorityPosition);
+S3RE_FUNCTION(0x005437e0, DrawExtraSprite_Construct_args);
 
 // CLogicThread::SelectSettlerGroup (0x00542660): (group) thiscall, ret 4; ProcessEvents calls it for a
 //   group hotkey. An empty group does nothing. A group that isn't the current one becomes current: the
@@ -316,10 +307,8 @@ void CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std::uint32_t 
     self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
-S3RE_HOOK(0x00542660, CLogicThread_SelectSettlerGroup, decltype(&CLogicThread_SelectSettlerGroup), Original_CLogicThread_SelectSettlerGroup,
-          CLogicThread_SelectSettlerGroup);
-S3RE_HOOK(0x00542b60, CLogicThread_SelectSettlersOfType, decltype(&CLogicThread_SelectSettlersOfType), Original_CLogicThread_SelectSettlersOfType,
-          CLogicThread_SelectSettlersOfType);
+S3RE_FUNCTION(0x00542660, CLogicThread_SelectSettlerGroup);
+S3RE_FUNCTION(0x00542b60, CLogicThread_SelectSettlersOfType);
 
 namespace {
 
