@@ -28,13 +28,10 @@
 #include "game/logic/events/process_events.h"
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
+#include "tooling/wrapped.h"
 
 #include <cstring>
-
-namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
 
 namespace s3re::game {
 
@@ -59,7 +56,7 @@ bool NextEvent(Run& run) {
         return true;
     }
     for (std::uint32_t& dword : run.frame->event.dwords) {
-        dword = *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->ui_events, nullptr);
+        dword = *MessageQueue_Pop(thread->ui_events);
     }
     return true;
 }
@@ -137,8 +134,8 @@ void Feedback(Run& run, std::uint32_t value) {
 }
 
 void PushCommand(Run& run, std::uint32_t dwords, std::uint32_t signal) {
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&replay::Hooked_MessageQueue_Push))(
-        run.thread->toNet, nullptr, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
+    replay::Hooked_MessageQueue_Push(
+        run.thread->toNet, run.frame->command, static_cast<int>(dwords), static_cast<int>(signal));
 }
 
 void RefreshUi(Run& run) {
@@ -180,14 +177,12 @@ void Run_(CLogicThread* thread, FrameLocals& frame) {
 // Purpose: handles the player's input for this step: keys, clicks on the
 // panel and the map, mouse moves and the chat input; changes the UI state
 // and sends the resulting commands to the network.
-void __fastcall CLogicThread_ProcessEvents(CLogicThread* self, void*) {
+void CLogicThread::ProcessEvents() {
     events::FrameLocals frame;
     std::memset(&frame, 0, sizeof(frame));
-    events::Run_(self, frame);
+    events::Run_(this, frame);
 }
 
-using ProcessEventsFn = decltype(&CLogicThread_ProcessEvents);
-S3RE_HOOK(0x00524fa0, CLogicThread_ProcessEvents, ProcessEventsFn, Original_CLogicThread_ProcessEvents,
-          CLogicThread_ProcessEvents);
+S3RE_METHOD(0x00524fa0, CLogicThread::ProcessEvents);
 
 }  // namespace s3re::game

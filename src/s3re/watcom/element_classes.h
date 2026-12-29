@@ -1,8 +1,7 @@
 #pragma once
 
 // Declarations of the classes in the game's vectors and dictionaries, which
-// the instances of Watcom's templates are named with
-// (watcom/value_vector_vtables.h, value_skip_list_vtables.h).
+// the instances of Watcom's templates are named with.
 
 #include "system/handles.h"
 

@@ -55,7 +55,8 @@ def main():
     parser.add_argument("filter", nargs="*")
     parser.add_argument("--list", action="store_true")
     args, more = parser.parse_known_args()
-    names = list(SETS) if not args.filter else [n for n in {**SETS, **ON_REQUEST} if any(f in n for f in args.filter)]
+    names = list(SETS) if not args.filter else [
+        n for n in {**SETS, **ON_REQUEST} if any(n == f or f in n and f not in {**SETS, **ON_REQUEST} for f in args.filter)]  # a whole name: only that set
     failed = []
     for name in names:
         command = [sys.executable, "-u", os.path.join("tools", "check_screens.py"), *options_of(name), *more]

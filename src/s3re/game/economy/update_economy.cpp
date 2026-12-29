@@ -65,10 +65,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -77,19 +74,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// settlers/settler_records.cpp
-// world/counting.cpp
-// settlers/settler_queries.cpp
-// buildings/building_tiles.cpp
-// economy/area_piles.cpp
-// settlers/settler_queries.cpp
-// settlers/settler_queries.cpp
-// settlers/settler_queries.cpp
-// economy/economy.cpp
-// world/players.cpp
-// map/area_split.cpp
-// economy/pile_goods_moves.cpp
 
 namespace {
 
@@ -100,36 +84,6 @@ using layout::Pile;
 using layout::Player;
 using layout::Settler;
 using layout::Tile;
-
-// Callees (S3.EXE addresses).
-constexpr std::uintptr_t kRequestSettlerForBuilding = 0x004dacd0;
-constexpr std::uintptr_t kIsFreeOfCatapultsNearby = 0x005199e0;
-constexpr std::uintptr_t kBlockTile = 0x0051b6f0;
-constexpr std::uintptr_t kAddBuildingGoodsRequest = 0x004ddf30;
-constexpr std::uintptr_t kSendNearestWorkerToBuilding = 0x004db500;
-constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
-constexpr std::uintptr_t kLeaveBuildingSlot = 0x0050cc10;
-constexpr std::uintptr_t kClearSettlerJob = 0x00510440;
-constexpr std::uintptr_t kSetTowerSoldierAnimation = 0x0050e200;
-constexpr std::uintptr_t kCountAreaSettlersOfClass0 = 0x0050e750;
-constexpr std::uintptr_t kCountAreaSettlersOfType = 0x0050e820;
-constexpr std::uintptr_t kCreateSettler = 0x0050c9e0;
-constexpr std::uintptr_t kSetSettlerAnimation = 0x0050e2c0;
-constexpr std::uintptr_t kTakeBuildingExtraTiles = 0x004dd6f0;
-constexpr std::uintptr_t kSetAreaBuildingSlotA = 0x004ddfe0;
-constexpr std::uintptr_t kSetAreaBuildingSlotB = 0x004de040;
-constexpr std::uintptr_t kSendNearestSettlerToBuilding = 0x004ddd70;
-constexpr std::uintptr_t kSendNearestSettlerToPile = 0x004ddbd0;
-constexpr std::uintptr_t kTakeGoodFromPile = 0x00505820;
-constexpr std::uintptr_t kSubtractPlayerCounter = 0x004ffb40;
-constexpr std::uintptr_t kPileIncAmountLeaving = 0x005058c0;
-constexpr std::uintptr_t kPileIncAmountComing = 0x00505bc0;
-constexpr std::uintptr_t kDispatchPileCarrier = 0x005052c0;
-constexpr std::uintptr_t kFetchGoodsToTradeBuilding = 0x004de0a0;
-constexpr std::uintptr_t kBuildingInputWord2A = 0x004df150;
-constexpr std::uintptr_t kBuildingInputWord24 = 0x004df220;
-constexpr std::uintptr_t kTileDistance = 0x004ff320;  // stdcall; called with ECX = world like the original
-constexpr std::uintptr_t kSetSettlerTarget = 0x00503610;
 
 constexpr std::uint8_t kFree = 0xff;  // owner of a free record
 constexpr std::uint32_t kPhases = 18;
@@ -178,11 +132,6 @@ constexpr std::uint32_t kNotifyBuildingUnmanned = 16;
 // The ring of six piles of the harbour and the marketplace.
 constexpr std::uint32_t kRingPiles = 6;
 
-// TileDistance (stdcall) called as a thiscall on the world, as the original
-// does (the world in ECX is unused): S3RE_CALL_AS with this type.
-using TileDistanceThisFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                                      std::uint32_t x1, std::uint32_t y1);
-
 // Record access by number (the numbers are not range-checked, as in the
 // original).
 Building& BuildingAt(CGameData* world, std::uint32_t n) { return *(world->buildings + n); }
@@ -230,8 +179,8 @@ void AddRequest(CGameData* world, std::uint32_t building, Good good, std::uint32
 void Dispatch(CGameData* world, std::uint32_t pile) {
     world->DispatchPileCarrier(pile);
 }
-std::uint32_t Distance(CGameData* world, std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
+    return TileDistance(x0, y0, x1, y1);
 }
 
 // --- shared building parts -------------------------------------------------
@@ -703,7 +652,7 @@ void UpdateWorkshop(CGameData* world, std::uint32_t n, const WorkshopSpec& spec)
     if (building.workshop.state != 0 && building.workshop.extra_tiles == kNoExtraTilesYet) {
         world->TakeBuildingExtraTiles(n);
         if (spec.logGong) {
-            GameDebugLog(texts::kBuildGong, std::uint32_t{building.workshop.extra_tiles});
+            DebugLog(texts::kBuildGong, std::uint32_t{building.workshop.extra_tiles});
         }
         if (building.workshop.extra_tiles == kExtraTilesTaken) {
             if (building.workshop.state == spec.stateA) {
@@ -1178,7 +1127,7 @@ std::uint32_t BestSource(CGameData* world, const Area& area, std::uint32_t good,
         if (pile.amount == pile.leaving) {
             continue;
         }
-        std::uint32_t d = Distance(world, b.x, b.y, pile.x, pile.y);
+        std::uint32_t d = Distance(b.x, b.y, pile.x, pile.y);
         if (pile.art != PileKind::Output) {  // output piles: by distance only
             d = 2 * (d + 5 * std::uint32_t{pile.amount}) - 10 * (std::uint32_t{pile.leaving} + 1);
         }
@@ -1200,7 +1149,7 @@ std::uint32_t NearestCarrier(CGameData* world, const Area& area, const Pile& sou
         if ((settler.flags & kSettlerFlagSurplus) != 0) {
             continue;
         }
-        const std::uint32_t d = Distance(world, source.x, source.y, settler.x, settler.y);
+        const std::uint32_t d = Distance(source.x, source.y, settler.x, settler.y);
         if (d < nearest) {
             nearest = d;
             carrier = s;
@@ -1368,575 +1317,38 @@ void DistributeAreaGoods(CGameData* world) {
 // phases 1..16 each handle a sixteenth of the settlers (military presence)
 // and of the buildings (workers, goods requests, output), phase 17
 // distributes goods in every area.
-std::uint32_t __fastcall CGameData_UpdateEconomy(CGameData* world, void*) {
-    if (world->counter_110a57c == 0) {
-        StartEconomyCycle(world);
+std::uint32_t CGameData::UpdateEconomy() {
+    if (counter_110a57c == 0) {
+        StartEconomyCycle(this);
     }
-    const std::uint32_t phase = world->counter_110a57c;
+    const std::uint32_t phase = counter_110a57c;
     if (phase >= 1 && phase <= kLastBuildingPhase) {
-        if (phase <= world->settler_high_water) {
-            MarkMilitaryPresence(world, phase);
+        if (phase <= settler_high_water) {
+            MarkMilitaryPresence(this, phase);
         }
-        for (std::uint32_t n = world->counter_110a57c; n <= world->building_high_water; n += 16) {
-            const Building& building = BuildingAt(world, n);
+        for (std::uint32_t n = counter_110a57c; n <= building_high_water; n += 16) {
+            const Building& building = BuildingAt(this, n);
             if (building.owner == kFree) {
                 continue;
             }
             if (building.buildup != 0) {
-                UpdateConstructionSite(world, n);
+                UpdateConstructionSite(this, n);
             } else {
-                UpdateFinishedBuilding(world, n);
+                UpdateFinishedBuilding(this, n);
             }
         }
     }
-    if (world->counter_110a57c == kDistributionPhase) {
-        DistributeAreaGoods(world);
+    if (counter_110a57c == kDistributionPhase) {
+        DistributeAreaGoods(this);
     }
-    const std::uint32_t next = world->counter_110a57c + 1;
-    world->counter_110a57c = next;
+    const std::uint32_t next = counter_110a57c + 1;
+    counter_110a57c = next;
     if (next == kPhases) {
-        world->counter_110a57c = 0;
+        counter_110a57c = 0;
     }
     return next;
 }
 
-using UpdateEconomyFn = decltype(&CGameData_UpdateEconomy);
-S3RE_HOOK(0x004e05e0, CGameData_UpdateEconomy, UpdateEconomyFn, Original_CGameData_UpdateEconomy,
-          CGameData_UpdateEconomy);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// One call per case at a chosen phase, on a world with the bounded lists the
-// function walks itself (as the emulator spec's presets). The callees that
-// walk lists, flood or change settlers are recording stubs (calls compared)
-// returning small numbers derived from their arguments and position in the
-// call sequence, with the side effects the function reads back;
-// GoodsRequestPriority, TileDistance, IsOnMap, CountDownTimers and
-// RecountPlayerPopulation run (our replacements, the same on both sides).
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, buildings) + 128 * sizeof(Building);
-constexpr std::uint32_t kTestRecords = 60;
-
-std::uint32_t g_stubSequence = 0;
-
-std::uint32_t Mix(std::uint32_t a, const std::uint32_t* args) {
-    std::uint64_t h = 0x9e3779b97f4a7c15ull ^ (static_cast<std::uint64_t>(a) << 32) ^ g_stubSequence++;
-    for (int k = 0; k < 4; ++k) {
-        h = (h ^ args[k]) * 0xbf58476d1ce4e5b9ull;
-        h ^= h >> 31;
-    }
-    return static_cast<std::uint32_t>(h >> 16);
-}
-
-// 0 with chance zero/256, else 1..n.
-std::uint32_t SmallOrZero(std::uint32_t h, std::uint32_t n, std::uint32_t zero) {
-    return (h & 0xff) < zero ? 0 : 1 + (h >> 8) % n;
-}
-
-template <std::uintptr_t Address, int N>
-void Probe(test::CalleeStubs& stubs, std::uint32_t (*value)(std::uint32_t h) = nullptr) {
-    stubs.Install<N, Address>([value](CGameData*, std::uint32_t, const std::uint32_t* args) {
-        const std::uint32_t h = Mix(static_cast<std::uint32_t>(Address), args);
-        return value != nullptr ? value(h) : h & 1;
-    });
-}
-
-void InstallEconomyStubs(test::CalleeStubs& stubs) {
-    Probe<kRequestSettlerForBuilding, 2>(stubs, [](std::uint32_t h) { return SmallOrZero(h, 60, 128); });
-    Probe<kIsFreeOfCatapultsNearby, 2>(stubs,
-                                       [](std::uint32_t h) { return static_cast<std::uint32_t>((h & 0x7f) != 0); });
-    Probe<kBlockTile, 2>(stubs);
-    Probe<kAddBuildingGoodsRequest, 4>(stubs);
-    Probe<kSendNearestWorkerToBuilding, 3>(stubs, [](std::uint32_t h) { return SmallOrZero(h, 60, 205); });
-    Probe<kNotifyLocalPlayer, 4>(stubs);
-    Probe<kLeaveBuildingSlot, 1>(stubs);
-    Probe<kClearSettlerJob, 1>(stubs);
-    Probe<kSetTowerSoldierAnimation, 1>(stubs);
-    Probe<kCountAreaSettlersOfClass0, 1>(stubs, [](std::uint32_t h) { return h % 60; });
-    Probe<kCountAreaSettlersOfType, 2>(stubs, [](std::uint32_t h) { return h % 40; });
-    Probe<kCreateSettler, 4>(stubs, [](std::uint32_t h) { return SmallOrZero(h, 60, 80); });
-    Probe<kSetSettlerAnimation, 2>(stubs);
-    stubs.Install<1, kTakeBuildingExtraTiles>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        if ((Mix(static_cast<std::uint32_t>(kTakeBuildingExtraTiles), args) & 1) != 0) {
-            BuildingAt(w, args[0]).workshop.extra_tiles = 0xfe;
-        }
-        return 0u;
-    });
-    Probe<kSetAreaBuildingSlotA, 2>(stubs);
-    Probe<kSetAreaBuildingSlotB, 2>(stubs);
-    Probe<kSendNearestSettlerToBuilding, 1>(stubs);
-    Probe<kSendNearestSettlerToPile, 3>(stubs);
-    stubs.Install<1, kTakeGoodFromPile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        const std::uint32_t h = Mix(static_cast<std::uint32_t>(kTakeGoodFromPile), args);
-        if ((h & 1) != 0) {
-            PileAt(w, args[0] & 0xffff).good = Truncated<Good>((h >> 8) % 36);
-        }
-        return 0u;
-    });
-    Probe<kSubtractPlayerCounter, 3>(stubs);
-    Probe<kPileIncAmountLeaving, 1>(stubs);
-    Probe<kPileIncAmountComing, 1>(stubs);
-    stubs.Install<1, kDispatchPileCarrier>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        if ((Mix(static_cast<std::uint32_t>(kDispatchPileCarrier), args) & 1) != 0) {
-            ++PileAt(w, args[0] & 0xffff).leaving;
-        }
-        return 0u;
-    });
-    Probe<kFetchGoodsToTradeBuilding, 3>(stubs);
-    Probe<kBuildingInputWord2A, 2>(stubs, [](std::uint32_t h) { return SmallOrZero(h, kTestRecords, 115); });
-    Probe<kBuildingInputWord24, 2>(stubs, [](std::uint32_t h) { return h % 31; });
-    Probe<kSetSettlerTarget, 3>(stubs);
-}
-
-// Writes the same values into both worlds.
-class Setup {
-public:
-    Setup(test::Context& ctx, test::WorldPair& worlds) : ctx_(ctx), worlds_(worlds) {}
-    test::Rng& rng() { return ctx_.rng(); }
-    template <typename F>
-    void Both(F f) { worlds_.Both(f); }
-
-    void Pile(std::uint32_t n, int good = -1) {
-        const auto amount = static_cast<std::uint8_t>(rng().Below(9));
-        const auto g = static_cast<std::uint8_t>(good >= 0 ? good : rng().Chance(1, 4) ? 0xff : 1 + rng().Below(35));
-        const auto leaving = static_cast<std::uint8_t>(rng().Chance(1, 4)   ? amount
-                                                       : rng().Chance(4, 5) ? rng().Below(amount + 1u)
-                                                                            : rng().Below(256));
-        const auto coming = static_cast<std::uint8_t>(rng().Chance(9, 10) ? rng().Below(9u - amount) : rng().Below(9));
-        Both([&](CGameData* w) {
-            layout::Pile& p = *(w->piles + n);
-            p.good = static_cast<Good>(g);
-            p.amount = amount;
-            p.leaving = leaving;
-            p.coming = coming;
-        });
-    }
-
-    void Building(std::uint32_t n) {
-        static constexpr std::uint8_t kSpecial[] = {0xf, 0x10, 0x12, 0x21, 0x22, 0x13, 0xc, 0xd, 0x35, 0x1f,
-                                                    0x2f, 0x30, 0x32, 0x20, 0x1a, 0x29, 0x2a, 0x2e, 0x36};
-        static constexpr std::uint8_t kBytes[] = {0, 0xff, 0xfe, 0x10, 0x11, 0x12, 0x13, 0x20, 0x21, 0x22,
-                                                  0x23, 0x24, 0x30, 0x33, 0x40, 0x43, 1, 2, 0xfa};
-        const auto owner = static_cast<std::uint8_t>(rng().Chance(1, 12) ? 0xff : rng().Below(20));
-        const bool site = rng().Chance(3, 10);
-        // Sites use races 0..3 and types 1..0x38 (levelling lists exist for them).
-        const auto race = static_cast<std::uint8_t>(rng().Below(4));
-        auto art = static_cast<std::uint8_t>(1 + rng().Below(site ? 0x38 : 0x39));
-        if (!site && rng().Chance(3, 10)) {
-            art = kSpecial[rng().Below(sizeof(kSpecial))];
-        }
-        const auto x = static_cast<std::uint16_t>(20 + rng().Below(340));
-        const auto y = static_cast<std::uint16_t>(20 + rng().Below(340));
-        const auto dx = static_cast<std::uint16_t>(x + rng().Range(-2, 2));
-        const auto dy = static_cast<std::uint16_t>(y + rng().Range(-2, 2));
-        static constexpr std::uint8_t kBuildups[] = {1, 1, 2, 2, 3};
-        const auto buildup = static_cast<std::uint8_t>(!site ? 0 : rng().Chance(5, 6) ? kBuildups[rng().Below(5)] : rng().Below(256));
-        std::uint8_t bytes[0x21] = {};
-        for (std::uint32_t k = 0x16; k < 0x21; ++k) {  // noqa-style: offsets
-            bytes[k] = static_cast<std::uint8_t>(rng().Chance(3, 5) ? rng().Below(9) : kBytes[rng().Below(sizeof(kBytes))]);
-        }
-        bytes[0x18] = static_cast<std::uint8_t>(rng().Next32());
-        const auto workX = static_cast<std::uint16_t>(rng().Below(0x50));
-        const auto workY = static_cast<std::uint16_t>(rng().Next32());
-        const auto dock = static_cast<std::uint16_t>(rng().Chance(3, 20) ? 0xffff : rng().Below(6));
-        // The war machine workshops, the gong and the shipyard: states that fix their wanted inputs.
-        static constexpr std::uint8_t kStates[] = {0x10, 0x20, 0x11, 0x21, 0x12, 0x22, 0x13, 0x23,
-                                                   0x30, 0x31, 0x33, 0x34, 0x40, 0x43, 0x44, 0x2f};
-        const auto is = [art](BuildingType type) { return art == Value(type); };
-        if ((is(BuildingType::CatapultWorkshop) || is(BuildingType::BallistaWorkshop) ||
-             is(BuildingType::CannonWorkshop) || is(BuildingType::LargeGong) || is(BuildingType::Shipyard)) &&
-            rng().Chance(7, 10)) {
-            bytes[0x1f] = kStates[rng().Below(sizeof(kStates))];
-            bytes[0x20] = static_cast<std::uint8_t>(rng().Chance(7, 10) ? 0xff : rng().Below(9));
-        }
-        const std::uint32_t maxHp = is(BuildingType::LargeTower) ? 500 : is(BuildingType::Castle) ? 1000 : 250;
-        const auto hp = static_cast<std::uint16_t>(rng().Chance(7, 10) ? maxHp - rng().Below(2) : rng().Next32());
-        std::uint16_t piles[4];
-        for (std::uint16_t& p : piles) {
-            p = static_cast<std::uint16_t>(1 + rng().Below(300));
-            Pile(p);
-        }
-        std::uint16_t worker = static_cast<std::uint16_t>(rng().Chance(7, 20) ? 0 : 1 + rng().Below(kTestRecords));
-        Both([&](CGameData* w) {
-            layout::Building& b = *(w->buildings + n);
-            b.owner = owner;
-            b.x = x;
-            b.y = y;
-            b.art = static_cast<BuildingType>(art);
-            b.race = static_cast<Race>(race);
-            b.door_x = dx;
-            b.door_y = dy;
-            b.buildup = buildup;
-            b.digger_slots = bytes[0x16];
-            b.builder_slots = bytes[0x17];
-            b.request_flags = bytes[0x18];
-            for (int k = 0; k < 8; ++k) {
-                b.kind_bytes[k] = bytes[0x19 + k];
-            }
-            b.work_x = workX;
-            b.work_y = workY;
-            b.dock_direction = dock;
-            b.hit_points = hp;
-            b.piles[0] = piles[0];
-            b.piles[1] = piles[1];
-            b.piles[2] = piles[2];
-            b.pile_ring = piles[3];
-        });
-        if (is(BuildingType::Harbour) || is(BuildingType::Marketplace)) {
-            std::uint16_t ring[6] = {piles[3]};
-            for (int k = 1; k < 6; ++k) {
-                ring[k] = static_cast<std::uint16_t>(301 + rng().Below(300));
-            }
-            for (int k = 0; k < 6; ++k) {
-                Pile(ring[k], rng().Chance(7, 20) ? 0xff : static_cast<int>(1 + rng().Below(35)));
-                Both([&](CGameData* w) { (w->piles + ring[k])->next = ring[(k + 1) % 6]; });
-            }
-            const auto trade = static_cast<std::uint16_t>(1 + rng().Below(20));
-            static constexpr std::uint8_t kKinds[] = {0, 1, 2, 2, 1, 3};
-            const std::uint8_t kind = kKinds[rng().Below(6)];
-            const auto route = static_cast<std::uint16_t>(rng().Chance(1, 10) ? 0xffff : rng().Below(384));
-            std::uint8_t offered[layout::kGoodsTypes], coming[layout::kGoodsTypes];
-            for (std::uint32_t g = 1; g < layout::kGoodsTypes; ++g) {
-                offered[g] = static_cast<std::uint8_t>(rng().Chance(3, 10) ? 0 : rng().Below(4));
-                coming[g] = static_cast<std::uint8_t>(rng().Chance(3, 10) ? offered[g] : rng().Below(4));
-            }
-            Both([&](CGameData* w) {
-                (w->buildings + n)->trade = trade;
-                layout::Trade& t = *(w->trades + trade);
-                t.mode = kind;
-                t.route_x[3] = route;
-                for (std::uint32_t g = 1; g < layout::kGoodsTypes; ++g) {
-                    t.ordered[g] = offered[g];
-                    t.coming[g] = coming[g];
-                }
-            });
-        }
-        if ((is(BuildingType::SmallTower) || is(BuildingType::LargeTower) || is(BuildingType::Castle)) && !site) {
-            static constexpr std::uint8_t kSoldiers[] = {5, 0x20, 0x23, 8, 0x1e, 0x21, 0xf, 0x1f, 0x22};
-            const std::uint32_t length = rng().Below(6);
-            std::vector<std::uint16_t> members;
-            while (members.size() < length) {
-                // Settlers of its own (chains of two buildings must not share any).
-                const auto s = static_cast<std::uint16_t>(100 + 8 * n + rng().Below(8));
-                bool used = false;
-                for (const std::uint16_t m : members) {
-                    used = used || m == s;
-                }
-                if (!used) {
-                    members.push_back(s);
-                }
-            }
-            worker = members.empty() ? 0 : members[0];
-            for (std::size_t k = 0; k < members.size(); ++k) {
-                const auto type = static_cast<std::uint8_t>(rng().Chance(17, 20) ? kSoldiers[rng().Below(9)] : rng().Below(0x30));
-                const std::uint16_t next = k + 1 < members.size() ? members[k + 1] : 0;
-                Both([&](CGameData* w) {
-                    (w->settlers + members[k])->art = static_cast<SettlerType>(type);
-                    (w->settlers + members[k])->next = next;
-                });
-            }
-        }
-        Both([&](CGameData* w) { (w->buildings + n)->worker = worker; });
-        // The tiles around the building (soldiers near, piles next to the door).
-        for (std::int32_t ox = -4; ox <= 4; ++ox) {
-            for (std::int32_t oy = -4; oy <= 4; ++oy) {
-                const auto s = static_cast<std::uint16_t>(rng().Chance(1, 2) ? 0 : 1 + rng().Below(kTestRecords));
-                const auto pile = static_cast<std::uint16_t>(rng().Chance(1, 5) ? 0 : 1 + rng().Below(300));
-                Both([&](CGameData* w) {
-                    w->tiles[x + ox][y + oy].settler = s;
-                    w->tiles[dx + ox][dy + oy].object_number = pile;
-                });
-                if (pile != 0) {
-                    Pile(pile);
-                }
-            }
-        }
-        const auto doorSettler = static_cast<std::uint16_t>(rng().Chance(3, 5) ? 0 : 1 + rng().Below(kTestRecords));
-        const auto area = static_cast<std::uint16_t>(1 + rng().Below(8));
-        const auto share = static_cast<std::uint8_t>(rng().Below(120));
-        const auto any = static_cast<std::uint8_t>(rng().Below(2));
-        std::uint8_t counters[3];
-        for (std::uint8_t& c : counters) {
-            static constexpr std::uint8_t kCounters[] = {0, 0, 1, 2};
-            c = kCounters[rng().Below(4)];
-        }
-        Both([&](CGameData* w) {
-            w->tiles[dx][dy].settler = doorSettler;
-            w->tiles[dx][dy].area = area;
-            layout::Area& a = *(w->areas + area);
-            a.settings_extra[0] = share;
-            a.setting_241 = any;
-            for (int k = 0; k < 3; ++k) {
-                a.counters_242[k] = counters[k];
-            }
-        });
-    }
-
-    // `firstUsed`: no used area came before it. Its player is one of 0..18,
-    // whose races are 0..3 (for another race the original's highest rank
-    // would be uninitialized stack, see the header); player 19 may have
-    // races 4..7.
-    void AreaRecord(std::uint32_t area, bool& firstUsed) {
-        const auto player = static_cast<std::uint8_t>(rng().Chance(3, 20) ? 0xff : rng().Below(firstUsed ? 19 : 20));
-        if (player != 0xff) {
-            firstUsed = false;
-        }
-        Both([&](CGameData* w) { (w->areas + area)->player = player; });
-        std::uint8_t ranks[36];
-        for (std::uint32_t g = 1; g < 36; ++g) {
-            ranks[g] = static_cast<std::uint8_t>(g);
-        }
-        for (std::uint32_t g = 35; g > 1; --g) {
-            const std::uint32_t k = 1 + rng().Below(g);
-            const std::uint8_t t = ranks[g];
-            ranks[g] = ranks[k];
-            ranks[k] = t;
-        }
-        for (std::uint32_t g = 1; g < 36; ++g) {
-            const auto b = static_cast<std::uint16_t>(rng().Chance(4, 5) ? 0 : 1 + rng().Below(kTestRecords));
-            const auto a = static_cast<std::uint16_t>(rng().Chance(4, 5) ? 0 : 1 + rng().Below(kTestRecords));
-            const auto r = static_cast<std::uint16_t>(rng().Chance(3, 10) ? 0 : 1 + rng().Below(kTestRecords));
-            // Up to four piles of the goods near (200, 200), at distances that
-            // are no multiples of 5 (no score of 0, the original divides by it).
-            const std::uint32_t count = rng().Below(5);
-            std::uint16_t members[4];
-            for (std::uint32_t k = 0; k < count; ++k) {
-                members[k] = static_cast<std::uint16_t>(1000 + 300 * area + 8 * g + 2 * k + rng().Below(2));
-                static constexpr std::uint16_t kDistances[] = {1, 2, 3, 4, 6, 7, 8, 9, 11, 12, 13, 14};
-                const std::uint16_t d = kDistances[rng().Below(12)];
-                const auto px = static_cast<std::uint16_t>(rng().Chance(1, 2) ? 200 + d : 200 - d);
-                static constexpr std::uint8_t kArts[] = {0, 0xfe, 0xfd, 1};
-                const std::uint8_t art = rng().Chance(1, 2) ? 0xff : kArts[rng().Below(4)];
-                Pile(members[k], static_cast<int>(g));
-                Both([&](CGameData* w) {
-                    layout::Pile& p = *(w->piles + members[k]);
-                    p.x = px;
-                    p.y = 200;
-                    p.art = static_cast<PileKind>(art);
-                });
-            }
-            for (std::uint32_t k = 0; k < count; ++k) {
-                const std::uint16_t next = k + 1 < count ? members[k + 1] : 0;
-                Both([&](CGameData* w) { (w->piles + members[k])->next = next; });
-            }
-            const std::uint16_t head = count != 0 ? members[0] : 0;
-            Both([&](CGameData* w) {
-                layout::Area& ar = *(w->areas + area);
-                ar.settings4[g] = ranks[g];
-                ar.buildings_b[g] = b;
-                ar.buildings_a[g] = a;
-                ar.requests_by_goods[g] = r;
-                ar.piles_by_goods[g] = head;
-            });
-        }
-        for (std::uint32_t t = 0; t < 51; ++t) {
-            const auto weight = static_cast<std::uint8_t>(rng().Chance(1, 5) ? 0 : 1 + rng().Below(255));
-            const auto counter = static_cast<std::uint16_t>(rng().Below(300));
-            Both([&](CGameData* w) {
-                (w->areas + area)->condition_enabled[t] = weight;
-                (w->areas + area)->counters_278[t] = counter;
-            });
-        }
-        const std::uint32_t carriers = rng().Below(6);
-        std::uint16_t list[6];
-        for (std::uint32_t k = 0; k < carriers; ++k) {
-            list[k] = static_cast<std::uint16_t>(1 + 10 * k + rng().Below(10));
-        }
-        for (std::uint32_t k = 0; k < carriers; ++k) {
-            const auto flags = static_cast<std::uint8_t>(rng().Chance(1, 5) ? 0x80 : rng().Below(0x80));
-            const auto sx = static_cast<std::uint16_t>(150 + rng().Below(100));
-            const auto sy = static_cast<std::uint16_t>(150 + rng().Below(100));
-            Both([&](CGameData* w) {
-                layout::Settler& s = *(w->settlers + list[k]);
-                s.prev = k == 0 ? 0 : list[k - 1];
-                s.next = k + 1 < carriers ? list[k + 1] : 0;
-                s.flags = flags;
-                s.x = sx;
-                s.y = sy;
-            });
-        }
-        Both([&](CGameData* w) { (w->areas + area)->settlers_by_type[0] = carriers != 0 ? list[0] : 0; });
-    }
-
-    // One case; returns the phase.
-    std::uint32_t Case() {
-        const std::uint32_t r = rng().Below(100);
-        const std::uint32_t phase = r < 12 ? 0 : r < 35 ? 17 : 1 + rng().Below(16);
-        static constexpr std::uint32_t kMaxPlayers[] = {0, 1, 3, 19};
-        const std::uint32_t maxPlayer = kMaxPlayers[rng().Below(4)];
-        Both([&](CGameData* w) {
-            w->counter_110a57c = phase;
-            w->map_size = 384;
-            w->warmap_max_player = maxPlayer;
-            w->settler_high_water = 0;
-            w->building_high_water = 0;
-            w->area_high_water = 0;
-        });
-        for (std::uint32_t p = 0; p < 20; ++p) {
-            const auto index = static_cast<std::int32_t>(rng().Below(20));
-            Both([&](CGameData* w) { w->players[p].team = index; });
-        }
-        if (phase == 0) {
-            static constexpr std::int32_t kSizes[] = {0, 15, 16, 17, 33, 48, 64};
-            const std::int32_t size = rng().Chance(1, 4) ? static_cast<std::int32_t>(rng().Below(70)) : kSizes[rng().Below(7)];
-            const std::uint32_t areas = rng().Below(6);
-            const std::uint32_t settlers = rng().Below(40);
-            const std::uint32_t buildings = rng().Below(40);
-            Both([&](CGameData* w) {
-                w->map_size = static_cast<std::uint32_t>(size);
-                w->area_high_water = areas;
-                w->settler_high_water = settlers;
-                w->building_high_water = buildings;
-            });
-        } else if (phase == 17) {
-            const std::uint32_t areas = rng().Below(5);
-            Both([&](CGameData* w) { w->area_high_water = areas; });
-            for (std::uint32_t p = 0; p < 20; ++p) {
-                const auto race = static_cast<std::int32_t>(p == 19 && rng().Chance(1, 2) ? 4 + rng().Below(4) : rng().Below(4));
-                Both([&](CGameData* w) { w->players[p].race = static_cast<Race>(race); });
-            }
-            bool firstUsed = true;
-            for (std::uint32_t a = 1; a <= areas; ++a) {
-                AreaRecord(a, firstUsed);
-            }
-            static constexpr std::uint8_t kConsumers[] = {0, 0xb, 0xa, 0xd, 0xc, 0x16, 0x28, 0x20, 0x1f, 0x2f, 0x30, 0x27, 0x4,
-                                                          0x1d, 0x11, 0x17, 0x31, 0x26, 0x14, 0x7, 0x9, 0x8, 0x25, 0x32, 0x38, 0x34};
-            for (std::uint32_t n = 1; n <= kTestRecords; ++n) {
-                const bool site = rng().Chance(3, 10);
-                const auto buildup = static_cast<std::uint8_t>(site ? 1 + rng().Below(3) : 0);
-                const auto art = static_cast<std::uint8_t>(rng().Chance(4, 5) ? kConsumers[rng().Below(sizeof(kConsumers))] : rng().Below(0x39));
-                std::uint8_t goods[3];
-                for (std::uint8_t& g : goods) {
-                    g = static_cast<std::uint8_t>(1 + rng().Below(35));
-                }
-                Both([&](CGameData* w) {
-                    layout::Building& b = *(w->buildings + n);
-                    b.x = 200;
-                    b.y = 200;
-                    b.buildup = buildup;
-                    b.art = static_cast<BuildingType>(art);
-                    for (std::uint32_t k = 0; k < 3; ++k) {
-                        b.piles[k] = static_cast<std::uint16_t>(3000 + n * 3 + k);
-                        (w->piles + b.piles[k])->good = static_cast<Good>(goods[k]);
-                    }
-                });
-            }
-        } else {
-            const std::uint32_t settlers = rng().Chance(9, 10) ? phase + 16 * rng().Below(4) + rng().Below(16) : rng().Below(phase);
-            const std::uint32_t buildings = rng().Chance(9, 10) ? phase + 16 * rng().Below(6) + rng().Below(16) : rng().Below(phase);
-            Both([&](CGameData* w) {
-                w->settler_high_water = settlers;
-                w->building_high_water = buildings;
-            });
-            static constexpr std::uint8_t kPresence[] = {5, 8, 0xf, 0x16, 0x17, 0x1e, 0x1f, 0x20, 0x21,
-                                                         0x22, 0x23, 0x24, 0x25, 0x27, 0x28, 0x29, 0x2b, 0x2c};
-            for (std::uint32_t n = phase; n <= settlers; n += 16) {
-                const auto owner = static_cast<std::uint8_t>(rng().Chance(3, 20) ? 0xff : rng().Below(20));
-                const auto art = static_cast<std::uint8_t>(rng().Chance(7, 10) ? kPresence[rng().Below(18)] : rng().Below(0x30));
-                const auto x = static_cast<std::uint16_t>(rng().Below(400));
-                const auto y = static_cast<std::uint16_t>(rng().Below(400));
-                Both([&](CGameData* w) {
-                    layout::Settler& s = *(w->settlers + n);
-                    s.owner = owner;
-                    s.art = static_cast<SettlerType>(art);
-                    s.x = x;
-                    s.y = y;
-                });
-            }
-            const std::uint32_t rings = rng().Below(14);
-            for (std::uint32_t k = 0; k <= rings; ++k) {
-                const std::int32_t dx = rng().Range(-3, 3);
-                const std::int32_t dy = rng().Range(-3, 3);
-                const std::int32_t distance = k < rings ? rng().Range(-2, 9) : rng().Range(10, 20);
-                Both([&](CGameData* w) {
-                    w->offsets[k].dx = dx;
-                    w->offsets[k].dy = dy;
-                    w->offsets[k].distance = distance;
-                });
-            }
-            for (std::uint32_t n = phase; n <= buildings; n += 16) {
-                Building(n);
-            }
-        }
-        return phase;
-    }
-
-private:
-    test::Context& ctx_;
-    test::WorldPair& worlds_;
-};
-
-constexpr std::size_t kTallyCount = 20 * 17;
-
-void CompareUpdateEconomy(test::Context& ctx, UpdateEconomyFn candidate, int cases) {
-    // The statistics from PlayerStatistics::offerings on, as int32 (to 0x38 bytes past the table, as before).
-    std::int32_t* const kTallies = &g_playerInfo[0].stats.offerings;
-    test::WorldPair worlds(ctx, kTestWorld);
-    test::CalleeStubs stubs;
-    InstallEconomyStubs(stubs);
-    DebugLogRecorder logs;
-    Setup setup(ctx, worlds);
-    std::vector<std::int32_t> saved(kTallies, kTallies + kTallyCount);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t phase = setup.Case();
-        const std::vector<std::int32_t> before(kTallies, kTallies + kTallyCount);
-        stubs.SetWorld(worlds.original());
-        g_stubSequence = 0;
-        const std::uint32_t expected = Original_CGameData_UpdateEconomy(worlds.original(), nullptr);
-        const std::vector<test::StubCall> expectedCalls = stubs.Take();
-        const std::vector<DebugLogCall> expectedLogs = logs.Take();
-        const std::vector<std::int32_t> expectedTallies(kTallies, kTallies + kTallyCount);
-        std::copy(before.begin(), before.end(), kTallies);
-        stubs.SetWorld(worlds.ours());
-        g_stubSequence = 0;
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr);
-        const std::vector<test::StubCall> actualCalls = stubs.Take();
-        const std::vector<DebugLogCall> actualLogs = logs.Take();
-        const std::vector<std::int32_t> actualTallies(kTallies, kTallies + kTallyCount);
-        const bool checkpoint = i % 16 == 15 || i == cases - 1;
-        if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedCalls.size() == actualCalls.size()) ||
-            !S3RE_EXPECT(expectedCalls == actualCalls) || !S3RE_EXPECT(expectedLogs == actualLogs) ||
-            !S3RE_EXPECT(expectedTallies == actualTallies) ||
-            !worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->counter_110a57c; }) ||
-            (checkpoint && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 15 before it): phase %u, %u/%u stub calls", i,
-                     phase, static_cast<unsigned>(expectedCalls.size()), static_cast<unsigned>(actualCalls.size()));
-            break;
-        }
-    }
-    std::copy(saved.begin(), saved.end(), kTallies);
-}
-
-// Wrong: every building counts as wanting inputs (request flag bit 0).
-std::uint32_t __fastcall WrongUpdateEconomy(CGameData* world, void* edx) {
-    std::vector<std::uint8_t> flags;
-    for (std::uint32_t n = 0; n < 64; ++n) {
-        flags.push_back(world->buildings[n].request_flags);
-        world->buildings[n].request_flags |= 1;
-    }
-    const std::uint32_t result = CGameData_UpdateEconomy(world, edx);
-    for (std::uint32_t n = 0; n < 64; ++n) {
-        world->buildings[n].request_flags = flags[n];
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateEconomy_MatchesOriginal) {
-    CompareUpdateEconomy(ctx, &CGameData_UpdateEconomy, 4000);
-}
-
-S3RE_TEST(CGameData_UpdateEconomy_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareUpdateEconomy(probe, &WrongUpdateEconomy, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004e05e0, CGameData::UpdateEconomy);
 
 }  // namespace s3re::game

@@ -34,8 +34,7 @@
 //   pattern and the folder erased and _Tidy(true).
 // The last campaign's element check is inlined in the original (in range
 // it does nothing; i < length always holds here, the out-of-range path
-// calls 0x499840 instead). The strings' allocator bytes are uninitialized
-// frame bytes of the original; ours 0.
+// calls 0x499840 instead).
 // Unwinding follows the EH map 0x6777c8 (handler 0x63c7f9, 45 states):
 // the folder and the pattern (~string from their construction to their
 // final erase, _Tidy_free during it), the map file, the joined
@@ -55,16 +54,12 @@
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,42 +69,24 @@
 // The functions called here.
 namespace s3re::msvc6 {
 struct Msvc6Tm;
-s3re::msvc6::Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
-std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
+s3re::msvc6::Msvc6Tm* HostCrt_Localtime(const std::int32_t* timer);  // 0x61f547
+std::uint32_t Crt_strftime(char* buffer, std::uint32_t max, const char* format, const s3re::msvc6::Msvc6Tm* time);  // 0x62082c
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t GameChunkVector_FixIndex(VectorBase* self, std::uint32_t index);
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t StringVector_InsertAt(PtrVector* self, std::int32_t index, const msvc6::String* value);
+std::uint32_t StringVector_Resize(PtrVector* self, std::uint32_t n);
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t ChunkDescriptionBareResize(VectorBase* self, std::uint32_t n);
+std::uint32_t ChunkDescriptionInsertAt(VectorBase* self, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// graphics/graphics_helpers.cpp
-const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);
-// ui/ui_dialog_setters.cpp
-// ui/ui_list_view_columns.cpp
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 
@@ -117,17 +94,6 @@ using namespace ui::dialog;
 namespace msg = ui::message;
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kNamesResize = 0x0040a580;      // WCValVector<string>::resize (ours)
-constexpr std::uintptr_t kNamesInsert = 0x004148a0;      // WCValVector<string>::insertAt (ours)
-constexpr std::uintptr_t kHeadersResize = 0x00499790;    // WCBareVectorBase<GameChunkDescription>::resize (ours)
-constexpr std::uintptr_t kHeadersInsert = 0x00499980;    // WCValOrderedVector<GameChunkDescription>::insertAt
-constexpr std::uintptr_t kHeaderIndex = 0x00499840;      // ...::base_index_check (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // the CRT's _findfirst
-S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // the CRT's _findnext
-constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
-S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
-S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
 
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
@@ -162,65 +128,26 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 // nothing to undo when it throws), then target = string(joined, 0, -1)
 // with joined destroyed (~string) on unwinding (EH states 0 and 4).
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
-    const std::uint8_t allocator = 0;
     msvc6::Join(joined, left, right);
-    S3RE_TRY {
-        msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            joined->Destroy();
-        }
-    } S3RE_END;
-}
-
-void EraseThenTidy(String* s) {
-    S3RE_TRY {
-        msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(s);
-        }
-    } S3RE_END;
-    s->Tidy(1u);
+    target->FromSubstr(joined, 0, kAllChars);
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
 // copy strings constructed or assigned as given).
 template <typename Use>
-void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use use) {
+void WithInlineString(const char* text, Use use) {
     String s;
-    msg::StartEmpty(&s, 0);
-    S3RE_TRY {
-        if (text != nullptr) {
-            msg::BuildMessage(&s, text, 0, held, copy);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(&s);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        use(&s);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        msvc6::String_Erase(&s, nullptr, 0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msg::TidyFree(&s);
-        }
-    } S3RE_END;
-    s.Tidy(1u);
+    if (text != nullptr) {
+        s = text;
+    }
+    use(&s);
 }
 
 using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
     const std::uint32_t index =
-        S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex)(self->chunks.Plain(), nullptr, i);
+        watcom::GameChunkVector_FixIndex(self->chunks.Plain(), i);
     return self->chunks[index];
 }
 
@@ -238,38 +165,30 @@ const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
 void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const String* folder, const char* fileName) {
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
-    String path{};
+    String path;
     msvc6::Join(&path, folder, fileName);
-    S3RE_TRY {
-        mapFile->Open(&path, kOpenMode);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            path.Destroy();
-        }
-    } S3RE_END;
-    EraseThenTidy(&path);
+    mapFile->Open(&path, kOpenMode);
     const auto* const chunk = static_cast<const SaveHeaderChunk*>(
         mapFile->GetChunk(kHeaderChunk, 0u));
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = self->chunks.Plain();
-            S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt)(
-                headers, nullptr,
+            watcom::ChunkDescriptionInsertAt(
+                headers,
                 static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
-            WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
-                S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt)(names, nullptr,
-                                                                       static_cast<std::int32_t>(names->length), name);
+            WithInlineString(fileName, [&](String* name) {
+                watcom::StringVector_InsertAt(names,
+                                              static_cast<std::int32_t>(names->length), name);
             });
         }
     }
     mapFile->Close();
 }
 
-void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
-             msg::CopyBy copy) {
-    WithInlineString(text, held, copy, [&](String* cell) {
+void SetCell(CLoadGameDialog* self, std::uint32_t row, std::uint32_t column, const char* text) {
+    WithInlineString(text, [&](String* cell) {
         self->list.SetCellText(row, column, cell);
     });
 }
@@ -298,311 +217,63 @@ void FormatMission(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
 
 void FillRow(CLoadGameDialog* self, std::uint32_t row, char* buffer) {
     self->list.AddLine(kAppendRow, 0u);
-    const msvc6::Msvc6Tm* const when = S3RE_CALL(kLocalTime, msvc6::HostCrt_Localtime)(&Header(self, row).save_time);
-    S3RE_CALL(kStrftime, msvc6::Crt_strftime)(buffer, kTextBytes, texts::kDateFormat.c_str(), when);
-    SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
+    const msvc6::Msvc6Tm* const when = msvc6::HostCrt_Localtime(&Header(self, row).save_time);
+    msvc6::Crt_strftime(buffer, kTextBytes, texts::kDateFormat.c_str(), when);
+    SetCell(self, row, 0, buffer);
     if (Header(self, row).mission_minus_one == kNoMission) {
         const char* name = Header(self, row).map_name;
-        SetCell(self, row, 1, name, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
+        SetCell(self, row, 1, name);
         return;
     }
     if (Header(self, row).mission_minus_one == kMission98) {
         const char* text =
             self->graphics->TextAddress(kTextMission98, msg::kAnyRace);
-        SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
+        SetCell(self, row, 1, text);
         return;
     }
     FormatMission(self, row, buffer);
-    SetCell(self, row, 1, buffer, msg::HeldBy::kAssign, msg::CopyBy::kAssign);
+    SetCell(self, row, 1, buffer);
 }
 
 }  // namespace
 
-void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void* edx);
-using FillSaveGameListFn = decltype(&CLoadGameDialog_FillSaveGameList);
-
-S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, decltype(&CLoadGameDialog_FillSaveGameList),
-          Original_CLoadGameDialog_FillSaveGameList, CLoadGameDialog_FillSaveGameList);
+S3RE_METHOD(0x0047b1d0, CLoadGameDialog::FillSaveGameList);
 
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
 // save's name; keeps each save's header and file name for loading.
-void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
-    String folder{};
-    String pattern{};
-    String joinedFolder{};
-    String joinedPattern{};
-    msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
+void CLoadGameDialog::FillSaveGameList() {
+    String folder;
+    String pattern;
+    String joinedFolder;
+    String joinedPattern;
+    fileformats::CMapFile mapFile(0u);
     msvc6::Msvc6FindData findData;
     char buffer[kTextBytes];
-    fileformats::CMapFile* const mapFileAt = mapFile.get();
-    // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
-    // destroyed (~string) from its construction to its final erase (state
-    // 2 and those above it), the pattern likewise (state 6), the map file
-    // from its construction to its destructor (state 8).
     JoinInto(&folder, &joinedFolder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-    S3RE_TRY {
-        EraseThenTidy(&joinedFolder);
-        JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
-        S3RE_TRY {
-            EraseThenTidy(&joinedPattern);
-            mapFileAt->Construct(0u);
-            S3RE_TRY {
-                auto* names = self->names.Plain();
-                S3RE_CALL(kNamesResize, watcom::StringVector_Resize)(names, nullptr, 0u);
-                names->length = 0;
-                auto* headers = self->chunks.Plain();
-                S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize)(headers, nullptr, 0u);
-                headers->length = 0;
-                const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
-                const auto handle = S3RE_CALL(kFindFirst, msvc6::HostCrt_FindFirst)(patternText, &findData);
-                if (handle != kNoHandle) {
-                    do {
-                        ReadSave(self, mapFileAt, &folder, findData.name);
-                    } while (S3RE_CALL(kFindNext, msvc6::HostCrt_FindNext)(handle, &findData) == 0);
-                    S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
-                }
-                auto* list = &self->list;
-                list->Clear();
-                list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
-                list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
-                for (std::uint32_t row = 0; row < headers->length; ++row) {
-                    FillRow(self, row, buffer);
-                }
-                list->ScrollTo(0u);
-            } S3RE_FINALLY {
-                mapFileAt->Destruct();
-            } S3RE_END;
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                pattern.Destroy();
-            }
-        } S3RE_END;
-        EraseThenTidy(&pattern);  // state 43
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            folder.Destroy();
-        }
-    } S3RE_END;
-    EraseThenTidy(&folder);  // state 44
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene (the header vector's data a scene block). Recording stubs: the
-// vectors (the header insert copies the chunk into the scene block and
-// counts it; the index check returns its index), the map file (GetChunk
-// gives one of four scene chunks with versions around 150 and
-// g_versionNumber, or null), _findfirst / _findnext / _findclose (up to
-// five files, the name written into the find data), localtime, strftime
-// (writes a fixed text), the list view (strings by contents) and
-// TextAddress (a scene text). The string code and sprintf run. Some cases
-// make an allocation fail or the n-th stub throw. Compared: EAX, the scene,
-// the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kHeaderName = 0x20;     // the save's name
-
-constexpr std::size_t kHeaderMission = 0x14;  // -1: a free game, 98: see kTextMission98
-
-constexpr std::size_t kHeaderVersion = 0x08;  // in the chunk
-
-constexpr std::uint32_t kHeaderBytes = 0x120;
-
-constexpr std::size_t kHeaders = 0xe4;   // WCValOrderedVector<GameChunkDescription>
-
-constexpr std::uintptr_t kListScrollTo = 0x00425110;     // CListView::ScrollTo (ours)
-
-constexpr std::uintptr_t kListSetCell = 0x004245c0;      // CListView::SetCellText (ours)
-
-constexpr std::uintptr_t kListAddRow = 0x004240f0;       // CListView::AddLine (ours)
-
-constexpr std::uintptr_t kListAddColumn = 0x00423d30;    // CListView::AddColumnWithTextId (ours)
-
-constexpr std::uintptr_t kListClear = 0x00423a20;        // CListView::Clear (ours)
-
-constexpr std::uintptr_t kMapFileGetChunk = 0x004a60f0;  // Dirk::CMapFile::GetChunk (ours)
-
-constexpr std::uintptr_t kMapFileClose = 0x004a5f40;     // Dirk::CMapFile::Close (ours)
-
-constexpr std::uintptr_t kMapFileOpen = 0x004a5c80;      // Dirk::CMapFile::Open (ours)
-
-constexpr std::uintptr_t kMapFileDestruct = 0x004a5b50;  // Dirk::CMapFile::~CMapFile (ours)
-
-constexpr std::uintptr_t kMapFileConstruct = 0x004a5a70; // Dirk::CMapFile::CMapFile (ours)
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::uint32_t kAccessViolation = 0xc0000005;
-constexpr std::size_t kTestThis = 0x100;
-constexpr std::size_t kTestHeaders = 0x1000;  // the header vector's data: 8 records
-constexpr std::size_t kTestChunks = 0x2000;   // 4 chunks of 0x120
-constexpr std::size_t kTestText = 0x2800;
-constexpr std::size_t kTestTime = 0x2900;     // localtime's result
-constexpr std::uint32_t kTestHandle = 0x77;
-
-void WriteFileName(std::uint32_t findData) {
-    test::Rng& rng = scene::Current().rng;
-    char name[16];
-    std::snprintf(name, sizeof(name), "s%u.sav", rng.Below(1000));
-    std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(findData) + offsetof(msvc6::Msvc6FindData, name)), name,
-                std::strlen(name) + 1);
-}
-
-void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kNamesResize, 1>()
-        .This<kNamesInsert, 2>()
-        .This<kHeadersResize, 1>()
-        .This<kHeadersInsert, 2>()
-        .This<kHeaderIndex, 1>()
-        .This<kMapFileConstruct, 1>()
-        .This<kMapFileDestruct, 0>()
-        .This<kMapFileOpen, 2>()
-        .This<kMapFileClose, 0>()
-        .This<kMapFileGetChunk, 2>()
-        .Cdecl<kFindFirst, 2>()
-        .Cdecl<kFindNext, 2>()
-        .Cdecl<kFindClose, 1>()
-        .Cdecl<kLocalTime, 1>()
-        .Cdecl<kStrftime, 4>()
-        .This<kListClear, 0>()
-        .This<kListAddColumn, 5>()
-        .This<kListAddRow, 2>()
-        .This<kListSetCell, 3>()
-        .This<kListScrollTo, 1>()
-        .This<msg::kTextAddress, 2>();
-    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kNamesInsert), 2u},
-                            {static_cast<std::uint32_t>(kMapFileOpen), 1u},
-                            {static_cast<std::uint32_t>(kListSetCell), 4u}};
-    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kFindFirst), 2u},
-                            {static_cast<std::uint32_t>(kFindNext), 2u},
-                            {static_cast<std::uint32_t>(kStrftime), 1u}};
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
-                          std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        switch (id) {
-        case kHeadersInsert: {
-            auto* const headers = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-            if (headers->length < 8) {
-                std::memcpy(scene::ScenePtr(kTestHeaders + headers->length * kHeaderBytes),
-                            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[1])), kHeaderBytes);
-                ++headers->length;
-            }
-            break;
-        }
-        case kHeaderIndex:
-            *eax = args[0];
-            break;
-        case kMapFileGetChunk:
-            *eax = rng.Chance(1, 6) ? 0 : scene::SceneAt(kTestChunks + rng.Below(4) * kHeaderBytes);
-            break;
-        case kFindFirst:
-            if (rng.Chance(1, 6)) {
-                *eax = static_cast<std::uint32_t>(kNoHandle);
-            } else {
-                WriteFileName(args[1]);
-                *eax = kTestHandle;
-            }
-            break;
-        case kFindNext:
-            if (rng.Chance(1, 3)) {
-                *eax = static_cast<std::uint32_t>(kNoHandle);
-            } else {
-                WriteFileName(args[1]);
-                *eax = 0;
-            }
-            break;
-        case kLocalTime:
-            *eax = scene::SceneAt(kTestTime);
-            break;
-        case kStrftime:
-            std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(args[0])), "08.12.26 10:00", 15);
-            *eax = 14;
-            break;
-        case msg::kTextAddress:
-            *eax = scene::SceneAt(kTestText);
-            break;
-        default:
-            break;
-        }
-        return true;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        auto* const headers = reinterpret_cast<VectorBase*>(scene::ScenePtr(kTestThis + kHeaders));
-        headers->data = reinterpret_cast<void*>(scene::SceneAt(kTestHeaders));
-        headers->length = fill.Below(3);
-        const std::int32_t versions[] = {kMinimumVersion - 1, kMinimumVersion, g_versionNumber.get(),
-                                         g_versionNumber.get() + 1};
-        for (std::size_t c = 0; c < 4; ++c) {
-            const std::size_t chunk = kTestChunks + c * kHeaderBytes;
-            scene::Put32(chunk + kHeaderVersion, static_cast<std::uint32_t>(versions[fill.Below(4)]));
-            const std::int32_t missions[] = {kNoMission, kMission98, static_cast<std::int32_t>(fill.Below(80))};
-            scene::Put32(chunk + kHeaderMission, static_cast<std::uint32_t>(missions[fill.Below(3)]));
-            scene::PutText(fill, chunk + kHeaderName);
-        }
-        for (std::size_t r = 0; r < 2; ++r) {  // the rows already there
-            const std::int32_t missions[] = {kNoMission, kMission98, static_cast<std::int32_t>(fill.Below(80))};
-            scene::Put32(kTestHeaders + r * kHeaderBytes + kHeaderMission,
-                         static_cast<std::uint32_t>(missions[fill.Below(3)]));
-            scene::PutText(fill, kTestHeaders + r * kHeaderBytes + kHeaderName);
-        }
-        const std::uint32_t length = fill.Below(30);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kTestText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
-        }
-        s[kTestText + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CLoadGameDialog*>(scene::SceneAt(kTestThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
-        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(60)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt,
-                                             [&] { return Original_CLoadGameDialog_FillSaveGameList(self, nullptr); });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
-        if (options.failAllocation >= 0 &&
-            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
-            continue;  // a failed fake allocation inside the MSVC 6 string code
-        }
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "FillSaveGameList", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            ++failures;
-        }
+    JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
+    auto* names = this->names.Plain();
+    watcom::StringVector_Resize(names, 0u);
+    names->length = 0;
+    auto* headers = chunks.Plain();
+    watcom::ChunkDescriptionBareResize(headers, 0u);
+    headers->length = 0;
+    const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
+    const auto handle = msvc6::HostCrt_FindFirst(patternText, &findData);
+    if (handle != kNoHandle) {
+        do {
+            ReadSave(this, &mapFile, &folder, findData.name);
+        } while (msvc6::HostCrt_FindNext(handle, &findData) == 0);
+        msvc6::HostCrt_FindClose(handle);
     }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    dt::Ctl().outputArgs.clear();
+    auto* list = &this->list;
+    list->Clear();
+    list->AddColumnWithTextId(kColumnDate, 0u, kColumnWidth, 0u, 0u);
+    list->AddColumnWithTextId(kColumnName, 0u, kColumnWidth, 0u, 0u);
+    for (std::uint32_t row = 0; row < headers->length; ++row) {
+        FillRow(this, row, buffer);
+    }
+    list->ScrollTo(0u);
 }
-
-// Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongFillSaveGameList(CLoadGameDialog* self, void* edx) {
-    CLoadGameDialog_FillSaveGameList(self, edx);
-    const std::uint32_t result = 0;
-    scene::Log({0xbadu});
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LoadGameSaveList_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CLoadGameDialog_FillSaveGameList), 800);
-}
-
-S3RE_TEST(LoadGameSaveList_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<FillSaveGameListFn>(&WrongFillSaveGameList), 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

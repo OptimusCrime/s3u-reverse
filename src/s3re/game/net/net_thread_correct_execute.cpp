@@ -42,11 +42,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -61,41 +57,11 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-void NoOp();                                                              // game/ai/ai_constant_slots.cpp
-net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*);  // game/net/net_small.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct SkipListIterBase;
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
-                                              s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472c10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
-    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);  // watcom/list_iterators.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall VectorDestructor_472440(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_473000(::s3re::watcom::VectorBase* self,
-                                                 void*);           // watcom/vectors_net_thread.cpp
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // watcom/list_iterators.cpp
-}  // namespace s3re::watcom
-namespace s3re::msvc6 {
-s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
-                                                                       std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-}  // namespace s3re::msvc6
+// Our replacements called here.
 namespace s3re::tooling {
-std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
-                                                 const std::uint8_t* message,
-                                                 std::uint32_t player);  // tooling/net_schedule.cpp
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
+                                      const std::uint8_t* message,
+                                      std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
 namespace s3re::game {
@@ -104,43 +70,11 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kOnNetExecuteTo = 0x0046d370;   // CNetThread::OnNetExecuteTo(message)
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;    // WCSkipListIterBase::operator++
-constexpr std::uintptr_t kIterKey = 0x00473100;          // Net_IsvListFirst20: the current node's key (pointer)
-constexpr std::uintptr_t kIterValue = 0x00472ef0;        // WCValSkipListDictIter<...>::value(result)
-constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // CExecuteType's scalar deleting destructor (folded)
-constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
-constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
-constexpr std::uintptr_t kTypesSortedDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (unwinding)
-
-constexpr std::uint32_t kStepsCapacity = 10;
-constexpr std::uint32_t kStepsGrow = 5;
-constexpr std::uint32_t kFindInsert = 3;  // the mode: the insertion index
 constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
 
 // The CNetThread members used here.
 using net::ExecuteToMessage;
-
-#if S3RE_WITH_TESTS
-std::uint32_t* Words(std::uint32_t address) {
-    return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
-}
-#endif  // S3RE_WITH_TESTS
-
-// The current entry's key: 0 (after the empty error hook) without a node.
-std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
-    if (iterator->current == nullptr) {
-        watcom::ErrorHook(iterator);
-        return 0;
-    }
-    return S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr)->key;
-}
-
-// The element `i` of a vector of steps through the checked operator[].
-std::uint32_t At(VectorBase* vector, std::uint32_t i) {
-    return vector->Words()[static_cast<std::uint32_t>(vector->Index(i))];
-}
 
 // The same for the requests.
 net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
@@ -149,268 +83,63 @@ net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
 // vector; the dictionary's own vector is left as it is).
-void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
-    VectorBase types;
-    auto* const copy = static_cast<watcom::PointerVector<net::CExecuteType>*>(
-        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator, nullptr, &types));
-    framework::UndoOnUnwind(  // state 2
-        [&] {
-            for (std::uint32_t i = 0; i < copy->length; ++i) {
-                net::CExecuteType* const type = (*copy)[i];
-                if (type != nullptr) {
-                    S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
-                }
-            }
-            copy->Resize(0);
-            copy->length = 0;
-        },
-        [&] {
-            S3RE_CALL(kTypesSortedDestroy, watcom::VectorDestructor_4721c0)(
-                &types, nullptr);
-        });
-    watcom::DestroyVectorOf<net::ExecuteTypes>(&types);
+void DeleteExecuteTypes(const net::ExecuteTypes& types) {
+    for (std::uint32_t i = 0; i < types.length; ++i) {
+        delete types.At(i);
+    }
 }
 
 }  // namespace
 
-using CorrectExecuteToFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const ExecuteToMessage* message);
-std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void* edx, const ExecuteToMessage* message);
-
-S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectExecuteTo), Original_CNetThread_CorrectExecuteTo,
-          CNetThread_CorrectExecuteTo);
+S3RE_METHOD(0x0046d820, net::NetThread::CorrectExecuteTo);
 
 // Purpose: In a network game, resets the lockstep to a step the host sends
 // (probably after a player joined late or the host changed): executes up to
 // it, forgets the pending packets and every planned execution after it,
 // and sends the queued requests again.
-std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
+std::uint32_t net::NetThread::CorrectExecuteTo(const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::WCValSkipListDictIter<watcom::UnsignedLong, net::ExecuteTypes> walk(self->execute_types);
-    watcom::SkipListIterBase& iterator = *walk.Plain();
-    watcom::WCValSortedVector<watcom::UnsignedLong> later_steps(kStepsCapacity, kStepsGrow);
-    watcom::IntVector& steps = *watcom::IntVectorOf(&later_steps);
-    if (self->debug_log != 0) {
-        GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
+    if (debug_log != 0) {
+        DebugLog(texts::kNetCorrectExecuteTo, message->step);
     }
-    self->last_step = message->step;
-    self->ttp_refused = 0;
-    GameDebugLog(texts::kNetTtpDeactivated);
+    last_step = message->step;
+    ttp_refused = 0;
+    DebugLog(texts::kNetTtpDeactivated);
     executeTo.step = message->step;
-    self->OnNetExecuteTo(&executeTo);
-    self->pending.Plain()->Resize(0);
-    self->pending.length = 0;
-    self->acknowledge_vector.Plain()->Resize(0);
-    self->acknowledge_vector.length = 0;
-    // 0x46d903: the entries after the step.
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-               &iterator, nullptr) != 0) {
-        if (CurrentKey(&iterator) <= message->step) {
-            continue;
+    OnNetExecuteTo(&executeTo);
+    pending.Clear();
+    acknowledge_vector.Clear();
+
+    // The steps after the corrected one are dropped; the host announces them anew.
+    watcom::WCValSortedVector<watcom::UnsignedLong> later_steps;
+    for (net::ExecuteTypesIterator walk(execute_types); ++walk != 0;) {
+        if (walk.Entry().key > message->step) {
+            DeleteExecuteTypes(*walk.Entry().Value());
+            later_steps.Insert(walk.Entry().key);
         }
-        DeleteExecuteTypes(&iterator);
-        std::uint32_t key = CurrentKey(&iterator);
-        std::uint32_t index = 0;
-        if (steps.length != 0) {
-            steps.Find(&key, kFindInsert, &index);
-        }
-        steps.InsertAt(index, &key);
     }
-    // 0x46d9f8: their dictionary entries removed.
-    for (std::uint32_t i = 0; i < steps.length; ++i) {
-        self->execute_types.last.key = At(&steps, i);
-        self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
+    for (const watcom::UnsignedLong step : later_steps) {
+        execute_types.last.key = step;
+        execute_types.Plain()->BaseRemove(&execute_types.last.key);
     }
-    GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
+    DebugLog(texts::kNetRequestsRetransmitted, requests_sorted.length);
     // 0x46da44: the queued requests handled here or sent again.
-    if (self->is_host != 0) {
-        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-            const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
-            S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
-                self, nullptr,
+    if (is_host != 0) {
+        for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
+            const net::CRequestType* const request = RequestAt(&requests_sorted, i);
+            tooling::OnNetRequestWithTooling(
+                this,
                 request->packet,
-                self->local_index);
+                local_index);
         }
     } else {
-        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-            net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
-            self->outgoing.Plain()->InsertAt(self->outgoing.length, &request);
+        for (std::uint32_t i = 0; i < requests_sorted.length; ++i) {
+            net::CRequestType* const request = RequestAt(&requests_sorted, i);
+            outgoing.Plain()->InsertAt(outgoing.length, &request);
         }
     }
-    self->requests_sorted.Plain()->Resize(0);
-    self->requests_sorted.length = 0;
+    requests_sorted.Clear();
     return 0;  // (the original: what the destructor of the steps left; no caller reads it)
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the scene kit (operator new / delete on its heap). The thread at
-// kThis; the dictionary iterator's members are stubs walking a planned list
-// of 0..8 entries (keys near the step, some without a node), whose values
-// are vectors of 0..5 execute types (some null) at kTypes; the vector code
-// (resize, insertAt, the steps' find, the checked operator[], the
-// destructors) runs. OnNetExecuteTo logs the message, base_remove the key,
-// OnNetRequest and the execute types' deletion are recorded.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-using test::scene::ScenePtr;
-
-constexpr std::size_t kThis = 0x400;
-constexpr std::size_t kMessage = 0x80;
-constexpr std::size_t kKeys = 0x100;      // the planned keys (8)
-constexpr std::size_t kTypes = 0x1000;    // 8 value vectors' blocks of 8 pointers
-constexpr std::size_t kTypeObjects = 0x1200;
-constexpr std::size_t kRequests = 0x1400;  // the queued vector's block (8)
-constexpr std::size_t kRequestObjects = 0x1500;
-constexpr std::size_t kVectorBlocks = 0x1800;  // the other vectors' blocks
-constexpr std::uint32_t kEntries = 8;
-
-struct Plan {
-    std::uint32_t count;
-    std::uint32_t nodes;   // bit per entry: a node
-    std::uint32_t lengths[kEntries];
-    std::uint32_t position;
-};
-Plan g_plan{};
-
-std::uint32_t Raw(game::CGameData* world, std::uint32_t self) {
-    return self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    stubs.Install<0, kIterIncrement>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-        auto* const it = reinterpret_cast<watcom::SkipListIterBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
-        if (g_plan.position >= g_plan.count) {
-            it->current = nullptr;
-            return 0u;
-        }
-        const std::uint32_t entry = g_plan.position++;
-        it->current = (g_plan.nodes >> entry) & 1
-                          ? reinterpret_cast<watcom::SkipLinks*>(SceneAt(kKeys + 0x40 + 4 * entry))
-                          : nullptr;
-        return 1u + entry;
-    });
-    stubs.Install<0, kIterKey>([](game::CGameData*, std::uint32_t, const std::uint32_t*) {
-        return SceneAt(kKeys + 4 * (g_plan.position - 1));
-    });
-    stubs.Install<1, kIterValue>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        const std::uint32_t entry = g_plan.position - 1;
-        auto* const out = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(args[0]));
-        std::memset(out, 0, sizeof(*out));
-        out->data = reinterpret_cast<void*>(SceneAt(kTypes + 0x20 * entry));
-        out->capacity = 8;
-        out->filled = static_cast<std::int32_t>(g_plan.lengths[entry]);
-        out->length = g_plan.lengths[entry];
-        out->grow = 5;
-        return args[0];
-    });
-    stubs.Install<1, kExecuteTypeDelete>();
-    stubs.Install<1, kOnNetExecuteTo>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        std::uint32_t words[2];
-        std::memcpy(words, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[0])), 8);
-        test::scene::Log({0xe7e70000u, words[0], words[1]});
-        return 0u;
-    });
-    stubs.Install<1, kDictRemove>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        test::scene::Log({0x4e300000u, *Words(args[0])});
-        return 1u;
-    });
-    stubs.Install<2, kOnNetRequest>();
-}
-
-void PutVector(test::Rng& rng, std::size_t at, std::size_t block, std::uint32_t length) {
-    Put32(at + 8, SceneAt(block));
-    Put32(at + 0xc, 8);
-    Put32(at + 0x10, length);
-    Put32(at + 0x14, length);
-    Put32(at + 0x18, rng.Below(6));
-}
-
-void Setup(test::Rng& rng) {
-    auto* const thread = reinterpret_cast<net::NetThread*>(ScenePtr(kThis));
-    thread->debug_log = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-    thread->is_host = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
-    thread->local_index = rng.Below(20);
-    const std::uint32_t step = rng.Chance(1, 8) ? rng.Next32() : 100 + rng.Below(100);
-    Put32(kMessage + 4, step);
-    for (std::uint32_t e = 0; e < kEntries; ++e) {
-        Put32(kKeys + 4 * e, rng.Chance(1, 8) ? rng.Next32() : step + rng.Below(7) - 3);
-        g_plan.lengths[e] = rng.Below(6);
-        for (std::uint32_t k = 0; k < 8; ++k) {
-            Put32(kTypes + 0x20 * e + 4 * k, rng.Chance(1, 4) ? 0 : SceneAt(kTypeObjects + 0x10 * k));
-        }
-    }
-    g_plan.count = rng.Below(kEntries + 1);
-    g_plan.nodes = rng.Chance(1, 2) ? 0xff : rng.Next32();
-    const std::uint32_t queued = rng.Below(6);
-    PutVector(rng, kThis + offsetof(net::NetThread, requests_sorted), kRequests, queued);
-    for (std::uint32_t k = 0; k < 8; ++k) {
-        Put32(kRequests + 4 * k, SceneAt(kRequestObjects + 0x10 * k));
-    }
-    // The outgoing vector: room for the appended requests or not (insertAt grows it).
-    PutVector(rng, kThis + offsetof(net::NetThread, outgoing), kVectorBlocks, rng.Below(4));
-    Put32(kThis + offsetof(net::NetThread, outgoing) + 0xc, rng.Chance(1, 2) ? 16 : 3);
-    PutVector(rng, kThis + offsetof(net::NetThread, pending), kVectorBlocks + 0x100, rng.Below(5));
-    PutVector(rng, kThis + offsetof(net::NetThread, acknowledge_vector), kVectorBlocks + 0x200, rng.Below(5));
-}
-
-int Compare(test::Context& ctx, CorrectExecuteToFn ours, int cases) {
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        Setup(rng);
-        const Plan plan = g_plan;
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](CorrectExecuteToFn fn) {
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            g_plan = plan;
-            g_plan.position = 0;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    return fn(reinterpret_cast<net::NetThread*>(SceneAt(kThis)), nullptr,
-                              reinterpret_cast<const ExecuteToMessage*>(ScenePtr(kMessage)));
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_CNetThread_CorrectExecuteTo);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "CorrectExecuteTo", i)) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: entries at the step itself are dropped too.
-std::uint32_t __fastcall WrongCorrect(net::NetThread* self, void* edx, const ExecuteToMessage* message) {
-    ExecuteToMessage earlier = *message;
-    --earlier.step;
-    auto* const thread = self;
-    const std::uint32_t eax = CNetThread_CorrectExecuteTo(self, edx, &earlier);
-    thread->last_step = message->step;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadCorrectExecuteTo_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetThread_CorrectExecuteTo, 3000), 0);
-}
-
-S3RE_TEST(NetThreadCorrectExecuteTo_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongCorrect, 1000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

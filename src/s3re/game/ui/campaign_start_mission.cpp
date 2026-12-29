@@ -34,8 +34,6 @@
 // ~WCValOrderedVector<int> 0x437570 (listB first), the CMapFile block freed
 // while its constructor runs, the strings by ~string 0x401b60 or _Tidy
 // 0x401d20 as the map gives them. Ours the same in __finally blocks.
-// Known differences: the allocator arguments of the two inner string copies
-// are uninitialized stack bytes in the original (ours 0; never read).
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
@@ -48,82 +46,27 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-void __fastcall String_TidyFree(String* self, void*);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
-std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// fileformats/map_file_io.cpp
-// fileformats/map_party_setup.cpp
-// framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-// framework/game_config.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/game_settings_access.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kMissionCd = 0x00413bf0;           // GameConfig::CampaignMissionCD
-constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
-constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
-constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kPathIndex = 0x00414050;           // GameConfig::PathIndexForFileKind
-constexpr std::uintptr_t kPathString = 0x00412b00;          // GameConfig::PathString
-constexpr std::uintptr_t kConcatChars2 = 0x00437480;        // string(left + chars) (__fastcall helper)
-constexpr std::uintptr_t kMapOpen = 0x004a5c80;             // Dirk::CMapFile::Open
-constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kStringFromChars = 0x00407a50;     // string(const char*, const allocator&)
-constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;    // string(const string&, pos, n, const allocator&)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;        // string::assign(const string&, pos, n)
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAmazons
-constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
-constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-
-constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
@@ -131,22 +74,6 @@ constexpr std::uint32_t kCommandNoCd = 1;         // PostCommand(1, 0): no CD, b
 constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
 static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
-
-void Destroy(String* s) { s->Destroy(); }
-void TidyUnwind(String* s) { s->TidyFree(); }
-void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
-
-// erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
-void EraseAndFree(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyUnwind(s);
-        }
-    } S3RE_END;
-    Tidy(s, 1);
-}
 
 void PostToElement(CCampaignDialog* dialog, std::uint32_t command) {
     dialog->Element()->PostCommand(command, 0);
@@ -158,120 +85,30 @@ std::uint32_t MissionCd(std::int32_t mission) {
 
 // The mission's CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CCampaignDialog* dialog) {
-    String cd;
-    bool present = false;
-    const std::uint32_t which = MissionCd(dialog->mission);
-    const String* got = dialog->draw_thread
-                            ->PromptForCD(&cd, which, kCdPromptFlag);
-    S3RE_TRY {  // state 2 from here
-        present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(&cd);
-        }
-    } S3RE_END;
-    EraseAndFree(&cd);
-    return present;
+    return dialog->draw_thread->PromptForCD(MissionCd(dialog->mission), kCdPromptFlag).len != 0;
 }
 
 fileformats::CMapFile* NewMapFile() {
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    fileformats::CMapFile* map = nullptr;
-    S3RE_TRY {
-        map = static_cast<fileformats::CMapFile*>(block)
-                  ->Construct(0);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return map;
+    return new fileformats::CMapFile(0);
 }
 
 const char* MissionMapName(std::int32_t mission) { return (&g_missionMapNames.get()[0])[mission]; }
 
 // map->Open(PathString(mission's CD) + g_missionMapNames[mission], 1).
 void OpenMissionMap(fileformats::CMapFile* map, std::int32_t mission) {
-    GameConfig* config = &g_config.get();
-    const std::uint32_t index =
-        (config)->PathIndexForFileKind(MissionCd(mission));
-    String folder;
-    const String* left = config->PathString(&folder, index);
-    S3RE_TRY {  // state 5 from here
-        String path;
-        const String* full = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(&path, left, MissionMapName(mission));
-        S3RE_TRY {  // state 6
-            map->Open(full, kOpenMode);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                Destroy(&path);
-            }
-        } S3RE_END;
-        EraseAndFree(&path);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(&folder);
-        }
-    } S3RE_END;
-    EraseAndFree(&folder);
+    const GameConfig& config = g_config.get();
+    const String path = config.PathString(config.PathIndexForFileKind(MissionCd(mission))) + MissionMapName(mission);
+    map->Open(&path, kOpenMode);
 }
 
-// name = string(string(chars)) when chars is not null (0x479c7f).
-void AssignMapName(String* name, const char* chars) {
-    String text;
-    const std::uint8_t textAllocator = 0;  // an uninitialized stack byte in the original
-    text.FromText(chars, &textAllocator);
-    S3RE_TRY {
-        String copy;
-        const std::uint8_t copyAllocator = 0;  // likewise
-        copy.FromSubstr(&text, 0, 0xffffffffu, &copyAllocator);
-        S3RE_TRY {
-            name->AssignSubstr(&copy, 0, g_stringNpos.get());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                TidyUnwind(&copy);
-            }
-        } S3RE_END;
-        Tidy(&copy, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyUnwind(&text);
-        }
-    } S3RE_END;
-    Tidy(&text, 1);
-}
-
-void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB,
-               std::uint8_t flag) {
-    String name;
-    name.allocator = flag;
-    Tidy(&name, 0);
-    bool assigned = false;
-    S3RE_TRY {
-        const char* chars = MissionMapName(mission);
-        if (chars != nullptr) {
-            AssignMapName(&name, chars);
-        }
-        assigned = true;  // state 9 -> 12: the unwinding changes from _Tidy to ~string
-        const std::uint32_t race = (&g_config.get())->HasAmazons();
-        S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, nullptr, 0, 0, 0,
-                                                  listA,
-                                                  listB,
-                                                  map, &name, 0, 0, 0, race, 0,
-                                                  kNewGameLast);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (assigned) {
-                Destroy(&name);
-            } else {
-                TidyUnwind(&name);
-            }
-        }
-    } S3RE_END;
-    EraseAndFree(&name);
+void StartGame(GameSettings* settings, fileformats::CMapFile* map, std::int32_t mission, watcom::VectorBase* listA, watcom::VectorBase* listB) {
+    const String name(MissionMapName(mission));
+    const std::uint32_t race = (&g_config.get())->HasAmazons();
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
+                                              listA,
+                                              listB,
+                                              map, &name, 0, 0, 0, race, 0,
+                                              kNewGameLast);
 }
 
 void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
@@ -286,15 +123,13 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
     }
     fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kLineNewMap);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineNewMap);
     }
     OpenMissionMap(map, dialog->mission);
-    std::uint8_t flag = 0;  // ReadPartySetup's out byte (an uninitialized stack byte before)
-    (map)
-        ->ReadPartySetup(0, listA, listB,
-                         &flag);
-    StartGame(settings, map, dialog->mission, listA, listB, flag);
+    std::uint8_t flag = 0;  // (not read)
+    map->ReadPartySetup(0, listA, listB, &flag);
+    StartGame(settings, map, dialog->mission, listA, listB);
     watcom::ErrorHook(settings);
     PostToElement(dialog, kCommandStartMission);
 }
@@ -304,130 +139,13 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // Purpose: Starts the selected campaign mission when the campaign dialog's
 // start button is pressed: checks for the mission's CD, opens the mission
 // map and sets up a new game with it.
-std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
-                                                       std::uintptr_t /*sender*/) {
+std::uint32_t CCampaignDialog::OnStartMission(ui::CScreenElement*/*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
-    StartMission(self, listA.Plain(), listB.Plain());
+    StartMission(this, listA.Plain(), listB.Plain());
     return 0;
 }
 
-using OnStartMissionFn = std::uint32_t(__fastcall*)(CCampaignDialog* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00479a30, CCampaignDialog_OnStartMission, decltype(&CCampaignDialog_OnStartMission),
-          Original_CCampaignDialog_OnStartMission, CCampaignDialog_OnStartMission);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h; as main_menu_tutorial.cpp): the dialog in the scene
-// (vbptr +4 to a table in the scene, mission 0..71 at +0xc8). Recording
-// stubs (test/callee_stub.h) for every callee but the list constructor and
-// destructors, operator new/delete (the scene's heap) and
-// ThrowOutOfMemory; FirstSetupHasParty and the CD compare answer at
-// random; NewGame (13 arguments) a custom recording stub. The CMapFile
-// allocation fails in some runs. Compared: EAX, the scene, the heap and all
-// calls. Written in b3-part8, run in t5.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTable = 0x40;
-
-std::uint32_t __fastcall NewGameStub(void* self, void*, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                     std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                     std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
-                                     std::uint32_t a12, std::uint32_t a13) {
-    scene::Log({static_cast<std::uint32_t>(kNewGame), scene::Norm(scene::Address(self)), scene::Norm(a1),
-                scene::Norm(a2), scene::Norm(a3), scene::Norm(a4), scene::Norm(a5), scene::Norm(a6),
-                scene::Norm(a7), scene::Norm(a8), scene::Norm(a9), scene::Norm(a10), scene::Norm(a11),
-                scene::Norm(a12), scene::Norm(a13)});
-    return 1;
-}
-
-std::uint32_t Random(std::uint32_t below) { return scene::Current().rng.Below(below); }
-
-void Compare(test::Context& ctx, OnStartMissionFn ours, int cases) {
-    test::ScopedJump newGame(kNewGame, reinterpret_cast<const void*>(&NewGameStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(0x100 + 4 * static_cast<std::int32_t>(fill.Below(32))));
-        scene::Put32(kThis + offsetof(CCampaignDialog, mission), fill.Below(72));
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failSize = fill.Chance(1, 6) ? kMapFileBytes : 0;
-        auto run = [&](OnStartMissionFn f) {
-            test::CalleeStubs stubs;
-            auto itself = [](game::CGameData* world, std::uint32_t me, const std::uint32_t*) -> std::uint32_t {
-                return scene::Address(world) + me;
-            };
-            auto first = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                return args[0];
-            };
-            auto coin = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return Random(4) == 0 ? 0u : 1u;
-            };
-            auto rare = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return Random(4) == 0 ? 0x101u : 0x100u;  // low byte: set in a quarter of the runs
-            };
-            auto value = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Next32();
-            };
-            stubs.Install<0, kFirstSetupHasParty>(rare);
-            stubs.Install<1, kMissionCd>(value);
-            stubs.Install<3, kPromptForCd>(first);
-            stubs.Install<1, kCompareChars>(coin);
-            stubs.Install<2, kErase>(itself);
-            stubs.Install<1, kTidy>(value);
-            stubs.Install<1, kMapFileCtor>(itself);
-            stubs.Install<1, kPathIndex>(value);
-            stubs.Install<2, kPathString>(first);
-            stubs.Install<1, kConcatChars2>(itself);
-            stubs.Install<2, kMapOpen>(value);
-            stubs.Install<4, kReadPartySetup>(value);
-            stubs.Install<2, kStringFromChars>(itself);
-            stubs.Install<4, kStringFromSubstr>(itself);
-            stubs.Install<3, kAssignSubstr>(itself);
-            stubs.Install<0, kHasAmazons>(value);
-            stubs.Install<0, kSettingsNoOp>(value);
-            stubs.Install<2, kPostCommand>(value);
-            return scene::Run(
-                initial, options, [&] { f(reinterpret_cast<CCampaignDialog*>(self), nullptr, sender); return 0u; }, &stubs);
-        };
-        const scene::Result a = run(Original_CCampaignDialog_OnStartMission);
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CCampaignDialog_OnStartMission", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: PostCommand(2, 0) even without the CD.
-std::uint32_t __fastcall WrongOnStartMission(CCampaignDialog* self, void*, std::uintptr_t sender) {
-    const std::uint32_t result = CCampaignDialog_OnStartMission(self, nullptr, sender);
-    PostToElement(self, kCommandStartMission);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CampaignStartMission_MatchOriginal) {
-    Compare(ctx, &CCampaignDialog_OnStartMission, 1500);
-}
-
-S3RE_TEST(CampaignStartMission_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnStartMission, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00479a30, CCampaignDialog::OnStartMission);
 
 }  // namespace s3re::game

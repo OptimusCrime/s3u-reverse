@@ -1,7 +1,7 @@
 #pragma once
 
 // The CD music of the standalone host, in place of GOG's _INMM.dll (user
-// decision 2026-12-12, docs/standalone_plan.md "Decisions").
+// decision 2026-12-12, docs/history/standalone_plan.md "Decisions").
 //
 // S3.EXE imports eight functions from _INMM.dll: mciGetErrorStringA,
 // timeGetTime, timeBeginPeriod, timeEndPeriod, timeSetEvent, timeKillEvent,
@@ -25,14 +25,14 @@ using LogFn = void (*)(const char* format, ...);
 void CdAudioSetup(const std::filesystem::path& gameDir, LogFn log);
 
 // mciSendCommandA with the emulated cdaudio device.
-std::uint32_t __stdcall CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
+std::uint32_t CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
 
 // A logging wrapper around `target` (ours or GOG's mciSendCommandA): every
 // call with its parameters and result goes to the host's log as
 // "mci: ...", so that runs with GOG's DLL (S3RE_GOG_INMM=1) and with ours
 // can be compared.
-using SendCommandFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t);
+using SendCommandFn = std::uint32_t (*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t);
 void CdAudioSetLoggedTarget(SendCommandFn target);
-std::uint32_t __stdcall CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
+std::uint32_t CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
 
 }  // namespace s3re::host_exe

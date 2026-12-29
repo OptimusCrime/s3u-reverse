@@ -3,7 +3,7 @@
 
 Usage: python tools/play_game.py [--size 768] [--symmetry 0] [--computers 2]
                                  [--goods high] [--race RACE] [--seed N]
-                                 [--name NAME] [--ours] [--build Debug]
+                                 [--name NAME] [--ours] [--build x64/Release]
        python tools/play_game.py --map M704-2-Longrun [--race RACE]
                                  [--goods high] [--computers N] [--seed N]
 
@@ -15,7 +15,7 @@ Starts S3.EXE through s3re_launcher on a new random map, without menus:
 you against --computers computer players (each in a party of its own),
 with --goods start goods, at normal speed, with the ORIGINAL game code
 (`--original`, so a bug in our reimplementations can't spoil the game;
-`--ours` plays with the verified reimplementations instead). Every command
+`--ours` plays with our program instead). Every command
 is written to the recording as it happens, and the determinism trace of
 the game is written alongside, so the recording can later be replayed fast
 against the original (tools/check_replay.py --recording FILE).
@@ -48,6 +48,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_dirs  # noqa: E402
 import command_log  # noqa: E402
 import game_lock  # noqa: E402
 
@@ -100,18 +101,16 @@ def main():
     parser.add_argument("--out-dir", default=command_log.RECORDINGS_DIR,
                         help="folder for the files (default: recordings/)")
     parser.add_argument("--ours", action="store_true",
-                        help="play with our verified reimplementations instead of the "
-                             "original code")
+                        help="play with our program instead of S3.EXE")
     parser.add_argument("--exit-after-ticks", type=int,
                         help="end the game at this tick (for testing this script)")
-    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--build", default="x64/Release")
     args = parser.parse_args()
 
-    bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
-    launcher = os.path.join(bin_dir, "s3re_launcher.exe")
+    ours, original = build_dirs.launchers(args.build)
+    launcher, bin_dir = ours if args.ours else original
     if not os.path.exists(launcher):
-        print(f"launcher not found: {launcher} (build first: cmake --preset x86, "
-              "cmake --build --preset debug)")
+        print(f"launcher not found: {launcher} (it is kept in evidence/programs: tools/evidence.py)")
         return 2
     seed = args.seed if args.seed is not None else random.randint(1, 0xFFFF)
     if not 0 <= seed <= 0xFFFF:

@@ -10,7 +10,7 @@ namespace s3re::tooling {
 // player builds its race's war machine workshop and a shipyard, orders, stops
 // and finishes their products, loses a workshop in the middle of its work and
 // has its ships shot at until they sink (workshop_test.cpp). Called by the
-// logic step hook after each step, in original mode too.
+// logic step hook after each step.
 void WorkshopTestIfDue(game::CLogicThread* self);
 
 }  // namespace s3re::tooling

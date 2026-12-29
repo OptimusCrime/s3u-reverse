@@ -22,37 +22,27 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/vtables.h"
-#include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
 #include <type_traits>
+#include <functional>
 
 namespace s3re::game {
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
+std::uint32_t WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, std::int32_t index);
+std::uint32_t WCValOrderedVector_CLine_IndexCheck(LineVector* self, std::int32_t index);
+std::uint32_t WCBareVectorBase_CColumn_resize(ColumnVector* self, std::uint32_t n);
+std::uint32_t WCBareVectorBase_CLine_resize(LineVector* self, std::uint32_t n);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size);
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size);
+std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, std::uint32_t size);
+std::uint32_t WCValOrderedVector_CLine_resize(LineVector* self, std::uint32_t size);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::list_view {
 
-S3RE_CODE_CONSTANT std::uintptr_t kColumnIndexCheck = S3RE_CODE(0x00429180, WCValOrderedVector_CColumn_IndexCheck);    // WCValOrderedVector<CColumn>::IndexCheck (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineIndexCheck = S3RE_CODE(0x00429510, WCValOrderedVector_CLine_IndexCheck);      // WCValOrderedVector<CLine>::IndexCheck (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnBareResize = S3RE_CODE(0x00429a80, WCBareVectorBase_CColumn_resize);    // WCBareVectorBase<CColumn>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineBareResize = S3RE_CODE(0x00429b50, WCBareVectorBase_CLine_resize);      // WCBareVectorBase<CLine>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnOrderedResize = S3RE_CODE(0x00429940, WCValOrderedVector_CColumn_resize);  // WCValOrderedVector<CColumn>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineOrderedResize = S3RE_CODE(0x00429960, WCValOrderedVector_CLine_resize);   // WCValOrderedVector<CLine>::resize (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSkipFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);            // WCSkipNonTempBase::base_find
-S3RE_CODE_CONSTANT std::uintptr_t kSkipInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);          // WCSkipNonTempBase::base_insert
-S3RE_CODE_CONSTANT std::uintptr_t kSkipRemove = S3RE_CODE(0x0060be20, WCSkipNonTempBase_BaseRemove);          // WCSkipNonTempBase::base_remove
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (CRT)
 
 constexpr std::uint32_t kColumnBytes = 0x20;
@@ -71,23 +61,6 @@ enum ColumnType : std::uint32_t {
     kProgressColumn = 7,
     kColorIndexedFrameColumn = 8,
 };
-
-#if S3RE_WITH_TESTS
-inline std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-
-template <typename Fn = Thiscall1>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-#endif
 
 enum class Resize { kBare, kOrdered };
 
@@ -114,7 +87,7 @@ std::uint32_t InlineIndex(Vector& vector, std::int32_t index, ResizeVector resiz
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (vector.capacity == 0) {
-        if (resize(&vector, nullptr, 1) == 0) {
+        if (std::invoke(resize, &vector, 1) == 0) {
             return 0;
         }
         if (variant == Resize::kBare && vector.length > 1) {
@@ -183,16 +156,16 @@ inline ListLine& LineEntry(CListView* view, std::uint32_t index) {
 
 // The column through the called IndexCheck / the bare / the ordered variant.
 inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
-    return ColumnEntry(view, S3RE_CALL(kColumnIndexCheck, WCValOrderedVector_CColumn_IndexCheck)(
-                                 &view->columns, nullptr, static_cast<std::int32_t>(index)));
+    return ColumnEntry(view, WCValOrderedVector_CColumn_IndexCheck(
+                                 &view->columns, static_cast<std::int32_t>(index)));
 }
 inline std::uint32_t ColumnIndexBare(CListView* view, std::uint32_t index) {
     return InlineIndex(view->columns, static_cast<std::int32_t>(index),
-                       S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), Resize::kBare);
+                       &WCBareVectorBase_CColumn_resize, Resize::kBare);
 }
 inline std::uint32_t ColumnIndexOrdered(CListView* view, std::uint32_t index) {
     return InlineIndex(view->columns, static_cast<std::int32_t>(index),
-                       S3RE_CALL(kColumnOrderedResize, WCValOrderedVector_CColumn_resize), Resize::kOrdered);
+                       &WCValOrderedVector_CColumn_resize, Resize::kOrdered);
 }
 inline ListColumn& ColumnBare(CListView* view, std::uint32_t index) {
     return ColumnEntry(view, ColumnIndexBare(view, index));
@@ -201,16 +174,16 @@ inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
     return ColumnEntry(view, ColumnIndexOrdered(view, index));
 }
 inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
-    return LineEntry(view, S3RE_CALL(kLineIndexCheck, WCValOrderedVector_CLine_IndexCheck)(
-                               &view->lines, nullptr, static_cast<std::int32_t>(index)));
+    return LineEntry(view, WCValOrderedVector_CLine_IndexCheck(
+                               &view->lines, static_cast<std::int32_t>(index)));
 }
 inline ListLine& LineBare(CListView* view, std::uint32_t index) {
     return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),
-                                       S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), Resize::kBare));
+                                       &WCBareVectorBase_CLine_resize, Resize::kBare));
 }
 inline ListLine& LineOrdered(CListView* view, std::uint32_t index) {
     return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),
-                                       S3RE_CALL(kLineOrderedResize, WCValOrderedVector_CLine_resize), Resize::kOrdered));
+                                       &WCValOrderedVector_CLine_resize, Resize::kOrdered));
 }
 
 inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return (line << 16) + column; }
@@ -226,62 +199,10 @@ inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
     return *static_cast<CScreenElement* volatile*>(CellSlot(view, key));
 }
 
-// The cell as a control of type `type`, whose class is Control.
+// The cell as a Control (null: it is something else).
 template <typename Control>
-Control* CellAs(CListView* view, std::uint32_t key, const msvc6::rtti::TypeDescriptor* type) {
-    return msvc6::DynamicCast<Control>(LookUpCell(view, key), type_descriptor::kCScreenElement, type);
+Control* CellAs(CListView* view, std::uint32_t key) {
+    return dynamic_cast<Control*>(LookUpCell(view, key));
 }
-
-#if S3RE_WITH_TESTS
-// Offsets for the tests' buffers.
-namespace off {
-constexpr std::int32_t kElementVbPtr = 0x04;
-constexpr std::int32_t kRowsGroup = 0x38;        // CScreenGroup holding the lines' groups
-constexpr std::int32_t kSelectListener = 0xb4;
-constexpr std::int32_t kActivateListener = 0xb8;
-constexpr std::int32_t kScrollListener = 0xbc;
-constexpr std::int32_t kCellListener = 0xc0;
-constexpr std::int32_t kColumns = 0xc8;          // WCValOrderedVector<CColumn>
-constexpr std::int32_t kColumnCount = 0xdc;      // its length
-constexpr std::int32_t kLines = 0xe4;            // WCValOrderedVector<CLine>
-constexpr std::int32_t kLineCount = 0xf8;        // its length
-constexpr std::int32_t kCells = 0x100;           // WCValSkipListDict<int, CScreenElement*>
-constexpr std::int32_t kCellsSearchKey = 0x78;   // in the dictionary
-constexpr std::int32_t kHeaderHeight = 0x180;
-constexpr std::int32_t kDefaultLineHeight = 0x184;
-constexpr std::int32_t kVisibleLines = 0x188;
-constexpr std::int32_t kFullyVisible = 0x18c;
-constexpr std::int32_t kTopLine = 0x190;
-constexpr std::int32_t kSelection = 0x194;
-constexpr std::int32_t kClientRect = 0x4e0;
-constexpr std::int32_t kNoHighlight = 0x4f1;     // byte: the selected line is not highlighted
-constexpr std::int32_t kHeadersShown = 0x4f2;    // byte
-constexpr std::int32_t kElement = 0x59c;         // the CScreenElement virtual base (in a complete object)
-
-// Watcom vector fields (watcom/vector_base.h).
-constexpr std::int32_t kVectorData = 0x08;
-constexpr std::int32_t kVectorCapacity = 0x0c;
-constexpr std::int32_t kVectorFilled = 0x10;
-constexpr std::int32_t kVectorLength = 0x14;
-
-// CColumn fields.
-constexpr std::int32_t kColumnType = 0x04;
-constexpr std::int32_t kColumnWidth = 0x08;
-constexpr std::int32_t kColumnX = 0x14;
-constexpr std::int32_t kColumnListener = 0x18;
-constexpr std::int32_t kColumnHeader = 0x1c;
-
-// CLine fields.
-constexpr std::int32_t kLineHeight = 0x04;
-constexpr std::int32_t kLineY = 0x08;
-constexpr std::int32_t kLineHidden = 0x0c;    // byte: the line is hidden (LayoutLines) and cannot be selected
-constexpr std::int32_t kLineGroup = 0x10;
-}  // namespace off
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: the tests' buffers
-    return *reinterpret_cast<T*>(self + offset);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::ui::list_view

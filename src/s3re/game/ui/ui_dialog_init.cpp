@@ -39,13 +39,8 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/fake_gdi.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -54,26 +49,9 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/game_config_fields.cpp
-// framework/game_config_members.cpp
-// graphics/directx_surface.cpp
 
 namespace {
 
@@ -81,14 +59,6 @@ using namespace ui::gdi;  // NOLINT: Surface, SurfaceGetDC, SurfaceReleaseDC, Th
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kFontName = 0x00413070;      // GameConfig::FontName (ours)
-constexpr std::uintptr_t kFontSize = 0x004131a0;      // GameConfig::FontSize (ours)
-constexpr std::uintptr_t kLanguage = 0x004120a0;      // GameConfig::Dword28 (ours)
-constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;  // watcom::PtrVector::insertAt (ours)
-constexpr std::uintptr_t kVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
-constexpr std::uintptr_t kVectorErrorHook = 0x0059f200;  // the containers' error hook (`ret`)
-
-constexpr std::size_t kDescPixelFormat = 0x48;       // DDSURFACEDESC::ddpfPixelFormat
 constexpr int kLogPixelsY = 90;                      // GetDeviceCaps(LOGPIXELSY)
 constexpr std::int32_t kPenSolid = 0;                // CreatePen(PS_SOLID)
 constexpr int kDefaultGuiFont = 17;                  // GetStockObject(DEFAULT_GUI_FONT)
@@ -110,70 +80,7 @@ constexpr std::uint32_t kColour10 = 0x410c01;       // raw-ok: a colour
 constexpr std::size_t kColourSlots = 14;
 constexpr int kPenWidth = 2;
 
-
 game::GameConfig* Config() { return &g_config.get(); }
-
-using FontVector = watcom::PointerVector<void>;
-FontVector* Fonts() { return &g_dialogFontHandles; }
-
-void ErrorHook(VectorBase* fonts) { watcom::ErrorHook(fonts); }
-
-// The inlined WCValOrderedVector::insertAt(length, font) of the fourth font
-// (0x4165f3..0x4166d4): the index check (a negative length: error hook,
-// index 0), growing when full (error hook; no grow step or a failed
-// resize: nothing inserted), then the element written or the tail moved
-// up, length and filled counted up. The original re-reads the fields after
-// every call and in the shifting loop; so does this.
-void AppendInlined(FontVector* fonts, void* font) {
-    std::uint32_t length = fonts->length;
-    std::int32_t index = static_cast<std::int32_t>(length);
-    // (index > length can't happen: they are equal.)
-    if (index < 0) {
-        ErrorHook(fonts);
-        length = fonts->length;
-        index = 0;
-    }
-    if (length == fonts->capacity) {
-        ErrorHook(fonts);
-        const std::uint32_t grow = fonts->grow;
-        if (grow == 0) {
-            return;
-        }
-        const std::uint32_t capacity = fonts->capacity + grow;
-        if (fonts->Resize(capacity) == 0) {
-            return;
-        }
-        length = fonts->length;
-        if (length > capacity) {
-            length = capacity;
-            fonts->length = length;
-        }
-    }
-    if (static_cast<std::uint32_t>(index) == length) {
-        void** slot = fonts->Elements() + index;
-        if (slot == nullptr) {
-            fonts->length = length + 1;
-            fonts->filled += 1;
-            return;
-        }
-        *slot = font;
-    } else {
-        void** data = fonts->Elements();
-        void** end = data + length;
-        if (end != nullptr) {
-            *end = end[-1];
-            data = fonts->Elements();
-            length = fonts->length;
-        }
-        for (auto k = static_cast<std::int32_t>(length - 2); k >= index; --k) {
-            data[k + 1] = data[k];
-            data = fonts->Elements();
-        }
-        data[index] = font;
-    }
-    fonts->length = fonts->length + 1;
-    fonts->filled += 1;
-}
 
 // A font, or the default font after a log line when it fails; `append` puts
 // a created font into the font vector.
@@ -181,17 +88,14 @@ template <typename Append>
 void* CreateFont(const FontDescription* font, void* defaultFont, Append append) {
     void* const handle = NewFontLike(font);
     if (handle == nullptr) {
-        GameDebugLog(texts::kDlgFontFailed);
+        DebugLog(texts::kDlgFontFailed);
         return defaultFont;
     }
     append(handle);
     return handle;
 }
 
-void AppendCalled(void* font) {
-    FontVector* fonts = Fonts();
-    fonts->InsertAt(fonts->length, &font);
-}
+void AppendFont(void* font) { g_dialogFontHandles->Append(font); }
 
 std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
     return static_cast<std::int32_t>(size * static_cast<std::uint32_t>(scale)) / kScaleBase;
@@ -202,7 +106,7 @@ std::int32_t Scaled(std::uint32_t size, std::int32_t scale) {
 // Purpose: Sets up the dialog system's drawing resources when the UI
 // starts: the surface the dialogs draw on (and its pixel format), the four
 // dialog fonts, the colour table and the frame pen.
-void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
+void* Dialog_Init(ui::CScreenElement*, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
     g_dialogGraphicsData = graphicsData;
     g_dialogSurface = surface;
     auto* dialogSurface = surface;
@@ -219,7 +123,7 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
 
     void* const defaultFont = SystemDrawingObject(kDefaultGuiFont);
     if (defaultFont == nullptr) {
-        ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont, 0);
+        ThrowVerify(texts::kDefaultFontNotNull, kLineDefaultFont);
     }
 
     // The face name is a strcpy of any length, as the original's (which
@@ -232,16 +136,8 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     String name;
     String* copy =
         Config()->FontName(&name);
-    S3RE_TRY {
-        const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
-        std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
-        name.Erase(0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            name.TidyFree();
-        }
-    } S3RE_END;
-    name.Tidy(1);
+    const char* text = copy->ptr != nullptr ? copy->ptr : g_stringNullBuffer.get();
+    std::memcpy(font.face, text, msvc6::detail::Length(text) + 1);
 
     font.height = static_cast<std::int32_t>(
         Config()->FontSize());
@@ -249,21 +145,21 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
         Config()->Dword28() == kJapanese
             ? kShiftJisCharset
             : kDefaultCharset;
-    void* const normal = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const normal = CreateFont(&font, defaultFont, &AppendFont);
     for (std::size_t i = 0; i < kFontSlots; ++i) {
         g_dialogFonts[i] = normal;
     }
     font.weight = kBold;
-    void* const bold = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const bold = CreateFont(&font, defaultFont, &AppendFont);
     g_dialogFonts[kBoldSlots[0]] = bold;
     g_dialogFonts[kBoldSlots[1]] = bold;
     font.height = Scaled(Config()->FontSize(), kLargeScale);
-    void* const large = CreateFont(&font, defaultFont, &AppendCalled);
+    void* const large = CreateFont(&font, defaultFont, &AppendFont);
     g_dialogFonts[kLargeSlots[0]] = large;
     g_dialogFonts[kLargeSlots[1]] = large;
     font.height = Scaled(Config()->FontSize(), kLargestScale);
     void* const largest =
-        CreateFont(&font, defaultFont, [](void* handle) { AppendInlined(Fonts(), handle); });
+        CreateFont(&font, defaultFont, AppendFont);
     g_dialogFonts[kLargestSlot] = largest;
 
     for (std::size_t i = 0; i < kColourSlots; ++i) {
@@ -281,224 +177,6 @@ void* __fastcall Dialog_Init(ui::CScreenElement*, void*, s3re::game::framework::
     return pen;
 }
 
-
-using InitFn = decltype(&Dialog_Init);
-S3RE_HOOK(0x00416190, Dialog_Init, InitFn, Original_Dialog_Init, Dialog_Init);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the original and ours from the same starting state of the dialog
-// globals (0x7a8020..0x7a8243, saved and restored around the test; the font
-// vector's block in the kit's buffer) and the same scripted results: the
-// GDI imports test::FakeGdi (with failures), the surface's GetSurfaceDesc /
-// GetDC / ReleaseDC COM stubs, the kit's recording stubs for CheckResult,
-// GameConfig's getters (FontName writes a string whose buffer is in the
-// buffer), insertAt (the font by value: its address is a stack slot),
-// resize, the error hook, DebugLog, ThrowWin32Error and operator delete.
-// Compared: EAX, the calls, the buffer and the globals.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::uintptr_t kGlobalsStart = 0x007a8020;  // raw-ok: the dialog globals' range, snapshotted by the test
-constexpr std::size_t kGlobalsBytes = 0x224;
-constexpr std::size_t kSurfaceAt = 0x3000;
-constexpr std::size_t kIfaceAt = 0x3040;
-constexpr std::size_t kIfaceTableAt = 0x3080;
-constexpr std::size_t kFontBlock = 0x2000;
-constexpr std::size_t kNameChars = 0x1000;
-constexpr std::uint32_t kGetDCId = 0xc1000044u;
-constexpr std::uint32_t kReleaseDCId = 0xc1000068u;
-constexpr std::uint32_t kGetSurfaceDescId = 0xc1000058u;
-constexpr std::uint32_t kGdiLogId = 0x6d1fffffu;
-constexpr std::uint32_t kDebugLogAddress = 0x00428720;
-constexpr std::uint32_t kThrowWin32Error = 0x00610de0;
-
-test::Rng* g_script = nullptr;
-
-std::uint8_t* Globals() { return reinterpret_cast<std::uint8_t*>(kGlobalsStart); }
-
-std::int32_t __stdcall GetSurfaceDescStub(std::uint32_t self, std::uint8_t* desc) {
-    const std::uint32_t args[1] = {self};
-    kit::Record(kGetSurfaceDescId, 0, args, 1, false);
-    for (std::size_t k = 0; k < 8; ++k) {
-        const std::uint32_t word = g_script->Next32();
-        std::memcpy(desc + kDescPixelFormat + 4 * k, &word, 4);
-    }
-    static const std::int32_t kResults[] = {0, 0, kSurfaceLost, static_cast<std::int32_t>(0x88760005)};
-    return kResults[g_script->Below(4)];
-}
-
-std::int32_t __stdcall GetDCStub(std::uint32_t self, DeviceContext* dc) {
-    const std::uint32_t args[1] = {self};
-    kit::Record(kGetDCId, 0, args, 1, false);
-    *dc = reinterpret_cast<DeviceContext>(static_cast<std::uintptr_t>(0xdc000000u + g_script->Below(0x10000)));
-    static const std::int32_t kResults[] = {0, 0, 0, kWasStillDrawing, kSurfaceLost,
-                                            static_cast<std::int32_t>(0x88760005)};
-    return kResults[g_script->Below(6)];
-}
-
-std::int32_t __stdcall ReleaseDCStub(std::uint32_t self, DeviceContext dc) {
-    const std::uint32_t args[2] = {self, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(dc))};
-    kit::Record(kReleaseDCId, 0, args, 2, false);
-    return g_script->Chance(1, 2) ? 0 : kSurfaceLost;
-}
-
-void __fastcall ThrowStub(const char* expression, const char* file, std::uint32_t line, std::uint32_t,
-                          const String*) {
-    const std::uint32_t args[3] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(expression)),
-                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file)), line};
-    kit::Record(kThrowWin32Error, 0, args, 3, false);
-}
-
-// GameConfig::FontName: a font name in the buffer (count byte 0), or none.
-String* __fastcall FontNameStub(std::uintptr_t config, void*, String* out) {
-    const std::uint32_t args[1] = {static_cast<std::uint32_t>(config)};
-    kit::Record(static_cast<std::uint32_t>(kFontName), 0, args, 1, false);
-    static const char* const kNames[] = {"Arial", "", "MS UI Gothic", "Times New Roman Bold Italic Font!"};
-    const std::uint32_t pick = g_script->Below(5);
-    *out = String{};
-    out->allocator = static_cast<std::uint8_t>(g_script->Next32());
-    if (pick < 4) {
-        char* chars = reinterpret_cast<char*>(kit::Current().base + kNameChars);
-        chars[0] = 0;
-        const auto length = static_cast<std::uint32_t>(std::strlen(kNames[pick]));
-        std::memcpy(chars + 1, kNames[pick], length + 1);
-        out->ptr = chars + 1;
-        out->len = length;
-        out->res = length;
-    }
-    return out;
-}
-
-std::uint32_t __fastcall InsertAtStub(VectorBase* self, void*, std::uint32_t index, const std::uint32_t* value) {
-    const std::uint32_t args[2] = {index, *value};
-    return kit::Record(static_cast<std::uint32_t>(kVectorInsertAt), static_cast<std::uint32_t>(
-                                                                        reinterpret_cast<std::uintptr_t>(self)),
-                       args, 2, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    const std::uint32_t pick = g_script->Next32();
-    switch (call.callee) {
-    case kSurfaceCheckResult:
-        return pick % 4 == 0 ? static_cast<std::uint32_t>(kSurfaceLost) : pick % 4 == 1 ? raw[0] : 0;
-    case kFontSize:
-        return pick % 8 == 0 ? pick : 8 + pick % 20;
-    case kLanguage:
-        return pick % 3 == 0 ? kJapanese : pick % 10;
-    case kVectorResize:
-        return pick % 3 == 0 ? 0 : 1;
-    default:
-        return pick & 0xffff;
-    }
-}
-
-void SetUp(test::Rng& r, std::uint8_t* buffer) {
-    kit::Link(buffer, kSurfaceAt + 8, kIfaceAt);
-    kit::Link(buffer, kIfaceAt, kIfaceTableAt);
-    kit::Put(buffer, kIfaceTableAt + 0x58, reinterpret_cast<std::uint32_t>(&GetSurfaceDescStub));
-    kit::Put(buffer, kIfaceTableAt + 0x44, reinterpret_cast<std::uint32_t>(&GetDCStub));
-    kit::Put(buffer, kIfaceTableAt + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
-    r.Fill(Globals(), kGlobalsBytes);
-    VectorBase* fonts = Fonts();
-    fonts->data = r.Chance(1, 10) ? nullptr : reinterpret_cast<std::uint8_t*>(buffer) + kFontBlock;
-    fonts->capacity = r.Below(8);
-    fonts->length = r.Chance(1, 12) ? 0xffffffffu : r.Chance(1, 3) ? fonts->capacity : r.Below(fonts->capacity + 1);
-    fonts->filled = static_cast<std::int32_t>(r.Below(8));
-    fonts->grow = r.Chance(1, 3) ? 0 : r.Chance(1, 4) ? 0xfffffff0u | r.Below(16) : 5;
-    if (r.Chance(1, 10)) {  // length -1 == capacity: the tail moves up after the growth (see AppendInlined)
-        fonts->capacity = fonts->length = 0xffffffffu;
-        fonts->grow = 2 + r.Below(7);
-    }
-    if (fonts->data == 0) {  // a vector without a block is empty (the inlined insert would write to address 4 * index)
-        fonts->capacity = 0;
-        fonts->length = 0;
-    }
-}
-
-using InitFnType = decltype(&Dialog_Init);
-
-struct Result {
-    kit::Run run;
-    std::uint8_t globals[kGlobalsBytes];
-};
-
-void CompareInit(test::Context& ctx, InitFnType ours, int cases) {
-    static std::uint8_t buffer[kit::kBytes], afterOriginal[kit::kBytes];
-    std::uint8_t saved[kGlobalsBytes];
-    std::memcpy(saved, Globals(), kGlobalsBytes);
-    kit::Stubs stubs;
-    stubs.This<static_cast<std::uint32_t>(kSurfaceCheckResult), 2>()
-        .This<static_cast<std::uint32_t>(kFontSize), 0>()
-        .This<static_cast<std::uint32_t>(kLanguage), 0>()
-        .This<static_cast<std::uint32_t>(kVectorResize), 1>()
-        .This<static_cast<std::uint32_t>(kVectorErrorHook), 0>()
-        .Cdecl<kDebugLogAddress, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump fontName(kFontName, reinterpret_cast<const void*>(&FontNameStub));
-    test::ScopedJump insertAt(kVectorInsertAt, reinterpret_cast<const void*>(&InsertAtStub));
-    test::ScopedJump thrower(kThrowWin32Error, reinterpret_cast<const void*>(&ThrowStub));
-    for (int i = 0; i < cases; ++i) {
-        const std::uint64_t seed = ctx.rng().Next64();
-        auto run = [&](InitFnType fn, Result& out) {
-            test::Rng fill(seed);
-            fill.Fill(buffer, kit::kBytes);
-            SetUp(fill, buffer);
-            test::Rng script(seed ^ 0x5c41f7);
-            g_script = &script;
-            test::FakeGdi gdi(seed ^ 0x51d, true);
-            gdi.EnableDialogCalls();
-            gdi.Install();
-            out.run = kit::RunOn(buffer, &Effect, [&](std::uintptr_t base) {
-                return fn(nullptr, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt), reinterpret_cast<s3re::game::gfx::CGraphicsData*>(script.Next32()));
-            });
-            gdi.Uninstall();
-            for (std::uint32_t word : gdi.log()) {
-                kit::Call call{};
-                call.callee = kGdiLogId;
-                call.args[0] = word;
-                out.run.calls.push_back(call);
-            }
-            g_script = nullptr;
-            std::memcpy(out.globals, Globals(), kGlobalsBytes);
-        };
-        static Result a, b;
-        run(Original_Dialog_Init, a);
-        std::memcpy(afterOriginal, buffer, kit::kBytes);
-        run(ours, b);
-        if (!S3RE_EXPECT_EQ(a.run.eax, b.run.eax) || !S3RE_EXPECT_EQ(a.run.calls.size(), b.run.calls.size()) ||
-            !S3RE_EXPECT(a.run.calls == b.run.calls) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes) ||
-            !S3RE_EXPECT_MEM_EQ(a.globals, b.globals, kGlobalsBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  Dialog::Init case %d", i);
-            break;
-        }
-    }
-    std::memcpy(Globals(), saved, kGlobalsBytes);
-}
-
-// The largest font into the table's slot 10 instead of 9.
-void* __fastcall WrongInit(ui::CScreenElement* self, void* edx, s3re::game::framework::CSurface* surface, gfx::CGraphicsData* graphicsData) {
-    void* const pen = Dialog_Init(self, edx, surface, graphicsData);
-    g_dialogFonts[10] = g_dialogFonts[9];
-    return pen;
-}
-
-}  // namespace
-
-S3RE_TEST(UiDialogInit_MatchOriginal) {
-    CompareInit(ctx, &Dialog_Init, 2000);
-}
-
-S3RE_TEST(UiDialogInit_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareInit(probe, &WrongInit, 100);
-    if (probe.failures() == 0) {
-        ctx.Fail(__FILE__, __LINE__, "  wrong Dialog::Init not caught");
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x00416190, Dialog_Init);
 
 }  // namespace s3re::game

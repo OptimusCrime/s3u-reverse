@@ -22,12 +22,10 @@
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -35,16 +33,10 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-// ui/ui_group_members.cpp
 
 namespace {
 
 using namespace ui::dialog;
-
-constexpr std::uintptr_t kGuiImage = 0x005fac70;    // CGraphicsData::GuiImagePointer
 
 constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
@@ -53,159 +45,35 @@ constexpr std::uint32_t kPictureMaps = 0x2000b;           // raw-ok
 
 }  // namespace
 
-void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void* edx);
-using UpdateTabsFn = decltype(&CMapSelectDialog_UpdateMapTypeTabs);
-
-S3RE_HOOK(0x00482d00, CMapSelectDialog_UpdateMapTypeTabs, decltype(&CMapSelectDialog_UpdateMapTypeTabs), Original_CMapSelectDialog_UpdateMapTypeTabs,
-          CMapSelectDialog_UpdateMapTypeTabs);
+S3RE_METHOD(0x00482d00, CMapSelectDialog::UpdateMapTypeTabs);
 
 // Purpose: Shows the map selection dialog's current map type: checks its
 // tab, shows the random-map settings or the saved-game info, names the
 // random map and picks the background picture.
-void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*) {
-    CButton* const tabs[] = {&self->tab_random, &self->tab_single, &self->tab_multi, &self->tab_user, &self->tab_saved};
+void CMapSelectDialog::UpdateMapTypeTabs() {
+    CButton* const tabs[] = {&tab_random, &tab_single, &tab_multi, &tab_user, &tab_saved};
     for (std::uint32_t type = 0; type < 5; ++type) {
-        tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == type ? 1 : 0));
+        tabs[type]->SetChecked(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == type ? 1 : 0));
     }
-    ui::CScreenElement* const random = self->random_page.Element();
-    self->ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeRandom ? 1 : 0),
-                    random);
-    ui::CScreenElement* const saved = self->saved_page.Element();
-    self->ShowChild(
-            static_cast<std::uint32_t>(static_cast<std::uint32_t>(self->map_type) == kTypeSavedMulti ? 1 : 0),
+    ui::CScreenElement* const random = random_page.Element();
+    ShowChild(static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeRandom ? 1 : 0),
+              random);
+    ui::CScreenElement* const saved = saved_page.Element();
+    ShowChild(
+            static_cast<std::uint32_t>(static_cast<std::uint32_t>(map_type) == kTypeSavedMulti ? 1 : 0),
             saved);
 
     gfx::GfxDword picture{};
-    const std::uint32_t type = static_cast<std::uint32_t>(self->map_type);
+    const std::uint32_t type = static_cast<std::uint32_t>(map_type);
     if (type == kTypeRandom) {
         // 0x482df7
-        auto* name = &self->map_name;
-        msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
-        self->background = *self->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
+        auto* name = &map_name;
+        *name = g_randomMapFolder.get();
+        background = *this->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
         return;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
-    self->background = *self->graphics->GuiImagePointer(&picture, id);
+    background = *this->graphics->GuiImagePointer(&picture, id);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene with the two elements' vbptrs; the map name a random string
-// (shared, frozen or own buffer); g_randomMapFolder's reference count byte
-// set at random for each run (saved and restored); SetChecked records its
-// low byte, ShowChild and GuiImagePointer are the kit's stubs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMapName = 0x262c;
-
-constexpr std::size_t kMapType = 0x2618;
-
-std::uint32_t MapType(std::uintptr_t self) { return Field(self, kMapType); }
-
-constexpr std::size_t kSavedGameInfo = 0x1f20;  // vbptr at +4
-
-constexpr std::size_t kRandomSettings = 0x93c;  // vbptr at +4
-
-constexpr std::size_t kPicture = 0xb4;
-
-constexpr std::size_t kGroup = 0x38;
-
-constexpr std::uintptr_t kShowChild = 0x00417090;   // CDialogGroup::ShowChild
-
-S3RE_CODE_CONSTANT std::uintptr_t kSetChecked = S3RE_CODE(0x0041aa20, CButton_SetChecked);  // CButton::SetChecked
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kNameBuffer = 0x3940;
-constexpr std::size_t kVbTableA = 0x3e00;
-constexpr std::size_t kVbTableB = 0x3e10;
-
-std::uint32_t __fastcall SetCheckedStub(std::uint32_t self, void*, std::uint32_t checked) {
-    const std::uint32_t values[1] = {checked & 0xff};
-    return dt::LogCall(static_cast<std::uint32_t>(kSetChecked), self, values, 1);
-}
-
-void Compare(test::Context& ctx, UpdateTabsFn ours, int cases) {
-    msvc6::String& folder = g_randomMapFolder.get();
-    const msvc6::String savedFolder = folder;
-    std::uint8_t* countByte = folder.ptr != nullptr ? &folder.ReferenceCount() : nullptr;
-    const std::uint8_t savedCount = countByte != nullptr ? *countByte : 0;
-    {
-        dt::Stubs stubs;
-        stubs.This<kShowChild, 2>().This<kGuiImage, 2>().Custom(kSetChecked,
-                                                               reinterpret_cast<const void*>(&SetCheckedStub));
-        static std::uint8_t initial[scene::kSceneBytes];
-        for (int i = 0; i < cases; ++i) {
-            test::Rng fill(ctx.rng().Next64());
-            fill.Fill(scene::Current().scene, scene::kSceneBytes);
-            dt::SceneVbPtr(kThis + kRandomSettings + 4, kVbTableA, 0x40);
-            dt::SceneVbPtr(kThis + kSavedGameInfo + 4, kVbTableB, 0x20);
-            scene::Put32(kThis + kMapType, fill.Chance(1, 2) ? 0 : fill.Below(6));
-            scene::PutRandomString(fill, kThis + kMapName, kNameBuffer);
-            std::memcpy(initial, scene::Current().scene, sizeof(initial));
-            const std::uint32_t self = scene::SceneAt(kThis);
-            const std::uint8_t counts[] = {0, 1, 5, 0xfd, 0xfe, 0xff};
-            const std::uint8_t count = counts[fill.Below(6)];
-            scene::RunOptions options;
-            options.seed = fill.Next64();
-            const auto run = [&](UpdateTabsFn fn) {
-                return dt::RunCase(initial, options, -1, [&] {
-                    folder = savedFolder;
-                    if (countByte != nullptr) {
-                        *countByte = count;
-                    }
-                    fn(reinterpret_cast<CMapSelectDialog*>(self), nullptr);
-                    const std::uint32_t eax = 0;
-                    // The name's buffer (the shared global one or a new one) by contents.
-                    const auto* name = reinterpret_cast<const msvc6::String*>(scene::SceneAt(kThis + kMapName));
-                    const std::uint32_t words[3] = {dt::StringContents(scene::SceneAt(kThis + kMapName)),
-                                                    countByte != nullptr ? *countByte : 0u,
-                                                    name->ptr == folder.ptr ? 1u : 0u};
-                    dt::LogCall(0, 0, words, 3);
-                    std::memset(scene::Current().scene + kThis + kMapName, 0, sizeof(msvc6::String));
-                    return eax == Field(self, kPicture) ? 1u : scene::Norm(eax);
-                });
-            };
-            const scene::Result a = run(Original_CMapSelectDialog_UpdateMapTypeTabs);
-            const scene::Result b = run(ours);
-            if (!scene::Same(ctx, a, b, 0xffffffffu, "UpdateMapTypeTabs", i)) {
-                dt::ReportLogDifference(ctx, a, b);
-                break;
-            }
-        }
-    }
-    folder = savedFolder;
-    if (countByte != nullptr) {
-        *countByte = savedCount;
-    }
-}
-
-// Wrong: the saved-game info shown for the random maps as well.
-std::uint32_t __fastcall WrongUpdateTabs(std::uintptr_t self, void* edx) {
-    CMapSelectDialog_UpdateMapTypeTabs(reinterpret_cast<CMapSelectDialog*>(self), edx);
-    const std::uint32_t result = 0;
-    if (MapType(self) == kTypeRandom) {
-        CallThis(kShowChild, self + kGroup, 1u, ElementOf(self, kSavedGameInfo));
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MapSelectTypeTabs_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CMapSelectDialog_UpdateMapTypeTabs), 2000);
-}
-
-S3RE_TEST(MapSelectTypeTabs_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<UpdateTabsFn>(&WrongUpdateTabs), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -36,8 +36,7 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "thirdparty/zlib_state.h"
@@ -50,9 +49,9 @@
 namespace s3re::thirdparty {
 
 // zlib's default allocator and adler32 (thirdparty/zlib_checksums.cpp).
-void* __cdecl zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
-void __cdecl zlib_zcfree(void* opaque, void* block);
-std::uint32_t __cdecl zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
+void* zlib_zcalloc(void* opaque, std::uint32_t items, std::uint32_t size);
+void zlib_zcfree(void* opaque, void* block);
+std::uint32_t zlib_adler32(std::uint32_t adler, const std::uint8_t* buffer, std::uint32_t length);
 
 namespace {
 
@@ -61,15 +60,6 @@ constexpr std::int32_t kDefaultWindowBits = 15;
 constexpr std::int32_t kMinWindowBits = 8;
 constexpr std::int32_t kMaxWindowBits = 15;
 constexpr std::uint32_t kStreamSize = sizeof(ZStream);
-
-S3RE_CODE_CONSTANT std::uintptr_t kZcalloc = S3RE_CODE(0x005b1520, zlib_zcalloc);
-S3RE_CODE_CONSTANT std::uintptr_t kZcfree = S3RE_CODE(0x005b1540, zlib_zcfree);
-S3RE_CODE_CONSTANT std::uintptr_t kAdler32 = S3RE_CODE(0x005b13f0, zlib_adler32);
-constexpr std::uintptr_t kInflateCodesFree = 0x005b2340;
-constexpr std::uintptr_t kInflateBlocksReset = 0x005b0520;
-constexpr std::uintptr_t kInflateBlocksNew = 0x005b05a0;
-constexpr std::uintptr_t kInflateBlocksFree = 0x005b1360;
-constexpr std::uintptr_t kInflateInit2 = 0x005aa310;
 
 void* Allocate(ZStream* z, std::uint32_t items, std::uint32_t size) {
     return z->zalloc(z->opaque, items, size);
@@ -97,7 +87,7 @@ void FreeModeData(InflateBlocks* s, ZStream* z) {
         Release(z, s->blens);
     }
     if (s->mode == kBlocksCodes) {
-        S3RE_CALL(kInflateCodesFree, zlib_inflate_codes_free)(s->codes, z);
+        zlib_inflate_codes_free(s->codes, z);
     }
 }
 
@@ -108,7 +98,7 @@ std::int32_t EndStream(ZStream* z) {
     }
     InflateState* state = z->state;
     if (state->blocks != nullptr) {
-        S3RE_CALL(kInflateBlocksFree, zlib_inflate_blocks_free)(state->blocks, z);
+        zlib_inflate_blocks_free(state->blocks, z);
     }
     Release(z, z->state);
     z->state = nullptr;
@@ -124,53 +114,40 @@ std::int32_t ResetStream(ZStream* z) {
     z->msg = nullptr;
     InflateState* state = z->state;
     state->mode = state->nowrap != 0 ? kInflateBlocks : kInflateMethod;
-    S3RE_CALL(kInflateBlocksReset, zlib_inflate_blocks_reset)(state->blocks, z, nullptr);
+    zlib_inflate_blocks_reset(state->blocks, z, nullptr);
     return kZOk;
 }
 
 }  // namespace
 
-using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
+std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
+                                      ZStream* z);
+InflateCodes* zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
+                                     ZStream* z);
+void zlib_inflate_codes_free(void* codes, ZStream* z);
+void zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
+InflateBlocks* zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
+std::int32_t zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
+std::int32_t zlib_inflateReset(ZStream* z);
+std::int32_t zlib_inflateEnd(ZStream* z);
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
+                                std::int32_t streamSize);
+std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
 
-std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
-                                              ZStream* z);
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
-                                             ZStream* z);
-void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z);
-void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check);
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize);
-std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z);
-std::int32_t __cdecl zlib_inflateReset(ZStream* z);
-std::int32_t __cdecl zlib_inflateEnd(ZStream* z);
-std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                        std::int32_t streamSize);
-std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize);
-
-using TreesFixedFn = decltype(&zlib_inflate_trees_fixed);
-S3RE_HOOK(0x005b2a70, zlib_inflate_trees_fixed, TreesFixedFn, Original_zlib_inflate_trees_fixed,
-          zlib_inflate_trees_fixed);
-using CodesNewFn = decltype(&zlib_inflate_codes_new);
-S3RE_HOOK(0x005b1b50, zlib_inflate_codes_new, CodesNewFn, Original_zlib_inflate_codes_new, zlib_inflate_codes_new);
-using CodesFreeFn = decltype(&zlib_inflate_codes_free);
-S3RE_HOOK(0x005b2340, zlib_inflate_codes_free, CodesFreeFn, Original_zlib_inflate_codes_free, zlib_inflate_codes_free);
-using BlocksResetFn = decltype(&zlib_inflate_blocks_reset);
-S3RE_HOOK(0x005b0520, zlib_inflate_blocks_reset, BlocksResetFn, Original_zlib_inflate_blocks_reset,
-          zlib_inflate_blocks_reset);
-using BlocksNewFn = decltype(&zlib_inflate_blocks_new);
-S3RE_HOOK(0x005b05a0, zlib_inflate_blocks_new, BlocksNewFn, Original_zlib_inflate_blocks_new, zlib_inflate_blocks_new);
-using BlocksFreeFn = decltype(&zlib_inflate_blocks_free);
-S3RE_HOOK(0x005b1360, zlib_inflate_blocks_free, BlocksFreeFn, Original_zlib_inflate_blocks_free,
-          zlib_inflate_blocks_free);
-S3RE_HOOK(0x005aa270, zlib_inflateReset, decltype(&zlib_inflateReset), Original_zlib_inflateReset, zlib_inflateReset);
-S3RE_HOOK(0x005aa2c0, zlib_inflateEnd, decltype(&zlib_inflateEnd), Original_zlib_inflateEnd, zlib_inflateEnd);
-using Init2Fn = decltype(&zlib_inflateInit2_);
-S3RE_HOOK(0x005aa310, zlib_inflateInit2_, Init2Fn, Original_zlib_inflateInit2_, zlib_inflateInit2_);
-using InitFn = decltype(&zlib_inflateInit_);
-S3RE_HOOK(0x005aa480, zlib_inflateInit_, InitFn, Original_zlib_inflateInit_, zlib_inflateInit_);
+S3RE_FUNCTION(0x005b2a70, zlib_inflate_trees_fixed);
+S3RE_FUNCTION(0x005b1b50, zlib_inflate_codes_new);
+S3RE_FUNCTION(0x005b2340, zlib_inflate_codes_free);
+S3RE_FUNCTION(0x005b0520, zlib_inflate_blocks_reset);
+S3RE_FUNCTION(0x005b05a0, zlib_inflate_blocks_new);
+S3RE_FUNCTION(0x005b1360, zlib_inflate_blocks_free);
+S3RE_FUNCTION(0x005aa270, zlib_inflateReset);
+S3RE_FUNCTION(0x005aa2c0, zlib_inflateEnd);
+S3RE_FUNCTION(0x005aa310, zlib_inflateInit2_);
+S3RE_FUNCTION(0x005aa480, zlib_inflateInit_);
 
 // Purpose: The fixed Huffman tables of a "fixed codes" deflate block.
-std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
-                                              ZStream* /*z*/) {
+std::int32_t zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* bd, const void** tl, const void** td,
+                                      ZStream* /*z*/) {
     *bl = game::g_zlibFixedBl;
     *bd = game::g_zlibFixedBd;
     *tl = &game::g_zlibFixedTl;
@@ -179,8 +156,8 @@ std::int32_t __cdecl zlib_inflate_trees_fixed(std::uint32_t* bl, std::uint32_t* 
 }
 
 // Purpose: Allocates the decoder state of one compressed block.
-InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
-                                             ZStream* z) {
+InflateCodes* zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl, const InflateHuft* td,
+                                     ZStream* z) {
     auto* c = static_cast<InflateCodes*>(Allocate(z, 1, sizeof(InflateCodes)));
     if (c != nullptr) {
         c->mode = 0;  // START
@@ -193,12 +170,12 @@ InflateCodes* __cdecl zlib_inflate_codes_new(std::uint32_t bl, std::uint32_t bd,
 }
 
 // Purpose: Frees a block's decoder state.
-void __cdecl zlib_inflate_codes_free(void* codes, ZStream* z) {
+void zlib_inflate_codes_free(void* codes, ZStream* z) {
     Release(z, codes);
 }
 
 // Purpose: Resets the block decoder (between streams or on errors).
-void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check) {
+void zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32_t* check) {
     if (check != nullptr) {
         *check = s->check;
     }
@@ -208,7 +185,7 @@ void __cdecl zlib_inflate_blocks_reset(InflateBlocks* s, ZStream* z, std::uint32
 
 // Purpose: Allocates the block decoder with its Huffman table space and
 // sliding window.
-InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize) {
+InflateBlocks* zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std::uint32_t windowSize) {
     auto* s = static_cast<InflateBlocks*>(Allocate(z, 1, sizeof(InflateBlocks)));
     if (s == nullptr) {
         return nullptr;
@@ -231,7 +208,7 @@ InflateBlocks* __cdecl zlib_inflate_blocks_new(ZStream* z, ZCheckFunc check, std
 }
 
 // Purpose: Frees the block decoder.
-std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
+std::int32_t zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
     FreeModeData(s, z);
     ResetWindow(s, z);
     Release(z, s->window);
@@ -241,18 +218,18 @@ std::int32_t __cdecl zlib_inflate_blocks_free(InflateBlocks* s, ZStream* z) {
 }
 
 // Purpose: Restarts an inflate stream.
-std::int32_t __cdecl zlib_inflateReset(ZStream* z) {
+std::int32_t zlib_inflateReset(ZStream* z) {
     return ResetStream(z);
 }
 
 // Purpose: Frees an inflate stream's state.
-std::int32_t __cdecl zlib_inflateEnd(ZStream* z) {
+std::int32_t zlib_inflateEnd(ZStream* z) {
     return EndStream(z);
 }
 
 // Purpose: Sets up an inflate stream (libpng: one per PNG's image data).
-std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
-                                        std::int32_t streamSize) {
+std::int32_t zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, const char* version,
+                                std::int32_t streamSize) {
     if (version == nullptr || version[0] != game::texts::kZlibVersion.c_str()[0] ||
         streamSize != static_cast<std::int32_t>(kStreamSize)) {
         return kZVersionError;
@@ -262,11 +239,11 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
     }
     z->msg = nullptr;
     if (z->zalloc == nullptr) {
-        z->zalloc = S3RE_CALL(kZcalloc, zlib_zcalloc);
+        z->zalloc = &zlib_zcalloc;
         z->opaque = nullptr;
     }
     if (z->zfree == nullptr) {
-        z->zfree = S3RE_CALL(kZcfree, zlib_zcfree);
+        z->zfree = &zlib_zcfree;
     }
     z->state = static_cast<InflateState*>(Allocate(z, 1, sizeof(InflateState)));
     if (z->state == nullptr) {
@@ -284,8 +261,8 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
         return kZStreamError;
     }
     state->wbits = static_cast<std::uint32_t>(windowBits);
-    const ZCheckFunc check = state->nowrap != 0 ? nullptr : S3RE_CALL(kAdler32, zlib_adler32);
-    state->blocks = S3RE_CALL(kInflateBlocksNew, zlib_inflate_blocks_new)(z, check, 1u << windowBits);
+    const ZCheckFunc check = state->nowrap != 0 ? nullptr : &zlib_adler32;
+    state->blocks = zlib_inflate_blocks_new(z, check, 1u << windowBits);
     if (z->state->blocks == nullptr) {
         EndStream(z);
         return kZMemError;
@@ -295,205 +272,8 @@ std::int32_t __cdecl zlib_inflateInit2_(ZStream* z, std::int32_t windowBits, con
 }
 
 // Purpose: inflateInit with the default 32 KB window.
-std::int32_t __cdecl zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize) {
-    return S3RE_CALL(kInflateInit2, zlib_inflateInit2_)(z, kDefaultWindowBits, version, streamSize);
+std::int32_t zlib_inflateInit_(ZStream* z, const char* version, std::int32_t streamSize) {
+    return zlib_inflateInit2_(z, kDefaultWindowBits, version, streamSize);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The stream's allocator hands out blocks of a per-run arena (null on a
-// chosen call) and records every call as an offset into it, so both runs can
-// be compared byte for byte.
-
-namespace {
-
-constexpr std::size_t kArena = 192 * 1024;  // enough for a stream state with a 32 KB window
-
-struct Arena {
-    std::vector<std::uint8_t> bytes = std::vector<std::uint8_t>(kArena);
-    std::size_t used = 0;
-    int calls = 0;
-    int failAt = -1;
-    std::vector<std::uint32_t> log;
-};
-
-Arena* g_arena = nullptr;
-
-std::uint32_t Offset(const void* p) {
-    if (p == nullptr) {
-        return 0xffffffff;
-    }
-    return static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(p) - g_arena->bytes.data());
-}
-
-void* __cdecl TestAlloc(void* /*opaque*/, std::uint32_t items, std::uint32_t size) {
-    g_arena->log.insert(g_arena->log.end(), {0xa110c, items, size});
-    if (g_arena->calls++ == g_arena->failAt) {
-        return nullptr;
-    }
-    void* p = g_arena->bytes.data() + g_arena->used;
-    g_arena->used += (items * size + 15) & ~15u;
-    return p;
-}
-
-void __cdecl TestFree(void* /*opaque*/, void* block) {
-    g_arena->log.insert(g_arena->log.end(), {0xf7ee, Offset(block)});
-}
-
-std::uint32_t __cdecl TestCheck(std::uint32_t check, const std::uint8_t* buffer, std::uint32_t length) {
-    g_arena->log.insert(g_arena->log.end(), {0xc4ec, check, buffer == nullptr ? 0u : 1u, length});
-    return 0x12345 + g_arena->calls;
-}
-
-struct SetupFunctions {
-    TreesFixedFn treesFixed;
-    CodesNewFn codesNew;
-    CodesFreeFn codesFree;
-    BlocksResetFn blocksReset;
-    BlocksNewFn blocksNew;
-    BlocksFreeFn blocksFree;
-    StreamFn reset, end;
-    Init2Fn init2;
-    InitFn init;
-};
-
-std::uint32_t RunSetup(const SetupFunctions& f, int op, Arena& arena, ZStream& z, std::uint32_t* outs,
-                       const std::uint32_t* v, const char* version) {
-    g_arena = &arena;
-    auto* blocks = reinterpret_cast<InflateBlocks*>(arena.bytes.data() + 0x100);
-    std::uint32_t result = 0;
-    switch (op) {
-        case 0:
-            result = static_cast<std::uint32_t>(f.treesFixed(outs, outs + 1, reinterpret_cast<const void**>(outs + 2),
-                                                             reinterpret_cast<const void**>(outs + 3), &z));
-            break;
-        case 1:
-            result = Offset(f.codesNew(v[0], v[1], reinterpret_cast<const InflateHuft*>(static_cast<std::uintptr_t>(v[2])),
-                                       reinterpret_cast<const InflateHuft*>(static_cast<std::uintptr_t>(v[3])), &z));
-            break;
-        case 2: f.codesFree(arena.bytes.data() + 0x40, &z); break;
-        case 3: f.blocksReset(blocks, &z, (v[0] & 1) != 0 ? outs : nullptr); break;
-        case 4:
-            result = Offset(f.blocksNew(&z, (v[0] & 1) != 0 ? &TestCheck : nullptr,
-                                        v[1] % 0x8000 + 1));
-            break;
-        case 5: result = static_cast<std::uint32_t>(f.blocksFree(blocks, &z)); break;
-        case 6: result = static_cast<std::uint32_t>(f.reset((v[0] & 7) == 0 ? nullptr : &z)); break;
-        case 7: result = static_cast<std::uint32_t>(f.end((v[0] & 7) == 0 ? nullptr : &z)); break;
-        case 8:
-            result = static_cast<std::uint32_t>(f.init2((v[0] & 15) == 0 ? nullptr : &z,
-                                                        static_cast<std::int32_t>(v[1] % 40) - 20, version,
-                                                        (v[2] & 7) == 0 ? 0x34 : 0x38));
-            break;
-        default:
-            result = static_cast<std::uint32_t>(f.init((v[0] & 15) == 0 ? nullptr : &z, version,
-                                                       (v[2] & 7) == 0 ? 0x34 : 0x38));
-            break;
-    }
-    g_arena = nullptr;
-    return result;
-}
-
-// Both functions run on the same arena (its starting contents restored in
-// between), so the pointers they store are the same.
-void CompareSetup(test::Context& ctx, const SetupFunctions& candidate, int cases) {
-    const SetupFunctions original{Original_zlib_inflate_trees_fixed, Original_zlib_inflate_codes_new,
-                                  Original_zlib_inflate_codes_free,  Original_zlib_inflate_blocks_reset,
-                                  Original_zlib_inflate_blocks_new,  Original_zlib_inflate_blocks_free,
-                                  Original_zlib_inflateReset,        Original_zlib_inflateEnd,
-                                  Original_zlib_inflateInit2_,       Original_zlib_inflateInit_};
-    auto arena = std::make_unique<Arena>();
-    std::vector<std::uint8_t> initial(kArena), afterOriginal(kArena);
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(10));
-        ctx.rng().Fill(arena->bytes.data(), 0x400);
-        std::memset(arena->bytes.data() + 0x400, 0, kArena - 0x400);
-        // A blocks state at 0x100 (mode, blens, codes, window...) and a
-        // stream state at 0x200, pointing into the arena.
-        auto* blocks = reinterpret_cast<InflateBlocks*>(arena->bytes.data() + 0x100);
-        static const std::int32_t kModes[] = {0, 1, 4, 5, 6, 7, 9};
-        blocks->mode = kModes[ctx.rng().Below(7)];
-        blocks->blens = reinterpret_cast<std::uint32_t*>(arena->bytes.data() + 0x300);
-        blocks->codes = reinterpret_cast<InflateCodes*>(arena->bytes.data() + 0x340);
-        blocks->window = arena->bytes.data() + 0x380;
-        blocks->hufts = reinterpret_cast<InflateHuft*>(arena->bytes.data() + 0x3c0);
-        blocks->checkfn = ctx.rng().Chance(1, 2) ? &TestCheck : nullptr;
-        auto* state = reinterpret_cast<InflateState*>(arena->bytes.data() + 0x200);
-        // (inflateReset needs the blocks state: both versions would crash without one.)
-        state->blocks = op != 6 && ctx.rng().Chance(1, 4) ? nullptr : blocks;
-        state->nowrap = ctx.rng().Chance(1, 2) ? 0 : static_cast<std::int32_t>(ctx.rng().Next32());
-        ZStream za{};
-        ctx.rng().Fill(&za, sizeof(za));
-        // (A null zalloc / zfree makes inflateInit2_ use the game's zcalloc /
-        // zcfree; the emulator spec covers that.)
-        za.zalloc = &TestAlloc;
-        za.zfree = ctx.rng().Chance(1, 10) && op == 7 ? nullptr : &TestFree;
-        za.state = ctx.rng().Chance(1, 8) ? nullptr : state;
-        const int failAt = ctx.rng().Chance(1, 3) ? static_cast<int>(ctx.rng().Below(4)) : -1;
-        std::uint32_t v[4] = {ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32()};
-        const char* version = ctx.rng().Chance(1, 6) ? (ctx.rng().Chance(1, 2) ? "2.0" : nullptr) : "1.1.3";
-        std::memcpy(initial.data(), arena->bytes.data(), kArena);
-        ZStream zb = za;
-        std::uint32_t outsA[4] = {}, outsB[4] = {};
-
-        arena->used = 0x400;
-        arena->calls = 0;
-        arena->failAt = failAt;
-        arena->log.clear();
-        const std::uint32_t ra = RunSetup(original, op, *arena, za, outsA, v, version);
-        const std::vector<std::uint32_t> logA = arena->log;
-        std::memcpy(afterOriginal.data(), arena->bytes.data(), kArena);
-
-        std::memcpy(arena->bytes.data(), initial.data(), kArena);
-        arena->used = 0x400;
-        arena->calls = 0;
-        arena->failAt = failAt;
-        arena->log.clear();
-        const std::uint32_t rb = RunSetup(candidate, op, *arena, zb, outsB, v, version);
-
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT(logA == arena->log);
-        same &= S3RE_EXPECT_MEM_EQ(&za, &zb, sizeof(za));
-        same &= S3RE_EXPECT_MEM_EQ(afterOriginal.data(), arena->bytes.data(), kArena);
-        same &= S3RE_EXPECT_MEM_EQ(outsA, outsB, sizeof(outsA));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            return;
-        }
-    }
-}
-
-// Wrong: blocks_reset frees the codes state in mode DTREE too.
-void __cdecl WrongBlocksReset(InflateBlocks* s, ZStream* z, std::uint32_t* check) {
-    const bool dtree = s->mode == kBlocksDtree;
-    zlib_inflate_blocks_reset(s, z, check);
-    if (dtree) {
-        Release(z, s->codes);
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(ZlibInflateSetup_MatchOriginal) {
-    CompareSetup(ctx,
-                 {&zlib_inflate_trees_fixed, &zlib_inflate_codes_new, &zlib_inflate_codes_free,
-                  &zlib_inflate_blocks_reset, &zlib_inflate_blocks_new, &zlib_inflate_blocks_free, &zlib_inflateReset,
-                  &zlib_inflateEnd, &zlib_inflateInit2_, &zlib_inflateInit_},
-                 1500);
-}
-
-S3RE_TEST(ZlibInflateSetup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSetup(probe,
-                 {&zlib_inflate_trees_fixed, &zlib_inflate_codes_new, &zlib_inflate_codes_free, &WrongBlocksReset,
-                  &zlib_inflate_blocks_new, &zlib_inflate_blocks_free, &zlib_inflateReset, &zlib_inflateEnd,
-                  &zlib_inflateInit2_, &zlib_inflateInit_},
-                 1500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

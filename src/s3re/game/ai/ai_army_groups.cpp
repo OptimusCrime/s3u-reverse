@@ -119,11 +119,8 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
@@ -134,8 +131,8 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
+// Our replacements called here.
+void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -143,13 +140,12 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall AI_Army_MoveLastGroupInto(ai::AiGroupOrders* self, void*, std::uint32_t player, std::uint32_t group);  // below
-ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
-s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
-std::uint32_t __stdcall AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::uint32_t __stdcall AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
-std::int32_t __fastcall AI_CountEnemyBowmenOnTerritoryNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+// Our replacements called here.
+ai::AiGroupOrders* AI_Army_Reset(ai::AiGroupOrders* self);  // ai/ai_army.cpp
+s3re::game::ai::AiArmyState* AI_ArmyState_Reset(ai::AiArmyState* self);  // ai/ai_site_queries.cpp
+std::uint32_t AI_FirstMilitaryBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
+std::uint32_t AI_FirstBuildingInArea(std::uint32_t player, std::uint32_t area);  // ai/ai_building_queries.cpp
+std::int32_t AI_CountEnemyBowmenOnTerritoryNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -168,16 +164,6 @@ constexpr std::int32_t kNoArea = -1;
 constexpr std::int32_t kFarthest = 0x7fffffff;
 constexpr std::size_t kCenterTextBytes = 256;       // the original's stack buffer
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kArmyReset = 0x00591e00;            // AI::Army::Reset
-constexpr std::uintptr_t kArmyStateReset = 0x00593f50;       // AI::ArmyState_Reset
-constexpr std::uintptr_t kBitsetXran = 0x00596570;           // std::bitset::_Xran (throws)
-constexpr std::uintptr_t kCountEnemyBowmen = 0x0058a610;     // AI::CountEnemyBowmenOnTerritoryNear
-constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;        // AI::SendMoveGroup
-constexpr std::uintptr_t kFirstMilitaryBuilding = 0x0058b380;  // AI::FirstMilitaryBuildingInArea (stdcall)
-constexpr std::uintptr_t kFirstBuilding = 0x0058b410;        // AI::FirstBuildingInArea (stdcall)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;         // TileDistance (stdcall)
-
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
 std::int32_t& ListLength(CGameData* world, std::uint32_t index) {
@@ -193,7 +179,7 @@ std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
 // emulator it is probed and returns).
 std::uint32_t& OrderWord(std::uint32_t* bits, std::uint32_t settler) {
     if (settler >= kOrderBits) {
-        S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran_596570)(bits, nullptr);
+        msvc6::Bitset_Xran_596570(bits);
     }
     return bits[settler >> 5];
 }
@@ -278,80 +264,46 @@ bool IsMeleeSoldier(SettlerType type) {
 
 }  // namespace
 
-using ArmyPlayerFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player);
-using ArmyPlayerGroupFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                                     std::uint32_t second);
-using ArmyNoArgFn = std::uint32_t(__fastcall*)(AiGroupOrders* self, void* edx);
+AiGroupOrders* AI_Army_Army(AiGroupOrders* self);
+AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self);
 
-AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* edx);
-AiArmyState* __fastcall AI_ArmyState_ArmyState(AiArmyState* self, void* edx);
-std::uint32_t __fastcall AI_Army_CountSpareGroups(AiGroupOrders* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* edx, std::uint32_t player);
-void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                                   std::uint32_t group);
-std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* edx, std::uint32_t player, std::uint32_t mage);
-std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                               std::uint32_t soldier);
-void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* edx);
-void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                                 std::uint32_t group);
-std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                               std::uint32_t building, std::uint8_t anyDelay);
-void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* edx);
-void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* edx, std::uint32_t player);
-
-using ArmyCtorFn = decltype(&AI_Army_Army);
-S3RE_HOOK(0x00591c10, AI_Army_Army, ArmyCtorFn, Original_AI_Army_Army, AI_Army_Army);
-using ArmyStateCtorFn = decltype(&AI_ArmyState_ArmyState);
-S3RE_HOOK(0x00593f40, AI_ArmyState_ArmyState, ArmyStateCtorFn, Original_AI_ArmyState_ArmyState,
-          AI_ArmyState_ArmyState);
-S3RE_HOOK(0x00591fb0, AI_Army_CountSpareGroups, decltype(&AI_Army_CountSpareGroups), Original_AI_Army_CountSpareGroups,
-          AI_Army_CountSpareGroups);
-S3RE_HOOK(0x00592100, AI_Army_CountSpareSoldiers, decltype(&AI_Army_CountSpareSoldiers), Original_AI_Army_CountSpareSoldiers,
-          AI_Army_CountSpareSoldiers);
-S3RE_HOOK(0x00592240, AI_Army_MoveLastGroupInto, decltype(&AI_Army_MoveLastGroupInto), Original_AI_Army_MoveLastGroupInto,
-          AI_Army_MoveLastGroupInto);
-S3RE_HOOK(0x005926e0, AI_Army_AssignMage, decltype(&AI_Army_AssignMage), Original_AI_Army_AssignMage, AI_Army_AssignMage);
-S3RE_HOOK(0x00592820, AI_Army_AssignSoldier, decltype(&AI_Army_AssignSoldier), Original_AI_Army_AssignSoldier,
-          AI_Army_AssignSoldier);
-S3RE_HOOK(0x00592bf0, AI_Army_DisbandWeakGroups, decltype(&AI_Army_DisbandWeakGroups), Original_AI_Army_DisbandWeakGroups,
-          AI_Army_DisbandWeakGroups);
-using FindSpareGroupFn = decltype(&AI_Army_FindSpareGroup);
-S3RE_HOOK(0x005923e0, AI_Army_FindSpareGroup, FindSpareGroupFn, Original_AI_Army_FindSpareGroup,
-          AI_Army_FindSpareGroup);
-using RebuildFn = decltype(&AI_Army_RebuildAssignedSettlers);
-S3RE_HOOK(0x00591c40, AI_Army_RebuildAssignedSettlers, RebuildFn, Original_AI_Army_RebuildAssignedSettlers,
-          AI_Army_RebuildAssignedSettlers);
-using AssignIdleFn = decltype(&AI_Army_AssignIdleUnits);
-S3RE_HOOK(0x00593cd0, AI_Army_AssignIdleUnits, AssignIdleFn, Original_AI_Army_AssignIdleUnits,
-          AI_Army_AssignIdleUnits);
-S3RE_HOOK(0x00592620, AI_Army_ReturnGroupHome, decltype(&AI_Army_ReturnGroupHome), Original_AI_Army_ReturnGroupHome,
-          AI_Army_ReturnGroupHome);
+S3RE_FUNCTION(0x00591c10, AI_Army_Army);
+S3RE_FUNCTION(0x00593f40, AI_ArmyState_ArmyState);
+S3RE_METHOD(0x00591fb0, ai::AiGroupOrders::CountSpareGroups);
+S3RE_METHOD(0x00592100, ai::AiGroupOrders::CountSpareSoldiers);
+S3RE_METHOD(0x00592240, ai::AiGroupOrders::MoveLastGroupInto);
+S3RE_METHOD(0x005926e0, ai::AiGroupOrders::AssignMage);
+S3RE_METHOD(0x00592820, ai::AiGroupOrders::AssignSoldier);
+S3RE_METHOD(0x00592bf0, ai::AiGroupOrders::DisbandWeakGroups);
+S3RE_METHOD(0x005923e0, ai::AiGroupOrders::FindSpareGroup);
+S3RE_METHOD(0x00591c40, ai::AiGroupOrders::RebuildAssignedSettlers);
+S3RE_METHOD(0x00593cd0, ai::AiGroupOrders::AssignIdleUnits);
+S3RE_METHOD(0x00592620, ai::AiGroupOrders::ReturnGroupHome);
 
 // Purpose: Builds the computer players' army object at program start.
-AiGroupOrders* __fastcall AI_Army_Army(AiGroupOrders* self, void* /*edx*/) {
+AiGroupOrders* AI_Army_Army(AiGroupOrders* self) {
     for (std::uint32_t& bits : self->settlers_with_orders) {  // the bitset's constructor
         bits = 0;
     }
-    S3RE_CALL(kArmyReset, AI_Army_Reset)(self, nullptr);
+    AI_Army_Reset(self);
     return self;
 }
 
 // Purpose: Builds the computer players' attack timers object at program
 // start.
-AiArmyState* __fastcall AI_ArmyState_ArmyState(AiArmyState* self, void* /*edx*/) {
-    S3RE_CALL(kArmyStateReset, AI_ArmyState_Reset)(self, nullptr);
+AiArmyState* AI_ArmyState_ArmyState(AiArmyState* self) {
+    AI_ArmyState_Reset(self);
     return self;
 }
 
 // Purpose: How many of a computer player's unit groups could join an attack
 // (groups that share their home area with another group and are at least
 // half full), for the decision to start one.
-std::uint32_t __fastcall AI_Army_CountSpareGroups(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+std::uint32_t ai::AiGroupOrders::CountSpareGroups(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
-    FindSpareGroups(self, world, player, spare);
-    const std::int32_t half = self->group_size[player] / 2;
+    FindSpareGroups(this, world, player, spare);
+    const std::int32_t half = group_size[player] / 2;
     std::uint32_t count = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
@@ -365,10 +317,10 @@ std::uint32_t __fastcall AI_Army_CountSpareGroups(AiGroupOrders* self, void* /*e
 // Purpose: How many soldiers a computer player has in spare unit groups
 // (groups sharing their home area with another one, without a target), to
 // weigh an attack.
-std::uint32_t __fastcall AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+std::uint32_t ai::AiGroupOrders::CountSpareSoldiers(std::uint32_t player) {
     CGameData* world = g_aiMapWorld;
     bool spare[kUnitGroups];
-    FindSpareGroups(self, world, player, spare);
+    FindSpareGroups(this, world, player, spare);
     std::uint32_t soldiers = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
@@ -382,14 +334,14 @@ std::uint32_t __fastcall AI_Army_CountSpareSoldiers(AiGroupOrders* self, void* /
 // Purpose: Fills the slot of a dissolved unit group with the computer
 // player's highest group, so that the groups in use stay numbered 1..n,
 // and lets new groups be a little smaller.
-void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+void ai::AiGroupOrders::MoveLastGroupInto(std::uint32_t player,
                                                    std::uint32_t group) {
-    const std::int32_t smaller = static_cast<std::int32_t>(static_cast<std::uint32_t>(self->group_size[player]) -
+    const std::int32_t smaller = static_cast<std::int32_t>(static_cast<std::uint32_t>(group_size[player]) -
                                                            kGroupSizeStep);
     if (smaller >= kSmallestGroupSize) {
-        self->group_size[player] = smaller;
+        group_size[player] = smaller;
     }
-    const auto last = static_cast<std::uint32_t>(self->highest_group[player]);
+    const auto last = static_cast<std::uint32_t>(highest_group[player]);
     if (group == last) {
         return;
     }
@@ -402,7 +354,7 @@ void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, st
     attackDelays[from] = 0;
     targetBuildings[from] = 0;
     attackDelays[to] = 0;
-    AiGroupTarget* targets = &self->group_targets[0][0];
+    AiGroupTarget* targets = &group_targets[0][0];
     targets[to].patrol0 = targets[from].patrol0;
     targets[to].patrol1 = targets[from].patrol1;
     targets[to].prey = targets[from].prey;
@@ -412,7 +364,7 @@ void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, st
     std::uint8_t* defending = &census.group_defending[0][0];
     defending[to] = defending[from];
     defending[from] = 0;
-    std::uint8_t* stealFlags = &self->group_flags[0][0];
+    std::uint8_t* stealFlags = &group_flags[0][0];
     stealFlags[to] = stealFlags[from];
     stealFlags[from] = 0;
     // 0x59236a..0x592394: the whole list of 100 slots, then the length.
@@ -421,21 +373,21 @@ void __fastcall AI_Army_MoveLastGroupInto(AiGroupOrders* self, void* /*edx*/, st
     }
     ListLength(g_aiMapWorld, to) = ListLength(g_aiMapWorld, from);
     ListLength(g_aiMapWorld, from) = 0;
-    self->highest_group[player] -= 1;
+    highest_group[player] -= 1;
 }
 
 // Purpose: Puts a computer player's new mage into the unit group with the
 // fewest mages, so that every group gets magic support.
-std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+std::uint32_t ai::AiGroupOrders::AssignMage(std::uint32_t player,
                                             std::uint32_t mage) {
-    std::uint32_t* bits = self->settlers_with_orders;
+    std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(mage);
     if (OrderWord(bits, mage) & mask) {
         return mask & 0xffffff00u;  // AL = 0 (EAX: the mask's upper bytes)
     }
     CGameData* world = g_aiMapWorld;
     const std::uint32_t base = player * kUnitGroups;
-    const std::int32_t* mages = &self->group_mages[0][0] + base;
+    const std::int32_t* mages = &group_mages[0][0] + base;
     std::int32_t fewest = kMageLimit;
     std::uint32_t chosen = 0;
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
@@ -451,7 +403,7 @@ std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, 
     const std::uint32_t index = base + chosen;
     ListMembers(g_aiMapWorld, index)[ListLength(g_aiMapWorld, index)] = static_cast<std::uint16_t>(mage);
     ListLength(g_aiMapWorld, index) += 1;
-    (&self->group_mages[0][0])[index] += 1;
+    (&group_mages[0][0])[index] += 1;
     std::uint32_t& word = OrderWord(bits, mage);
     word |= mask;
     return (word & 0xffffff00u) | 1;  // AL = 1 on the bitset dword's upper bytes
@@ -460,16 +412,16 @@ std::uint32_t __fastcall AI_Army_AssignMage(AiGroupOrders* self, void* /*edx*/, 
 // Purpose: Puts a computer player's new soldier into the first unit group
 // with room (growing the groups when all are full); a new group's gather
 // point is set next to the player's nearest building.
-std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+std::uint32_t ai::AiGroupOrders::AssignSoldier(std::uint32_t player,
                                                std::uint32_t soldier) {
-    std::uint32_t* bits = self->settlers_with_orders;
+    std::uint32_t* bits = settlers_with_orders;
     const std::uint32_t mask = OrderMask(soldier);
     const std::uint32_t wordOffset = (soldier >> 5) * 4;
     if (OrderWord(bits, soldier) & mask) {
         return wordOffset & 0xffffff00u;  // AL = 0 on the dword offset's upper bytes
     }
     CGameData* world = g_aiMapWorld;
-    std::int32_t& size = self->group_size[player];
+    std::int32_t& size = group_size[player];
     const std::uint32_t base = player * kUnitGroups;
     // 0x59287d..0x5928d4: the first group below the size; when all are full
     // the size grows and the search starts again at group 1.
@@ -501,9 +453,9 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
             if ((&world->areas[0])[area].player != player) {
                 continue;
             }
-            std::int32_t building = S3RE_CALL(kFirstMilitaryBuilding, AI_FirstMilitaryBuildingInArea)(player, area);
+            std::int32_t building = AI_FirstMilitaryBuildingInArea(player, area);
             if (building < 1) {
-                building = S3RE_CALL(kFirstBuilding, AI_FirstBuildingInArea)(player, area);
+                building = AI_FirstBuildingInArea(player, area);
             }
             world = g_aiMapWorld;
             if (building < 1) {
@@ -512,7 +464,7 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
             const layout::Building& record = world->buildings[building];
             const layout::Settler& settler = (&world->settlers[0])[soldier];
             const std::int32_t distance =
-                S3RE_CALL(kTileDistance, TileDistance)(settler.x, settler.y, record.x, record.y);
+                TileDistance(settler.x, settler.y, record.x, record.y);
             world = g_aiMapWorld;
             if (distance < nearest) {
                 nearest = distance;
@@ -521,12 +473,12 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
                 buildingY = world->buildings[building].y;
             }
         }
-        AiGroupPosition& gather = (&self->gather_positions[0][0])[index];
-        const AiGroupPosition& offset = self->gather_offsets[group];
+        AiGroupPosition& gather = (&gather_positions[0][0])[index];
+        const AiGroupPosition& offset = gather_offsets[group];
         if (nearestArea >= 1) {
             gather.x = static_cast<std::int16_t>(offset.x + buildingX);
             gather.y = static_cast<std::int16_t>(offset.y + buildingY);
-            (&self->home_areas[0][0])[index] = static_cast<std::uint16_t>(nearestArea);
+            (&home_areas[0][0])[index] = static_cast<std::uint16_t>(nearestArea);
         } else {
             const layout::Settler& settler = (&world->settlers[0])[soldier];
             gather.x = static_cast<std::int16_t>(offset.x + settler.x);
@@ -536,8 +488,8 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
     }
     world = g_aiMapWorld;
     ListLength(world, index) += 1;
-    if (static_cast<std::int32_t>(group) > self->highest_group[player]) {
-        self->highest_group[player] = static_cast<std::int32_t>(group);
+    if (static_cast<std::int32_t>(group) > highest_group[player]) {
+        highest_group[player] = static_cast<std::int32_t>(group);
     }
     OrderWord(bits, soldier) |= mask;
     return (wordOffset & 0xffffff00u) | 1;  // AL = 1 on the dword offset's upper bytes
@@ -545,7 +497,7 @@ std::uint32_t __fastcall AI_Army_AssignSoldier(AiGroupOrders* self, void* /*edx*
 
 // Purpose: Dissolves the computer players' unit groups that are too small
 // or have no melee soldiers left, so their members can be regrouped.
-void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
+void ai::AiGroupOrders::DisbandWeakGroups() {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         if (g_aiMapWorld.get()->players[player].active != kComputerControlled) {
             continue;
@@ -553,7 +505,7 @@ void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = player * kUnitGroups + group;
             const auto length = static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index));
-            const std::int32_t quarter = self->group_size[player] / 4;
+            const std::int32_t quarter = group_size[player] / 4;
             if (length <= static_cast<std::uint32_t>(quarter) && length != 0 && TargetBuilding(index) == 0) {
                 DisbandGroup(player, group);
             }
@@ -575,7 +527,7 @@ void __fastcall AI_Army_DisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
 
 // Purpose: Sends a computer player's unit group back to its gather point
 // (unless enemy bowmen are close to it).
-void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+void ai::AiGroupOrders::ReturnGroupHome(std::uint32_t player,
                                                  std::uint32_t group) {
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
@@ -584,7 +536,7 @@ void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std:
     }
     const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
     const std::int32_t bowmen =
-        S3RE_CALL(kCountEnemyBowmen, AI_CountEnemyBowmenOnTerritoryNear)(&g_aiEnemySearch.get(), nullptr, first.x, first.y,
+        AI_CountEnemyBowmenOnTerritoryNear(&g_aiEnemySearch.get(), first.x, first.y,
                                                      kBowmenDistance, player);
     if (bowmen != 0) {
         return;
@@ -592,17 +544,17 @@ void __fastcall AI_Army_ReturnGroupHome(AiGroupOrders* self, void* /*edx*/, std:
     char text[kCenterTextBytes];
     msvc6::Sprintf(text, texts::kAiCenterGroup.c_str(), player, group);
     TellDebugger(text);
-    const AiGroupPosition& gather = (&self->gather_positions[0][0])[index];
+    const AiGroupPosition& gather = (&gather_positions[0][0])[index];
     g_aiCommandSender->SendMoveGroup(player, group, gather.x, gather.y);
 }
 
 // Purpose: Picks a computer player's spare unit group for an attack: the
 // one nearest to the target building, or (without a building) the first
 // one ready to go.
-std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*/, std::uint32_t player,
+std::int32_t ai::AiGroupOrders::FindSpareGroup(std::uint32_t player,
                                                std::uint32_t building, std::uint8_t anyDelay) {
     bool spare[kUnitGroups];
-    FindSpareGroups(self, g_aiMapWorld, player, spare);
+    FindSpareGroups(this, g_aiMapWorld, player, spare);
     const std::uint32_t* delays = &g_aiArmyState.get().attack_delays[0][0];
     const std::int32_t base = static_cast<std::int32_t>(player * kUnitGroups);
     std::int32_t nearest = kFarthest;
@@ -610,7 +562,7 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*
     for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
         const std::uint32_t index = player * kUnitGroups + group;
         CGameData* world = g_aiMapWorld;
-        if (!spare[group] || TargetBuilding(index) != 0 || ListLength(world, index) < self->group_size[player] / 2) {
+        if (!spare[group] || TargetBuilding(index) != 0 || ListLength(world, index) < group_size[player] / 2) {
             continue;
         }
         if (building == 0 && delays[index] == 0) {
@@ -619,7 +571,7 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*
         const layout::Settler& first = world->settlers[ListMembers(world, index)[0]];
         const std::uint16_t bx = (&world->buildings[0])[building].x;
         // original quirk: the building's x twice
-        const std::int32_t distance = S3RE_CALL(kTileDistance, TileDistance)(bx, bx, first.x, first.y);
+        const std::int32_t distance = TileDistance(bx, bx, first.x, first.y);
         if (distance < nearest) {
             nearest = distance;
             result = static_cast<std::int32_t>(group);
@@ -634,8 +586,8 @@ std::int32_t __fastcall AI_Army_FindSpareGroup(AiGroupOrders* self, void* /*edx*
 // Purpose: Rebuilds the bitset of settlers that have military orders from
 // the computer players' unit groups and hunters (and recounts the mages per
 // group), every so often.
-void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx*/) {
-    for (std::uint32_t& bits : self->settlers_with_orders) {
+void ai::AiGroupOrders::RebuildAssignedSettlers() {
+    for (std::uint32_t& bits : settlers_with_orders) {
         bits = 0;
     }
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
@@ -644,11 +596,11 @@ void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx
         }
         for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
             const std::uint32_t index = player * kUnitGroups + group;
-            std::int32_t& mages = (&self->group_mages[0][0])[index];
+            std::int32_t& mages = (&group_mages[0][0])[index];
             mages = 0;
             for (std::uint32_t k = 0; k < static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index)); ++k) {
                 const std::uint32_t member = ListMembers(g_aiMapWorld, index)[k];
-                OrderWord(self->settlers_with_orders, member) |= OrderMask(member);
+                OrderWord(settlers_with_orders, member) |= OrderMask(member);
                 if (Value(g_aiMapWorld.get()->settlers[ListMembers(g_aiMapWorld, index)[k]].art) ==
                     Value(SettlerType::Mage)) {
                     ++mages;
@@ -658,14 +610,14 @@ void __fastcall AI_Army_RebuildAssignedSettlers(AiGroupOrders* self, void* /*edx
         const AiHunterVector& hunters = g_aiHunterVectors.get()[player];
         for (const HunterEntry* entry = hunters.begin; entry != hunters.end; ++entry) {
             const std::uint32_t hunter = entry->hunter;
-            OrderWord(self->settlers_with_orders, hunter) |= OrderMask(hunter);
+            OrderWord(settlers_with_orders, hunter) |= OrderMask(hunter);
         }
     }
 }
 
 // Purpose: Puts all of a computer player's soldiers and mages that are not
 // in a unit group yet into one, every so often.
-void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
+void ai::AiGroupOrders::AssignIdleUnits(std::uint32_t player) {
     // 0x593cf0..0x593d62: the chains in the original's order.
     constexpr SettlerType kSoldierTypes[] = {
         SettlerType::Swordsman1, SettlerType::Swordsman2, SettlerType::Swordsman3,
@@ -683,476 +635,17 @@ void __fastcall AI_Army_AssignIdleUnits(AiGroupOrders* self, void* /*edx*/, std:
         any = false;
         for (std::uint32_t& soldier : soldiers) {
             if (soldier != 0) {
-                self->AssignSoldier(player, soldier);
+                AssignSoldier(player, soldier);
                 soldier = g_aiMapWorld.get()->settlers[soldier].next;
                 any = true;
             }
         }
         if (mage != 0) {
-            self->AssignMage(player, mage);
+            AssignMage(player, mage);
             mage = g_aiMapWorld.get()->settlers[mage].next;
             any = true;
         }
     } while (any);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The functions run on the real g_aiGroupOrders (`this` of every caller),
-// g_aiArmyState and g_aiCensus and on a test world (g_aiMapWorld). Each case
-// sets up random state, runs the original, keeps the state it left
-// (world unit lists, the three objects), restores the start, runs ours and
-// compares. ReturnGroupHome's callees (0x58a610, SendMoveGroup) are
-// recording stubs and OutputDebugStringA's import is pointed at a recorder;
-// AssignSoldier and DisbandWeakGroups call their verified callees.
-
-namespace {
-
-constexpr std::uint32_t kTestSettlers = 3000;  // members are drawn from 1..2999
-constexpr std::uint32_t kTestAreas = 6;
-constexpr std::uint32_t kTestBuildings = 40;
-
-std::vector<std::string>* g_debugStrings = nullptr;
-
-void __stdcall RecordDebugString(const char* text) {
-    if (g_debugStrings != nullptr) {
-        g_debugStrings->emplace_back(text);
-    }
-}
-
-std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
-    const auto* p = static_cast<const std::uint8_t*>(start);
-    return std::vector<std::uint8_t>(p, p + size);
-}
-
-constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
-constexpr std::size_t kListsBytes = offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) -
-                                    kListsOffset;
-
-// The state the functions change.
-struct ArmyBytes {
-    std::vector<std::uint8_t> lists, orders, armyState, census;
-
-    static ArmyBytes Capture(CGameData* world) {
-        return {Bytes(reinterpret_cast<std::uint8_t*>(world) + kListsOffset, kListsBytes),  // raw-ok: test snapshot
-                Bytes(&g_aiGroupOrders.get(), sizeof(AiGroupOrders)),
-                Bytes(&g_aiArmyState.get(), sizeof(AiArmyState)), Bytes(&g_aiCensus.get(), sizeof(AiAgentData))};
-    }
-    void Restore(CGameData* world) const {
-        std::memcpy(reinterpret_cast<std::uint8_t*>(world) + kListsOffset, lists.data(), kListsBytes);  // raw-ok
-        std::memcpy(&g_aiGroupOrders.get(), orders.data(), orders.size());
-        std::memcpy(&g_aiArmyState.get(), armyState.data(), armyState.size());
-        std::memcpy(&g_aiCensus.get(), census.data(), census.size());
-    }
-};
-
-struct SavedArmy {
-    ArmyBytes bytes;
-    std::vector<std::uint8_t> vectors = Bytes(&g_aiHunterVectors.get(), sizeof(AiHunterVector) * kPlayers);
-    CGameData* mapWorld = g_aiMapWorld;
-    SavedArmy(CGameData* world) : bytes(ArmyBytes::Capture(world)) {}
-    ~SavedArmy() {
-        std::memcpy(&g_aiGroupOrders.get(), bytes.orders.data(), bytes.orders.size());
-        std::memcpy(&g_aiArmyState.get(), bytes.armyState.data(), bytes.armyState.size());
-        std::memcpy(&g_aiCensus.get(), bytes.census.data(), bytes.census.size());
-        std::memcpy(&g_aiHunterVectors.get(), vectors.data(), vectors.size());
-        g_aiMapWorld = mapWorld;
-    }
-};
-
-struct GroupFunctions {
-    ArmyPlayerFn countSpareGroups, countSpareSoldiers;
-    ArmyPlayerGroupFn moveLastGroupInto, assignMage, assignSoldier, returnGroupHome;
-    ArmyNoArgFn disbandWeakGroups;
-    FindSpareGroupFn findSpareGroup;
-    RebuildFn rebuild;
-    AssignIdleFn assignIdle;
-};
-
-GroupFunctions OriginalGroupFunctions() {
-    return {Original_AI_Army_CountSpareGroups, Original_AI_Army_CountSpareSoldiers, test::AnyFunction(Original_AI_Army_MoveLastGroupInto),
-            Original_AI_Army_AssignMage,       Original_AI_Army_AssignSoldier,      test::AnyFunction(Original_AI_Army_ReturnGroupHome),
-            test::AnyFunction(Original_AI_Army_DisbandWeakGroups), Original_AI_Army_FindSpareGroup,
-            Original_AI_Army_RebuildAssignedSettlers, Original_AI_Army_AssignIdleUnits};
-}
-
-GroupFunctions OurGroupFunctions() {
-    return {&AI_Army_CountSpareGroups, &AI_Army_CountSpareSoldiers, test::AnyFunction(&AI_Army_MoveLastGroupInto),
-            &AI_Army_AssignMage,       &AI_Army_AssignSoldier,      test::AnyFunction(&AI_Army_ReturnGroupHome),
-            test::AnyFunction(&AI_Army_DisbandWeakGroups), &AI_Army_FindSpareGroup,
-            &AI_Army_RebuildAssignedSettlers, &AI_Army_AssignIdleUnits};
-}
-
-std::int32_t RandomLength(test::Rng& rng, std::int32_t size) {
-    switch (rng.Below(5)) {
-    case 0: return 0;
-    case 1: return static_cast<std::int32_t>(1 + rng.Below(3));
-    case 2: {  // around the group size (lists hold at most 100: longer ones would read other lists)
-        const std::int32_t length = size + static_cast<std::int32_t>(rng.Below(5)) - 2;
-        return length < 0 ? 0 : length > 100 ? 100 : length;
-    }
-    case 3: return static_cast<std::int32_t>(rng.Below(101));
-    default: return static_cast<std::int32_t>(rng.Below(12));
-    }
-}
-
-// A random army: groups with lengths around the group size, members drawn
-// from a pool of settlers with soldier types, few home areas (so groups
-// pair up), small targets, flags and bitset words.
-// The hunter vectors' storage during the tests ({hunter, target} pairs).
-constexpr std::uint32_t kHuntersPerPlayer = 6;
-HunterEntry g_testHunters[kPlayers][kHuntersPerPlayer];
-
-void SetUpArmy(test::Rng& rng, CGameData* world) {
-    AiGroupOrders& orders = g_aiGroupOrders.get();
-    AiHunterVector* hunters = g_aiHunterVectors;
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        const std::uint32_t count = rng.Chance(1, 3) ? 0 : rng.Below(kHuntersPerPlayer + 1);
-        for (std::uint32_t k = 0; k < kHuntersPerPlayer; ++k) {
-            g_testHunters[p][k].hunter = 1 + rng.Below(kTestSettlers - 1);
-            g_testHunters[p][k].target = rng.Below(kTestSettlers);
-        }
-        hunters[p].begin = &g_testHunters[p][0];
-        hunters[p].end = hunters[p].begin + count;
-    }
-    rng.Fill(&orders, sizeof(orders));
-    rng.Fill(&g_aiArmyState.get(), sizeof(AiArmyState));
-    AiAgentData& census = g_aiCensus.get();
-    rng.Fill(&census, sizeof(census));
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        world->players[p].active = static_cast<std::int32_t>(rng.Below(3));
-        const std::int32_t size = rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32() % 200) - 50
-                                                    : static_cast<std::int32_t>(rng.Below(106));
-        orders.group_size[p] = size;
-        orders.highest_group[p] = static_cast<std::int32_t>(rng.Below(10));
-        for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
-            const std::int32_t length = RandomLength(rng, size);
-            world->active_settler_counts[p][g] = length;
-            for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
-            }
-            orders.home_areas[p][g] = static_cast<std::uint16_t>(rng.Below(3));
-            orders.group_mages[p][g] = static_cast<std::int32_t>(rng.Below(rng.Chance(1, 8) ? 200 : 4)) -
-                                       (rng.Chance(1, 10) ? 50 : 0);
-            census.group_target_buildings[p][g] = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
-        }
-    }
-    for (std::uint32_t settler = 1; settler < kTestSettlers; ++settler) {
-        layout::Settler& record = world->settlers[settler];
-        record.art = Truncated<SettlerType>(rng.Chance(1, 2) ? rng.Below(48) : 5 + rng.Below(32));
-        record.x = static_cast<std::uint16_t>(rng.Below(64));
-        record.y = static_cast<std::uint16_t>(rng.Below(64));
-        // chains of the settler lists: a later settler or the end
-        record.next = static_cast<std::uint16_t>(rng.Chance(1, 4) || settler + 40 >= kTestSettlers
-                                                     ? 0
-                                                     : settler + 1 + rng.Below(40));
-    }
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        for (std::uint16_t& head : world->players[p].settler_lists) {
-            head = static_cast<std::uint16_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(kTestSettlers - 1));
-        }
-    }
-    if (rng.Chance(2, 3)) {  // sparse groups make "no melee soldier" likely
-        for (std::uint32_t settler = 1; settler < kTestSettlers; ++settler) {
-            if (rng.Chance(9, 10)) {
-                world->settlers[settler].art = SettlerType::Bowman1;
-            }
-        }
-    }
-    // Areas and buildings for AssignSoldier's search.
-    world->area_high_water = rng.Chance(1, 10) ? 0xffffffffu : rng.Below(kTestAreas);
-    for (std::uint32_t area = 0; area < kTestAreas; ++area) {
-        world->areas[area].player = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(3));
-    }
-    for (std::uint32_t x = 0; x < 64; ++x) {
-        for (std::uint32_t y = 0; y < 64; ++y) {
-            world->tiles[x][y].area = static_cast<std::uint16_t>(rng.Below(kTestAreas));
-        }
-    }
-    world->building_high_water = rng.Below(kTestBuildings);
-    constexpr std::uint8_t kTypes[] = {15, 16, 18, 1, 7, 20};
-    for (std::uint32_t building = 1; building < kTestBuildings; ++building) {
-        layout::Building& record = world->buildings[building];
-        record.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        record.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
-        record.buildup = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 + rng.Below(200) : 0);
-        record.x = static_cast<std::uint16_t>(rng.Below(64));
-        record.y = static_cast<std::uint16_t>(rng.Below(64));
-        record.door_x = static_cast<std::uint16_t>(rng.Below(64));
-        record.door_y = static_cast<std::uint16_t>(rng.Below(64));
-    }
-}
-
-void CompareGroupFunctions(test::Context& ctx, const GroupFunctions& candidate, int cases) {
-    const GroupFunctions original = OriginalGroupFunctions();
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    SavedArmy saved(world);
-    g_aiMapWorld = world;
-    AiGroupOrders* self = &g_aiGroupOrders.get();
-
-    std::int32_t bowmen = 0;
-    std::uint32_t sendResult = 0;
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<4, kCountEnemyBowmen>(
-        [&](CGameData*, std::uint32_t, const std::uint32_t*) { return static_cast<std::uint32_t>(bowmen); });
-    stubs.Install<4, kSendMoveGroup>([&](CGameData*, std::uint32_t, const std::uint32_t*) { return sendResult; });
-    const auto recorder = reinterpret_cast<std::uint32_t>(&RecordDebugString);
-    test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()), &recorder, sizeof(recorder));
-
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        SetUpArmy(rng, world);
-        const int op = static_cast<int>(rng.Below(10));
-        const std::uint32_t player = rng.Below(kPlayers);
-        const std::uint32_t group = rng.Below(static_cast<std::uint32_t>(kUnitGroups));
-        const std::uint32_t settler = 1 + rng.Below(kTestSettlers - 1);
-        if (op == 2 && rng.Chance(1, 2)) {  // MoveLastGroupInto: often the highest group itself
-            g_aiGroupOrders.get().highest_group[player] = static_cast<std::int32_t>(group);
-        }
-        if ((op == 3 || op == 4) && rng.Chance(1, 4)) {  // already assigned
-            OrderWord(g_aiGroupOrders.get().settlers_with_orders, settler) |= OrderMask(settler);
-        }
-        bowmen = rng.Chance(1, 3) ? static_cast<std::int32_t>(rng.Below(3)) - 1 : 0;
-        sendResult = rng.Next32();
-        const std::uint32_t building = rng.Chance(1, 3) ? 0 : rng.Below(kTestBuildings);
-        const auto anyDelay = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
-        if (op == 7 && rng.Chance(1, 2)) {  // FindSpareGroup: some groups ready (delay 0)
-            for (std::uint32_t& delay : g_aiArmyState.get().attack_delays[player]) {
-                delay = rng.Chance(1, 2) ? 0 : delay;
-            }
-            for (std::uint16_t& target : g_aiCensus.get().group_target_buildings[player]) {
-                target = rng.Chance(2, 3) ? 0 : target;
-            }
-        }
-        const ArmyBytes start = ArmyBytes::Capture(world);
-        auto run = [&](const GroupFunctions& f, std::vector<std::string>& strings) {
-            start.Restore(world);
-            g_debugStrings = &strings;
-            std::uint32_t result = 0;
-            switch (op) {
-            case 0: result = f.countSpareGroups(self, nullptr, player); break;
-            case 1: result = f.countSpareSoldiers(self, nullptr, player); break;
-            case 2: result = f.moveLastGroupInto(self, nullptr, player, group); break;
-            case 3: result = f.assignMage(self, nullptr, player, settler); break;
-            case 4: result = f.assignSoldier(self, nullptr, player, settler); break;
-            case 5: result = f.returnGroupHome(self, nullptr, player, group); break;
-            case 6: result = f.disbandWeakGroups(self, nullptr); break;
-            case 7: result = static_cast<std::uint32_t>(f.findSpareGroup(self, nullptr, player, building, anyDelay)); break;
-            case 8: f.rebuild(self, nullptr); break;
-            default: f.assignIdle(self, nullptr, player); break;
-            }
-            g_debugStrings = nullptr;
-            return result;
-        };
-        std::vector<std::string> stringsA, stringsB;
-        const std::uint32_t ra = run(original, stringsA);
-        const ArmyBytes afterA = ArmyBytes::Capture(world);
-        const std::vector<test::StubCall> callsA = stubs.Take();
-        const std::uint32_t rb = run(candidate, stringsB);
-        const ArmyBytes afterB = ArmyBytes::Capture(world);
-        const std::vector<test::StubCall> callsB = stubs.Take();
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(afterA.lists.data(), afterB.lists.data(), afterA.lists.size());
-        same &= S3RE_EXPECT_MEM_EQ(afterA.orders.data(), afterB.orders.data(), afterA.orders.size());
-        same &= S3RE_EXPECT_MEM_EQ(afterA.armyState.data(), afterB.armyState.data(), afterA.armyState.size());
-        same &= S3RE_EXPECT_MEM_EQ(afterA.census.data(), afterB.census.data(), afterA.census.size());
-        same &= S3RE_EXPECT(callsA == callsB);
-        same &= S3RE_EXPECT(stringsA == stringsB);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, player %u, group %u, settler %u", i, op, player, group,
-                     settler);
-        }
-    }
-    test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()));
-}
-
-std::uint32_t __fastcall WrongCountSpareGroups(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
-    // Wrong: every group sharing its home area counts, not every second one.
-    CGameData* world = g_aiMapWorld;
-    const std::int32_t half = self->group_size[player] / 2;
-    std::uint32_t count = 0;
-    for (std::uint32_t g = kFirstGroup; g <= kLastGroup; ++g) {
-        const std::uint32_t index = player * kUnitGroups + g;
-        bool shared = false;
-        for (std::uint32_t other = kFirstGroup; other < g; ++other) {
-            shared |= ListLength(world, player * kUnitGroups + other) != 0 &&
-                      self->home_areas[player][other] == self->home_areas[player][g];
-        }
-        if (shared && ListLength(world, index) != 0 && TargetBuilding(index) == 0 && ListLength(world, index) >= half) {
-            ++count;
-        }
-    }
-    return count;
-}
-
-std::uint32_t __fastcall WrongMoveLastGroupInto(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                                std::uint32_t group) {
-    // Wrong: also moves the home area.
-    const std::int32_t last = self->highest_group[player];
-    if (static_cast<std::uint32_t>(last) != group && last >= 0 && last < 10 && group < 10) {
-        self->home_areas[player][group] = self->home_areas[player][last];
-    }
-    AI_Army_MoveLastGroupInto(self, edx, player, group);
-    return 0;
-}
-
-std::uint32_t __fastcall WrongAssignSoldier(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                            std::uint32_t soldier) {
-    // Wrong: a new group's home area is not set.
-    std::uint16_t homes[kUnitGroups];
-    std::memcpy(homes, self->home_areas[player], sizeof(homes));
-    const std::uint32_t result = AI_Army_AssignSoldier(self, edx, player, soldier);
-    std::memcpy(self->home_areas[player], homes, sizeof(homes));
-    return result;
-}
-
-std::uint32_t __fastcall WrongDisbandWeakGroups(AiGroupOrders* self, void* /*edx*/) {
-    // Wrong: bowmen count as melee soldiers.
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        if (g_aiMapWorld.get()->players[player].active != kComputerControlled) {
-            continue;
-        }
-        for (std::uint32_t group = kFirstGroup; group <= kLastGroup; ++group) {
-            const std::uint32_t index = player * kUnitGroups + group;
-            const auto length = static_cast<std::uint32_t>(ListLength(g_aiMapWorld, index));
-            if (length <= static_cast<std::uint32_t>(self->group_size[player] / 4) && length != 0 &&
-                TargetBuilding(index) == 0) {
-                DisbandGroup(player, group);
-            }
-            CGameData* world = g_aiMapWorld;
-            const auto members = static_cast<std::uint32_t>(ListLength(world, index));
-            bool melee = false;
-            for (std::uint32_t k = 0; k < members && !melee; ++k) {
-                const SettlerType type = world->settlers[ListMembers(world, index)[k]].art;
-                melee = IsMeleeSoldier(type) || type == SettlerType::Bowman1;
-            }
-            if (members != 0 && !melee) {
-                DisbandGroup(player, group);
-            }
-        }
-    }
-    return reinterpret_cast<std::uint32_t>(&self->gather_positions);
-}
-
-std::uint32_t __fastcall WrongReturnGroupHome(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                              std::uint32_t group) {
-    // Wrong: sends a group of one member too.
-    const std::uint32_t index = player * kUnitGroups + group;
-    std::int32_t& length = ListLength(g_aiMapWorld, index);
-    if (length == 1) {
-        length = 2;
-        AI_Army_ReturnGroupHome(self, edx, player, group);
-        const std::uint32_t result = 0;
-        length = 1;
-        return result;
-    }
-    AI_Army_ReturnGroupHome(self, edx, player, group);
-    return 0;
-}
-
-std::int32_t __fastcall WrongFindSpareGroup(AiGroupOrders* self, void* edx, std::uint32_t player,
-                                            std::uint32_t building, std::uint8_t anyDelay) {
-    // Wrong: the building's y instead of x twice ("fixes" the quirk the other way).
-    const std::uint32_t saved = g_aiMapWorld.get()->buildings[building].x;
-    g_aiMapWorld.get()->buildings[building].x = g_aiMapWorld.get()->buildings[building].y;
-    const std::int32_t result = AI_Army_FindSpareGroup(self, edx, player, building, anyDelay);
-    g_aiMapWorld.get()->buildings[building].x = static_cast<std::uint16_t>(saved);
-    return result;
-}
-
-void __fastcall WrongRebuild(AiGroupOrders* self, void* edx) {
-    // Wrong: forgets the hunters.
-    AiHunterVector* hunters = g_aiHunterVectors;
-    HunterEntry* ends[kPlayers];
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        ends[p] = hunters[p].end;
-        hunters[p].end = hunters[p].begin;
-    }
-    AI_Army_RebuildAssignedSettlers(self, edx);
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        hunters[p].end = ends[p];
-    }
-}
-
-void __fastcall WrongAssignIdle(AiGroupOrders* self, void* edx, std::uint32_t player) {
-    // Wrong: the mages first.
-    layout::Player& record = g_aiMapWorld.get()->players[player];
-    std::uint16_t saved[std::size(record.settler_lists)];
-    std::memcpy(saved, record.settler_lists, sizeof(saved));
-    std::memset(record.settler_lists, 0, sizeof(saved));
-    record.settler_lists[Value(SettlerType::Mage)] = saved[Value(SettlerType::Mage)];
-    AI_Army_AssignIdleUnits(self, edx, player);
-    std::memcpy(record.settler_lists, saved, sizeof(saved));
-    record.settler_lists[Value(SettlerType::Mage)] = 0;
-    AI_Army_AssignIdleUnits(self, edx, player);
-    record.settler_lists[Value(SettlerType::Mage)] = saved[Value(SettlerType::Mage)];
-}
-
-}  // namespace
-
-S3RE_TEST(AiArmyGroups_MatchOriginal) {
-    CompareGroupFunctions(ctx, OurGroupFunctions(), 4000);
-}
-
-S3RE_TEST(AiArmyGroups_ComparisonDetectsWrongImplementation) {
-    const auto probe = [&](auto change) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        GroupFunctions wrong = OurGroupFunctions();
-        change(wrong);
-        CompareGroupFunctions(quiet, wrong, 3000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    };
-    probe([](GroupFunctions& f) { f.countSpareGroups = &WrongCountSpareGroups; });
-    probe([](GroupFunctions& f) { f.moveLastGroupInto = &WrongMoveLastGroupInto; });
-    probe([](GroupFunctions& f) { f.assignSoldier = &WrongAssignSoldier; });
-    probe([](GroupFunctions& f) { f.disbandWeakGroups = &WrongDisbandWeakGroups; });
-    probe([](GroupFunctions& f) { f.returnGroupHome = &WrongReturnGroupHome; });
-    probe([](GroupFunctions& f) { f.findSpareGroup = &WrongFindSpareGroup; });
-    probe([](GroupFunctions& f) { f.rebuild = &WrongRebuild; });
-    probe([](GroupFunctions& f) { f.assignIdle = &WrongAssignIdle; });
-}
-
-// The constructors: on scratch copies (the army's on a buffer, with the
-// hunter vectors its Reset clears saved; ArmyState's on a buffer).
-S3RE_TEST(AiArmyConstructors_MatchOriginal) {
-    std::vector<std::uint8_t> vectorsStart(sizeof(AiHunterVector) * kPlayers);
-    const std::vector<std::uint8_t> savedVectors = Bytes(&g_aiHunterVectors.get(), vectorsStart.size());
-    const std::vector<std::uint8_t> savedMarker = Bytes(&g_aiCatapultHuntSteps.get(), sizeof(std::uint32_t[20]));
-    for (int i = 0; i < 40 && ctx.failures() == 0; ++i) {
-        std::vector<std::uint8_t> a(sizeof(AiGroupOrders) + 32), b;
-        ctx.rng().Fill(a.data(), a.size());
-        b = a;
-        ctx.rng().Fill(vectorsStart.data(), vectorsStart.size());
-        std::memcpy(&g_aiHunterVectors.get(), vectorsStart.data(), vectorsStart.size());
-        auto* ra = Original_AI_Army_Army(reinterpret_cast<AiGroupOrders*>(a.data()), nullptr);
-        const std::vector<std::uint8_t> vectorsA = Bytes(&g_aiHunterVectors.get(), vectorsStart.size());
-        std::memcpy(&g_aiHunterVectors.get(), vectorsStart.data(), vectorsStart.size());
-        auto* rb = AI_Army_Army(reinterpret_cast<AiGroupOrders*>(b.data()), nullptr);
-        bool same = S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
-        same &= S3RE_EXPECT(vectorsA == Bytes(&g_aiHunterVectors.get(), vectorsStart.size()));
-        same &= S3RE_EXPECT_EQ(reinterpret_cast<std::uint8_t*>(ra) - a.data(),
-                               reinterpret_cast<std::uint8_t*>(rb) - b.data());
-
-        std::vector<std::uint8_t> c(sizeof(AiArmyState) + 32), d;
-        ctx.rng().Fill(c.data(), c.size());
-        d = c;
-        auto* rc = Original_AI_ArmyState_ArmyState(reinterpret_cast<AiArmyState*>(c.data()), nullptr);
-        auto* rd = AI_ArmyState_ArmyState(reinterpret_cast<AiArmyState*>(d.data()), nullptr);
-        same &= S3RE_EXPECT_MEM_EQ(c.data(), d.data(), c.size());
-        same &= S3RE_EXPECT_EQ(reinterpret_cast<std::uint8_t*>(rc) - c.data(),
-                               reinterpret_cast<std::uint8_t*>(rd) - d.data());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        }
-    }
-    std::memcpy(&g_aiHunterVectors.get(), savedVectors.data(), savedVectors.size());
-    std::memcpy(&g_aiCatapultHuntSteps.get(), savedMarker.data(), savedMarker.size());
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

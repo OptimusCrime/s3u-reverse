@@ -1,6 +1,5 @@
 #pragma once
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 
@@ -17,12 +16,7 @@ namespace s3re::game {
 // Purpose: puts `next` into the shared slot in one step and returns the draw
 // data that was there.
 __forceinline DrawDataView* ExchangeDrawData(DrawDataView** slot, DrawDataView* next) noexcept {
-#if S3RE_64BIT()
     return std::atomic_ref<DrawDataView*>(*slot).exchange(next);
-#else
-    return reinterpret_cast<DrawDataView*>(g_importInterlockedExchange.get()(
-        reinterpret_cast<volatile std::int32_t*>(slot), reinterpret_cast<std::int32_t>(next)));
-#endif
 }
 
 }  // namespace s3re::game

@@ -62,8 +62,6 @@
 //   0x655454, the no-op 0x59f200, each entry erase 0x407b10 + _Tidy(true),
 //   operator delete).
 //
-// The strings' allocator bytes are uninitialized stack bytes in the
-// original (ours 0; never read).
 // Unwinding (funcinfo of the handler 0x63d6bb, 86 states): the local strings
 // and the vector, the memory of the map file, the members in reverse order,
 // the CDialog part and (most derived) the element, as the C++ compiler does
@@ -74,17 +72,13 @@
 #include "game/fileformats/map_file.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -92,15 +86,13 @@
 #include <initializer_list>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
-std::uint32_t __cdecl Crt_rand();                                         // msvc6/crt_random.cpp
+// Our replacements called here.
+std::int32_t Crt_sprintf(char* buffer, const char* format, ...);  // msvc6/crt_format.cpp
+std::uint32_t Crt_rand();                                         // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -112,7 +104,6 @@ constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kDetailText = 0x90094;  // raw-ok: a text id, not a world offset
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::int32_t kLineNewMap = 2033;
 constexpr std::int32_t kMinMapSize = 384;
 constexpr std::int32_t kMaxMapSize = 768;
 constexpr std::int32_t kMapSizeStep = 64;
@@ -125,7 +116,7 @@ constexpr PixelRect ValuePlace(std::int32_t top) { return Scaled(105, top, 145, 
 // A number as text, on the stack.
 struct NumberText {
     explicit NumberText(std::int32_t number) {
-        S3RE_CALL(0x0061f27e, msvc6::Crt_sprintf)(chars, texts::kIntFormat.c_str(), number);
+        msvc6::Crt_sprintf(chars, texts::kIntFormat.c_str(), number);
     }
     char chars[32];
 };
@@ -133,9 +124,6 @@ struct NumberText {
 // 0x4808d0: the map file; the ASSERT "lpMap".
 fileformats::CMapFile* NewMapFile() {
     auto* const map = new fileformats::CMapFile(0);
-    if (map == nullptr) {
-        S3RE_CALL(0x00610960, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
-    }
     return map;
 }
 
@@ -162,7 +150,7 @@ void SetUpRandomPage(CMapSelectDialog* dialog) {
     page.AddChild(&dialog->size_caption);
 
     fileformats::RandomMapChunk& settings = dialog->random_chunk;
-    settings.seed = static_cast<std::int32_t>(S3RE_CALL(0x0061f802, msvc6::Crt_rand)());
+    settings.seed = static_cast<std::int32_t>(msvc6::Crt_rand());
     settings.map_size = static_cast<std::uint32_t>(kMinMapSize);
     settings.field0c = 0;
     settings.symmetry = 0;
@@ -201,11 +189,13 @@ void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<msvc6::S
 
 }  // namespace
 
+// Purpose: Builds the "other maps" dialog of the game setup: the map type
+// tabs (random, single, multi, user, saved), the map list, the random-map
+// settings (size, two options, seed) and the saved-game info, with OK and
+// Cancel; fills the list for the first tab.
 CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    std::uint32_t showSavedTab)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCMapSelectDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCMapSelectDialog))),
-      CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
       owner(drawThread),
       graphics(graphicsData),
       tab_random(Place{TabPlace(0)}, 0x90033, 1, kTabStyle),
@@ -232,22 +222,18 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       saved_text2(Place{ValuePlace(45)}, &kNoCaption, kFont),
       saved_caption3(Place{CaptionPlace(55)}, 0x9012d, kFont),
       player_list(Scaled(105, 55, 145, 101), 0),
-      tab_functor(this, S3RE_CALL(0x00482fb0, CMapSelectDialog_OnTabButton)),
-      ok_functor(this, S3RE_CALL(0x00482c30, CMapSelectDialog_OnOk)),
-      cancel_functor(this, S3RE_CALL(0x00482c10, CMapSelectDialog_OnCancel)),
-      select_functor(this, S3RE_CALL(0x004833a0, CMapSelectDialog_OnMapSelected)),
+      tab_functor(this, ui::On<&CMapSelectDialog::OnTabButton>),
+      ok_functor(this, ui::On<&CMapSelectDialog::OnOk>),
+      cancel_functor(this, ui::On<&CMapSelectDialog::OnCancel>),
+      select_functor(this, ui::On<&CMapSelectDialog::OnMapSelected>),
       map_type(0),
-      directory(0),
-      map_name(0),
+      directory(),
+      map_name(),
       unk263c(0),
-      opened_name(0),
+      opened_name(),
       map_file(nullptr),
       map2654(nullptr),
       use_map2654(0) {
-    S3RE_PART_FUNCTION(CMapSelectDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMapSelectDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMapSelectDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMapSelectDialog_element);
     watcom::WCValOrderedVector<msvc6::String> items;
     map_file = NewMapFile();
     SetUpControls(this);
@@ -269,110 +255,6 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     UpdateMapTypeTabs();
 }
 
-S3RE_CONSTRUCT_PART(CMapSelectDialog, CMapSelectDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    menus::CDrawThread* owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
-
-// Purpose: Builds the "other maps" dialog of the game setup: the map type
-// tabs (random, single, multi, user, saved), the map list, the random-map
-// settings (size, two options, seed) and the saved-game info, with OK and
-// Cancel; fills the list for the first tab.
-CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                        menus::CDrawThread* owner, std::uint32_t showSavedTab,
-                                                        std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMapSelectDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, showSavedTab, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x0047fea0, CMapSelectDialog_Construct, decltype(&CMapSelectDialog_Construct),
-          Original_CMapSelectDialog_Construct, CMapSelectDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_dialog_test_kit.h): the bases, the members and the map
-// file are built for real; rand, the drop-down lists' SetItems (the entries
-// by contents), SetText of the seed, FillMapList and UpdateMapTypeTabs are
-// recording stubs. Now and then no memory for the map file.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-
-std::uint32_t __fastcall SetItemsStub(std::uint32_t self, void*, const watcom::VectorBase* items) {
-    const auto* const strings = static_cast<const msvc6::String*>(items->data);
-    for (std::uint32_t k = 0; k < items->length; ++k) {
-        kit::RecordText(0x004221d0, self, strings[k]);
-    }
-    const std::uint32_t length = items->length;
-    return kit::Record(0x004221d0, self, &length, 1, false);
-}
-std::uint32_t __fastcall SetTextStub(std::uint32_t self, void*, const msvc6::String* text) {
-    return kit::RecordText(0x00418b40, self, *text);
-}
-
-void Compare(test::Context& ctx, decltype(&CMapSelectDialog_Construct) ours, int cases) {
-    const kit::ListBoxFontStubs font;
-    kit::Stubs stubs;
-    stubs.Cdecl<0x0061f802, 0>()  // rand
-        .This<0x00427930, 1>()    // CDialog::SetCancelButton
-        .This<0x004821a0, 0>()    // CMapSelectDialog::FillMapList
-        .This<0x00482d00, 0>();   // CMapSelectDialog::UpdateMapTypeTabs
-    const test::ScopedJump setItems(0x004221d0, reinterpret_cast<const void*>(&SetItemsStub));  // CDropdown::SetItems
-    const test::ScopedJump setText(0x00418b40, reinterpret_cast<const void*>(&SetTextStub));    // CEditControl::SetText
-    const auto with = [](decltype(&CMapSelectDialog_Construct) fn) {
-        return [fn](CMapSelectDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            if (r.Chance(1, 8)) {
-                kit::g_dialogRun.failingSize = sizeof(fileformats::CMapFile);
-            }
-            const std::uint32_t showSavedTab = r.Chance(1, 2) ? r.Below(2) : r.Next32();
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), showSavedTab,
-                      mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CMapSelectDialog>(
-        ctx, "CMapSelectDialog", cases, 170, vbtables::kCMapSelectDialog, vbtables::kCMapSelectDialog_group,
-        with(Original_CMapSelectDialog_Construct), with(ours), [](CMapSelectDialog* dialog) {
-            // Bytes of the original's stack: the labels' and the strings' allocators.
-            for (ui::CStaticText* const label :
-                 {&dialog->size_caption, &dialog->detail_caption, &dialog->symmetry_caption, &dialog->seed_caption,
-                  &dialog->saved_caption1, &dialog->saved_text1, &dialog->saved_caption2, &dialog->saved_text2,
-                  &dialog->saved_caption3}) {
-                label->text.allocator = 0;
-            }
-            for (msvc6::String* const text :
-                 {static_cast<msvc6::String*>(&dialog->directory), static_cast<msvc6::String*>(&dialog->map_name),
-                  static_cast<msvc6::String*>(&dialog->opened_name)}) {
-                text->allocator = 0;
-            }
-        });
-}
-
-// Wrong: the random map's default size 448 instead of 384.
-CMapSelectDialog* __fastcall WrongConstruct(CMapSelectDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                            menus::CDrawThread* owner, std::uint32_t showSavedTab,
-                                            std::uint32_t mostDerived) {
-    CMapSelectDialog* const result = CMapSelectDialog_Construct(self, edx, graphics, owner, showSavedTab, mostDerived);
-    self->random_chunk.map_size = 448;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MapSelectDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CMapSelectDialog_Construct, 800);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(MapSelectDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0047fea0, CMapSelectDialog::CMapSelectDialog);
 
 }  // namespace s3re::game

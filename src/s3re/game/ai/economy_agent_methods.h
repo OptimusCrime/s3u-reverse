@@ -8,32 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(s3re::game::ai::EconomyAgent* self, void* edx);
-void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(s3re::game::ai::EconomyAgent* self, void* edx);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ai {
 
-__forceinline void EconomyAgent::AdjustSoldierShares() {
-    return S3RE_CALL(0x0056a840, s3re::game::T_ECONOMY_AGENT_AdjustSoldierShares)(this, nullptr);
-}
-__forceinline void EconomyAgent::ConsiderBuildings() {
-    return S3RE_CALL(0x0056a1a0, s3re::game::T_ECONOMY_AGENT_ConsiderBuildings)(this, nullptr);
-}
-__forceinline void EconomyAgent::DemolishSurplusResidence() {
-    return S3RE_CALL(0x0056a000, s3re::game::T_ECONOMY_AGENT_DemolishSurplusResidence)(this, nullptr);
-}
-__forceinline void EconomyAgent::PromoteSoldiers() {
-    return S3RE_CALL(0x0056a0f0, s3re::game::T_ECONOMY_AGENT_PromoteSoldiers)(this, nullptr);
-}
-__forceinline void EconomyAgent::UpdateMaterialShortages() {
-    return S3RE_CALL(0x0056aa60, s3re::game::T_ECONOMY_AGENT_UpdateMaterialShortages)(this, nullptr);
-}
 
 }  // namespace s3re::game::ai

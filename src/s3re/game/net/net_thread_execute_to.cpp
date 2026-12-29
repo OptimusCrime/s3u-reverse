@@ -30,11 +30,8 @@
 #include "game/framework/virtuals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
 
@@ -42,13 +39,11 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* self, void*,
-                                               std::int32_t index);    // game/net/net_small.cpp
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
+void Net_PtrVectorRemoveAt(watcom::PtrVector* self,
+                                    std::int32_t index);    // game/net/net_small.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -58,22 +53,11 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kRemoveAt = 0x004730c0;          // Net_PtrVectorRemoveAt(index)
-constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // ~CAcknowledgeType
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory(expression, file, line)
-constexpr std::uint32_t kRequestBytes = sizeof(net::CRequestType);  // 0x14
-constexpr std::uint32_t kLineRequest = 1420;
-constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
-    auto* const block = static_cast<net::CRequestType*>(msvc6::GameOperatorNew(kRequestBytes));
-    net::CRequestType* const key = block == nullptr ? nullptr : block->ConstructKey(entry->block[4], entry->block[5]);
-    if (key == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
-                                                             kLineRequest);
-    }
+    auto* const key = new net::CRequestType(entry->block[4], entry->block[5]);
     bool dropped = false;
     net::RequestVector& requests = view->requests_sorted;
     std::int32_t pos = 0;
@@ -91,201 +75,52 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
         }
     }
     if (!dropped) {
-        GameDebugLog(texts::kNetReq2Null);
+        DebugLog(texts::kNetReq2Null);
     }
     delete key;  // slot 0, the deleting destructor, with flags 1
 }
 
 }  // namespace
 
-void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message);
-using OnNetExecuteToFn = decltype(&CNetThread_OnNetExecuteTo);
-
-S3RE_HOOK(0x0046d370, CNetThread_OnNetExecuteTo, decltype(&CNetThread_OnNetExecuteTo), Original_CNetThread_OnNetExecuteTo,
-          CNetThread_OnNetExecuteTo);
+S3RE_METHOD(0x0046d370, net::NetThread::OnNetExecuteTo);
 
 // Purpose: Another player announced how far the game may execute: raises
 // the step the simulation may run to and drops the queued execute entries
 // (and the local player's matching requests) that step covers.
-void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::ExecuteToMessage* message) {
-    net::NetThread* const view = self;
-    if (self->ttp_refused != 0) {
-        if (self->debug_log != 0) {
-            GameDebugLog(texts::kNetExecuteToRefused);
+void net::NetThread::OnNetExecuteTo(const net::ExecuteToMessage* message) {
+    net::NetThread* const view = this;
+    if (ttp_refused != 0) {
+        if (debug_log != 0) {
+            DebugLog(texts::kNetExecuteToRefused);
         }
         return;
     }
     const std::uint32_t step = message->step;
-    if (self->last_step <= step) {
-        self->last_step = step;
+    if (last_step <= step) {
+        last_step = step;
     }
-    if (self->debug_log != 0) {
-        GameDebugLog(texts::kNetExecuteTo, message->step);
+    if (debug_log != 0) {
+        DebugLog(texts::kNetExecuteTo, message->step);
     }
     net::AcknowledgeVector* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
         net::CAcknowledgeType* const entry = executes->At(i);
-        if (entry->step > self->last_step) {
+        if (entry->step > last_step) {
             ++i;
             continue;
         }
-        if (entry->block[4] == self->local_index) {
+        if (entry->block[4] == local_index) {
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
-            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes->Plain(), nullptr, i);
+            Net_PtrVectorRemoveAt(executes->Plain(), i);
         }
         if (entry != nullptr) {
-            S3RE_CALL(kFreeEntry, CExecuteType_Destroy)(entry, nullptr);
+            CExecuteType_Destroy(entry);
             msvc6::GameOperatorDelete(entry);
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the thread at kThis in a random
-// buffer; 0..6 execute entries (steps around last_step, data with the
-// local index now and then) and 0..6 requests (fake objects, some null);
-// real: the key's constructor and deleting destructor, the remove-at;
-// recording stubs: operator new (a block in the buffer) and delete,
-// the entries' free, the request list's find (looks the key's bytes up
-// among the requests' or fails), DebugLog (format and, for "ExecuteTo",
-// its value). EAX not compared (the dispatcher ignores it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)); }
-
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::size_t kMessage = 0x0100;
-constexpr std::size_t kExecuteBlock = 0x0200;  // up to 8 pointers
-constexpr std::size_t kEntries = 0x0300;       // entries (8 bytes each)
-constexpr std::size_t kEntryData = 0x0400;     // their data (8 bytes each)
-constexpr std::size_t kRequestBlock = 0x0500;  // up to 8 pointers
-constexpr std::size_t kRequests = 0x0600;      // fake request objects (0x10 bytes each)
-constexpr std::size_t kNewBlock = 0x0800;
-constexpr std::size_t kVectorVtable = 0x3b00;
-
-bool g_findFails;
-
-std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a) {
-    const bool two = format == texts::kNetExecuteTo.address();
-    const std::uint32_t args[2] = {format, two ? a : 0};
-    return kit::Record(kDebugLog, 0, args, 2, false);
-}
-
-// The request list's find: request i matches the key when the key's
-// player byte (+4 of the CRequestType) equals i % 3.
-std::uint32_t __fastcall FindStub(std::uint32_t self, void*, std::uint32_t value, std::uint32_t mode,
-                                  std::uint32_t pos) {
-    const auto* const vector = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(self));
-    const std::uint32_t key = Words(value)[0];
-    const std::uint32_t player = Words(key)[1] & 0xff;
-    std::uint32_t found = 0;
-    if (!g_findFails) {
-        for (std::uint32_t i = 0; i < vector->length; ++i) {
-            if (i % 3 == player) {
-                Words(pos)[0] = i;
-                found = 1;
-                break;
-            }
-        }
-    }
-    const std::uint32_t args[4] = {Words(key)[1], Words(key)[2], mode, Words(pos)[0]};
-    kit::Record(0xf3000000u, self, args, 4, false);
-    return found;
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    if (call.callee == msvc6::kOperatorNew) {
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    }
-    return call.callee ^ call.self;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const auto base = reinterpret_cast<std::uintptr_t>(b);
-    auto* const self = reinterpret_cast<NetThread*>(b + kThis);
-    auto* const view = reinterpret_cast<net::NetThread*>(b + kThis);
-    self->ttp_refused = r.Chance(1, 6) ? 1 : 0;
-    self->debug_log = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
-    self->last_step = 100 + r.Below(10);
-    self->local_index = r.Below(3);
-    kit::Put(b, kMessage + 4, 95 + r.Below(20));
-    const std::uint32_t entries = r.Chance(1, 6) ? 0 : r.Below(7);
-    view->acknowledge_vector.data = reinterpret_cast<void**>(base + kExecuteBlock);
-    view->acknowledge_vector.length = entries;
-    view->acknowledge_vector.filled = static_cast<std::int32_t>(entries);
-    view->acknowledge_vector.capacity = 8;
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        kit::Link(b, kExecuteBlock + 4 * i, kEntries + 8 * i);
-        kit::Link(b, kEntries + 8 * i, kEntryData + 8 * i);
-        kit::Put(b, kEntries + 8 * i + 4, 98 + r.Below(14));
-        b[kEntryData + 8 * i + 4] = static_cast<std::uint8_t>(r.Below(3));
-        b[kEntryData + 8 * i + 5] = static_cast<std::uint8_t>(r.Below(256));
-    }
-    const std::uint32_t requests = r.Chance(1, 5) ? 0 : r.Below(7);
-    msvc6::StoreVtableWord(&view->requests_sorted, static_cast<std::uint32_t>(base + kVectorVtable));
-    kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->requests_sorted.data = reinterpret_cast<void**>(base + kRequestBlock);
-    view->requests_sorted.length = requests;
-    view->requests_sorted.filled = static_cast<std::int32_t>(requests + r.Below(2));
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        if (r.Chance(1, 6)) {
-            kit::Put(b, kRequestBlock + 4 * i, 0);
-        } else {
-            kit::FakeObject(b, kRequests + 0x10 * i);
-            kit::Link(b, kRequestBlock + 4 * i, kRequests + 0x10 * i);
-        }
-    }
-    g_findFails = r.Chance(1, 6);
-}
-
-void CompareAll(test::Context& ctx, OnNetExecuteToFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kFreeEntry, 0>().Cdecl<msvc6::kOperatorNew, 1>().Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&DebugLogStub));
-    kit::Compare(
-        ctx, "CNetThread::OnNetExecuteTo", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_OnNetExecuteTo(reinterpret_cast<NetThread*>(base + kThis), nullptr,
-                                                      reinterpret_cast<const net::ExecuteToMessage*>(base + kMessage));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr,
-                        reinterpret_cast<const net::ExecuteToMessage*>(base + kMessage));
-        },
-        0, Effect);
-}
-
-// Wrong: last_step not raised by the message.
-std::uint32_t __fastcall WrongExecuteTo(NetThread* self, void* edx, const net::ExecuteToMessage* message) {
-    net::ExecuteToMessage copy = *message;
-    copy.step = self->last_step > 0 ? self->last_step - 1 : 0;
-    CNetThread_OnNetExecuteTo(self, edx, &copy);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadExecuteTo_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetThread_OnNetExecuteTo), 400);
-}
-
-S3RE_TEST(NetThreadExecuteTo_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongExecuteTo), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -17,10 +17,8 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "game/framework/win32_internet_layout.h"
 
 #include <cstdint>
@@ -57,7 +55,7 @@ const WininetEntry kEntries[] = {
 };
 
 void MarkFailed(const GameText& message) {
-    GameDebugLog(message);
+    DebugLog(message);
     g_wininetLoadFailed.get() = 1;
 }
 
@@ -65,7 +63,7 @@ void MarkFailed(const GameText& message) {
 
 // Purpose: Loads wininet.dll and its functions the first time an Internet
 // handle is made (for the lobby's Internet code); logs what is missing.
-framework::CWininetLoader* __fastcall Win32_CWininetLoader_Construct(framework::CWininetLoader* self, void*) {
+framework::CWininetLoader* Win32_CWininetLoader_Construct(framework::CWininetLoader* self) {
     if (g_wininetLoadTried.get() != 0) {
         return self;
     }
@@ -89,147 +87,6 @@ framework::CWininetLoader* __fastcall Win32_CWininetLoader_Construct(framework::
     return self;
 }
 
-using ConstructFn = decltype(&Win32_CWininetLoader_Construct);
-S3RE_HOOK(0x006182c0, Win32_CWininetLoader_Construct, ConstructFn, Original_Win32_CWininetLoader_Construct,
-          Win32_CWininetLoader_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: LoadLibraryA and GetProcAddress replaced in S3.EXE's import table by
-// recording fakes (the module and each address null in some cases, by the
-// case and the call's index); the two flags and the six globals start random
-// (the flags mostly clear) and are restored afterwards. Compared: EAX, the
-// calls (names by contents), the DebugLog calls and the eight globals.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::vector<std::string>* g_wininetLog = nullptr;
-std::uint32_t g_wininetCase = 0;
-std::uint32_t g_wininetCalls = 0;
-
-std::uint32_t CallHash() {
-    std::uint32_t h = g_wininetCase ^ (++g_wininetCalls * 0x9E3779B9u);
-    h ^= h >> 13;
-    h *= 0x5bd1e995u;
-    return h ^ (h >> 15);
-}
-
-void* __stdcall FakeLoadLibraryA(const char* name) {
-    g_wininetLog->push_back(std::string("LoadLibraryA ") + name);
-    return CallHash() % 6 == 0 ? nullptr : reinterpret_cast<void*>(0x10000000u + (g_wininetCase & 0xff0000u));
-}
-
-void* __stdcall FakeGetProcAddress(void* module, const char* name) {
-    g_wininetLog->push_back("GetProcAddress " + std::to_string(reinterpret_cast<std::uintptr_t>(module)) + " " + name);
-    const std::uint32_t h = CallHash();
-    return h % 9 == 0 ? nullptr : reinterpret_cast<void*>(static_cast<std::uintptr_t>(h | 1));
-}
-
-struct LoaderState {
-    std::uint8_t tried;
-    std::uint8_t failed;
-    void* entries[6];
-    bool operator==(const LoaderState& o) const {
-        if (tried != o.tried || failed != o.failed) {
-            return false;
-        }
-        for (int i = 0; i < 6; ++i) {
-            if (entries[i] != o.entries[i]) {
-                return false;
-            }
-        }
-        return true;
-    }
-};
-
-LoaderState ReadState() {
-    LoaderState state{g_wininetLoadTried.get(), g_wininetLoadFailed.get(), {}};
-    for (int i = 0; i < 6; ++i) {
-        state.entries[i] = kEntries[i].target();
-    }
-    return state;
-}
-
-void WriteState(const LoaderState& state) {
-    g_wininetLoadTried.get() = state.tried;
-    g_wininetLoadFailed.get() = state.failed;
-    for (int i = 0; i < 6; ++i) {
-        kEntries[i].target() = state.entries[i];
-    }
-}
-
-struct LoaderRun {
-    std::uint32_t eax;
-    std::vector<std::string> log;
-    std::vector<DebugLogCall> debugLog;
-    LoaderState after;
-};
-
-LoaderRun RunLoader(ConstructFn fn, const LoaderState& start, std::uint32_t object) {
-    LoaderRun run{};
-    WriteState(start);
-    g_wininetLog = &run.log;
-    g_wininetCalls = 0;
-    {
-        DebugLogRecorder recorder;
-        run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(test::AnyPointer(object), nullptr)));
-        run.debugLog = recorder.Take();
-    }
-    g_wininetLog = nullptr;
-    run.after = ReadState();
-    return run;
-}
-
-int CompareLoader(test::Context& ctx, ConstructFn candidate, int cases) {
-    const LoaderState saved = ReadState();
-    LoadLibraryAImport fakeLoad = &FakeLoadLibraryA;
-    GetProcAddressImport fakeGet = &FakeGetProcAddress;
-    test::PatchBytes(g_importLoadLibraryA.address(), &fakeLoad, 4);
-    test::PatchBytes(g_importGetProcAddress.address(), &fakeGet, 4);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        LoaderState start{};
-        start.tried = static_cast<std::uint8_t>(ctx.rng().Chance(1, 6) ? 1 + ctx.rng().Below(255) : 0);
-        start.failed = static_cast<std::uint8_t>(ctx.rng().Chance(1, 6) ? 1 + ctx.rng().Below(255) : 0);
-        for (void*& entry : start.entries) {
-            entry = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        }
-        g_wininetCase = ctx.rng().Next32();
-        const std::uint32_t object = ctx.rng().Next32();
-        const LoaderRun expected = RunLoader(Original_Win32_CWininetLoader_Construct, start, object);
-        const LoaderRun actual = RunLoader(candidate, start, object);
-        if (!S3RE_EXPECT_EQ(expected.eax, actual.eax) || !S3RE_EXPECT(expected.log == actual.log) ||
-            !S3RE_EXPECT(expected.debugLog == actual.debugLog) || !S3RE_EXPECT(expected.after == actual.after)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            ++failures;
-        }
-    }
-    test::UnpatchBytes(g_importGetProcAddress.address());
-    test::UnpatchBytes(g_importLoadLibraryA.address());
-    WriteState(saved);
-    return failures;
-}
-
-// Wrong: checks InternetCloseHandle's address too.
-framework::CWininetLoader* __fastcall WrongLoader(framework::CWininetLoader* self, void* edx) {
-    Win32_CWininetLoader_Construct(self, edx);
-    if (g_wininetInternetCloseHandle.get() == nullptr && g_wininetLoadFailed.get() == 0) {
-        g_wininetLoadFailed.get() = 1;
-    }
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(WininetLoader_MatchOriginal) {
-    CompareLoader(ctx, &Win32_CWininetLoader_Construct, 3000);
-}
-
-S3RE_TEST(WininetLoader_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareLoader(probe, &WrongLoader, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x006182c0, Win32_CWininetLoader_Construct);
 
 }  // namespace s3re::game

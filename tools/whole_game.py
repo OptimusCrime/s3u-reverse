@@ -92,9 +92,8 @@ OVERRIDE_COLUMNS = ["address", "source"] + META
 RUN_COLUMNS = ["source"] + META
 SOURCE_RE = re.compile(r"(replay|save|random|lobby|lan|menu|mission|spells|save-during-run|save-load-back|scripted):\S.*")
 
-# S3RE_HOOK(address, name, FnType, original, replacement) and variants.
-HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED|HOOK_UNVERIFIED_ALWAYS)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)\s*,"
-                     r"\s*[^,]+,\s*\w+\s*,\s*([\w:]+)\s*\)")
+# S3RE_FUNCTION(address, function) and S3RE_METHOD.
+HOOK_RE = re.compile(r"S3RE_(FUNCTION|METHOD)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
 
 # Evidence categories of a verified function.
 SEEN, TESTS_ONLY, UNMEASURED = "whole_game", "tests_only", "unmeasured"
@@ -276,8 +275,9 @@ def hooks() -> dict[str, tuple[int, str, str]]:
     found = {}
     for path in sorted(SOURCE_DIR.rglob("*.cpp")):
         text = path.read_text(encoding="utf-8")
-        for kind, address, name, replacement in HOOK_RE.findall(text):
-            found[name] = (int(address, 16), kind, replacement.split("::")[-1])
+        for kind, address, function in HOOK_RE.findall(text):
+            name = function.split("::")[-1]
+            found[name] = (int(address, 16), kind, name)
     return found
 
 
@@ -321,7 +321,7 @@ def call_graph() -> tuple[dict, dict[str, int]]:
                 current = node(m.group(1))
                 if not line.rstrip().endswith((";", ",")) or "{" in line:
                     continue
-            if current is None or "S3RE_HOOK" in line or line.lstrip().startswith("//"):
+            if current is None or "S3RE_FUNCTION" in line or line.lstrip().startswith("//"):
                 continue
             for call in word.finditer(line):
                 name = call.group(1)

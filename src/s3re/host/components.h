@@ -11,8 +11,7 @@ namespace s3re::host {
 bool NewOwnObject(const void* classId, void** object);
 
 // Purpose: gets ready before the game asks for them. On Windows it also puts ours in front of
-// CoCreateInstance: always in the 64-bit build (which has no DirectPlay, and no 16-bit display
-// modes), in the 32-bit direct build with S3RE_OWN_DISPLAY=1 and S3RE_OWN_NETWORK=1.
+// CoCreateInstance (64-bit programs have no DirectPlay and no 16-bit display modes).
 void InstallOwnObjects();
 
 }  // namespace s3re::host

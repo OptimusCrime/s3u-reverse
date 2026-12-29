@@ -42,15 +42,12 @@
 // part and, most derived, the element, as the C++ compiler does for ours.
 
 #include "game/call.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "registration.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -80,10 +77,12 @@ void LimitLength(ui::CEditControl& edit, std::uint32_t length) {
 
 }  // namespace
 
+// Purpose: Builds the lobby's "create group" dialog: input lines for the
+// group's name and description (and its password on the larger view) and
+// three buttons: OK, Cancel and the one that switches to the larger view.
 CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CScreenElement(
-          (S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCreateGroupDialog_group),
-           S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreateGroupDialog))),
+          ),
       CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),
       graphics(graphicsData),
@@ -99,12 +98,8 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
       third_button(Place{Scaled(55, 79, 80, 85)}, kThirdText, 0, kButtonGfx),
-      ok_functor(this, S3RE_CALL(0x0043e510, CCreateGroupDialog_OnConfirm)),
-      third_functor(this, S3RE_CALL(0x0043e770, CCreateGroupDialog_OnThirdButton)) {
-    S3RE_PART_FUNCTION(CCreateGroupDialog_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreateGroupDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCreateGroupDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCreateGroupDialog_element);
+      ok_functor(this, ui::On<&CCreateGroupDialog::OnConfirm>),
+      third_functor(this, ui::On<&CCreateGroupDialog::OnThirdButton>) {
     third_button.click_functor = &third_functor;
     ok_button.click_functor = &ok_functor;
     cancel_button.command_id = kCancelResult;
@@ -128,74 +123,9 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
-S3RE_CONSTRUCT_PART(CCreateGroupDialog, CCreateGroupDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    menus::CDrawThread* owner, std::uint32_t mostDerived);
+S3RE_METHOD(0x0043d9a0, CCreateGroupDialog::CCreateGroupDialog);
 
-// Purpose: Builds the lobby's "create group" dialog: input lines for the
-// group's name and description (and its password on the larger view) and
-// three buttons: OK, Cancel and the one that switches to the larger view.
-s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateGroupDialog* dialog, void*,
-                                                                        gfx::CGraphicsData* graphics,
-                                                                        s3re::game::menus::CDrawThread* owner,
-                                                                        std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreateGroupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x0043d9a0, CCreateGroupDialog_Construct, decltype(&CCreateGroupDialog_Construct), Original_CCreateGroupDialog_Construct,
-          CCreateGroupDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CCreateGroupDialog_Construct) ours, int cases) {
-    const auto with = [](decltype(&CCreateGroupDialog_Construct) fn) {
-        return [fn](CCreateGroupDialog* dialog, test::Rng&, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), mostDerived);
-        };
-    };
-    // The captions' allocator bytes: copies of the strings', see above.
-    const auto normalize = [](CCreateGroupDialog* dialog) {
-        for (CStaticText* const caption :
-             {&dialog->name_caption, &dialog->description_caption, &dialog->password_caption}) {
-            caption->text.allocator = 0;
-        }
-    };
-    kit::CompareDialogConstructors<CCreateGroupDialog>(
-        ctx, "CCreateGroupDialog", cases, 60, vbtables::kCCreateGroupDialog, vbtables::kCCreateGroupDialog_group,
-        with(Original_CCreateGroupDialog_Construct), with(ours), normalize);
-}
-
-// Wrong: the third caption is added to the group too.
-CCreateGroupDialog* __fastcall WrongConstruct(CCreateGroupDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                              menus::CDrawThread* owner, std::uint32_t mostDerived) {
-    CCreateGroupDialog* const result = CCreateGroupDialog_Construct(self, edx, graphics, owner, mostDerived);
-    self->CScreenGroup::AddChild(&self->password_caption);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyCreateGroupDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCreateGroupDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(LobbyCreateGroupDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

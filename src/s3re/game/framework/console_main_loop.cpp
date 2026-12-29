@@ -42,62 +42,29 @@
 // DIDEVICEOBJECTDATA entries of the original's frame (uninitialized; only
 // 2 are ever asked for); `code` is uninitialized until ProcessMessage
 // writes it (it does when it returns 1).
-//
-// The catches are SEH __except handlers (they run after the inner frames
-// are unwound, as the original's catch blocks do). The rethrow raises the
-// same pointer with the same throw info again (_CxxThrowException), which
-// is what the original's `throw;` does.
 
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/main_window_layout.h"
-#include "msvc6/throw.h"
 #include "system/compiler.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
-                                                     void*);  // framework/main_window_input.cpp
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
-                                               const framework::DirectInputEvent* data);  // framework/main_window.cpp
-std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
+// Our replacements called here.
+std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 
 namespace {
-
-constexpr std::uintptr_t kWindowActive = 0x004120d0;       // GameConfig::HasDirectDraw (folded: the byte +0x30)
-constexpr std::uintptr_t kHasBufferedData = 0x005ba260;    // DirectX::CDIMouse::HasBufferedData
-constexpr std::uintptr_t kReadBufferedData = 0x005ba290;   // DirectX::CDIMouse::ReadBufferedData
-constexpr std::uintptr_t kOnMouseData = 0x0045ce10;        // CSiedlerMainWindow::OnMouseData
-constexpr std::uintptr_t kFlushMouseDelta = 0x0045ce90;    // CSiedlerMainWindow::FlushMouseDelta
-constexpr std::uintptr_t kReleaseCursorClip = 0x0045d2a0;  // CSiedlerMainWindow::ReleaseCursorClip
-constexpr std::uintptr_t kDIAcquire = 0x005b9f90;          // DirectX::CDirectInputDevice::DIAcquire
-constexpr std::uintptr_t kIsActive = 0x005b8c40;           // DirectX::CApplication::IsActive
-constexpr std::uintptr_t kHasPendingMessage = 0x0060d9e0;  // Win32::CMessageQueue::HasPendingMessage
-constexpr std::uintptr_t kProcessMessage = 0x0060d740;     // Win32::CMessageQueue::ProcessMessage
 
 constexpr std::uint32_t kInputLost = 0x8007001Eu;    // DIERR_INPUTLOST
 constexpr std::uint32_t kNotAcquired = 0x8007000Cu;  // DIERR_NOTACQUIRED
@@ -107,7 +74,6 @@ constexpr std::size_t kEventSlots = 16;              // the original's buffer
 constexpr std::uint32_t kWaitForever = 0xffffffffu;
 constexpr std::uint32_t kWaitArgument = 0xff;
 
-constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
 
 // One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
 using MouseEvent = framework::DirectInputEvent;
@@ -120,58 +86,29 @@ framework::CMessageQueue* QueueOf(CConsoleThread* thread) {
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
-// A caught CDirectInputException*: the adjusted pointer for the handler,
-// and the thrown pointer and throw info for the rethrow.
-struct CaughtInput {
-    framework::CException* object = nullptr;
-    void* thrown = nullptr;
-    const msvc6::ThrowInfo* info = nullptr;
-};
-
-int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
-                                                             kCDirectInputExceptionPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    caught->object = match.object;
-    caught->thrown = match.thrown;
-    caught->info = match.info;
-    return msvc6::kCaught;
-}
-
-[[noreturn]] void Rethrow(const CaughtInput& caught) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    void* thrown = caught.thrown;
-    msvc6::ThrowObject(&thrown, caught.info);
-    S3RE_UNREACHABLE();
-}
-
 // 0x40495b..0x404982 (and 0x404a9c..): the mouse acquired again; its own
 // CDirectInputException is deleted and forgotten.
 void TryAcquire(CConsoleThread* thread) {
-    CaughtInput caught;
-    S3RE_TRY_CATCH {
+    try {
         thread->mouse->DIAcquire();
-    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught.object);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* exception) {
+        delete exception;
+    }
 }
 
-// The catch blocks 0x404909 / 0x404a4e.
-void HandleInputError(CConsoleThread* thread, const CaughtInput& caught) {
-    auto* const exception = caught.object;
+// The catch blocks 0x404909 / 0x404a4e (called from them: other errors go on).
+void HandleInputError(CConsoleThread* thread, framework::CDirectInputException* exception) {
     if (exception->GetCode() == kInputLost) {
-        msvc6::DeleteCaughtException(caught.object);
-        S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
+        delete exception;
+        thread->main_window->ReleaseCursorClip();
         return;
     }
     if (exception->GetCode() == kNotAcquired) {
-        msvc6::DeleteCaughtException(caught.object);
+        delete exception;
         TryAcquire(thread);
         return;
     }
-    Rethrow(caught);
+    throw;
 }
 
 // 0x4048b6..0x404907: the buffered mouse events to the window.
@@ -195,16 +132,15 @@ void DropMouseEvents(CConsoleThread* thread, MouseEvent* events) {
 }
 
 void GuardedMouseEvents(CConsoleThread* thread, MouseEvent* events, bool feed) {
-    CaughtInput caught;
-    S3RE_TRY_CATCH {
+    try {
         if (feed) {
             FeedMouseEvents(thread, events);
         } else {
             DropMouseEvents(thread, events);
         }
-    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
-        HandleInputError(thread, caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* exception) {
+        HandleInputError(thread, exception);
+    }
 }
 
 // 0x40489c..0x4048ac: until the mouse has new data or the thread a message.
@@ -218,7 +154,7 @@ void WaitForMouse(CConsoleThread* thread) {
 // passes the buffered DirectInput mouse events to the window and handles
 // the window messages; otherwise it empties the mouse buffer and waits for
 // the next message. Returns the WM_QUIT exit code.
-std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+std::uint32_t CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part) {
     CConsoleThread* const thread = framework::ObjectFromThread(part);
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
@@ -229,13 +165,13 @@ std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<CCons
             thread->main_window->FlushMouseDelta();
             while (AlOf(QueueOf(thread)->HasPendingMessage())) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
-                    S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
+                    thread->main_window->ReleaseCursorClip();
                     PostQuit(static_cast<std::int32_t>(code));
                 }
             }
             continue;
         }
-        if (AlOf(S3RE_CALL(kIsActive, DirectX_CApplication_IsActive)(thread, nullptr))) {
+        if (AlOf(DirectX_CApplication_IsActive(thread))) {
             GuardedMouseEvents(thread, events, false);
         }
         if (QueueOf(thread)->ProcessMessage(&code) ==
@@ -245,217 +181,10 @@ std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<CCons
     }
 }
 
-using MainFn = decltype(&CConsoleThread_Main);
-S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main, CConsoleThread_Main);
+S3RE_FUNCTION(0x00404860, CConsoleThread_Main);
 
 std::uint32_t CConsoleThread::Main() {
-    return CConsoleThread_Main(framework::ThreadOverridePlace(this), nullptr);
+    return CConsoleThread_Main(framework::ThreadOverridePlace(this));
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: every callee is a recording fake (ScopedJump; PostQuitMessage
-// through its import slot); answers come from the case's seed and the
-// call's index, so both versions see the same world as long as they make
-// the same calls. After kCallLimit calls the fakes steer the loop to its
-// end (window inactive, a WM_QUIT). One or two calls per case may throw a
-// CDirectInputException* (codes INPUTLOST, NOTACQUIRED or another, which
-// is rethrown) or a Win32::CHResult* (passes through); the exceptions are
-// scene objects whose vtable records slot 0 (the delete). Compared: the
-// call log (with the 16 bytes of every event passed to the window), the
-// scene, EAX and what was thrown.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-constexpr std::uint32_t kSlotMouseWait = 8;  // the mouse's +4 subobject: slot 2 (byte offset)
-
-constexpr std::size_t kThreadOffset = 0x200;
-constexpr std::size_t kVbTableOffset = 0x1000;
-constexpr std::size_t kWindowOffset = 0x1100;
-constexpr std::size_t kMouseOffset = 0x1200;
-constexpr std::size_t kExceptionOffset = 0x1300;  // the thrown objects (0x40 bytes each)
-constexpr std::uint32_t kCallLimit = 300;
-
-struct MainCase {
-    std::uint32_t seed = 0;
-    std::uint32_t throwAt[2] = {};    // call indexes that throw (0: none)
-    std::uint32_t throwCode[2] = {};  // the HRESULT at the exception's +0x18
-    bool foreign[2] = {};             // a Win32::CHResult* instead
-};
-MainCase g_mainCase;
-std::uint32_t g_mainCalls = 0;
-
-std::uint32_t MainHash(std::uint32_t k) {
-    std::uint32_t h = g_mainCase.seed ^ (k * 0x9E3779B9u);
-    h ^= h >> 15;
-    h *= 0x2C1B3C6Du;
-    h ^= h >> 12;
-    h *= 0x297A2D39u;
-    h ^= h >> 15;
-    return h;
-}
-
-void ThrowFromFake(int which) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    const std::size_t at = kExceptionOffset + 0x40 * static_cast<std::size_t>(which);
-    scene::Put32(at, scene::ThisVtableAddress());
-    scene::Put32(at + 0x18, g_mainCase.throwCode[which]);
-    void* thrown = scene::ScenePtr(at);
-    const msvc6::ThrowInfo* info =
-        g_mainCase.foreign[which] ? throw_info::kCHResultPointer : throw_info::kDirectInputException;
-    msvc6::ThrowObject(&thrown, info);
-}
-
-bool Limited() { return g_mainCalls >= kCallLimit; }
-
-// Logs the call, maybe throws; returns the call's hash.
-std::uint32_t MainStep(std::initializer_list<std::uint32_t> words) {
-    const std::uint32_t index = ++g_mainCalls;
-    scene::Log({0xca110000u | index});
-    scene::Log(words);
-    for (int which = 0; which < 2; ++which) {
-        if (index == g_mainCase.throwAt[which]) {
-            ThrowFromFake(which);
-        }
-    }
-    return MainHash(index);
-}
-
-std::uint32_t N(void* p) { return scene::Norm(Word(p)); }
-
-std::uint32_t __fastcall FakeWindowActive(void* self, void*) {
-    const std::uint32_t h = MainStep({1, N(self)});
-    return Limited() ? (h & 0xffffff00u) : (h % 3 != 0 ? (h | 1) : (h & 0xffffff00u));
-}
-std::uint32_t __fastcall FakeHasBufferedData(void* self, void*) {
-    const std::uint32_t h = MainStep({2, N(self)});
-    return Limited() ? 0 : (h % 3 == 0 ? 1 : 0);
-}
-std::uint32_t __fastcall FakeReadBufferedData(void* self, void*, MouseEvent* events, std::uint32_t count,
-                                             std::uint32_t flags) {
-    const std::uint32_t h = MainStep({3, N(self), N(events), count, flags});
-    const std::uint32_t n = h % 3;
-    for (std::uint32_t i = 0; i < n; ++i) {
-        events[i].offset = MainHash(h + i * 4);
-        events[i].value = MainHash(h + i * 4 + 1);
-        events[i].time = MainHash(h + i * 4 + 2);
-        events[i].sequence = MainHash(h + i * 4 + 3);
-    }
-    return n;
-}
-std::uint32_t __fastcall FakeOnMouseData(void* self, void*, const MouseEvent* event) {
-    const std::uint32_t h = MainStep(
-        {4, N(self), event->offset, event->value, event->time, event->sequence});
-    return h;
-}
-std::uint32_t __fastcall FakeFlushMouseDelta(void* self, void*) { return MainStep({5, N(self)}); }
-std::uint32_t __fastcall FakeReleaseCursorClip(void* self, void*) { return MainStep({6, N(self)}); }
-std::uint32_t __fastcall FakeDIAcquire(void* self, void*) { return MainStep({7, N(self)}); }
-std::uint32_t __fastcall FakeIsActive(void* self, void*) {
-    const std::uint32_t h = MainStep({8, N(self)});
-    return Limited() ? (h & 0xffffff00u) : (h % 2 == 0 ? 1 : 0);
-}
-std::uint32_t __fastcall FakeHasPendingMessage(void* self, void*) {
-    const std::uint32_t h = MainStep({9, N(self)});
-    return Limited() ? 0 : (h % 3 != 0 ? 1 : 0);
-}
-std::uint32_t __fastcall FakeProcessMessage(void* self, void*, std::uint32_t* code) {
-    const std::uint32_t h = MainStep({10, N(self)});
-    if (Limited() || h % 5 == 0) {
-        *code = h >> 8;
-        return kQuitMessage;
-    }
-    return h % 7 == 0 ? 2 : 0;
-}
-void __stdcall FakePostQuitMessage(std::int32_t code) { MainStep({11, static_cast<std::uint32_t>(code)}); }
-
-void SetPostQuitImport(PostQuitMessageImport value) {
-    DWORD old = 0;
-    VirtualProtect(&g_importPostQuitMessage, sizeof(value), PAGE_READWRITE, &old);
-    g_importPostQuitMessage.get() = value;
-    VirtualProtect(&g_importPostQuitMessage, sizeof(value), old, &old);
-}
-
-void MainCompare(test::Context& ctx, MainFn ours, int cases) {
-    test::ScopedJump j1(kWindowActive, reinterpret_cast<const void*>(&FakeWindowActive));
-    test::ScopedJump j2(kHasBufferedData, reinterpret_cast<const void*>(&FakeHasBufferedData));
-    test::ScopedJump j3(kReadBufferedData, reinterpret_cast<const void*>(&FakeReadBufferedData));
-    test::ScopedJump j4(kOnMouseData, reinterpret_cast<const void*>(&FakeOnMouseData));
-    test::ScopedJump j5(kFlushMouseDelta, reinterpret_cast<const void*>(&FakeFlushMouseDelta));
-    test::ScopedJump j6(kReleaseCursorClip, reinterpret_cast<const void*>(&FakeReleaseCursorClip));
-    test::ScopedJump j7(kDIAcquire, reinterpret_cast<const void*>(&FakeDIAcquire));
-    test::ScopedJump j8(kIsActive, reinterpret_cast<const void*>(&FakeIsActive));
-    test::ScopedJump j9(kHasPendingMessage, reinterpret_cast<const void*>(&FakeHasPendingMessage));
-    test::ScopedJump j10(kProcessMessage, reinterpret_cast<const void*>(&FakeProcessMessage));
-    const PostQuitMessageImport savedPostQuit = g_importPostQuitMessage.get();
-    SetPostQuitImport(&FakePostQuitMessage);
-    scene::ThisSlot(0, 1);               // the exceptions' deleting destructor (flags)
-    scene::ThisSlot(kSlotMouseWait, 2);  // the mouse's wait
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        const std::int32_t displacement = 0x20 + 4 * static_cast<std::int32_t>(fill.Below(64));
-        scene::Put32(kThreadOffset + 4, scene::SceneAt(kVbTableOffset));
-        scene::Put32(kVbTableOffset + 8, static_cast<std::uint32_t>(displacement));
-        scene::Put32(kThreadOffset + 0x54, scene::SceneAt(kWindowOffset));
-        scene::Put32(kThreadOffset + 0x5c, scene::SceneAt(kMouseOffset));
-        scene::Put32(kMouseOffset + 4, scene::ThisVtableAddress());
-        std::memcpy(initial, s, sizeof(initial));
-        g_mainCase.seed = fill.Next32();
-        for (int which = 0; which < 2; ++which) {
-            g_mainCase.throwAt[which] = fill.Chance(2, 3) ? 1 + fill.Below(120) : 0;
-            static const std::uint32_t kCodes[] = {kInputLost, kNotAcquired, kInputLost, kNotAcquired, 0x80004005u};
-            g_mainCase.throwCode[which] = kCodes[fill.Below(5)];
-            g_mainCase.foreign[which] = fill.Chance(1, 10);
-        }
-        auto* const part =
-            framework::ThreadOverridePlace<CConsoleThread>(test::AnyPointer(scene::ScenePtr(kThreadOffset)));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            g_mainCalls = 0;
-            return Original_CConsoleThread_Main(part, nullptr);
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            g_mainCalls = 0;
-            return ours(part, nullptr);
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CConsoleThread_Main", i)) {
-            break;
-        }
-    }
-    SetPostQuitImport(savedPostQuit);
-}
-
-// Wrong: a lost input does not release the cursor clip.
-std::uint32_t __fastcall WrongMain(framework::ThreadOverrideThis<CConsoleThread>* part, void* edx) {
-    const std::uint32_t saved = g_mainCase.throwCode[0];
-    if (g_mainCase.throwCode[0] == kInputLost && g_mainCase.throwAt[0] != 0 && !g_mainCase.foreign[0]) {
-        g_mainCase.throwCode[0] = kNotAcquired;
-    }
-    const std::uint32_t result = CConsoleThread_Main(part, edx);
-    g_mainCase.throwCode[0] = saved;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(ConsoleMainLoop_MatchOriginal) {
-    MainCompare(ctx, &CConsoleThread_Main, 1500);
-}
-
-S3RE_TEST(ConsoleMainLoop_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    MainCompare(probe, &WrongMain, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -40,15 +40,12 @@
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 // logic/draw_data.cpp
-msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
-// Our replacements called here (S3RE_CALL, game/call.h).
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+msvc6::String* String_ConstructEmpty(msvc6::String* self);
+// Our replacements called here.
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::events {
@@ -94,11 +91,7 @@ constexpr std::uint8_t kSaveAllowedSize = 8;
 constexpr std::uint32_t kSaveAllowedDwords = 2;
 constexpr std::uint32_t kSignal = 1;
 
-constexpr std::uint32_t kWholeString = 0xffffffff;
-
 // Callees by address.
-S3RE_CODE_CONSTANT std::uintptr_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);         // string() (allocator byte from this)
-constexpr std::uintptr_t kNarrowToWide = 0x0060b840;        // (ECX = out wstring, EDX = string)
 
 bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
@@ -113,12 +106,10 @@ void ShowTextMessage(Run& run, std::uint32_t textId) {
     char* buffer = run.frame->text;
     const char* format = g_gfxData.get()->TextAddress(textId, kAnyTextVariant);
     msvc6::Sprintf(buffer, format);
-    String text;
-    text.FromChars(buffer, kWholeString);
+    String text(buffer);
     WString wide;
-    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
+    game::NarrowToWideString(&wide, &text);
     ShowWideMessage(run, wide);
-    text.Destroy();
 }
 
 // 0x52e2ac..0x52e433: single player: the captions of the eight save slots
@@ -130,27 +121,22 @@ void ReadSaveSlotCaptions(Run& run) {
         String second;  // [F+0x1b0] (constructed in the original's order)
         String third;   // [F+0x1a0]
         String label;   // [F+0x190]
-        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&second, nullptr);
-        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&third, nullptr);
-        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&label, nullptr);
+        String_ConstructEmpty(&second);
+        String_ConstructEmpty(&third);
+        String_ConstructEmpty(&label);
         const auto valid = static_cast<std::uint8_t>(
             thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {
-            SlotCaption(thread, slot, 0)->AssignSubstr(&label, 0, g_stringNpos.get());
+            *SlotCaption(thread, slot, 0) = label;
             String withSeparator;  // [F+0x260]
             const String* joined = msvc6::Join(&withSeparator, &third, texts::kSaveSlotSeparator.c_str());
             String line;  // [F+0x2c0]
             const String* full = msvc6::Join(&line, joined, &second);
-            SlotCaption(thread, slot, 1)->AssignSubstr(full, 0, g_stringNpos.get());
-            line.Destroy();
-            withSeparator.Destroy();
+            *SlotCaption(thread, slot, 1) = *full;
         } else {
             SlotCaption(thread, slot, 0)->AssignTextOrEmpty(texts::kEmptySaveSlot.c_str());
             SlotCaption(thread, slot, 1)->AssignTextOrEmpty(texts::kEmpty.c_str());
         }
-        label.Destroy();
-        third.Destroy();
-        second.Destroy();
     }
     run.world()->ui_special_menu = kPageSlots;
     RefreshUi(run);

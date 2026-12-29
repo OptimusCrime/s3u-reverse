@@ -1,10 +1,9 @@
-// Where the direct build keeps what S3.EXE has in its data sections
+// Where the program keeps what S3.EXE has in its data sections
 // (standalone stage 3, steps 4 to 11; game/global_access.h): variables,
 // constant tables and texts with storage of their own. The host reads
 // S3.EXE's image data file into a block of memory; variables and tables are
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
-#include "common/word_size.h"
 #include "host/components.h"
 #include "system/environment_variables.h"
 #include "host/registry_view.h"
@@ -24,7 +23,6 @@
 
 namespace s3re::game {
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 namespace {
 
 // Everything of S3.EXE's data that has storage of its own in our program.
@@ -91,24 +89,18 @@ const Place* FindPlace(const std::vector<Place>& places, std::uintptr_t address)
 
 std::uintptr_t VariableAddress(std::uintptr_t address) {
     const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
-#if S3RE_64BIT()
     if (place != nullptr && place->widened && address != place->address) {
         S3RE_LOG("host: 0x%08x is inside a variable with pointers (0x%08x), which has another layout in 64 bits",
                  static_cast<unsigned>(address), static_cast<unsigned>(place->address));
         s3re::log::Close();
         KillProgram(0xC4);
     }
-#endif
     return place != nullptr ? place->storage + (address - place->address) : address;
 }
 
 bool CopiedAsItIs(std::uintptr_t address) {
     const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
     return place != nullptr && !place->widened;
-}
-
-bool InOurData(std::uintptr_t address) {
-    return FindPlace<&Place::storage>(OurPlaces().by_storage, address) != nullptr;
 }
 
 namespace {
@@ -137,7 +129,6 @@ std::uintptr_t AddTableString(std::uintptr_t address, const char* text) {
         place);
     return place.storage;
 }
-#endif
 
 }  // namespace s3re::game
 
@@ -147,7 +138,6 @@ namespace {
 
 constexpr std::uintptr_t kPreferredBase = 0x00400000;  // raw-ok: S3.EXE's image base
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 // What a constant is filled from: the table with its neighbours, or just
 // the table for dinput.lib's mouse format in S3.EXE's code section (its
 // neighbours are code, which we neither need nor store).
@@ -184,12 +174,10 @@ bool WidenRow(const Row& row, std::uint8_t* to) {
     }
     return std::all_of(from, from + row.original, [](std::uint8_t byte) { return byte == 0; });
 }
-#endif
 
 }  // namespace
 
 std::uintptr_t ImageBase() {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     static const std::uintptr_t base = [] {
         // (Set by this program itself: getenv would not see it on Windows.)
         char text[24] = {};
@@ -200,18 +188,12 @@ std::uintptr_t ImageBase() {
         return value != 0 ? static_cast<std::uintptr_t>(value) : kPreferredBase;
     }();
     return base;
-#else
-    return kPreferredBase;
-#endif
 }
 
 bool CopyOurData() {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #ifndef S3RE_PORTABLE  // (it answers the system's functions itself: src/portable/system)
     FillGameImports();
-#if S3RE_64BIT()
     host::InstallRegistryView();
-#endif
 #endif
     host::InstallOwnObjects();
     // The variables get their initial values.
@@ -242,12 +224,8 @@ bool CopyOurData() {
     S3RE_LOG("host: %u variables, %u constants and %u texts of our own", static_cast<unsigned>(count),
              static_cast<unsigned>(constantCount), static_cast<unsigned>(textCount));
     return true;
-#else
-    return false;
-#endif
 }
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 bool WidenOurData() {
     bool ok = true;
     const auto widen = [&ok](const auto& row, std::uint8_t* to) {
@@ -325,10 +303,8 @@ std::uint32_t ContentsStamp() {
     }
     return hash;
 }
-#endif
 
 void CheckVariables() {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     std::size_t count = 0;
     const game::GameVariableRow* const rows = game::GameVariables(&count);
     unsigned damaged = 0;
@@ -345,7 +321,6 @@ void CheckVariables() {
         }
     }
     S3RE_LOG("host: %u variables checked, %u written past their end", static_cast<unsigned>(count), damaged);
-#endif
 }
 
 }  // namespace s3re::host

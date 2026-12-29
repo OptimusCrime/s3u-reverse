@@ -20,335 +20,86 @@
 //   The flags are not cleared here (the constructor does). The try blocks'
 //   code after the first is in the rows 0x4115cc, 0x411605 and 0x411645
 //   (not real function starts). Caller: CConsoleThread::vf04.
-//
-// The catches are SEH __except handlers (msvc6::MatchPointerCatch); an
-// exception of another type passes on, and the objects' destructors run on
-// the way (C++ unwinding of DirectXProbes), as in the original.
 
+#include "game/framework/directx_sound_layout.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
-
-#if S3RE_WITH_TESTS
-#include <excpt.h>
-#endif
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                           const framework::Guid* guid);            // framework/directx_input.cpp
 
 namespace {
 
-constexpr std::uintptr_t kDrawConstruct = 0x005bead0;    // DirectX::CDirectDraw::CDirectDraw (verified)
-constexpr std::uintptr_t kPlayConstruct = 0x005c0700;    // DirectX::CDirectPlay::CDirectPlay
-constexpr std::uintptr_t kSoundConstruct = 0x005c1cc0;   // DirectX::CDirectSound::CDirectSound (verified)
-constexpr std::uintptr_t kInputConstruct = 0x005b9d80;   // DirectX::CDirectInputDevice::CDirectInputDevice
-constexpr std::uintptr_t kInputCreate = 0x005b9ec0;      // CDirectInputDevice::Create
-constexpr std::uintptr_t kInputRelease = 0x005b9f70;     // CDirectInputDevice::Release
-constexpr std::uintptr_t kDrawConnect = 0x005bec00;      // CDirectDraw::Connect (verified)
-constexpr std::uintptr_t kDrawDisconnect = 0x005bec50;   // CDirectDraw::Disconnect (verified)
-constexpr std::uintptr_t kPlayOpen = 0x005c0770;         // Render_sub_5c0770 (a CDirectPlay member)
-constexpr std::uintptr_t kPlayClose = 0x005c07d0;        // Render_sub_5c07d0 (a CDirectPlay member)
-constexpr std::uintptr_t kSoundConnect = 0x005c1d20;     // CDirectSound::Connect (verified)
-constexpr std::uintptr_t kSoundDisconnect = 0x005c1da0;  // CDirectSound::Disconnect (verified)
-constexpr std::uintptr_t kInputDestroy = 0x005b9e40;     // ~CDirectInputDevice
-constexpr std::uintptr_t kSoundDestroy = 0x005c1d00;     // ~CDirectSound (verified)
-constexpr std::uintptr_t kPlayDestroy = 0x005c0740;      // ~CDirectPlay
-constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verified)
-
-
-struct Catch {
-    const msvc6::rtti::TypeDescriptor* const& descriptor;  // (a reference: filled in by another file at the start)
-    const char* name;
-};
-const Catch kInputCatch{type_descriptor::kCDirectInputExceptionPointer, ".PAVCDirectInputException@DirectX@@"};
-const Catch kDrawCatch{type_descriptor::kCDirectDrawExceptionPointer, ".PAVCDirectDrawException@DirectX@@"};
-const Catch kPlayCatch{type_descriptor::kCDirectPlayExceptionPointer, ".PAVCDirectPlayException@DirectX@@"};
-const Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@"};
-
-int Filter(msvc6::Thrown record, const Catch& clause, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         input->Create(&g_guidSysMouse.get());
         input->Release();
         self->has_direct_input = 1;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kInputCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* exception) {
+        delete exception;
+    }
 }
 
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        S3RE_CALL(kDrawConnect, DirectX_CDirectDraw_Connect)(draw, nullptr, nullptr);
-        S3RE_CALL(kDrawDisconnect, DirectX_CDirectDraw_Disconnect)(draw, nullptr);
+    try {
+        DirectX_CDirectDraw_Connect(draw, nullptr);
+        DirectX_CDirectDraw_Disconnect(draw);
         self->has_direct_draw = 1;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kDrawCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectDrawException* exception) {
+        delete exception;
+    }
 }
 
 void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         play->Connect();
         const std::uint32_t version = play->version;
         play->Disconnect();
         self->directplay = version;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kPlayCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectPlayException* exception) {
+        delete exception;
+    }
 }
 
 void TrySound(GameConfig* self, framework::CDirectSound* sound) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         sound->Connect(0);
         sound->Disconnect();
         self->has_direct_sound = 1;
-    } S3RE_CATCH(Filter(S3RE_THROWN, kSoundCatch, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectSoundException* exception) {
+        delete exception;
+    }
 }
 
 }  // namespace
-
-// The four DirectX objects on the stack. The destructor runs at the end, and
-// also when an exception nobody here catches passes (as the original's
-// unwind map does: in the reverse order of construction).
-class DirectXProbes {
-public:
-    DirectXProbes() {
-        draw->Construct(0);
-        play->Construct();
-        sound->Construct();
-        input->Construct();
-    }
-    ~DirectXProbes() {
-        input->Destroy();
-        sound->Destroy();
-        play->Destroy();
-        draw->Destroy();
-    }
-    DirectXProbes(const DirectXProbes&) = delete;
-    DirectXProbes& operator=(const DirectXProbes&) = delete;
-
-    msvc6::ObjectBytes<framework::CDirectDraw> draw;
-    msvc6::ObjectBytes<framework::CDirectPlay> play;
-    msvc6::ObjectBytes<framework::CDirectSound> sound;
-    msvc6::ObjectBytes<framework::CDirectInputDevice> input;
-};
 
 // Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
 // DirectPlay (its version) and DirectSound work, by creating and releasing
 // each once.
-void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
-    DirectXProbes probes;
-    TryInput(self, probes.input.get());
-    TryDraw(self, probes.draw.get());
-    TryPlay(self, probes.play.get());
-    TrySound(self, probes.sound.get());
+void GameConfig::DetectDirectX() {
+    framework::CDirectDraw draw(nullptr);
+    framework::CDirectPlay play;
+    framework::CDirectSound sound;
+    framework::CDirectInputDevice input;
+    TryInput(this, &input);
+    TryDraw(this, &draw);
+    TryPlay(this, &play);
+    TrySound(this, &sound);
 }
 
-using DetectFn = decltype(&GameConfig_DetectDirectX);
-S3RE_HOOK(0x00411540, GameConfig_DetectDirectX, DetectFn, Original_GameConfig_DetectDirectX,
-          GameConfig_DetectDirectX);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// On a random configuration buffer with every callee a recording stub (the
-// objects' addresses are each function's own stack, so ECX is recorded by
-// which object it is). Per case each of the four try blocks may throw: a
-// stub inside it throws a real exception of the block's type (caught by
-// both) or, rarely, of another block's type (it passes through both;
-// caught by the test). Compared: the buffer, whether it threw, and the
-// calls (callee, object, arguments).
-
-namespace {
-
-struct DetectRun {
-    std::vector<std::uint8_t> config;
-    std::vector<std::uint32_t> calls;  // (callee, object index) pairs
-    bool threw = false;
-};
-
-std::vector<std::uint32_t>* g_detectCalls = nullptr;
-std::uint32_t g_throwAt = 0;     // the callee that throws (0: none)
-const msvc6::ThrowInfo* g_throwInfo = nullptr;  // the exception type it throws
-std::uintptr_t g_objects[4] = {};
-
-// The dummy exception object's scalar deleting destructor (deletes nothing).
-void* __fastcall DummyDelete(void* self, void*, std::uint32_t) {
-    return self;
-}
-
-void ThrowGameException(const msvc6::ThrowInfo* info) {
-    // A pointer to a dummy object with a vtable whose slot 0 deletes nothing.
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
-    void* thrown = nullptr;
-    if (info != 0) {
-        object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-        thrown = object;
-    }
-    msvc6::ThrowObject(&thrown, info);
-}
-
-std::uint32_t ObjectIndex(std::uintptr_t self) {
-    for (std::uint32_t k = 0; k < 4; ++k) {
-        if (self == g_objects[k]) {  // every call gets the object's start
-            return k;
-        }
-    }
-    return 0xff;
-}
-
-bool RunGuardedDetect(DetectFn fn, GameConfig* config) {
-    __try {
-        fn(config, nullptr);
-        return false;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return true;
-    }
-}
-
-template <std::uintptr_t Address, int N>
-void InstallRecorder(test::CalleeStubs& stubs) {
-    stubs.Install<N, Address>([](CGameData* world, std::uint32_t self, const std::uint32_t* args) -> std::uint32_t {
-        const std::uintptr_t object = reinterpret_cast<std::uintptr_t>(world) + self;
-        if (Address == kDrawConstruct || Address == kPlayConstruct || Address == kSoundConstruct ||
-            Address == kInputConstruct) {
-            const std::uint32_t slot = Address == kDrawConstruct ? 0 : Address == kPlayConstruct ? 1
-                                       : Address == kSoundConstruct ? 2 : 3;
-            g_objects[slot] = object;
-        }
-        g_detectCalls->insert(g_detectCalls->end(),
-                              {static_cast<std::uint32_t>(Address), ObjectIndex(object), N > 0 ? args[0] : 0});
-        if (g_throwAt == Address) {
-            ThrowGameException(g_throwInfo);
-        }
-        if (Address == kPlayOpen) {  // Connect sets the version, read directly after it
-            reinterpret_cast<framework::CDirectPlay*>(object)->version =
-                0x0600u + static_cast<std::uint32_t>(g_detectCalls->size());
-        }
-        return 0u;
-    });
-}
-
-DetectRun RunDetect(DetectFn fn, const std::vector<std::uint8_t>& start) {
-    DetectRun run;
-    run.config = start;
-    g_detectCalls = &run.calls;
-    std::memset(g_objects, 0, sizeof(g_objects));
-    {
-        test::CalleeStubs stubs;  // world 0: ECX recorded as it is
-        InstallRecorder<kDrawConstruct, 1>(stubs);
-        InstallRecorder<kPlayConstruct, 0>(stubs);
-        InstallRecorder<kSoundConstruct, 0>(stubs);
-        InstallRecorder<kInputConstruct, 0>(stubs);
-        InstallRecorder<kInputCreate, 1>(stubs);
-        InstallRecorder<kInputRelease, 0>(stubs);
-        InstallRecorder<kDrawConnect, 1>(stubs);
-        InstallRecorder<kDrawDisconnect, 0>(stubs);
-        InstallRecorder<kPlayOpen, 0>(stubs);
-        InstallRecorder<kPlayClose, 0>(stubs);
-        InstallRecorder<kSoundConnect, 1>(stubs);
-        InstallRecorder<kSoundDisconnect, 0>(stubs);
-        InstallRecorder<kInputDestroy, 0>(stubs);
-        InstallRecorder<kSoundDestroy, 0>(stubs);
-        InstallRecorder<kPlayDestroy, 0>(stubs);
-        InstallRecorder<kDrawDestroy, 0>(stubs);
-        run.threw = RunGuardedDetect(fn, reinterpret_cast<GameConfig*>(run.config.data()));
-    }
-    g_detectCalls = nullptr;
-    return run;
-}
-
-int CompareDetect(test::Context& ctx, DetectFn candidate, int cases) {
-    constexpr std::uintptr_t kThrowers[] = {kInputCreate, kInputRelease, kDrawConnect, kDrawDisconnect,
-                                            kPlayOpen,    kPlayClose,    kSoundConnect, kSoundDisconnect};
-    const msvc6::ThrowInfo* const kInfos[] = {throw_info::kDirectInputException, throw_info::kDirectInputException,
-                                         throw_info::kDirectDrawException,  throw_info::kDirectDrawException,
-                                         throw_info::kDirectPlayException,  throw_info::kDirectPlayException,
-                                         throw_info::kDirectSoundException, throw_info::kDirectSoundException};
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        std::vector<std::uint8_t> start(sizeof(GameConfig));
-        ctx.rng().Fill(start.data(), start.size());
-        g_throwAt = 0;
-        g_throwInfo = nullptr;
-        if (ctx.rng().Chance(3, 4)) {
-            const std::uint32_t k = ctx.rng().Below(8);
-            g_throwAt = kThrowers[k];
-            // Mostly the block's own type, sometimes another block's (not caught there).
-            g_throwInfo = ctx.rng().Chance(7, 8) ? kInfos[k] : kInfos[(k + 3) % 8];
-        }
-        const DetectRun expected = RunDetect(Original_GameConfig_DetectDirectX, start);
-        const DetectRun actual = RunDetect(candidate, start);
-        bool same = S3RE_EXPECT(expected.config == actual.config);
-        same = S3RE_EXPECT_EQ(expected.threw, actual.threw) && same;
-        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: thrower 0x%x", i, static_cast<unsigned>(g_throwAt));
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: DirectSound found even when its Connect throws.
-void __fastcall WrongDetect(GameConfig* self, void* edx) {
-    GameConfig_DetectDirectX(self, edx);
-    self->has_direct_sound = 1;
-}
-
-}  // namespace
-
-S3RE_TEST(GameConfigDetectDirectX_MatchesOriginal) {
-    CompareDetect(ctx, &GameConfig_DetectDirectX, 1000);
-}
-
-S3RE_TEST(GameConfigDetectDirectX_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareDetect(probe, &WrongDetect, 200) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00411540, GameConfig::DetectDirectX);
 
 }  // namespace s3re::game

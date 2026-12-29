@@ -120,50 +120,25 @@
 #include "game/framework/game_config_registry.h"
 #include "system/registry.h"
 
-#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/try_finally.h"
-#include "watcom/ptr_vector.h"
-#include "watcom/value_vectors.h"
-#include "watcom/error_hook.h"
 
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // ../watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CRegistryKey_QueryValue(framework::CRegistryKey* self, void* /*edx*/, const char* name, std::uint32_t* type, void* data, std::uint32_t* dataSize);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetValue(framework::CRegistryKey* self, void* /*edx*/, const char* name, std::uint32_t type, const void* data, std::uint32_t size);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
-                                                      msvc6::String value,
-                                                      std::uint32_t expand);      // framework/win32_registry.cpp
-void NoOp();                                                                      // ai/ai_constant_slots.cpp
-}  // namespace s3re::game
-
-namespace s3re::game::config_registry {
+using namespace config_registry;
 
 namespace {
 
@@ -176,107 +151,47 @@ constexpr std::uint32_t kRegBinary = 3;                  // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;            // "CampaignsPlus" holds the missions from 48 on
 constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD set, missions 0..23 count as done
 
-// The allocator byte the original takes from an uninitialized byte of its
-// frame (never copied into the configuration).
-constexpr std::uint8_t kFrameAllocator = 0;
-
-
 // The inlined c_str(): the text, or the static empty string.
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
-
-std::uint32_t Npos() { return g_stringNpos.get(); }
-
-// `std::string name(text)` as the original builds it: empty, then through
-// two constructed temporaries.
-void MakeName(String* name, const char* text) {
-    static constexpr std::uint8_t kAllocator = kFrameAllocator;
-    framework::MakeEmpty(name, kFrameAllocator);
-    framework::AssignThroughConstructors(name, text, &kAllocator);
-}
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
     return (key->ValueExists(CStr(name)) & 0xFF) != 0;
 }
 
 // The catch clauses of ReadSerial: Win32::CHResult*.
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
-
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // 0x40fba1..0x40fcbd, try block 1: the stored text. The inner __finally is
 // the original's unwind action for the name (0x630a48), run when any
 // exception leaves the block (before the catch clause runs, or on the way to
 // the caller for other types).
 void TryReadText(framework::CRegistryKey* key, String* raw) {
-    String name{};
-    bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        S3RE_TRY {
-            key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
-            if (ValueExists(key, g_serialValueName.get())) {
-                MakeName(&name, CStr(g_serialValueName.get()));
-                nameLive = true;
-                String value;
-                const auto* text = key->QueryString(&value, &name);
-                msvc6::String_AssignSubstr(raw, nullptr, text, 0, Npos());
-                framework::CallEraseAndFree(&value);
-                nameLive = false;
-                framework::CallEraseAndFree(&name);
-            }
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && nameLive) {
-                msvc6::String_Destroy(&name, nullptr);
-            }
-        } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    try {
+        key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        if (ValueExists(key, g_serialValueName.get())) {
+            *raw = key->QueryString(&g_serialValueName.get());
+        }
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 // 0x40fcde..0x40fdec, try block 2: the seed (unwind action 0x630a80 for the
 // name, as in try block 1).
-void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed) {
-    String name{};
-    bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        S3RE_TRY {
-            key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
-            if (ValueExists(key, g_seedValueName.get())) {
-                *found = true;
-                MakeName(&name, CStr(g_seedValueName.get()));
-                nameLive = true;
-                *seed = key->QueryDword(&name);
-                nameLive = false;
-                framework::CallEraseAndFree(&name);
+// Whether the seed was read; `exists` also when reading it failed.
+bool TryReadSeed(framework::CRegistryKey* key, std::uint32_t* seed, bool* exists = nullptr) {
+    try {
+        key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+        if (ValueExists(key, g_seedValueName.get())) {
+            if (exists != nullptr) {
+                *exists = true;
             }
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && nameLive) {
-                msvc6::String_Destroy(&name, nullptr);
-            }
-        } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-}
-
-// The inlined operator[] of the decoding loop (0x40fe2a): the buffer + i
-// after _Freeze, or the static empty string.
-char* DecodeSlot(String* s, std::uint32_t i) {
-    if (s->len >= i && s->ptr != nullptr) {
-        msvc6::String_Freeze(s, nullptr);
-        return s->ptr + i;
+            *seed = key->QueryDword(&g_seedValueName.get());
+            return true;
+        }
+    } catch (framework::CHResult* caught) {
+        delete caught;
     }
-    return g_stringNullBuffer.get();
+    return false;
 }
 
 }  // namespace
@@ -284,126 +199,60 @@ char* DecodeSlot(String* s, std::uint32_t i) {
 // Purpose: At startup, reads the serial number the game stored in the
 // registry (with the seed of its encoding); without a seed the serial is
 // taken as it is and marked to be stored encoded later.
-void __fastcall GameConfig_ReadSerial(GameConfig* self, void*) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+void GameConfig::ReadSerial() {
+    framework::CRegistryKey key;
     String raw;
-    framework::MakeEmpty(&raw, kFrameAllocator);
-    // An exception passing through to the caller destroys raw and the key
-    // (the original's unwind map).
-    S3RE_TRY {
-        bool found = false;
-        std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
-
-        TryReadText(key.get(), &raw);
-        key->Close();  // 0x40fcbd
-        TryReadSeed(key.get(), &found, &seed);
-        key->Close();  // 0x40fdec
-
-        if (!found) {
-            msvc6::String_AssignSubstr(&self->serial, nullptr, &raw, 0, Npos());
-            self->serial_unencoded = 1;
-        } else {
-            // 0x40fe21: the decoding loop. S3.EXE copies each byte onto
-            // itself (its xor with the keystream's low byte is patched out,
-            // see the header); the keystream (seed * 0xFED42531 per byte)
-            // has no effect.
-            for (std::uint32_t i = 0; i < raw.len; ++i) {
-                const char* source = DecodeSlot(&raw, i);
-                char* target = DecodeSlot(&raw, i);
-                *target = *source;
-            }
-            String serial;
-            framework::MakeEmpty(&serial, kFrameAllocator);
-            msvc6::String_AssignSubstr(&serial, nullptr, &raw, 0, raw.len / kSerialCopies);
-            msvc6::String_AssignSubstr(&self->serial, nullptr, &serial, 0, Npos());
-            framework::CallEraseAndFree(&serial);
-        }
-        (void)seed;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&raw, nullptr);
-            key->Destroy();
-        }
-    } S3RE_END;
-    framework::EraseAndFree(&raw);
-    key->Destroy();
+    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+    TryReadText(&key, &raw);
+    key.Close();  // 0x40fcbd
+    bool found = false;
+    TryReadSeed(&key, &seed, &found);
+    key.Close();  // 0x40fdec
+    if (!found) {
+        serial = raw;
+        serial_unencoded = 1;
+        return;
+    }
+    // S3.EXE goes through the text here without changing it: GOG replaced the
+    // step that decodes a character with two `nop`s (CLAUDE.md), so the seed
+    // isn't used.
+    String once;
+    once.AssignSubstr(&raw, 0, raw.len / kSerialCopies);
+    serial = once;
 }
 
-S3RE_HOOK(0x0040fb40, GameConfig_ReadSerial, decltype(&GameConfig_ReadSerial), Original_GameConfig_ReadSerial, GameConfig_ReadSerial);
+S3RE_METHOD(0x0040fb40, GameConfig::ReadSerial);
 
 // Purpose: Stores the serial number in the registry, encoded under a new
 // random seed, if it was read without one (the registry writer calls it
 // when the settings are saved).
-void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
-    String twice;
-    String thrice;
-    String fourTimes;
-    msvc6::String_ConcatString(&twice, &self->serial, &self->serial);
-    msvc6::String_ConcatString(&thrice, &twice, &self->serial);
-    msvc6::String_ConcatString(&fourTimes, &thrice, &self->serial);
-    String quad;
-    static constexpr std::uint8_t kAllocator = kFrameAllocator;
-    msvc6::String_FromSubstr(&quad, nullptr, &fourTimes, 0, 0xFFFFFFFFu, &kAllocator);
-    framework::CallEraseAndFree(&fourTimes);
-    framework::CallEraseAndFree(&thrice);
-    framework::CallEraseAndFree(&twice);
-
-    // A registry error passes through to the caller; on the way the
-    // original's unwind map (0x630b6d) destroys the live name, quad and the
-    // key.
-    String name{};
-    bool nameLive = false;
-    S3RE_TRY {
-        if (self->serial_unencoded != 0) {
-            const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
-            std::uint32_t keystream = seed;
-            for (std::uint32_t i = 0; i < quad.len; ++i) {
-                char* target = msvc6::String_At(&quad, nullptr, i);
-                const char* source = msvc6::String_At(&quad, nullptr, i);
-                *target = static_cast<char>(*source ^ static_cast<std::uint8_t>(keystream));
-                keystream *= kKeystreamMultiplier;
-            }
-
-            key->Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-            MakeName(&name, CStr(g_serialValueName.get()));
-            nameLive = true;
-            String value;  // the by-value argument; SetString frees it
-            msvc6::String_FromSubstrDefault(&value, nullptr, &quad, 0, 0xFFFFFFFFu);
-            using SetStringFn = std::uint32_t(__fastcall*)(framework::CRegistryKey*, void*, std::uint32_t name, String value,
-                                                           std::uint32_t expand);
-            S3RE_CALL(kKeySetString, Win32_CRegistryKey_SetString)(key.get(), nullptr, &name, value, 0);
-            nameLive = false;
-            framework::CallEraseAndFree(&name);
-            key->Close();
-
-            key->Create(ClassesRootKey(), CStr(g_clsidKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-            MakeName(&name, CStr(g_seedValueName.get()));
-            nameLive = true;
-            key->SetDword(&name, seed);
-            nameLive = false;
-            framework::CallEraseAndFree(&name);
-            key->Close();
-
-            self->serial_unencoded = 0;
-            self->campaign_ids_changed = 1;
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (nameLive) {
-                msvc6::String_Destroy(&name, nullptr);
-            }
-            msvc6::String_Destroy(&quad, nullptr);
-            key->Destroy();
-        }
-    } S3RE_END;
-    framework::CallEraseAndFree(&quad);
-    key->Destroy();
+void GameConfig::WriteSerial() {
+    if (serial_unencoded == 0) {
+        return;
+    }
+    String text;
+    for (std::uint32_t i = 0; i < kSerialCopies; ++i) {
+        text += serial;
+    }
+    const auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+    std::uint32_t keystream = seed;
+    for (std::uint32_t i = 0; i < text.len; ++i) {
+        char* const at = text.At(i);
+        *at = static_cast<char>(*at ^ static_cast<std::uint8_t>(keystream));
+        keystream *= kKeystreamMultiplier;
+    }
+    framework::CRegistryKey key;
+    key.Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.SetString(&g_serialValueName.get(), text);
+    key.Close();
+    key.Create(ClassesRootKey(), CStr(g_clsidKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    key.SetDword(&g_seedValueName.get(), seed);
+    key.Close();
+    serial_unencoded = 0;
+    campaign_ids_changed = 1;
 }
 
-S3RE_HOOK(0x0040ff70, GameConfig_WriteSerial, decltype(&GameConfig_WriteSerial), Original_GameConfig_WriteSerial, GameConfig_WriteSerial);
+S3RE_METHOD(0x0040ff70, GameConfig::WriteSerial);
 
 namespace {
 
@@ -414,10 +263,16 @@ struct CampaignValue {
     std::uint8_t bytes[kCampaignBufferBytes];
 };
 
+CampaignValue EmptyCampaignValue() {
+    CampaignValue value{};
+    value.size = kCampaignBufferBytes;
+    std::memcpy(value.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
+    return value;
+}
+
 // 0x4103fd..0x4104ac, try block 1 of ReadCampaigns: both binary values.
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         if (ValueExists(key, g_campaignsValueName.get())) {
             key->QueryValue(CStr(g_campaignsValueName.get()), &campaigns->type, campaigns->bytes, &campaigns->size);
@@ -427,36 +282,9 @@ void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaign
             key->QueryValue(CStr(g_campaignsPlusValueName.get()), &plus->type, plus->bytes, &plus->size);
             *found = true;
         }
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-}
-
-// 0x4104c6..0x41068e, try block 2 of ReadCampaigns: the seed (the name's
-// unwind action 0x630ba0 while QueryDword runs).
-void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
-    String name{};
-    bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        S3RE_TRY {
-            key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
-            if (ValueExists(key, g_seedValueName.get())) {
-                framework::MakeEmpty(&name, kFrameAllocator);
-                nameLive = true;
-                framework::AssignThroughAssigns(&name, CStr(g_seedValueName.get()), kFrameAllocator);
-                *seed = key->QueryDword(&name);
-                nameLive = false;
-                framework::EraseAndFree(&name);
-            }
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && nameLive) {
-                msvc6::String_Destroy(&name, nullptr);
-            }
-        } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 bool IsCampaignValue(const CampaignValue& value) {
@@ -480,223 +308,78 @@ bool MissionDone(const CampaignValue& value, std::int32_t mission) {
 }
 
 // The sorted vector's virtual find (slot 3) in its insert-position mode.
-constexpr std::int32_t kFindInsertPosition = 3;
-
-std::int32_t InsertPosition(watcom::VectorBase* ids, const std::int32_t* value) {
-    std::int32_t index = 0;
-    if (ids->length != 0) {
-        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
-                                                  std::int32_t occurrence, std::int32_t* index);
-        ids->Find(value, kFindInsertPosition, &index);
-    }
-    return index;
-}
-
-void CallErrorHook(watcom::VectorBase* ids) {
-    watcom::ErrorHook(ids);
-}
-
-// 0x4107f7..0x41089a: WCValOrderedVector<int>::insertAt inlined (as 0x428d10,
-// but growing through resize 0x429a00).
-void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t value) {
-    if (index > static_cast<std::int32_t>(ids->length)) {
-        CallErrorHook(ids);
-        index = static_cast<std::int32_t>(ids->length);
-    } else if (index < 0) {
-        CallErrorHook(ids);
-        index = 0;
-    }
-    if (ids->length == ids->capacity) {
-        CallErrorHook(ids);
-        if (ids->grow == 0) {
-            return;
-        }
-        const std::uint32_t capacity = ids->capacity + ids->grow;
-        using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
-        if (ids->Resize(capacity) == 0) {
-            return;
-        }
-        if (ids->length > capacity) {
-            ids->length = capacity;
-        }
-    }
-    // The original tests the slot's address for null, which is only possible
-    // for the first slot of a vector without a block.
-    auto* const elements = static_cast<std::int32_t*>(ids->data);
-    const std::int32_t length = static_cast<std::int32_t>(ids->length);
-    if (index == length) {
-        if (index != 0 || elements != nullptr) {
-            elements[index] = value;
-        }
-    } else {
-        elements[length] = elements[length - 1];
-        for (std::int32_t i = length - 2; i >= index; --i) {
-            elements[i + 1] = elements[i];
-        }
-        elements[index] = value;
-    }
-    ids->length += 1;
-    ids->filled += 1;
-}
-
 }  // namespace
 
 // Purpose: At startup, reads which campaign missions were won from the
 // registry (two coded bit sets) into the configuration's sorted id list.
-void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
-    S3RE_TRY {
-        CampaignValue campaigns{};
-        CampaignValue plus{};
-        std::memcpy(campaigns.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
-        std::memcpy(plus.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
-        campaigns.size = kCampaignBufferBytes;
-        plus.size = kCampaignBufferBytes;
-        bool found = false;
-        std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
+void GameConfig::ReadCampaigns() {
+    framework::CRegistryKey key;
+    CampaignValue campaigns = EmptyCampaignValue();
+    CampaignValue plus = EmptyCampaignValue();
+    bool found = false;
+    auto seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+    campaign_ids.Clear();
 
-        watcom::VectorBase* ids = &self->campaign_ids;
-        using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
-        ids->Resize(0);
-        ids->length = 0;
+    TryReadCampaignValues(&key, &campaigns, &plus, &found);
+    key.Close();  // 0x4104ac
+    if (found) {
+        TryReadSeed(&key, &seed);
+        key.Close();  // 0x41068e
 
-        TryReadCampaignValues(key.get(), &campaigns, &plus, &found);
-        key->Close();  // 0x4104ac
-        if (found) {
-            TryReadCampaignSeed(key.get(), &seed);
-            key->Close();  // 0x41068e
-
-            std::uint32_t keystream = seed;
-            if (IsCampaignValue(campaigns)) {
-                keystream = DecodeCampaignValue(&campaigns, keystream);
-                for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
-                    if (MissionDone(campaigns, mission)) {
-                        const std::int32_t index = InsertPosition(ids, &mission);
-                        watcom::IntVectorOf(ids)->InsertAt(index, &mission);
-                    }
+        const auto takeMissions = [this](const CampaignValue& value, std::int32_t base) {
+            for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
+                if (MissionDone(value, mission)) {
+                    campaign_ids.Insert(mission + base);
                 }
-                self->campaign_ids_changed = 0;
             }
-            if (IsCampaignValue(plus)) {
-                DecodeCampaignValue(&plus, keystream);
-                for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
-                    if (MissionDone(plus, mission)) {
-                        const std::int32_t id = mission + kPlusMissionBase;
-                        InsertAtInlined(ids, InsertPosition(ids, &id), id);
-                    }
-                }
-                self->campaign_ids_changed = 0;
-            }
+            campaign_ids_changed = 0;
+        };
+        std::uint32_t keystream = seed;
+        if (IsCampaignValue(campaigns)) {
+            keystream = DecodeCampaignValue(&campaigns, keystream);
+            takeMissions(campaigns, 0);
         }
-
-        // 0x4108bc
-        if ((self->HasMissionCD() & 0xFF) != 0) {
-            for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
-                self->SetCampaignId(id, 1);
-            }
+        if (IsCampaignValue(plus)) {
+            DecodeCampaignValue(&plus, keystream);
+            takeMissions(plus, kPlusMissionBase);
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            key->Destroy();
+    }
+    if ((HasMissionCD() & 0xFF) != 0) {
+        for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
+            SetCampaignId(id, 1);
         }
-    } S3RE_END;
-    key->Destroy();
+    }
 }
 
-S3RE_HOOK(0x00410370, GameConfig_ReadCampaigns, decltype(&GameConfig_ReadCampaigns), Original_GameConfig_ReadCampaigns,
-          GameConfig_ReadCampaigns);
+S3RE_METHOD(0x00410370, GameConfig::ReadCampaigns);
 
 namespace {
-
-// 0x410984..0x410acd, try block 1 of WriteCampaigns: the seed (the name's
-// unwind action 0x630be3 while QueryDword runs). False when the value is
-// missing or the block threw (the catch continuation 0x410aca clears the
-// flag).
-bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
-    bool found = false;
-    String name{};
-    bool nameLive = false;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        S3RE_TRY {
-            key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
-            if (ValueExists(key, g_seedValueName.get())) {
-                const char* text = CStr(g_seedValueName.get());
-                framework::MakeEmpty(&name, kFrameAllocator);
-                nameLive = true;
-                // Through two temporaries: assign(text, n) (0x4021c0), then
-                // string(that, 0, npos, al) (0x4078a0).
-                String fromText;
-                framework::MakeEmpty(&fromText, kFrameAllocator);
-                msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
-                String copy;
-                static constexpr std::uint8_t kAllocator = kFrameAllocator;
-                msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &kAllocator);
-                msvc6::String_AssignSubstr(&name, nullptr, &copy, 0, Npos());
-                msvc6::String_Tidy(&copy, nullptr, 1);
-                msvc6::String_Tidy(&fromText, nullptr, 1);
-                *seed = key->QueryDword(&name);
-                nameLive = false;
-                framework::CallEraseAndFree(&name);
-                found = true;
-            }
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && nameLive) {
-                msvc6::String_Destroy(&name, nullptr);
-            }
-        } S3RE_END;
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-        found = false;
-    } S3RE_CATCH_END
-    return found;
-}
-
-// The sorted vector's virtual find (slot 3) of an exact value: nonzero when
-// the vector holds it (its index written to *index).
-std::uint32_t FindId(watcom::VectorBase* ids, const std::int32_t* value, std::int32_t* index) {
-    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
-                                              std::int32_t occurrence, std::int32_t* index);
-    return ids->Find(value, 0, index);
-}
 
 // 0x410ae5 / 0x410bc5: each mission's byte (m * 7) % 53 gets a random value
 // (rand's low byte) whose bit (m & 7) says whether the id (m + base) is in
 // the list; a byte that comes out 0 is drawn again. Then the original looks
 // the id up once more (its result unused).
-void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32_t base) {
+void EncodeMissionBits(const watcom::WCValSortedVector<int>& ids, CampaignValue* value, std::int32_t base) {
     for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
         std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<std::int32_t>(kCampaignCodedBytes)];
         const auto bit = static_cast<std::uint8_t>(1 << (mission & 7));
-        std::int32_t id = mission + base;
-        std::int32_t index = 0;
+        const bool done = ids.Contains(mission + base);
         do {
-            slot = static_cast<std::uint8_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
-            index = 0;
-            if (ids->length != 0 && FindId(ids, &id, &index) != 0) {
-                slot = static_cast<std::uint8_t>(slot | bit);
-            } else {
-                slot = static_cast<std::uint8_t>(slot & ~bit);
-            }
+            slot = static_cast<std::uint8_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
+            slot = static_cast<std::uint8_t>(done ? slot | bit : slot & ~bit);
         } while (slot == 0);
-        index = 0;
-        if (ids->length != 0) {
-            FindId(ids, &id, &index);
-        }
     }
 }
 
 // 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         key->SetValue(CStr(g_campaignsValueName.get()), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
         key->SetValue(CStr(g_campaignsPlusValueName.get()), kRegBinary, plus->bytes, kCampaignBufferBytes);
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
 }
 
 }  // namespace
@@ -704,128 +387,62 @@ void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaig
 // Purpose: Stores which campaign missions were won in the registry (the two
 // coded bit sets ReadCampaigns reads), when the list changed and the seed of
 // the coding is there.
-void __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
-    S3RE_TRY {
-        CampaignValue campaigns{};
-        CampaignValue plus{};
-        std::memcpy(campaigns.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
-        std::memcpy(plus.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
-        if (self->campaign_ids_changed != 0) {
-            std::uint32_t seed = 0;  // (only read when found)
-            const bool found = TryReadWriteSeed(key.get(), &seed);
-            key->Close();  // 0x410acd
-            if (found) {
-                watcom::VectorBase* ids = &self->campaign_ids;
-                EncodeMissionBits(ids, &campaigns, 0);
-                EncodeMissionBits(ids, &plus, kPlusMissionBase);
-                // 0x410ca2: the same keystream as ReadCampaigns' decoding.
-                const std::uint32_t keystream = DecodeCampaignValue(&campaigns, seed);
-                DecodeCampaignValue(&plus, keystream);
-                TryWriteCampaignValues(key.get(), &campaigns, &plus);
-                key->Close();  // 0x410d65
-            }
-            self->campaign_ids_changed = 0;
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            key->Destroy();
-        }
-    } S3RE_END;
-    key->Destroy();
+void GameConfig::WriteCampaigns() {
+    if (campaign_ids_changed == 0) {
+        return;
+    }
+    framework::CRegistryKey key;
+    CampaignValue campaigns = EmptyCampaignValue();
+    CampaignValue plus = EmptyCampaignValue();
+    std::uint32_t seed = 0;  // (only read when found)
+    const bool found = TryReadSeed(&key, &seed);
+    key.Close();  // 0x410acd
+    if (found) {
+        EncodeMissionBits(campaign_ids, &campaigns, 0);
+        EncodeMissionBits(campaign_ids, &plus, kPlusMissionBase);
+        // 0x410ca2: the same keystream as ReadCampaigns' decoding.
+        const std::uint32_t keystream = DecodeCampaignValue(&campaigns, seed);
+        DecodeCampaignValue(&plus, keystream);
+        TryWriteCampaignValues(&key, &campaigns, &plus);
+        key.Close();  // 0x410d65
+    }
+    campaign_ids_changed = 0;
 }
 
-S3RE_HOOK(0x00410910, GameConfig_WriteCampaigns, decltype(&GameConfig_WriteCampaigns), Original_GameConfig_WriteCampaigns,
-          GameConfig_WriteCampaigns);
+S3RE_METHOD(0x00410910, GameConfig::WriteCampaigns);
 
 namespace {
 
-using SetStringFn = std::uint32_t(__fastcall*)(framework::CRegistryKey*, void*, std::uint32_t name, String value,
-                                               std::uint32_t expand);
 
 // How WriteSettings starts a value name's local string: _Tidy(false), or the
 // default constructor 0x407880.
-enum class NameStart { Tidy, Construct };
-
-// One "SetDword(name, value)" of WriteSettings with the name in a local
-// string: built through two constructed temporaries, erased (0x407b10) and
-// freed after the call, or destroyed (0x401b60) for the last one.
-void StoreDword(framework::CRegistryKey* key, String* name, bool* nameLive, const String& valueName, std::uint32_t value,
-                NameStart start, bool destroy) {
-    static constexpr std::uint8_t kAllocator = kFrameAllocator;
-    if (start == NameStart::Tidy) {
-        framework::MakeEmpty(name, kFrameAllocator);
-    } else {
-        msvc6::String_Default(name, nullptr, &kAllocator);
-    }
-    *nameLive = true;
-    framework::AssignThroughConstructors(name, CStr(valueName), &kAllocator);
-    key->SetDword(name, value);
-    *nameLive = false;
-    if (destroy) {
-        msvc6::String_Destroy(name, nullptr);
-    } else {
-        framework::CallEraseAndFree(name);
-    }
-}
 
 }  // namespace
 
 // Purpose: Stores the settings in the registry (player name, display and
 // mouse options, font, lobby banner, ...), with the serial number and the
 // campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
-void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
-    // An exception passing through destroys the live name and the key (the
-    // original's unwind map 0x630a08).
-    String name{};
-    bool nameLive = false;
-    S3RE_TRY {
-        key->Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
-        self->WriteSerial();
-
-        MakeName(&name, CStr(g_playerNameValueName.get()));
-        nameLive = true;
-        String playerName;  // the by-value argument; SetString frees it
-        msvc6::String_FromSubstrDefault(&playerName, nullptr, &self->player_name, 0, 0xFFFFFFFFu);
-        S3RE_CALL(kKeySetString, Win32_CRegistryKey_SetString)(key.get(), nullptr, &name, playerName, 0);
-        nameLive = false;
-        framework::CallEraseAndFree(&name);
-
-        StoreDword(key.get(), &name, &nameLive, g_clanFlagValueName.get(), self->clan_flag, NameStart::Tidy, false);
-        StoreDword(key.get(), &name, &nameLive, g_waitVBlankValueName.get(), self->bytes58[4], NameStart::Tidy, false);
-        StoreDword(key.get(), &name, &nameLive, g_resolutionValueName.get(), self->screen_layout, NameStart::Tidy,
-                   false);
-        StoreDword(key.get(), &name, &nameLive, g_introValueName.get(), self->unk060[0], NameStart::Construct, false);
-        StoreDword(key.get(), &name, &nameLive, g_gdiMouseValueName.get(), self->bytes58[1], NameStart::Construct,
-                   false);
-        StoreDword(key.get(), &name, &nameLive, g_gameZoneSelectionValueName.get(), self->game_zone_selection,
-                   NameStart::Construct, true);
-
-        key->SetDword(&g_firstLogonValueName.get(), self->first_logon);
-        String fontName;  // by value as well
-        msvc6::String_FromChars(&fontName, nullptr, CStr(self->font_name), 0xFFFFFFFFu);  // c_str() 0x411fc0
-        S3RE_CALL(kKeySetString, Win32_CRegistryKey_SetString)(key.get(), nullptr, &g_fontValueName.get(), fontName, 0);
-        key->SetDword(&g_fontSizeValueName.get(), self->font_size);
-        key->SetDword(&g_bannerIdValueName.get(), self->banner_ids[0]);
-        key->SetDword(&g_bannerSubIdValueName.get(), self->banner_ids[1]);
-        key->SetDword(&g_newbieValueName.get(), self->unk189);
-        key->Close();
-        self->WriteCampaigns();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (nameLive) {
-                msvc6::String_Destroy(&name, nullptr);
-            }
-            key->Destroy();
-        }
-    } S3RE_END;
-    key->Destroy();
+void GameConfig::WriteSettings() {
+    framework::CRegistryKey key;
+    key.Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    WriteSerial();
+    key.SetString(&g_playerNameValueName.get(), player_name);
+    key.SetDword(&g_clanFlagValueName.get(), clan_flag);
+    key.SetDword(&g_waitVBlankValueName.get(), bytes58[4]);
+    key.SetDword(&g_resolutionValueName.get(), screen_layout);
+    key.SetDword(&g_introValueName.get(), unk060[0]);
+    key.SetDword(&g_gdiMouseValueName.get(), bytes58[1]);
+    key.SetDword(&g_gameZoneSelectionValueName.get(), game_zone_selection);
+    key.SetDword(&g_firstLogonValueName.get(), first_logon);
+    key.SetString(&g_fontValueName.get(), font_name);
+    key.SetDword(&g_fontSizeValueName.get(), font_size);
+    key.SetDword(&g_bannerIdValueName.get(), banner_ids[0]);
+    key.SetDword(&g_bannerSubIdValueName.get(), banner_ids[1]);
+    key.SetDword(&g_newbieValueName.get(), unk189);
+    key.Close();
+    WriteCampaigns();
 }
 
-S3RE_HOOK(0x0040f4a0, GameConfig_WriteSettings, decltype(&GameConfig_WriteSettings), Original_GameConfig_WriteSettings,
-          GameConfig_WriteSettings);
+S3RE_METHOD(0x0040f4a0, GameConfig::WriteSettings);
 
-}  // namespace s3re::game::config_registry
+}  // namespace s3re::game

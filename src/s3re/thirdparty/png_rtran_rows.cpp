@@ -38,8 +38,7 @@
 //   indices remapped.
 
 #include "game/tables.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "thirdparty/png_struct.h"
 
 #include <cstdint>
@@ -85,48 +84,40 @@ void UnpackBits(std::uint8_t* row, std::uint32_t width, std::uint32_t bits, std:
 
 }  // namespace
 
-using RowFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row);
+void png_do_invert(PngRowInfo* info, std::uint8_t* row);
+void png_do_swap(PngRowInfo* info, std::uint8_t* row);
+void png_do_packswap(PngRowInfo* info, std::uint8_t* row);
+void png_do_strip_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t flags);
+void png_do_bgr(PngRowInfo* info, std::uint8_t* row);
+void png_do_unpack(PngRowInfo* info, std::uint8_t* row);
+void png_do_unshift(PngRowInfo* info, std::uint8_t* row, const PngColor8* sigBits);
+void png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row);
+void png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row);
+void png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags);
+void png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row);
+void png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
+                           const std::uint8_t* trans, std::int32_t numTrans);
+void png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans);
+void png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
+                   const std::uint8_t* ditherLookup);
 
-void __cdecl png_do_invert(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_swap(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_packswap(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_strip_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t flags);
-void __cdecl png_do_bgr(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_unpack(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_unshift(PngRowInfo* info, std::uint8_t* row, const PngColor8* sigBits);
-void __cdecl png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags);
-void __cdecl png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row);
-void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
-                                   const std::uint8_t* trans, std::int32_t numTrans);
-void __cdecl png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans);
-void __cdecl png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
-                           const std::uint8_t* ditherLookup);
-
-S3RE_HOOK(0x005a5e60, png_do_invert, decltype(&png_do_invert), Original_png_do_invert, png_do_invert);
-S3RE_HOOK(0x005a5e90, png_do_swap, decltype(&png_do_swap), Original_png_do_swap, png_do_swap);
-S3RE_HOOK(0x005a5ec0, png_do_packswap, decltype(&png_do_packswap), Original_png_do_packswap, png_do_packswap);
-using RowFlagsFn = decltype(&png_do_strip_filler);
-S3RE_HOOK(0x005a5f10, png_do_strip_filler, RowFlagsFn, Original_png_do_strip_filler, png_do_strip_filler);
-S3RE_HOOK(0x005a6120, png_do_bgr, decltype(&png_do_bgr), Original_png_do_bgr, png_do_bgr);
-S3RE_HOOK(0x005a7030, png_do_unpack, decltype(&png_do_unpack), Original_png_do_unpack, png_do_unpack);
-using UnshiftFn = decltype(&png_do_unshift);
-S3RE_HOOK(0x005a7160, png_do_unshift, UnshiftFn, Original_png_do_unshift, png_do_unshift);
-S3RE_HOOK(0x005a7340, png_do_read_swap_alpha, decltype(&png_do_read_swap_alpha), Original_png_do_read_swap_alpha, png_do_read_swap_alpha);
-S3RE_HOOK(0x005a7440, png_do_read_invert_alpha, decltype(&png_do_read_invert_alpha), Original_png_do_read_invert_alpha, png_do_read_invert_alpha);
-using ReadFillerFn = decltype(&png_do_read_filler);
-S3RE_HOOK(0x005a7550, png_do_read_filler, ReadFillerFn, Original_png_do_read_filler, png_do_read_filler);
-S3RE_HOOK(0x005a77b0, png_do_gray_to_rgb, decltype(&png_do_gray_to_rgb), Original_png_do_gray_to_rgb, png_do_gray_to_rgb);
-using ExpandPaletteFn = decltype(&png_do_expand_palette);
-S3RE_HOOK(0x005a8cf0, png_do_expand_palette, ExpandPaletteFn, Original_png_do_expand_palette, png_do_expand_palette);
-using ExpandFn = decltype(&png_do_expand);
-S3RE_HOOK(0x005a8f20, png_do_expand, ExpandFn, Original_png_do_expand, png_do_expand);
-using DitherFn = decltype(&png_do_dither);
-S3RE_HOOK(0x005a92b0, png_do_dither, DitherFn, Original_png_do_dither, png_do_dither);
+S3RE_FUNCTION(0x005a5e60, png_do_invert);
+S3RE_FUNCTION(0x005a5e90, png_do_swap);
+S3RE_FUNCTION(0x005a5ec0, png_do_packswap);
+S3RE_FUNCTION(0x005a5f10, png_do_strip_filler);
+S3RE_FUNCTION(0x005a6120, png_do_bgr);
+S3RE_FUNCTION(0x005a7030, png_do_unpack);
+S3RE_FUNCTION(0x005a7160, png_do_unshift);
+S3RE_FUNCTION(0x005a7340, png_do_read_swap_alpha);
+S3RE_FUNCTION(0x005a7440, png_do_read_invert_alpha);
+S3RE_FUNCTION(0x005a7550, png_do_read_filler);
+S3RE_FUNCTION(0x005a77b0, png_do_gray_to_rgb);
+S3RE_FUNCTION(0x005a8cf0, png_do_expand_palette);
+S3RE_FUNCTION(0x005a8f20, png_do_expand);
+S3RE_FUNCTION(0x005a92b0, png_do_dither);
 
 // Purpose: Inverts a black-and-white row (PNG_INVERT_MONO).
-void __cdecl png_do_invert(PngRowInfo* info, std::uint8_t* row) {
+void png_do_invert(PngRowInfo* info, std::uint8_t* row) {
     if (info->bit_depth != 1 || info->color_type != kGray) {
         return;
     }
@@ -136,7 +127,7 @@ void __cdecl png_do_invert(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Swaps the bytes of 16-bit samples (PNG_SWAP_BYTES).
-void __cdecl png_do_swap(PngRowInfo* info, std::uint8_t* row) {
+void png_do_swap(PngRowInfo* info, std::uint8_t* row) {
     if (info->bit_depth != 16) {
         return;
     }
@@ -150,7 +141,7 @@ void __cdecl png_do_swap(PngRowInfo* info, std::uint8_t* row) {
 
 // Purpose: Reverses the pixel order inside each byte of a 1/2/4-bit row
 // (PNG_PACKSWAP).
-void __cdecl png_do_packswap(PngRowInfo* info, std::uint8_t* row) {
+void png_do_packswap(PngRowInfo* info, std::uint8_t* row) {
     if (info->bit_depth >= 8) {
         return;
     }
@@ -167,7 +158,7 @@ void __cdecl png_do_packswap(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Removes the filler (or alpha) channel from a row.
-void __cdecl png_do_strip_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t flags) {
+void png_do_strip_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t flags) {
     const std::uint32_t width = info->width;
     const bool after = (flags & kPngFlagFillerAfter) != 0;
     const std::uint8_t* sp = row;
@@ -252,7 +243,7 @@ void __cdecl png_do_strip_filler(PngRowInfo* info, std::uint8_t* row, std::uint3
 }
 
 // Purpose: Swaps red and blue (PNG_BGR, for the Windows bitmap order).
-void __cdecl png_do_bgr(PngRowInfo* info, std::uint8_t* row) {
+void png_do_bgr(PngRowInfo* info, std::uint8_t* row) {
     if ((info->color_type & kPngColorMaskColor) == 0) {
         return;
     }
@@ -293,7 +284,7 @@ void __cdecl png_do_bgr(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Unpacks 1/2/4-bit samples to a byte each (PNG_PACK).
-void __cdecl png_do_unpack(PngRowInfo* info, std::uint8_t* row) {
+void png_do_unpack(PngRowInfo* info, std::uint8_t* row) {
     if (info->bit_depth >= 8) {
         return;
     }
@@ -310,7 +301,7 @@ void __cdecl png_do_unpack(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Shifts samples down to their significant bits (sBIT).
-void __cdecl png_do_unshift(PngRowInfo* info, std::uint8_t* row, const PngColor8* sigBits) {
+void png_do_unshift(PngRowInfo* info, std::uint8_t* row, const PngColor8* sigBits) {
     if (info->color_type == kPalette) {
         return;
     }
@@ -374,7 +365,7 @@ void __cdecl png_do_unshift(PngRowInfo* info, std::uint8_t* row, const PngColor8
 }
 
 // Purpose: Moves the alpha channel in front of the colour (PNG_SWAP_ALPHA).
-void __cdecl png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row) {
+void png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row) {
     const std::uint32_t width = info->width;
     std::uint8_t* sp = row + info->rowbytes;
     std::uint8_t* dp = sp;
@@ -419,7 +410,7 @@ void __cdecl png_do_read_swap_alpha(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Inverts the alpha channel (PNG_INVERT_ALPHA).
-void __cdecl png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row) {
+void png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row) {
     const std::uint32_t width = info->width;
     std::uint8_t* sp = row + info->rowbytes;
     std::uint8_t* dp = sp;
@@ -450,7 +441,7 @@ void __cdecl png_do_read_invert_alpha(PngRowInfo* info, std::uint8_t* row) {
 
 // Purpose: Adds a filler channel to grey and RGB rows (PNG_FILLER, e.g. RGB
 // to 32-bit pixels).
-void __cdecl png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags) {
+void png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags) {
     const std::uint32_t width = info->width;
     const std::uint8_t high = static_cast<std::uint8_t>(filler >> 8);
     const std::uint8_t low = static_cast<std::uint8_t>(filler);
@@ -544,7 +535,7 @@ void __cdecl png_do_read_filler(PngRowInfo* info, std::uint8_t* row, std::uint32
 }
 
 // Purpose: Expands grey rows to RGB (PNG_GRAY_TO_RGB).
-void __cdecl png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row) {
+void png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row) {
     if (info->bit_depth < 8 || (info->color_type & kPngColorMaskColor) != 0) {
         return;
     }
@@ -599,8 +590,8 @@ void __cdecl png_do_gray_to_rgb(PngRowInfo* info, std::uint8_t* row) {
 }
 
 // Purpose: Expands palette indices to RGB or RGBA pixels (PNG_EXPAND).
-void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
-                                   const std::uint8_t* trans, std::int32_t numTrans) {
+void png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const PngColor* palette,
+                           const std::uint8_t* trans, std::int32_t numTrans) {
     if (info->color_type != kPalette) {
         return;
     }
@@ -651,7 +642,7 @@ void __cdecl png_do_expand_palette(PngRowInfo* info, std::uint8_t* row, const Pn
 
 // Purpose: Expands low-depth grey to 8 bits and adds an alpha channel from
 // the transparent colour (PNG_EXPAND with tRNS).
-void __cdecl png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans) {
+void png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans) {
     const std::uint32_t width = info->width;
     if (info->color_type == kGray) {
         std::uint16_t gray = trans != nullptr ? trans->gray : 0;
@@ -770,8 +761,8 @@ void __cdecl png_do_expand(PngRowInfo* info, std::uint8_t* row, const PngColor16
 }
 
 // Purpose: Reduces RGB to palette indices (PaintLib asks for 8-bit output).
-void __cdecl png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
-                           const std::uint8_t* ditherLookup) {
+void png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
+                   const std::uint8_t* ditherLookup) {
     const std::uint32_t width = info->width;
     const bool rgb = info->color_type == kRgb && paletteLookup != nullptr && info->bit_depth == 8;
     const bool rgba = !rgb && info->color_type == kRgbAlpha && paletteLookup != nullptr && info->bit_depth == 8;
@@ -798,162 +789,5 @@ void __cdecl png_do_dither(PngRowInfo* info, std::uint8_t* row, const std::uint8
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Random row infos (mostly valid colour type / depth / channel combinations,
-// sometimes anything) and random rows; every function runs on a copy and the
-// row info and the whole buffer are compared.
-
-namespace {
-
-constexpr std::size_t kRowBytes = 8192;
-constexpr std::uint32_t kMaxWidth = 300;  // 16-bit RGBA: 8 bytes per pixel, expanded in place
-// The row starts inside the buffer: with inconsistent row infos the
-// backward loops reach up to 8 * width bytes before row + rowbytes.
-constexpr std::size_t kRowStart = 3000;
-
-struct RowFunctions {
-    RowFn invert, swap, packswap;
-    RowFlagsFn stripFiller;
-    RowFn bgr, unpack;
-    UnshiftFn unshift;
-    RowFn swapAlpha, invertAlpha;
-    ReadFillerFn readFiller;
-    RowFn grayToRgb;
-    ExpandPaletteFn expandPalette;
-    ExpandFn expand;
-    DitherFn dither;
-};
-
-constexpr int kRowOps = 14;
-
-struct RowCase {
-    PngRowInfo info;
-    std::uint8_t row[kRowBytes];
-};
-
-void RandomRowInfo(test::Rng& rng, PngRowInfo& info) {
-    static const std::uint8_t kTypes[] = {kGray, kRgb, kPalette, kGrayAlpha, kRgbAlpha};
-    static const std::uint8_t kDepths[] = {1, 2, 4, 8, 16};
-    info.color_type = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Below(8)) : kTypes[rng.Below(5)];
-    info.bit_depth = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Range(0, 17)) : kDepths[rng.Below(5)];
-    static const std::uint8_t kChannels[] = {1, 3, 1, 2, 0, 0, 4, 0};
-    info.channels = rng.Chance(1, 8) ? static_cast<std::uint8_t>(rng.Range(1, 4)) : kChannels[info.color_type & 7];
-    if (info.channels == 0) {
-        info.channels = 1;
-    }
-    info.width = rng.Chance(1, 20) ? rng.Below(2) : rng.Range(1, kMaxWidth);
-    info.pixel_depth = static_cast<std::uint8_t>(info.channels * info.bit_depth);
-    info.rowbytes = (info.width * info.pixel_depth + 7) >> 3;
-    if (rng.Chance(1, 20)) {
-        info.rowbytes = rng.Below(2048);
-    }
-}
-
-void RunRow(const RowFunctions& f, int op, RowCase& c, const std::uint8_t* extra, std::uint32_t x, std::uint32_t y) {
-    std::uint8_t* const row = c.row + kRowStart;
-    switch (op) {
-        case 0: f.invert(&c.info, row); break;
-        case 1: f.swap(&c.info, row); break;
-        case 2: f.packswap(&c.info, row); break;
-        case 3: f.stripFiller(&c.info, row, x); break;
-        case 4: f.bgr(&c.info, row); break;
-        case 5: f.unpack(&c.info, row); break;
-        case 6: f.unshift(&c.info, row, reinterpret_cast<const PngColor8*>(extra)); break;
-        case 7: f.swapAlpha(&c.info, row); break;
-        case 8: f.invertAlpha(&c.info, row); break;
-        case 9: f.readFiller(&c.info, row, x, y); break;
-        case 10: f.grayToRgb(&c.info, row); break;
-        case 11:
-            f.expandPalette(&c.info, row, reinterpret_cast<const PngColor*>(extra), (x & 1) != 0 ? extra + 768 : nullptr,
-                            static_cast<std::int32_t>(y % 300) - 20);
-            break;
-        case 12:
-            f.expand(&c.info, row, (x & 1) != 0 ? reinterpret_cast<const PngColor16*>(extra + 0x8000) : nullptr);
-            break;
-        default:
-            f.dither(&c.info, row, (x & 1) != 0 ? extra : nullptr, (x & 2) != 0 ? extra + 0x8000 : nullptr);
-            break;
-    }
-}
-
-void CompareRows(test::Context& ctx, const RowFunctions& candidate, int cases) {
-    const RowFunctions original{Original_png_do_invert,         Original_png_do_swap,
-                                Original_png_do_packswap,       Original_png_do_strip_filler,
-                                Original_png_do_bgr,            Original_png_do_unpack,
-                                Original_png_do_unshift,        Original_png_do_read_swap_alpha,
-                                Original_png_do_read_invert_alpha, Original_png_do_read_filler,
-                                Original_png_do_gray_to_rgb,    Original_png_do_expand_palette,
-                                Original_png_do_expand,         Original_png_do_dither};
-    auto a = std::make_unique<RowCase>();
-    auto b = std::make_unique<RowCase>();
-    std::vector<std::uint8_t> extra(0x8000 + 256);  // palette / lookup tables, colours at 0x8000
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(kRowOps));
-        ctx.rng().Fill(a.get(), sizeof(RowCase));
-        RandomRowInfo(ctx.rng(), a->info);
-        ctx.rng().Fill(extra.data(), extra.size());
-        if (op == 6) {
-            // Significant bits from 1 to the depth (0 would shift 16-bit samples by 16).
-            for (int k = 0; k < 5; ++k) {
-                extra[k] = static_cast<std::uint8_t>(ctx.rng().Range(1, a->info.bit_depth > 0 ? a->info.bit_depth : 1));
-            }
-        }
-        const std::uint32_t x = ctx.rng().Next32(), y = ctx.rng().Next32();
-        if (op == 12 && ctx.rng().Chance(1, 2)) {
-            // A transparent colour that some pixels have.
-            const std::uint8_t* pixel = a->row + kRowStart + ctx.rng().Below(16);
-            auto* colour = reinterpret_cast<PngColor16*>(extra.data() + 0x8000);
-            colour->gray = ctx.rng().Chance(1, 2) ? pixel[0] : static_cast<std::uint16_t>((pixel[0] << 8) | pixel[1]);
-            colour->red = pixel[0];
-            colour->green = pixel[1];
-            colour->blue = pixel[2];
-            std::memcpy(a->row + kRowStart + 3 * ctx.rng().Below(40), pixel, 3);
-        }
-        std::memcpy(b.get(), a.get(), sizeof(RowCase));
-        RunRow(original, op, *a, extra.data(), x, y);
-        RunRow(candidate, op, *b, extra.data(), x, y);
-        if (!S3RE_EXPECT_MEM_EQ(a.get(), b.get(), sizeof(RowCase))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, type %u, depth %u, channels %u, width %u", i, op,
-                     b->info.color_type, b->info.bit_depth, b->info.channels, b->info.width);
-            return;
-        }
-    }
-}
-
-// Wrong: png_do_read_filler writes the first pixel's filler byte too (the
-// 1.0.2 bug fixed).
-void __cdecl WrongReadFiller(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags) {
-    const bool fixable = info->color_type == kGray && info->bit_depth == 8 && (flags & kPngFlagFillerAfter) != 0;
-    png_do_read_filler(info, row, filler, flags);
-    if (fixable && info->width > 0) {
-        row[1] = static_cast<std::uint8_t>(filler);
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(PngRowTransforms_MatchOriginal) {
-    CompareRows(ctx,
-                {&png_do_invert, &png_do_swap, &png_do_packswap, &png_do_strip_filler, &png_do_bgr, &png_do_unpack,
-                 &png_do_unshift, &png_do_read_swap_alpha, &png_do_read_invert_alpha, &png_do_read_filler,
-                 &png_do_gray_to_rgb, &png_do_expand_palette, &png_do_expand, &png_do_dither},
-                14000);
-}
-
-S3RE_TEST(PngRowTransforms_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRows(probe,
-                {&png_do_invert, &png_do_swap, &png_do_packswap, &png_do_strip_filler, &png_do_bgr, &png_do_unpack,
-                 &png_do_unshift, &png_do_read_swap_alpha, &png_do_read_invert_alpha, &WrongReadFiller,
-                 &png_do_gray_to_rgb, &png_do_expand_palette, &png_do_expand, &png_do_dither},
-                14000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

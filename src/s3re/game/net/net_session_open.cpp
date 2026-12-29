@@ -28,28 +28,17 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kGetCaps = 0x005c0a20;           // DirectX::CDirectPlay::DPGetCaps (ours)
-constexpr std::uintptr_t kHumanPlayerCount = 0x00435ac0;  // GameSettings::HumanPlayerCount (ours)
-constexpr std::uintptr_t kRandomRaceAmazons = 0x00437450;  // GameSettings::RandomRaceAmazons (ours; AL)
-constexpr std::uintptr_t kGetInstance = 0x005bb200;       // DirectX::CRunningSession::GetInstance (ours)
-constexpr std::uintptr_t kOpen = 0x005bb840;              // DirectX::CGameNetSession::Open (ours)
 
 constexpr std::uint32_t kCapsBytes = 0x28;
 constexpr std::uint32_t kDescBytes = sizeof(framework::SessionDescription);  // 0x50
@@ -78,23 +67,16 @@ const char* TextOf(const msvc6::String* text) {
 
 }  // namespace
 
-using OpenGameFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, framework::CRunningSession* session,
-                                              const msvc6::String* name, const msvc6::String* password,
-                                              std::uint32_t isPrivate);
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
-                                              const msvc6::String* name, const msvc6::String* password,
-                                              std::uint32_t isPrivate);
-
-S3RE_HOOK(0x0046ff80, CNetSession_OpenGame, decltype(&CNetSession_OpenGame), Original_CNetSession_OpenGame, CNetSession_OpenGame);
+S3RE_METHOD(0x0046ff80, net::NetSession::OpenGame);
 
 // Purpose: Creates the game's DirectPlay session (as the host) or joins a
 // listed one, with the game's application GUID, name, password and version.
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re::game::framework::CRunningSession* session,
-                                              const msvc6::String* name, const msvc6::String* password,
-                                              std::uint32_t isPrivate) {
+std::uint32_t net::NetSession::OpenGame(s3re::game::framework::CRunningSession* session,
+                                        const msvc6::String* name, const msvc6::String* password,
+                                        std::uint32_t isPrivate) {
     DpCaps caps{};
     caps.size = kCapsBytes;
-    self->DPGetCaps(&caps, kGetCapsFlags);
+    DPGetCaps(&caps, kGetCapsFlags);
     framework::SessionDescription desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
@@ -107,7 +89,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
     desc.build[1] = g_buildInfo.get()[1];
     desc.version = static_cast<std::uint32_t>(g_versionNumber.get());
     desc.options = (static_cast<std::uint32_t>(g_gameSettings->RandomRaceAmazons()) & 0xff) != 0 ? 1 : 0;
-    const auto* const netSession = self;
+    const auto* const netSession = this;
     if (static_cast<std::int32_t>(netSession->version) >= kProtocolVersion && (caps.flags & kCapsGuaranteedSupported) == 0) {
         desc.flags |= kSessionDirectPlayProtocol;
     }
@@ -115,108 +97,10 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
         desc.flags |= kSessionPrivate;
     }
     if (session == 0) {
-        return self->Open(&desc, kOpenCreate);
+        return Open(&desc, kOpenCreate);
     }
     std::memcpy(&desc.instance, session->GetInstance(), sizeof(desc.instance));
-    return self->Open(&desc, kOpenJoin);
+    return Open(&desc, kOpenJoin);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kName = 0x2000;      // the name string (its buffer at 0x2100)
-constexpr std::size_t kPassword = 0x2010;  // the password string (its buffer at 0x2140)
-constexpr std::size_t kSession = 0x2200;   // the running session
-constexpr std::size_t kGuid = 0x2300;      // GetInstance's GUID
-
-std::uint32_t Hash(const std::uint8_t* bytes, std::uint32_t count, std::uint32_t seed) {
-    std::uint32_t hash = 0x811c9dc5u ^ seed;
-    for (std::uint32_t i = 0; i < count; ++i) {
-        hash = (hash ^ bytes[i]) * 16777619u;
-    }
-    return hash;
-}
-
-// GetCaps writes random flags into the caps; Open's EAX is a hash of the
-// whole session description (its pointers are buffer or image addresses,
-// the same in both runs); GetInstance returns the buffer's GUID.
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
-    const std::uint32_t h = call.callee * 2654435761u ^ call.args[0];
-    switch (call.callee) {
-    case kGetCaps: {
-        auto* const caps = reinterpret_cast<DpCaps*>(static_cast<std::uintptr_t>(raw[0]));
-        caps->flags = *reinterpret_cast<const std::uint32_t*>(kit::Current().base + 0x2400);
-        return h;
-    }
-    case kOpen:
-        return Hash(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(raw[0])), kDescBytes, raw[1]);
-    case kGetInstance:
-        return static_cast<std::uint32_t>(kit::Current().base + kGuid);
-    case kRandomRaceAmazons:
-        return *reinterpret_cast<const std::uint32_t*>(kit::Current().base + 0x2404);
-    default:
-        return h;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kThis + 0x0c, static_cast<std::uint32_t>(r.Range(2, 6)));
-    for (const std::size_t at : {kName, kPassword}) {
-        if (r.Chance(1, 3)) {
-            kit::Put(b, at + 4, 0);
-        } else {
-            kit::Link(b, at + 4, at == kName ? 0x2100 : 0x2140);
-        }
-    }
-    kit::Put(b, 0x2400, r.Chance(1, 2) ? 0x40 : r.Next32());
-}
-
-int Compare(test::Context& ctx, OpenGameFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kGetCaps, 2>().This<kHumanPlayerCount, 0>().This<kRandomRaceAmazons, 0>().This<kGetInstance, 0>().This<kOpen, 2>();
-    const auto call = [](OpenGameFn fn, std::uintptr_t base, test::Rng& r) {
-        auto* const session = r.Chance(1, 2) ? nullptr : reinterpret_cast<framework::CRunningSession*>(base + kSession);
-        return fn(test::AnyPointer(static_cast<std::uint32_t>(base + kThis)), nullptr, session,
-                  reinterpret_cast<const msvc6::String*>(base + kName),
-                  reinterpret_cast<const msvc6::String*>(base + kPassword), r.Chance(1, 2) ? 0 : r.Next32());
-    };
-    kit::Compare(
-        ctx, "OpenGame", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(Original_CNetSession_OpenGame, base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, 0xffffffffu, &Effects);
-    return ctx.failures() - before;
-}
-
-// Wrong: the protocol flag without the version check.
-std::uint32_t __fastcall WrongOpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
-                                       const msvc6::String* name, const msvc6::String* password,
-                                       std::uint32_t isPrivate) {
-    auto* const view = self;
-    const std::int32_t version = view->version;
-    view->version = kProtocolVersion;
-    const std::uint32_t result = CNetSession_OpenGame(self, edx, session, name, password, isPrivate);
-    view->version = version;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionOpen_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetSession_OpenGame, 4000), 0);
-}
-
-S3RE_TEST(NetSessionOpen_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongOpenGame), 4000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

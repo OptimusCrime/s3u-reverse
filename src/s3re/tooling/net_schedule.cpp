@@ -3,8 +3,7 @@
 // original) with commands give the same game (re/commands_lockstep.md,
 // "Command steps in network games").
 //
-// Tooling, also in original mode. Without the option both hooks just run
-// our function (or the original in original mode).
+// Tooling. Without the option both functions just run.
 //
 // How the game schedules a command: the issuing instance's net thread
 // turns the logic's 0x21 message into a request (CNetThread::OnLogicRequest
@@ -34,10 +33,9 @@
 #include "game/call.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/environment_variables.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -47,13 +45,9 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CNetThread_OnNetRequest(net::NetThread* self, void* edx, const std::uint8_t* message,
-                                                 std::uint32_t player);
-std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
-using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
-using OnLogicRequestFn = decltype(&CNetThread_OnLogicRequest);
-extern OnNetRequestFn Original_CNetThread_OnNetRequest;
-extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
+std::uint32_t CNetThread_OnNetRequest(net::NetThread* self, const std::uint8_t* message,
+                                      std::uint32_t player);
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
 
 }  // namespace s3re::game
 
@@ -63,7 +57,6 @@ namespace {
 
 using game::net::NetThread;
 
-S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep() (ours or the original)
 constexpr std::uint32_t kIssueStepOffset = 6;                // the request's bytes 6..7 (unused by the game)
 constexpr int kLoggedSchedules = 20;
 
@@ -82,14 +75,12 @@ bool g_localRequest = false;
 std::uint32_t g_localIssueStep = 0;
 int g_logged = 0;
 
-std::uint32_t RunLogicRequest(NetThread* self, void* edx, const std::uint8_t* message) {
-    return hooks::OriginalMode() ? game::Original_CNetThread_OnLogicRequest(self, edx, message)
-                                 : game::CNetThread_OnLogicRequest(self, edx, message);
+std::uint32_t RunLogicRequest(NetThread* self, const std::uint8_t* message) {
+    return game::CNetThread_OnLogicRequest(self, message);
 }
 
-std::uint32_t RunNetRequest(NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player) {
-    return hooks::OriginalMode() ? game::Original_CNetThread_OnNetRequest(self, edx, message, player)
-                                 : game::CNetThread_OnNetRequest(self, edx, message, player);
+std::uint32_t RunNetRequest(NetThread* self, const std::uint8_t* message, std::uint32_t player) {
+    return game::CNetThread_OnNetRequest(self, message, player);
 }
 
 // The request of the vector's last CRequestType gets the issuing step.
@@ -116,9 +107,9 @@ std::uint32_t Extend(std::uint16_t low, std::uint32_t reference) {
 
 }  // namespace
 
-std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message) {
+std::uint32_t OnLogicRequestWithTooling(NetThread* self, const std::uint8_t* message) {
     if (Delay() <= 0) {
-        return RunLogicRequest(self, edx, message);
+        return RunLogicRequest(self, message);
     }
     const std::uint32_t issue = self->player_steps[self->local_index];
     const watcom::VectorBase* const outgoing = self->outgoing.Plain();
@@ -127,7 +118,7 @@ std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, c
     const std::uint32_t queuedBefore = queued->length;
     g_localRequest = true;
     g_localIssueStep = issue;
-    const std::uint32_t result = RunLogicRequest(self, edx, message);
+    const std::uint32_t result = RunLogicRequest(self, message);
     g_localRequest = false;
     if (outgoing->length > outgoingBefore) {
         StampLast(outgoing, issue);
@@ -137,23 +128,22 @@ std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, c
     return result;
 }
 
-std::uint32_t __fastcall OnNetRequestWithTooling(NetThread* self, void* edx, const std::uint8_t* message,
-                                                 std::uint32_t player) {
+std::uint32_t OnNetRequestWithTooling(NetThread* self, const std::uint8_t* message,
+                                      std::uint32_t player) {
     const int delay = Delay();
     if (delay <= 0 || self->ttp_refused != 0) {
-        return RunNetRequest(self, edx, message, player);
+        return RunNetRequest(self, message, player);
     }
     std::uint16_t low = 0;
     std::memcpy(&low, message + kIssueStepOffset, 2);
     const std::uint32_t issue = g_localRequest ? g_localIssueStep : Extend(low, self->last_step);
     const std::int32_t target = static_cast<std::int32_t>(issue) + delay;
-    using MinStepFn = std::int32_t(__fastcall*)(NetThread*, void*);
-    const std::int32_t minStep = reinterpret_cast<MinStepFn>(kMinActivePlayerStep)(self, nullptr);
+    const std::int32_t minStep = self->MinActivePlayerStep();
     const std::int32_t ping = self->ping_steps22c;
     if (minStep == -1 || target < minStep + ping) {
         S3RE_LOG("net-schedule: missed: player %u, issued at %u, target %d, min step %d + ping %d (last %u)", player,
                  issue, target, minStep, ping, self->last_step);
-        return RunNetRequest(self, edx, message, player);
+        return RunNetRequest(self, message, player);
     }
     if (g_logged < kLoggedSchedules) {
         ++g_logged;
@@ -161,26 +151,14 @@ std::uint32_t __fastcall OnNetRequestWithTooling(NetThread* self, void* edx, con
                  target, minStep, ping, self->last_step);
     }
     self->ping_steps22c = target - minStep;
-    const std::uint32_t result = RunNetRequest(self, edx, message, player);
+    const std::uint32_t result = RunNetRequest(self, message, player);
     self->ping_steps22c = ping;
     return result;
 }
 
-#if S3RE_WITH_TESTS
-S3RE_TEST(NetSchedule_ExtendsTheWireStep) {
-    S3RE_EXPECT_EQ(Extend(40, 17), 40u);
-    S3RE_EXPECT_EQ(Extend(65535, 65540), 65535u);   // just below a wrap of the reference
-    S3RE_EXPECT_EQ(Extend(3, 65534), 65539u);       // the issuing step wrapped, the reference not yet
-    S3RE_EXPECT_EQ(Extend(65530, 131080), 131066u); // two wraps up
-    S3RE_EXPECT_EQ(Extend(0, 0), 0u);
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace s3re::tooling
 
 namespace s3re::game {
-S3RE_HOOK_ALWAYS(0x0046c3d0, CNetThread_OnLogicRequest, OnLogicRequestFn, Original_CNetThread_OnLogicRequest,
-                 ::s3re::tooling::OnLogicRequestWithTooling);
-S3RE_HOOK_ALWAYS(0x0046c8d0, CNetThread_OnNetRequest, OnNetRequestFn, Original_CNetThread_OnNetRequest,
-                 ::s3re::tooling::OnNetRequestWithTooling);
+S3RE_FUNCTION(0x0046c3d0, ::s3re::tooling::OnLogicRequestWithTooling);
+S3RE_FUNCTION(0x0046c8d0, ::s3re::tooling::OnNetRequestWithTooling);
 }  // namespace s3re::game

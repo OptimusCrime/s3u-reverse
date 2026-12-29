@@ -15,17 +15,14 @@
 // would loop for ever (kept as in the original). Then operator delete
 // (buffer) (also when null), the result = assign(local, 0, 0xFFFFFFFF),
 // and the local's ~string.
-//
-// Allocator bytes: the local's, the temporaries' and the result's come from
-// uninitialized stack bytes of the original; ours use 0. Only the result's
+// Only the result's
 // leaves the function (an empty allocator's byte, never read).
 
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "test/difftest.h"
 #include "game/call.h"
 
 #include "msvc6/crt_api_idioms.h"
@@ -33,52 +30,37 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Wcstombs(char* text, const char16_t* wide,
-                                      std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
-std::int32_t __cdecl HostCrt_Mbstowcs(char16_t* wide, const char* text,
-                                      std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
-std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text,
-                                                std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);                              // ../msvc6/crt_misc.cpp
+std::int32_t HostCrt_Wcstombs(char* text, const char16_t* wide,
+                              std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
+std::int32_t HostCrt_Mbstowcs(char16_t* wide, const char* text,
+                              std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
+std::uint32_t HostCrt_MbsCharacterBytes(const unsigned char* text,
+                                        std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
+std::size_t Crt_wcslen(const char16_t* text);                              // ../msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-namespace {
-
-constexpr std::uintptr_t kWcstombs = 0x00622308;  // the CRT's wcstombs
-constexpr std::uint32_t kAll = 0xFFFFFFFFu;
-
-}  // namespace
-
-msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
-using WideToNarrowFn = decltype(&WideToNarrowString);
-S3RE_HOOK(0x0060b6a0, WideToNarrowString, WideToNarrowFn, Original_WideToNarrowString, WideToNarrowString);
+msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
+S3RE_FUNCTION(0x0060b6a0, WideToNarrowString);
 
 // Purpose: Converts a 16-bit text (an edit field's) to an 8-bit string.
-msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    msvc6::String text{};
-    msvc6::String_Tidy(&text, nullptr, 0);
+msvc6::String* WideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
+    msvc6::String text;
     auto* buffer = static_cast<char*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
         do {
             const char16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position += static_cast<std::uint32_t>(S3RE_CALL(kWcstombs, msvc6::HostCrt_Wcstombs)(buffer, characters + position, source->len * 2 + 2));
-            msvc6::String piece{};
-            msvc6::String_Tidy(&piece, nullptr, 0);
-            msvc6::String_AssignChars(&piece, nullptr, buffer, msvc6::detail::Length(buffer));
-            msvc6::String_AssignSubstr(&text, nullptr, &piece, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&piece, nullptr, 1);
+            position += static_cast<std::uint32_t>(msvc6::HostCrt_Wcstombs(buffer, characters + position, source->len * 2 + 2));
+            text = buffer;
         } while (position < source->len);
     }
     msvc6::GameOperatorDelete(buffer);
-    result->allocator = 0;
     msvc6::detail::Clear(result);
-    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);
-    msvc6::String_Destroy(&text, nullptr);
+    *result = text;
     return result;
 }
 
@@ -92,92 +74,7 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
 // unterminated, and the string(buffer) reads the uninitialized heap block,
 // which differs between the two runs here; the emulator spec, whose
 // operator new hands both the same bytes, covers them), sometimes without buffer. Compared: EAX
-// (as result), the result's text, length, capacity and count byte (its
-// allocator byte is the original's stack garbage: not compared).
-
-msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareConversion(test::Context& ctx, WideToNarrowFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        char16_t words[48];
-        const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            const std::uint32_t kind = ctx.rng().Below(10);
-            words[k] = static_cast<char16_t>(kind < 7 ? 0x20 + ctx.rng().Below(0x5f) : 0x80 + ctx.rng().Below(0x80));
-        }
-        words[length] = 0;
-        const bool noBuffer = length == 0 && ctx.rng().Chance(1, 2);
-        msvc6::String results[2];
-        msvc6::String* eax[2] = {};
-        for (int side = 0; side < 2; ++side) {
-            // The source as a wide string with its own buffer (count byte 0).
-            static char16_t block[2][52];
-            block[side][0] = 0;
-            std::memcpy(block[side] + 1, words, (length + 1) * 2);
-            msvc6::WString source{};
-            source.ptr = noBuffer ? nullptr : block[side] + 1;
-            source.len = length;
-            source.res = length;
-            std::memset(&results[side], 0xcd, sizeof(results[side]));
-            eax[side] = side == 0 ? Original_WideToNarrowString(&results[side], &source)
-                                  : candidate(&results[side], &source);
-        }
-        const msvc6::String& a = results[0];
-        const msvc6::String& b = results[1];
-        bool same = S3RE_EXPECT(eax[0] == &results[0] && eax[1] == &results[1]) && S3RE_EXPECT_EQ(a.len, b.len) &&
-                    S3RE_EXPECT_EQ(a.res, b.res) && S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
-        if (same && a.ptr != nullptr) {
-            same = S3RE_EXPECT_EQ(static_cast<std::uint8_t>(a.ptr[-1]), static_cast<std::uint8_t>(b.ptr[-1])) &&
-                   S3RE_EXPECT_MEM_EQ(a.ptr, b.ptr, a.len + 1);
-        }
-        msvc6::String_Destroy(&results[0], nullptr);
-        msvc6::String_Destroy(&results[1], nullptr);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: length %u", i, length);
-            return;
-        }
-    }
-}
-
-}  // namespace
-#endif  // S3RE_WITH_TESTS
-
-// Wrong (also the emulator self-test's pairing): the last character dropped.
-msvc6::String* __fastcall WrongWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    WideToNarrowString(result, source);
-    if (result->len > 1) {
-        msvc6::String_Erase(result, nullptr, result->len - 1, 1);
-    }
-    return result;
-}
-
-// Wrong, for the emulator's self-test only: calls itself by its original
-// address. The emulator runs the original there, so every result is right.
-msvc6::String* __fastcall RecursingWideToNarrowString(msvc6::String* result, const msvc6::WString* source) {
-    return S3RE_CALL(0x0060b6a0, WideToNarrowString)(result, source);
-}
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(WideToNarrowString_RecursingVersionIsKept) {
-    // Only so that the linker keeps it for the self-test.
-    auto* volatile recursing = &RecursingWideToNarrowString;
-    S3RE_EXPECT(recursing != nullptr);
-}
-
-S3RE_TEST(WideToNarrowString_MatchesOriginal) {
-    CompareConversion(ctx, &WideToNarrowString, 3000);
-}
-
-S3RE_TEST(WideToNarrowString_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareConversion(probe, &WrongWideToNarrowString, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
+// (as result), the result's text, length, capacity and count byte.
 
 // ---------------------------------------------------------------------------
 // NarrowToWideString (0x0060b840, session-r17): the other direction, a
@@ -200,38 +97,22 @@ S3RE_TEST(WideToNarrowString_ComparisonDetectsWrongImplementation) {
 // assign(local, 0, npos 0x655dcc), and the local's destructor inlined
 // (a count byte 0 or 0xFF: operator delete of the block, else one
 // reference less).
-//
-// Allocator bytes: the local's comes from an uninitialized stack byte of
-// the original and is copied into the result's; ours use 0 (an empty
-// allocator's byte, never read; reimplementation_notes.md).
 
-namespace {
-
-constexpr std::uintptr_t kMbstowcs = 0x00622587;  // the CRT's mbstowcs
-constexpr std::uintptr_t kMbstrlen = 0x00622543;  // the CRT's _mbsnbcnt
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;    // the CRT's wcslen
-constexpr std::uint8_t kSharedCountUnshared = 0;
-constexpr std::uint8_t kSharedCountFrozen = 0xFF;
-
-}  // namespace
-
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-using NarrowToWideFn = decltype(&NarrowToWideString);
-S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideString, NarrowToWideString);
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+S3RE_FUNCTION(0x0060b840, NarrowToWideString);
 
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
-    msvc6::WString text{};
-    text.Tidy(0);
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
+    msvc6::WString text;
     auto* buffer = static_cast<char16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
         do {
             const char* characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(buffer, characters + position, source->len + 1);
+            msvc6::HostCrt_Mbstowcs(buffer, characters + position, source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            position += S3RE_CALL(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes)(msvc6::MultibyteText(characters + position), source->len + 1);
-            const auto n = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(buffer));
+            position += msvc6::HostCrt_MbsCharacterBytes(msvc6::MultibyteText(characters + position), source->len + 1);
+            const auto n = static_cast<std::uint32_t>(msvc6::Crt_wcslen(buffer));
             if (text.Grow(n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;
@@ -240,100 +121,17 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
         } while (position < source->len);
     }
     msvc6::GameOperatorDelete(buffer);
-    result->allocator = text.allocator;
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    result->AssignSubstr(&text, 0, g_wstringNpos);
+    *result = text;
     // The local's destructor.
-    if (text.ptr != nullptr) {
-        auto* const count = &text.ReferenceCount();
-        if (*count == kSharedCountUnshared || *count == kSharedCountFrozen) {
-            msvc6::GameOperatorDelete(text.Block());
-        } else {
-            --*count;
-        }
-    }
     return result;
 }
 
 // Tests: random narrow texts of ASCII and Latin-1 characters (no zero
 // characters, see above), sometimes empty or without buffer, and sources
 // whose count byte says shared. Compared: EAX (as result), the result's
-// text, length, capacity and count byte (its allocator byte is the
-// original's stack garbage: not compared).
-
-msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-void CompareNarrowToWide(test::Context& ctx, NarrowToWideFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        char chars[48];
-        const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            const std::uint32_t kind = ctx.rng().Below(10);
-            chars[k] = static_cast<char>(kind < 7 ? 0x20 + ctx.rng().Below(0x5f) : 0x80 + ctx.rng().Below(0x80));
-        }
-        chars[length] = 0;
-        const bool noBuffer = length == 0 && ctx.rng().Chance(1, 2);
-        msvc6::WString results[2];
-        msvc6::WString* eax[2] = {};
-        for (int side = 0; side < 2; ++side) {
-            static char block[2][52];
-            block[side][0] = 0;
-            std::memcpy(block[side] + 1, chars, length + 1);
-            msvc6::String source{};
-            source.ptr = noBuffer ? nullptr : block[side] + 1;
-            source.len = length;
-            source.res = length;
-            std::memset(&results[side], 0xcd, sizeof(results[side]));
-            eax[side] = side == 0 ? Original_NarrowToWideString(&results[side], &source)
-                                  : candidate(&results[side], &source);
-        }
-        const msvc6::WString& a = results[0];
-        const msvc6::WString& b = results[1];
-        bool same = S3RE_EXPECT(eax[0] == &results[0] && eax[1] == &results[1]) && S3RE_EXPECT_EQ(a.len, b.len) &&
-                    S3RE_EXPECT_EQ(a.res, b.res) && S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
-        if (same && a.ptr != nullptr) {
-            same = S3RE_EXPECT_EQ(reinterpret_cast<const std::uint8_t*>(a.ptr)[-1],
-                                  reinterpret_cast<const std::uint8_t*>(b.ptr)[-1]) &&
-                   S3RE_EXPECT_MEM_EQ(a.ptr, b.ptr, (a.len + 1) * 2);
-        }
-        for (msvc6::WString& r : results) {
-            r.Tidy(1);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: length %u", i, length);
-            return;
-        }
-    }
-}
-
-}  // namespace
-#endif  // S3RE_WITH_TESTS
-
-// Wrong (also the emulator self-test's pairing): the last character dropped.
-msvc6::WString* __fastcall WrongNarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
-    NarrowToWideString(result, source);
-    if (result->len > 1) {
-        --result->len;
-        result->ptr[result->len] = 0;
-    }
-    return result;
-}
-
-#if S3RE_WITH_TESTS
-S3RE_TEST(NarrowToWideString_MatchesOriginal) {
-    CompareNarrowToWide(ctx, &NarrowToWideString, 3000);
-}
-
-S3RE_TEST(NarrowToWideString_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareNarrowToWide(probe, &WrongNarrowToWideString, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+// text, length, capacity and count byte.
 
 }  // namespace s3re::game

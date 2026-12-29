@@ -20,8 +20,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "game/graphics/gfx_layout.h"
 
 #include <cstddef>
@@ -29,24 +28,19 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::GraphicsData (ours, no arguments)
 
 }  // namespace
 
 // Shows the first sequence's last frame.
 ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
                                      std::uint32_t c, std::uint32_t d)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCAnimatedButton)), CButton(*place, isToggle) {
-    S3RE_PART_FUNCTION(CAnimatedButton_ConstructPart, 36);
-    S3RE_ORIGINAL_VTABLE(this, kCAnimatedButton);
-    S3RE_ORIGINAL_VTABLE(Element(), kCAnimatedButton_element);
+    : CButton(*place, isToggle) {
     state = 0;
     frame = 0;
     sequences[0] = a;
@@ -58,23 +52,11 @@ ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isTog
         frame = kNoFrame;
         return;
     }
-    auto* const graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    auto* const graphics = Dialog_GraphicsData();
     frame = graphics->SequenceFrameCount(sequence) - 1;
 }
 
-S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const PixelRect* place, std::uint32_t isToggle,
-                    std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
 
-// Purpose: Builds an animated button (GFX sequences for its states),
-// showing the first sequence's last frame.
-s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
-                                                    std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
-                                                    std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
-    return CAnimatedButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, a, b, c, d, mostDerived);
-}
-
-using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);
-S3RE_HOOK(0x0041b0a0, CAnimatedButton_Construct, AnimatedButtonConstructFn, Original_CAnimatedButton_Construct,
-          CAnimatedButton_Construct);
+S3RE_METHOD(0x0041b0a0, ui::CAnimatedButton::CAnimatedButton);
 
 }  // namespace s3re::game

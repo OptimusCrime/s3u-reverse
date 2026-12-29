@@ -53,9 +53,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -64,11 +62,12 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
@@ -81,7 +80,6 @@ constexpr std::int32_t kBarWidth = 6;     // part 3's width (part 2 ends 6 befor
 constexpr std::int32_t kTop = 75;
 constexpr std::int32_t kBottom = 139;
 constexpr std::int32_t kBarBottom = 145;
-S3RE_CODE_CONSTANT std::uintptr_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);  // Lobby_ScaleBy4_44c450(out, left, top, right, bottom)
 }  // namespace cols
 
 namespace chat {
@@ -92,7 +90,7 @@ constexpr std::uint32_t kMaxRows = 5;
 void PlacePart(ui::CScreenElement* part, std::int32_t left, std::int32_t top, std::int32_t right,
                std::int32_t bottom) {
     PixelRect rect;
-    const PixelRect* const scaled = S3RE_CALL(cols::kScaleRect, Lobby_ScaleBy4_44c450)(
+    const PixelRect* const scaled = Lobby_ScaleBy4_44c450(
         &rect, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
         static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom));
     part->SetRect(scaled);
@@ -117,19 +115,19 @@ ColumnParts PartsOf(CLobbyDialog* self, std::int32_t column) {
 // Purpose: Lays out the lobby dialog's side-by-side columns (probably the
 // game setup's lists): shows as many columns as lists are set, splits the
 // width among them and places each column's parts.
-void __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
+void CLobbyDialog::LayoutColumns() {
     std::int32_t count = 0;
-    for (const std::uint32_t id : self->slot_ids) {
+    for (const std::uint32_t id : slot_ids) {
         if (id != cols::kNoList) {
             ++count;
         }
     }
     if (count != 0) {
         const std::int32_t width = (cols::kWidthUnits - count) * 3 / count;
-        auto* group = &self->spare_page;
+        auto* group = &spare_page;
         for (std::int32_t column = 0; column < 3; ++column) {
             const std::uint32_t show = count >= column + 1 ? 1u : 0u;
-            const ColumnParts parts = PartsOf(self, column);
+            const ColumnParts parts = PartsOf(this, column);
             for (ui::CScreenElement* const part : {parts.view, parts.edit, parts.send_button, parts.close_button}) {
                 group->ShowChild(show, part);
             }
@@ -138,324 +136,79 @@ void __fastcall CLobbyDialog_LayoutColumns(CLobbyDialog* self, void*) {
             const std::int32_t left = column == 0 ? cols::kLeft : width * column + cols::kLeft + cols::kGap;
             const std::int32_t right = width * (column + 1) + cols::kLeft;
             const std::int32_t barLeft = right - cols::kBarWidth;
-            const ColumnParts parts = PartsOf(self, column);
+            const ColumnParts parts = PartsOf(this, column);
             PlacePart(parts.view, left, cols::kTop, right, cols::kBottom);
             PlacePart(parts.edit, left, cols::kBottom, barLeft, cols::kBarBottom);
             PlacePart(parts.send_button, barLeft, cols::kBottom, right, cols::kBarBottom);
         }
     }
-    self->ShowChild(static_cast<std::uint32_t>(count),
-                    self->spare_page.Element());
+    ShowChild(static_cast<std::uint32_t>(count),
+              spare_page.Element());
 }
 
-using LayoutColumnsFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
-
-S3RE_HOOK(0x0044c020, CLobbyDialog_LayoutColumns,decltype(&CLobbyDialog_LayoutColumns), Original_CLobbyDialog_LayoutColumns,
-          CLobbyDialog_LayoutColumns);
+S3RE_METHOD(0x0044c020, CLobbyDialog::LayoutColumns);
 
 // Purpose: Lays out the lobby dialog's chat zone: the optional list on top
 // (up to five lines high), the chat view, the input line and the buttons
 // beside it, then the side-by-side columns.
-void __fastcall CLobbyDialog_LayoutChatZone(CLobbyDialog* self, void*) {
-    auto* group = &self->chat_page;
+void CLobbyDialog::LayoutChatZone() {
+    auto* group = &chat_page;
     auto show = [&](std::uint32_t visible, ui::CScreenElement* element) { group->ShowChild(visible, element); };
-    show(1, self->chat_view.Element());
-    show(1, self->chat_edit.Element());
-    show(1, self->chat_send_button.Element());
-    show(1, self->player_list.Element());
-    show(0, self->hidden_button.Element());
-    show(0, self->private_chat_button.Element());
-    show(0, self->private_button.Element());
-    show(1, self->room_message_button.Element());
-    show(1, &self->title);
-    show(1, &self->splitter_v);
+    show(1, chat_view.Element());
+    show(1, chat_edit.Element());
+    show(1, chat_send_button.Element());
+    show(1, player_list.Element());
+    show(0, hidden_button.Element());
+    show(0, private_chat_button.Element());
+    show(0, private_button.Element());
+    show(1, room_message_button.Element());
+    show(1, &title);
+    show(1, &splitter_v);
 
     // 0x44bc9f..0x44bd9d: the list on top.
     std::uint32_t top = 0;
-    const std::uint32_t count = self->games.length;
+    const std::uint32_t count = games.length;
     if (count == 0) {
-        show(0, self->room_game_list.Element());
-        show(0, &self->splitter_h);
+        show(0, room_game_list.Element());
+        show(0, &splitter_h);
     } else {
         const std::uint32_t rows = count > chat::kMaxRows ? chat::kMaxRows : count;
-        const std::uint32_t lines = self->room_game_list.GetDefaultLineHeight() * rows;
-        const std::uint32_t size = (lines + self->room_game_list.GetHeaderHeight() + 11) >> 2;
+        const std::uint32_t lines = room_game_list.GetDefaultLineHeight() * rows;
+        const std::uint32_t size = (lines + room_game_list.GetHeaderHeight() + 11) >> 2;
         top = size + 4;
-        show(1, self->room_game_list.Element());
-        show(1, &self->splitter_h);
-        PlacePart(self->room_game_list.Element(), 30, 15, 195, static_cast<std::int32_t>(size + 15));
-        PlacePart(&self->splitter_h, 30, static_cast<std::int32_t>(size + 15), 195,
+        show(1, room_game_list.Element());
+        show(1, &splitter_h);
+        PlacePart(room_game_list.Element(), 30, 15, 195, static_cast<std::int32_t>(size + 15));
+        PlacePart(&splitter_h, 30, static_cast<std::int32_t>(size + 15), 195,
                   static_cast<std::int32_t>(top + 15));
     }
 
     // 0x44bda2..0x44bff9: the chat area.
     const std::int32_t y = static_cast<std::int32_t>(top + 15);
-    const std::int32_t bottom = self->private_chats.length != 0 ? 70 : 135;
+    const std::int32_t bottom = private_chats.length != 0 ? 70 : 135;
     const std::int32_t bar = bottom - 6;
-    PlacePart(&self->splitter_v, 145, y, 150, bottom);
-    PlacePart(&self->title, 30, 5, 195, 11);
-    PlacePart(self->chat_view.Element(), 30, y, 145, bar);
-    PlacePart(self->chat_edit.Element(), 30, bar, 139, bottom);
-    PlacePart(self->chat_send_button.Element(), 139, bar, 145, bottom);
-    PlacePart(self->player_list.Element(), 150, y, 195, bar);
-    PlacePart(self->help_button.Element(), 150, bar, 165, bottom);
-    PlacePart(self->whisper_button.Element(), 165, bar, 180, bottom);
-    PlacePart(self->ignore_button.Element(), 180, bar, 195, bottom);
-    PlacePart(self->hidden_button.Element(), 189, bar, 195, bottom);
-    PlacePart(self->private_chat_button.Element(), 169, bar, 175, bottom);
-    PlacePart(self->private_button.Element(), 189, bar, 185, bottom);
-    PlacePart(self->room_message_button.Element(), 165, 139, 195, 145);
+    PlacePart(&splitter_v, 145, y, 150, bottom);
+    PlacePart(&title, 30, 5, 195, 11);
+    PlacePart(chat_view.Element(), 30, y, 145, bar);
+    PlacePart(chat_edit.Element(), 30, bar, 139, bottom);
+    PlacePart(chat_send_button.Element(), 139, bar, 145, bottom);
+    PlacePart(player_list.Element(), 150, y, 195, bar);
+    PlacePart(help_button.Element(), 150, bar, 165, bottom);
+    PlacePart(whisper_button.Element(), 165, bar, 180, bottom);
+    PlacePart(ignore_button.Element(), 180, bar, 195, bottom);
+    PlacePart(hidden_button.Element(), 189, bar, 195, bottom);
+    PlacePart(private_chat_button.Element(), 169, bar, 175, bottom);
+    PlacePart(private_button.Element(), 189, bar, 185, bottom);
+    PlacePart(room_message_button.Element(), 165, 139, 195, 145);
 
-    self->LayoutColumns();
-    CButton* const button = self->default_send_button;
+    LayoutColumns();
+    CButton* const button = default_send_button;
     if (button == nullptr) {
         return;
     }
-    self->SetDefaultButton(button);
+    SetDefaultButton(button);
 }
 
-using LayoutChatZoneFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx);
+S3RE_METHOD(0x0044bb50, CLobbyDialog::LayoutChatZone);
 
-S3RE_HOOK(0x0044bb50, CLobbyDialog_LayoutChatZone,decltype(&CLobbyDialog_LayoutChatZone), Original_CLobbyDialog_LayoutChatZone,
-          CLobbyDialog_LayoutChatZone);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-
-namespace {
-
-namespace chat {
-constexpr std::int32_t kChatView = 0x2608;
-constexpr std::int32_t kChatEdit = 0x2a5c;
-constexpr std::int32_t kPart2aec = 0x2aec;
-constexpr std::int32_t kPart2b70 = 0x2b70;
-constexpr std::int32_t kPart2574 = 0x2574;
-constexpr std::int32_t kHidden[] = {0x312c, 0x31ac, 0x322c};
-constexpr std::int32_t kButtons[] = {0x3340, 0x33d4, 0x3468};
-constexpr std::int32_t kList = 0x1fb8;         // CListView
-constexpr std::int32_t kListCount = 0x5dd8;
-constexpr std::int32_t kCompact = 0x5e2c;      // nonzero: the chat ends higher
-constexpr std::int32_t kDefaultButton = 0x5ea0;
-S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004245b0, CListView_GetDefaultLineHeight);   // CListView::GetDefaultLineHeight
-S3RE_CODE_CONSTANT std::uintptr_t kHeaderHeight = S3RE_CODE(0x00424590, CListView_GetHeaderHeight);  // CListView::GetHeaderHeight
-S3RE_CODE_CONSTANT std::uintptr_t kLayoutColumns = S3RE_CODE(0x0044c020, CLobbyDialog_LayoutColumns);  // CLobbyDialog::LayoutColumns
-S3RE_CODE_CONSTANT std::uintptr_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
-}  // namespace chat
-
-namespace cols {
-constexpr std::int32_t kListIds[] = {0x5e70, 0x5e74, 0x5e78};  // -1: not shown
-constexpr std::int32_t kColumnGroup = 0x48c;  // CScreenGroup (its element: vbptr at +0x490)
-// The parts of the columns: [column][part].
-constexpr std::int32_t kParts[3][4] = {
-    {0x3500, 0x4204, 0x43b4, 0x4534},
-    {0x3958, 0x4294, 0x4434, 0x45b4},
-    {0x3db0, 0x4324, 0x44b4, 0x4634},
-};
-constexpr std::int32_t kVbPtr = 4;
-S3RE_CODE_CONSTANT std::uintptr_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);  // CScreenGroup::ShowChild(show, element)
-S3RE_CODE_CONSTANT std::uintptr_t kSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);    // CScreenElement::SetRect(rect)
-}  // namespace cols
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-// The dialog lies outside the kit's buffer (fields up to +0x5ea0); the code
-// only reads it. Its parts' vbptrs lead to vbtables at kVbTables + 8k with
-// random displacements.
-constexpr std::int32_t kVbTables = 0x5f00;
-alignas(16) std::uint8_t g_dialog[kVbTables + 0x100];
-
-std::uint32_t Normalized(std::uint32_t value) {
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    if (value - self < sizeof(g_dialog)) {
-        return 0xd1000000u + (value - static_cast<std::uint32_t>(self));
-    }
-    return kit::OnStack(value) ? kit::kStackTag : value;
-}
-
-std::uint32_t __fastcall FakeShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t element) {
-    const std::uint32_t args[2] = {show, Normalized(element)};
-    return kit::Record(cols::kShowChild, Normalized(static_cast<std::uint32_t>(self)), args, 2, false);
-}
-
-// (its `this` isn't recorded: 0x44c450 never reads it, and ours doesn't pass it)
-std::uint32_t __fastcall FakeScaleRect(std::uintptr_t, void*, std::uint32_t out, std::uint32_t left,
-                                       std::uint32_t top, std::uint32_t right, std::uint32_t bottom) {
-    const std::uint32_t args[5] = {Normalized(out), left, top, right, bottom};
-    return kit::Record(cols::kScaleRect, 0, args, 5, false);
-}
-
-std::uint32_t __fastcall FakeSetRect(std::uintptr_t self, void*, std::uint32_t rect) {
-    const std::uint32_t args[1] = {rect};
-    return kit::Record(cols::kSetRect, Normalized(static_cast<std::uint32_t>(self)), args, 1, false);
-}
-
-CLobbyDialog* PrepareDialog(test::Rng& r) {
-    r.Fill(g_dialog, sizeof(g_dialog));
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    for (const std::int32_t id : cols::kListIds) {
-        if (r.Below(3) == 0) {
-            Field<std::uint32_t>(self, id) = cols::kNoList;
-        }
-    }
-    std::size_t k = 0;
-    auto link = [&](std::int32_t part) {
-        const std::uintptr_t vbtable = self + kVbTables + 8 * k++;
-        Field<std::uint32_t>(self, part + cols::kVbPtr) = static_cast<std::uint32_t>(vbtable);
-        Field<std::int32_t>(vbtable, 4) = static_cast<std::int32_t>(r.Below(0x40)) - 0x20;
-    };
-    for (const auto& column : cols::kParts) {
-        for (const std::int32_t part : column) {
-            link(part);
-        }
-    }
-    link(cols::kColumnGroup);
-    return reinterpret_cast<CLobbyDialog*>(self);
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-int CompareLayout(test::Context& ctx, LayoutColumnsFn ours, int cases) {
-    struct Patch {
-        std::uint32_t address;
-        const void* fake;
-    };
-    const Patch patches[] = {
-        {cols::kShowChild, reinterpret_cast<const void*>(&FakeShowChild)},
-        {cols::kScaleRect, reinterpret_cast<const void*>(&FakeScaleRect)},
-        {cols::kSetRect, reinterpret_cast<const void*>(&FakeSetRect)},
-    };
-    for (const Patch& p : patches) {
-        test::PatchJump(p.address, p.fake);
-    }
-    auto make = [](LayoutColumnsFn fn) {
-        return [fn](std::uintptr_t, test::Rng& r) {
-            auto* self = PrepareDialog(r);
-            return fn(self, nullptr);
-        };
-    };
-    const bool ok =
-        kit::Compare(ctx, "LayoutColumns", cases, NoSetup, make(test::AnyFunction(Original_CLobbyDialog_LayoutColumns)), make(ours));
-    for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
-        test::UnpatchJump(it->address);
-    }
-    return ok ? 0 : 1;
-}
-
-// Wrong: the second column's bar starts one unit later.
-std::uint32_t __fastcall WrongLayout(CLobbyDialog* self, void* edx) {
-    CLobbyDialog_LayoutColumns(self, edx);
-    const std::uint32_t result = 0;
-    if (Field<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self), cols::kListIds[0]) != cols::kNoList) {
-        PlacePart(PartsOf(self, 1).send_button, 1, 2, 3, 4);
-    }
-    return result;
-}
-
-// ---- LayoutChatZone
-
-std::uint32_t __fastcall FakeLineHeight(std::uintptr_t self, void*) {
-    return kit::Record(chat::kLineHeight, Normalized(static_cast<std::uint32_t>(self)), nullptr, 0, false);
-}
-std::uint32_t __fastcall FakeHeaderHeight(std::uintptr_t self, void*) {
-    return kit::Record(chat::kHeaderHeight, Normalized(static_cast<std::uint32_t>(self)), nullptr, 0, false);
-}
-std::uint32_t __fastcall FakeLayoutColumns(std::uintptr_t self, void*) {
-    return kit::Record(chat::kLayoutColumns, Normalized(static_cast<std::uint32_t>(self)), nullptr, 0, false);
-}
-std::uint32_t __fastcall FakeSetDefaultButton(std::uintptr_t self, void*, std::uint32_t button) {
-    const std::uint32_t args[1] = {button};
-    return kit::Record(chat::kSetDefaultButton, Normalized(static_cast<std::uint32_t>(self)), args, 1, false);
-}
-
-CLobbyDialog* PrepareChatDialog(test::Rng& r) {
-    r.Fill(g_dialog, sizeof(g_dialog));
-    const auto self = reinterpret_cast<std::uintptr_t>(g_dialog);
-    std::size_t k = 0;
-    auto link = [&](std::int32_t part) {
-        const std::uintptr_t vbtable = self + kVbTables + 8 * k++;
-        Field<std::uint32_t>(self, part + cols::kVbPtr) = static_cast<std::uint32_t>(vbtable);
-        Field<std::int32_t>(vbtable, 4) = static_cast<std::int32_t>(r.Below(0x40)) - 0x20;
-    };
-    for (const std::int32_t part : {chat::kChatView, chat::kChatEdit, chat::kPart2aec, chat::kPart2b70,
-                                    chat::kPart2574, chat::kList, chat::kHidden[0], chat::kHidden[1],
-                                    chat::kHidden[2], chat::kButtons[0], chat::kButtons[1], chat::kButtons[2]}) {
-        link(part);
-    }
-    switch (r.Below(4)) {
-    case 0: Field<std::uint32_t>(self, chat::kListCount) = 0; break;
-    case 1: Field<std::uint32_t>(self, chat::kListCount) = r.Below(8); break;
-    default: break;  // random
-    }
-    if (r.Below(2) == 0) {
-        Field<std::uint32_t>(self, chat::kCompact) = 0;
-    }
-    if (r.Below(3) == 0) {
-        Field<std::uint32_t>(self, chat::kDefaultButton) = 0;
-    }
-    return reinterpret_cast<CLobbyDialog*>(self);
-}
-
-int CompareChatZone(test::Context& ctx, LayoutChatZoneFn ours, int cases) {
-    struct Patch {
-        std::uint32_t address;
-        const void* fake;
-    };
-    const Patch patches[] = {
-        {cols::kShowChild, reinterpret_cast<const void*>(&FakeShowChild)},
-        {cols::kScaleRect, reinterpret_cast<const void*>(&FakeScaleRect)},
-        {cols::kSetRect, reinterpret_cast<const void*>(&FakeSetRect)},
-        {chat::kLineHeight, reinterpret_cast<const void*>(&FakeLineHeight)},
-        {chat::kHeaderHeight, reinterpret_cast<const void*>(&FakeHeaderHeight)},
-        {chat::kLayoutColumns, reinterpret_cast<const void*>(&FakeLayoutColumns)},
-        {chat::kSetDefaultButton, reinterpret_cast<const void*>(&FakeSetDefaultButton)},
-    };
-    for (const Patch& p : patches) {
-        test::PatchJump(p.address, p.fake);
-    }
-    auto make = [](LayoutChatZoneFn fn) {
-        return [fn](std::uintptr_t, test::Rng& r) {
-            auto* self = PrepareChatDialog(r);
-            return fn(self, nullptr);
-        };
-    };
-    const bool ok =
-        kit::Compare(ctx, "LayoutChatZone", cases, NoSetup, make(test::AnyFunction(Original_CLobbyDialog_LayoutChatZone)), make(ours));
-    for (auto it = std::rbegin(patches); it != std::rend(patches); ++it) {
-        test::UnpatchJump(it->address);
-    }
-    return ok ? 0 : 1;
-}
-
-// Wrong: one more rectangle for +0x331c.
-std::uint32_t __fastcall WrongChatZone(CLobbyDialog* self, void* edx) {
-    CLobbyDialog_LayoutChatZone(self, edx);
-    const std::uint32_t result = 0;
-    PlacePart(&self->splitter_v, 1, 2, 3, 4);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyLayoutChatZone_MatchOriginal) {
-    CompareChatZone(ctx, test::AnyFunction(&CLobbyDialog_LayoutChatZone), 3000);
-}
-
-S3RE_TEST(LobbyLayoutChatZone_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareChatZone(probe, &WrongChatZone, 300) > 0);
-}
-
-S3RE_TEST(LobbyLayoutColumns_MatchOriginal) {
-    CompareLayout(ctx, test::AnyFunction(&CLobbyDialog_LayoutColumns), 3000);
-}
-
-S3RE_TEST(LobbyLayoutColumns_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareLayout(probe, &WrongLayout, 300) > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

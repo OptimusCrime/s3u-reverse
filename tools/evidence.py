@@ -3,7 +3,6 @@
 
     python tools/evidence.py collect     copy it together from all checkouts into evidence/
     python tools/evidence.py replace PLACE FILE   a kept result that turned out wrong, by a newer run
-    python tools/evidence.py keep-programs   also the launcher and DLL that run S3.EXE (from build/x86/bin/Release)
     python tools/evidence.py check       every file is there and as it was
     python tools/evidence.py pack FILE   one archive (.tar.gz) for another disk or the Mac
 
@@ -119,21 +118,6 @@ def replace(place, source):
     return 0
 
 
-def keep_programs():
-    known = read_list()
-    if not known:
-        sys.exit("evidence: nothing collected yet")
-    for name in ("s3re_launcher.exe", "s3re.dll", "s3re.map"):
-        source, place = os.path.join(ROOT, "build", "x86", "bin", "Release", name), "programs/" + name
-        target = os.path.join(FOLDER, "programs", name)
-        os.makedirs(os.path.dirname(target), exist_ok=True)
-        shutil.copy2(source, target)  # (the newest: these are ours, not results)
-        known[place] = {"sha256": digest(target), "size": os.path.getsize(target)}
-        print(f"evidence: kept {place}")
-    write_list(known)
-    return 0
-
-
 def check():
     known = read_list()
     bad = [place for place, entry in known.items()
@@ -153,7 +137,7 @@ def pack(target):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("command", choices=["collect", "replace", "keep-programs", "check", "pack"])
+    parser.add_argument("command", choices=["collect", "replace", "check", "pack"])
     parser.add_argument("file", nargs="?")
     parser.add_argument("source", nargs="?", help="replace: the new file")
     args = parser.parse_args()
@@ -165,7 +149,7 @@ def main():
         if not args.source:
             parser.error("replace needs a kept file's place and the new file")
         return replace(args.file, args.source)
-    return {"collect": collect, "keep-programs": keep_programs, "check": check}[args.command]()
+    return {"collect": collect, "check": check}[args.command]()
 
 
 if __name__ == "__main__":

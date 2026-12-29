@@ -17,7 +17,7 @@
 //     ("lpMainWindow", 0x138); the window's slot 1 (probably Create) with a
 //     std::string "S3" (built through two temporaries, 0x4021c0 / 0x401d60,
 //     then erased and freed inline); g_cdAudio.Init(+8, the window's HWND
-//     (Folded_GetMember4 0x618250)) (0x615520);
+//     (LobbyIdObject::GetId 0x618250)) (0x615520);
 //   +0x58 missing: new(0xc) CDirectDraw(0) (0x5bead0) ("lpDirectDraw",
 //     0x143); its slot 1 (0); IDirectDraw::SetCooperativeLevel(HWND,
 //     DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT = 0x13) (COM
@@ -68,15 +68,10 @@
 #include "game/framework/game_new.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
 #include "game/replacements.h"
@@ -89,106 +84,30 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "watcom/ptr_vector.h"
-#include "msvc6/throw.h"
 #include "watcom/error_hook.h"
 #include "game/net/lobby_client_layout.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
-                                             std::uint32_t n);  // ../watcom/string_vector.cpp
-void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
-                                      const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
-VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
-                                                  const VectorBase* from);        // ../watcom/string_vector.cpp
-}  // namespace s3re::watcom
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game::ui {
-}  // namespace s3re::game::ui
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // ../msvc6/crt_strings.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
-                                               std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
-CSiedlerMainWindow* __fastcall CSiedlerMainWindow_Construct(
-    CSiedlerMainWindow* self, void*, s3re::game::CConsoleThread* consoleThread,
-    s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
-std::uint32_t __fastcall Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
-                                             void* notifyWindow);            // framework/win32_cdaudio_init.cpp
-const char* __fastcall String_Refcnt(const msvc6::String* self, void*, const char* text);  // framework/console_thread_small.cpp
-void NoOp();                                                                     // ai/ai_constant_slots.cpp
-void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*,
-                                            framework::CDIMouse* mouse);  // framework/main_window_members.cpp
-void __fastcall CConsoleThread_EnterMenus(CConsoleThread* self, void*,
-                                          std::uint32_t flag);               // framework/console_thread_small.cpp
-void __fastcall CConsoleThread_EnterGame(CConsoleThread* self, void*);  // framework/console_thread_small.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);                            // framework/win32_errors.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+// Our replacements called here.
+void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
+                                 framework::CDIMouse* mouse);  // framework/main_window_members.cpp
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
 using msvc6::String;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kDetectDirectX = 0x00411540;      // GameConfig::DetectDirectX
-constexpr std::uintptr_t kHasDirectDraw = 0x004120d0;      // GameConfig::HasDirectDraw
-constexpr std::uintptr_t kHasDirectInput = 0x004120f0;     // GameConfig::HasDirectInput
-constexpr std::uintptr_t kHasDirectPlay = 0x004120e0;      // GameConfig::HasDirectPlay
-constexpr std::uintptr_t kCheckWinsock = 0x004116c0;       // GameConfig::CheckWinsock
-constexpr std::uintptr_t kWinsockWorks = 0x00412100;       // GameConfig::Byte39
-constexpr std::uintptr_t kEventQueue = 0x00430780;         // CEventQueue::CEventQueue
-constexpr std::uintptr_t kMainWindow = 0x0045aca0;         // CSiedlerMainWindow::CSiedlerMainWindow
-constexpr std::uintptr_t kWindowHandle = 0x00618250;       // Folded_GetMember4 (the window's HWND)
-constexpr std::uintptr_t kCDAudioInit = 0x00615520;        // Win32::CCDAudio::Init
-constexpr std::uintptr_t kDirectDraw = 0x005bead0;         // DirectX::CDirectDraw::CDirectDraw
-constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;    // DirectX::ThrowIfDDFailed (stdcall)
-constexpr std::uintptr_t kDisplayBits = 0x00412370;        // GameConfig::ColorBits
-constexpr std::uintptr_t kDisplayHeight = 0x00412360;      // GetMemberDword90
-constexpr std::uintptr_t kDisplayWidth = 0x00412350;       // GetMemberDword8C
-constexpr std::uintptr_t kMouse = 0x005ba0d0;              // DirectX::CDIMouse::CDIMouse
-constexpr std::uintptr_t kMouseInitialize = 0x005ba230;    // DirectX::CDIMouse::Initialize
-constexpr std::uintptr_t kSetCooperativeLevel = 0x005ba010;  // CDirectInputDevice::DISetCooperativeLevel
-constexpr std::uintptr_t kSetProperty = 0x005ba0a0;        // CDirectInputDevice::DISetProperty
-constexpr std::uintptr_t kDIAcquire = 0x005b9f90;          // CDirectInputDevice::DIAcquire
-constexpr std::uintptr_t kWindowSetMouse = 0x004276a0;     // CSiedlerMainWindow::SetMouse (folded setter)
-constexpr std::uintptr_t kServerList = 0x00412110;         // GameConfig::Object3C
-constexpr std::uintptr_t kVectorResize = 0x0040a580;       // WCValVector_String::resize
-constexpr std::uintptr_t kVectorBaseCopy = 0x0040a380;     // WCBareVectorBase_String::base_copy
-constexpr std::uintptr_t kVectorCopy = 0x00409c40;         // WCValOrderedVector_String copy constructor
-S3RE_CODE_CONSTANT std::uintptr_t kLobbyClient = S3RE_CODE(0x005dc870, LobbyClient_CLobbyClient_Construct);        // LobbyClient::CLobbyClient::CLobbyClient
-constexpr std::uintptr_t kLobbyManager = 0x004506c0;       // Menus::priv::CLobbyManager::CLobbyManager
-constexpr std::uintptr_t kNetSession = 0x0046f9c0;         // CNetSession::CNetSession
-constexpr std::uintptr_t kNetStartup = 0x005bb630;         // DirectX::CGameNetSession::Startup
-constexpr std::uintptr_t kIsLobbyConnected = 0x005bb800;   // DirectX::CGameNetSession::IsLobbyConnected
-constexpr std::uintptr_t kSetValue80 = 0x00435a70;         // GameSettings::SetValue80
-constexpr std::uintptr_t kEnterMenus = 0x00405450;         // CConsoleThread::EnterMenus
-constexpr std::uintptr_t kEnterGame = 0x00405630;          // CConsoleThread::EnterGame
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall)
-constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
 constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
 static_assert(sizeof(void*) != 4 || kConsoleQueueBytes == 0x34);
@@ -205,56 +124,21 @@ constexpr std::uint32_t kLobbyManagerBytes = sizeof(CLobbyManager);  // 0xf30
 static_assert(sizeof(void*) != 4 || kLobbyManagerBytes == 0xf30);
 constexpr std::uint32_t kNetSessionBytes = sizeof(net::NetSession);  // 0x9ac
 static_assert(sizeof(void*) != 4 || kNetSessionBytes == 0x9ac);
-constexpr std::uint32_t kLineConsoleQueue = 0x132;  // Console.cpp lines
-constexpr std::uint32_t kLineMainWindow = 0x138;
-constexpr std::uint32_t kLineDirectDraw = 0x143;
-constexpr std::uint32_t kLineMouse = 0x153;
-constexpr std::uint32_t kLineLobby = 0x16f;
-constexpr std::uint32_t kLineLobbyManager = 0x175;
-constexpr std::uint32_t kLineNetSession = 0x17c;
 constexpr std::uint32_t kLineInvalidState = 0x190;
-constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw (offset 0x50)
-constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw (offset 0x54)
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
 constexpr std::uint32_t kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 
-constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
-
 GameConfig* ConfigAddress() { return &g_config.get(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
-void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
-    using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kConsoleFile.c_str(), line);
-}
-
-// new(size) T and a constructor; a constructor that throws frees the block
-// (the original's unwind action); null when operator new fails.
-template <typename T, typename Construct>
-T* NewObject(std::uint32_t size, Construct construct) {
-    T* const block = framework::AllocateObject<T>(size);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    T* result = nullptr;
-    S3RE_TRY {
-        result = construct(block);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return result;
-}
-
 // 0x404b8f..0x404bed and 0x405330..0x405358: the DirectX check.
 [[noreturn]] void FailWithoutDirectX() {
-    GameDebugLog(texts::kNoDirectX3);
+    DebugLog(texts::kNoDirectX3);
     AskUser(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
-    S3RE_CALL(kExit, host::HostExit)(-1);
+    host::HostExit(-1);
     S3RE_UNREACHABLE();
 }
 
@@ -266,7 +150,7 @@ void CheckDevices(CConsoleThread* self) {
     self->network_b2 =
         static_cast<std::uint8_t>(ConfigAddress()->HasDirectPlay());
     if (self->network_b2 == 0) {
-        GameDebugLog(texts::kNoDirectPlay6);
+        DebugLog(texts::kNoDirectPlay6);
     }
     ConfigAddress()->CheckWinsock();
     self->winsock_b3 =
@@ -278,58 +162,32 @@ void CreateConsoleQueue(CConsoleThread* self) {
     if (self->console_queue != 0) {
         return;
     }
-    self->console_queue = NewObject<MessageQueue>(kConsoleQueueBytes, [](MessageQueue* block) {
-        return S3RE_CALL(kEventQueue, CEventQueue_Construct)(block, nullptr, kConsoleQueueSize);
-    });
-    if (self->console_queue == 0) {
-        ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
-    }
+    self->console_queue = new MessageQueue(kConsoleQueueSize);
 }
 
 // 0x404c9c..0x404db8: the window's slot 1 with the title "S3".
 void CreateWindowWithTitle(CConsoleThread* self) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-    String title;
-    framework::MakeEmpty(&title, allocator);
-    S3RE_TRY {
-        framework::AssignThroughAssigns(&title, texts::kMainWindowTitle, allocator);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::detail::TidyFreeReturningEax(&title);  // the unwind action: _Tidy_free 0x401d20
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        self->main_window->Create(&title);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::String_Destroy(&title, nullptr);  // the unwind action: ~string 0x401b60
-        }
-    } S3RE_END;
-    framework::EraseAndFree(&title);
+    const String title = texts::kMainWindowTitle.c_str();
+    self->main_window->Create(&title);
 }
 
 // 0x404c48..0x404dd4.
-void CreateMainWindow(CConsoleThread* self) {
+void CreateMainWindowBody(CConsoleThread* self) {
     if (self->main_window != 0) {
         return;
     }
     self->main_window =
-        NewObject<CSiedlerMainWindow>(kMainWindowBytes, [self](CSiedlerMainWindow* block) {
-            return S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct)(block, nullptr, self, self->console_queue);
-        });
-    if (self->main_window == 0) {
-        ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
-    }
+        new CSiedlerMainWindow(self, self->console_queue);
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
     const WindowHandle window = self->main_window->GetHandle();
-    S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init)(&g_cdAudio.get(), nullptr, cdArgument, window);
+    g_cdAudio->Init(cdArgument, window);
 
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t, const char*);
-    S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where.c_str());
+    using Fn = std::uint32_t (*)(std::int32_t, const char*);
+    DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
 // 0x404dd7..0x404f04.
@@ -337,11 +195,7 @@ void CreateDirectDraw(CConsoleThread* self) {
     if (self->direct_draw != 0) {
         return;
     }
-    self->direct_draw = NewObject<framework::CDirectDraw>(
-        kDirectDrawBytes, [](framework::CDirectDraw* block) { return block->Construct(nullptr); });
-    if (self->direct_draw == 0) {
-        ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
-    }
+    self->direct_draw = new framework::CDirectDraw(nullptr);
     self->direct_draw->Connect(nullptr);
     const WindowHandle window = self->main_window->GetHandle();
     const auto directDraw = [self] {
@@ -356,23 +210,12 @@ void CreateDirectDraw(CConsoleThread* self) {
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
-int CatchInputException(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
-                                                             kCDirectInputExceptionPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 void TryAcquire(CConsoleThread* self) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse->DIAcquire();
-    } S3RE_CATCH(CatchInputException(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
+    } catch (framework::CDirectInputException* caught) {
+        delete caught;
+    }
 }
 
 // 0x404f09..0x404fc4.
@@ -382,73 +225,34 @@ void CreateMouse(CConsoleThread* self) {
     }
     framework::DirectInputNumber bufferSize{{sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0, framework::kPropertyOfWholeDevice}, kMouseBufferEvents};
     self->mouse =
-        NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return block->Construct(); });
-    if (self->mouse == 0) {
-        ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
-    }
+        new framework::CDIMouse();
     self->mouse->Initialize();
     const WindowHandle window = self->main_window->GetHandle();
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
     self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
-    S3RE_CALL(kWindowSetMouse, CSiedlerMainWindow_SetMouse)(self->main_window, nullptr, self->mouse);
-}
-
-// 0x405034..0x40508b: list = *source (the inlined operator=).
-void AssignServerList(VectorBase* list, const VectorBase* source) {
-    if (list == source) {
-        return;
-    }
-    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(list, nullptr, 0) != 0 && list->length > 0) {
-        list->length = 0;
-    }
-    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(list, nullptr, source);
-    list->grow = source->grow;
-    list->length = list->data != 0 ? source->length : 0;
+    CSiedlerMainWindow_SetMouse(self->main_window, self->mouse);
 }
 
 }  // namespace
 
-lobby::LobbyClient* __fastcall LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self, void* edx,
-                                                                  lobby::LobbyClientArgs args);  // net/lobby_client_construct.cpp
-
 namespace {
-
-lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
-    lobby::LobbyClientArgs args;  // (the callee destroys the list)
-    S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(args.servers->Plain(), nullptr, list);
-    args.application = &g_applicationGuid.get();
-    return S3RE_CALL(0x005dc870, LobbyClient_CLobbyClient_Construct)(block, nullptr, args);
-}
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(CConsoleThread* self) {
-    watcom::WCValOrderedVector<String> servers;
-    VectorBase* const list = servers.Plain();
-    AssignServerList(list, ConfigAddress()->Object3C());
+    watcom::WCValOrderedVector<String> servers(g_config->IndexServers());
     if (self->lobby == nullptr) {
-        self->lobby = NewObject<lobby::LobbyClient>(
-            kLobbyBytes, [list](lobby::LobbyClient* block) { return ConstructLobby(block, list); });
-        if (self->lobby == nullptr) {
-            ThrowOutOfMemory(texts::kLpLobby, kLineLobby);
-        }
+        self->lobby = new lobby::LobbyClient(servers, &g_applicationGuid.get());
     }
     if (self->lobby_manager == 0) {
-        self->lobby_manager = NewObject<CLobbyManager>(
-            kLobbyManagerBytes, [self](CLobbyManager* block) { return block->Construct(self->lobby); });
-        if (self->lobby_manager == 0) {
-            ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
-        }
+        self->lobby_manager = new CLobbyManager(self->lobby);
     }
 }
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(CConsoleThread* self) {
     self->net_session =
-        NewObject<net::NetSession>(kNetSessionBytes, [](net::NetSession* block) { return block->Construct(); });
-    if (self->net_session == 0) {
-        ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
-    }
+        new net::NetSession();
     self->net_session->Startup();
     const auto connected = static_cast<std::uint8_t>(
         self->net_session->IsLobbyConnected());
@@ -463,334 +267,40 @@ std::uint8_t CreateNetSession(CConsoleThread* self) {
 // queue, main window, DirectDraw in full screen, the DirectInput mouse,
 // the lobby client and manager, the network session), ending the game when
 // DirectX 3 is missing.
-void __fastcall CConsoleThread_EnterState(CConsoleThread* self, void*) {
+void CConsoleThread::EnterState() {
     std::uint8_t lobbyConnected = 0;
-    CheckDevices(self);
-    CreateConsoleQueue(self);
-    CreateMainWindow(self);
-    CreateDirectDraw(self);
-    CreateMouse(self);
-    if (self->network_b2 != 0) {
-        if (self->winsock_b3 != 0) {
-            CreateLobby(self);
+    CheckDevices(this);
+    CreateConsoleQueue(this);
+    CreateMainWindowBody(this);
+    CreateDirectDraw(this);
+    CreateMouse(this);
+    if (network_b2 != 0) {
+        if (winsock_b3 != 0) {
+            CreateLobby(this);
         }
-        if (self->network_b2 != 0 && self->net_session == 0) {
-            lobbyConnected = CreateNetSession(self);
+        if (network_b2 != 0 && net_session == 0) {
+            lobbyConnected = CreateNetSession(this);
         }
     }
-    switch (self->game_state) {
+    switch (game_state) {
     case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
-        self->EnterMenus(lobbyConnected);
+        EnterMenus(lobbyConnected);
         return;
-    case kStateGame: self->EnterGame();
+    case kStateGame: EnterGame();
     return;
     default: {
-        using Fn = std::uint32_t(__fastcall*)(const char*, const char*, std::uint32_t);
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
+        using Fn = std::uint32_t (*)(const char*, const char*, std::uint32_t);
+        Win32_ThrowAssertmentFailed(texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
         return;
     }
     }
 }
 
-using EnterStateFn = std::uint32_t(__fastcall*)(CConsoleThread* self, void* edx);
-S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, decltype(&CConsoleThread_EnterState), Original_CConsoleThread_EnterState,
-          CConsoleThread_EnterState);
+S3RE_METHOD(0x00404b60, CConsoleThread::EnterState);
 
 std::uint32_t CConsoleThread::Initialize() {
     EnterState();
     return 0;  // (nobody uses the original's EAX)
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: every callee of the console code is a recording fake (ScopedJump)
-// that answers from the case's seed and the call's index: the getters
-// steer the paths, the constructors give their objects the scene kit's
-// recording vtable (CDirectDraw also a fake IDirectDraw at its +4, whose
-// SetCooperativeLevel / SetDisplayMode sometimes fail), DIAcquire and the
-// constructors may throw, the throwers throw scene objects, exit raises an
-// SEH exception. ThrowIfDDFailed, the Watcom vector members and the string
-// members stay real (scene heap; g_config's server list is a scene vector
-// of strings). Allocations may fail. Compared: the call log, DebugLog, the
-// COM and virtual calls, the heap, the scene, EAX and how it ended.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-
-constexpr std::size_t kThisOffset = 0x100;
-constexpr std::size_t kObjectsOffset = 0x400;   // existing objects (0x40 bytes each)
-constexpr std::size_t kComOffset = 0x800;       // the fake IDirectDraw
-constexpr std::size_t kListOffset = 0x900;      // g_config's server list
-constexpr std::size_t kListDataOffset = 0xa00;  // its strings
-constexpr std::size_t kListTextOffset = 0xc00;  // their buffers (0x40 each)
-constexpr std::size_t kExceptionOffset = 0x1800;
-constexpr std::uint32_t kExitException = 0xE0E71700u;
-constexpr std::uintptr_t kDirectDrawExceptionCtor = 0x005be180;  // CDirectDrawException(hr, where, 1)
-
-struct StateCase {
-    std::uint32_t seed = 0;
-    std::uint32_t throwAt = 0;
-    bool foreign = false;
-};
-StateCase g_stateCase;
-std::uint32_t g_stateCalls = 0;
-
-std::uint32_t StateHash(std::uint32_t k) {
-    std::uint32_t h = g_stateCase.seed ^ (k * 0x9E3779B9u);
-    h ^= h >> 15;
-    h *= 0x2C1B3C6Du;
-    h ^= h >> 12;
-    h *= 0x297A2D39u;
-    h ^= h >> 15;
-    return h;
-}
-
-[[noreturn]] void ThrowSceneObject(const msvc6::ThrowInfo* info, std::uint32_t code) {
-    scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
-    scene::Put32(kExceptionOffset + 0x18, code);
-    void* thrown = scene::ScenePtr(kExceptionOffset);
-    msvc6::ThrowObject(&thrown, info);
-    S3RE_UNREACHABLE();
-}
-
-std::uint32_t StateStep(std::initializer_list<std::uint32_t> words, bool mayThrow = false) {
-    const std::uint32_t index = ++g_stateCalls;
-    scene::Log({0xca110000u | index});
-    scene::Log(words);
-    if (mayThrow && index == g_stateCase.throwAt) {
-        ThrowSceneObject(g_stateCase.foreign ? throw_info::kCHResultPointer : throw_info::kDirectInputException,
-                         StateHash(index));
-    }
-    return StateHash(index);
-}
-
-std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
-
-// A getter: AL from the hash (mostly `likely`).
-template <std::uint32_t Id, std::uint32_t Rare>
-std::uint32_t __fastcall FakeFlag(std::uint32_t self, void*) {
-    const std::uint32_t h = StateStep({Id, N(self)});
-    return h % Rare == 0 ? (h & 0xffffff00u) : (h | 1);
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeValue(std::uint32_t self, void*) {
-    return StateStep({Id, N(self)});
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeCall0(std::uint32_t self, void*) {
-    return StateStep({Id, N(self)}, true);
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeCall1(std::uint32_t self, void*, std::uint32_t a) {
-    return StateStep({Id, N(self), N(a)}, true);
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeCall2(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b) {
-    return StateStep({Id, N(self), N(a), N(b)}, true);
-}
-// A constructor: the object gets the recording vtable; it may throw.
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeConstruct0(std::uint32_t self, void*) {
-    StateStep({Id, N(self)}, true);
-    *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
-    return self;
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeConstruct1(std::uint32_t self, void*, std::uint32_t a) {
-    StateStep({Id, N(self), N(a)}, true);
-    *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
-    return self;
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall FakeConstruct2(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b) {
-    StateStep({Id, N(self), N(a), N(b)}, true);
-    *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
-    return self;
-}
-std::uint32_t __fastcall FakeDirectDraw(std::uint32_t self, void*, std::uint32_t a) {
-    StateStep({20, N(self), a}, true);
-    auto* object = static_cast<std::uint32_t*>(Ptr(self));
-    object[0] = scene::ThisVtableAddress();
-    object[1] = scene::SceneAt(kComOffset);
-    return self;
-}
-std::uint32_t __fastcall FakeDirectDrawException(std::uint32_t self, void*, std::uint32_t hr, std::uint32_t where,
-                                                 std::uint32_t flag) {
-    StateStep({21, N(self), hr, where, flag});
-    *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
-    return self;
-}
-std::uint32_t __fastcall FakeSetProperty(std::uint32_t self, void*, std::uint32_t property, const framework::DirectInputNumber* value) {
-    return StateStep({22, N(self), property, value->header.bytes, value->header.header_bytes, value->header.object,
-                      value->header.object_kind, value->value});
-}
-std::uint32_t __fastcall FakeLobbyClient(std::uint32_t self, void*, VectorBase list, std::uint32_t guid) {
-    std::uint32_t words[sizeof(VectorBase) / 4];
-    std::memcpy(words, &list, sizeof(words));
-    StateStep({23, N(self), words[0], words[1], N(words[2]), words[3], words[4], words[5], words[6], N(guid)},
-              true);
-    *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
-    return self;
-}
-std::uint32_t __fastcall FakeEnterMenus(std::uint32_t self, void*, std::uint32_t flag) {
-    return StateStep({24, N(self), flag & 0xff});  // the upper bytes: uninitialized in the original
-}
-std::uint32_t __fastcall FakeServerList(std::uint32_t self, void*) {
-    StateStep({25, N(self)});
-    return scene::SceneAt(kListOffset);
-}
-void __fastcall FakeThrowOutOfMemory(const char* name, const char* file, std::uint32_t line) {
-    StateStep({26, Word(name), Word(file), line});
-    ThrowSceneObject(throw_info::kCOutOfMemory, line);
-}
-std::uint32_t __fastcall FakeThrowAssertmentFailed(const char* text, const char* file, std::uint32_t line) {
-    StateStep({27, Word(text), Word(file), line});
-    ThrowSceneObject(throw_info::kCAssertmentFailed, line);
-}
-void __cdecl FakeStateExit(int code) {
-    StateStep({28, static_cast<std::uint32_t>(code)});
-    RaiseException(kExitException, EXCEPTION_NONCONTINUABLE, 0, nullptr);
-}
-int __stdcall FakeStateMessageBox(void* window, const char* text, const char* caption, std::uint32_t type) {
-    StateStep({29, Word(window), Word(text), Word(caption), type});
-    return 1;
-}
-
-void SetBoxImport(MessageBoxAImport value) {
-    DWORD old = 0;
-    VirtualProtect(&g_importMessageBoxA, sizeof(value), PAGE_READWRITE, &old);
-    g_importMessageBoxA.get() = value;
-    VirtualProtect(&g_importMessageBoxA, sizeof(value), old, &old);
-}
-
-// The fields of `this`: each object 0 or an existing scene object.
-void SetUpThread(test::Rng& fill) {
-    const std::size_t fields[] = {0x48, 0x54, 0x58, 0x5c, 0x9c, 0xa8, 0xac};
-    for (std::size_t i = 0; i < std::size(fields); ++i) {
-        const std::size_t object = kObjectsOffset + 0x40 * i;
-        scene::Put32(object, scene::ThisVtableAddress());
-        scene::Put32(object + 4, scene::SceneAt(kComOffset));
-        scene::Put32(kThisOffset + fields[i], fill.Chance(1, 2) ? 0 : scene::SceneAt(object));
-    }
-    static const std::uint32_t kStates[] = {0, 0, 1, 1, 2};
-    scene::Put32(kThisOffset + 0x44, kStates[fill.Below(5)]);
-    scene::Put32(kComOffset, test::scene::Address(scene::ComVtable()));
-}
-
-// g_config's server list: a WCValOrderedVector<String> of 0..4 strings.
-void SetUpServerList(test::Rng& fill) {
-    const std::uint32_t count = fill.Below(5);
-    VectorBase list{};
-    list.vtable = vtables::kWCValOrderedVector_String;
-    list.data = fill.Chance(1, 6) ? nullptr : scene::ScenePtr(kListDataOffset);
-    list.capacity = list.data != 0 ? count + fill.Below(3) : 0;
-    list.filled = list.data != 0 ? static_cast<std::int32_t>(count) : 0;
-    list.length = list.filled;
-    list.grow = fill.Below(8);
-    std::memcpy(scene::ScenePtr(kListOffset), &list, sizeof(list));
-    for (std::uint32_t i = 0; i < count; ++i) {
-        scene::PutString(fill, kListDataOffset + 16 * i, kListTextOffset + 0x40 * i,
-                         fill.Chance(1, 5) ? 0xFFFFFFFFu : fill.Below(30), fill.Chance(1, 4) ? 2 : 0);
-    }
-}
-
-void StateCompare(test::Context& ctx, EnterStateFn ours, int cases) {
-    test::ScopedJump j1(kDetectDirectX, reinterpret_cast<const void*>(&FakeCall0<1>));
-    test::ScopedJump j2(kHasDirectDraw, reinterpret_cast<const void*>(&FakeFlag<2, 25>));
-    test::ScopedJump j3(kHasDirectInput, reinterpret_cast<const void*>(&FakeFlag<3, 25>));
-    test::ScopedJump j4(kHasDirectPlay, reinterpret_cast<const void*>(&FakeFlag<4, 3>));
-    test::ScopedJump j5(kCheckWinsock, reinterpret_cast<const void*>(&FakeCall0<5>));
-    test::ScopedJump j6(kWinsockWorks, reinterpret_cast<const void*>(&FakeFlag<6, 3>));
-    test::ScopedJump j7(kEventQueue, reinterpret_cast<const void*>(&FakeConstruct1<7>));
-    test::ScopedJump j8(kMainWindow, reinterpret_cast<const void*>(&FakeConstruct2<8>));
-    test::ScopedJump j9(kWindowHandle, reinterpret_cast<const void*>(&FakeValue<9>));
-    test::ScopedJump j10(kCDAudioInit, reinterpret_cast<const void*>(&FakeCall2<10>));
-    test::ScopedJump j11(kDirectDraw, reinterpret_cast<const void*>(&FakeDirectDraw));
-    test::ScopedJump j12(kDirectDrawExceptionCtor, reinterpret_cast<const void*>(&FakeDirectDrawException));
-    test::ScopedJump j13(kDisplayWidth, reinterpret_cast<const void*>(&FakeValue<11>));
-    test::ScopedJump j14(kDisplayHeight, reinterpret_cast<const void*>(&FakeValue<12>));
-    test::ScopedJump j15(kDisplayBits, reinterpret_cast<const void*>(&FakeValue<13>));
-    test::ScopedJump j16(kMouse, reinterpret_cast<const void*>(&FakeConstruct0<14>));
-    test::ScopedJump j17(kMouseInitialize, reinterpret_cast<const void*>(&FakeCall0<15>));
-    test::ScopedJump j18(kSetCooperativeLevel, reinterpret_cast<const void*>(&FakeCall2<16>));
-    test::ScopedJump j19(kSetProperty, reinterpret_cast<const void*>(&FakeSetProperty));
-    test::ScopedJump j20(kDIAcquire, reinterpret_cast<const void*>(&FakeCall0<17>));
-    test::ScopedJump j21(kWindowSetMouse, reinterpret_cast<const void*>(&FakeCall1<18>));
-    test::ScopedJump j22(kServerList, reinterpret_cast<const void*>(&FakeServerList));
-    test::ScopedJump j23(kLobbyClient, reinterpret_cast<const void*>(&FakeLobbyClient));
-    test::ScopedJump j24(kLobbyManager, reinterpret_cast<const void*>(&FakeConstruct1<30>));
-    test::ScopedJump j25(kNetSession, reinterpret_cast<const void*>(&FakeConstruct0<31>));
-    test::ScopedJump j26(kNetStartup, reinterpret_cast<const void*>(&FakeCall0<32>));
-    test::ScopedJump j27(kIsLobbyConnected, reinterpret_cast<const void*>(&FakeValue<33>));
-    test::ScopedJump j28(kSetValue80, reinterpret_cast<const void*>(&FakeCall1<34>));
-    test::ScopedJump j29(kEnterMenus, reinterpret_cast<const void*>(&FakeEnterMenus));
-    test::ScopedJump j30(kEnterGame, reinterpret_cast<const void*>(&FakeValue<35>));
-    test::ScopedJump j31(kThrowOutOfMemory, reinterpret_cast<const void*>(&FakeThrowOutOfMemory));
-    test::ScopedJump j32(kThrowAssertmentFailed, reinterpret_cast<const void*>(&FakeThrowAssertmentFailed));
-    test::ScopedJump j33(kExit, reinterpret_cast<const void*>(&FakeStateExit));
-    const MessageBoxAImport savedBox = g_importMessageBoxA.get();
-    SetBoxImport(&FakeStateMessageBox);
-    scene::ThisSlot(0, 1);  // deleting destructors (flags)
-    scene::ThisSlot(4, 1);  // slot 1: the window's Create(title), CDirectDraw's (0)
-    scene::ComSlot(4 * kComSetCooperativeLevel, 2);
-    scene::ComSlot(4 * kComSetDisplayMode, 5);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        SetUpThread(fill);
-        SetUpServerList(fill);
-        std::memcpy(initial, s, sizeof(initial));
-        g_stateCase.seed = fill.Next32();
-        g_stateCase.throwAt = fill.Chance(1, 3) ? 1 + fill.Below(40) : 0;
-        g_stateCase.foreign = fill.Chance(1, 4);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(8)) : -1;
-        scene::Current().comResult = [](int, std::uint32_t*) { return scene::SometimesFails(scene::Current().rng); };
-        scene::Current().thisResult = nullptr;
-        auto* const self = reinterpret_cast<CConsoleThread*>(scene::ScenePtr(kThisOffset));
-        const scene::Result a = scene::Run(initial, options, [&] {
-            g_stateCalls = 0;
-            return Original_CConsoleThread_EnterState(self, nullptr);
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            g_stateCalls = 0;
-            return ours(self, nullptr);
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CConsoleThread_EnterState", i)) {
-            break;
-        }
-    }
-    scene::Current().comResult = nullptr;
-    SetBoxImport(savedBox);
-}
-
-// Wrong: one more DebugLog line after a normal return.
-std::uint32_t __fastcall WrongEnterState(CConsoleThread* self, void* edx) {
-    CConsoleThread_EnterState(self, edx);
-    const std::uint32_t result = 0;
-    GameDebugLog(texts::kNoDirectPlay6);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(ConsoleEnterState_MatchOriginal) {
-    StateCompare(ctx, test::AnyFunction(&CConsoleThread_EnterState), 2000);
-}
-
-S3RE_TEST(ConsoleEnterState_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    StateCompare(probe, &WrongEnterState, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

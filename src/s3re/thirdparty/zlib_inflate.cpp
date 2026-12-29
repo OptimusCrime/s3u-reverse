@@ -32,48 +32,37 @@
 #include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
-
 
 #include <cstdint>
 
 namespace s3re::thirdparty {
 
-std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush);
-std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
-                                       const InflateHuft* td, InflateBlocks* s, ZStream* z);
-std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r);
-std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
-                                     const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
-                                     std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v);
-std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
-                                             ZStream* z);
-std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
-                                                std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
-                                                InflateHuft** td, InflateHuft* hp, ZStream* z);
+std::int32_t zlib_inflate(ZStream* z, std::int32_t flush);
+std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r);
+std::int32_t zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r);
+std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
+                               const InflateHuft* td, InflateBlocks* s, ZStream* z);
+std::int32_t zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r);
+std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
+                             const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
+                             std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v);
+std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
+                                     ZStream* z);
+std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
+                                        std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
+                                        InflateHuft** td, InflateHuft* hp, ZStream* z);
 
-using InflateFn = decltype(&zlib_inflate);
-S3RE_HOOK(0x005aa4a0, zlib_inflate, InflateFn, Original_zlib_inflate, zlib_inflate);
-using BlocksFn = decltype(&zlib_inflate_blocks);
-S3RE_HOOK(0x005b0660, zlib_inflate_blocks, BlocksFn, Original_zlib_inflate_blocks, zlib_inflate_blocks);
-using CodesFn = decltype(&zlib_inflate_codes);
-S3RE_HOOK(0x005b1b90, zlib_inflate_codes, CodesFn, Original_zlib_inflate_codes, zlib_inflate_codes);
-using FastFn = decltype(&zlib_inflate_fast);
-S3RE_HOOK(0x005b2be0, zlib_inflate_fast, FastFn, Original_zlib_inflate_fast, zlib_inflate_fast);
-using FlushFn = decltype(&zlib_inflate_flush);
-S3RE_HOOK(0x005b2aa0, zlib_inflate_flush, FlushFn, Original_zlib_inflate_flush, zlib_inflate_flush);
-using HuftBuildFn = decltype(&zlib_huft_build);
-S3RE_HOOK(0x005b2410, zlib_huft_build, HuftBuildFn, Original_zlib_huft_build, zlib_huft_build);
-using TreesBitsFn = decltype(&zlib_inflate_trees_bits);
-S3RE_HOOK(0x005b2360, zlib_inflate_trees_bits, TreesBitsFn, Original_zlib_inflate_trees_bits,
-          zlib_inflate_trees_bits);
-using TreesDynamicFn = decltype(&zlib_inflate_trees_dynamic);
-S3RE_HOOK(0x005b28e0, zlib_inflate_trees_dynamic, TreesDynamicFn, Original_zlib_inflate_trees_dynamic,
-          zlib_inflate_trees_dynamic);
+S3RE_FUNCTION(0x005aa4a0, zlib_inflate);
+S3RE_FUNCTION(0x005b0660, zlib_inflate_blocks);
+S3RE_FUNCTION(0x005b1b90, zlib_inflate_codes);
+S3RE_FUNCTION(0x005b2be0, zlib_inflate_fast);
+S3RE_FUNCTION(0x005b2aa0, zlib_inflate_flush);
+S3RE_FUNCTION(0x005b2410, zlib_huft_build);
+S3RE_FUNCTION(0x005b2360, zlib_inflate_trees_bits);
+S3RE_FUNCTION(0x005b28e0, zlib_inflate_trees_dynamic);
 
 namespace {
 
@@ -86,7 +75,7 @@ void Release(ZStream* z, void* block) {
 }
 
 std::int32_t Flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
-    return S3RE_CALL(zcalls::kInflateFlush, zlib_inflate_flush)(s, z, r);
+    return zlib_inflate_flush(s, z, r);
 }
 
 // x86 shifts use the count mod 32 (only reachable with malformed tables).
@@ -227,7 +216,7 @@ constexpr std::uint32_t kNoSyncMarker = 5;       // sub.marker: can't try inflat
 
 // Purpose: Copies decoded bytes from the sliding window to the caller's
 // output buffer.
-std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
+std::int32_t zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32_t r) {
     std::uint8_t* p = z->next_out;
     std::uint8_t* q = s->read;
     const auto copy = [&](std::uint8_t* upTo) {
@@ -264,9 +253,9 @@ std::int32_t __cdecl zlib_inflate_flush(InflateBlocks* s, ZStream* z, std::int32
 // Purpose: Builds the lookup tables of a canonical Huffman code from its code
 // lengths (the bit length code, or a dynamic block's literal/length and
 // distance codes).
-std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
-                                     const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
-                                     std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v) {
+std::int32_t zlib_huft_build(const std::uint32_t* b, std::uint32_t n, std::uint32_t s,
+                             const std::uint32_t* d, const std::uint32_t* e, InflateHuft** t,
+                             std::uint32_t* m, InflateHuft* hp, std::uint32_t* hn, std::uint32_t* v) {
     std::uint32_t c[kMaxBits + 1] = {};  // bit length count table
     std::uint32_t x[kMaxBits + 1];       // bit offsets, then code stack
     InflateHuft* u[kMaxBits];            // table stack
@@ -429,15 +418,15 @@ std::int32_t __cdecl zlib_huft_build(const std::uint32_t* b, std::uint32_t n, st
 }
 
 // Purpose: The decoding table of a dynamic block's code length code.
-std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
-                                             ZStream* z) {
+std::int32_t zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb, InflateHuft** tb, InflateHuft* hp,
+                                     ZStream* z) {
     std::uint32_t hn = 0;  // hufts used
     auto* const v = static_cast<std::uint32_t*>(Allocate(z, kBitLengthCodes, sizeof(std::uint32_t)));
     if (v == nullptr) {
         return kZMemError;
     }
-    std::int32_t r = S3RE_CALL(zcalls::kHuftBuild, zlib_huft_build)(c, kBitLengthCodes, kBitLengthCodes, nullptr,
-                                                                    nullptr, tb, bb, hp, &hn, v);
+    std::int32_t r = zlib_huft_build(c, kBitLengthCodes, kBitLengthCodes, nullptr,
+                                     nullptr, tb, bb, hp, &hn, v);
     if (r == kZDataError) {
         z->msg = game::texts::kZlibOversubscribedBits;
     } else if (r == kZBufError || *bb == 0) {
@@ -450,15 +439,15 @@ std::int32_t __cdecl zlib_inflate_trees_bits(std::uint32_t* c, std::uint32_t* bb
 
 // Purpose: The literal/length and distance decoding tables of a dynamic
 // block.
-std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
-                                                std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
-                                                InflateHuft** td, InflateHuft* hp, ZStream* z) {
+std::int32_t zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t nd, std::uint32_t* c,
+                                        std::uint32_t* bl, std::uint32_t* bd, InflateHuft** tl,
+                                        InflateHuft** td, InflateHuft* hp, ZStream* z) {
     std::uint32_t hn = 0;  // hufts used
     auto* const v = static_cast<std::uint32_t*>(Allocate(z, kMaxLengthCodes, sizeof(std::uint32_t)));
     if (v == nullptr) {
         return kZMemError;
     }
-    const auto build = S3RE_CALL(zcalls::kHuftBuild, zlib_huft_build);
+    const auto build = &zlib_huft_build;
 
     std::int32_t r = build(c, nl, kLiteralCodes, game::g_zlibCplens.get(), game::g_zlibCplext.get(), tl, bl, hp, &hn, v);
     if (r != kZOk || *bl == 0) {
@@ -493,8 +482,8 @@ std::int32_t __cdecl zlib_inflate_trees_dynamic(std::uint32_t nl, std::uint32_t 
 // Purpose: Decodes literals and length/distance pairs as fast as possible
 // while the window has room for the longest match and the input holds the
 // longest code.
-std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
-                                       const InflateHuft* td, InflateBlocks* s, ZStream* z) {
+std::int32_t zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const InflateHuft* tl,
+                               const InflateHuft* td, InflateBlocks* s, ZStream* z) {
     Window io(s, z);
     const std::uint32_t ml = Mask(bl);  // mask for the literal/length tree
     const std::uint32_t md = Mask(bd);  // mask for the distance tree
@@ -607,7 +596,7 @@ std::int32_t __cdecl zlib_inflate_fast(std::uint32_t bl, std::uint32_t bd, const
 
 // Purpose: Decodes the codes of one Huffman block into the window, resuming
 // where the input or output ran out last time.
-std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r) {
+std::int32_t zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32_t r) {
     auto* const c = s->codes;
     Window io(s, z);
 
@@ -616,8 +605,8 @@ std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32
             case kCodesStart:
                 if (io.m >= kMinFastWindow && io.n >= kMinFastInput) {
                     io.Update();
-                    r = S3RE_CALL(zcalls::kInflateFast, zlib_inflate_fast)(c->lbits, c->dbits, c->ltree, c->dtree, s,
-                                                                           z);
+                    r = zlib_inflate_fast(c->lbits, c->dbits, c->ltree, c->dtree, s,
+                                          z);
                     io.Load();
                     if (r != kZOk) {
                         c->mode = r == kZStreamEnd ? kCodesWash : kCodesBadCode;
@@ -754,7 +743,7 @@ std::int32_t __cdecl zlib_inflate_codes(InflateBlocks* s, ZStream* z, std::int32
 
 // Purpose: Decodes deflate blocks (stored, fixed or dynamic Huffman) into the
 // sliding window, resuming where the input or output ran out last time.
-std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r) {
+std::int32_t zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int32_t r) {
     Window io(s, z);
     // 258 + the numbers of literal/length and distance codes beyond the minimum.
     const auto lengthCount = [s]() { return 258 + (s->table & 0x1f) + ((s->table >> 5) & 0x1f); };
@@ -780,9 +769,9 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                     case 1: {  // fixed Huffman codes
                         std::uint32_t bl, bd;
                         const void *tl, *td;
-                        S3RE_CALL(zcalls::kInflateTreesFixed, zlib_inflate_trees_fixed)(
+                        zlib_inflate_trees_fixed(
                             &bl, &bd, &tl, &td, z);
-                        s->codes = S3RE_CALL(zcalls::kInflateCodesNew, zlib_inflate_codes_new)(
+                        s->codes = zlib_inflate_codes_new(
                             bl, bd, static_cast<const InflateHuft*>(tl), static_cast<const InflateHuft*>(td), z);
                         if (s->codes == nullptr) {
                             return io.Leave(kZMemError);
@@ -874,7 +863,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                     blens[game::g_zlibBorder[index++]] = 0;
                 }
                 bb = 7;
-                const std::int32_t t = S3RE_CALL(zcalls::kInflateTreesBits, zlib_inflate_trees_bits)(
+                const std::int32_t t = zlib_inflate_trees_bits(
                     blens, &bb, &tb, s->hufts, z);
                 if (t != kZOk) {
                     Release(z, blens);
@@ -929,7 +918,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                 std::uint32_t bd = 6;
                 InflateHuft *tl, *td;
                 const std::uint32_t t = s->table;
-                const std::int32_t result = S3RE_CALL(zcalls::kInflateTreesDynamic, zlib_inflate_trees_dynamic)(
+                const std::int32_t result = zlib_inflate_trees_dynamic(
                     257 + (t & 0x1f), 1 + ((t >> 5) & 0x1f), blens, &bl, &bd, &tl, &td,
                     s->hufts, z);
                 Release(z, blens);
@@ -939,7 +928,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
                     }
                     return io.Leave(result);
                 }
-                auto* const codes = S3RE_CALL(zcalls::kInflateCodesNew, zlib_inflate_codes_new)(bl, bd, tl, td, z);
+                auto* const codes = zlib_inflate_codes_new(bl, bd, tl, td, z);
                 if (codes == nullptr) {
                     return io.Leave(kZMemError);
                 }
@@ -949,12 +938,12 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
             }
             case kBlocksCodes:
                 io.Update();
-                r = S3RE_CALL(zcalls::kInflateCodes, zlib_inflate_codes)(s, z, r);
+                r = zlib_inflate_codes(s, z, r);
                 if (r != kZStreamEnd) {
                     return Flush(s, z, r);
                 }
                 r = kZOk;
-                S3RE_CALL(zcalls::kInflateCodesFree, zlib_inflate_codes_free)(s->codes, z);
+                zlib_inflate_codes_free(s->codes, z);
                 io.Load();
                 if (s->last == 0) {
                     s->mode = kBlocksType;
@@ -980,7 +969,7 @@ std::int32_t __cdecl zlib_inflate_blocks(InflateBlocks* s, ZStream* z, std::int3
 }
 
 // Purpose: Decompresses a zlib stream (libpng: a PNG's IDAT and zTXt data).
-std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
+std::int32_t zlib_inflate(ZStream* z, std::int32_t flush) {
     if (z == nullptr || z->state == nullptr || z->next_in == nullptr) {
         return kZStreamError;
     }
@@ -1078,8 +1067,8 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
                 marker = 0;  // can try inflateSync
                 return kZStreamError;
             case kInflateBlocks:
-                r = S3RE_CALL(zcalls::kInflateBlocks, zlib_inflate_blocks)(state->blocks,
-                                                                           z, r);
+                r = zlib_inflate_blocks(state->blocks,
+                                        z, r);
                 if (r == kZDataError) {
                     state->mode = kInflateBad;
                     marker = 0;
@@ -1092,7 +1081,7 @@ std::int32_t __cdecl zlib_inflate(ZStream* z, std::int32_t flush) {
                     return r;
                 }
                 r = f;
-                S3RE_CALL(zcalls::kInflateBlocksReset, zlib_inflate_blocks_reset)(
+                zlib_inflate_blocks_reset(
                     state->blocks, z, &was);
                 if (state->nowrap != 0) {
                     state->mode = kInflateDone;

@@ -31,110 +31,57 @@
 // then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
 // player SendSetup's.
 
-#include "common/word_size.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/wstring.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-
-#if !S3RE_64BIT()
-#include <intrin.h>
-#endif
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/directx_play.cpp
-// net/lobby_memory_block.cpp
-// net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*);
 // net/net_help_types.cpp
-std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
-                                                         std::uint32_t size);
-std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self, void*);
-msvc6::String* __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, msvc6::String* result);
-std::uint32_t __fastcall CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self, void*);
-std::uint32_t __fastcall CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self, void*);
-// net/net_player_setup_chat.cpp
-// ui/game_player_setup_net_data.cpp
-void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*);
-// ui/game_settings_local_player.cpp
+std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
+std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self);
+msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, msvc6::String* result);
+std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
+std::uint32_t CLMPlayerdata_Value5(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kPlayerdataConstruct = 0x0049cb70;  // CLMPlayerdata(data, size)
-constexpr std::uintptr_t kPlayerdataIsFlagSet = 0x0049cba0;
-constexpr std::uintptr_t kPlayerdataValue4 = 0x0049cbc0;
-constexpr std::uintptr_t kPlayerdataValue5 = 0x0049cbe0;
-constexpr std::uintptr_t kPlayerdataClanPack = 0x0049cc00;
-constexpr std::uintptr_t kPlayerdataText = 0x0049cc20;       // (string* result)
-constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 
-using Member0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-
-#if S3RE_WITH_TESTS
-std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif
+using Member0 = std::uint32_t (*)(void*);
+using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
 void AssignText(String* to, String* local) {
-    S3RE_TRY {
-        msvc6::String_AssignSubstr(to, nullptr, local, 0, msvc6::detail::Npos());
-    } S3RE_FINALLY {
-        // The original's unwind action: runs while the exception unwinds,
-        // after the inner frames (e.g. a failed check's strings).
-        if (S3RE_UNWINDING) {
-            local->Destroy();
-        }
-    } S3RE_END;
+    *to = *local;
 }
 
 // The fields read from the message (EH state 0: a throw destroys it).
 void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
-    S3RE_TRY {
-        setup->flag54 =
-            static_cast<std::uint8_t>(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet)(message, nullptr));
-        setup->value58 = message->DwordAt4();
-        setup->party70 = message->DwordAt12();
-        setup->request74 = S3RE_CALL(kPlayerdataValue4, CLMPlayerdata_Value4)(message, nullptr);
-        setup->race6c = message->DwordAt8();
-        setup->version = S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5)(message, nullptr);
-        setup->clan = S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack)(message, nullptr);
-        String local{};
-        AssignText(&setup->textBC, S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text)(message, nullptr, &local));
-        // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
-        local.Split();
-        msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&local, nullptr, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
+    setup->flag54 =
+        static_cast<std::uint8_t>(CLMPlayerdata_IsFlagSet(message));
+    setup->value58 = message->DwordAt4();
+    setup->party70 = message->DwordAt12();
+    setup->request74 = CLMPlayerdata_Value4(message);
+    setup->race6c = message->DwordAt8();
+    setup->version = CLMPlayerdata_Value5(message);
+    setup->clan = CLMPlayerdata_ClanPack(message);
+    String local;
+    AssignText(&setup->textBC, CLMPlayerdata_Text(message, &local));
+    // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
 }
 
 void ReadInto(DirkPlayer* setup) {
@@ -144,45 +91,34 @@ void ReadInto(DirkPlayer* setup) {
     if (size == 0) {
         return;
     }
-    msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(message.get(), nullptr, data, size);
-    CopyFields(setup, message.get());
-    message->Destroy();
+    lobby::CLMPlayerdata message(data, size);
+    CopyFields(setup, &message);
 }
 
 }  // namespace
 
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
-void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
-#if !S3RE_64BIT()
-    __readfsdword(0);
-#endif
-    auto* const setup = self;
+void DirkPlayer::ReadNetPlayerData() {
+    auto* const setup = this;
     if (setup->net_player == nullptr) {
         return;
     }
     ReadInto(setup);
 }
 
-using ReadNetPlayerDataFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
-S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData,decltype(&DirkPlayer_ReadNetPlayerData),
-          Original_DirkPlayer_ReadNetPlayerData, DirkPlayer_ReadNetPlayerData);
+S3RE_METHOD(0x0049fbc0, DirkPlayer::ReadNetPlayerData);
 
 namespace {
 
-constexpr std::uintptr_t kSetupSetType = 0x0049f360;
-constexpr std::uintptr_t kSetupSendSetup = 0x0049fdf0;
-constexpr std::uintptr_t kSetupReadNetPlayerData = 0x0049fbc0;
-constexpr std::uintptr_t kPlayerGetName = 0x005c0f20;  // DirectX::CPlayer::GetName: const string*
 constexpr std::uint32_t kTypeHuman = 0;
 
 }  // namespace
 
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
-void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other) {
-    auto* const setup = self;
+void DirkPlayer::TakePlayer(DirkPlayer* other) {
+    auto* const setup = this;
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
     setup->is_local = other->is_local;
@@ -195,7 +131,7 @@ void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other
     setup->ping_count = 0;
     setup->ping_next = 0;
     setup->flag54 = other->flag54;
-    msvc6::WString_AssignSubstr(&setup->wtext28, nullptr, &other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
+    setup->wtext28 = other->wtext28;
     setup->race6c = other->race6c;
     setup->value58 = other->value58;
     setup->party70 = other->party70;
@@ -207,216 +143,10 @@ void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other
         return;
     }
     const auto* const name = setup->net_player->GetName();
-    msvc6::String_AssignSubstr(&setup->text18, nullptr, name, 0, msvc6::detail::Npos());
+    setup->text18 = *name;
     setup->ReadNetPlayerData();
 }
 
-using TakePlayerFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, DirkPlayer* other);
-S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer,decltype(&DirkPlayer_TakePlayer), Original_DirkPlayer_TakePlayer,
-          DirkPlayer_TakePlayer);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test (scene kit): a DirkPlayer at scene 0 (random bytes, its string
-// +0xbc empty or a scene buffer), the network player at 0x200 (the fake
-// thiscall vtable: slot 2 fills the buffer with random bytes, sometimes a
-// plausible text at 0x1c, and sets a random size, sometimes 0), or none.
-// Compared: EAX, the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSetup = 0x000;
-constexpr std::size_t kPlayer = 0x200;
-
-std::uint32_t PlayerDataEffect(int slot, std::uint32_t, std::uint32_t* args) {
-    test::scene::State& s = test::scene::Current();
-    if (slot != static_cast<int>(kSlotGetPlayerData)) {
-        return 0;
-    }
-    auto* const buffer = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(args[0]));
-    auto* const size = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[1]));
-    const std::uint32_t n = s.rng.Chance(1, 6) ? 0 : s.rng.Below(0x60);
-    for (std::uint32_t i = 0; i < n; ++i) {
-        buffer[i] = static_cast<std::uint8_t>(s.rng.Next32());
-    }
-    if (n >= 0x24 && s.rng.Chance(2, 3)) {  // noqa-style: offsets
-        // A string at 0x1c: a length dword and that many characters.
-        const std::uint32_t length = s.rng.Below(n - 0x20 + 1);
-        std::memcpy(buffer + 0x1c, &length, 4);
-        for (std::uint32_t i = 0; i < length && 0x20 + i < n; ++i) {
-            buffer[0x20 + i] = static_cast<std::uint8_t>('a' + s.rng.Below(26));
-        }
-    }
-    *size = n;
-    return s.rng.Next32();
-}
-
-int Compare(test::Context& ctx, ReadNetPlayerDataFn fn, int cases) {
-    test::scene::State& state = test::scene::Current();
-    state.thisResult = PlayerDataEffect;
-    test::scene::ThisSlot(kSlotGetPlayerData, 3);
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int n = 0; n < cases && failures < 3; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        test::scene::Put32(kSetup, rng.Chance(1, 8) ? 0 : test::scene::SceneAt(kPlayer));
-        test::scene::Put32(kPlayer, test::scene::ThisVtableAddress());
-        test::scene::PutRandomString(rng, kSetup + offsetof(DirkPlayer, textBC), 0x400);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        if (rng.Chance(1, 4)) {
-            options.failAllocation = static_cast<int>(rng.Below(3));
-        }
-        // EAX without a player: the exception-registration head of the
-        // caller (Run's frame: the same for both runs).
-        const auto run = [&](ReadNetPlayerDataFn f) {
-            return test::scene::Run(initial.data(), options, [&] { return f(test::AnyPointer(test::scene::ScenePtr(kSetup)), nullptr); });
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_DirkPlayer_ReadNetPlayerData));
-        const test::scene::Result b = run(fn);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ReadNetPlayerData", n)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: the clan not copied.
-std::uint32_t __fastcall WrongRead(DirkPlayer* self, void* edx) {
-    auto* const setup = static_cast<DirkPlayer*>(self);
-    const std::uint32_t clan = setup->clan;
-    DirkPlayer_ReadNetPlayerData(self, edx);
-    const std::uint32_t eax = 0;
-    setup->clan = clan;
-    return eax;
-}
-
-}  // namespace
-
-// ---------------------------------------------------------------------------
-// TakePlayer's test (scene kit): the setup at 0x000 and `other` at 0x100
-// (random bytes; their strings +0x18 and +0x28 random, the wide one empty
-// or a buffer with its count byte), the network player 0x300 or none; the
-// callees stubbed (SetType, SendSetup, GetName returning a random string
-// at 0x380, ReadNetPlayerData). Compared: EAX, the scene, the heap and the
-// stub calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kOther = 0x100;
-constexpr std::size_t kNetPlayer = 0x300;
-constexpr std::size_t kName = 0x380;
-
-void PutRandomWide(test::Rng& rng, std::size_t offset, std::size_t bufferOffset) {
-    auto* const w = reinterpret_cast<msvc6::WString*>(test::scene::ScenePtr(offset));
-    if (rng.Chance(1, 4)) {
-        w->ptr = nullptr;
-        w->len = 0;
-        w->res = 0;
-        return;
-    }
-    const std::uint32_t length = rng.Below(20);
-    std::uint8_t* const buffer = test::scene::ScenePtr(bufferOffset);
-    buffer[0] = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : rng.Chance(1, 2) ? 0xFF : 1 + rng.Below(4));
-    auto* const chars = reinterpret_cast<char16_t*>(buffer + 1);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        chars[i] = static_cast<char16_t>('A' + rng.Below(26));
-    }
-    chars[length] = 0;
-    w->ptr = chars;
-    w->len = length;
-    w->res = length + rng.Below(4);
-}
-
-std::uint32_t StubReturns(game::CGameData*, std::uint32_t, const std::uint32_t*) {
-    return test::scene::Current().rng.Next32();
-}
-std::uint32_t StubName(game::CGameData*, std::uint32_t, const std::uint32_t*) {
-    return test::scene::SceneAt(kName);
-}
-
-int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int n = 0; n < cases && failures < 3; ++n) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        for (const std::size_t at : {kSetup, kOther}) {
-            test::scene::PutRandomString(rng, at + offsetof(DirkPlayer, text18), 0x400 + at);
-            PutRandomWide(rng, at + offsetof(DirkPlayer, wtext28), 0x480 + at);
-        }
-        test::scene::PutRandomString(rng, kName, 0x600);
-        if (rng.Chance(1, 8)) {
-            // the name is the setup's own string
-            std::memcpy(test::scene::ScenePtr(kName), test::scene::ScenePtr(kSetup + 0x18), sizeof(String));
-        }
-        test::scene::Put32(kOther, rng.Chance(1, 4) ? 0 : test::scene::SceneAt(kNetPlayer));
-        test::scene::ScenePtr(kSetup)[offsetof(DirkPlayer, race_byte)] =
-            static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        if (rng.Chance(1, 4)) {
-            options.failAllocation = static_cast<int>(rng.Below(3));
-        }
-        const auto run = [&](TakePlayerFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kSetupSetType>(StubReturns);
-            stubs.Install<0, kSetupSendSetup>(StubReturns);
-            stubs.Install<0, kPlayerGetName>(StubName);
-            stubs.Install<0, kSetupReadNetPlayerData>(StubReturns);
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    return f(test::AnyPointer(test::scene::ScenePtr(kSetup)), nullptr,
-                             reinterpret_cast<DirkPlayer*>(test::scene::ScenePtr(kOther)));
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_DirkPlayer_TakePlayer));
-        const test::scene::Result b = run(fn);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "TakePlayer", n)) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: the race always copied.
-std::uint32_t __fastcall WrongTake(DirkPlayer* self, void* edx, DirkPlayer* other) {
-    DirkPlayer_TakePlayer(self, edx, other);
-    const std::uint32_t eax = 0;
-    self->race = other->race;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(DirkPlayerTakePlayer_MatchOriginal) {
-    CompareTake(ctx, test::AnyFunction(&DirkPlayer_TakePlayer), 3000);
-}
-
-S3RE_TEST(DirkPlayerTakePlayer_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTake(probe, &WrongTake, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(DirkPlayerReadNetData_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&DirkPlayer_ReadNetPlayerData), 3000);
-}
-
-S3RE_TEST(DirkPlayerReadNetData_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongRead, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0049ff00, DirkPlayer::TakePlayer);
 
 }  // namespace s3re::game

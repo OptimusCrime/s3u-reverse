@@ -2,8 +2,6 @@
 
 #include "host/display_screen.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include <windows.h>
 
 #include <algorithm>
@@ -181,5 +179,3 @@ void Show(const std::uint8_t* pixels, Size size) {
 void WaitForRefresh() { DwmFlush(); }
 
 }  // namespace s3re::host::screen
-
-#endif

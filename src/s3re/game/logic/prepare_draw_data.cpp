@@ -71,7 +71,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -84,25 +84,20 @@ namespace s3re::game {
 
 using layout::MapEffectTable;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+// Our replacements called here.
+std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
 
-DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void*);  // logic/draw_data.cpp
-MessageLine* __fastcall MessageLine_Assign(MessageLine* self, void*, const MessageLine* x);  // logic/message_lines.cpp
-std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* world, std::int32_t tick,
-                                                  std::int32_t left, std::int32_t top, std::int32_t right,
-                                                  std::int32_t bottom, DrawExtraSprite* out,
-                                                  std::int32_t max);  // environment/map_effect_queries.cpp
-
-using PrepareDrawDataFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t force);
+MessageLine* MessageLine_Assign(MessageLine* self, const MessageLine* x);  // logic/message_lines.cpp
+std::int32_t MapEffects_CollectVisible(MapEffectTable* self, CGameData* world, std::int32_t tick,
+                                       std::int32_t left, std::int32_t top, std::int32_t right,
+                                       std::int32_t bottom, DrawExtraSprite* out,
+                                       std::int32_t max);  // environment/map_effect_queries.cpp
 
 // Purpose: The game options' value at +0x74, a player's setting the panel
 // drawing needs (the code of GameSettings::StartGoods 0x412300).
-std::uint32_t __fastcall GameConfig_FogSpeed(const GameConfig* self, void*) {
+std::uint32_t GameConfig_FogSpeed(const GameConfig* self) {
     return self->fog_speed;
 }
-S3RE_FOLDED(0x00412300, GameSettings_StartGoods, GameConfig_FogSpeed);
 
 namespace prepare_draw_data {
 
@@ -113,18 +108,6 @@ using layout::Tile;
 using B = BuildingType;
 using S = SettlerType;
 
-// Callees (all verified replacements; called through their S3.EXE
-// addresses).
-S3RE_CODE_CONSTANT std::uintptr_t kDrawDataConstruct = S3RE_CODE(0x00523480, DrawData_Construct);    // DrawData::DrawData, () -> this
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall what, file; line)
-S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);   // std::string::assign(x, pos, n)
-S3RE_CODE_CONSTANT std::uintptr_t kWStringAssignCopy = S3RE_CODE(0x00523a40, WString_AssignCopy);    // std::wstring::assign_copy(x)
-S3RE_CODE_CONSTANT std::uintptr_t kMessageLineAssign = S3RE_CODE(0x00523330, MessageLine_Assign);    // MessageLine::Assign(x)
-S3RE_CODE_CONSTANT std::uintptr_t kCollectVisible = S3RE_CODE(0x00544390, MapEffects_CollectVisible);       // MapEffects::CollectVisible (8 arguments)
-constexpr std::uintptr_t kTypeAllowedForRace = 0x004ffd60;   // GoodAllowedForRace(race, good), stdcall -> AL
-
-constexpr std::uint32_t kDrawDataBytes = sizeof(DrawDataView);  // 0xc7720
-constexpr std::uint32_t kDrawDataCheckLine = 127;    // ThrowOutOfMemory's line (0x51f1a3 push 7Fh)
 constexpr std::int32_t kEffectsInView = 100;        // CollectVisible's limit
 constexpr std::uint32_t kPanelGoods = 36;            // entries of g_panelGoods the menus use
 constexpr std::uint32_t kMapOffsetsNearSite = 90;    // offsets 1..90 checked around a site marker
@@ -190,7 +173,7 @@ inline std::int32_t PanelGood(std::int32_t i) {
 inline std::int32_t AllowedForLocalRace(CGameData* world, std::int32_t i) {
     const std::int32_t good = PanelGood(i);
     const std::uint8_t race = static_cast<std::uint8_t>(LocalPlayer(world).race);
-    const std::uint32_t allowed = S3RE_CALL(kTypeAllowedForRace, GoodAllowedForRace)(race, good);
+    const std::uint32_t allowed = GoodAllowedForRace(race, good);
     return (allowed & 0xff) != 0 ? 1 : 0;
 }
 
@@ -224,16 +207,7 @@ struct Frame {
 // 0x51f159..0x51f1af: the buffer, allocated on first use.
 DrawDataView* DrawBuffer(CLogicThread* self) {
     if (self->draw_data == nullptr) {
-        void* block = msvc6::GameOperatorNew(kDrawDataBytes);
-        DrawDataView* data = nullptr;
-        if (block != nullptr) {
-            data = S3RE_CALL(kDrawDataConstruct, DrawData_Construct)(static_cast<DrawDataView*>(block), nullptr);
-        }
-        self->draw_data = data;
-        if (data == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpCurrentDrawData.c_str(), texts::kLogicDrawFile.c_str(),
-                                                    kDrawDataCheckLine);
-        }
+        self->draw_data = new DrawDataView();
     }
     return self->draw_data;
 }
@@ -243,8 +217,7 @@ void CopySaveSlotCaptions(CLogicThread* self, DrawDataView* draw) {
     for (std::uint32_t slot = 0; slot < 8; ++slot) {
         for (std::uint32_t line = 0; line < 2; ++line) {
             const msvc6::String* caption = &self->save_slot_captions[slot][line];
-            S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&draw->panel_captions[slot][line], nullptr,
-                                                                       caption, 0, g_stringNpos.get());
+            draw->panel_captions[slot][line] = *caption;
         }
     }
 }
@@ -320,7 +293,7 @@ void CopyTexts(const Frame& f) {
     CLogicThread* self = f.thread;
     CGameData* world = f.world;
     DrawDataView* draw = f.draw;
-    S3RE_CALL(kWStringAssignCopy, msvc6::WString_AssignCopy)(&draw->message_header.text, nullptr, &self->chat_text);
+    draw->message_header.text = self->chat_text;
     draw->message_header.shown = self->chat_dirty;
     self->chat_dirty = 0;
     draw->message_header.unk10 = 0;
@@ -331,7 +304,7 @@ void CopyTexts(const Frame& f) {
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
-        S3RE_CALL(kMessageLineAssign, MessageLine_Assign)(&draw->messages[line], nullptr, &self->messages[line]);
+        MessageLine_Assign(&draw->messages[line], &self->messages[line]);
         self->messages[line].dirty = 0;
     }
 }
@@ -341,8 +314,8 @@ void CollectEffects(const Frame& f) {
     CGameData* world = f.world;
     const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
     const std::int32_t right = Add(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
-    f.draw->extra_count = static_cast<std::uint32_t>(S3RE_CALL(kCollectVisible, MapEffects_CollectVisible)(
-        &world->map_effects, nullptr, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
+    f.draw->extra_count = static_cast<std::uint32_t>(MapEffects_CollectVisible(
+        &world->map_effects, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
         bottom, f.draw->extras, kEffectsInView));
 }
 
@@ -1468,7 +1441,7 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
             if (others > static_cast<std::uint32_t>(kSoldierSlotsEnd) ||
                 bowmen > static_cast<std::uint32_t>(kBowmanSlotsEnd)) {
                 const layout::BuildingMilitaryBytes& m = building.military;
-                GameDebugLog(texts::kWishOrderedLog, std::uint32_t{m.class1_coming}, std::uint32_t{m.class1_wanted},
+                DebugLog(texts::kWishOrderedLog, std::uint32_t{m.class1_coming}, std::uint32_t{m.class1_wanted},
                              std::uint32_t{m.class2_coming}, std::uint32_t{m.class2_wanted},
                              std::uint32_t{m.class3_coming}, std::uint32_t{m.class3_wanted});
             }
@@ -1625,26 +1598,26 @@ std::uint32_t Finish(const Frame& f) {
 // visible map cells, the side panel's numbers, texts, effects, view
 // position) into the draw-data buffer and hands it over, when the draw
 // thread asked for a new frame (or when forced).
-void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
+void CLogicThread::PrepareDrawData(std::uint32_t force) {
     using namespace prepare_draw_data;
-    const std::uint32_t fogSpeed = S3RE_CALL(0x00412300, GameConfig_FogSpeed)(&g_config.get(), nullptr);
+    const std::uint32_t fogSpeed = GameConfig_FogSpeed(&g_config.get());
     if (static_cast<std::uint8_t>(force) == 0) {
-        const std::uint32_t requested = self->TakeDrawRequest();
+        const std::uint32_t requested = TakeDrawRequest();
         if (requested == 0) {
             return;
         }
     }
     Frame f{};
-    f.thread = self;
+    f.thread = this;
     f.fogSpeed = fogSpeed;
-    f.draw = DrawBuffer(self);
-    f.world = self->world;
+    f.draw = DrawBuffer(this);
+    f.world = this->world;
     CGameData* world = f.world;
     const std::int32_t mode = world->ui_selection_mode;
     f.view_x = world->camera_x;
     f.view_y = world->camera_y;
     if (mode == kMenuOptions && world->ui_special_menu == kSaveMenuPage) {
-        CopySaveSlotCaptions(self, f.draw);
+        CopySaveSlotCaptions(this, f.draw);
     }
     CopyScalars(f);
     CopyTexts(f);
@@ -1660,7 +1633,6 @@ void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uin
     Finish(f);
 }
 
-S3RE_HOOK(0x0051f110, CLogicThread_PrepareDrawData, decltype(&CLogicThread_PrepareDrawData), Original_CLogicThread_PrepareDrawData,
-          CLogicThread_PrepareDrawData);
+S3RE_METHOD(0x0051f110, CLogicThread::PrepareDrawData);
 
 }  // namespace s3re::game

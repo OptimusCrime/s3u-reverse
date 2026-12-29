@@ -5,6 +5,7 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 
@@ -15,8 +16,6 @@ namespace {
 using game::Value;
 using U = std::uint32_t;
 
-S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);              // MessageQueue::Push
-S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);  // CGameData::CheckBuildingSite(x, y, type, player, mode)
 constexpr U kCheckOnly = 0;
 constexpr U kSignal = 1;
 constexpr U kSearchOffsets = 3000;
@@ -34,8 +33,7 @@ void SetHeader(std::uint8_t (&message)[kTestCommandBytes], game::CommandId id) {
 }  // namespace
 
 void PushCommand(game::CLogicThread* self, const std::uint8_t* message, U bytes) {
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, bytes / 4, kSignal);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, bytes / 4, kSignal);
 }
 
 void PushPlaceBuilding(game::CLogicThread* self, U player, U x, U y, game::BuildingType type) {
@@ -80,7 +78,6 @@ bool OnMap(const game::CGameData* world, std::int32_t x, std::int32_t y) {
 
 bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX, U homeY, std::int32_t minDistance,
               std::int32_t maxDistance, U& nextOffset, U& x, U& y) {
-    using CheckFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U, U);
     for (U i = nextOffset; i < kSearchOffsets; ++i) {
         const game::layout::MapOffset& offset = world->offsets[i];
         if (offset.distance < minDistance || offset.distance > maxDistance) {
@@ -91,8 +88,7 @@ bool FindSite(game::CGameData* world, U player, game::BuildingType type, U homeX
         if (!OnMap(world, siteX, siteY)) {
             continue;
         }
-        const U earthClass = reinterpret_cast<CheckFn>(kCheckBuildingSite)(
-            world, nullptr, static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
+        const U earthClass = world->CheckBuildingSite(static_cast<U>(siteX), static_cast<U>(siteY), Value(type), player, kCheckOnly);
         if ((earthClass & 0xff) == 0) {
             continue;
         }

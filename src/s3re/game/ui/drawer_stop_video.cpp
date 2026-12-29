@@ -15,10 +15,7 @@
 //   0x4986b0, DebugLog "STOPAVI end 3"; the alias destroyed (erase(0,
 //   npos) 0x407b10, _Tidy(true)). On the throw the original's unwinding
 //   frees the alias; ours does it in a destructor (our frame's unwinding
-//   runs it as well). The allocator bytes of the alias and its temporaries
-//   are uninitialized stack bytes in the original (0 in ours); they never
-//   leave the function (docs/reimplementation_notes.md, "Uninitialized
-//   stack data in general").
+//   runs it as well).
 
 #include "game/call.h"
 #include "game/ui/menus_layout.h"
@@ -26,41 +23,24 @@
 #include "game/globals.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/media.h"
 #include "system/text_format.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/menu_drawer_cursor.cpp
-std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSetCursor = 0x004986b0;     // Menus::priv::CDrawer::SetCursor
-constexpr std::uint32_t kAll = 0xffffffffu;           // the literal -1 the original pushes as n
-constexpr std::uint8_t kAllocator = 0;                // uninitialized stack bytes in the original
 constexpr std::uint32_t kCommandBytes = 0x100;        // the original's command buffer (esp+0x158..)
 constexpr std::uint32_t kAnswerBytes = 0x80;
 constexpr std::uint32_t kMessageVideoEnded = 0x804;   // to the window thread
@@ -68,13 +48,11 @@ constexpr std::uint32_t kBlock = 1;        // SMTO_BLOCK
 constexpr std::uint32_t kAbortIfHung = 2;  // SMTO_ABORTIFHUNG
 constexpr std::uint32_t kSendFlags = kBlock | kAbortIfHung;
 constexpr std::uint32_t kSendTimeout = 10000;         // milliseconds
-constexpr std::uint32_t kSlotRestore = 11;            // +0x2c CreateSurfaces: (1) re-creates the drawer's surfaces
 constexpr std::int32_t kDefaultCursor = 0;
 
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, false);
 }
 
@@ -84,8 +62,6 @@ struct AliasString {
     String text;
     AliasString() { Empty(&text); }
     ~AliasString() {
-        text.Erase(0, msvc6::detail::Npos());
-        Tidy(&text, true);
     }
     AliasString(const AliasString&) = delete;
     AliasString& operator=(const AliasString&) = delete;
@@ -96,161 +72,30 @@ struct AliasString {
 // Purpose: Ends a video shown in the menus (intro, mission videos): closes
 // the MCI device, waits for the window thread, restores the drawer's
 // surfaces and the mouse cursor.
-void __fastcall MenuDrawer_StopVideo(menus::CDrawer* self, void*) {
+void menus::CDrawer::StopVideo() {
     AliasString alias;
     {
         String first;
-        Empty(&first);
         const char* name = texts::kVideoAlias.c_str();
-        first.AssignChars(name, msvc6::detail::Length(name));
-        String second;
-        Empty(&second);
-        second.AssignSubstr(&first, 0, kAll);
-        alias.text.AssignSubstr(&second, 0, msvc6::detail::Npos());
-        Tidy(&second, true);
-        Tidy(&first, true);
+        first = name;
+        alias.text = first;
     }
-    GameDebugLog(texts::kStopAvi);
+    DebugLog(texts::kStopAvi);
     char command[kCommandBytes];
     char answer[kAnswerBytes];
     FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
-    SendPlayerText(command, answer, kAnswerBytes, self->window);
-    GameDebugLog(texts::kStopAviEnd1);
-    if (SendToWindowWithin(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
+    SendPlayerText(command, answer, kAnswerBytes, window);
+    DebugLog(texts::kStopAviEnd1);
+    if (SendToWindowWithin(window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
         0) {
         framework::ThrowAppNotActive();
     }
-    self->CreateSurfaces(1);
-    GameDebugLog(texts::kStopAviEnd2);
-    self->SetCursor(kDefaultCursor);
-    GameDebugLog(texts::kStopAviEnd3);
+    CreateSurfaces(1);
+    DebugLog(texts::kStopAviEnd2);
+    SetCursor(kDefaultCursor);
+    DebugLog(texts::kStopAviEnd3);
 }
 
-using StopVideoFn = decltype(&MenuDrawer_StopVideo);
-S3RE_HOOK(0x00498d60, MenuDrawer_StopVideo, StopVideoFn, Original_MenuDrawer_StopVideo, MenuDrawer_StopVideo);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the drawer in the scene with the scene's recording
-// vtable; wsprintfA, mciSendStringA and SendMessageTimeoutA recording stubs
-// in the import table (the texts by contents; SendMessageTimeoutA fails at
-// random, so the throw and its unwinding are compared, sometimes with the
-// exception's allocation failing); SetCursor a recording stub. Compared:
-// the scene, the heap, the calls, DebugLog, the throw.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-
-void LogText(const char* text) {
-    const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(text));
-    scene::Log({length});
-    for (std::uint32_t i = 0; i < length; ++i) {
-        scene::Log({static_cast<std::uint8_t>(text[i])});
-    }
-}
-
-int __cdecl WsprintfStub(char* buffer, const char* format, const char* argument) {
-    scene::Log({0x6552d0u, scene::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer)))});
-    LogText(format);
-    LogText(argument);
-    return wsprintfA(buffer, format, argument);
-}
-
-std::uint32_t __stdcall MciStub(const char* command, char* answer, std::uint32_t length, void* window) {
-    scene::Log({0x655370u, scene::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(answer))), length,
-                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(window))});
-    LogText(command);
-    return 0;
-}
-
-std::uint32_t __stdcall SendStub(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam,
-                                 std::uint32_t flags, std::uint32_t timeout, std::uint32_t* result) {
-    scene::Log({0x6552d4u, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(window)), message, wParam,
-                lParam, flags, timeout, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result))});
-    return scene::Current().rng.Chance(1, 3) ? 0 : 1;
-}
-
-void __fastcall SetCursorStub(std::uintptr_t self, void*, std::int32_t cursor) {
-    scene::Log({static_cast<std::uint32_t>(kSetCursor), scene::Norm(static_cast<std::uint32_t>(self)),
-                static_cast<std::uint32_t>(cursor)});
-}
-
-void PatchImport(std::uintptr_t slot, const void* stub) {
-    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
-    test::PatchBytes(slot, &value, 4);
-}
-
-void Compare(test::Context& ctx, StopVideoFn ours, int cases) {
-    PatchImport(g_importWsprintfA.address(), reinterpret_cast<const void*>(&WsprintfStub));
-    PatchImport(g_importMciSendStringA.address(), reinterpret_cast<const void*>(&MciStub));
-    PatchImport(g_importSendMessageTimeoutA.address(), reinterpret_cast<const void*>(&SendStub));
-    test::ScopedJump setCursor(kSetCursor, reinterpret_cast<const void*>(&SetCursorStub));
-    scene::ThisSlot(4 * kSlotRestore, 1);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis, scene::ThisVtableAddress());
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        if (fill.Chance(1, 6)) {
-            options.failAllocation = 1;  // the exception (allocation 0 is the alias's text)
-        }
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_MenuDrawer_StopVideo(test::AnyPointer(self), nullptr);
-            return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            ours(test::AnyPointer(self), nullptr);
-            return 0u;
-        });
-        if (!scene::Same(ctx, a, b, 0, "MenuDrawer_StopVideo", i)) {
-            break;
-        }
-    }
-    test::UnpatchBytes(g_importSendMessageTimeoutA.address());
-    test::UnpatchBytes(g_importMciSendStringA.address());
-    test::UnpatchBytes(g_importWsprintfA.address());
-}
-
-// Wrong: no "STOPAVI end 2".
-void __fastcall WrongStopVideo(menus::CDrawer* self, void*) {
-    AliasString alias;
-    const char* name = texts::kVideoAlias.c_str();
-    alias.text.AssignChars(name, msvc6::detail::Length(name));
-    GameDebugLog(texts::kStopAvi);
-    char command[kCommandBytes];
-    char answer[kAnswerBytes];
-    FormatShortText(command, texts::kMciCloseWait.c_str(), msvc6::detail::CStr(&alias.text));
-    g_importMciSendStringA.get()(command, answer, kAnswerBytes, self->window);
-    GameDebugLog(texts::kStopAviEnd1);
-    if (g_importSendMessageTimeoutA.get()(self->window, kMessageVideoEnded, 1, 0, kSendFlags, kSendTimeout, nullptr) ==
-        0) {
-        framework::ThrowAppNotActive();
-    }
-    self->CreateSurfaces(1);
-    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(self, nullptr, kDefaultCursor);
-    GameDebugLog(texts::kStopAviEnd3);
-}
-
-}  // namespace
-
-S3RE_TEST(MenuDrawerStopVideo_MatchOriginal) {
-    Compare(ctx, &MenuDrawer_StopVideo, 600);
-}
-
-S3RE_TEST(MenuDrawerStopVideo_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongStopVideo, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00498d60, menus::CDrawer::StopVideo);
 
 }  // namespace s3re::game

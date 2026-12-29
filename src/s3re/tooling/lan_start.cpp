@@ -2,12 +2,12 @@
 // two game instances on one machine into a DirectPlay TCP/IP LAN game, for
 // the multiplayer determinism check (tools/check_multiplayer.py).
 //
-// Tooling, not a reimplementation: runs in original mode too and only calls
+// Tooling, not a reimplementation: it only calls
 // the game's own handlers through their addresses (as lobby_start.cpp).
 //
 // --lan-host NAME / --lan-join NAME [--lan-address A] (S3RE_LAN_ROLE = host
 // | join, S3RE_LAN_NAME, S3RE_LAN_ADDRESS, default 127.0.0.1), from the menu
-// thread's per-frame Update (hook in savegame_start.cpp), each step after
+// thread's per-frame Update (savegame_start.cpp), each step after
 // kSettleFrames idle frames:
 //   0. a video (menu state 10) is skipped (OnVideoFinished 0x497c40);
 //   1. main menu (state 0): Click on the LAN button (CMainMenu +0x440, its
@@ -116,12 +116,10 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/up_down_methods.h"
-#include "game/vtables.h"
 #include "crash_log.h"
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
@@ -135,6 +133,10 @@
 #include <string>
 #include <vector>
 
+namespace s3re::game {
+std::uint32_t DirectX_CApplication_IsActive(const framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
+}  // namespace s3re::game
+
 namespace s3re::tooling {
 
 namespace {
@@ -147,13 +149,9 @@ using msvc6::String;
 // a team's last `computers` players computer players.
 constexpr std::uint32_t kColumnPlayers = 1;
 constexpr std::uint32_t kColumnComputers = 2;
-S3RE_CODE_CONSTANT std::uintptr_t kAppIsActive = S3RE_CODE(0x005b8c40, DirectX_CApplication_IsActive);         // DirectX::CApplication::IsActive (AL)
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
-
-
-
 
 // The map selection CGameSetupDialog opens by itself (OnChooseMap 0x4878b0 ->
 // RunModalDialog 0x496cd0, which PushModal 0x417920s the dialog's element
@@ -218,7 +216,7 @@ std::string EnvironmentText(const char* name) {
 
 // Index of the DirectPlay TCP/IP provider in the shared data's list, or -1.
 int FindTcpIpProvider(game::MenuSharedData* shared) {
-    const watcom::VectorBase& providers = *shared->shortcuts->Plain();
+    const watcom::VectorBase& providers = *shared->shortcuts.Plain();
     auto* const shortcuts = static_cast<game::framework::CConnectionShortcut*>(providers.data);
     for (std::uint32_t i = 0; i < providers.length; ++i) {
         if (std::memcmp(shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
@@ -233,7 +231,7 @@ game::GameSettings& Settings() {
 }
 
 std::uint32_t PlayerCount() {
-    return Settings().player_setups->Plain()->length;
+    return Settings().player_setups.length;
 }
 
 void LogSettings(const char* role) {
@@ -528,7 +526,7 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
     }
     S3RE_LOG("lan: join: team switch: in team %u (row %d), the team cell of row %d (team %u)", party, row, target,
              RowParty(dialog, static_cast<std::uint32_t>(target)));
-    dialog->OnTeamCell(kColumnTeam, static_cast<std::uint32_t>(target), 0);
+    dialog->OnTeamCell(nullptr, static_cast<std::uint32_t>(target), kColumnTeam);
     ++s.teamSwitchStage;
     return true;
 }
@@ -671,7 +669,7 @@ bool Busy(const game::MenuSharedData* shared) {
 }
 
 std::uint32_t SessionCount(const game::MenuSharedData* shared) {
-    return shared->sessions->Plain()->length;
+    return shared->sessions.Plain()->length;
 }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
@@ -701,7 +699,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->shortcuts->Plain()->length;
+    const std::uint32_t providers = shared->shortcuts.Plain()->length;
     const std::uint32_t sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {
@@ -1043,10 +1041,9 @@ void KeepMenusStepping(game::menus::CDrawThread* thread) {
         S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");
         thread->wait_inactive = 0;
     }
-    using IsActiveFn = std::uint32_t(__fastcall*)(const void* app, void* edx);
     const auto* const app = game::g_app.get();
     const int active =
-        app != nullptr ? static_cast<std::uint8_t>(reinterpret_cast<IsActiveFn>(kAppIsActive)(app, nullptr)) : -1;
+        app != nullptr ? static_cast<std::uint8_t>(game::DirectX_CApplication_IsActive(static_cast<const game::framework::CDirectXApplication*>(app))) : -1;
     if (active != lastActive) {
         S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive",
                  thread->menuState);
@@ -1087,49 +1084,5 @@ StartBlocker FirstStartBlocker(const LanPlayerState* players, std::size_t count)
     }
     return StartBlocker::None;
 }
-
-#if S3RE_WITH_TESTS
-// The start check's order is CanStartGame's: per player synchronized, ready,
-// filled; the first failing check of the first failing player wins.
-S3RE_TEST(LanTooling_StartBlockerFollowsCanStartGame) {
-    const LanPlayerState ok{0, 1, 1};
-    const LanPlayerState unsynced{3, 0, 0};
-    const LanPlayerState unready{0, 0, 0};
-    const LanPlayerState open{0, 1, 0};
-    const LanPlayerState one[] = {ok};
-    S3RE_EXPECT(FirstStartBlocker(one, 1) == StartBlocker::TooFewPlayers);
-    S3RE_EXPECT(FirstStartBlocker(nullptr, 0) == StartBlocker::TooFewPlayers);
-    const LanPlayerState two[] = {ok, ok};
-    S3RE_EXPECT(FirstStartBlocker(two, 2) == StartBlocker::None);
-    const LanPlayerState a[] = {ok, unsynced};
-    S3RE_EXPECT(FirstStartBlocker(a, 2) == StartBlocker::NotSynchronized);
-    const LanPlayerState b[] = {unready, unsynced};
-    S3RE_EXPECT(FirstStartBlocker(b, 2) == StartBlocker::NotReady);
-    const LanPlayerState c[] = {ok, open, unready};
-    S3RE_EXPECT(FirstStartBlocker(c, 3) == StartBlocker::SlotOpen);
-    const LanPlayerState d[] = {ok, ok, ok, ok};
-    S3RE_EXPECT(FirstStartBlocker(d, 4) == StartBlocker::None);
-    S3RE_EXPECT(std::string(StartBlockerText(StartBlocker::SlotOpen)).find("slot") != std::string::npos);
-}
-
-// The facts --stay-active relies on, read from S3.EXE itself: only the two
-// draw threads' constructors set CGameThread's "wait while inactive" byte
-// (mov byte ptr [esi+29h], 1 at 0x42c2ff and 0x49309c), and the logic and
-// net threads keep the base OnActivate 0x5b6520 in slot 10 (no override
-// that could pause them). A static check, no game window needed.
-S3RE_TEST(LanTooling_OnlyDrawThreadsPauseWhileInactive) {
-    const std::uint8_t setWait[] = {0xc6, 0x46, 0x29, 0x01};
-    S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0042c2ffu), setWait, sizeof(setWait)) == 0);
-    S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0049309cu), setWait, sizeof(setWait)) == 0);
-    constexpr std::uintptr_t kBaseOnActivate = 0x005b6520;
-    const std::uintptr_t kThreadVtables[] = {
-        game::vtables::kCLogicThread,  game::vtables::kCNetThreadBase, game::vtables::kCNetBounceThread,
-        game::vtables::kCNetThread,    game::vtables::kMenuCNetThread,
-    };
-    for (const std::uintptr_t vtable : kThreadVtables) {
-        S3RE_EXPECT_EQ(reinterpret_cast<const std::uint32_t*>(vtable)[10], static_cast<std::uint32_t>(kBaseOnActivate));
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling

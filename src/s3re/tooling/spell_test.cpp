@@ -6,7 +6,7 @@
 // way a human player does, with CastSpell (21) commands.
 //
 // It changes the game state, identically in original and ours mode (it runs
-// on the logic thread after a step, in original mode too, and only reads
+// on the logic thread after a step, and only reads
 // the deterministic world): at the first step that ends with g_gameTick >=
 // <tick>, for every active player with a castle:
 //   - mana (Player +0x8c) = 1,000,000, so that every cast is paid for;
@@ -69,6 +69,7 @@
 #include "game/world.h"
 #include "log.h"
 #include "system/environment_variables.h"
+#include "tooling/wrapped.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -81,9 +82,6 @@ using game::Spell;
 using game::Value;
 using U = std::uint32_t;
 
-S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);           // MessageQueue::Push
-S3RE_CODE_CONSTANT std::uintptr_t kCreateSettler = S3RE_CODE(0x0050c9e0, CGameData_CreateSettler);  // CGameData::CreateSettler(x, y, type, player)
-S3RE_CODE_CONSTANT std::uintptr_t kCreateSevenTileUnit = S3RE_CODE(0x0050dd20, CGameData_CreateSevenTileUnit);  // CGameData::CreateSevenTileUnit(type, player, x, y)
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint8_t kCommandBytes = 12;
 constexpr U kSignal = 1;
@@ -179,9 +177,9 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
     if (!FindNear(world, x, y, kPriestSearchOffsets, IsFreeForPriest, px, py)) {
         return 0;
     }
-    using CreateFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
+    using CreateFn = U (*)(game::CGameData*, U, U, U, U);
     const U settler =
-        reinterpret_cast<CreateFn>(kCreateSettler)(world, nullptr, px, py, Value(game::SettlerType::Mage), player);
+        world->CreateSettler(px, py, Value(game::SettlerType::Mage), player);
     S3RE_LOG("spell-test: player %u: priest %u at %u,%u", player, settler, px, py);
     return settler;
 }
@@ -216,8 +214,8 @@ U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDista
         S3RE_LOG("spell-test: player %u: no place for a catapult near %u,%u", player, x, y);
         return 0;
     }
-    using CreateFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
-    reinterpret_cast<CreateFn>(kCreateSevenTileUnit)(world, nullptr, Value(game::SettlerType::Catapult), player, cx,
+    using CreateFn = U (*)(game::CGameData*, U, U, U, U);
+    world->CreateSevenTileUnit(Value(game::SettlerType::Catapult), player, cx,
                                                      cy);
     const U settler = world->tiles[cx][cy].settler;
     S3RE_LOG("spell-test: player %u: catapult %u at %u,%u", player, settler, cx, cy);
@@ -309,8 +307,7 @@ void PushCast(game::CLogicThread* self, U player, U slot, U x, U y, U priest) {
     message[9] = static_cast<std::uint8_t>(y);
     message[10] = static_cast<std::uint8_t>(priest >> 8);
     message[11] = static_cast<std::uint8_t>(priest);
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kCommandBytes / 4, kSignal);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, kCommandBytes / 4, kSignal);
 }
 
 void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U b, U c) {
@@ -324,8 +321,7 @@ void PushCommand(game::CLogicThread* self, game::CommandId id, U player, U a, U 
     message[7] = static_cast<std::uint8_t>(b);
     message[8] = static_cast<std::uint8_t>(c >> 8);
     message[9] = static_cast<std::uint8_t>(c);
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kCommandBytes / 4, kSignal);
+    replay::Hooked_MessageQueue_Push(self->toNet, message, kCommandBytes / 4, kSignal);
 }
 
 void MakeCatapults(game::CGameData* world) {

@@ -187,10 +187,10 @@ def main():
                              "about 22 MB per dump")
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--host", action="store_true", default=True,
                         help="replay with our code in s3re_host.exe (s3re_launcher --host: none of "
-                             "S3.EXE's code runs; docs/standalone_plan.md)")
-    parser.add_argument("--build", default="Debug")
+                             "S3.EXE's code runs; docs/history/standalone_plan.md)")
+    parser.add_argument("--build", default="x64/Release")
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
 

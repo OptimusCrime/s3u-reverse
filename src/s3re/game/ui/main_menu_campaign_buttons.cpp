@@ -3,8 +3,7 @@
 // Menus::priv::CMainMenu::OnCampaignButton (0x00475a20; was
 //   Unknown_sub_475a20; our name): (sender) ret 4, thiscall, the functor
 //   of the Campaign, Mission CD and Amazon campaign buttons
-//   (re/ui_classes.md). A local string `cd` (allocator byte: the sender's
-//   low byte, the original's argument slot; _Tidy(false) 0x402170). The
+//   (re/ui_classes.md). The
 //   sender is compared with the CScreenElement virtual bases of three
 //   buttons (member +0x15c / vbptr +0x160, +0x1f0 / +0x1f4, +0x284 /
 //   +0x288; a null member address gives 0):
@@ -27,63 +26,35 @@
 //   delete 0x61e4ef, otherwise decremented; the fields are not cleared).
 //   No result: the buttons' click functor is the only caller (0x41a9e5,
 //   CButton::Click), and it writes EAX before it reads it.
-// The allocator byte of the substr copies is an uninitialized stack byte
-// in the original (0 in ours); it never leaves the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: only the stubbed-out callees could throw (S3.EXE's operator
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60 / _Tidy_free 0x401d20 while erasing).
 
 #include "game/call.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/inline_message_kit.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/game_config.cpp
-// graphics/graphics_helpers.cpp
-// ui/main_menu_serial.cpp
-// ui/menu_thread_members.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;             // GameConfig::HasMissionCD
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
 constexpr std::uint32_t kCdCampaign = 3;     // PromptForCD's CD argument per button
 constexpr std::uint32_t kCdMissionCd = 4;
@@ -93,39 +64,11 @@ constexpr std::uint32_t kCommandCampaign = 3;  // PostCommand's command per butt
 constexpr std::uint32_t kCommandMissionCd = 4;
 constexpr std::uint32_t kCommandAmazons = 5;
 constexpr std::uint32_t kTextNeedsMissionCd = 0x9016e;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // substr length (a literal)
-constexpr std::uint32_t kMessageBoxOk = 1;
-constexpr std::uint8_t kSharedCount = 0;    // reference count byte: not shared
-constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
 // A button's CScreenElement (null for a null button), which the sender is
 // compared with.
 const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& button) {
     return ui::ElementOrNull(&button);
-}
-
-// cd = PromptForCD(which, 1), through a temporary.
-void PromptInto(const CMainMenu* menu, String* cd, std::uint32_t which) {
-    String temporary;
-    const String* got = nullptr;
-    S3RE_TRY {
-        got = menu->draw_thread
-                  ->PromptForCD(&temporary, which, kCdPromptFlag);
-        cd->AssignSubstr(got, 0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            temporary.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        temporary.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            temporary.TidyFree();
-        }
-    } S3RE_END;
-    temporary.Tidy(1);
 }
 
 bool SerialOk(CMainMenu* self) {
@@ -136,98 +79,11 @@ void Post(const CMainMenu* menu, std::uint32_t command) {
     menu->Element()->PostCommand(command, 0);
 }
 
-// The second and third buttons' CD path.
-void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t command) {
-    const CMainMenu* menu = self;
-    PromptInto(menu, cd, which);
-    const char* empty = texts::kEmpty.c_str();
-    const bool present = cd->CompareChars(0, cd->len, empty, static_cast<std::uint32_t>(std::strlen(empty))) != 0;
-    if (present && SerialOk(self)) {
-        Post(menu, command);
+// Asks for the CD, checks the serial number, then goes on.
+void StartWithCd(CMainMenu* self, std::uint32_t which, std::uint32_t command) {
+    if (self->draw_thread->PromptForCD(which, kCdPromptFlag).len != 0 && SerialOk(self)) {
+        Post(self, command);
     }
-}
-
-// "The mission CD is needed" (probably), in a message box.
-void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte) {
-    const char* text = (menu->graphics)->TextAddress(kTextNeedsMissionCd, kAnyRace);
-    String message;
-    message.allocator = allocatorByte;
-    message.Tidy(0);
-    S3RE_TRY {
-        if (text != nullptr) {
-            String first;
-            const String* made = first.FromText(text, &allocatorByte);
-            S3RE_TRY {
-                const std::uint8_t copyAllocator = 0;  // an uninitialized stack byte in the original (header)
-                String second;
-                const String* copy =
-                    second.FromSubstr(made, 0, kWhole, &copyAllocator);
-                S3RE_TRY {
-                    message.AssignSubstr(copy, 0,
-                                                                         g_stringNpos.get());
-                } S3RE_FINALLY {
-                    if (S3RE_UNWINDING) {
-                        second.Destroy();
-                    }
-                } S3RE_END;
-                second.Tidy(1);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    first.Destroy();
-                }
-            } S3RE_END;
-            first.Tidy(1);
-        }
-        (menu->draw_thread)
-            ->ShowMessageBox(&message,
-                             kMessageBoxOk);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        message.Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.TidyFree();
-        }
-    } S3RE_END;
-    message.Tidy(1);
-}
-
-void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd) {
-    const CMainMenu* menu = self;
-    if (sender == ElementOf(menu->campaign_button)) {
-        PromptInto(menu, cd, kCdCampaign);
-        const bool present =
-            cd->CompareText(texts::kEmpty.c_str()) != 0;
-        if (present && SerialOk(self)) {
-            Post(menu, kCommandCampaign);
-        }
-    } else if (sender == ElementOf(menu->mission_cd_button)) {
-        if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
-            StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
-        } else {
-            ShowNeedsMissionCd(menu, msvc6::AllocatorByteFrom(sender));
-        }
-    } else if (sender == ElementOf(menu->amazon_campaign_button)) {
-        StartWithCd(self, cd, kCdAmazons, kCommandAmazons);
-    }
-}
-
-// The end of `cd`: erase, then the inlined release of its buffer.
-void ReleaseCd(String* cd) {
-    cd->Erase(0, g_stringNpos.get());
-    if (cd->ptr == nullptr) {
-        return;
-    }
-    auto* count = &cd->ReferenceCount();
-    if (*count == kSharedCount || *count == kFrozenCount) {
-        msvc6::GameOperatorDelete(count);
-        return;
-    }
-    *count = static_cast<std::uint8_t>(*count - 1);
 }
 
 }  // namespace
@@ -235,151 +91,20 @@ void ReleaseCd(String* cd) {
 // Purpose: Starts a campaign (the original, the mission CD's or the
 // Amazons') from the main menu after the CD and serial number checks, or
 // says that the mission CD is needed.
-void __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, ui::CScreenElement* sender) {
-    String cd;
-    cd.allocator = msvc6::AllocatorByteFrom(sender);  // the original's allocator byte is the argument slot's
-    cd.Tidy(0);
-    S3RE_TRY {
-        HandleButton(self, sender, &cd);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            cd.Destroy();
+void CMainMenu::OnCampaignButton(ui::CScreenElement* sender) {
+    if (sender == ElementOf(campaign_button)) {
+        StartWithCd(this, kCdCampaign, kCommandCampaign);
+    } else if (sender == ElementOf(mission_cd_button)) {
+        if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
+            StartWithCd(this, kCdMissionCd, kCommandMissionCd);
+        } else {
+            ui::message::ShowTextMessage(graphics, draw_thread, kTextNeedsMissionCd);
         }
-    } S3RE_END;
-    ReleaseCd(&cd);
-}
-
-using OnCampaignButtonFn = decltype(&CMainMenu_OnCampaignButton);
-S3RE_HOOK(0x00475a20, CMainMenu_OnCampaignButton, decltype(&CMainMenu_OnCampaignButton), Original_CMainMenu_OnCampaignButton,
-          CMainMenu_OnCampaignButton);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the menu in the scene with the four vbptrs (to
-// tables in the scene); the sender one of the three buttons' elements or
-// random. Recording stubs: PromptForCD (builds its result with our string
-// code from a random text, empty in a third of the runs), CheckSerialNumber
-// and HasMissionCD (random), TextAddress (a scene text or null), ShowMessageBox
-// (logs the string), PostCommand. The string functions are the real ones
-// over the scene's heap. Compared: the scene, the heap and all calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTables = 0x40;
-constexpr std::size_t kTexts = 0x100;
-
-std::uint32_t LogString(const std::uint32_t* args) {
-    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0]));
-    scene::Log({0x5751u, s->len, scene::Norm(scene::Address(s->ptr))});
-    for (std::uint32_t i = 0; s->ptr != nullptr && i <= s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
-    }
-    return scene::Current().rng.Next32();
-}
-
-std::uint32_t PromptStub(const std::uint32_t* args) {
-    auto* result = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-    test::Rng& rng = scene::Current().rng;
-    result->allocator = 0;
-    msvc6::String_Tidy(result, nullptr, 0);
-    char text[24] = {};
-    const std::uint32_t length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(20);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        text[i] = static_cast<char>('A' + rng.Below(26));
-    }
-    msvc6::String_AssignChars(result, nullptr, text, length);
-    return args[0];
-}
-
-void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
-    static std::uint8_t initial[scene::kSceneBytes];
-    const std::size_t vbptrs[] = {4, 0x160, 0x1f4, 0x288};
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        std::int32_t displacement[4];
-        for (int v = 0; v < 4; ++v) {
-            displacement[v] = 0x100 + 4 * static_cast<std::int32_t>(fill.Below(32));
-            scene::Put32(kThis + vbptrs[v], scene::SceneAt(kVbTables + 8 * static_cast<std::size_t>(v)));
-            scene::Put32(kVbTables + 8 * static_cast<std::size_t>(v) + 4, static_cast<std::uint32_t>(displacement[v]));
-        }
-        const std::uint32_t length = fill.Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kTexts + k] = static_cast<std::uint8_t>(0x20 + fill.Below(0x5f));
-        }
-        s[kTexts + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t pick = fill.Below(4);
-        std::uint32_t sender = fill.Next32();
-        if (pick < 3) {
-            const std::size_t vbptr = vbptrs[pick + 1];
-            sender = scene::SceneAt(kThis + vbptr) + static_cast<std::uint32_t>(displacement[pick + 1]);
-        }
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        auto run = [&](OnCampaignButtonFn f) {
-            test::CalleeStubs stubs;
-            auto coin = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 3) ? 0x700u : 0x701u;
-            };
-            auto text = [](game::CGameData* world, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 5) ? 0u
-                                                         : scene::Address(world) + static_cast<std::uint32_t>(kTexts);
-            };
-            auto prompt = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                return PromptStub(args);
-            };
-            auto log = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                return LogString(args);
-            };
-            stubs.Install<3, kPromptForCd>(prompt);
-            stubs.Install<0, kCheckSerialNumber>(coin);
-            stubs.Install<0, kHasMissionCD>(coin);
-            stubs.Install<2, kTextAddress>(text);
-            stubs.Install<2, kShowMessageBox>(log);
-            stubs.Install<2, kPostCommand>();
-            return scene::Run(
-                initial, options, [&] { f(reinterpret_cast<CMainMenu*>(self), nullptr, test::AnyPointer(sender)); return 0u; }, &stubs);
-        };
-        const scene::Result a = run(Original_CMainMenu_OnCampaignButton);
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnCampaignButton", i)) {
-            break;
-        }
+    } else if (sender == ElementOf(amazon_campaign_button)) {
+        StartWithCd(this, kCdAmazons, kCommandAmazons);
     }
 }
 
-// Wrong: the Amazon campaign posts the mission CD's command.
-void __fastcall WrongOnCampaignButton(CMainMenu* self, void*, ui::CScreenElement* sender) {
-    const CMainMenu* menu = self;
-    if (sender != ElementOf(menu->amazon_campaign_button)) {
-        CMainMenu_OnCampaignButton(self, nullptr, sender);
-        return;
-    }
-    String cd;
-    cd.allocator = msvc6::AllocatorByteFrom(sender);
-    cd.Tidy(0);
-    StartWithCd(self, &cd, kCdAmazons, kCommandMissionCd);
-    ReleaseCd(&cd);
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuCampaign_MatchOriginal) {
-    Compare(ctx, &CMainMenu_OnCampaignButton, 1500);
-}
-
-S3RE_TEST(MainMenuCampaign_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnCampaignButton, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00475a20, CMainMenu::OnCampaignButton);
 
 }  // namespace s3re::game

@@ -246,14 +246,13 @@ end: DirectPlay's for every direct connection, ours only through the relay; a se
 - **CS 4 gives lists of fields, no bytes.** So the "bytes of the examples" in the check, like the packet of each kind laid out by hand, are our reading of the
   specification (byte order of port and application id, order of command and dialect). Only the captures and stage 3 can confirm them.
 
-**Stages 2 and 3 as built (2026-12-28):** `python tools/check_directplay.py` (Windows, no game window; `--record` keeps the packets).
-Three scripts of `direct_play_tests.cpp` (everything but passwords; passwords; the host leaves two others), each with three computers on
+**Stages 2 and 3 as built (2026-12-28; the check went with the 32-bit build, whole mixed games are what is left):**
+three scripts (everything but passwords; passwords; the host leaves two others), each with three computers on
 127.0.0.1 in all combinations of Windows' DirectPlay and ours. The lines must equal those of our usual connections, which equal Windows'.
 
 - **Next to Windows on one computer:** a port Windows holds for all addresses can still be taken for 127.0.0.1, and then packets go to
   only one of the two. So ours asks for the port on all addresses first.
-- **One network check at a time:** `check_directplay.py` (about ten minutes, mostly waiting for the port), `check_relay.py` and games share
-  ports and `s3re.log`; run together they fail (2026-12-28).
+- **One network check at a time:** they share ports and `s3re.log`; run together they fail (2026-12-28).
 - On one computer ours can't be found as host while `dplaysvr.exe` runs. Between two computers that doesn't matter.
 - `check_multiplayer.py --directplay` plays whole games over these packets, `--loss 10` with 10 % each of the messages without guarantee
   lost, doubled and delayed.

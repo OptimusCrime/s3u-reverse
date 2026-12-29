@@ -27,13 +27,10 @@
 
 #include "watcom/skip_list_pairs.h"
 #include "game/call.h"
-#include "game/vtables.h"
 #include "game/raw.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "watcom/dictionary_lifetime.h"
-#include "msvc6/leftover_register.h"
+#include "msvc6/address_number.h"
 
 #include <cstdint>
 #include <cstring>
@@ -42,334 +39,50 @@
 
 namespace s3re::watcom {
 
-
-using SkipBaseConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
-                                                          std::uint32_t b, std::uint32_t c);
-using SkipInsertFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const SkipLinks* node);
-using SkipInsertPairFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const std::uint32_t* key,
-                                                    const std::uint32_t* value);
-
 namespace {
-
-constexpr std::uintptr_t kBaseInit = 0x0060bb80;    // WCSkipNonTempBase::base_init
-constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kBaseConstruct = 0x0060b9f0;
-
-
-// Inserts a copy of another list's node (base_assign).
-template <typename Pair>
-std::uint32_t InsertNode(SkipNonTempBase* self, const SkipLinks* node) {
-    return self->BaseInsert(&SkipNode<Pair>::Of(node)->pair) != nullptr ? 1 : 0;
-}
 
 template <typename Value>
 std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const Value* value) {
     const KeyValue<Value> pair{*key, *value};
-    // EDX as the original leaves it (the value; base_new_node passes it on
-    // to a dictionary allocator), so not the method, which passes nothing.
-    void* edx;
-    if constexpr (std::is_pointer_v<Value>) {
-        edx = pair.value;
-    } else {
-        edx = msvc6::LeftoverAs<void>(pair.value);
-    }
-    return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(self, edx, &pair) != nullptr ? 1 : 0;
+    return self->BaseInsert(&pair) != nullptr ? 1 : 0;
 }
 
 }  // namespace
 
 // Purpose: Constructor of the skip-list base of every Watcom dictionary.
-SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
-                                                        std::uint32_t levels, std::uint32_t allowDuplicates) {
-    self->unk04 = 0;
-    self->allocate = 0;
-    self->deallocate = 0;
-    self->level = 0;
-    self->count = 0;
-    self->allowDuplicates = allowDuplicates;
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipNonTempBase);  // (each caller stores its own class's after)
-    self->BaseInit(probability, levels);
-    return self;
-}
-
-// Purpose: Constructors of the map file's chunk-reference, the lobby's
-// message-block and the menus' string dictionaries.
-SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t c) {
-    self->Construct(a, b, c);
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntInt);  // (abstract)
-    return self;
-}
-SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t c) {
-    self->Construct(a, b, c);
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntMessageBlock);  // (abstract)
-    return self;
-}
-SkipNonTempBase* __fastcall SkipListConstructor_458030(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t c) {
-    self->Construct(a, b, c);
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntString);  // (abstract)
-    return self;
+SkipNonTempBase* SkipNonTempBase::Construct(std::uint32_t probability,
+                                            std::uint32_t levels, std::uint32_t allowDuplicates) {
+    unk04 = 0;
+    allocate = 0;
+    deallocate = 0;
+    level = 0;
+    count = 0;
+    this->allowDuplicates = allowDuplicates;
+    BaseInit(probability, levels);
+    return this;
 }
 
 // Purpose: Constructor of the CD audio's dictionary of windows.
-SkipNonTempBase* __fastcall SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b) {
+SkipNonTempBase* SkipDictConstructor_616020(SkipNonTempBase* self, std::uint32_t a, std::uint32_t b) {
     ConstructDictionaryOf<SystemWindow*, game::framework::CCDAudio*>(self, a, b);
     return self;
 }
 
-// Purpose: Inserts a value into the lobby's message-block and the
-// network's sync dictionaries.
-std::uint32_t __fastcall SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
-    return InsertNode<MessageBlockKeyVal>(self, node);
-}
-std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
-    return InsertNode<SyncInfoKeyVal>(self, node);
-}
-// (0x499270: the game setup dialog's <int, String> dictionary; its slot
-// 5, the node behind a 0x14-byte header; wip/netdialogs-r16.)
-std::uint32_t __fastcall SkipInsert_499270(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node) {
-    return InsertNode<StringKeyVal>(self, node);
-}
-
 // Purpose: Inserts a key and a value into the map file's dictionaries of
 // chunk sizes and chunk buffers.
-std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value) {
+std::uint32_t SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, const std::uint32_t* key,
+                                    const std::uint32_t* value) {
     return InsertPair(self, key, value);
 }
-std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               void* const* value) {
+std::uint32_t SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, const std::uint32_t* key,
+                                    void* const* value) {
     return InsertPair(self, key, value);
 }
 
-S3RE_HOOK(0x0060b9f0, WCSkipNonTempBase_Construct, decltype(&WCSkipNonTempBase_Construct), Original_WCSkipNonTempBase_Construct,
-          WCSkipNonTempBase_Construct);
-S3RE_HOOK(0x00609f20, SkipListConstructor_609f20, decltype(&SkipListConstructor_609f20), Original_SkipListConstructor_609f20,
-          SkipListConstructor_609f20);
-S3RE_HOOK(0x00609ed0, SkipListConstructor_609ed0, decltype(&SkipListConstructor_609ed0), Original_SkipListConstructor_609ed0,
-          SkipListConstructor_609ed0);
-S3RE_HOOK(0x00458030, SkipListConstructor_458030, decltype(&SkipListConstructor_458030), Original_SkipListConstructor_458030,
-          SkipListConstructor_458030);
-using SkipDictConstructFn = decltype(&SkipDictConstructor_616020);
-S3RE_HOOK(0x00616020, SkipDictConstructor_616020, SkipDictConstructFn, Original_SkipDictConstructor_616020,
-          SkipDictConstructor_616020);
-S3RE_HOOK(0x00609b90, SkipInsert_609b90, decltype(&SkipInsert_609b90), Original_SkipInsert_609b90, SkipInsert_609b90);
-S3RE_HOOK(0x00472400, SkipInsert_472400, decltype(&SkipInsert_472400), Original_SkipInsert_472400, SkipInsert_472400);
-S3RE_HOOK(0x00499270, SkipInsert_499270, decltype(&SkipInsert_499270), Original_SkipInsert_499270, SkipInsert_499270);
-S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, decltype(&SkipInsertPair_4a6aa0), Original_SkipInsertPair_4a6aa0,
-          SkipInsertPair_4a6aa0);
-S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, decltype(&SkipInsertPair_4a6ba0), Original_SkipInsertPair_4a6ba0,
-          SkipInsertPair_4a6ba0);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random objects and arguments; base_init, the base constructor (for
-// the derived ones) and base_insert replaced by recording stubs (insert
-// returns a random value). Compared: the objects' bytes, EAX and the calls
-// (with the vtable at each call).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::uint32_t g_stubResult = 0;
-std::vector<std::uint32_t> g_vtables;
-
-struct Run {
-    std::uint32_t eax;
-    std::uint8_t bytes[sizeof(SkipNonTempBase)];
-    std::vector<test::StubCall> calls;
-    std::vector<std::uint32_t> vtables;
-};
-
-template <typename Call>
-Run RunCase(const std::uint8_t* initial, bool stubBase, Call call) {
-    Run run{};
-    std::memcpy(run.bytes, initial, sizeof(run.bytes));
-    g_vtables.clear();
-    {
-        test::CalleeStubs stubs;
-        const auto effect = [](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-            g_vtables.push_back(*reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(world) + self));
-            return g_stubResult;
-        };
-        stubs.Install<2, kBaseInit>(effect);
-        stubs.Install<1, kBaseInsert>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return g_stubResult; });
-        if (stubBase) {
-            // As the real one, it clears +4 (the class's WCExcept part does
-            // too) and overwrites the vtable: that isn't compared before it.
-            stubs.Install<3, kBaseConstruct>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-                game::RawAt<SkipNonTempBase>(world, self).unk04 = 0;
-                return g_stubResult;
-            });
-        }
-        stubs.SetWorld(reinterpret_cast<game::CGameData*>(run.bytes));
-        run.eax = call(reinterpret_cast<SkipNonTempBase*>(run.bytes)) - reinterpret_cast<std::uint32_t>(run.bytes);
-        run.calls = stubs.Take();
-    }
-    run.vtables = g_vtables;
-    return run;
-}
-
-bool SameRuns(test::Context& ctx, const Run& a, const Run& b, int i) {
-    if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, sizeof(a.bytes)) ||
-        !S3RE_EXPECT(a.calls == b.calls) || !S3RE_EXPECT(a.vtables == b.vtables)) {
-        ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        return false;
-    }
-    return true;
-}
-
-bool CompareConstruct(test::Context& ctx, SkipBaseConstructFn original, SkipBaseConstructFn ours, bool stubBase,
-                      int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t initial[sizeof(SkipNonTempBase)];
-        ctx.rng().Fill(initial, sizeof(initial));
-        const std::uint32_t a = ctx.rng().Next32(), b = ctx.rng().Next32(), c = ctx.rng().Next32();
-        g_stubResult = ctx.rng().Next32();
-        const Run ra = RunCase(initial, stubBase, [&](SkipNonTempBase* s) {
-            return reinterpret_cast<std::uint32_t>(original(s, nullptr, a, b, c));
-        });
-        const Run rb = RunCase(initial, stubBase, [&](SkipNonTempBase* s) {
-            return reinterpret_cast<std::uint32_t>(ours(s, nullptr, a, b, c));
-        });
-        if (!SameRuns(ctx, ra, rb, i)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool CompareDictConstruct(test::Context& ctx, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t initial[sizeof(SkipNonTempBase)];
-        ctx.rng().Fill(initial, sizeof(initial));
-        const std::uint32_t a = ctx.rng().Next32(), b = ctx.rng().Next32();
-        const Run ra = RunCase(initial, true, [&](SkipNonTempBase* s) {
-            return reinterpret_cast<std::uint32_t>(Original_SkipDictConstructor_616020(s, nullptr, a, b));
-        });
-        const Run rb = RunCase(initial, true, [&](SkipNonTempBase* s) {
-            return reinterpret_cast<std::uint32_t>(SkipDictConstructor_616020(s, nullptr, a, b));
-        });
-        if (!SameRuns(ctx, ra, rb, i)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-bool CompareInsert(test::Context& ctx, SkipInsertFn original, SkipInsertFn ours, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t initial[sizeof(SkipNonTempBase)];
-        ctx.rng().Fill(initial, sizeof(initial));
-        const auto* const value = reinterpret_cast<const SkipLinks*>(ctx.rng().Next32());
-        g_stubResult = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
-        const Run ra = RunCase(initial, false, [&](SkipNonTempBase* s) {
-            return original(reinterpret_cast<SkipNonTempBase*>(s), nullptr, value) + reinterpret_cast<std::uint32_t>(s);
-        });
-        const Run rb = RunCase(initial, false, [&](SkipNonTempBase* s) {
-            return ours(reinterpret_cast<SkipNonTempBase*>(s), nullptr, value) + reinterpret_cast<std::uint32_t>(s);
-        });
-        if (!SameRuns(ctx, ra, rb, i)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-// The pair inserts: base_insert's stub records the pair by contents (its
-// address is a stack slot of each function).
-std::vector<std::uint32_t> g_pairs;
-
-bool CompareInsertPair(test::Context& ctx, SkipInsertPairFn original, SkipInsertPairFn ours, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t initial[sizeof(SkipNonTempBase)];
-        ctx.rng().Fill(initial, sizeof(initial));
-        const std::uint32_t key = ctx.rng().Next32(), value = ctx.rng().Next32();
-        g_stubResult = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
-        Run runs[2];
-        std::vector<std::uint32_t> pairs[2];
-        const SkipInsertPairFn fns[2] = {original, ours};
-        for (int k = 0; k < 2; ++k) {
-            Run& run = runs[k];
-            std::memcpy(run.bytes, initial, sizeof(run.bytes));
-            g_pairs.clear();
-            {
-                test::CalleeStubs stubs;
-                stubs.Install<1, kBaseInsert>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-                    const auto* pair = reinterpret_cast<const std::uint32_t*>(args[0]);
-                    g_pairs.insert(g_pairs.end(), {pair[0], pair[1]});
-                    return g_stubResult;
-                });
-                stubs.SetWorld(reinterpret_cast<game::CGameData*>(run.bytes));
-                run.eax = fns[k](reinterpret_cast<SkipNonTempBase*>(run.bytes), nullptr, &key, &value);
-                run.calls = stubs.Take();
-            }
-            for (auto& call : run.calls) {
-                std::memset(&call.args[0], 0, sizeof(call.args[0]));  // the pair's stack address
-            }
-            pairs[k] = g_pairs;
-        }
-        if (!SameRuns(ctx, runs[0], runs[1], i) || !S3RE_EXPECT(pairs[0] == pairs[1])) {
-            ctx.Fail(__FILE__, __LINE__, "  pair insert case %d", i);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: the pair's halves swapped.
-std::uint32_t __fastcall WrongInsertPair(SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                         const std::uint32_t* value) {
-    return InsertPair(self, value, key);
-}
-
-// Wrong: +0x58 not set / the insert's result passed through.
-SkipNonTempBase* __fastcall WrongConstruct(SkipNonTempBase* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c) {
-    const std::uint32_t keep = self->allowDuplicates;
-    WCSkipNonTempBase_Construct(self, edx, a, b, c);
-    self->allowDuplicates = keep;
-    return self;
-}
-std::uint32_t __fastcall WrongInsert(SkipNonTempBase* self, void*, const SkipLinks* node) {
-    return reinterpret_cast<std::uint32_t>(self->BaseInsert(&SkipNode<MessageBlockKeyVal>::Of(node)->pair));
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomSkipListBase_MatchOriginal) {
-    CompareConstruct(ctx, Original_WCSkipNonTempBase_Construct, &WCSkipNonTempBase_Construct, false, 300) &&
-        CompareConstruct(ctx, Original_SkipListConstructor_609f20, &SkipListConstructor_609f20, true, 100) &&
-        CompareConstruct(ctx, Original_SkipListConstructor_609ed0, &SkipListConstructor_609ed0, true, 100) &&
-        CompareConstruct(ctx, Original_SkipListConstructor_458030, &SkipListConstructor_458030, true, 100) &&
-        CompareDictConstruct(ctx, 100) && CompareInsert(ctx, Original_SkipInsert_609b90, &SkipInsert_609b90, 300) &&
-        CompareInsert(ctx, Original_SkipInsert_472400, &SkipInsert_472400, 300) &&
-        CompareInsert(ctx, Original_SkipInsert_499270, &SkipInsert_499270, 300) &&
-        CompareInsertPair(ctx, Original_SkipInsertPair_4a6aa0, &SkipInsertPair_4a6aa0, 300) &&
-        CompareInsertPair(ctx, reinterpret_cast<SkipInsertPairFn>(Original_SkipInsertPair_4a6ba0),
-                          reinterpret_cast<SkipInsertPairFn>(&SkipInsertPair_4a6ba0), 300);
-}
-
-S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareConstruct(probe, Original_WCSkipNonTempBase_Construct, &WrongConstruct, false, 20);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareInsert(probe, Original_SkipInsert_609b90, &WrongInsert, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareInsertPair(probe, Original_SkipInsertPair_4a6aa0, &WrongInsertPair, 50);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0060b9f0, SkipNonTempBase::Construct);
+S3RE_FUNCTION(0x00616020, SkipDictConstructor_616020);
+S3RE_FUNCTION(0x004a6aa0, SkipInsertPair_4a6aa0);
+S3RE_FUNCTION(0x004a6ba0, SkipInsertPair_4a6ba0);
 
 // ---------------------------------------------------------------------------
 // WCValSkipListDict<K, V>::insert(const K& key, const V& value) ret 8
@@ -380,7 +93,6 @@ S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
 // (0x004a6aa0 / 0x004a6ba0 have the same code and are SkipInsertPair_* above,
 // from drawer-r11.)
 // ---------------------------------------------------------------------------
-
 
 namespace {
 
@@ -393,76 +105,11 @@ std::uint32_t InsertKeyValue(SkipNonTempBase* self, void* const* key, void* cons
 
 // Purpose: Inserts a window and its CD audio object into the CD audio's
 // dictionary of windows.
-std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
-                                               void* const* value) {
+std::uint32_t SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void* const* key,
+                                    void* const* value) {
     return InsertKeyValue(self, key, value);
 }
 
-using KeyValueInsertFn = decltype(&SkipDictInsert_6160b0);
-S3RE_HOOK(0x006160b0, SkipDictInsert_6160b0, KeyValueInsertFn, Original_SkipDictInsert_6160b0, SkipDictInsert_6160b0);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Tests: base_insert is a recording fake (this, the pair's two dwords;
-// random result, 0 about one call in three). Compared: EAX and the calls.
-struct PairInsertLog {
-    std::vector<std::uint32_t> calls;
-    std::uint32_t result = 0;
-};
-PairInsertLog* g_pairInsertLog = nullptr;
-
-std::uint32_t __fastcall FakeBaseInsert(std::uint32_t self, void*, const std::uint32_t* pair) {
-    g_pairInsertLog->calls.insert(g_pairInsertLog->calls.end(), {self, pair[0], pair[1]});
-    return g_pairInsertLog->result;
-}
-
-int ComparePairInsert(test::Context& ctx, KeyValueInsertFn original, KeyValueInsertFn ours, int cases) {
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t self = ctx.rng().Next32();
-        void* const key = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        void* const value = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        const std::uint32_t result = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
-        std::uint32_t eax[2];
-        std::vector<std::uint32_t> calls[2];
-        const KeyValueInsertFn fns[2] = {original, ours};
-        for (int side = 0; side < 2; ++side) {
-            PairInsertLog log;
-            log.result = result;
-            g_pairInsertLog = &log;
-            {
-                test::ScopedJump fake(kBaseInsert, reinterpret_cast<const void*>(&FakeBaseInsert));
-                eax[side] = fns[side](reinterpret_cast<SkipNonTempBase*>(static_cast<std::uintptr_t>(self)), nullptr, &key, &value);
-            }
-            g_pairInsertLog = nullptr;
-            calls[side] = std::move(log.calls);
-        }
-        if (!S3RE_EXPECT_EQ(eax[0], eax[1]) || !S3RE_EXPECT(calls[0] == calls[1])) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: key and value swapped in the pair.
-std::uint32_t __fastcall WrongPairInsert(SkipNonTempBase* self, void*, void* const* key, void* const* value) {
-    return InsertKeyValue(self, value, key);
-}
-
-}  // namespace
-
-S3RE_TEST(WatcomSkipDictInsert_MatchOriginal) {
-    ComparePairInsert(ctx, Original_SkipDictInsert_6160b0, &SkipDictInsert_6160b0, 300);
-}
-
-S3RE_TEST(WatcomSkipDictInsert_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(ComparePairInsert(probe, Original_SkipDictInsert_6160b0, &WrongPairInsert, 50) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x006160b0, SkipDictInsert_6160b0);
 
 }  // namespace s3re::watcom

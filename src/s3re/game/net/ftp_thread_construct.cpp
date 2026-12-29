@@ -24,12 +24,7 @@
 // members; the vtables through the vbtable (with the vtordisp before the
 // CThread part); host = url.substr(6, find("/", 6) - 6) (after "ftp://"),
 // path = url.substr(find("/", 6)). EAX = this.
-//
-// Allocator bytes (the empty allocator object of each string): copied from
-// whatever byte the original names, here the low byte of the argument
-// whose stack slot it uses (the members' bytes are compared); the
-// temporaries' bytes come from uninitialized stack bytes in the second
-// constructor (ours: 0; they're never read). The strings and vectors
+// The strings and vectors
 // aren't destroyed when a callee throws (no unwinding; known difference).
 
 #include "game/framework/thread_layout.h"
@@ -40,15 +35,10 @@
 #include "game/debug_log.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -58,20 +48,14 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
+// Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                              std::int32_t index);  // game/ui/ui_list_vectors.cpp
+std::uint32_t WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self,
+                                                   std::int32_t index);  // game/ui/ui_list_vectors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
-                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
+std::uint32_t StringVector_InsertAt(::s3re::watcom::PtrVector* self, std::int32_t index,
+                                    const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -81,12 +65,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-#if S3RE_WITH_TESTS
-constexpr std::uintptr_t kLoaderConstruct = 0x006182c0;     // CWininetLoader's constructor (the internet handles')
-#endif
-constexpr std::uintptr_t kStringVectorIndex = 0x00428c80;   // WCValOrderedVector<String>::IndexCheck
-constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt(i, s*)
-
 constexpr std::uint32_t kNpos = 0xffffffffu;
 constexpr std::uint32_t kSchemeLength = 6;  // "ftp://"
 constexpr std::uint32_t kVectorCapacity = 10;
@@ -94,11 +72,6 @@ constexpr std::uint32_t kVectorGrow = 5;
 
 using menus::CFTPThread;
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 const char* CStrOrNull(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
 // The slash after "ftp://host": find("/", from, 1).
@@ -107,328 +80,110 @@ std::uint32_t FindSlash(const String* s, std::uint32_t from) {
 }
 
 // target = substr; then the temporary emptied (erase) and released.
-void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n, std::uint8_t allocator) {
-    String piece{};
-    piece.FromSubstr(source, pos, n, &allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &piece, 0, kNpos);
-    piece.Erase(0, kNpos);
-    msvc6::String_Tidy(&piece, nullptr, 1);
+void AssignPiece(String* target, const String* source, std::uint32_t pos, std::uint32_t n) {
+    String piece;
+    piece.FromSubstr(source, pos, n);
+    *target = piece;
 }
 
 // The status text: built in a temporary, copied through a second one.
-void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t allocator2) {
-    String text{};
-    String copy{};
-    text.FromText(texts::kFtpNoProblems.c_str(), &allocator1);
-    copy.FromSubstr(&text, 0, kNpos, &allocator2);
-    msvc6::String_AssignSubstr(&ftp->status, nullptr, &copy, 0, kNpos);
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&text, nullptr, 1);
+void SetStatusText(CFTPThread* ftp) {
+    String text;
+    String copy;
+    text.FromText(texts::kFtpNoProblems.c_str());
+    copy.FromSubstr(&text, 0, kNpos);
+    ftp->status = copy;
 }
 
 // host = url.substr(6, slash - 6), path = url.substr(slash).
-void SplitUrl(CFTPThread* ftp, const String* url, std::uint8_t allocator) {
+void SplitUrl(CFTPThread* ftp, const String* url) {
     std::uint32_t slash = FindSlash(url, kSchemeLength);
-    AssignPiece(&ftp->host, url, kSchemeLength, slash - kSchemeLength, allocator);
+    AssignPiece(&ftp->host, url, kSchemeLength, slash - kSchemeLength);
     slash = FindSlash(url, kSchemeLength);
-    AssignPiece(&ftp->path, url, slash, kNpos, allocator);
+    AssignPiece(&ftp->path, url, slash, kNpos);
 }
 
 }  // namespace
 
-using FtpThreadFilesFn = decltype(&CFTPThread_ConstructFiles);
-using FtpThreadFileFn = decltype(&CFTPThread_ConstructFile);
-
-S3RE_HOOK(0x00464a10, CFTPThread_ConstructFiles, FtpThreadFilesFn, Original_CFTPThread_ConstructFiles,
-          CFTPThread_ConstructFiles);
-S3RE_HOOK(0x00464df0, CFTPThread_ConstructFile, FtpThreadFileFn, Original_CFTPThread_ConstructFile,
-          CFTPThread_ConstructFile);
+S3RE_METHOD(0x00464a10, menus::CFTPThread::CFTPThread);
+S3RE_METHOD(0x00464df0, menus::CFTPThread::CFTPThread);
 
 namespace menus {
 
+// Purpose: Sets up the lobby's FTP download thread for a list of files on
+// one server (the download dialog): splits the ftp:// address into host
+// and directory and remembers the file names and their sizes.
+// Purpose: Sets up the lobby's FTP download thread for one file given by
+// its full ftp:// address (the lobby banner): host, directory and file
+// name are split off the address.
 CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const VectorBase* sizes,
                        std::uint32_t threadOwner)
-    : CThread(0, 0, S3RE_ORIGINAL_VBTABLE(this, 0, kCFTPThread)),
+    : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
       session(nullptr),
       owner(threadOwner),
-      // The members' allocator bytes: the low byte of `url` (the argument's slot).
-      host(msvc6::AllocatorByteFrom(url)),
-      path(msvc6::AllocatorByteFrom(url)),
+      host(),
+      path(),
       files(kVectorCapacity, kVectorGrow),
       versions(0, 0),
       progress(0),
       done(0),
       error(0),
-      status(msvc6::AllocatorByteFrom(url)) {
-    S3RE_PART_FUNCTION(FTPThread_ConstructFilesPart, 28);
-    const auto allocator = msvc6::AllocatorByteFrom(url);
+      status() {
     watcom::IntVectorOf(&versions)->Assign(sizes);
-    SetStatusText(this, std::uint8_t{1}, static_cast<std::uint8_t>(threadOwner));
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCFTPThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCFTPThread_waitable);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCFTPThread_queue);
-    String unused{};  // an unused local string
-    unused.allocator = allocator;
-    msvc6::String_Tidy(&unused, nullptr, 0);
-    SplitUrl(this, url, allocator);
+    SetStatusText(this);
+    String unused;  // an unused local string
+    SplitUrl(this, url);
     for (std::uint32_t i = 0; i < filesToLoad->length; ++i) {
-        const std::uint32_t index = S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(
-            const_cast<VectorBase*>(filesToLoad), nullptr, i);
-        S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-            files.Plain(), nullptr, files.length,
+        const std::uint32_t index = WCValOrderedVector_String_IndexCheck(
+            const_cast<VectorBase*>(filesToLoad), i);
+        watcom::StringVector_InsertAt(
+            files.Plain(), files.length,
             static_cast<const String*>(filesToLoad->data) + index);
     }
-    msvc6::String_Destroy(&unused, nullptr);
 }
 
 CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t threadOwner)
-    : CThread(0, 0, S3RE_ORIGINAL_VBTABLE(this, 0, kCFTPThread)),
+    : CThread(0, 0),
       CMessageQueue(0u),
       CMessagedThread(0, 0),
       session(nullptr),
       owner(threadOwner),
-      // The members' allocator bytes: the low byte of `url` (the argument's slot).
-      host(msvc6::AllocatorByteFrom(url)),
-      path(msvc6::AllocatorByteFrom(url)),
+      host(),
+      path(),
       files(kVectorCapacity, kVectorGrow),
       versions(kVectorCapacity, kVectorGrow),
       progress(0),
       done(0),
       error(0),
-      status(std::uint8_t{1}) {  // (the original's allocator byte: the "most derived" argument)
-    S3RE_PART_FUNCTION(FTPThread_ConstructFilePart, 24);
-    const auto allocator = msvc6::AllocatorByteFrom(url);
-    const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
-    SetStatusText(this, static_cast<std::uint8_t>(threadOwner), uninitialized[0]);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCFTPThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCFTPThread_waitable);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCFTPThread_queue);
-    String directory{};
-    String file{};
-    directory.Default(&uninitialized[0]);
-    file.Default(&uninitialized[1]);
+      status() {
+    SetStatusText(this);
+    String directory;
+    String file;
     watcom::IntVectorOf(&versions)->InsertAt(versions.length, &value);
-    SplitUrl(this, url, allocator);
+    SplitUrl(this, url);
     // The file: what follows the path's last slash.
-    msvc6::String_AssignSubstr(&file, nullptr, &path, 0, kNpos);
+    file = path;
     while (file.Find(texts::kSlash.c_str(), 0,
                       static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
         const std::uint32_t slash = file.Find(texts::kSlash.c_str(), 0,
                                                static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
-        AssignPiece(&file, &file, slash + 1, kNpos, allocator);
+        AssignPiece(&file, &file, slash + 1, kNpos);
     }
     // The path keeps the directory.
-    AssignPiece(&path, &path, 0, path.len - file.len, allocator);
-    GameDebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
-    S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-        files.Plain(), nullptr, files.length,
+    AssignPiece(&path, &path, 0, path.len - file.len);
+    DebugLog(texts::kFtpStartDownloading, CStrOrNull(*url));
+    watcom::StringVector_InsertAt(
+        files.Plain(), files.length,
         &file);
     const auto* const first =
         files.data +
-        S3RE_CALL(kStringVectorIndex, WCValOrderedVector_String_IndexCheck)(files.Plain(), nullptr, 0);
-    GameDebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
+        WCValOrderedVector_String_IndexCheck(files.Plain(), 0);
+    DebugLog(texts::kFtpThreeStrings, CStrOrNull(host), CStrOrNull(path), CStrOrNull(*first));
     // `file` destroyed: erase, then _Tidy(true) inlined.
-    file.Erase(0, kNpos);
-    if (file.ptr != nullptr) {
-        msvc6::detail::Release(file.ptr);
-    }
-    file.ptr = nullptr;
-    file.len = 0;
-    file.res = 0;
-    directory.Erase(0, kNpos);
-    msvc6::String_Tidy(&directory, nullptr, 1);
 }
 
 }  // namespace menus
-
-// The constructors under their second names (S3RE_PART_FUNCTION), with the
-// hidden last argument.
-extern "C" {
-S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilesPart, const String* url, const VectorBase* files,
-                    const VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, std::uint32_t value,
-                    std::uint32_t owner, std::uint32_t mostDerived);
-}
-
-// Purpose: Sets up the lobby's FTP download thread for a list of files on
-// one server (the download dialog): splits the ftp:// address into host
-// and directory and remembers the file names and their sizes.
-CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
-                                                 const VectorBase* sizes, std::uint32_t owner,
-                                                 std::uint32_t mostDerived) {
-    return FTPThread_ConstructFilesPart(ftp, S3RE_PART_EDX(nullptr) url, files, sizes, owner, mostDerived);
-}
-
-// Purpose: Sets up the lobby's FTP download thread for one file given by
-// its full ftp:// address (the lobby banner): host, directory and file
-// name are split off the address.
-CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
-                                                std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const self = FTPThread_ConstructFilePart(ftp, S3RE_PART_EDX(nullptr) url, value, owner, mostDerived);
-    self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
-    return self;
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the scene kit. The object at kThis (its vbptr preset when not the
-// most derived), the URL a string in the scene ("ftp://host/dir.../file"),
-// the file list a WCValOrderedVector<String> in the scene; the internet
-// handles' library loader is a stub, the string and vector code runs on the scene heap.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-using test::scene::ScenePtr;
-
-constexpr std::size_t kThis = 0x400;     // 0x100 bytes with the virtual bases
-constexpr std::size_t kUrl = 0x100;      // String
-constexpr std::size_t kUrlText = 0x800;  // refcount byte, then the text
-constexpr std::size_t kFiles = 0x120;    // VectorBase
-constexpr std::size_t kFileStrings = 0x140;  // up to 6 Strings
-constexpr std::size_t kFileTexts = 0xa00;    // 6 x 0x40
-constexpr std::size_t kSizes = 0x1c0;        // VectorBase of dwords
-constexpr std::size_t kSizesBlock = 0x1e0;
-
-void InstallBaseStubs(test::CalleeStubs& stubs) {
-    stubs.Install<0, kLoaderConstruct>();
-}
-
-void PutText(std::size_t at, const char* text, std::uint8_t refcount) {
-    auto* const p = reinterpret_cast<char*>(ScenePtr(at));
-    p[0] = static_cast<char>(refcount);
-    std::strcpy(p + 1, text);
-}
-
-void PutString(std::size_t at, std::size_t textAt, const char* text, std::uint8_t refcount, test::Rng& rng) {
-    PutText(textAt, text, refcount);
-    auto* const s = reinterpret_cast<String*>(ScenePtr(at));
-    s->allocator = static_cast<std::uint8_t>(rng.Next32());
-    s->ptr = reinterpret_cast<char*>(ScenePtr(textAt + 1));
-    s->len = static_cast<std::uint32_t>(std::strlen(text));
-    s->res = s->len + rng.Below(4);
-}
-
-void RandomName(test::Rng& rng, char* out, std::uint32_t maxLength) {
-    const std::uint32_t n = 1 + rng.Below(maxLength);
-    for (std::uint32_t k = 0; k < n; ++k) {
-        out[k] = static_cast<char>('a' + rng.Below(26));
-    }
-    out[n] = 0;
-}
-
-void SetupFtp(test::Rng& rng, bool withFiles) {
-    char url[200] = "ftp://";
-    RandomName(rng, url + 6, 12);
-    const std::uint32_t depth = rng.Below(4);
-    for (std::uint32_t k = 0; k < depth + 1; ++k) {
-        std::strcat(url, "/");
-        if (k < depth || !rng.Chance(1, 6)) {
-            RandomName(rng, url + std::strlen(url), 10);
-        }
-    }
-    PutString(kUrl, kUrlText, url, static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0xff : 0), rng);
-    Put32(kThis, vbtables::kCFTPThread);  // the vbptr
-    if (!withFiles) {
-        return;
-    }
-    auto* const files = reinterpret_cast<VectorBase*>(ScenePtr(kFiles));
-    files->data = ScenePtr(kFileStrings);
-    files->length = rng.Below(7);
-    files->capacity = 6;
-    files->filled = static_cast<std::int32_t>(files->length);
-    for (std::uint32_t k = 0; k < 6; ++k) {
-        char name[16];
-        RandomName(rng, name, 12);
-        PutString(kFileStrings + 16 * k, kFileTexts + 0x40 * k, name, static_cast<std::uint8_t>(rng.Below(3)), rng);
-    }
-    auto* const sizes = reinterpret_cast<VectorBase*>(ScenePtr(kSizes));
-    sizes->data = ScenePtr(kSizesBlock);
-    sizes->length = rng.Below(7);
-    sizes->capacity = 8;
-    sizes->filled = static_cast<std::int32_t>(sizes->length);
-}
-
-template <typename Fn, typename Call>
-int CompareFtp(test::Context& ctx, const char* name, bool withFiles, Fn original, Fn ours, Call call, int cases) {
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        SetupFtp(rng, withFiles);
-        const std::uint32_t value = rng.Next32();
-        const std::uint32_t owner = rng.Next32();
-        const std::uint32_t mostDerived = rng.Chance(1, 2) ? 0 : 1 + rng.Below(3);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](Fn fn) {
-            test::CalleeStubs stubs;
-            InstallBaseStubs(stubs);
-            return test::scene::Run(initial.data(), options, [&] { return call(fn, value, owner, mostDerived); },
-                                    &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, name, i)) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-int CompareFiles(test::Context& ctx, FtpThreadFilesFn ours, int cases) {
-    return CompareFtp(ctx, "CFTPThread(files)", true, Original_CFTPThread_ConstructFiles, ours,
-                      [](FtpThreadFilesFn fn, std::uint32_t, std::uint32_t owner, std::uint32_t mostDerived) {
-                          return Word(fn(reinterpret_cast<CFTPThread*>(ScenePtr(kThis)), nullptr,
-                                         reinterpret_cast<const String*>(ScenePtr(kUrl)),
-                                         reinterpret_cast<const VectorBase*>(ScenePtr(kFiles)),
-                                         reinterpret_cast<const VectorBase*>(ScenePtr(kSizes)), owner, mostDerived));
-                      },
-                      cases);
-}
-
-int CompareFile(test::Context& ctx, FtpThreadFileFn ours, int cases) {
-    return CompareFtp(ctx, "CFTPThread(file)", false, Original_CFTPThread_ConstructFile, ours,
-                      [](FtpThreadFileFn fn, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived) {
-                          return Word(fn(reinterpret_cast<CFTPThread*>(ScenePtr(kThis)), nullptr,
-                                         reinterpret_cast<const String*>(ScenePtr(kUrl)), value, owner, mostDerived));
-                      },
-                      cases);
-}
-
-// Wrong: the progress not cleared / the owner not stored.
-CFTPThread* __fastcall WrongFiles(CFTPThread* self, void* edx, const String* url, const VectorBase* files,
-                                  const VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const eax = CFTPThread_ConstructFiles(self, edx, url, files, sizes, owner, mostDerived);
-    self->progress = 1;
-    return eax;
-}
-CFTPThread* __fastcall WrongFile(CFTPThread* self, void* edx, const String* url, std::uint32_t value,
-                                   std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const eax = CFTPThread_ConstructFile(self, edx, url, value, owner, mostDerived);
-    self->owner = ~owner;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(FtpThreadConstruct_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareFiles(ctx, &CFTPThread_ConstructFiles, 2000), 0);
-    S3RE_EXPECT_EQ(CompareFile(ctx, &CFTPThread_ConstructFile, 2000), 0);
-}
-
-S3RE_TEST(FtpThreadConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareFiles(probe, &WrongFiles, 200) > 0);
-    S3RE_EXPECT(CompareFile(probe, &WrongFile, 200) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

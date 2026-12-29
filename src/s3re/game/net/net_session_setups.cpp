@@ -28,6 +28,7 @@
 // receiver (CNetSession::ReceiveSetupMessage 0x470e10) reads the entries' defined fields only
 // (probably; the protocol carries them only as padding).
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/framework/directx_drawer.h"
@@ -35,40 +36,22 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
-#include "msvc6/try_finally.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-std::uint8_t __fastcall GetMemberByte68(const DirkPlayer* self, void*);       // game/framework/folded_getters.cpp
-void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);                // game/framework/framework_helpers.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer (ours)
-constexpr std::uintptr_t kReturnThis = 0x005b6c20;        // ReturnThis (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;        // Folded_GetMember4 (ours)
-constexpr std::uintptr_t kGetMember10 = 0x0049f4d0;       // GetMemberDword10 (ours; AL used)
-constexpr std::uintptr_t kGetMember14 = 0x0049f590;       // GetMemberDword14 (ours; AL used)
-constexpr std::uintptr_t kGetMember5C = 0x0049f350;       // GetMemberDword5C (ours; AL used)
-constexpr std::uintptr_t kGetMember64 = 0x0049f510;       // GetMemberDword64 (ours; AL used)
-constexpr std::uintptr_t kGetMember68 = 0x0049f580;       // GetMemberByte68 (ours)
 
 constexpr std::uint8_t kMessageClosed = 0x14;   // sent by CloseJoining
 constexpr std::uint8_t kMessageSetups = 0x1a;
 constexpr std::uint8_t kHeaderByte2 = 0xff;
 constexpr framework::CPlayer* kSendToAll = nullptr;
 constexpr std::uint32_t kSendGuaranteed = 1;
-constexpr std::uint32_t kSetupBytes = 0xcc;     // sizeof(DirkPlayer)
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kEntryBytes = 24;
 constexpr std::uint32_t kSizeExtra = 5;         // the size sent: 5 + 24 * count
@@ -99,198 +82,42 @@ std::int32_t PlayerCount() {
     return static_cast<std::int32_t>(g_gameSettings->PlayerCount());
 }
 
-// The original's frame from the lock on: the lock, the setup, the packet.
-struct SendFrame {
-    framework::CLock lock;
-    DirkPlayer setup;
-    SetupsPacket packet;
-};
-
-// One player's entry from the setup copied into the frame.
-void FillEntry(SendFrame& frame, SetupEntry* entry, std::int32_t index) {
-    DirkPlayer* const setup = &frame.setup;
-    setup
-        ->Assign(g_gameSettings->PlayerSetup(static_cast<std::uint32_t>(index)));
-    entry->member4 = setup->NetPlayerId();
-    entry->member10 = static_cast<std::uint8_t>(setup->PlayerId());
+// One player's entry.
+void FillEntry(SetupEntry* entry, std::int32_t index) {
+    DirkPlayer setup(*g_gameSettings->PlayerSetup(index));
+    entry->member4 = setup.NetPlayerId();
+    entry->member10 = static_cast<std::uint8_t>(setup.PlayerId());
     entry->index = static_cast<std::uint8_t>(index);
-    entry->member14 = static_cast<std::uint8_t>(setup->Party());
-    entry->member5c = static_cast<std::uint8_t>(setup->Type());
-    entry->member64 = static_cast<std::uint8_t>(setup->Race());
-    entry->member68 = static_cast<std::uint8_t>(S3RE_CALL(kGetMember68, GetMemberByte68)(
-        setup, nullptr));
-    entry->colour =
-        static_cast<std::uint8_t>((setup)->Colour());
-    (setup)
-        ->SavedValues(&entry->saved[0],
-                      &entry->saved[1],
-                      &entry->saved[2]);
+    entry->member14 = static_cast<std::uint8_t>(setup.Party());
+    entry->member5c = static_cast<std::uint8_t>(setup.Type());
+    entry->member64 = static_cast<std::uint8_t>(setup.Race());
+    entry->member68 = setup.RaceLocked();
+    entry->colour = static_cast<std::uint8_t>(setup.Colour());
+    setup.SavedValues(&entry->saved[0], &entry->saved[1], &entry->saved[2]);
 }
 
 }  // namespace
 
-using SendPlayerSetupsFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t closed);
-void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed);
-
-S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPlayerSetups), Original_CNetSession_SendPlayerSetups,
-          CNetSession_SendPlayerSetups);
+S3RE_METHOD(0x004718b0, net::NetSession::SendPlayerSetups);
 
 // Purpose: sends every player's setup (race, team, colour, ...) to all
 // players in one message, probably so the joined players' game launch
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
-void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
-    static_assert(sizeof(void*) != 4 || sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
-    SendFrame frame{};
-    DirkPlayer* const setup = &frame.setup;
-    setup->Construct();
-    frame.lock.Lock(static_cast<framework::CCriticalSection*>(
-        S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings.get(), nullptr)));
-    S3RE_TRY {
-        frame.packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
-        frame.packet.header[1] = 0;
-        frame.packet.header[2] = kHeaderByte2;
+void net::NetSession::SendPlayerSetups(std::uint32_t closed) {
+    SetupsPacket packet{};
+    {
+        const GameLock locked(&g_gameSettings->lock);
+        packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
+        packet.header[1] = 0;
+        packet.header[2] = kHeaderByte2;
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {
-            FillEntry(frame, &frame.packet.entries[i], i);
+            FillEntry(&packet.entries[i], i);
         }
         g_gameSettings->ClearSlotInfosRequested();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
-            frame.lock.Unlock();
-        }
-    } S3RE_END;
-    frame.lock.Unlock();
+    }
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    self->local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);
-    setup->Destruct();
+    local_player->Send(kSendToAll, kSendGuaranteed, &packet, size);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;          // DirectX::CLocalPlayer: send(to, flags, packet, size)
-
-constexpr std::uintptr_t kClearSlotInfos = 0x004373b0;    // GameSettings::ClearSlotInfosRequested (ours)
-
-constexpr std::uintptr_t kSavedValues = 0x0049fed0;       // Dirk::CPlayer::SavedValues(a*, b*, c*) (ours)
-
-constexpr std::uintptr_t kColour = 0x0049fec0;            // Dirk::CPlayer::Colour (ours; AL used)
-
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup(index) (ours)
-
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // folded dword getter (+0x?? of the settings)
-
-constexpr std::uintptr_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock (ours)
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock (ours)
-
-constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator= (ours)
-
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer (ours)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kPlayer = 0x2000;        // the local player's record
-constexpr std::size_t kPlayerVtable = 0x2100;  // its vtable (slot 4: the send stub)
-constexpr std::size_t kCountAt = 0x2400;       // the player count the getter returns
-constexpr std::size_t kPacketHashAt = 0x2404;  // the sent packet's hash
-constexpr std::uint32_t kSendId = 0xc0000000u + 4 * kSendSlot;
-constexpr std::int32_t kMaxPlayers = 24;
-
-std::uint32_t PacketHash(const std::uint8_t* packet, std::uint32_t size) {
-    std::uint32_t hash = 0x811c9dc5u ^ size;
-    for (std::uint32_t i = 0; i < size; ++i) {
-        // Masked: the bytes the original never writes (header +3, each
-        // entry's +0xb, the byte past the last entry).
-        const bool unwritten = i == kHeaderBytes - 1 || i + 1 == size ||
-                               (i >= kHeaderBytes && (i - kHeaderBytes) % kEntryBytes == 0x0b);  // noqa-style: offsets
-        hash = (hash ^ (unwritten ? 0 : packet[i])) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
-    const std::uint32_t h = call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
-    switch (call.callee) {
-    case kPlayerCount:
-        return *reinterpret_cast<const std::uint32_t*>(kit::Current().base + kCountAt);
-    case kSavedValues:
-        for (int i = 0; i < 3; ++i) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(raw[i])) = h + 77u * i;
-        }
-        return h;
-    case kSendId: {
-        // The packet's hash goes into the buffer (compared with it).
-        const std::uint32_t hash =
-            PacketHash(reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(raw[2])), raw[3]);
-        *reinterpret_cast<std::uint32_t*>(kit::Current().base + kPacketHashAt) = hash;
-        return hash;
-    }
-    default:
-        return h;
-    }
-}
-
-int Compare(test::Context& ctx, SendPlayerSetupsFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kSetupConstruct, 0>()
-        .This<kSetupDestruct, 0>()
-        .This<kSetupAssign, 1>()
-        .This<kReturnThis, 0>()
-        .This<kLockConstruct, 1>()
-        .This<kLockDestruct, 0>()
-        .This<kPlayerCount, 0>()
-        .This<kPlayerSetup, 1>()
-        .This<kGetMember4, 0>()
-        .This<kGetMember10, 0>()
-        .This<kGetMember14, 0>()
-        .This<kGetMember5C, 0>()
-        .This<kGetMember64, 0>()
-        .This<kGetMember68, 0>()
-        .This<kColour, 0>()
-        .ThisOut<kSavedValues, 3>()
-        .This<kClearSlotInfos, 0>();
-    const auto setup = [](test::Rng& r, std::uint8_t* b) {
-        kit::Link(b, kThis + 0xf8, kPlayer);
-        kit::Link(b, kPlayer, kPlayerVtable);
-        kit::Put(b, kPlayerVtable + 4 * kSendSlot,
-                 static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&kit::ThisStub<kSendId, 0, 1, 2, 3>)));
-        kit::Put(b, kCountAt, r.Chance(1, 8) ? 0 : static_cast<std::uint32_t>(r.Range(1, kMaxPlayers)));
-    };
-    const auto call = [](SendPlayerSetupsFn fn, std::uintptr_t base, test::Rng& r) {
-        constexpr std::uint32_t kChoices[] = {0, 1, 0x100, 0xff00};
-        const std::uint32_t closed = r.Chance(1, 4) ? r.Next32() : kChoices[r.Range(0, 3)];
-        return fn(test::AnyPointer(base + kThis), nullptr, closed);
-    };
-    kit::Compare(
-        ctx, "SendPlayerSetups", cases, setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_CNetSession_SendPlayerSetups), base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, 0, &Effects);
-    return ctx.failures() - before;
-}
-
-// Wrong: the header's type from the whole dword instead of its low byte
-// (differs for 0x100 / 0xff00).
-void __fastcall WrongSendPlayerSetups(net::NetSession* self, void* edx, std::uint32_t closed) {
-    CNetSession_SendPlayerSetups(self, edx, closed != 0 ? 1 : 0);
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionSetups_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetSession_SendPlayerSetups), 600), 0);
-}
-
-S3RE_TEST(NetSessionSetups_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongSendPlayerSetups), 600) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -29,7 +29,7 @@ struct SLink : SLinkBase {
 // WCIsvListBase (vtable 0x655fa4): the base of every singly linked list.
 // Slot 0 the destructor, slot 1 DestroyLink, both pure.
 struct IsvListBase : WCExcept {
-    IsvListBase() : last(nullptr), count(0) { S3RE_ORIGINAL_VTABLE(this, kWCIsvListBase); }
+    IsvListBase() : last(nullptr), count(0) {}
     ~IsvListBase() noexcept(false) override = 0;
     // Frees a link that was taken off the list (the library's WCListDelete).
     virtual std::uint32_t DestroyLink(SLink* link) = 0;
@@ -39,29 +39,30 @@ struct IsvListBase : WCExcept {
 };
 // (The destructor's own code is IsvSList::Destroy, which ~WCIsvSListBase
 // calls, watcom/value_slist.h.)
-inline IsvListBase::~IsvListBase() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCIsvListBase); }
+inline IsvListBase::~IsvListBase() noexcept(false) {}
 
 // The code every list template shares (the linker folded the instances), and
 // the link allocator of the value lists. Not a class of the original: a
 // level without a vtable of its own between WCIsvListBase and
 // WCIsvSListBase<Link> (watcom/value_slist.h).
 struct IsvSList : IsvListBase {
-    using Allocator = void*(__fastcall*)(std::uint32_t size);
-    using Deallocator = std::uint32_t(__fastcall*)(SLink* link, std::uint32_t size);
+    using Allocator = void* (*)(std::uint32_t size);
+    using Deallocator = std::uint32_t (*)(SLink* link, std::uint32_t size);
 
     Allocator allocator;      // +0x10 makes a link, or 0: operator new
     Deallocator deallocator;  // +0x14 frees one, or 0: operator delete
 
+    SLink* BeforeFind(std::int32_t index);
+    std::uint32_t Clear();
+    std::uint32_t ClearAndDestroy();
+    SLink* Get(std::int32_t index);
+    std::int32_t IndexCheck(std::int32_t index);
+    SLink* Next(SLink* link, std::uint32_t reset);
+
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
     std::uint32_t Insert(s3re::watcom::SLink* node);
-    s3re::watcom::SLink* BeforeFind(std::int32_t index);
-    std::uint32_t Clear();
-    std::uint32_t ClearAndDestroy();
     s3re::watcom::SLink* Find(std::uint32_t index);
-    s3re::watcom::SLink* Get(std::int32_t index);
-    std::int32_t IndexCheck(std::int32_t index);
-    s3re::watcom::SLink* Next(s3re::watcom::SLink* link, std::uint32_t reset);
     // </generated methods>
 };
 
@@ -72,7 +73,6 @@ struct IsvSListIter : WCIterExcept {
 
     explicit IsvSListIter(IsvSList* walked) : list(walked) {
         Reset();
-        S3RE_ORIGINAL_VTABLE(this, kWCListIterBase);
     }
     ~IsvSListIter() noexcept(false) override = 0;
 
@@ -86,8 +86,9 @@ struct IsvSListIter : WCIterExcept {
     SLink* current;       // +0x0c 0: before the first
     std::uint32_t state;  // +0x10 bit 0: before the first, bit 1: past the end
 
+    SLink* Advance(std::int32_t steps);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::watcom::SLink* Advance(std::int32_t steps);
     // </generated methods>
 };
 inline IsvSListIter::~IsvSListIter() noexcept(false) {}

@@ -19,8 +19,6 @@
 // MSVC 6 string members exactly as the original's inlined code does (the
 // same temporaries, so the same heap blocks and the same order of
 // operator new/delete); the comments name the members the original calls.
-// The allocator bytes of the original's strings are uninitialized stack
-// bytes, never read; ours pass 0.
 
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -28,15 +26,10 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
-#include "test/difftest.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstdio>
@@ -45,7 +38,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
@@ -55,8 +47,6 @@ using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
 
-
-constexpr std::uint8_t kAllocator = 0;  // (uninitialized stack bytes in the original)
 
 // The GUID's text from UuidToStringA (null when it gave none); the caller
 // frees it with RpcStringFreeA.
@@ -76,37 +66,27 @@ void SavePath(String* folder, String* path, const String* name) {
 
 }  // namespace
 
-using MultiplayerSaveFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* self, void* edx);
-std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* self, void* edx);
-
-S3RE_HOOK(0x0050af70, CLogicThread_CommitMultiplayerSave, decltype(&CLogicThread_CommitMultiplayerSave), Original_CLogicThread_CommitMultiplayerSave,
-          CLogicThread_CommitMultiplayerSave);
-S3RE_HOOK(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave, decltype(&CLogicThread_DiscardMultiplayerTempSave),
-          Original_CLogicThread_DiscardMultiplayerTempSave, CLogicThread_DiscardMultiplayerTempSave);
+S3RE_METHOD(0x0050af70, CLogicThread::CommitMultiplayerSave);
+S3RE_METHOD(0x0050b3c0, CLogicThread::DiscardMultiplayerTempSave);
 
 // Purpose: Ends a multiplayer save once every player has saved: the
 // temporary file "Save\Multi\temp.mps" becomes the game's own save file
 // (named after the game's GUID), replacing an older one.
-std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self*/, void* /*edx*/) {
+std::uint32_t CLogicThread::CommitMultiplayerSave() {
     // 0x50af8c..0x50b034: the GUID text, in a string built empty (0x407880).
     String guidText;
-    msvc6::String_Default(&guidText, nullptr, &kAllocator);
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
-        String copy;  // string(text) 0x407a50, assign(copy, 0, npos) 0x401d60, _Tidy(true)
-        msvc6::String_FromText(&copy, nullptr, rpcText, &kAllocator);
-        msvc6::String_AssignSubstr(&guidText, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
+        guidText = rpcText;
     } else {
-        msvc6::String_AssignChars(&guidText, nullptr, texts::kEmpty.c_str(), 0);
+        guidText.AssignChars(texts::kEmpty.c_str(), 0);
     }
     FreeUniqueNumberText(&rpcText);
 
     // 0x50b034..0x50b218: delete Save\Multi\<GUID>.mps.
     {
         String multi;  // string "Multi\" (0x407880 and the two constructed temporaries)
-        framework::ConstructFromText(&multi, texts::kMultiFolderPrefix.c_str(), &kAllocator);
+        framework::ConstructFromText(&multi, texts::kMultiFolderPrefix.c_str());
         String folder;
         String multiFolder;
         SavePath(&folder, &multiFolder, &multi);
@@ -115,18 +95,12 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self
         String target;
         msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
         RemoveFile(msvc6::detail::CStr(&target));
-        CallEraseAndFree(&target);
-        CallEraseAndFree(&withGuid);
-        CallEraseAndFree(&multiFolder);
-        CallEraseAndFree(&folder);
-        CallEraseAndFree(&multi);
     }
 
     // 0x50b21d..0x50b39f: move Save\Multi\temp.mps there. The target is
     // built again the same way, with "Multi\" from string(text, npos)
     // (0x401a10); all strings end with the destructor 0x401b60.
-    String multi;
-    msvc6::String_FromChars(&multi, nullptr, texts::kMultiFolderPrefix.c_str(), msvc6::detail::Npos());
+    String multi(texts::kMultiFolderPrefix.c_str());
     String folder;
     String multiFolder;
     SavePath(&folder, &multiFolder, &multi);
@@ -134,188 +108,36 @@ std::uint32_t __fastcall CLogicThread_CommitMultiplayerSave(CLogicThread* /*self
     msvc6::String_ConcatString(&withGuid, &multiFolder, &guidText);
     String target;
     msvc6::String_ConcatChars(&target, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-    String tempName;
-    msvc6::String_FromChars(&tempName, nullptr, texts::kMultiplayerSaveName.c_str(), msvc6::detail::Npos());
+    String tempName(texts::kMultiplayerSaveName.c_str());
     String tempFolder;
     String tempPath;
     SavePath(&tempFolder, &tempPath, &tempName);
     const bool moved = MoveFileTo(msvc6::detail::CStr(&tempPath), msvc6::detail::CStr(&target)) != 0;
-    msvc6::String_Destroy(&tempPath, nullptr);
-    msvc6::String_Destroy(&tempFolder, nullptr);
-    msvc6::String_Destroy(&tempName, nullptr);
-    msvc6::String_Destroy(&target, nullptr);
-    msvc6::String_Destroy(&withGuid, nullptr);
-    msvc6::String_Destroy(&multiFolder, nullptr);
-    msvc6::String_Destroy(&folder, nullptr);
-    msvc6::String_Destroy(&multi, nullptr);
-    msvc6::String_Destroy(&guidText, nullptr);
     return moved ? 1 : 0;
 }
 
 // Purpose: Rolls a failed multiplayer save back by deleting the temporary
 // file "Save\Multi\temp.mps".
-std::uint32_t __fastcall CLogicThread_DiscardMultiplayerTempSave(CLogicThread* /*self*/, void* /*edx*/) {
+std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     // 0x50b3d8..0x50b49f: the GUID text (unused), in a string built in place.
     String guidText;
-    MakeEmpty(&guidText, kAllocator);
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
         String copy;  // assign(text, n) 0x4021c0, then assign(copy, 0, npos), _Tidy(true)
-        MakeEmpty(&copy, kAllocator);
-        msvc6::String_AssignChars(&copy, nullptr, rpcText, msvc6::detail::Length(rpcText));
-        msvc6::String_AssignSubstr(&guidText, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
+        copy = rpcText;
+        guidText = copy;
     } else {
-        msvc6::String_AssignChars(&guidText, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
+        guidText = texts::kEmpty.c_str();
     }
     FreeUniqueNumberText(&rpcText);
 
     // 0x50b49f..0x50b5de: DeleteFileA(g_gameFolder + "Save\" + "Multi\temp.mps").
-    String tempName;
-    MakeEmpty(&tempName, kAllocator);
-    AssignThroughConstructors(&tempName, texts::kMultiplayerSaveName.c_str(), &kAllocator);
+    String tempName = texts::kMultiplayerSaveName.c_str();
     String folder;
     String path;
     SavePath(&folder, &path, &tempName);
     const bool deleted = RemoveFile(msvc6::detail::CStr(&path)) != 0;
-    CallEraseAndFree(&path);
-    CallEraseAndFree(&folder);
-    CallEraseAndFree(&tempName);
-    EraseAndFree(&guidText);  // (inlined erase and _Tidy(true), 0x50b5e3)
     return deleted ? 1 : 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the original and ours on the real file system, under a temporary
-// g_gameFolder (%TEMP%\s3re-mpsave-test\), with and without the temporary
-// file and an older GUID-named save; compared: the result and which files
-// exist afterwards (and the moved file's contents).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-class MultiplayerSaveFolder {
-public:
-    MultiplayerSaveFolder() {
-        char buffer[MAX_PATH] = {};
-        GetTempPathA(MAX_PATH, buffer);
-        folder_ = std::string(buffer) + "s3re-mpsave-test-" + std::to_string(GetCurrentProcessId()) + "\\";
-        CreateDirectoryA(folder_.c_str(), nullptr);
-        CreateDirectoryA((folder_ + "Save").c_str(), nullptr);
-        CreateDirectoryA((folder_ + "Save\\Multi").c_str(), nullptr);
-        std::memcpy(&saved_, &g_gameFolder.get(), sizeof(saved_));
-        msvc6::String_FromChars(&g_gameFolder.get(), nullptr, folder_.c_str(), static_cast<std::uint32_t>(folder_.size()));
-        // The GUID-named file as the game names it.
-        std::uint32_t guid[4];
-        char* text = nullptr;
-        g_importUuidToStringA.get()(g_gameSettings->GameGuid(guid), &text);
-        guidPath_ = folder_ + "Save\\Multi\\" + (text != nullptr ? text : "") + ".mps";
-        g_importRpcStringFreeA.get()(&text);
-    }
-    ~MultiplayerSaveFolder() {
-        Clear();
-        msvc6::String_Destroy(&g_gameFolder.get(), nullptr);
-        std::memcpy(&g_gameFolder.get(), &saved_, sizeof(saved_));
-        RemoveDirectoryA((folder_ + "Save\\Multi").c_str());
-        RemoveDirectoryA((folder_ + "Save").c_str());
-        RemoveDirectoryA(folder_.c_str());
-    }
-    MultiplayerSaveFolder(const MultiplayerSaveFolder&) = delete;
-    MultiplayerSaveFolder& operator=(const MultiplayerSaveFolder&) = delete;
-
-    std::string TempPath() const { return folder_ + "Save\\Multi\\temp.mps"; }
-    const std::string& GuidPath() const { return guidPath_; }
-
-    void Clear() const {
-        DeleteFileA(TempPath().c_str());
-        DeleteFileA(guidPath_.c_str());
-    }
-    // State 0..3: bit 0 the temporary file exists, bit 1 an older save.
-    void Prepare(int state) const {
-        Clear();
-        if ((state & 1) != 0) {
-            Write(TempPath(), "temporary");
-        }
-        if ((state & 2) != 0) {
-            Write(guidPath_, "older save");
-        }
-    }
-    // Which files exist and what they hold.
-    std::string Describe() const { return "temp=" + Read(TempPath()) + " guid=" + Read(guidPath_); }
-
-private:
-    static void Write(const std::string& path, const char* text) {
-        if (FILE* f = std::fopen(path.c_str(), "wb")) {
-            std::fputs(text, f);
-            std::fclose(f);
-        }
-    }
-    static std::string Read(const std::string& path) {
-        FILE* f = std::fopen(path.c_str(), "rb");
-        if (f == nullptr) {
-            return "(none)";
-        }
-        char buffer[64] = {};
-        const std::size_t n = std::fread(buffer, 1, sizeof(buffer) - 1, f);
-        std::fclose(f);
-        return std::string(buffer, n);
-    }
-
-    std::string folder_;
-    std::string guidPath_;
-    msvc6::String saved_;
-};
-
-void CompareMultiplayerSave(test::Context& ctx, MultiplayerSaveFn original, MultiplayerSaveFn candidate) {
-    MultiplayerSaveFolder folder;
-    for (int state = 0; state < 4; ++state) {
-        folder.Prepare(state);
-        const std::uint32_t expected = original(nullptr, nullptr) & 0xff;
-        const std::string expectedFiles = folder.Describe();
-        folder.Prepare(state);
-        const std::uint32_t actual = candidate(nullptr, nullptr) & 0xff;
-        const std::string actualFiles = folder.Describe();
-        if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedFiles == actualFiles)) {
-            ctx.Fail(__FILE__, __LINE__, "  state %d: files %s / %s", state, expectedFiles.c_str(), actualFiles.c_str());
-            return;
-        }
-    }
-}
-
-// Wrong: deletes the temporary file instead of moving it.
-std::uint32_t __fastcall WrongCommit(CLogicThread* self, void* edx) {
-    return CLogicThread_DiscardMultiplayerTempSave(self, edx);
-}
-
-// Wrong: the result inverted.
-std::uint32_t __fastcall WrongDiscard(CLogicThread* self, void* edx) {
-    return CLogicThread_DiscardMultiplayerTempSave(self, edx) ^ 1;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_CommitMultiplayerSave_MatchesOriginal) {
-    CompareMultiplayerSave(ctx, Original_CLogicThread_CommitMultiplayerSave, &CLogicThread_CommitMultiplayerSave);
-}
-
-S3RE_TEST(CLogicThread_DiscardMultiplayerTempSave_MatchesOriginal) {
-    CompareMultiplayerSave(ctx, Original_CLogicThread_DiscardMultiplayerTempSave,
-                           &CLogicThread_DiscardMultiplayerTempSave);
-}
-
-S3RE_TEST(CLogicThread_MultiplayerSave_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareMultiplayerSave(probe, Original_CLogicThread_CommitMultiplayerSave, &WrongCommit);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareMultiplayerSave(probe, Original_CLogicThread_DiscardMultiplayerTempSave, &WrongDiscard);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

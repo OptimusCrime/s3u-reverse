@@ -26,7 +26,7 @@
 // Lobby_ScaleBy4_44c450 (0x0044c450): stdcall (out, a, b, c, d) ret 14h
 //   (ECX unused): out = {a * 4, b * 4, c * 4, d * 4}; EAX = out. 21
 //   callers (probably a rectangle in map units to pixels).
-// Win32_CWin32Handle_Set (0x0060bf00): (handle, owned) ret 8: +4 = handle,
+// CWin32Handle::Set (0x0060bf00): (handle, owned) ret 8: +4 = handle,
 //   +8 = owned; EAX = handle. 11 callers.
 // Lobby::CMemoryBlock::operator= (0x00600e80): (other) ret 4: unless the
 //   same object: FreeBlock (0x601250), Append(other) (0x601170). EAX = this.
@@ -48,18 +48,16 @@
 //   +0x494, and DebugLog "GFX: Animation not found %u:%u" (group, frame)
 //   when frame >= the word +6 of the group's table (it reads on anyway).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_lifetime.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -68,13 +66,8 @@
 
 namespace s3re::game {
 
-// win32_classes.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 // framework_helpers.cpp
-void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
-// lobby_memory_block.cpp
-void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
+void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 
 namespace {
 
@@ -85,112 +78,59 @@ using framework::CWin32Handle;
 
 }  // namespace
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* edx);
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node);
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* edx);
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
-void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
-s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
-char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
-std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
+char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count);
+std::uint32_t std_wstring_Eos(msvc6::WString* self, std::uint32_t n);
 
-S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, decltype(&WCIsvListBase_Destroy), Original_WCIsvListBase_Destroy, WCIsvListBase_Destroy);
+S3RE_FUNCTION(0x0060b5a0, WCIsvListBase_Destroy);
 
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
-void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
-    S3RE_ORIGINAL_VTABLE(self, kWCExcept);
+void WCIsvListBase_Destroy(s3re::watcom::IsvSList*) {
 }
 
-S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
+S3RE_FUNCTION(0x0060b430, WCIsvList_Insert);
 
 // Purpose: Puts a node at the front of a Watcom intrusive circular list.
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/, s3re::watcom::SLink* node) {
+std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self, s3re::watcom::SLink* node) {
     watcom::IsvSList* const list = self;
     if (list->last == nullptr) {
         node->next = node;
         list->last = node;
         ++list->count;
-        return msvc6::PointerLeftover(node);  // (EAX left over)
+        return static_cast<std::uint32_t>(list->count);
     }
     node->next = list->last->next;
     list->last->next = node;
     return static_cast<std::uint32_t>(++list->count);
 }
 
-using This2Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
-S3RE_HOOK(0x004376b0, WCIntVector_Construct, decltype(&WCIntVector_Construct), Original_WCIntVector_Construct, WCIntVector_Construct);
 
-// Purpose: Constructor of a Watcom vector of ints with room for `capacity`
-// entries.
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<int>>(self, capacity, b);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_int);  // (of the abstract base)
-    return self;
-}
-
-S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Original_WCIntVector_Destroy, WCIntVector_Destroy);
-
-// Purpose: Destructor of a Watcom vector of ints (frees its block).
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
-    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<int>>(self);
-}
-
-S3RE_HOOK(0x00458590, WCUIntVector_Destroy, decltype(&WCUIntVector_Destroy), Original_WCUIntVector_Destroy, WCUIntVector_Destroy);
-
-// Purpose: Destructor of a Watcom vector of unsigned ints (frees its block).
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
-    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned int>>(self);
-}
-
-using This1Fn = decltype(&WCIntVector_ConstructBare);
-S3RE_HOOK(0x00437730, WCIntVector_ConstructBare, This1Fn, Original_WCIntVector_ConstructBare,
-          WCIntVector_ConstructBare);
-
-// Purpose: Constructor of the base part of a Watcom vector of ints with room
-// for `capacity` entries.
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
-    return watcom::ConstructBareVectorOf<int>(self, capacity);
-}
-
-S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBlock_Copy), Original_Lobby_CLMMessageBlock_Copy,
-          Lobby_CLMMessageBlock_Copy);
+S3RE_METHOD(0x00601470, framework::CLMMessageBlock::Copy);
 
 // Purpose: Copy constructor of a protocol message block (its bytes and
 // four fields).
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* /*edx*/, const s3re::game::framework::CLMMessageBlock* other) {
-    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CLMMessageBlock(*other); });
-    return self;
+s3re::game::framework::CLMMessageBlock* framework::CLMMessageBlock::Copy(const s3re::game::framework::CLMMessageBlock* other) {
+    ::new (this) CLMMessageBlock(*other);
+    return this;
 }
 
 framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);  // the original stores it last
-    Lobby_MemoryBlock_Copy(block.get(), nullptr, other.block.get());
+    block.Copy(&other.block);
     key = other.key;
     firstSent = other.firstSent;
     resendAt = other.resendAt;
     resends = other.resends;
 }
 
-using ScaleFn = decltype(&Lobby_ScaleBy4_44c450);
-S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44c450, Lobby_ScaleBy4_44c450);
+S3RE_FUNCTION(0x0044c450, Lobby_ScaleBy4_44c450);
 
 // Purpose: Builds four values times 4 (probably a rectangle converted to
 // finer units for the menus).
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d) {
     out->left = static_cast<std::int32_t>(a * 4);
     out->top = static_cast<std::int32_t>(b * 4);
@@ -199,428 +139,84 @@ PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std:
     return out;
 }
 
-S3RE_HOOK(0x0060bf00, Win32_CWin32Handle_Set, decltype(&Win32_CWin32Handle_Set), Original_Win32_CWin32Handle_Set, Win32_CWin32Handle_Set);
+S3RE_METHOD(0x0060bf00, framework::CWin32Handle::Set);
 
 // Purpose: Sets a Windows handle wrapper's handle and whether it owns it.
-void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle, std::uint32_t owned) {
-    self->handle = handle;
-    self->owned = owned;
+void* framework::CWin32Handle::Set(void* handle, std::uint32_t owned) {
+    this->handle = handle;
+    this->owned = owned;
     return handle;
 }
 
-S3RE_HOOK(0x00600e80, Lobby_MemoryBlock_Assign, decltype(&Lobby_MemoryBlock_Assign), Original_Lobby_MemoryBlock_Assign,
-          Lobby_MemoryBlock_Assign);
+S3RE_METHOD(0x00600e80, framework::CMemoryBlock::Assign);
 
 // Purpose: Assignment of a protocol buffer (copies the other's bytes).
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* /*edx*/, const s3re::game::framework::CMemoryBlock* other) {
-    if (self != other) {
-        Lobby_FreeBlock_601250(self, nullptr);
-        Lobby_MemoryBlock_Append(self, nullptr, other);
+s3re::game::framework::CMemoryBlock* framework::CMemoryBlock::Assign(const s3re::game::framework::CMemoryBlock* other) {
+    if (this != other) {
+        Lobby_FreeBlock_601250(this);
+        Append(other);
     }
-    return self;
+    return this;
 }
 
-S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, decltype(&Win32_CRegistryKey_Construct), Original_Win32_CRegistryKey_Construct,
-          Win32_CRegistryKey_Construct);
+S3RE_METHOD(0x00616430, framework::CRegistryKey::CRegistryKey);
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
-s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
-    return ::new (self) CRegistryKey();
-}
+framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
-framework::CRegistryKey::CRegistryKey() : key(nullptr) { S3RE_ORIGINAL_VTABLE(this, kCRegistryKey); }
-
-S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct), Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
-
-// Purpose: Constructor of the Windows event wrapper (no event yet).
-s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
-    return ::new (self) framework::CEvent();
-}
+S3RE_METHOD(0x0060c510, framework::CEvent::CEvent);
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
-    CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCEvent);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCEvent_sub4);
 }
 
-S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0), Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);
-
-// Purpose: Whether a lobby object's pointer at +4 is set (meaning not
-// identified).
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* /*edx*/) {
-    return self->id != 0 ? 1 : 0;
-}
-
-using CopyWordsFn = decltype(&UI_CopyWords_418fb0);
-S3RE_HOOK(0x00418fb0, UI_CopyWords_418fb0, CopyWordsFn, Original_UI_CopyWords_418fb0, UI_CopyWords_418fb0);
+S3RE_FUNCTION(0x00418fb0, UI_CopyWords_418fb0);
 
 // Purpose: Copies 16-bit characters (part of the UI's wide string code).
-char16_t* __fastcall UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
+char16_t* UI_CopyWords_418fb0(char16_t* to, const char16_t* from, std::uint32_t count) {
     for (std::uint32_t i = 0; i < count; ++i) {
         to[i] = from[i];
     }
     return to;
 }
 
-S3RE_HOOK(0x00428880, std_wstring_Eos, decltype(&std_wstring_Eos), Original_std_wstring_Eos, std_wstring_Eos);
+S3RE_FUNCTION(0x00428880, std_wstring_Eos);
 
 // Purpose: Sets a wide string's length and writes its terminating zero.
-std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* string, void* /*edx*/, std::uint32_t n) {
+std::uint32_t std_wstring_Eos(msvc6::WString* string, std::uint32_t n) {
     string->len = n;
     string->ptr[n] = 0;
     return n;
 }
 
-S3RE_HOOK(0x005fac70, CGraphicsData_GuiImagePointer, decltype(&CGraphicsData_GuiImagePointer), Original_CGraphicsData_GuiImagePointer,
-          CGraphicsData_GuiImagePointer);
+S3RE_METHOD(0x005fac70, gfx::CGraphicsData::GuiImagePointer);
 
 // Purpose: The address of a GUI image (menus, buttons) in the loaded
 // graphics (group << 16 | index).
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out, std::uint32_t id) {
+s3re::game::gfx::GfxDword* gfx::CGraphicsData::GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
-    const gfx::CGraphicsData* const gfx = self;
+    const gfx::CGraphicsData* const gfx = this;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
     out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
 
-S3RE_HOOK(0x005faaf0, CGraphicsData_AnimationPointer, decltype(&CGraphicsData_AnimationPointer), Original_CGraphicsData_AnimationPointer,
-          CGraphicsData_AnimationPointer);
+S3RE_METHOD(0x005faaf0, gfx::CGraphicsData::AnimationPointer);
 
 // Purpose: The address of an animation's data in the loaded graphics, with
 // the original's (only logged) range check.
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* /*edx*/, s3re::game::gfx::GfxDword* out,
+s3re::game::gfx::GfxDword* gfx::CGraphicsData::AnimationPointer(s3re::game::gfx::GfxDword* out,
                                                          std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t frame = id & 0xffff;
-    const gfx::CGraphicsData* const gfx = self;
+    const gfx::CGraphicsData* const gfx = this;
     if (frame >= gfx->animationTables[group]->count) {
-        GameDebugLog(texts::kAnimationNotFound, group, frame);
+        DebugLog(texts::kAnimationNotFound, group, frame);
     }
     // Read again after the call, as the original does.
     const std::uint32_t offset = gfx->animationTables[group]->offsets[frame];
     out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Each function runs on two identical random buffers (object plus guard
-// bytes; pointer fields set where needed), one with the original and one
-// with ours. Compared: EAX and every byte. Heap blocks (int vector) are
-// compared by null-ness; DebugLog calls are recorded and compared.
-
-namespace {
-
-template <typename T>
-T* As(void* self) {
-    return static_cast<T*>(self);
-}
-
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-constexpr std::size_t kBytes = 0x40;
-
-struct Pair {
-    std::uint8_t a[kBytes];
-    std::uint8_t b[kBytes];
-};
-
-using Any1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t argument);
-struct Functions {
-    ThisFn isvDestroy;
-    decltype(&WCIsvList_Insert) isvInsert;
-    This2Fn intCtor;
-    decltype(&WCIntVector_Destroy) intDtor;
-    ScaleFn scale;
-    This2Fn handleSet;
-    Any1Fn blockAssign;
-    ThisFn registryKey;
-    ThisFn event;
-    ThisFn hasField4;
-    CopyWordsFn copyWords;
-    Any1Fn wideEos;
-    This2Fn framePointer;
-    This2Fn animationPointer;
-    decltype(&WCUIntVector_Destroy) uintDtor;
-    Any1Fn intCtorBare;
-    Any1Fn messageBlockCopy;
-};
-
-Functions OriginalFunctions() {
-    return {test::AnyFunction(Original_WCIsvListBase_Destroy),     Original_WCIsvList_Insert,
-            reinterpret_cast<This2Fn>(Original_WCIntVector_Construct),     Original_WCIntVector_Destroy,
-            Original_Lobby_ScaleBy4_44c450,     reinterpret_cast<This2Fn>(Original_Win32_CWin32Handle_Set),
-            test::AnyFunction(Original_Lobby_MemoryBlock_Assign),  test::AnyFunction(Original_Win32_CRegistryKey_Construct),
-            test::AnyFunction(Original_Win32_CEvent_Construct),    test::AnyFunction(Original_Lobby_HasField4_5da3a0),
-            Original_UI_CopyWords_418fb0,       test::AnyFunction(Original_std_wstring_Eos),
-            reinterpret_cast<This2Fn>(Original_CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(Original_CGraphicsData_AnimationPointer),
-            Original_WCUIntVector_Destroy,      test::AnyFunction(Original_WCIntVector_ConstructBare),
-            test::AnyFunction(Original_Lobby_CLMMessageBlock_Copy)};
-}
-
-Functions OurFunctions() {
-    return {test::AnyFunction(&WCIsvListBase_Destroy),     &WCIsvList_Insert,         reinterpret_cast<This2Fn>(&WCIntVector_Construct),
-            &WCIntVector_Destroy,       &Lobby_ScaleBy4_44c450,    reinterpret_cast<This2Fn>(&Win32_CWin32Handle_Set),
-            test::AnyFunction(&Lobby_MemoryBlock_Assign),  test::AnyFunction(&Win32_CRegistryKey_Construct), test::AnyFunction(&Win32_CEvent_Construct),
-            test::AnyFunction(&Lobby_HasField4_5da3a0),    &UI_CopyWords_418fb0,      test::AnyFunction(&std_wstring_Eos),
-            reinterpret_cast<This2Fn>(&CGraphicsData_GuiImagePointer), reinterpret_cast<This2Fn>(&CGraphicsData_AnimationPointer), &WCUIntVector_Destroy,
-            test::AnyFunction(&WCIntVector_ConstructBare), test::AnyFunction(&Lobby_CLMMessageBlock_Copy)};
-}
-
-// Puts a pointer to `target` (a position in the same buffer) at `offset`.
-void Link(std::uint8_t* buffer, std::size_t offset, std::size_t target) {
-    const std::uint32_t p = Address(buffer + target);
-    std::memcpy(buffer + offset, &p, 4);
-}
-
-// Replaces pointers into each buffer by their offsets, so both compare.
-void Unlink(std::uint8_t* buffer) {
-    for (std::size_t i = 0; i + 4 <= kBytes; i += 4) {
-        std::uint32_t v;
-        std::memcpy(&v, buffer + i, 4);
-        if (v >= Address(buffer) && v < Address(buffer + kBytes)) {
-            v = 0xbeef0000u + (v - Address(buffer));
-            std::memcpy(buffer + i, &v, 4);
-        }
-    }
-}
-
-void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
-    const Functions original = OriginalFunctions();
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(17));
-        Pair p;
-        ctx.rng().Fill(p.a, kBytes);
-        const std::uint32_t x = ctx.rng().Chance(1, 3) ? ctx.rng().Below(8) : ctx.rng().Next32();
-        const std::uint32_t y = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
-        // Pointer fields per op (into each side's own buffer).
-        const bool linked = ctx.rng().Chance(1, 2);
-        auto setUp = [&](std::uint8_t* buffer) {
-            switch (op) {
-                case 1:  // last node: 0 or a node in the buffer, whose next is a node too
-                    if (!linked) {
-                        As<watcom::IsvListBase>(buffer)->last = nullptr;
-                    } else {
-                        Link(buffer, 8, 0x20);
-                        Link(buffer, 0x20, 0x28);
-                    }
-                    break;
-                case 3:
-                case 14:
-                    As<watcom::PtrVector>(buffer)->data = 0;  // no block: nothing to free
-                    break;
-                case 6:  // a memory block at 0x10 to assign from (empty, so nothing is read)
-                    for (framework::CMemoryBlock* block : {As<framework::CMemoryBlock>(buffer),
-                                                           As<framework::CMemoryBlock>(buffer + 0x10)}) {
-                        block->data = nullptr;
-                        block->reserved = 0;
-                        block->used = 0;
-                    }
-                    break;
-                case 11:  // wide string buffer inside the buffer
-                    Link(buffer, 4, 0x20);
-                    break;
-                default:
-                    break;
-            }
-        };
-        std::memcpy(p.b, p.a, kBytes);
-        setUp(p.a);
-        setUp(p.b);
-        std::uint32_t ra = 0, rb = 0;
-        bool compareResult = true;
-        std::vector<DebugLogCall> logsA, logsB;
-        switch (op) {
-            case 0:
-                original.isvDestroy(p.a, nullptr);  // (no caller reads EAX)
-                candidate.isvDestroy(p.b, nullptr);
-                break;
-            case 1: {
-                const bool node = ctx.rng().Chance(1, 2);
-                ra = original.isvInsert(As<watcom::IsvSList>(p.a), nullptr, As<watcom::SLink>(p.a + (node ? 0x30 : 0x38)));
-                rb = candidate.isvInsert(As<watcom::IsvSList>(p.b), nullptr, As<watcom::SLink>(p.b + (node ? 0x30 : 0x38)));
-                if (ra >= Address(p.a) && ra < Address(p.a + kBytes)) {
-                    ra -= Address(p.a);
-                    rb -= Address(p.b);
-                }
-                break;
-            }
-            case 2: {
-                const std::uint32_t capacity = ctx.rng().Below(6);
-                ra = original.intCtor(p.a, nullptr, capacity, y);
-                rb = candidate.intCtor(p.b, nullptr, capacity, y);
-                ra = ra == Address(p.a);
-                rb = rb == Address(p.b);
-                watcom::PtrVector* const va = As<watcom::PtrVector>(p.a);
-                watcom::PtrVector* const vb = As<watcom::PtrVector>(p.b);
-                compareResult &= S3RE_EXPECT_EQ(va->data == 0, vb->data == 0);
-                va->data = vb->data = 0;
-                break;
-            }
-            case 3:
-                ra = original.intDtor(As<watcom::VectorBase>(p.a), nullptr);
-                rb = candidate.intDtor(As<watcom::VectorBase>(p.b), nullptr);
-                break;
-            case 4: {
-                auto* outA = reinterpret_cast<PixelRect*>(p.a + 8);
-                auto* outB = reinterpret_cast<PixelRect*>(p.b + 8);
-                const std::uint32_t c = ctx.rng().Next32(), d = ctx.rng().Next32();
-                ra = Address(original.scale(outA, x, y, c, d)) - Address(p.a);
-                rb = Address(candidate.scale(outB, x, y, c, d)) - Address(p.b);
-                break;
-            }
-            case 5:
-                ra = original.handleSet(p.a, nullptr, x, y);
-                rb = candidate.handleSet(p.b, nullptr, x, y);
-                break;
-            case 6: {
-                const bool self = ctx.rng().Chance(1, 4);
-                ra = original.blockAssign(p.a, nullptr, Address(self ? p.a : p.a + 0x10)) - Address(p.a);
-                rb = candidate.blockAssign(p.b, nullptr, Address(self ? p.b : p.b + 0x10)) - Address(p.b);
-                break;
-            }
-            case 7:
-                ra = original.registryKey(p.a, nullptr) - Address(p.a);
-                rb = candidate.registryKey(p.b, nullptr) - Address(p.b);
-                break;
-            case 8:
-                ra = original.event(p.a, nullptr) - Address(p.a);
-                rb = candidate.event(p.b, nullptr) - Address(p.b);
-                break;
-            case 9:
-                ra = original.hasField4(p.a, nullptr);
-                rb = candidate.hasField4(p.b, nullptr);
-                break;
-            case 10: {
-                const std::uint32_t count = ctx.rng().Below(9);
-                ra = Address(original.copyWords(reinterpret_cast<char16_t*>(p.a + 0x20),
-                                        reinterpret_cast<const char16_t*>(p.a + 2), count)) - Address(p.a);
-                rb = Address(candidate.copyWords(reinterpret_cast<char16_t*>(p.b + 0x20),
-                                         reinterpret_cast<const char16_t*>(p.b + 2), count)) - Address(p.b);
-                break;
-            }
-            case 11: {
-                const std::uint32_t n = ctx.rng().Below(15);
-                ra = original.wideEos(p.a, nullptr, n);
-                rb = candidate.wideEos(p.b, nullptr, n);
-                break;
-            }
-            case 14:
-                ra = original.uintDtor(As<watcom::VectorBase>(p.a), nullptr);
-                rb = candidate.uintDtor(As<watcom::VectorBase>(p.b), nullptr);
-                break;
-            case 15:
-            case 16: {
-                std::uint32_t blockA = 0, blockB = 0;
-                if (op == 15) {
-                    const std::uint32_t capacity = ctx.rng().Below(6);
-                    ra = original.intCtorBare(p.a, nullptr, capacity) == Address(p.a);
-                    rb = candidate.intCtorBare(p.b, nullptr, capacity) == Address(p.b);
-                    blockA = reinterpret_cast<std::uintptr_t>(As<watcom::PtrVector>(p.a)->data);
-                    blockB = reinterpret_cast<std::uintptr_t>(As<watcom::PtrVector>(p.b)->data);
-                    As<watcom::PtrVector>(p.a)->data = As<watcom::PtrVector>(p.b)->data = 0;
-                } else {
-                    // Source message: block with `used` heap bytes, four fields.
-                    std::uint8_t source[0x24];
-                    ctx.rng().Fill(source, sizeof(source));
-                    const std::uint32_t used = ctx.rng().Below(20);
-                    auto* data = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(used + 1));
-                    ctx.rng().Fill(data, used + 1);
-                    static_assert(sizeof(source) >= sizeof(CLMMessageBlock));
-                    As<CLMMessageBlock>(source)->block->data = data;
-                    As<CLMMessageBlock>(source)->block->used = used;
-                    ra = original.messageBlockCopy(p.a, nullptr, Address(source)) == Address(p.a);
-                    rb = candidate.messageBlockCopy(p.b, nullptr, Address(source)) == Address(p.b);
-                    blockA = Address(As<CLMMessageBlock>(p.a)->block->data);
-                    blockB = Address(As<CLMMessageBlock>(p.b)->block->data);
-                    As<CLMMessageBlock>(p.a)->block->data = As<CLMMessageBlock>(p.b)->block->data = nullptr;
-                    if (blockA != 0 && blockB != 0) {
-                        compareResult &= S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(blockA),
-                                                            reinterpret_cast<void*>(blockB), used);
-                    }
-                }
-                compareResult &= S3RE_EXPECT_EQ(blockA == 0, blockB == 0);
-                break;
-            }
-            default: {
-                // Graphics object: tables are the buffer itself (both table
-                // arrays point at offset 0x10 of a small second buffer).
-                static std::uint8_t gfxA[0x700], gfxB[0x700];
-                static std::uint8_t tableA[0x40], tableB[0x40];
-                ctx.rng().Fill(gfxA, sizeof(gfxA));
-                ctx.rng().Fill(tableA, sizeof(tableA));
-                const std::uint32_t group = ctx.rng().Below(4);
-                const std::uint32_t frame = ctx.rng().Below(6);
-                const std::size_t tableField = op == 12 ? offsetof(gfx::CGraphicsData, guiImageTables)
-                                                        : offsetof(gfx::CGraphicsData, animationTables);
-                std::memcpy(gfxB, gfxA, sizeof(gfxA));
-                std::memcpy(tableB, tableA, sizeof(tableA));
-                const std::uint32_t ta = Address(tableA), tb = Address(tableB);
-                std::memcpy(gfxA + tableField + group * 4, &ta, 4);
-                std::memcpy(gfxB + tableField + group * 4, &tb, 4);
-                const std::uint32_t id = group << 16 | frame;
-                {
-                    DebugLogRecorder recorder;
-                    ra = (op == 12 ? original.framePointer : original.animationPointer)(gfxA, nullptr,
-                                                                                       Address(p.a + 8), id);
-                    logsA = recorder.Take();
-                }
-                {
-                    DebugLogRecorder recorder;
-                    rb = (op == 12 ? candidate.framePointer : candidate.animationPointer)(gfxB, nullptr,
-                                                                                         Address(p.b + 8), id);
-                    logsB = recorder.Take();
-                }
-                ra -= Address(p.a);
-                rb -= Address(p.b);
-                compareResult &= S3RE_EXPECT(logsA.size() == logsB.size());
-                for (std::size_t k = 0; compareResult && k < logsA.size(); ++k) {
-                    compareResult &= S3RE_EXPECT(logsA[k] == logsB[k]);
-                }
-                compareResult &= S3RE_EXPECT_MEM_EQ(gfxA, gfxB, tableField);
-                break;
-            }
-        }
-        Unlink(p.a);
-        Unlink(p.b);
-        bool same = compareResult;
-        same &= S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(p.a, p.b, kBytes);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, x 0x%x, y 0x%x", i, op, x, y);
-            return;
-        }
-    }
-}
-
-std::uint32_t __fastcall WrongInsert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node) {
-    const std::uint32_t r = WCIsvList_Insert(self, edx, node);
-    if (self->count > 1) {
-        self->last = node;  // wrong: the node becomes the last one
-    }
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(FrameworkSmall27_MatchOriginal) {
-    CompareSmall(ctx, OurFunctions(), 30000);
-}
-
-S3RE_TEST(FrameworkSmall27_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Functions wrong = OurFunctions();
-    wrong.isvInsert = &WrongInsert;
-    CompareSmall(probe, wrong, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -2,8 +2,6 @@
 
 #include "host/components.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include "game/globals.h"
 #include "host/direct_play.h"
 #include "host/display.h"
@@ -28,8 +26,8 @@ bool IsWanted(const char* option) {
 #ifndef S3RE_PORTABLE
 game::CoCreateInstanceImport g_windowsCoCreateInstance = nullptr;
 
-std::int32_t __stdcall CreateInstance(const void* classId, void* outer, std::uint32_t context, const void* interfaceId,
-                                      void** object) {
+std::int32_t CreateInstance(const void* classId, void* outer, std::uint32_t context, const void* interfaceId,
+                            void** object) {
     return NewOwnObject(classId, object) ? 0 : g_windowsCoCreateInstance(classId, outer, context, interfaceId, object);
 }
 #endif
@@ -59,5 +57,3 @@ void InstallOwnObjects() {
 }
 
 }  // namespace s3re::host
-
-#endif

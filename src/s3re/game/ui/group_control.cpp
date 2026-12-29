@@ -24,9 +24,8 @@
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/leftover_register.h"
+#include "registration.h"
+#include "msvc6/address_number.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -34,52 +33,27 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // ui/ui_constant_slots.cpp
-std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* self, void* edx);
-
-namespace {
-
-constexpr std::uintptr_t kElementSlot5 = 0x00416180;          // CScreenElement::AcceptsFocus (`xor al, al`)
-
-}  // namespace
+std::uint32_t CScreenElement_AcceptsFocus(ui::CScreenElement* self);
 
 // Builds a control that is also a group.
 ui::CGroupControl::CGroupControl(PixelRect place)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCGroupControl_group),
-                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCGroupControl)),
-                     &place),
+    : CScreenElement(&place),
       CControl(place),
       CScreenGroup(&place) {
-    S3RE_PART_FUNCTION(CGroupControl_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGroupControl_group);
-    S3RE_ORIGINAL_VTABLE(static_cast<CControl*>(this), kCGroupControl);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGroupControl_element);
-}
-
-S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);
-
-// Purpose: Builds a control that is also a group of elements (list boxes,
-// dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGroupControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
-    });
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t __fastcall CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self, void*) {
-    auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
-    control->CControl::OnTimer();
-    S3RE_CALL(kElementSlot5, CScreenElement_AcceptsFocus)(control->Element(), nullptr);
+std::uint32_t ui::CGroupControl::OnTimer() {
+    CControl::OnTimer();
+    CScreenElement_AcceptsFocus(Element());
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
-    return msvc6::ByteOverLeftover(ui::Vbtable(control), 0);
+    return 0;
 }
 
-S3RE_HOOK(0x0041a5a0, CGroupControl_Construct, decltype(&CGroupControl_Construct), Original_CGroupControl_Construct,
-          CGroupControl_Construct);
-S3RE_HOOK(0x00429f10, CGroupControl_OnTimer, decltype(&CGroupControl_OnTimer), Original_CGroupControl_OnTimer, CGroupControl_OnTimer);
+S3RE_METHOD(0x0041a5a0, ui::CGroupControl::CGroupControl);
+S3RE_METHOD(0x00429f10, ui::CGroupControl::OnTimer);
 
 }  // namespace s3re::game

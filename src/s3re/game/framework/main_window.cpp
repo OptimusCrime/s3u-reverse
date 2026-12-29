@@ -89,24 +89,21 @@
 // are 0. Push copies them into the queue; the readers of these message
 // types read type, modifiers, value, x and y.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/direct_input.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -115,43 +112,15 @@
 #include <iterator>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-struct MessageQueue;
-}  // namespace s3re::game
-namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
 
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
-namespace s3re::game {
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self,
-                                                     void*);  // framework/main_window_input.cpp
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
-                                                     void*);  // framework/main_window_input.cpp
-s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);       // MessageQueue::Push (verified)
-constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread::ReleaseDirectDraw (ours)
-constexpr std::uintptr_t kGameMainWindowOnClose = 0x005b5dc0;  // DirectX::CGameMainWindow::OnClose
-constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // CSiedlerMainWindow::ClipCursorToPoint (ours)
-constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // CSiedlerMainWindow::ReleaseCursorClip (ours)
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
-constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;     // DirectX::CGameMainWindow::WindowProc (ours)
-constexpr std::uintptr_t kSetDisplayMode = 0x00405c80;         // CConsoleThread::SetDisplayMode (ours)
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
 constexpr std::int32_t kUnexpectedDataLine = 0x39a;
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 // The input message types.
 namespace input {
@@ -171,17 +140,11 @@ constexpr std::uint32_t kOffsetWheel = 8;
 constexpr std::uint32_t kOffsetButton0 = 12;
 constexpr std::uint32_t kOffsetButton3 = 15;
 
-#if S3RE_WITH_TESTS
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
 // Posts an input message to the console queue (when the window is active).
 void Post(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->console_queue, nullptr, &message, kMessageDwords,
+    replay::Hooked_MessageQueue_Push(
+        self->console_queue, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
 
@@ -193,38 +156,27 @@ void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, 
     Post(self, message);
 }
 
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse_surface->SetPosition(x, y);
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
         self->SetSoftwareCursor(hwnd, nullptr);
-    } S3RE_CATCH_END
+    }
 }
 
 }  // namespace
 
 // Purpose: The main window's window procedure: notes the message and the
 // nesting depth for the time the message switch handles it.
-std::uintptr_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
+std::uintptr_t CSiedlerMainWindow::WindowProc(SystemWindow* hwnd,
                                                        std::uint32_t message, std::uintptr_t wParam,
                                                        std::uintptr_t lParam) {
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
     g_windowProcMessage.get() = message;
     g_windowProcDepth.get() = depth;
-    const std::uintptr_t result = self->OnMessage(hwnd, message, wParam, lParam);
+    const std::uintptr_t result = OnMessage(hwnd, message, wParam, lParam);
     --g_windowProcDepth.get();
     return result;
 }
@@ -272,7 +224,7 @@ std::uint32_t SignedWord(std::uint32_t value) {
 // Purpose: The main window's message switch: hands each window message the
 // game handles to its handler with the arguments unpacked, the others to the
 // framework's window procedure.
-std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
+std::uintptr_t CSiedlerMainWindow::OnMessage(SystemWindow* hwnd,
                                                       std::uint32_t message, std::uintptr_t wParam,
                                                       std::uintptr_t lParam) {
     // The numbers a message carries are 32 bits (also a window or device
@@ -284,638 +236,178 @@ std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindow* self,
     const std::uint32_t x = SignedWord(packed);
     const std::uint32_t y = SignedWord(hi);
     switch (message) {
-    case wm::kActivateApp: self->OnActivateApp(hwnd, value, packed); return 0;
-    case wm::kSetCursor: return self->OnSetCursor(hwnd, value, lo, hi);
-    case wm::kDisplayChange: self->OnDisplayChange(hwnd, value, lo, hi); return 0;
-    case wm::kNcPaint: self->OnNcPaint(hwnd, value); return 0;
-    case wm::kNcActivate: return self->OnNcActivate(hwnd, value, 0, 0);
-    case wm::kNcMouseMove: self->OnNcMouseMove(hwnd, x, y, value); return 0;
-    case wm::kNcLButtonDown: self->OnNcLButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kNcLButtonDblClk: self->OnNcLButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kNcLButtonUp: self->OnNcLButtonUp(hwnd, x, y, value); return 0;
-    case wm::kNcRButtonDown: self->OnNcRButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kNcRButtonDblClk: self->OnNcRButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kNcRButtonUp: self->OnNcRButtonUp(hwnd, x, y, value); return 0;
-    case wm::kKeyDown: self->OnKey(hwnd, value, 1, x, hi); return 0;
-    case wm::kKeyUp: self->OnKey(hwnd, value, 0, x, hi); return 0;
-    case wm::kChar: self->OnChar(hwnd, value, x); return 0;
-    case wm::kSysKeyDown: self->OnSysKey(hwnd, value, 1, x, hi); return 0;
-    case wm::kSysKeyUp: self->OnSysKey(hwnd, value, 0, x, hi); return 0;
-    case wm::kMouseMove: self->OnMouseMove(hwnd, x, y, value); return 0;
-    case wm::kLButtonDown: self->OnLButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kLButtonDblClk: self->OnLButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kLButtonUp: self->OnLButtonUp(hwnd, x, y, value); return 0;
-    case wm::kRButtonDown: self->OnRButtonDown(hwnd, 0, x, y, value); return 0;
-    case wm::kRButtonDblClk: self->OnRButtonDown(hwnd, 1, x, y, value); return 0;
-    case wm::kRButtonUp: self->OnRButtonUp(hwnd, x, y, value); return 0;
-    case wm::kMciNotify: self->OnMciNotify(hwnd, value, packed); return 0;
-    case wm::kGameCursor: self->SetGameCursor(hwnd, value); return 0;
+    case wm::kActivateApp: OnActivateApp(hwnd, value, packed); return 0;
+    case wm::kSetCursor: return OnSetCursor(hwnd, value, lo, hi);
+    case wm::kDisplayChange: OnDisplayChange(hwnd, value, lo, hi); return 0;
+    case wm::kNcPaint: OnNcPaint(hwnd, value); return 0;
+    case wm::kNcActivate: return OnNcActivate(hwnd, value, 0, 0);
+    case wm::kNcMouseMove: OnNcMouseMove(hwnd, x, y, value); return 0;
+    case wm::kNcLButtonDown: OnNcLButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kNcLButtonDblClk: OnNcLButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kNcLButtonUp: OnNcLButtonUp(hwnd, x, y, value); return 0;
+    case wm::kNcRButtonDown: OnNcRButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kNcRButtonDblClk: OnNcRButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kNcRButtonUp: OnNcRButtonUp(hwnd, x, y, value); return 0;
+    case wm::kKeyDown: OnKey(hwnd, value, 1, x, hi); return 0;
+    case wm::kKeyUp: OnKey(hwnd, value, 0, x, hi); return 0;
+    case wm::kChar: OnChar(hwnd, value, x); return 0;
+    case wm::kSysKeyDown: OnSysKey(hwnd, value, 1, x, hi); return 0;
+    case wm::kSysKeyUp: OnSysKey(hwnd, value, 0, x, hi); return 0;
+    case wm::kMouseMove: OnMouseMove(hwnd, x, y, value); return 0;
+    case wm::kLButtonDown: OnLButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kLButtonDblClk: OnLButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kLButtonUp: OnLButtonUp(hwnd, x, y, value); return 0;
+    case wm::kRButtonDown: OnRButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kRButtonDblClk: OnRButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kRButtonUp: OnRButtonUp(hwnd, x, y, value); return 0;
+    case wm::kMciNotify: OnMciNotify(hwnd, value, packed); return 0;
+    case wm::kGameCursor: SetGameCursor(hwnd, value); return 0;
     case wm::kMessage803:
-        self->SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam));
+        SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam));
         return 0;
     case wm::kDisplayMode:
-        return self->console_thread->SetDisplayMode(value) & 0xff;
+        return console_thread->SetDisplayMode(value) & 0xff;
     default:
-        return self->CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
+        return CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
     }
 }
 
 // Purpose: Closing the main window: shuts the game's display down and
 // closes, unless the window is inactive with the clipped mouse (then it
 // only notes the request).
-std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindow* self, void*, SystemWindow* hwnd) {
-    if (self->mouse_mode == kMouseModeClip && self->active == 0) {
-        self->close_pending = 1;
+std::uint32_t CSiedlerMainWindow::OnClose(SystemWindow* hwnd) {
+    if (mouse_mode == kMouseModeClip && active == 0) {
+        close_pending = 1;
         return 1;
     }
-    self->console_thread->StopThreads();
-    self->console_thread->ReleaseDirectDraw();
-    return self->CGameMainWindow::OnClose(hwnd);
+    console_thread->StopThreads();
+    console_thread->ReleaseDirectDraw();
+    return CGameMainWindow::OnClose(hwnd);
 }
 
 // Purpose: The mouse moved over the window's frame: moves the software
 // cursor and posts a mouse-move input message.
-void __fastcall CSiedlerMainWindow_OnNcMouseMove(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
-                                                 std::uint32_t x, std::uint32_t y, std::uint32_t) {
-    if (self->mouse_surface != nullptr) {
-        MoveSoftwareCursor(self, hwnd, x, y);
+void CSiedlerMainWindow::OnNcMouseMove(SystemWindow* hwnd,
+                                       std::uint32_t x, std::uint32_t y, std::uint32_t) {
+    if (mouse_surface != nullptr) {
+        MoveSoftwareCursor(this, hwnd, x, y);
     }
-    if (self->active != 0) {
-        PostAt(self, input::kMouseMove, x, y);
+    if (active != 0) {
+        PostAt(this, input::kMouseMove, x, y);
     }
 }
 
 // Purpose: The left mouse button went down (or double-clicked) over the
 // window's frame: posts the input message.
-void __fastcall CSiedlerMainWindow_OnNcLButtonDown(CSiedlerMainWindow* self, void*, SystemWindow*,
-                                                   std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t) {
-    if (self->active != 0) {
-        PostAt(self, static_cast<std::uint8_t>(input::kLeftDown + (doubleClick != 0 ? 1 : 0)), x, y);
+void CSiedlerMainWindow::OnNcLButtonDown(SystemWindow*,
+                                         std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
+                                         std::uint32_t) {
+    if (active != 0) {
+        PostAt(this, static_cast<std::uint8_t>(input::kLeftDown + (doubleClick != 0 ? 1 : 0)), x, y);
     }
 }
 
 // Purpose: The left mouse button went up over the window's frame.
-void __fastcall CSiedlerMainWindow_OnNcLButtonUp(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t) {
-    if (self->active != 0) {
-        PostAt(self, input::kLeftUp, x, y);
+void CSiedlerMainWindow::OnNcLButtonUp(SystemWindow*, std::uint32_t x,
+                                       std::uint32_t y, std::uint32_t) {
+    if (active != 0) {
+        PostAt(this, input::kLeftUp, x, y);
     }
 }
 
 // Purpose: The right mouse button went down (or double-clicked) over the
 // window's frame; with the clipped mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindow* self, void*, SystemWindow*,
-                                                   std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
-                                                   std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnNcRButtonDown(SystemWindow*,
+                                         std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
+                                         std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    PostAt(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), x, y);
-    if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint)(self, nullptr);
+    PostAt(this, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), x, y);
+    if (mouse_mode == kMouseModeClip) {
+        ClipCursorToPoint();
     }
 }
 
 // Purpose: The right mouse button went up over the window's frame; with the
 // clipped mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnNcRButtonUp(SystemWindow*, std::uint32_t x,
+                                       std::uint32_t y, std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    PostAt(self, input::kRightUp, x, y);
-    if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+    PostAt(this, input::kRightUp, x, y);
+    if (mouse_mode == kMouseModeClip) {
+        ReleaseCursorClip();
     }
 }
 
 // Purpose: An MCI notification (probably the CD music track ended): posts
 // it as an input message.
-void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindow* self, void*, SystemWindow*,
-                                               std::uint32_t flags, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnMciNotify(SystemWindow*,
+                                     std::uint32_t flags, std::uint32_t) {
+    if (active == 0) {
         return;
     }
     InputMessage message{};  // (only type and value: no modifiers, no position)
     message.type = input::kMciNotify;
     message.value = static_cast<std::uint8_t>(flags);
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->console_queue, nullptr, &message, kMessageDwords,
-        static_cast<std::int32_t>(self->signal_queue));
+    replay::Hooked_MessageQueue_Push(
+        console_queue, &message, kMessageDwords,
+        static_cast<std::int32_t>(signal_queue));
 }
 
 // Purpose: Collects the DirectInput mouse movement and, when asked, posts
 // what was collected as one input message.
-void __fastcall CSiedlerMainWindow_PostMouseDelta(CSiedlerMainWindow* self, void*, std::int32_t dx,
-                                                  std::int32_t dy, std::uint32_t post) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::PostMouseDelta(std::int32_t dx,
+                                        std::int32_t dy, std::uint32_t post) {
+    if (active == 0) {
         return;
     }
-    self->mouse_dx += dx;
-    self->mouse_dy += dy;
-    if ((post & 0xff) == 0 || (self->mouse_dy == 0 && self->mouse_dx == 0)) {
+    mouse_dx += dx;
+    mouse_dy += dy;
+    if ((post & 0xff) == 0 || (mouse_dy == 0 && mouse_dx == 0)) {
         return;
     }
-    PostAt(self, input::kMouseDelta, static_cast<std::uint32_t>(self->mouse_dx),
-           static_cast<std::uint32_t>(self->mouse_dy));
-    self->mouse_dx = 0;
-    self->mouse_dy = 0;
+    PostAt(this, input::kMouseDelta, static_cast<std::uint32_t>(mouse_dx),
+           static_cast<std::uint32_t>(mouse_dy));
+    mouse_dx = 0;
+    mouse_dy = 0;
 }
 
 // Purpose: Posts the mouse movement collected so far.
-void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindow* self, void*) {
-    self->PostMouseDelta(0, 0, 1);
+void CSiedlerMainWindow::FlushMouseDelta() {
+    PostMouseDelta(0, 0, 1);
 }
 
 // Purpose: One record of the DirectInput mouse's buffered data: the X and
 // Y movements are collected, the wheel and the buttons ignored.
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*, const framework::DirectInputEvent* data) {
+void CSiedlerMainWindow::OnMouseData(const framework::DirectInputEvent* data) {
     const std::uint32_t offset = data->offset;
     const std::uint32_t value = data->value;
     if (offset == kOffsetX) {
-        self->PostMouseDelta(value, 0, 0);
+        PostMouseDelta(value, 0, 0);
     } else if (offset == kOffsetY) {
-        self->PostMouseDelta(0, value, 0);
+        PostMouseDelta(0, value, 0);
     } else if (offset == kOffsetWheel || (offset >= kOffsetButton0 && offset <= kOffsetButton3)) {
         // nothing
     } else {
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kUnexpectedDeviceData, texts::kMainWindowFile, kUnexpectedDataLine);
     }
 }
 
-using WindowProcFn = std::uint32_t(__fastcall*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t,
-                                                std::uint32_t, std::uint32_t);
-using Handler4Fn = void(__fastcall*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
-                                     std::uint32_t);
-using Handler5Fn = void(__fastcall*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
-                                     std::uint32_t, std::uint32_t);
-
-S3RE_HOOK(0x0045c820, CSiedlerMainWindow_WindowProc, decltype(&CSiedlerMainWindow_WindowProc), Original_CSiedlerMainWindow_WindowProc,
-          CSiedlerMainWindow_WindowProc);
-S3RE_HOOK(0x0045c860, CSiedlerMainWindow_OnMessage, decltype(&CSiedlerMainWindow_OnMessage), Original_CSiedlerMainWindow_OnMessage,
-          CSiedlerMainWindow_OnMessage);
-using OnCloseFn = decltype(&CSiedlerMainWindow_OnClose);
-S3RE_HOOK(0x0045c2c0, CSiedlerMainWindow_OnClose, OnCloseFn, Original_CSiedlerMainWindow_OnClose,
-          CSiedlerMainWindow_OnClose);
-S3RE_HOOK(0x0045c200, CSiedlerMainWindow_OnNcMouseMove, decltype(&CSiedlerMainWindow_OnNcMouseMove), Original_CSiedlerMainWindow_OnNcMouseMove,
-          CSiedlerMainWindow_OnNcMouseMove);
-S3RE_HOOK(0x0045c0a0, CSiedlerMainWindow_OnNcLButtonDown, decltype(&CSiedlerMainWindow_OnNcLButtonDown), Original_CSiedlerMainWindow_OnNcLButtonDown,
-          CSiedlerMainWindow_OnNcLButtonDown);
-S3RE_HOOK(0x0045c0f0, CSiedlerMainWindow_OnNcLButtonUp, decltype(&CSiedlerMainWindow_OnNcLButtonUp), Original_CSiedlerMainWindow_OnNcLButtonUp,
-          CSiedlerMainWindow_OnNcLButtonUp);
-S3RE_HOOK(0x0045c140, CSiedlerMainWindow_OnNcRButtonDown, decltype(&CSiedlerMainWindow_OnNcRButtonDown), Original_CSiedlerMainWindow_OnNcRButtonDown,
-          CSiedlerMainWindow_OnNcRButtonDown);
-S3RE_HOOK(0x0045c1a0, CSiedlerMainWindow_OnNcRButtonUp, decltype(&CSiedlerMainWindow_OnNcRButtonUp), Original_CSiedlerMainWindow_OnNcRButtonUp,
-          CSiedlerMainWindow_OnNcRButtonUp);
-using Handler3Fn = decltype(&CSiedlerMainWindow_OnMciNotify);
-S3RE_HOOK(0x0045c350, CSiedlerMainWindow_OnMciNotify, Handler3Fn, Original_CSiedlerMainWindow_OnMciNotify,
-          CSiedlerMainWindow_OnMciNotify);
-using DeltaFn = decltype(&CSiedlerMainWindow_PostMouseDelta);
-S3RE_HOOK(0x0045cea0, CSiedlerMainWindow_PostMouseDelta, DeltaFn, Original_CSiedlerMainWindow_PostMouseDelta,
-          CSiedlerMainWindow_PostMouseDelta);
-using FlushFn = decltype(&CSiedlerMainWindow_FlushMouseDelta);
-S3RE_HOOK(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta, FlushFn, Original_CSiedlerMainWindow_FlushMouseDelta,
-          CSiedlerMainWindow_FlushMouseDelta);
-using MouseDataFn = decltype(&CSiedlerMainWindow_OnMouseData);
-S3RE_HOOK(0x0045ce10, CSiedlerMainWindow_OnMouseData, MouseDataFn, Original_CSiedlerMainWindow_OnMouseData,
-          CSiedlerMainWindow_OnMouseData);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Every member on a fake window: a buffer with a recording fake vtable
-// (slots 29 and 30), a fake console thread (slot 3), random fields; the
-// callees are recording stubs: MessageQueue::Push records the message
-// bytes the original writes (see the file comment) and the signal byte,
-// SetPosition sometimes throws a real CDirectDrawException (both catch it),
-// PostMouseDelta is stubbed for OnMouseData and FlushMouseDelta. Compared:
-// the buffer, the globals, EAX, the stub calls and the fake calls in order.
-
-namespace {
-
-// The window's handler slots the fake vtable fills.
-namespace slot {
-enum : std::uint32_t {
-    kActivateApp = 5, kSetCursor = 9, kKey = 11, kChar, kSysKey, kLButtonDown, kLButtonUp, kRButtonDown, kRButtonUp,
-    kMouseMove, kNcMouseMove, kNcLButtonDown, kNcLButtonUp, kNcRButtonDown, kNcRButtonUp, kNcPaint, kNcActivate,
-    kDisplayChange, kMciNotify, kGameCursor, kMessage803, kDispatch,
-};
-}  // namespace slot
-
-constexpr std::size_t kWindowBytes = 0x100;
-constexpr std::uint32_t kThreadObject = 0xc0;  // the fake console thread inside the buffer
-constexpr std::uintptr_t kTestPostMouseDelta = 0x0045cea0;
-
-std::vector<std::uint32_t>* g_windowLog = nullptr;
-std::uintptr_t g_windowBase = 0;
-
-std::uint32_t RelWindow(std::uintptr_t p) {
-    return static_cast<std::uint32_t>(p - g_windowBase);
-}
-
-std::uint32_t __fastcall FakeThreadSlot3(std::uintptr_t self, void*) {
-    g_windowLog->insert(g_windowLog->end(), {0x7303u, RelWindow(self)});
-    return 0x7303;
-}
-std::uint32_t __fastcall FakeCursorOff(std::uintptr_t self, void*, std::uint32_t hwnd, std::uint32_t flag) {
-    g_windowLog->insert(g_windowLog->end(), {0x2900u, RelWindow(self), hwnd, flag});
-    return 0x2900;
-}
-std::uint32_t __fastcall FakeDispatch(std::uintptr_t self, void*, std::uint32_t hwnd, std::uint32_t message,
-                                      std::uintptr_t wParam, std::uintptr_t lParam) {
-    g_windowLog->insert(g_windowLog->end(), {0x3000u, RelWindow(self), hwnd, message, wParam, lParam,
-                                             g_windowProcDepth.get(), g_windowProcMessage.get()});
-    return 0x30000000u ^ message;
-}
-
-std::uintptr_t g_fakeWindowVtable[31] = {};
-std::uintptr_t g_fakeThreadVtable[4] = {};
-
-void ThrowFromSetPosition() {
-    void* block = msvc6::GameOperatorNew(0x20);
-    void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
-        static_cast<framework::CDirectDrawException*>(block), nullptr, static_cast<std::int32_t>(0x80004005), texts::kUnexpectedDeviceData.c_str(), 1);
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
-}
-
-struct WindowOutcome {
-    std::uint32_t eax = 0;
-    std::vector<std::uint8_t> image;
-    std::vector<std::uint32_t> log;
-    std::vector<test::StubCall> calls;
-    std::uint32_t depth = 0;
-    std::uint32_t message = 0;
-};
-
-using WindowCall = std::function<std::uint32_t(CSiedlerMainWindow* window)>;
-
-WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, bool throwInSetPosition, bool stubDelta,
-                        const WindowCall& call) {
-    WindowOutcome out;
-    out.image = start;
-    std::uint8_t* image = out.image.data();
-    g_windowBase = reinterpret_cast<std::uintptr_t>(image);
-    g_windowLog = &out.log;
-    g_fakeWindowVtable[slot::kMessage803] = reinterpret_cast<std::uintptr_t>(&FakeCursorOff);
-    g_fakeWindowVtable[slot::kDispatch] = reinterpret_cast<std::uintptr_t>(&FakeDispatch);
-    g_fakeThreadVtable[3] = reinterpret_cast<std::uintptr_t>(&FakeThreadSlot3);
-    auto* window = reinterpret_cast<CSiedlerMainWindow*>(image);
-    msvc6::StoreVtableWord(window, AddressOf(g_fakeWindowVtable));
-    window->console_thread = reinterpret_cast<CConsoleThread*>(g_windowBase + kThreadObject);
-    const std::uint32_t threadVtable = AddressOf(g_fakeThreadVtable);
-    std::memcpy(image + kThreadObject, &threadVtable, 4);
-    const std::uint32_t savedDepth = g_windowProcDepth.get();
-    const std::uint32_t savedMessage = g_windowProcMessage.get();
-    std::memcpy(&g_windowProcDepth.get(), image + 0xf8, 4);
-    std::memcpy(&g_windowProcMessage.get(), image + 0xfc, 4);
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(image));
-        std::vector<std::uint32_t>* log = &out.log;
-        stubs.Install<3, kMessageQueuePush>([log](CGameData*, std::uint32_t, const std::uint32_t* args) {
-            const auto* message = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(args[0]));
-            std::uint32_t xy = 0;
-            std::memcpy(&xy, message + 8, 4);
-            if (message[0] == input::kMciNotify) {  // only type and value are written
-                log->insert(log->end(), {0x9005u, message[0], message[2]});
-            } else {
-                log->insert(log->end(), {0x9005u, message[0], message[1], xy});
-            }
-            return 0u;
-        });
-        stubs.Install<0, kReleaseDirectDraw>();
-        stubs.Install<1, kGameMainWindowOnClose>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-            return args[0] ^ 0x5b5dc0u;
-        });
-        stubs.Install<2, 0x004691e0>([throwInSetPosition](CGameData*, std::uint32_t,
-                                                                        const std::uint32_t*) {
-            if (throwInSetPosition) {
-                ThrowFromSetPosition();
-            }
-            return 0u;
-        });
-        stubs.Install<0, kClipOnRightDown>();
-        stubs.Install<0, kClipOnRightUp>();
-        stubs.Install<1, kThrowAssertmentFailed>();
-        if (stubDelta) {
-            stubs.Install<3, kTestPostMouseDelta>();
-        }
-        out.eax = call(window);
-        out.calls = stubs.Take();
-    }
-    for (test::StubCall& c : out.calls) {
-        if (c.callee == kMessageQueuePush) {
-            c.args[0] = 0;        // the message on each function's stack (its bytes are in the log)
-            c.args[2] &= 0xffu;   // the signal byte (the original pushes the register it was loaded into)
-        }
-        const std::uintptr_t self = g_windowBase + c.self;
-        if (self < g_windowBase || self >= g_windowBase + kWindowBytes) {
-            c.self = static_cast<std::uint32_t>(self);  // outside the buffer (the queue, the cursor): absolute
-        }
-        if (c.callee == kThrowAssertmentFailed) {
-            c.self = 0;  // ECX is a text in S3.EXE
-        }
-    }
-    out.depth = g_windowProcDepth.get();
-    out.message = g_windowProcMessage.get();
-    g_windowProcDepth.get() = savedDepth;
-    g_windowProcMessage.get() = savedMessage;
-    // Pointers into the buffer relative to it.
-    for (std::size_t at = 0; at + 4 <= kWindowBytes; at += 4) {
-        std::uint32_t v = 0;
-        std::memcpy(&v, image + at, 4);
-        if (v >= g_windowBase && v < g_windowBase + kWindowBytes) {
-            v = RelWindow(v);
-            std::memcpy(image + at, &v, 4);
-        }
-    }
-    g_windowLog = nullptr;
-    return out;
-}
-
-struct WindowFunctions {
-    WindowProcFn windowProc;
-    OnCloseFn onClose;
-    Handler4Fn ncMouseMove;
-    Handler5Fn ncLButtonDown;
-    Handler4Fn ncLButtonUp;
-    Handler5Fn ncRButtonDown;
-    Handler4Fn ncRButtonUp;
-    Handler3Fn mciNotify;
-    DeltaFn postMouseDelta;
-    FlushFn flushMouseDelta;
-    MouseDataFn onMouseData;
-};
-
-const WindowFunctions kOurWindowFunctions{
-    &CSiedlerMainWindow_WindowProc,     &CSiedlerMainWindow_OnClose,         &CSiedlerMainWindow_OnNcMouseMove,
-    &CSiedlerMainWindow_OnNcLButtonDown, &CSiedlerMainWindow_OnNcLButtonUp,   &CSiedlerMainWindow_OnNcRButtonDown,
-    &CSiedlerMainWindow_OnNcRButtonUp,  &CSiedlerMainWindow_OnMciNotify,     &CSiedlerMainWindow_PostMouseDelta,
-    &CSiedlerMainWindow_FlushMouseDelta, &CSiedlerMainWindow_OnMouseData};
-
-int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int cases) {
-    const WindowFunctions original{
-        Original_CSiedlerMainWindow_WindowProc,     Original_CSiedlerMainWindow_OnClose,
-        Original_CSiedlerMainWindow_OnNcMouseMove,  Original_CSiedlerMainWindow_OnNcLButtonDown,
-        Original_CSiedlerMainWindow_OnNcLButtonUp,  Original_CSiedlerMainWindow_OnNcRButtonDown,
-        Original_CSiedlerMainWindow_OnNcRButtonUp,  Original_CSiedlerMainWindow_OnMciNotify,
-        Original_CSiedlerMainWindow_PostMouseDelta, Original_CSiedlerMainWindow_FlushMouseDelta,
-        Original_CSiedlerMainWindow_OnMouseData};
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        std::vector<std::uint8_t> start(kWindowBytes);
-        rng.Fill(start.data(), start.size());
-        for (std::size_t at = 3; at < kWindowBytes; at += 4) {
-            start[at] |= 0x80;  // no random dword looks like a pointer into either buffer
-        }
-        auto* fields = reinterpret_cast<CSiedlerMainWindow*>(start.data());
-        fields->active = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0 : rng.Chance(1, 8) ? 0x80 : 1);
-        fields->mouse_mode = rng.Chance(1, 2) ? 1 : rng.Below(3);
-        fields->mouse_surface = rng.Chance(1, 2) ? nullptr : reinterpret_cast<gfx::CMouseSurface*>(0x1234560);
-        fields->mouse_dx = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
-        fields->mouse_dy = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
-        framework::DirectInputEvent data{};  // OnMouseData reads only dwOfs and dwData
-        data.offset = rng.Chance(3, 4) ? rng.Below(17) : rng.Next32();
-        data.value = rng.Next32();
-        const std::uint32_t a[5] = {rng.Next32(), rng.Chance(1, 2) ? rng.Below(2) : rng.Next32(), rng.Next32(),
-                                    rng.Next32(), rng.Next32()};
-        SystemWindow* const window = reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(a[0]));
-        const std::int32_t dx = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(7)) - 3;
-        const std::int32_t dy = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(7)) - 3;
-        const std::uint32_t which = rng.Below(11);
-        const bool throwInSetPosition = rng.Chance(1, 3);
-        auto run = [&](const WindowFunctions& f) {
-            return RunWindow(start, throwInSetPosition, which >= 9,
-                             [&](CSiedlerMainWindow* w) -> std::uint32_t {
-                                 switch (which) {
-                                 case 0:
-                                     return f.windowProc(w, nullptr, window, a[1], a[2], a[3]);
-                                 case 1:
-                                     return f.onClose(w, nullptr, window);
-                                 case 2:
-                                     f.ncMouseMove(w, nullptr, window, a[2], a[3], a[4]);
-                                     return 0;
-                                 case 3:
-                                     f.ncLButtonDown(w, nullptr, window, a[1], a[2], a[3], a[4]);
-                                     return 0;
-                                 case 4:
-                                     f.ncLButtonUp(w, nullptr, window, a[2], a[3], a[4]);
-                                     return 0;
-                                 case 5:
-                                     f.ncRButtonDown(w, nullptr, window, a[1], a[2], a[3], a[4]);
-                                     return 0;
-                                 case 6:
-                                     f.ncRButtonUp(w, nullptr, window, a[2], a[3], a[4]);
-                                     return 0;
-                                 case 7:
-                                     f.mciNotify(w, nullptr, window, a[2], a[3]);
-                                     return 0;
-                                 case 8:
-                                     f.postMouseDelta(w, nullptr, dx, dy, a[1]);
-                                     return 0;
-                                 case 9:
-                                     f.flushMouseDelta(w, nullptr);
-                                     return 0;
-                                 default:
-                                     f.onMouseData(w, nullptr, &data);
-                                     return 0;
-                                 }
-                             });
-        };
-        const WindowOutcome expected = run(original);
-        const WindowOutcome actual = run(candidate);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same = S3RE_EXPECT_MEM_EQ(expected.image.data(), actual.image.data(), kWindowBytes) && same;
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
-        same = S3RE_EXPECT_EQ(expected.depth, actual.depth) && same;
-        same = S3RE_EXPECT_EQ(expected.message, actual.message) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: function %u, throw %d", i, which, throwInSetPosition ? 1 : 0);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: the right button's double click posts 0x13 too.
-void __fastcall WrongNcRButtonDown(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t,
-                                   std::uint32_t x, std::uint32_t y, std::uintptr_t wParam) {
-    CSiedlerMainWindow_OnNcRButtonDown(self, edx, hwnd, 0, x, y, wParam);
-}
-
-// Wrong: keeps the collected movement after posting it.
-void __fastcall WrongPostMouseDelta(CSiedlerMainWindow* self, void* edx, std::int32_t dx, std::int32_t dy,
-                                    std::uint32_t post) {
-    const std::int32_t keepX = self->mouse_dx + dx;
-    CSiedlerMainWindow_PostMouseDelta(self, edx, dx, dy, post);
-    if (self->active != 0) {
-        self->mouse_dx = keepX;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(MainWindow_MatchOriginal) {
-    CompareWindow(ctx, kOurWindowFunctions, 3000);
-}
-
-S3RE_TEST(MainWindow_ComparisonDetectsWrongImplementation) {
-    WindowFunctions wrong = kOurWindowFunctions;
-    wrong.ncRButtonDown = &WrongNcRButtonDown;
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareWindow(probe, wrong, 600) > 0);
-    WindowFunctions wrong2 = kOurWindowFunctions;
-    wrong2.postMouseDelta = &WrongPostMouseDelta;
-    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareWindow(probe2, wrong2, 600) > 0);
-}
-
-// OnMessage: the window's vtable is a table of recording fakes (one per
-// slot, with the slot's argument count), SetDisplayMode and
-// CGameMainWindow::WindowProc are recording stubs. Compared: EAX, the fake
-// calls (slot, ECX, arguments) and the stub calls.
-
-namespace {
-
-std::vector<std::uint32_t>* g_messageLog = nullptr;
-std::uintptr_t g_messageVtable[31] = {};
-
-template <std::uint32_t Slot, typename... Args>
-std::uint32_t __fastcall RecordSlot(std::uintptr_t self, void*, Args... args) {
-    g_messageLog->insert(g_messageLog->end(), {0x51000u + Slot, static_cast<std::uint32_t>(self),
-                                               static_cast<std::uint32_t>(args)...});
-    std::uint32_t result = 0x9e3779b9u * (Slot + 1);
-    for (const std::uint32_t a : {static_cast<std::uint32_t>(args)...}) {
-        result = (result ^ a) * 0x01000193u;
-    }
-    return result;
-}
-
-using U = std::uint32_t;
-
-template <std::uint32_t Slot>
-void SetSlot2() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U>); }
-template <std::uint32_t Slot>
-void SetSlot3() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U, U>); }
-template <std::uint32_t Slot>
-void SetSlot4() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U, U, U>); }
-template <std::uint32_t Slot>
-void SetSlot5() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U, U, U, U>); }
-
-void FillMessageVtable() {
-    SetSlot3<slot::kActivateApp>();
-    SetSlot4<slot::kSetCursor>();
-    SetSlot5<slot::kKey>();
-    SetSlot3<slot::kChar>();
-    SetSlot5<slot::kSysKey>();
-    SetSlot5<slot::kLButtonDown>();
-    SetSlot4<slot::kLButtonUp>();
-    SetSlot5<slot::kRButtonDown>();
-    SetSlot4<slot::kRButtonUp>();
-    SetSlot4<slot::kMouseMove>();
-    SetSlot4<slot::kNcMouseMove>();
-    SetSlot5<slot::kNcLButtonDown>();
-    SetSlot4<slot::kNcLButtonUp>();
-    SetSlot5<slot::kNcRButtonDown>();
-    SetSlot4<slot::kNcRButtonUp>();
-    SetSlot2<slot::kNcPaint>();
-    SetSlot4<slot::kNcActivate>();
-    SetSlot4<slot::kDisplayChange>();
-    SetSlot3<slot::kMciNotify>();
-    SetSlot2<slot::kGameCursor>();
-    SetSlot2<slot::kMessage803>();
-}
-
-constexpr std::uint32_t kHandledMessages[] = {
-    wm::kActivateApp,  wm::kSetCursor,     wm::kDisplayChange, wm::kNcPaint,        wm::kNcActivate,
-    wm::kNcMouseMove,  wm::kNcLButtonDown, wm::kNcLButtonUp,   wm::kNcLButtonDblClk, wm::kNcRButtonDown,
-    wm::kNcRButtonUp,  wm::kNcRButtonDblClk, wm::kKeyDown,     wm::kKeyUp,          wm::kChar,
-    wm::kSysKeyDown,   wm::kSysKeyUp,      wm::kMouseMove,     wm::kLButtonDown,    wm::kLButtonUp,
-    wm::kLButtonDblClk, wm::kRButtonDown,  wm::kRButtonUp,     wm::kRButtonDblClk,  wm::kMciNotify,
-    wm::kGameCursor,   wm::kMessage803,    wm::kDisplayMode,   0x103,               0x1d,
-    0x7f,              0xa7,               0x106,              0x207,               0x801,
-    0x805,             0x3b8,              0};
-
-struct MessageOutcome {
-    std::uint32_t eax = 0;
-    std::vector<std::uint32_t> log;
-    std::vector<test::StubCall> calls;
-};
-
-MessageOutcome RunMessage(WindowProcFn fn, CSiedlerMainWindow* window, const std::uint32_t* a,
-                          std::uint32_t stubResult) {
-    MessageOutcome out;
-    g_messageLog = &out.log;
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(nullptr);
-        stubs.Install<1, kSetDisplayMode>(
-            [stubResult](CGameData*, std::uint32_t, const std::uint32_t*) { return stubResult; });
-        stubs.Install<4, kGameMainWindowProc>(
-            [stubResult](CGameData*, std::uint32_t, const std::uint32_t*) { return ~stubResult; });
-        out.eax = fn(window, nullptr, reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(a[0])), a[1], a[2], a[3]);
-        out.calls = stubs.Take();
-    }
-    g_messageLog = nullptr;
-    return out;
-}
-
-int CompareMessage(test::Context& ctx, WindowProcFn fn, int cases) {
-    FillMessageVtable();
-    std::vector<std::uint8_t> bytes(sizeof(CSiedlerMainWindow));
-    auto* window = reinterpret_cast<CSiedlerMainWindow*>(bytes.data());
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(bytes.data(), bytes.size());
-        msvc6::StoreVtableWord(window, AddressOf(g_messageVtable));
-        std::uint32_t a[4];
-        rng.Fill(a, sizeof(a));
-        a[1] = rng.Chance(7, 8) ? kHandledMessages[rng.Below(static_cast<std::uint32_t>(std::size(kHandledMessages)))]
-                                : rng.Next32();
-        const std::uint32_t stubResult = rng.Next32();
-        const MessageOutcome expected = RunMessage(Original_CSiedlerMainWindow_OnMessage, window, a, stubResult);
-        const MessageOutcome actual = RunMessage(fn, window, a, stubResult);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (message %04x lParam %08x)", i, a[1], a[3]);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: the right button's double click passed as a single click.
-std::uint32_t __fastcall WrongOnMessage(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd,
-                                        std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return CSiedlerMainWindow_OnMessage(self, edx, hwnd, message == wm::kRButtonDblClk ? wm::kRButtonDown : message,
-                                        wParam, lParam);
-}
-
-}  // namespace
-
-S3RE_TEST(MainWindowOnMessage_MatchOriginal) {
-    CompareMessage(ctx, &CSiedlerMainWindow_OnMessage, 4000);
-}
-
-S3RE_TEST(MainWindowOnMessage_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareMessage(probe, &WrongOnMessage, 1000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0045c820, CSiedlerMainWindow::WindowProc);
+S3RE_METHOD(0x0045c860, CSiedlerMainWindow::OnMessage);
+S3RE_METHOD(0x0045c2c0, CSiedlerMainWindow::OnClose);
+S3RE_METHOD(0x0045c200, CSiedlerMainWindow::OnNcMouseMove);
+S3RE_METHOD(0x0045c0a0, CSiedlerMainWindow::OnNcLButtonDown);
+S3RE_METHOD(0x0045c0f0, CSiedlerMainWindow::OnNcLButtonUp);
+S3RE_METHOD(0x0045c140, CSiedlerMainWindow::OnNcRButtonDown);
+S3RE_METHOD(0x0045c1a0, CSiedlerMainWindow::OnNcRButtonUp);
+S3RE_METHOD(0x0045c350, CSiedlerMainWindow::OnMciNotify);
+S3RE_METHOD(0x0045cea0, CSiedlerMainWindow::PostMouseDelta);
+S3RE_METHOD(0x0045ce90, CSiedlerMainWindow::FlushMouseDelta);
+S3RE_METHOD(0x0045ce10, CSiedlerMainWindow::OnMouseData);
 
 }  // namespace s3re::game

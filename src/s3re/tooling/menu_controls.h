@@ -2,8 +2,7 @@
 
 // The menus' controls as the scripts that click through them use them
 // (menu_script.cpp, lan_start.cpp, lobby_start.cpp, lobby_script.cpp):
-// typed, through the game's own functions (also in original mode, where
-// S3RE_CALL leads to S3.EXE's).
+// typed, through the game's own functions.
 
 #include "game/ui/button_methods.h"
 #include "game/ui/controls_layout.h"
@@ -28,16 +27,16 @@ inline std::string TextOf(const msvc6::String& s) {
 class GameText {
 public:
     explicit GameText(const std::string& text) {
-        msvc6::Original_String_Tidy(&text_, nullptr, 0);
-        msvc6::Original_String_AssignChars(&text_, nullptr, text.c_str(), static_cast<std::uint32_t>(text.size()));
+        text_.Tidy(0);
+        text_.AssignChars(text.c_str(), static_cast<std::uint32_t>(text.size()));
     }
-    ~GameText() { msvc6::Original_String_Tidy(&text_, nullptr, 1); }
+    ~GameText() { text_.Tidy(1); }
     GameText(const GameText&) = delete;
     GameText& operator=(const GameText&) = delete;
     const msvc6::String* get() const { return &text_; }
 
 private:
-    msvc6::String text_{};
+    msvc6::String text_;
 };
 
 inline void Click(game::CButton* button) { button->Click(); }
@@ -49,10 +48,9 @@ inline void SetEditText(game::ui::CEditControl* edit, const std::string& text) {
 }
 
 inline std::string EditText(game::ui::CEditControl* edit) {
-    msvc6::String s{};
+    msvc6::String s;
     edit->GetText(&s);
     std::string text = TextOf(s);
-    msvc6::Original_String_Tidy(&s, nullptr, 1);
     return text;
 }
 

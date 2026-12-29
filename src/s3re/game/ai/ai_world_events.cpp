@@ -75,11 +75,8 @@
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 #include "msvc6/format.h"
 
 #include <cstddef>
@@ -89,9 +86,9 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Bitset_Xran_596570(const void*, void*);  // msvc6/exceptions.cpp
-void __fastcall Bitset_Xran_58b520(const void*, void*);  // msvc6/exceptions.cpp
+// Our replacements called here.
+void Bitset_Xran_596570(const void*);  // msvc6/exceptions.cpp
+void Bitset_Xran_58b520(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -99,10 +96,10 @@ namespace s3re::game {
 using namespace ai;
 using layout::kPlayers;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
-std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void*, void*, std::uint32_t player);  // below
-std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
+// Our replacements called here.
+std::uint32_t AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
+std::int32_t AI_MilitaryBuildingNearestStart(void*, std::uint32_t player);  // below
+std::int32_t AI_CountEnemySoldiersNear(void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
@@ -131,29 +128,16 @@ enum EventType : std::int32_t {
     kAreasChanged = 6,
 };
 
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileDistance = 0x004ff320;
-constexpr std::uintptr_t kResetUnitGroup = 0x005930f0;
-constexpr std::uintptr_t kQueueChangeGarrison = 0x00590bb0;
-constexpr std::uintptr_t kSendMoveGroup = 0x00590c80;
-constexpr std::uintptr_t kCountEnemySoldiers = 0x0058a2c0;
-constexpr std::uintptr_t kNearestStartCastle = 0x0058b1a0;
-constexpr std::uintptr_t kOrderXran = 0x00596570;
-constexpr std::uintptr_t kGarrisonXran = 0x0058b520;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-
 std::uint32_t Random() {
     return g_aiMapWorld->Random();
 }
 
 std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
-using ArmyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t group);
-
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    S3RE_CALL(kResetUnitGroup, AI_ResetUnitGroup)(player, group);
+    AI_ResetUnitGroup(player, group);
 }
 
 void QueueChangeGarrison(std::uint32_t player, std::uint32_t building) {
@@ -181,7 +165,7 @@ template <typename... Args>
 void LogDebugLog(const GameText& format, Args... args) {
     char text[kTextBytes];
     Format(text, format, args...);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
+    DebugLog(text);
 }
 
 std::uint32_t LoggedRandom() {
@@ -225,7 +209,7 @@ AiGroupTarget& GroupTarget(std::uint32_t index) { return (&g_aiGroupOrders.get()
 void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player) {
     AiGroupOrders& orders = g_aiGroupOrders.get();
     if (settler >= kOrderBits) {
-        S3RE_CALL(kOrderXran, msvc6::Bitset_Xran_596570)(orders.settlers_with_orders, nullptr);
+        msvc6::Bitset_Xran_596570(orders.settlers_with_orders);
     }
     orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
@@ -299,7 +283,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
 // 0x5910a1..0x5911a3: event 2.
 void BuildingGone(std::uint32_t building) {
     if (building >= kGarrisonBits) {
-        S3RE_CALL(kGarrisonXran, msvc6::Bitset_Xran_58b520)(&g_aiGarrisonedBuildings.get(), nullptr);
+        msvc6::Bitset_Xran_58b520(&g_aiGarrisonedBuildings.get());
     }
     g_aiGarrisonedBuildings.get()[building >> 5] &= ~(1u << (building & 31));
     AiGroupOrders& orders = g_aiGroupOrders.get();
@@ -412,7 +396,7 @@ void BuildingTaken(std::uint32_t building, std::uint32_t oldOwner, std::uint32_t
 // castle (or tower) nearest to the start.
 void DigIn(std::uint32_t player) {
     const std::int32_t castle =
-        S3RE_CALL(kNearestStartCastle, AI_MilitaryBuildingNearestStart)(&g_aiEnemySearch.get(), nullptr, player);
+        AI_MilitaryBuildingNearestStart(&g_aiEnemySearch.get(), player);
     if (castle <= 0) {
         return;
     }
@@ -494,7 +478,7 @@ void BuildingAttacked(std::uint32_t building, std::uint32_t defender, std::uint3
         return;
     }
     const layout::Building& record = BuildingAt(building);
-    const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiers, AI_CountEnemySoldiersNear)(&g_aiEnemySearch.get(), nullptr,
+    const std::int32_t enemies = AI_CountEnemySoldiersNear(&g_aiEnemySearch.get(),
                                                                                 record.x, record.y, kThreatDistance,
                                                                                 defender);
     g_aiGroupOrders->CountSpareSoldiers(defender);  // (unused)
@@ -535,20 +519,16 @@ void RefreshHomeAreas() {
 
 }  // namespace
 
-using NoArgFn = std::uint32_t(__fastcall*)(void* ecx, void* edx);
+void AI_ProcessWorldEvents(void* ecx);
+std::int32_t AI_MilitaryBuildingNearestStart(void* self, std::uint32_t player);
 
-void __fastcall AI_ProcessWorldEvents(void* ecx, void* edx);
-std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* self, void* edx, std::uint32_t player);
-
-S3RE_HOOK(0x00590da0, AI_ProcessWorldEvents, decltype(&AI_ProcessWorldEvents), Original_AI_ProcessWorldEvents, AI_ProcessWorldEvents);
-using NearestStartFn = decltype(&AI_MilitaryBuildingNearestStart);
-S3RE_HOOK(0x0058b1a0, AI_MilitaryBuildingNearestStart, NearestStartFn, Original_AI_MilitaryBuildingNearestStart,
-          AI_MilitaryBuildingNearestStart);
+S3RE_FUNCTION(0x00590da0, AI_ProcessWorldEvents);
+S3RE_FUNCTION(0x0058b1a0, AI_MilitaryBuildingNearestStart);
 
 // Purpose: Lets the computer players react to what happened in the world
 // since their last turn: dead settlers and catapults, lost, captured and
 // attacked buildings, changed areas.
-void __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
+void AI_ProcessWorldEvents(void* /*ecx*/) {
     bool areasChanged = false;
     while (g_aiMapWorld.get()->event_index.write != g_aiMapWorld.get()->event_index.read) {
         CGameData* world = g_aiMapWorld;
@@ -593,7 +573,7 @@ void __fastcall AI_ProcessWorldEvents(void* /*ecx*/, void* /*edx*/) {
 // Purpose: The computer player's castle (else large, else small tower)
 // nearest to its start position: where its unit groups retreat when it is
 // attacked by a much stronger enemy.
-std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*edx*/, std::uint32_t player) {
+std::int32_t AI_MilitaryBuildingNearestStart(void* /*self*/, std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     const auto startX = static_cast<std::uint32_t>(record.start_x);
     const auto startY = static_cast<std::uint32_t>(record.start_y);
@@ -622,333 +602,5 @@ std::int32_t __fastcall AI_MilitaryBuildingNearestStart(void* /*self*/, void* /*
     }
     return result;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// A test world with a few events in its ring (all types, near the wrap),
-// random army, census and army state, hunter and catapult vectors in fixed
-// buffers (the function only erases, so their addresses are the same for
-// both runs). The command senders and CountEnemySoldiersNear are recording
-// stubs, OutputDebugStringA's import and DebugLog recorders; ResetUnitGroup,
-// MoveLastGroupInto, CountSpareSoldiers, MilitaryBuildingNearestStart,
-// TileDistance and CGameData::Random run.
-
-namespace {
-
-constexpr std::uint32_t kTestSettlers = 400;
-constexpr std::uint32_t kTestBuildings = 30;
-constexpr std::uint32_t kTestMap = 120;
-constexpr std::uint32_t kTestAreas = 6;
-constexpr std::uint32_t kVectorEntries = 6;
-
-std::vector<std::string>* g_strings = nullptr;
-
-void __stdcall RecordString(const char* text) {
-    if (g_strings != nullptr) {
-        g_strings->emplace_back(text);
-    }
-}
-
-void __cdecl RecordDebugLog(const char* text) {
-    if (g_strings != nullptr) {
-        g_strings->emplace_back(std::string("log: ") + text);
-    }
-}
-
-std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
-    const auto* p = static_cast<const std::uint8_t*>(start);
-    return std::vector<std::uint8_t>(p, p + size);
-}
-
-HunterEntry g_hunters[kPlayers][kVectorEntries];
-std::uint32_t g_catapults[kPlayers][kVectorEntries];
-
-// A random field of an entry (0: the hunter, 1: its target).
-std::uint32_t HunterOrTarget(const HunterEntry& entry, std::uint32_t field) {
-    return field == 0 ? entry.hunter : entry.target;
-}
-
-constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
-constexpr std::size_t kListsBytes =
-    offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) - kListsOffset;
-
-struct EventState {
-    std::vector<std::uint8_t> lists, orders, armyState, census, sender, hunters, catapults, hunterData, catapultData,
-        garrisons;
-    layout::Ring1000Indices index;
-    std::uint16_t random[3];
-
-    static EventState Capture(CGameData* world) {
-        EventState s{Bytes(reinterpret_cast<std::uint8_t*>(world) + kListsOffset, kListsBytes),  // raw-ok: test snapshot
-                     Bytes(&g_aiGroupOrders.get(), sizeof(AiGroupOrders)),
-                     Bytes(&g_aiArmyState.get(), sizeof(AiArmyState)),
-                     Bytes(&g_aiCensus.get(), sizeof(AiAgentData)),
-                     Bytes(&g_aiCommandSender.get(), sizeof(AiCommandSender)),
-                     Bytes(&g_aiHunterVectors.get(), sizeof(AiHunterVector) * kPlayers),
-                     Bytes(&g_aiCatapultVectors.get(), sizeof(AiCatapultVector) * kPlayers),
-                     Bytes(g_hunters, sizeof(g_hunters)),
-                     Bytes(g_catapults, sizeof(g_catapults)),
-                     Bytes(&g_aiGarrisonedBuildings.get(), sizeof(g_aiGarrisonedBuildings.get())),
-                     world->event_index,
-                     {}};
-        std::memcpy(s.random, world->random_state, sizeof(s.random));
-        return s;
-    }
-    void Restore(CGameData* world) const {
-        std::memcpy(reinterpret_cast<std::uint8_t*>(world) + kListsOffset, lists.data(), kListsBytes);  // raw-ok
-        std::memcpy(&g_aiGroupOrders.get(), orders.data(), orders.size());
-        std::memcpy(&g_aiArmyState.get(), armyState.data(), armyState.size());
-        std::memcpy(&g_aiCensus.get(), census.data(), census.size());
-        std::memcpy(&g_aiCommandSender.get(), sender.data(), sender.size());
-        std::memcpy(&g_aiHunterVectors.get(), hunters.data(), hunters.size());
-        std::memcpy(&g_aiCatapultVectors.get(), catapults.data(), catapults.size());
-        std::memcpy(g_hunters, hunterData.data(), hunterData.size());
-        std::memcpy(g_catapults, catapultData.data(), catapultData.size());
-        std::memcpy(&g_aiGarrisonedBuildings.get(), garrisons.data(), garrisons.size());
-        world->event_index = index;
-        std::memcpy(world->random_state, random, sizeof(random));
-    }
-    bool operator==(const EventState& o) const {
-        return lists == o.lists && orders == o.orders && armyState == o.armyState && census == o.census &&
-               sender == o.sender && hunters == o.hunters && catapults == o.catapults && hunterData == o.hunterData &&
-               catapultData == o.catapultData && garrisons == o.garrisons && index.read == o.index.read &&
-               index.write == o.index.write && std::memcmp(random, o.random, sizeof(random)) == 0;
-    }
-};
-
-std::uint32_t SmallSettler(test::Rng& rng) { return 1 + rng.Below(kTestSettlers - 1); }
-
-void SetUpEvents(test::Rng& rng, CGameData* world) {
-    rng.Fill(world->random_state, sizeof(world->random_state));
-    for (std::uint32_t x = 0; x < kTestMap; ++x) {
-        for (std::uint32_t y = 0; y < kTestMap; ++y) {
-            world->tiles[x][y].area = static_cast<std::uint16_t>(rng.Below(kTestAreas));
-        }
-    }
-    for (std::uint32_t id = 1; id < kTestSettlers; ++id) {
-        layout::Settler& settler = world->settlers[id];
-        settler.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        settler.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-    }
-    world->building_high_water = rng.Chance(1, 20) ? 0xffffffffu : rng.Below(kTestBuildings);
-    constexpr std::uint8_t kTypes[] = {15, 16, 18, 18, 19, 2};
-    for (std::uint32_t id = 1; id < kTestBuildings; ++id) {
-        layout::Building& building = world->buildings[id];
-        building.owner = static_cast<std::uint8_t>(rng.Below(4));
-        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
-        building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 + rng.Below(50) : 0);
-        building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.door_y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-    }
-    AiGroupOrders& orders = g_aiGroupOrders.get();
-    rng.Fill(&orders, sizeof(orders));
-    rng.Fill(&g_aiArmyState.get(), sizeof(AiArmyState));
-    rng.Fill(&g_aiCensus.get(), sizeof(AiAgentData));
-    for (std::uint32_t& word : g_aiGarrisonedBuildings.get()) {
-        word = rng.Next32();
-    }
-    AiAgentData& census = g_aiCensus.get();
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        layout::Player& player = world->players[p];
-        player.active = static_cast<std::int32_t>(p < 4 ? (rng.Chance(2, 3) ? 2 : rng.Below(2)) : 0);
-        player.start_x = static_cast<std::int32_t>(rng.Below(kTestMap));
-        player.start_y = static_cast<std::int32_t>(rng.Below(kTestMap));
-        orders.highest_group[p] = static_cast<std::int32_t>(rng.Below(10));
-        for (std::uint32_t& s : census.soldiers[p]) {
-            s = rng.Chance(1, 3) ? 0 : rng.Below(rng.Chance(1, 5) ? 60 : 6);
-        }
-        for (BuildingType type : {BuildingType::SmallTower, BuildingType::LargeTower, BuildingType::Castle}) {
-            census.buildings[p][Value(type)] = rng.Below(rng.Chance(1, 2) ? 3 : 30);
-        }
-        const std::uint32_t hunters = rng.Below(kVectorEntries + 1);
-        const std::uint32_t catapults = rng.Below(kVectorEntries + 1);
-        for (std::uint32_t k = 0; k < kVectorEntries; ++k) {
-            g_hunters[p][k].hunter = SmallSettler(rng);
-            g_hunters[p][k].target = rng.Chance(1, 2) ? 0 : SmallSettler(rng);
-            g_catapults[p][k] = SmallSettler(rng);
-        }
-        AiHunterVector& h = g_aiHunterVectors.get()[p];
-        h.begin = &g_hunters[p][0];
-        h.end = h.begin + hunters;
-        AiCatapultVector& c = g_aiCatapultVectors.get()[p];
-        c.begin = rng.Chance(1, 8) ? nullptr : &g_catapults[p][0];
-        c.end = c.begin == nullptr ? nullptr : c.begin + catapults;
-        for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
-            world->active_settler_counts[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
-            for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(SmallSettler(rng));
-            }
-            const auto building = [&]() {
-                return static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(kTestBuildings));
-            };
-            census.group_target_buildings[p][g] = building();
-            orders.group_targets[p][g].patrol0 = building();
-            orders.group_targets[p][g].patrol1 = building();
-            orders.group_targets[p][g].prey = static_cast<std::uint16_t>(
-                rng.Chance(1, 2) ? g_catapults[rng.Below(4)][rng.Below(kVectorEntries)] : SmallSettler(rng));
-            orders.home_buildings[p][g] = building();
-            orders.home_areas[p][g] = static_cast<std::uint16_t>(rng.Below(kTestAreas));
-        }
-    }
-    // the events: 0..8 of them ending near the ring's wrap
-    const std::uint32_t count = rng.Below(9);
-    const std::uint32_t read = rng.Chance(1, 2) ? 995 + rng.Below(5) : rng.Below(1000);
-    world->event_index.read = read;
-    world->event_index.write = (read + count) % 1000;
-    for (std::uint32_t k = 0; k < count; ++k) {
-        layout::Event& event = world->events[(read + k) % 1000];
-        event.type = static_cast<std::int32_t>(rng.Chance(1, 15) ? rng.Below(9) : 1 + rng.Below(6));
-        switch (event.type) {
-        case 1:
-        case 5: {
-            const std::uint32_t player = rng.Below(4);
-            const bool catapult = rng.Chance(1, 3);
-            event.a = static_cast<std::int32_t>(
-                rng.Chance(1, 2) ? (catapult ? g_catapults[player][rng.Below(kVectorEntries)]
-                                             : HunterOrTarget(g_hunters[player][rng.Below(kVectorEntries)], rng.Below(2)))
-                                 : SmallSettler(rng));
-            event.b = catapult ? Value(SettlerType::Catapult) : static_cast<std::int32_t>(rng.Below(48));
-            event.c = static_cast<std::int32_t>(player);
-            break;
-        }
-        default:
-            event.a = static_cast<std::int32_t>(rng.Below(kTestBuildings));
-            event.b = static_cast<std::int32_t>(rng.Below(4));
-            event.c = static_cast<std::int32_t>(rng.Below(4));
-            break;
-        }
-    }
-}
-
-struct EventFunctions {
-    NoArgFn process;
-    NearestStartFn nearestStart;
-};
-
-void CompareEvents(test::Context& ctx, const EventFunctions& candidate, int cases) {
-    const EventFunctions original{test::AnyFunction(Original_AI_ProcessWorldEvents), Original_AI_MilitaryBuildingNearestStart};
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    const EventState saved = EventState::Capture(world);
-    CGameData* savedMapWorld = g_aiMapWorld;
-    g_aiMapWorld = world;
-
-    std::vector<std::uint32_t> enemyCounts;
-    std::size_t nextCount = 0;
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<4, kCountEnemySoldiers>([&](CGameData*, std::uint32_t, const std::uint32_t*) {
-        return enemyCounts[nextCount++ % enemyCounts.size()];
-    });
-    stubs.Install<4, kSendMoveGroup>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-        return args[1] * 3 + args[2];
-    });
-    stubs.Install<3, kQueueChangeGarrison>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x5180u; });
-    const auto recorder = reinterpret_cast<std::uint32_t>(&RecordString);
-    test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()), &recorder, sizeof(recorder));
-    test::ScopedJump debugLog(kDebugLog, reinterpret_cast<const void*>(&RecordDebugLog));
-
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        SetUpEvents(rng, world);
-        const bool nearest = rng.Chance(1, 5);
-        const std::uint32_t player = rng.Below(4);
-        enemyCounts.clear();
-        for (int k = 0; k < 16; ++k) {
-            enemyCounts.push_back(rng.Chance(1, 3) ? 0 : rng.Below(rng.Chance(1, 3) ? 200 : 20));
-        }
-        const EventState start = EventState::Capture(world);
-        struct Outcome {
-            std::uint32_t result;
-            EventState state;
-            std::vector<test::StubCall> calls;
-            std::vector<std::string> strings;
-        };
-        auto run = [&](const EventFunctions& f) {
-            start.Restore(world);
-            nextCount = 0;
-            Outcome out{};
-            g_strings = &out.strings;
-            out.result = nearest ? static_cast<std::uint32_t>(f.nearestStart(nullptr, nullptr, player))
-                                 : (f.process(nullptr, nullptr), 0u);
-            g_strings = nullptr;
-            out.state = EventState::Capture(world);
-            out.calls = stubs.Take();
-            return out;
-        };
-        const Outcome a = run(original);
-        const Outcome b = run(candidate);
-        bool same = S3RE_EXPECT_EQ(a.result, b.result);
-        same &= S3RE_EXPECT(a.state.lists == b.state.lists);
-        same &= S3RE_EXPECT(a.state.orders == b.state.orders);
-        same &= S3RE_EXPECT(a.state.census == b.state.census);
-        same &= S3RE_EXPECT(a.state.armyState == b.state.armyState);
-        same &= S3RE_EXPECT(a.state == b.state);
-        same &= S3RE_EXPECT(a.calls == b.calls);
-        same &= S3RE_EXPECT(a.strings == b.strings);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, nearest %d", i, nearest ? 1 : 0);
-        }
-    }
-    test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()));
-    saved.Restore(world);
-    g_aiMapWorld = savedMapWorld;
-}
-
-std::uint32_t __fastcall WrongProcess(void* ecx, void* edx) {
-    // Wrong: a captured building is guarded even when a group has its home area.
-    for (auto& row : g_aiGroupOrders.get().home_areas) {
-        for (std::uint16_t& area : row) {
-            area = static_cast<std::uint16_t>(area + 100);
-        }
-    }
-    AI_ProcessWorldEvents(ecx, edx);
-    const std::uint32_t result = 0;
-    for (auto& row : g_aiGroupOrders.get().home_areas) {
-        for (std::uint16_t& area : row) {
-            area = static_cast<std::uint16_t>(area - 100);
-        }
-    }
-    return result;
-}
-
-std::int32_t __fastcall WrongNearestStart(void* self, void* edx, std::uint32_t player) {
-    // Wrong: large towers before castles.
-    const std::int32_t result = AI_MilitaryBuildingNearestStart(self, edx, player);
-    if (result > 0 && BuildingAt(static_cast<std::uint32_t>(result)).art == BuildingType::Castle) {
-        for (std::uint32_t id = 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
-            const layout::Building& b = BuildingAt(id);
-            if (b.owner == player && b.buildup == 0 && b.art == BuildingType::LargeTower) {
-                return static_cast<std::int32_t>(id);
-            }
-        }
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(AiWorldEvents_MatchOriginal) {
-    CompareEvents(ctx, EventFunctions{test::AnyFunction(&AI_ProcessWorldEvents), &AI_MilitaryBuildingNearestStart}, 4000);
-}
-
-S3RE_TEST(AiWorldEvents_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareEvents(quiet, EventFunctions{&WrongProcess, &AI_MilitaryBuildingNearestStart}, 3000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareEvents(quiet, EventFunctions{test::AnyFunction(&AI_ProcessWorldEvents), &WrongNearestStart}, 3000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

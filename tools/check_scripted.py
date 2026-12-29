@@ -17,7 +17,7 @@ The files under Save\\ are hashed before and after (they must not change).
 On PASS our run's s3re.log is copied to build/coverage-logs/NAME.log (NAME
 with ':' -> '_'), for recording the call counts later (this script never
 writes re/whole_game_calls.csv). Logs and traces:
-build/x86/bin/<build>/scripted-check/NAME-<mode>.log/.tsv.
+<our program's folder>/scripted-check/NAME-<mode>.log/.tsv.
 
 --registry-setup PRESET[,...]: a copy of the game's registry key with the
 presets' values (tools/registry_copy.py), made before each run and removed
@@ -137,8 +137,8 @@ def main():
     parser.add_argument("--seconds", type=int, default=300, help="--exit-after-seconds (0: none)")
     parser.add_argument("--fullscreen", action="store_true", help="no --windowed")
     parser.add_argument("--only", choices=["original", "ours"])
-    parser.add_argument("--build", default="Debug")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     parser.add_argument("--registry-setup", metavar="PRESET[,PRESET...]",

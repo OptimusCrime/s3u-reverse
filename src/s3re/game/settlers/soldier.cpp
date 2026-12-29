@@ -41,7 +41,7 @@
 //     / SetOwnerOfFreeTile, RecalculateTerritory 0x519a90, the attacker
 //     moves in; events, notifications 7/8, DebugLogs), else the target
 //     gets job 175 (0xaf); a catapult (type 41, seven tiles) is freed with
-//     its parts and a MapEffects_Spawn_544f80; others die (event 1,
+//     its parts and a MapEffectTable::Spawn_544f80; others die (event 1,
 //     RemoveSettlerFromLists, job 54 (0x36), animation 70 (0x46)).
 //   Phase 2 (approach), when nothing was attacked and the settler isn't
 //   in a tower job (174/140) or flag 0x20: within distance 18
@@ -72,10 +72,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/fake_graphics.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -84,34 +81,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// map/territory.cpp
-// map/territory.cpp
 
-std::uint8_t __fastcall GetMemberByte189(const GameConfig* self, void* edx);
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
-                                                       std::uint32_t kind);
-std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,
-                                                     std::uint32_t type, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                                     std::uint32_t radius, std::uint32_t player);
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-void __fastcall CGameData_QueuePendingEvent(CGameData* world, void* edx, std::uint32_t type,
-                                                     std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(CGameData* world, void* edx, std::uint32_t settler,
-                                                           std::uint32_t x, std::uint32_t y);
-void __fastcall CGameData_ClearSettlerJob(CGameData* world, void* edx, std::uint32_t settler);
-void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                                      std::uint32_t owner);
-std::uint32_t __stdcall NeighbourX(std::uint32_t x, std::uint32_t direction);
-std::uint32_t __stdcall NeighbourY(std::uint32_t y, std::uint32_t direction);
-void __fastcall MapEffects_SpawnArrow(layout::MapEffectTable* self, void* edx, std::uint32_t, std::uint32_t,
-                                               std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                               std::uint32_t, std::uint32_t, std::uint32_t);
-void __fastcall MapEffects_Spawn_544f80(layout::MapEffectTable* self, void* edx, std::uint32_t a1,
-                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                 std::uint32_t a5);
+std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
+std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
 namespace {
 
@@ -257,7 +229,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     auto* const effects = &world->map_effects;
     auto melee = [&](std::uint32_t animation, std::uint32_t base, std::uint32_t strong) {
         damage = base;
-        CGameData_SetSettlerAnimation(world, nullptr, settler, direction + animation);
+        world->SetSettlerAnimation(settler, direction + animation);
         if ((s.flags & kFlagStrongHit) != 0) {
             damage = strong;
             s.counter = static_cast<std::uint16_t>((static_cast<std::uint32_t>(s.counter) * 5) / 8);
@@ -275,21 +247,21 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
                                       kTowerPlaceWidth * (place + 1);
         const std::uint32_t offsetY = static_cast<std::uint32_t>(g_towerSlotOffsets[index].y);
         const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
-        const std::uint32_t toY = CGameData_TileScreenY(world, nullptr, ex, ey) - kArrowHeight;
-        const std::uint32_t toX = CGameData_TileScreenX(world, nullptr, ex, ey);
-        const std::uint32_t fromY = CGameData_TileScreenY(world, nullptr, sx, sy) + offsetY - kArrowHeight;
-        const std::uint32_t fromX = CGameData_TileScreenX(world, nullptr, sx, sy) + offsetX;
-        MapEffects_SpawnArrow(effects, nullptr, tick, fromX, fromY, sx, sy, toX, toY, ex, ey);
+        const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
+        const std::uint32_t toX = world->TileScreenX(ex, ey);
+        const std::uint32_t fromY = world->TileScreenY(sx, sy) + offsetY - kArrowHeight;
+        const std::uint32_t fromX = world->TileScreenX(sx, sy) + offsetX;
+        effects->SpawnArrow(tick, fromX, fromY, sx, sy, toX, toY, ex, ey);
     };
     auto arrow = [&](bool fromTarget) {
         const std::uint32_t ex = e.x, ey = e.y, sx = s.x, sy = s.y;
-        const std::uint32_t toY = CGameData_TileScreenY(world, nullptr, ex, ey) - kArrowHeight;
-        const std::uint32_t toX = CGameData_TileScreenX(world, nullptr, ex, ey);
-        const std::uint32_t fromY = CGameData_TileScreenY(world, nullptr, sx, sy) - kArrowHeight;
-        const std::uint32_t fromX = CGameData_TileScreenX(world, nullptr, sx, sy);
+        const std::uint32_t toY = world->TileScreenY(ex, ey) - kArrowHeight;
+        const std::uint32_t toX = world->TileScreenX(ex, ey);
+        const std::uint32_t fromY = world->TileScreenY(sx, sy) - kArrowHeight;
+        const std::uint32_t fromX = world->TileScreenX(sx, sy);
         // Bowmen 2 and 3 pass the target's tile as the arrow's start tile (the original's pushes).
-        MapEffects_SpawnArrow(effects, nullptr, tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
-                              toY, ex, ey);
+        effects->SpawnArrow(tick, fromX, fromY, fromTarget ? ex : sx, fromTarget ? ey : sy, toX,
+                            toY, ex, ey);
     };
     switch (s.art) {
     case S::Swordsman1: melee(34, 10, 15); break;
@@ -297,7 +269,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     case S::Swordsman3: melee(58, 20, 30); break;
     case S::Bowman1:
         damage = 5;
-        CGameData_SetSettlerAnimation(world, nullptr, settler, direction + 40);
+        world->SetSettlerAnimation(settler, direction + 40);
         if (s.job == Job::BowmanInTower) {
             towerArrow();
         } else {
@@ -308,7 +280,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     case S::Bowman3: {
         const bool second = s.art == S::Bowman2;
         damage = second ? 6 : 7;
-        CGameData_SetSettlerAnimation(world, nullptr, settler, direction + (second ? 52 : 64));
+        world->SetSettlerAnimation(settler, direction + (second ? 52 : 64));
         if (s.job == Job::BowmanInTower) {
             towerArrow();
         } else {
@@ -316,9 +288,9 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         }
         break;
     }
-    case S::Pikeman1: damage = 4; CGameData_SetSettlerAnimation(world, nullptr, settler, direction + 137); break;
-    case S::Pikeman2: damage = 5; CGameData_SetSettlerAnimation(world, nullptr, settler, direction + 143); break;
-    case S::Pikeman3: damage = 6; CGameData_SetSettlerAnimation(world, nullptr, settler, direction + 149); break;
+    case S::Pikeman1: damage = 4; world->SetSettlerAnimation(settler, direction + 137); break;
+    case S::Pikeman2: damage = 5; world->SetSettlerAnimation(settler, direction + 143); break;
+    case S::Pikeman3: damage = 6; world->SetSettlerAnimation(settler, direction + 149); break;
     default: break;
     }
 
@@ -343,8 +315,8 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         damage = (damage * 3) >> 2;
     }
     if (world->settlers[t].job == Job::GuardHeal) {
-        CGameData_QueueEvent(world, nullptr, kEventTowerAttacked, world->settlers[t].building, world->settlers[t].owner,
-                             s.owner);
+        world->QueueEvent(kEventTowerAttacked, world->settlers[t].building, world->settlers[t].owner,
+                          s.owner);
     }
     if (damage == 0) {
         damage = 1;
@@ -354,11 +326,11 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     // catapult nearby (FindNearbyOwnCatapult).
     std::uint32_t victimNumber = t;
     if (world->settlers[t].job == Job::SevenTileUnitPart) {
-        CGameData_NotifyLocalPlayer(world, nullptr, world->settlers[t].owner, kNoticeUnderAttack, s.x, s.y);
-        victimNumber = CGameData_FindNearbyOwnCatapult(world, nullptr, t, s.x, s.y);
+        world->NotifyLocalPlayer(world->settlers[t].owner, kNoticeUnderAttack, s.x, s.y);
+        victimNumber = world->FindNearbyOwnCatapult(t, s.x, s.y);
     } else {
-        CGameData_NotifyLocalPlayer(world, nullptr, world->settlers[t].owner, kNoticeUnderAttack, world->settlers[t].x,
-                                    world->settlers[t].y);
+        world->NotifyLocalPlayer(world->settlers[t].owner, kNoticeUnderAttack, world->settlers[t].x,
+                                 world->settlers[t].y);
     }
     Settler& victim = world->settlers[victimNumber];
     if (victim.job == Job::DonkeyWalkToMarket) {
@@ -367,7 +339,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
     victim.flags &= static_cast<std::uint8_t>(~kFlagNoFight);
     // In campaigns computer players' soldiers take half again.
-    if (g_campaignMission != 0 && (GetMemberByte189(&g_config, nullptr) & 0xff) != 0 &&
+    if (g_campaignMission != 0 && (g_config->GetByte189() & 0xff) != 0 &&
         world->players[victim.owner].active == kComputerPlayer) {
         damage += damage >> 1;
     }
@@ -417,7 +389,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
     if (victim.art == S::Catapult) {
         // A seven-tile unit: all its parts go.
-        CGameData_RemoveSettlerFromLists(world, nullptr, victimNumber);
+        world->RemoveSettlerFromLists(victimNumber);
         static constexpr std::int32_t kParts[7][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}, {-1, 0}, {0, -1}, {-1, -1}};
         for (const auto& p : kParts) {
             world->settlers[TileAt(world, victim.x + p[0], victim.y + p[1]).settler].owner = kNoOwner;
@@ -426,23 +398,23 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
             TileAt(world, victim.x + p[0], victim.y + p[1]).settler = 0;
         }
         g_playerInfo[s.owner].stats.kills += kSevenTileKillScore;
-        const std::uint32_t screenY = CGameData_TileScreenY(world, nullptr, victim.x, victim.y);
-        const std::uint32_t screenX = CGameData_TileScreenX(world, nullptr, victim.x, victim.y);
-        MapEffects_Spawn_544f80(effects, nullptr, g_gameTick, screenX, screenY, victim.x, victim.y);
+        const std::uint32_t screenY = world->TileScreenY(victim.x, victim.y);
+        const std::uint32_t screenX = world->TileScreenX(victim.x, victim.y);
+        effects->Spawn_544f80(g_gameTick, screenX, screenY, victim.x, victim.y);
         return;
     }
     ++g_playerInfo[s.owner].stats.kills;
-    CGameData_QueueEvent(world, nullptr, kEventSettlerDied, victimNumber, Value(victim.art), victim.owner);
-    CGameData_RemoveSettlerFromLists(world, nullptr, victimNumber);
+    world->QueueEvent(kEventSettlerDied, victimNumber, Value(victim.art), victim.owner);
+    world->RemoveSettlerFromLists(victimNumber);
     victim.job = Job::SettlerDies;
-    CGameData_SetSettlerAnimation(world, nullptr, victimNumber, kDyingAnimation);
+    world->SetSettlerAnimation(victimNumber, kDyingAnimation);
 }
 
 // A tower's guard or garrison soldier dies (0x50f7a0..): it leaves the
 // garrison; if the building is then empty, the attacker takes it over.
 void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std::uint32_t victimNumber) {
     Settler& s = world->settlers[settler];
-    CGameData_NotifyLocalPlayer(world, nullptr, victim.owner, kNoticeTowerSoldierDied, victim.x, victim.y);
+    world->NotifyLocalPlayer(victim.owner, kNoticeTowerSoldierDied, victim.x, victim.y);
     const std::uint32_t tower = victim.building;
     if (victim.job == Job::GuardBuilding) {
         std::uint16_t& head = world->buildings[tower].garrison;  // the garrison list
@@ -462,7 +434,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     Building& b = world->buildings[tower];
     if (b.garrison != 0) {
         victim.job = Job::GarrisonSoldierDies;
-        CGameData_SetSettlerAnimation(world, nullptr, victimNumber, kDyingAnimation);
+        world->SetSettlerAnimation(victimNumber, kDyingAnimation);
         return;
     }
 
@@ -477,25 +449,25 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
         const Job job = r.job;
         if (job == Job::WalkToWork || job == Job::ArriveAtWork || job == Job::SwordsmanEnterTower ||
             job == Job::BowmanEnterTower || job == Job::PikemanEnterTower) {
-            CGameData_ClearSettlerJob(world, nullptr, i);
+            world->ClearSettlerJob(i);
             --left;
         }
     }
     if (left != 0) {
-        GameDebugLog(texts::kSoldiersLeft, left);
+        DebugLog(texts::kSoldiersLeft, left);
     }
 
     // The attacker takes the tower.
     UnlinkIdle(world, s);
-    CGameData_RemoveSettlerFromLists(world, nullptr, settler);
-    GameDebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
-    CGameData_NotifyLocalPlayer(world, nullptr, s.owner, kNoticeTowerWon, s.x, s.y);
-    CGameData_NotifyLocalPlayer(world, nullptr, victim.owner, kNoticeTowerLost, victim.x, victim.y);
-    CGameData_QueuePendingEvent(world, nullptr, kPendingEventTowerCaptured, tower, b.owner);
-    CGameData_QueueEvent(world, nullptr, kEventTowerCaptured, tower, b.owner, s.owner);
+    world->RemoveSettlerFromLists(settler);
+    DebugLog(texts::kWinsTower, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(victim.owner));
+    world->NotifyLocalPlayer(s.owner, kNoticeTowerWon, s.x, s.y);
+    world->NotifyLocalPlayer(victim.owner, kNoticeTowerLost, victim.x, victim.y);
+    world->QueuePendingEvent(kPendingEventTowerCaptured, tower, b.owner);
+    world->QueueEvent(kEventTowerCaptured, tower, b.owner, s.owner);
     b.owner = s.owner;
     // A new guard (type 37, class 99) at the dead one's place.
-    const std::uint32_t guard = CGameData_CreateSettler(world, nullptr, victim.x, victim.y, Value(S::Type37), s.owner);
+    const std::uint32_t guard = world->CreateSettler(victim.x, victim.y, Value(S::Type37), s.owner);
     world->settlers[guard].job = Job::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(tower);
     world->settlers[guard].health = 1;
@@ -511,8 +483,8 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
         // The original reads the building's position again for each call.
         const std::uint32_t x = world->buildings[tower].x + pair[0], y = world->buildings[tower].y + pair[1];
         world->ClearTileOwner(x, y);
-        CGameData_SetOwnerOfFreeTile(world, nullptr, world->buildings[tower].x + pair[0],
-                                     world->buildings[tower].y + pair[1], s.owner);
+        world->SetOwnerOfFreeTile(world->buildings[tower].x + pair[0],
+                                  world->buildings[tower].y + pair[1], s.owner);
     };
     while (item[0] != kLayoutEnd2) {
         reown(item);
@@ -558,7 +530,7 @@ void CaptureTower(CGameData* world, std::uint32_t settler, Settler& victim, std:
     s.next = 0;
     world->RecalculateTerritory(world->buildings[tower].x, world->buildings[tower].y);
     victim.job = Job::SettlerDies;
-    CGameData_SetSettlerAnimation(world, nullptr, victimNumber, kDyingAnimation);
+    world->SetSettlerAnimation(victimNumber, kDyingAnimation);
 }
 
 // Whether `e` is a valid target (phase 1 and 2 differ for classes 20..29).
@@ -603,7 +575,7 @@ bool AttackInReach(CGameData* world, std::uint32_t settler, std::int32_t range, 
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if ((s.flags & kFlagNoFight) != 0 || CGameData_IsOtherPlayerNear(world, nullptr, x, y, range, s.owner) == 0 ||
+    if ((s.flags & kFlagNoFight) != 0 || world->IsOtherPlayerNear(x, y, range, s.owner) == 0 ||
         world->offsets[1].distance > range) {
         return false;
     }
@@ -668,7 +640,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
     const std::int32_t cls = ClassNumber(s);
     const std::uint32_t x = s.x, y = s.y;
     const auto mapSize = static_cast<std::int32_t>(world->map_size);
-    if (CGameData_IsOtherPlayerNear(world, nullptr, x, y, kApproachRadius, s.owner) == 0 ||
+    if (world->IsOtherPlayerNear(x, y, kApproachRadius, s.owner) == 0 ||
         world->offsets[1].distance > kApproachRadius) {
         return;
     }
@@ -716,7 +688,7 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
             if (spot.settler != 0 && ClassOf(e) != SettlerClass::Catapult) {
                 continue;
             }
-            CGameData_SetSettlerTarget(world, nullptr, settler, nx, ny);
+            world->SetSettlerTarget(settler, nx, ny);
             sent = true;
         }
         if (!sent) {
@@ -733,8 +705,8 @@ void ApproachEnemy(CGameData* world, std::uint32_t settler) {
 // Purpose: One step of a soldier: attack an enemy within reach (melee or arrows; killing it, or taking
 // an enemy tower when its last defender falls), otherwise walk towards an enemy nearby. Returns 1 if
 // it attacked.
-std::uint32_t __fastcall CGameData_UpdateSoldier(CGameData* world, void*, std::uint32_t settler) {
-    Settler& s = world->settlers[settler];
+std::uint32_t CGameData::UpdateSoldier(std::uint32_t settler) {
+    Settler& s = settlers[settler];
     std::int32_t range = 0, minimum = 0;  // minimum: uninitialized in the original for other classes
     switch (ClassOf(s)) {
     case SettlerClass::Swordsman:
@@ -755,308 +727,16 @@ std::uint32_t __fastcall CGameData_UpdateSoldier(CGameData* world, void*, std::u
         break;
     default: break;
     }
-    if (AttackInReach(world, settler, range, minimum)) {
+    if (AttackInReach(this, settler, range, minimum)) {
         return 1;
     }
     if (s.job == Job::GuardBuilding || s.job == Job::BowmanInTower || (s.flags & kFlagNoFight) != 0) {
         return 0;
     }
-    ApproachEnemy(world, settler);
+    ApproachEnemy(this, settler);
     return 0;
 }
 
-using SoldierFn = decltype(&CGameData_UpdateSoldier);
-S3RE_HOOK(0x0050e9f0, CGameData_UpdateSoldier, SoldierFn, Original_CGameData_UpdateSoldier, CGameData_UpdateSoldier);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestSettlers = 0x400;
-constexpr std::uint32_t kTestBuildings = 0x40;
-
-// S3.EXE data the function writes (tallies) or reads (campaign mission,
-// config byte): saved, set per case, compared and restored.
-struct Globals {
-    static constexpr std::size_t kTallyBytes = 20 * 0x44;
-    std::vector<std::uint8_t> saved = std::vector<std::uint8_t>(kTallyBytes);
-    std::int32_t mission = g_campaignMission;
-    std::uint8_t config = g_config->unk189;
-    Globals() { std::memcpy(saved.data(), Tallies(), kTallyBytes); }
-    ~Globals() {
-        std::memcpy(Tallies(), saved.data(), kTallyBytes);
-        g_campaignMission = mission;
-        g_config->unk189 = config;
-    }
-    static void* Tallies() { return &g_playerInfo[0].stats.meals; }  // 0x7acfd4
-};
-
-constexpr std::uint8_t kSoldierTypes[] = {Value(S::Swordsman1), Value(S::Swordsman2), Value(S::Swordsman3),
-                                          Value(S::Bowman1),    Value(S::Bowman2),    Value(S::Bowman3),
-                                          Value(S::Pikeman1),   Value(S::Pikeman2),   Value(S::Pikeman3)};
-// Targets: soldiers, and types of classes 20 (geologist), 10 (thief), 99
-// (type 37), 30 (donkey), 21 (pioneer), 40 (catapult), 41 (type 42), 0 (digger).
-constexpr std::uint8_t kTargetTypes[] = {Value(S::Swordsman1), Value(S::Swordsman2), Value(S::Bowman1),
-                                         Value(S::Bowman2),    Value(S::Pikeman1),   Value(S::Pikeman3),
-                                         Value(S::Geologist),  Value(S::Thief),      Value(S::Type37),
-                                         Value(S::Donkey),     Value(S::Pioneer),    Value(S::Catapult),
-                                         Value(S::Type42),     Value(S::Digger)};
-constexpr std::uint16_t kTargetJobs[] = {Value(Job::UnitIdle),
-                                         Value(Job::UnitFighting),
-                                         Value(Job::UnitWalk),
-                                         Value(Job::UnitWalkCountdown),
-                                         Value(Job::WalkToWork),
-                                         Value(Job::ArriveAtWork),
-                                         Value(Job::GuardHeal),
-                                         Value(Job::GuardBuilding),
-                                         Value(Job::GuardHeal),
-                                         Value(Job::GuardBuilding),
-                                         Value(Job::SevenTileUnitPart),
-                                         Value(Job::GeologistWork),
-                                         Value(Job::PioneerDone),
-                                         Value(Job::DonkeyWalkToMarket),
-                                         Value(Job::SwordsmanEnterTower),
-                                         Value(Job::MinerEatCoalMine),
-                                         Value(Job::Shoot)};
-constexpr std::uint16_t kSoldierJobs[] = {
-    Value(Job::BowmanInTower), Value(Job::GuardBuilding),    Value(Job::UnitFighting),  Value(Job::UnitWalk),
-    Value(Job::UnitIdle),      Value(Job::SwordsmanInTower), Value(Job::PikemanInTower)};
-
-void SetUpWorld(CGameData* w) {
-    w->map_size = 384;
-    w->settler_high_water = kTestSettlers;
-    w->building_high_water = kTestBuildings;
-    w->warmap_max_player = 3;  // IsOtherPlayerNear's loop bound
-    // The offset table: rings by TileDistance up to radius 25, a random
-    // direction sector per entry (from the world's random bytes).
-    std::uint32_t k = 0;
-    for (std::int32_t r = 0; k < 2000; ++r) {
-        for (std::int32_t dx = -r; dx <= r && k < 2000; ++dx) {
-            for (std::int32_t dy = -r; dy <= r && k < 2000; ++dy) {
-                if (TileDistance(0, 0, dx, dy) != static_cast<std::uint32_t>(r)) {
-                    continue;
-                }
-                MapOffset& o = w->offsets[k];
-                o.dx = dx;
-                o.dy = dy;
-                o.distance = r;
-                o.sector = static_cast<std::int32_t>(static_cast<std::uint32_t>(o.sector) % 6);
-                ++k;
-            }
-        }
-    }
-    for (; k < 20000; ++k) {
-        w->offsets[k].distance = 100;
-    }
-    for (std::uint32_t s = 0; s < 32000; ++s) {
-        Settler& r = w->settlers[s];
-        r.x = static_cast<std::uint16_t>(20 + r.x % 340);
-        r.y = static_cast<std::uint16_t>(20 + r.y % 340);
-        r.target_x = static_cast<std::uint16_t>(r.target_x % 384);
-        r.target_y = static_cast<std::uint16_t>(r.target_y % 384);
-        r.building = static_cast<std::uint16_t>(r.building % kTestBuildings);
-        r.next = static_cast<std::uint16_t>(r.next % kTestSettlers);
-        r.prev = static_cast<std::uint16_t>(r.prev % kTestSettlers);
-        r.owner = static_cast<std::uint8_t>(s < kTestSettlers ? r.owner % 4 : 1);
-        r.art = Truncated<SettlerType>(Value(r.art) % 0x40);
-        r.job = Job::MinerEatCoalMine;  // no attackable job: only the settlers a case places are targets
-    }
-    for (std::uint32_t b = 0; b <= kTestBuildings; ++b) {
-        Building& r = w->buildings[b];
-        r.x = static_cast<std::uint16_t>(30 + r.x % 320);
-        r.y = static_cast<std::uint16_t>(30 + r.y % 320);
-        // The large tower, mill (no military building) and castle (16..18).
-        r.art = Truncated<BuildingType>(Value(BuildingType::LargeTower) + Value(r.art) % 3);
-        r.race = static_cast<Race>(Value(r.race) % 3);
-        r.owner = static_cast<std::uint8_t>(r.owner % 4);
-        r.garrison = static_cast<std::uint16_t>(r.garrison % kTestSettlers);
-    }
-    for (auto& lengths : w->active_settler_counts) {  // RemoveSettlerFromLists walks these
-        for (std::int32_t& length : lengths) {
-            length = static_cast<std::int32_t>(static_cast<std::uint32_t>(length) % 100);
-        }
-    }
-    for (std::uint32_t p = 0; p < 20; ++p) {
-        Player& r = w->players[p];
-        r.team = static_cast<std::int32_t>(p % 3);
-        r.active = static_cast<std::int32_t>(1 + (p & 1));
-        r.race = static_cast<Race>(p % 3);
-        r.soldier_strength = static_cast<std::uint32_t>(0xe0 + (p * 37) % 0x60);
-    }
-    for (auto& row : w->tiles) {
-        for (Tile& t : row) {
-            t.settler = static_cast<std::uint16_t>(t.settler % kTestSettlers);
-            t.owner = static_cast<std::uint8_t>(t.owner % 5 == 4 ? 0xff : t.owner % 5);
-            t.walk_region = static_cast<std::uint8_t>(1 + t.walk_region % 2);
-            t.area = static_cast<std::uint16_t>(t.area % 0x100);
-            t.object_number = static_cast<std::uint16_t>(t.object_number % kTestBuildings);
-        }
-    }
-    // The effect table: a few records, empty cell lists.
-    layout::MapEffectTable& fx = w->map_effects;
-    fx.slots_used = 20;
-    fx.blocks_x = 80;
-    for (std::uint32_t c = 0; c < 10000; ++c) {
-        fx.cell_heads[c] = 0;
-    }
-    for (std::uint32_t r = 1; r < 5000; ++r) {
-        fx.records[r].start_tick = 0;
-        fx.records[r].next = 0;
-    }
-    w->pending_event_index.read = w->pending_event_index.read % 1000;
-    w->pending_event_index.write = w->pending_event_index.write % 1000;
-    w->event_index.read = w->event_index.read % 1000;
-    w->event_index.write = w->event_index.write % 1000;
-}
-
-void SetUpCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t soldier, std::vector<std::uint32_t>& placed) {
-    auto& rng = ctx.rng();
-    // The last case's settlers leave (their garrison lists may be gone).
-    for (const std::uint32_t old : placed) {
-        worlds.Both([&](CGameData* w) {
-            Settler& r = w->settlers[old];
-            if (w->tiles[r.x][r.y].settler == old) {
-                w->tiles[r.x][r.y].settler = 0;
-            }
-            r.job = Job::MinerEatCoalMine;
-        });
-    }
-    placed.clear();
-    placed.push_back(soldier);
-    const std::uint8_t art = kSoldierTypes[rng.Below(sizeof(kSoldierTypes))];
-    const std::uint16_t job = kSoldierJobs[rng.Below(sizeof(kSoldierJobs) / 2)];
-    const auto flags = static_cast<std::uint8_t>(rng.Next32() & (rng.Chance(1, 4) ? 0xff : 0xdf));
-    const std::uint32_t x = 40 + rng.Below(300), y = 40 + rng.Below(300);
-    const auto owner = static_cast<std::uint8_t>(rng.Below(4));
-    // A tower slot as EnterBuildingSlot makes it: race << 5, + 8 / 0x10 by
-    // building type, + place 0..3 (indexes the tower arrow offsets).
-    const auto slot = static_cast<std::uint8_t>((rng.Below(3) << 5) | (rng.Below(3) << 3) | rng.Below(4));
-    worlds.Both([&](CGameData* w) {
-        Settler& s = w->settlers[soldier];
-        s.slot = slot;
-        s.art = static_cast<SettlerType>(art);
-        s.job = static_cast<SettlerJob>(job);
-        s.flags = flags;
-        s.owner = owner;
-        s.x = static_cast<std::uint16_t>(x);
-        s.y = static_cast<std::uint16_t>(y);
-        w->tiles[x][y].settler = static_cast<std::uint16_t>(soldier);
-    });
-    // Enemies (and friends) around: mostly within 3, some up to 20.
-    const std::uint32_t count = rng.Below(6);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint32_t reach = rng.Chance(2, 3) ? 3 : 20;
-        const std::uint32_t ex = x + rng.Below(2 * reach + 1) - reach, ey = y + rng.Below(2 * reach + 1) - reach;
-        if (ex == x && ey == y) {
-            continue;
-        }
-        const std::uint32_t e = 1 + rng.Below(kTestSettlers - 1);
-        if (e == soldier) {
-            continue;
-        }
-        const std::uint8_t eart = kTargetTypes[rng.Below(sizeof(kTargetTypes))];
-        const std::uint16_t ejob = kTargetJobs[rng.Below(sizeof(kTargetJobs) / 2)];
-        const auto eowner = static_cast<std::uint8_t>(rng.Below(4));
-        const auto health = static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(8) : rng.Next32());
-        const auto eflags = static_cast<std::uint8_t>(rng.Next32());
-        const std::uint32_t building = 1 + rng.Below(kTestBuildings - 1);
-        const bool empty = rng.Chance(1, 2);
-        placed.push_back(e);
-        placed.push_back(1 + (e + 1) % (kTestSettlers - 1));
-        worlds.Both([&](CGameData* w) {
-            Settler& r = w->settlers[e];
-            w->tiles[r.x][r.y].settler = 0;
-            r.art = static_cast<SettlerType>(eart);
-            r.job = static_cast<SettlerJob>(ejob);
-            r.owner = eowner;
-            r.health = health;
-            r.flags = eflags;
-            r.x = static_cast<std::uint16_t>(ex);
-            r.y = static_cast<std::uint16_t>(ey);
-            r.building = static_cast<std::uint16_t>(building);
-            w->tiles[ex][ey].settler = static_cast<std::uint16_t>(e);
-            Building& b = w->buildings[building];
-            // Garrisons are never left empty here: a tower capture calls
-            // package C's RecalculateTerritory 0x519a90, which needs a
-            // consistent world (the emulator spec covers captures with a
-            // probe instead).
-            const std::uint32_t other = 1 + (e + 1) % (kTestSettlers - 1);
-            if (ejob == Value(Job::GuardBuilding)) {
-                if (empty) {  // e at the head, another soldier after it
-                    r.next = static_cast<std::uint16_t>(other);
-                    b.garrison = static_cast<std::uint16_t>(e);
-                } else {
-                    r.next = 0;
-                    w->settlers[other].next = static_cast<std::uint16_t>(e);
-                    b.garrison = static_cast<std::uint16_t>(other);
-                }
-            } else if (ejob == Value(Job::GuardHeal)) {
-                b.garrison = static_cast<std::uint16_t>(other);
-            }
-        });
-    }
-}
-
-void Compare(test::Context& ctx, SoldierFn candidate, int cases) {
-    test::FakeGraphics gfx;  // every sprite valid, for SetSettlerAnimation
-    gfx.MakeEverySpriteValid(7);
-    Globals globals;
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    worlds.Both(&SetUpWorld);
-    DebugLogRecorder logs;
-    std::vector<std::uint8_t> before(Globals::kTallyBytes), after(Globals::kTallyBytes);
-    std::uint32_t attacks = 0;
-    std::vector<std::uint32_t> placed;
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t soldier = 1 + ctx.rng().Below(kTestSettlers - 1);
-        SetUpCase(ctx, worlds, soldier, placed);
-        g_campaignMission = ctx.rng().Chance(1, 2) ? 0 : 5;
-        g_config->unk189 = static_cast<std::uint8_t>(ctx.rng().Below(2));
-        std::memcpy(before.data(), Globals::Tallies(), before.size());
-        const std::uint32_t expected = Original_CGameData_UpdateSoldier(worlds.original(), nullptr, soldier);
-        const std::vector<DebugLogCall> expectedLogs = logs.Take();
-        std::memcpy(after.data(), Globals::Tallies(), after.size());
-        std::memcpy(Globals::Tallies(), before.data(), before.size());
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, soldier);
-        const std::vector<DebugLogCall> actualLogs = logs.Take();
-        attacks += expected;
-        if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedLogs == actualLogs) ||
-            !S3RE_EXPECT_MEM_EQ(after.data(), Globals::Tallies(), after.size()) ||
-            ((i % 32 == 31 || i == cases - 1) && !worlds.CheckpointIgnoringEffectPadding(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): soldier %u", i, soldier);
-            return;
-        }
-    }
-    S3RE_EXPECT(attacks > 0);
-}
-
-// Wrong: bowmen in towers use the normal range.
-std::uint32_t __fastcall WrongUpdateSoldier(CGameData* world, void* edx, std::uint32_t settler) {
-    Settler& s = world->settlers[settler];
-    if (s.job == Job::BowmanInTower) {
-        s.job = Job::PikemanEnterTower;
-        const std::uint32_t result = CGameData_UpdateSoldier(world, edx, settler);
-        if (s.job == Job::PikemanEnterTower) {
-            s.job = Job::BowmanInTower;
-        }
-        return result;
-    }
-    return CGameData_UpdateSoldier(world, edx, settler);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateSoldier_MatchesOriginal) {
-    Compare(ctx, &CGameData_UpdateSoldier, 4000);
-}
-S3RE_TEST(CGameData_UpdateSoldier_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongUpdateSoldier, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0050e9f0, CGameData::UpdateSoldier);
 
 }  // namespace s3re::game

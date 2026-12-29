@@ -40,7 +40,7 @@ struct CAddress {
 static_assert(sizeof(CAddress) == sizeof(void*));
 
 // Lobby::CSocketAddress (0x24 bytes; vtable 0x65d380): a real C++ virtual
-// class (docs/virtual_classes_plan.md); its constructors are in
+// class (docs/history/virtual_classes_plan.md); its constructors are in
 // lobby_socket_address.cpp and lobby_address_parse.cpp. +0x04..+0x13 is a
 // sockaddr_in. The original's second base Lobby::CWinsockLoader (+0x04) is
 // empty: its constructor is called in ours. The original's destructor (not
@@ -48,12 +48,12 @@ static_assert(sizeof(CAddress) == sizeof(void*));
 // itself. Code that builds one explicitly through the hooked functions holds
 // msvc6::ObjectBytes<SocketAddress>.
 struct SocketAddress : CAddress, CWinsockLoader {
-    S3RE_GAME_HEAP_OPERATORS
+    SocketAddress() : SocketAddress(0, 0) {}
     SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
     explicit SocketAddress(const void* sockaddr);              // 0x5ecd00
     explicit SocketAddress(const msvc6::String* text);         // 0x5eca70 "host:port"
     SocketAddress(const SocketAddress& other);                 // 0x5ecd50
-    SocketAddress& operator=(const SocketAddress&) = delete;   // the original's is Assign (0x5ed590), a hooked function
+    SocketAddress& operator=(const SocketAddress& other) { return *Assign(&other); }   // the original's is Assign (0x5ed590), a hooked function
     std::uint32_t IsEqual(const SocketAddress* other) override;  // slot 0: 0x5ed210
 
     // vptr                 // +0x00
@@ -63,19 +63,16 @@ struct SocketAddress : CAddress, CWinsockLoader {
     std::uint8_t zero[8];   // +0x0c sockaddr_in's padding
     msvc6::String host;     // +0x14 the host name until resolved
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::lobby::SocketAddress* Assign(const s3re::game::lobby::SocketAddress* x);
-    void* Construct(std::uint32_t address, std::uint32_t port);
-    s3re::game::lobby::SocketAddress* ConstructFromSockAddr(const void* sockaddr);
-    s3re::game::lobby::SocketAddress* ConstructFromText(const s3re::msvc6::String* text);
-    s3re::game::lobby::SocketAddress* Copy(const s3re::game::lobby::SocketAddress* other);
+    SocketAddress* Assign(const SocketAddress* x);
+    SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
-    std::uint32_t Equal(const s3re::game::lobby::SocketAddress* other);
+    std::uint32_t Equal(const SocketAddress* other);
     void* GetSockAddr();
-    s3re::msvc6::String* GetText(s3re::msvc6::String* result, std::uint32_t withPort);
-    std::uint32_t Less(const s3re::game::lobby::SocketAddress* other);
+    msvc6::String* GetText(msvc6::String* result, std::uint32_t withPort);
+    std::uint32_t Less(const SocketAddress* other);
     void Resolve();
-    void SetPortNumber(std::uint32_t port);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 // The 16 bytes of the sockaddr_in are sent in lobby messages.

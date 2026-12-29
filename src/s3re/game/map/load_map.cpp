@@ -55,9 +55,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -65,14 +63,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// buildings/building_sites.cpp
-// buildings/building_done.cpp
-// settlers/settler_spawn.cpp
-// settlers/settler_spawn.cpp
-// fileformats/map_file.cpp
-// fileformats/map_file.cpp
-// ui/game_settings_players.cpp
 
 namespace {
 
@@ -85,31 +75,28 @@ constexpr std::uint32_t kDeepWater = 7;     // everything further out
 
 }  // namespace
 
-using PrepareTerrainFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: After a map's landscape is loaded, turns all water into plain water and then gives it depth
 // levels by its distance from the shore (shallow along the coast, deep further out).
-void __fastcall CGameData_PrepareLoadedTerrain(CGameData* world, void*) {
-    for (std::uint32_t x = 0; x < world->map_size; ++x) {
-        for (std::uint32_t y = 0; y < world->map_size; ++y) {
+void CGameData::PrepareLoadedTerrain() {
+    for (std::uint32_t x = 0; x < map_size; ++x) {
+        for (std::uint32_t y = 0; y < map_size; ++y) {
             // The original walks y in the outer loop; the writes are independent.
-            std::uint8_t& terrain = world->tiles[x][y].terrain;
+            std::uint8_t& terrain = tiles[x][y].terrain;
             if ((terrain & kTerrainClassMask) == kTerrainClassWater) {
                 terrain = 0;
             }
         }
     }
-    CGameData_ReplaceTerrainNextTo(world, nullptr, kShallowWater, kTerrainShore, kShoreWaterMark);
-    CGameData_ReplaceTerrainNextTo(world, nullptr, kShallowWater, kShoreWaterMark, 1);
+    ReplaceTerrainNextTo(kShallowWater, kTerrainShore, kShoreWaterMark);
+    ReplaceTerrainNextTo(kShallowWater, kShoreWaterMark, 1);
     for (std::uint32_t band = 1; band < kDeepestBand; ++band) {
-        CGameData_ReplaceTerrainNextTo(world, nullptr, kShallowWater, band, band + 1);
+        ReplaceTerrainNextTo(kShallowWater, band, band + 1);
     }
-    CGameData_ReplaceTerrainType(world, nullptr, kShallowWater, kDeepWater);
-    CGameData_ReplaceTerrainType(world, nullptr, kShoreWaterMark, kShallowWater);
+    ReplaceTerrainType(kShallowWater, kDeepWater);
+    ReplaceTerrainType(kShoreWaterMark, kShallowWater);
 }
 
-S3RE_HOOK(0x00519540, CGameData_PrepareLoadedTerrain, decltype(&CGameData_PrepareLoadedTerrain), Original_CGameData_PrepareLoadedTerrain,
-          CGameData_PrepareLoadedTerrain);
+S3RE_METHOD(0x00519540, CGameData::PrepareLoadedTerrain);
 
 // ---------------------------------------------------------------------------
 // CGameData::LoadMap (0x004fd540)
@@ -192,9 +179,9 @@ constexpr std::uint8_t kEditorWaterObjectShift = 0x62;
 // 6-byte record per tile (height, terrain, object, owner slot, flags,
 // resources), y in the outer loop (both bounds re-read every step).
 void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kLoadingMap);
+    DebugLog(texts::kLoadingMap);
     world->map_size = Word32(chunk->data);
-    GameDebugLog(texts::kWorldsize, world->map_size);
+    DebugLog(texts::kWorldsize, world->map_size);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t y = 0; y < world->map_size; ++y) {
         for (std::uint32_t x = 0; x < world->map_size; ++x, record += kLandscapeRecordBytes) {
@@ -253,7 +240,7 @@ Tile& LayoutTile(CGameData* world, std::uint32_t x, std::uint32_t y, const std::
 // layout is the one of the race of *player number* `slot` (Player +4), not
 // of a mapped player.
 void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kDeletingBuildingBits);
+    DebugLog(texts::kDeletingBuildingBits);
     const std::uint32_t count = RecordCount(chunk);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
@@ -398,16 +385,16 @@ bool IsTower(std::uint32_t type) {
 // built as a finished building of the slot's player; towers get their
 // garrison.
 void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kLoadingBuildings);
+    DebugLog(texts::kLoadingBuildings);
     const std::uint32_t count = RecordCount(chunk);
-    GameDebugLog(texts::kAmountOfBuildings, count);
+    DebugLog(texts::kAmountOfBuildings, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
         const std::uint32_t slot = record[0];
         const std::uint32_t type = record[1];
         const std::uint32_t x = Word16(record + 2);
         const std::uint32_t y = Word16(record + 4);
-        GameDebugLog(texts::kBuildingTypeAt, type, x, y, slot, slotToPlayer[slot]);
+        DebugLog(texts::kBuildingTypeAt, type, x, y, slot, slotToPlayer[slot]);
         const std::uint32_t player = slotToPlayer[slot];
         if (player == kNoPlayer) {
             continue;
@@ -432,9 +419,9 @@ constexpr std::int32_t kLastWorkerClass = 29;
 // which get the *map slot* as the player, not the mapped player (as in the
 // original; the game's maps give their slots in player order).
 void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
-    GameDebugLog(texts::kLoadingSettlers);
+    DebugLog(texts::kLoadingSettlers);
     const std::uint32_t count = RecordCount(chunk);
-    GameDebugLog(texts::kAmountOfSettlers, count);
+    DebugLog(texts::kAmountOfSettlers, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kSettlerRecordBytes) {
         const std::uint32_t slot = record[0];
@@ -504,9 +491,9 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
 // landscape). (The original also turns the goods of a record with amount
 // and kind 0 into 0xff, which nothing reads: such a record is skipped.)
 void LoadPiles(CGameData* world, const fileformats::SaveDataChunk* chunk) {
-    GameDebugLog(texts::kLoadingPiles);
+    DebugLog(texts::kLoadingPiles);
     const std::uint32_t count = RecordCount(chunk);
-    GameDebugLog(texts::kAmountOfPiles, count);
+    DebugLog(texts::kAmountOfPiles, count);
     const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kPileRecordBytes) {
         const std::uint32_t x = Word16(record);
@@ -681,13 +668,13 @@ void MakeTowersAmazon(CGameData* world) {
         const std::uint32_t type = Value(tower.type);
         const Tile& tile = TileAt(world, tower.x, tower.y);
         if (tile.object_number == 0 || (tile.flags & layout::kTileHasBuilding) == 0) {
-            GameDebugLog(texts::kRaceNotChanged, k, type);
+            DebugLog(texts::kRaceNotChanged, k, type);
             continue;
         }
         Building& building = BuildingAt(world, tile.object_number);
         if (Value(building.art) == type) {
             building.race = Race::Amazon;
-            GameDebugLog(texts::kRaceChanged, k, type);
+            DebugLog(texts::kRaceChanged, k, type);
         }
     }
 }
@@ -725,38 +712,38 @@ void ApplyMissionFixUps(CGameData* world) {
 // the map's buildings, settlers and piles for the players that take part
 // (the start towns when the map has no buildings), its victory conditions,
 // the players' colours and the fix-ups of some campaign missions.
-void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* file, const std::uint32_t* slotToPlayer) {
+void CGameData::LoadMap(CMapFile* file, const std::uint32_t* slotToPlayer) {
     // 0x4fd558..0x4fd8a1: the landscape, the buildings of untaken slots
     // removed from it, then the regions and areas.
     if (const auto* const landscape = GetChunk(file, MapChunk::Landscape)) {
-        LoadLandscape(world, landscape, slotToPlayer);
+        LoadLandscape(this, landscape, slotToPlayer);
         ReleaseChunk(file, MapChunk::Landscape);
         if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
-            DeleteUnusedBuildingBits(world, buildings, slotToPlayer);
+            DeleteUnusedBuildingBits(this, buildings, slotToPlayer);
             ReleaseChunk(file, MapChunk::Buildings);
         }
-        GameDebugLog(texts::kSettingAllSectors);
-        world->PrepareLoadedTerrain();
-        world->BuildRegionsAndAreas();
+        DebugLog(texts::kSettingAllSectors);
+        PrepareLoadedTerrain();
+        BuildRegionsAndAreas();
     }
 
     // 0x4fd8a1..0x4fe294: buildings and settlers, or the start towns.
     if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
-        LoadBuildings(world, buildings, slotToPlayer);
+        LoadBuildings(this, buildings, slotToPlayer);
         ReleaseChunk(file, MapChunk::Buildings);
         if (const auto* const settlers = GetChunk(file, MapChunk::Settlers)) {
-            LoadSettlers(world, settlers, slotToPlayer);
+            LoadSettlers(this, settlers, slotToPlayer);
             ReleaseChunk(file, MapChunk::Settlers);
         }
     } else {
-        world->AddPlayerTowns();
+        AddPlayerTowns();
     }
 
     if (const auto* const piles = GetChunk(file, MapChunk::Piles)) {
-        LoadPiles(world, piles);
+        LoadPiles(this, piles);
         ReleaseChunk(file, MapChunk::Piles);
     }
-    LoadVictoryConditions(world, file);
+    LoadVictoryConditions(this, file);
 
     // 0x4fe51f..0x4fe550: chunk 0x40 only says "no world updates".
     if (GetChunk(file, MapChunk::NoWorldUpdate) != nullptr) {
@@ -767,86 +754,11 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
     }
 
     TakePlayerColours();
-    ClearSearchMarks(world);
-    world->UnblockCastleTiles();
-    ApplyMissionFixUps(world);
+    ClearSearchMarks(this);
+    UnblockCastleTiles();
+    ApplyMissionFixUps(this);
 }
 
-using LoadMapFn = decltype(&CGameData_LoadMap);
-S3RE_HOOK(0x004fd540, CGameData_LoadMap, LoadMapFn, Original_CGameData_LoadMap, CGameData_LoadMap);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// Maps of 0..80 tiles (sometimes 384) of land, shore and water patches; the
-// whole world is compared.
-void ComparePrepareTerrain(test::Context& ctx, PrepareTerrainFn candidate, int cases) {
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t size = ctx.rng().Chance(1, 10)   ? ctx.rng().Below(4)
-                                   : ctx.rng().Chance(1, 10) ? 384
-                                                             : 8 + ctx.rng().Below(72);
-        const std::uint32_t patch = 2 + ctx.rng().Below(8);
-        for (std::uint32_t x = 0; x < size + 2; ++x) {
-            for (std::uint32_t y = 0; y < size + 2; ++y) {
-                const std::uint32_t kind = ((x / patch) * 7 + (y / patch) * 3) % 5;
-                std::uint8_t terrain;
-                if (ctx.rng().Chance(1, 20)) {
-                    terrain = static_cast<std::uint8_t>(ctx.rng().Next32());
-                } else if (kind < 2) {
-                    terrain = static_cast<std::uint8_t>(ctx.rng().Below(16));  // water variants
-                } else if (kind == 2) {
-                    terrain = kTerrainShore;
-                } else {
-                    terrain = static_cast<std::uint8_t>(0x10 + ctx.rng().Below(0x30));
-                }
-                worlds.Both([&](CGameData* w) { w->tiles[x][y].terrain = terrain; });
-            }
-        }
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        Original_CGameData_PrepareLoadedTerrain(worlds.original(), nullptr);
-        const std::uint32_t expected = 0;
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (size %u)", i, size);
-            return;
-        }
-    }
-}
-
-// Wrong: never makes band 6 (that water becomes 7).
-std::uint32_t __fastcall WrongPrepareLoadedTerrain(CGameData* world, void* edx) {
-    for (std::uint32_t x = 0; x < world->map_size; ++x) {
-        for (std::uint32_t y = 0; y < world->map_size; ++y) {
-            std::uint8_t& terrain = world->tiles[x][y].terrain;
-            if ((terrain & kTerrainClassMask) == kTerrainClassWater) {
-                terrain = 0;
-            }
-        }
-    }
-    CGameData_ReplaceTerrainNextTo(world, edx, 0, kTerrainShore, kShoreWaterMark);
-    CGameData_ReplaceTerrainNextTo(world, edx, 0, kShoreWaterMark, 1);
-    for (std::uint32_t band = 1; band < kDeepestBand - 1; ++band) {
-        CGameData_ReplaceTerrainNextTo(world, edx, 0, band, band + 1);
-    }
-    CGameData_ReplaceTerrainType(world, edx, 0, kDeepWater);
-    return CGameData_ReplaceTerrainType(world, edx, kShoreWaterMark, 0);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_PrepareLoadedTerrain_MatchesOriginal) {
-    ComparePrepareTerrain(ctx, test::AnyFunction(&CGameData_PrepareLoadedTerrain), 150);
-}
-S3RE_TEST(CGameData_PrepareLoadedTerrain_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePrepareTerrain(probe, &WrongPrepareLoadedTerrain, 30);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004fd540, CGameData::LoadMap);
 
 }  // namespace s3re::game

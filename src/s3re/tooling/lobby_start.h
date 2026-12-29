@@ -23,7 +23,7 @@ namespace s3re::tooling {
 // registry.
 void ReplaceIndexServers(watcom::VectorBase* servers, const char* server);
 
-// Called by the menu thread's Update hook (savegame_start.cpp) before each
+// Called by the menu thread's Update (savegame_start.cpp) before each
 // Menus::CDrawThread::Update: with --lobby-logon, clicks through the menus
 // to the internet lobby logon (main menu -> Internet -> logon dialog: name,
 // password, "log on").

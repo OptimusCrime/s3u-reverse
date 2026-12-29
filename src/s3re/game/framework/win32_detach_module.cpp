@@ -22,27 +22,17 @@
 // Quirk kept: GetModuleFileNameA writes at most 4 bytes and the buffer is
 //   not initialized, so a path shorter than 3 characters would pass stack
 //   leftovers to GetDriveTypeA (module paths are never that short).
-// The locations (empty strings) get an allocator byte from an
-//   uninitialized local in the original, 0 in ours; the code after the
-//   throwers, which destroys them, is not reached.
 
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/files.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/fake_win32.h"
 #include "game/call.h"
 #include "game/debug_log.h"
-#include "msvc6/leftover_register.h"
-
-#if S3RE_WITH_TESTS
-#include <excpt.h>
-#endif
+#include "msvc6/address_number.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,24 +41,18 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
-                                                    const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
+// Our replacements called here.
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section,
+                                         const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kThrowHResult = 0x00611050;
-constexpr std::uintptr_t kDetachMemory = 0x0061ab60;         // Win32::DetachMemory (fastcall start, size)
-constexpr std::uintptr_t kGetSectionDetachFlag = 0x0061b130;  // Win32::priv::GetSectionDetachFlag
-constexpr std::uintptr_t kDebugLog = 0x00428720;
 
 constexpr std::uint32_t kInvalidArg = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kFalse = 1;                // S_FALSE: not on a selected drive
@@ -103,28 +87,20 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 // The empty location, as the original builds it: _Tidy, then string(text)
 // through _Tidy + assign(text, n) and the copy constructor (0x4078a0).
 void MakeLocation(String* location) {
-    const std::uint8_t allocator = 0;
-    framework::MakeEmpty(location, allocator);
-    String fromText;
-    framework::MakeEmpty(&fromText, allocator);
-    msvc6::String_AssignChars(&fromText, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
-    String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(location, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    framework::MakeEmpty(location);
+    String fromText = texts::kEmpty.c_str();
+    *location = fromText;
 }
 
 // DetachMemory, with a negative result reported as ThrowHResult.
 std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
-    const std::int32_t result = static_cast<std::int32_t>(S3RE_CALL(kDetachMemory, Win32_DetachMemory)(start, size));
+    const std::int32_t result = static_cast<std::int32_t>(Win32_DetachMemory(start, size));
     if (result < 0) {
         String location;
         MakeLocation(&location);
-        S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck.c_str(),
-                                                                         texts::kDetachFile.c_str(), line,
-                                                                         static_cast<std::uint32_t>(result), &location);
-        framework::CallEraseAndFree(&location);  // not reached
+        Win32_ThrowHResult(texts::kErrorCheck.c_str(),
+                                               texts::kDetachFile.c_str(), line,
+                                               static_cast<std::uint32_t>(result), &location);
     }
     return result;
 }
@@ -141,15 +117,14 @@ std::uint32_t DriveBit(char* root, std::uint32_t flags) {
 
 }  // namespace
 
-std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags);
+std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags);
 
-using DetachModuleFn = decltype(&Win32_DetachModule);
-S3RE_HOOK(0x0061b190, Win32_DetachModule, DetachModuleFn, Original_Win32_DetachModule, Win32_DetachModule);
+S3RE_FUNCTION(0x0061b190, Win32_DetachModule);
 
 // Purpose: copies a loaded module's pages into memory, so that the game
 // keeps running when its CD is taken out ("detach from medium").
-std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
-    if (!msvc6::IsPositiveAddress(module)) {
+std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
+    if (module == nullptr) {
         return kInvalidArg;
     }
     char root[kRootSize];
@@ -157,11 +132,8 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
         String location;
         MakeLocation(&location);
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-                texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
-        });
-        framework::CallEraseAndFree(&location);  // not reached
+        Win32_ThrowWin32Error(
+            texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
     }
     const std::uint32_t driveBit = DriveBit(root, flags);
     if ((flags & driveBit) == 0) {
@@ -173,181 +145,20 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
     if ((flags & kDetachHeader) != 0) {
         result = Detach(base, Read<std::uint32_t>(nt, kSizeOfHeaders), kLineHeader);
     } else {
-        GameDebugLog(texts::kNotDetachingHeader);
+        DebugLog(texts::kNotDetachingHeader);
     }
     const std::uint32_t sections = Read<std::uint16_t>(nt, kSectionCount);
     for (std::uint32_t i = 0; i < sections; ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((flags & S3RE_CALL(kGetSectionDetachFlag, Win32_GetSectionDetachFlag)(section, nt)) !=
+        if ((flags & Win32_GetSectionDetachFlag(section, nt)) !=
             0) {
             result = Detach(base + Read<std::uint32_t>(section, kSectionAddress),
                             Read<std::uint32_t>(section, kSectionVirtualSize), kLineSection);
         } else {
-            GameDebugLog(texts::kNotDetachingSection);
+            DebugLog(texts::kNotDetachingSection);
         }
     }
     return static_cast<std::uint32_t>(result);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// A fake module (a buffer with a DOS header, NT headers and random
-// sections); GetModuleFileNameA, GetDriveTypeA and GetLastError are
-// scripted fakes, DetachMemory and DebugLog are redirected to recording
-// fakes (DetachMemory sometimes fails, so ThrowHResult throws, caught with
-// CatchGameException). GetSectionDetachFlag runs (verified).
-
-namespace {
-
-struct DetachScript {
-    test::Rng rng{1};
-    std::vector<std::uint32_t> log;
-    std::uintptr_t base = 0;
-};
-DetachScript* g_detachScript = nullptr;
-
-std::uint32_t __stdcall FakeModuleFileName(const void* module, char* buffer, std::uint32_t size) {
-    g_detachScript->log.insert(g_detachScript->log.end(),
-                               {0xf11u, reinterpret_cast<std::uintptr_t>(module) == g_detachScript->base, size});
-    if (g_detachScript->rng.Chance(1, 8)) {
-        return 0;
-    }
-    const char* path = g_detachScript->rng.Chance(1, 4) ? "\\\\srv\\s3\\S3.EXE" : "D:\\S3\\S3.EXE";
-    std::memcpy(buffer, path, size);
-    return size;
-}
-
-std::uint32_t __stdcall FakeDriveType(const char* root) {
-    std::uint32_t bytes;
-    std::memcpy(&bytes, root, 4);
-    g_detachScript->log.insert(g_detachScript->log.end(), {0xd71u, bytes});
-    return g_detachScript->rng.Chance(1, 8) ? g_detachScript->rng.Next32() : g_detachScript->rng.Below(7);
-}
-
-std::uint32_t __stdcall FakeDetachLastError() {
-    g_detachScript->log.push_back(0x1a5u);
-    return 21;
-}
-
-std::int32_t __fastcall FakeDetachMemory(std::uintptr_t start, std::uint32_t size) {
-    g_detachScript->log.insert(g_detachScript->log.end(),
-                               {0xde7u, static_cast<std::uint32_t>(start - g_detachScript->base), size});
-    return g_detachScript->rng.Chance(1, 10) ? static_cast<std::int32_t>(0x80004005u)
-                                             : static_cast<std::int32_t>(g_detachScript->rng.Below(3));
-}
-
-void __cdecl FakeDetachLog(const char* format, ...) {
-    g_detachScript->log.insert(g_detachScript->log.end(), {0x109u, static_cast<std::uint32_t>(format[13])});
-}
-
-struct DetachOutcome {
-    std::uint32_t eax = 0;
-    std::vector<std::uint32_t> log;
-    test::CaughtException caught;
-};
-
-std::uint32_t RunDetachGuarded(DetachModuleFn fn, void* module, std::uint32_t flags, test::CaughtException* caught) {
-    __try {
-        return fn(module, flags);
-    } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
-        return 0xdead;
-    }
-}
-
-DetachOutcome RunDetach(std::vector<std::uint8_t>& image, bool invalid, std::uint32_t flags, std::uint64_t seed,
-                        DetachModuleFn fn) {
-    DetachOutcome out;
-    DetachScript script;
-    script.rng = test::Rng(seed);
-    script.base = reinterpret_cast<std::uintptr_t>(image.data());
-    g_detachScript = &script;
-    const GetModuleFileNameAImport nameFake = &FakeModuleFileName;
-    const GetDriveTypeAImport driveFake = &FakeDriveType;
-    const GetLastErrorImport errorFake = &FakeDetachLastError;
-    test::PatchBytes(g_importGetModuleFileNameA.address(), &nameFake, sizeof(nameFake));
-    test::PatchBytes(g_importGetDriveTypeA.address(), &driveFake, sizeof(driveFake));
-    test::PatchBytes(g_importGetLastError.address(), &errorFake, sizeof(errorFake));
-    {
-        test::ScopedJump detach(kDetachMemory, reinterpret_cast<const void*>(&FakeDetachMemory));
-        test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&FakeDetachLog));
-        void* module = invalid ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(script.rng.Chance(1, 2) ? 0 : 0x80001000u))
-                               : image.data();
-        out.eax = RunDetachGuarded(fn, module, flags, &out.caught);
-    }
-    test::UnpatchBytes(g_importGetLastError.address());
-    test::UnpatchBytes(g_importGetDriveTypeA.address());
-    test::UnpatchBytes(g_importGetModuleFileNameA.address());
-    out.log = std::move(script.log);
-    g_detachScript = nullptr;
-    return out;
-}
-
-std::vector<std::uint8_t> FakeModule(test::Rng& rng) {
-    std::vector<std::uint8_t> image(0x1000);
-    rng.Fill(image.data(), image.size());
-    const std::uint32_t lfanew = 0x80 + rng.Below(0x40);
-    std::memcpy(image.data() + kLfanew, &lfanew, 4);
-    const std::uint16_t sections = static_cast<std::uint16_t>(rng.Below(9));
-    const std::uint16_t optional = 0xe0;
-    std::memcpy(image.data() + lfanew + kSectionCount, &sections, 2);
-    std::memcpy(image.data() + lfanew + kOptionalSize, &optional, 2);
-    std::uint8_t* nt = image.data() + lfanew;
-    for (std::uint32_t i = 0; i < sections; ++i) {
-        std::uint8_t* section = nt + kFirstSection + optional + i * kSectionSize;
-        const std::uint32_t kinds[] = {0x20000000u, 0x02000000u, 0x80000000u, 0x40000000u, 0u};
-        const std::uint32_t characteristics = kinds[rng.Below(5)] | (rng.Next32() & 0x1ffffffu);
-        std::memcpy(section + 0x24, &characteristics, 4);
-        if (rng.Chance(1, 6)) {
-            std::memcpy(nt + 0x88, section + kSectionAddress, 4);  // the resource section
-        }
-    }
-    return image;
-}
-
-int CompareDetach(test::Context& ctx, DetachModuleFn fn, int cases) {
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        std::vector<std::uint8_t> image = FakeModule(rng);
-        const bool invalid = rng.Chance(1, 16);
-        std::uint32_t flags = rng.Next32();
-        if (rng.Chance(1, 3)) {
-            flags |= kDriveFlags;
-        }
-        const std::uint64_t seed = rng.Next64();
-        const DetachOutcome expected = RunDetach(image, invalid, flags, seed, Original_Win32_DetachModule);
-        const DetachOutcome actual = RunDetach(image, invalid, flags, seed, fn);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT(expected.caught == actual.caught) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: flags %08x", i, flags);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: the header is detached without its flag.
-std::uint32_t __stdcall WrongDetachModule(void* module, std::uint32_t flags) {
-    return Win32_DetachModule(module, flags | kDetachHeader);
-}
-
-}  // namespace
-
-S3RE_TEST(DetachModule_MatchOriginal) {
-    CompareDetach(ctx, &Win32_DetachModule, 2000);
-}
-
-S3RE_TEST(DetachModule_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareDetach(probe, &WrongDetachModule, 400) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

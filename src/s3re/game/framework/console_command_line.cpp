@@ -22,58 +22,35 @@
 // The local is destroyed inline (_Split, erase(0, npos), _Tidy(true)).
 // The options are found anywhere in the line ("-play" also matches
 // "-player"). EAX: _Tidy's (the caller, OnStart, ignores it).
-// The allocator bytes of the locals are uninitialized stack bytes in the
-// original (0 in ours); they never leave the function.
 
-#include "game/framework/old_stream.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6::old_ios {
-Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSetDword2C = 0x004120c0;      // GameConfig::SetDword2C (ours)
-constexpr std::uintptr_t kExit = 0x0061f097;            // exit (CRT)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kNotFound = 0xffffffffu;
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
 constexpr std::uint32_t kDetachNever = 1;   //   never
-constexpr std::uint8_t kAllocator = 0;      // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 bool Has(const String* line, const char* option) {
     return line->Find(option, 0u, msvc6::detail::Length(option)) != kNotFound;
@@ -85,9 +62,9 @@ void PrintHelp() {
                                              &texts::kHelpDemo,    &texts::kHelpPlay,     &texts::kHelpRecord,
                                              &texts::kHelpNetMon,  &texts::kHelpDebug,    &texts::kHelpCdAudio};
     for (const GameText* line : kLines) {
-        EndLine(msvc6::old_ios::PutText(&g_cout.get(), line->c_str()));
+        std::cout << line->c_str() << std::endl;
     }
-    S3RE_CALL(kExit, host::HostExit)(0);
+    host::HostExit(0);
 }
 
 }  // namespace
@@ -95,19 +72,12 @@ void PrintHelp() {
 // Purpose: Reads the game's command line switches (-debug, -netmon,
 // -record, -play, -demo, -detach, -nodetach, -nopatch; -help prints them
 // and quits).
-void __fastcall CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
-    auto* thread = self;
+void CConsoleThread::ParseCommandLine() {
+    auto* thread = this;
     const char* commandLine = thread->commandLine;
     String line;
-    line.Default(&kAllocatorByte);
     if (commandLine != nullptr) {
-        String first;
-        first.FromText(commandLine, &kAllocatorByte);
-        String second;
-        second.FromSubstr(static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
-        line.AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-        second.Tidy(1u);
-        first.Tidy(1u);
+        line = commandLine;
     }
     if (Has(&line, texts::kOptionDebug.c_str())) {
         g_debugSwitch = 1;
@@ -137,162 +107,8 @@ void __fastcall CConsoleThread_ParseCommandLine(CConsoleThread* self, void*) {
     if (Has(&line, texts::kOptionHelp.c_str())) {
         PrintHelp();
     }
-    msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(&line, nullptr, 1u);
 }
 
-using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK(0x00405e50, CConsoleThread_ParseCommandLine, decltype(&CConsoleThread_ParseCommandLine), Original_CConsoleThread_ParseCommandLine,
-          CConsoleThread_ParseCommandLine);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the thread in the scene with a command line of
-// random options (and near misses, junk, or none) but -help: exit does not
-// return (the original leaves its argument on the stack), so the help path
-// is the emulator spec's (exit ends the run there); SetDword2C and the
-// stream calls are recording stubs; the globals zeroed before each run and
-// compared after it. Compared: EAX, the scene, the heap, the call log, the globals.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kLine = 0x400;
-
-struct Flags {
-    std::uint32_t debug;
-    std::uint8_t netmon, record, play, demo, nopatch;
-    bool operator==(const Flags& o) const {
-        return debug == o.debug && netmon == o.netmon && record == o.record && play == o.play && demo == o.demo &&
-               nopatch == o.nopatch;
-    }
-};
-Flags g_saved;
-Flags g_after;
-
-void ZeroFlags() {
-    g_debugSwitch = 0;
-    g_optionNetMon = 0;
-    g_optionRecord = 0;
-    g_optionPlay = 0;
-    g_optionDemo = 0;
-    g_optionNoPatch = 0;
-}
-Flags ReadFlags() {
-    return {g_debugSwitch.get(), g_optionNetMon.get(), g_optionRecord.get(), g_optionPlay.get(), g_optionDemo.get(),
-            g_optionNoPatch.get()};
-}
-void WriteFlags(const Flags& f) {
-    g_debugSwitch = f.debug;
-    g_optionNetMon = f.netmon;
-    g_optionRecord = f.record;
-    g_optionPlay = f.play;
-    g_optionDemo = f.demo;
-    g_optionNoPatch = f.nopatch;
-}
-
-constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;   // ostream::operator<<(const char*) (MSVCIRT)
-constexpr std::uintptr_t kStreamPut = 0x0061c4f0;       // ostream::put(char) (MSVCIRT)
-constexpr std::uintptr_t kApplyManipulator = 0x004063f0;  // ostream_ApplyManipulator (ours)
-
-std::uint32_t __fastcall SetStub(GameConfig* config, void*, std::uint32_t value) {
-    scene::Log({static_cast<std::uint32_t>(kSetDword2C), config == &g_config.get() ? 1u : 0u, value});
-    return 0x2c00u ^ value;
-}
-std::uint32_t __fastcall PutTextStub(const void* stream, void*, const char* text) {
-    scene::Log({static_cast<std::uint32_t>(kStreamPutText), stream == &g_cout.get() ? 1u : 0u,
-                static_cast<std::uint32_t>(std::strlen(text)), static_cast<std::uint8_t>(text[2])});
-    return 0xc0170000u;
-}
-std::uint32_t __fastcall PutStub(const void* stream, void*, std::uint32_t c) {
-    scene::Log({static_cast<std::uint32_t>(kStreamPut), scene::Address(stream), c});
-    return 0xc0180000u;
-}
-std::uint32_t __fastcall ManipulatorStub(const void* stream, void*, std::uint32_t manipulator) {
-    scene::Log({static_cast<std::uint32_t>(kApplyManipulator), scene::Address(stream), manipulator});
-    return scene::Address(stream);
-}
-void __cdecl ExitStub(int code) { scene::Log({static_cast<std::uint32_t>(kExit), static_cast<std::uint32_t>(code)}); }
-
-void PutLine(test::Rng& r, std::uint8_t* s) {
-    static const char* const kWords[] = {"-debug", "-netmon", "-record", "-play",  "-player", "-demo",  "-detach",
-                                         "-nodetach", "-nopatch", "-hel",  "-deb",  "-x",      "map.map", "-version"};
-    std::size_t at = kLine;
-    const std::uint32_t words = r.Below(6);
-    for (std::uint32_t w = 0; w < words; ++w) {
-        const char* word = kWords[r.Below(14)];
-        const std::size_t n = std::strlen(word);
-        std::memcpy(s + at, word, n);
-        at += n;
-        s[at++] = ' ';
-    }
-    s[at] = 0;
-}
-
-void Compare(test::Context& ctx, ParseFn ours, int cases) {
-    test::ScopedJump j1(kSetDword2C, reinterpret_cast<const void*>(&SetStub));
-    test::ScopedJump j2(kStreamPutText, reinterpret_cast<const void*>(&PutTextStub));
-    test::ScopedJump j3(kStreamPut, reinterpret_cast<const void*>(&PutStub));
-    test::ScopedJump j4(kApplyManipulator, reinterpret_cast<const void*>(&ManipulatorStub));
-    test::ScopedJump j5(kExit, reinterpret_cast<const void*>(&ExitStub));
-    g_saved = ReadFlags();
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        PutLine(fill, s);
-        scene::Put32(kThis + 0x14, fill.Chance(1, 8) ? 0 : scene::SceneAt(kLine));
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            ZeroFlags();
-            Original_CConsoleThread_ParseCommandLine(reinterpret_cast<game::CConsoleThread*>(self), nullptr);
-            g_after = ReadFlags();
-            return 0u;
-        });
-        const Flags afterOriginal = g_after;
-        const scene::Result b = scene::Run(initial, options, [&] {
-            ZeroFlags();
-            ours(self, nullptr);
-            g_after = ReadFlags();
-            return 0u;
-        });
-        if (!S3RE_EXPECT(afterOriginal == g_after) ||
-            !scene::Same(ctx, a, b, 0xffffffffu, "CConsoleThread_ParseCommandLine", i)) {
-            break;
-        }
-    }
-    WriteFlags(g_saved);
-}
-
-// Wrong: -nodetach sets 2 as well.
-std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
-    CConsoleThread_ParseCommandLine(reinterpret_cast<game::CConsoleThread*>(self), edx);
-    const std::uint32_t eax = 0;
-    const auto* thread = reinterpret_cast<const CConsoleThread*>(self);
-    if (thread->commandLine != nullptr && std::strstr(thread->commandLine, "-nodetach") != nullptr) {
-        g_config.get().SetDword2C(kDetachAlways);
-    }
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(ConsoleCommandLine_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CConsoleThread_ParseCommandLine), 3000);
-}
-
-S3RE_TEST(ConsoleCommandLine_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongParse, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00405e50, CConsoleThread::ParseCommandLine);
 
 }  // namespace s3re::game

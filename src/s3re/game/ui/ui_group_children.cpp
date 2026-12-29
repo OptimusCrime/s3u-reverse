@@ -39,63 +39,40 @@
 //   original's stack). EAX = PostMessage's.
 
 #include "watcom/isv_slist.h"
-#include "msvc6/dynamic_cast.h"
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
-#include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/isv_slist.cpp
-SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void*, void* const* value);
-// watcom/ptr_vector.cpp
+SLink* WCPtrListBase_NewLink(IsvSList* self, void* const* value);
 }  // namespace s3re::watcom
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_rtti.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // ui/ui_dialog_setters.cpp
-watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value);
+watcom::SLink* WCValSList_bool_NewLink(watcom::IsvSList* self, const std::uint8_t* value);
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kPtrListNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);   // WCPtrListBase::base_new_link (ours)
-constexpr std::uintptr_t kIsvListInsert = 0x0060b430;    // WCIsvList::insert (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kBoolListNewLink = S3RE_CODE(0x004298d0, WCValSList_bool_NewLink);  // WCValSList<bool>::NewLink (ours)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;      // __RTDynamicCast (CRT)
-
-
 std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* child, watcom::FindMode mode,
                         std::int32_t* index) {
-    return group->children->Find(child, mode, index);
+    return group->children.Find(child, mode, index);
 }
 
 // WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
-watcom::SLink* __fastcall ElementList_NewLink(watcom::IsvSList* self, void*, ui::CScreenElement* const* element) {
+watcom::SLink* ElementList_NewLink(watcom::IsvSList* self, ui::CScreenElement* const* element) {
     void* const value = *element;
-    return watcom::WCPtrListBase_NewLink(self, nullptr, &value);
+    return watcom::WCPtrListBase_NewLink(self, &value);
 }
-S3RE_FOLDED(0x00463b50, watcom::WCPtrListBase_NewLink, ElementList_NewLink);
 
 // A new link for the value pushed on the stack (none: nothing).
 void Push(watcom::IsvSList& stack, watcom::SLink* link) {
@@ -104,21 +81,18 @@ void Push(watcom::IsvSList& stack, watcom::SLink* link) {
     }
 }
 void PushElement(watcom::IsvSList& stack, ui::CScreenElement* const& element) {
-    Push(stack, S3RE_CALL(kPtrListNewLink, ElementList_NewLink)(&stack, nullptr, &element));
+    Push(stack, ElementList_NewLink(&stack, &element));
 }
 void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
-    Push(stack, S3RE_CALL(kBoolListNewLink, WCValSList_bool_NewLink)(&stack, nullptr, &flag));
+    Push(stack, WCValSList_bool_NewLink(&stack, &flag));
 }
 
 }  // namespace
 
-using ChildFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, ui::CScreenElement* child);
-using PostCommandFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b);
-
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
-std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
-    ui::ChildVector& children = *self->children;
+std::uint32_t ui::CScreenGroup::AddChild(ui::CScreenElement* child) {
+    ui::ChildVector& children = this->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
         index = 0;
@@ -156,20 +130,20 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
         ++children.length;
         ++children.filled;
     }
-    child->SetParent(self);
-    return self->Element()->Invalidate();
+    child->SetParent(this);
+    return Element()->Invalidate();
 }
 
 // Purpose: Takes a child element out of a UI group (dropping the focus if
 // it had it) and redraws the group.
-std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
-    if (self->focus == child) {
+std::uint32_t ui::CScreenGroup::RemoveChild(ui::CScreenElement* child) {
+    if (focus == child) {
         child->KillFocus();
-        self->Element()->SetFocus(nullptr);
+        Element()->SetFocus(nullptr);
     }
-    ui::ChildVector& children = *self->children;
+    ui::ChildVector& children = this->children;
     std::int32_t index = 0;
-    if (children.length != 0 && FindChild(self, &child, ui::kFindChildMode, &index) != 0) {
+    if (children.length != 0 && FindChild(this, &child, ui::kFindChildMode, &index) != 0) {
         // The inlined removeAt(index).
         for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
             children[static_cast<std::uint32_t>(i)] = children[static_cast<std::uint32_t>(i + 1)];
@@ -178,260 +152,42 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
         --children.filled;
     }
     child->SetParent(0);
-    return self->Element()->Invalidate();
+    return Element()->Invalidate();
 }
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
-void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
-    PushElement(*self->saved_focus.get(), self->focus);
-    PushElement(*self->saved_captured.get(), self->captured);
-    const ui::ChildVector& children = *self->children;
+void ui::CScreenGroup::PushModal(ui::CScreenElement* element) {
+    PushElement(this->saved_focus, focus);
+    PushElement(this->saved_captured, captured);
+    const ui::ChildVector& children = this->children;
     std::int32_t index = 0;
     std::uint8_t added;
-    if (children.length != 0 && FindChild(self, &element, watcom::FindMode::First, &index) != 0) {
+    if (children.length != 0 && FindChild(this, &element, watcom::FindMode::First, &index) != 0) {
         added = 0;
     } else {
-        self->AddChild(element);
+        AddChild(element);
         added = 1;
     }
-    PushFlag(*self->saved_added.get(), added);
-    const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
+    PushFlag(this->saved_added, added);
+    const auto* const group = dynamic_cast<ui::CScreenGroup*>(element);
     element->SetFocus(group->focus);
-    self->captured = element;
+    captured = element;
 }
 
 // Purpose: Sends a command notification (a type 0x40 message with two
 // values) up to the screen's message queue.
-std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, void*, std::uint32_t a, std::uint32_t b) {
+std::uint32_t ui::CScreenElement::PostCommand(std::uint32_t a, std::uint32_t b) {
     ui::Message message;  // bytes 1..11 uninitialized, as in the original
     message.type = ui::message_type::kCommand;
     message.command = a;
     message.argument = b;
-    return self->QueueMessage(message);
+    return QueueMessage(message);
 }
 
-S3RE_HOOK(0x00416f10, CScreenGroup_AddChild, decltype(&CScreenGroup_AddChild), Original_CScreenGroup_AddChild, CScreenGroup_AddChild);
-S3RE_HOOK(0x00416fe0, CScreenGroup_RemoveChild, decltype(&CScreenGroup_RemoveChild), Original_CScreenGroup_RemoveChild, CScreenGroup_RemoveChild);
-S3RE_HOOK(0x00417920, CScreenGroup_PushModal,decltype(&CScreenGroup_PushModal), Original_CScreenGroup_PushModal, CScreenGroup_PushModal);
-S3RE_HOOK(0x00416140, CScreenElement_PostCommand, decltype(&CScreenElement_PostCommand), Original_CScreenElement_PostCommand,
-          CScreenElement_PostCommand);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h). The group at kThis (fake vtable),
-// its element part behind the vbptr, the children vector with the fake
-// vtable whose find slot is a custom stub (it records the value behind its
-// first argument, not the stack around it, and writes the index), the
-// child an object with the fake vtable; dynamic_cast returns a group in
-// the buffer. PostCommand: the message's bytes 1..11 are left out.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::uint32_t AddressOf(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-constexpr std::int32_t kFocus = 0x28;
-
-constexpr std::int32_t kChildren = 0x0c;
-
-constexpr std::uint32_t kVectorFindSlot = 0x0c;  // the children vector's slot 3: find(&value, occurrence, &index)
-
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: Watcom containers inside the group, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kChildData = 0x2000;   // the children's pointers
-constexpr std::size_t kChild = 0x2400;       // the child (fake vtable)
-constexpr std::size_t kCastGroup = 0x2600;   // what dynamic_cast returns
-constexpr std::size_t kVectorTable = 0x3a00;  // the vector's vtable (slot 3: FindStub)
-constexpr std::uint32_t kFindId = 0xc000000cu;
-constexpr std::uint32_t kNewBoolLinkId = static_cast<std::uint32_t>(kBoolListNewLink);
-
-std::uint32_t Hash(const kit::Call& call) {
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    return hash ^ call.self ^ (hash >> 13);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    const std::uint32_t hash = Hash(call);
-    if (call.callee == kDynamicCast) {
-        return static_cast<std::uint32_t>(kit::Current().base + kCastGroup);
-    }
-    if (call.callee == kPtrVectorResize || call.callee == kFindId) {
-        return hash % 3 == 0 ? 0 : 1;
-    }
-    if (call.callee == kPtrListNewLink || call.callee == kNewBoolLinkId) {
-        return hash % 4 == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + 0x2c00 + 4 * (hash % 8));
-    }
-    return hash;
-}
-
-// The vector's find(&value, occurrence, &index): records the value; found
-// (by the effect): the index somewhere in 0..5.
-std::uint32_t __fastcall FindStub(std::uint32_t self, void*, const std::uint32_t* value, std::uint32_t occurrence,
-                                  std::int32_t* index) {
-    const std::uint32_t args[3] = {*value, occurrence, static_cast<std::uint32_t>(*index)};
-    const std::uint32_t found = kit::Record(kFindId, self, args, 3, false);
-    if (found != 0) {
-        *index = static_cast<std::int32_t>(((*value * 2654435761u) >> 7) % 6);
-    }
-    return found;
-}
-
-// NewLink(const bool&): the bool's value recorded (not the stack around it).
-std::uint32_t __fastcall BoolLinkStub(std::uint32_t self, void*, const std::uint8_t* value) {
-    const std::uint32_t args[1] = {*value};
-    return kit::Record(kNewBoolLinkId, self, args, 1, false);
-}
-
-void GroupSetup(test::Rng& r, std::uint8_t* b) {
-    kit::FakeObject(b, kThis);
-    kit::VbPtr(b, kThis + 4, 0x300, 0);
-    kit::FakeObject(b, kChild);
-    const std::size_t v = kThis + kChildren;
-    kit::Put(b, kVectorTable + kVectorFindSlot, AddressOf(reinterpret_cast<const void*>(&FindStub)));
-    kit::Link(b, v, kVectorTable);
-    kit::Link(b, v + 8, kChildData);
-    kit::Put(b, v + 0x14, r.Chance(1, 4) ? 0 : r.Chance(1, 10) ? static_cast<std::uint32_t>(-r.Range(1, 3)) : r.Below(9));
-    if (r.Chance(1, 3)) {  // a full vector
-        std::memcpy(b + v + 0x0c, b + v + 0x14, 4);
-    } else {
-        kit::Put(b, v + 0x0c, r.Below(12));
-    }
-    kit::Put(b, v + 0x18, r.Chance(1, 4) ? 0 : r.Below(4));
-    if (r.Chance(1, 2)) {
-        kit::Link(b, kThis + kFocus, kChild);
-    }
-}
-
-std::uint32_t Child(std::uintptr_t base) {
-    return kit::At(base, kChild);
-}
-
-constexpr std::uint32_t kPostMessageId = 0xc000007cu;
-
-// PostMessage(message by value): records the type and the two values, not
-// the uninitialized bytes 1..11.
-std::uint32_t __fastcall PostMessageStub(std::uint32_t self, void*, ui::Message message) {
-    const std::uint32_t args[3] = {message.type, message.command, message.argument};
-    return kit::Record(kPostMessageId, self, args, 3, false);
-}
-
-void ComparePostCommand(test::Context& ctx, PostCommandFn ours, int cases) {
-    static std::uint8_t buffer[kit::kBytes], afterOriginal[kit::kBytes];
-    for (int i = 0; i < cases; ++i) {
-        const std::uint64_t seed = ctx.rng().Next64();
-        const std::uint32_t a = ctx.rng().Next32();
-        const std::uint32_t b = ctx.rng().Next32();
-        auto prepare = [&] {
-            test::Rng fill(seed);
-            fill.Fill(buffer, kit::kBytes);
-            kit::Put(buffer, kVectorTable + ui::element_slot::kPostMessage,
-                     AddressOf(reinterpret_cast<const void*>(&PostMessageStub)));
-            kit::Link(buffer, kThis, kVectorTable);
-        };
-        prepare();
-        const kit::Run x = kit::RunOn(buffer, nullptr, [&](std::uintptr_t base) {
-            return Original_CScreenElement_PostCommand(reinterpret_cast<ui::CScreenElement*>(base + kThis), nullptr, a, b);
-        });
-        std::memcpy(afterOriginal, buffer, kit::kBytes);
-        prepare();
-        const kit::Run y = kit::RunOn(buffer, nullptr, [&](std::uintptr_t base) {
-            return ours(test::AnyPointer(base + kThis), nullptr, a, b);
-        });
-        if (!S3RE_EXPECT_EQ(x.eax, y.eax) || !S3RE_EXPECT(x.calls == y.calls) ||
-            !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  PostCommand case %d", i);
-            return;
-        }
-    }
-}
-
-struct Members {
-    ChildFn addChild = &CScreenGroup_AddChild;
-    ChildFn removeChild = &CScreenGroup_RemoveChild;
-    ChildFn pushModal = test::AnyFunction(&CScreenGroup_PushModal);
-    PostCommandFn postCommand = &CScreenElement_PostCommand;
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kPtrVectorResize, 1>()
-        .This<kPtrListNewLink, 1>()
-        .This<kIsvListInsert, 1>()
-        .Cdecl<kDynamicCast, 5>();
-    test::PatchJump(kBoolListNewLink, reinterpret_cast<const void*>(&BoolLinkStub));
-    const ChildFn originals[3] = {Original_CScreenGroup_AddChild, Original_CScreenGroup_RemoveChild,
-                                  test::AnyFunction(Original_CScreenGroup_PushModal)};
-    const ChildFn mine[3] = {ours.addChild, ours.removeChild, ours.pushModal};
-    const char* names[3] = {"AddChild", "RemoveChild", "PushModal"};
-    for (int k = 0; k < 3; ++k) {
-        kit::Compare(
-            ctx, names[k], cases, GroupSetup,
-            [&](std::uintptr_t base, test::Rng&) { return originals[k](test::AnyPointer(base + kThis), nullptr, test::AnyPointer(Child(base))); },
-            [&](std::uintptr_t base, test::Rng&) { return mine[k](test::AnyPointer(base + kThis), nullptr, test::AnyPointer(Child(base))); }, 0xffffffffu,
-            &Effect);
-    }
-    test::UnpatchJump(kBoolListNewLink);
-    ComparePostCommand(ctx, ours.postCommand, cases);
-}
-
-std::uint32_t __fastcall WrongAddChild(ui::CScreenGroup* group, void* edx, ui::CScreenElement* child) {
-    const auto self = reinterpret_cast<std::uintptr_t>(group);
-    auto& children = Field<watcom::VectorBase>(self, kChildren);
-    const std::uint32_t grow = children.grow;
-    children.grow = 0;  // never grows
-    const std::uint32_t result = CScreenGroup_AddChild(test::AnyPointer(self), edx, child);
-    children.grow = grow;
-    return result;
-}
-std::uint32_t __fastcall WrongRemoveChild(ui::CScreenGroup* group, void* edx, ui::CScreenElement* child) {
-    const auto self = reinterpret_cast<std::uintptr_t>(group);
-    Field<std::uint32_t>(self, kFocus) ^= 1;  // the focus check misses
-    const std::uint32_t result = CScreenGroup_RemoveChild(test::AnyPointer(self), edx, child);
-    Field<std::uint32_t>(self, kFocus) ^= 1;
-    return result;
-}
-void __fastcall WrongPushModal(ui::CScreenGroup*, void*, ui::CScreenElement*) {
-    // Wrong: the element never becomes modal.
-}
-std::uint32_t __fastcall WrongPostCommand(ui::CScreenElement* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return CScreenElement_PostCommand(self, edx, b, a);  // values swapped
-}
-
-}  // namespace
-
-S3RE_TEST(UiGroupChildren_MatchOriginal) {
-    CompareAll(ctx, Members{}, 800);
-}
-
-S3RE_TEST(UiGroupChildren_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 4; ++k) {
-        Members wrong;
-        if (k == 0) {
-            wrong.addChild = test::AnyFunction(&WrongAddChild);
-        } else if (k == 1) {
-            wrong.removeChild = test::AnyFunction(&WrongRemoveChild);
-        } else if (k == 2) {
-            wrong.pushModal = test::AnyFunction(&WrongPushModal);
-        } else {
-            wrong.postCommand = &WrongPostCommand;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 300);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00416f10, ui::CScreenGroup::AddChild);
+S3RE_METHOD(0x00416fe0, ui::CScreenGroup::RemoveChild);
+S3RE_METHOD(0x00417920, ui::CScreenGroup::PushModal);
+S3RE_METHOD(0x00416140, ui::CScreenElement::PostCommand);
 
 }  // namespace s3re::game

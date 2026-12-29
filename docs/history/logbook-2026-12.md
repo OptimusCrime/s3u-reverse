@@ -3,6 +3,23 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-28 (107): downloads, settings, the backlog gone through, the evidence in one place
+- **The portable program downloads** (lobby banner, updates): our own FTP client, `src/portable/system/download_library.cpp`. `check_lobby.py --portable ...
+  --all-banners`: all 20 identical to S3.EXE's. An update is never started, it is a Windows program for S3.EXE.
+- **Two faults found on the way, by the memory checker** (`build_clang.py --check address`): the new code freed each connection twice (the game closes
+  connection and session), which ended the program now and then without a word; and, older, in all 64-bit programs, a PNG with a `pCAL` block wrote past its memory
+  (pointers counted as 4 bytes). The checker's stack part is off now: it crashes by itself on `throw;`, in a program of twenty lines too.
+- **`s3re --settings`** shows and changes what only `SETUPS3.EXE` could; the help pages open where capitals matter (Linux: 24 dead links before, 0 now).
+- The settings' real names in `GameConfig` (`fog_speed`, `scroll_mode`, `build_help`, ...).
+- **The backlog is short now** (`TODO.md`): most of it was outdated. Accepted differences are a reference now, `docs/known_differences.md`.
+- **`evidence/`** (`tools/evidence.py`): what the original did, from eight checkouts in one place, not committed. `simulate.py` finds 46 games there instead of 12: all
+  identical. `tools/check_all_screens.py` runs all 38 sets of pictures (1,585; 22 sets were never made
+  with the original before): **all the same in the portable program.** New: `modifier-keys`, the manual's keys that are held with the mouse (waypoints, patrol,
+  "all of this kind"), Tab and F12. Its first version passed without testing anything, as nothing was selected: read the log of a new script, not only the result.
+- **All 12 menu scripts pass in the portable program.** Two failed at first (`game-end`, `single-player-end`): the kept originals of 11 December were traced without
+  `--trace-skip-local-view`, so they could never match. Made again with S3.EXE, put in with `evidence.py replace`. Checksums don't show such a fault, a run of every check does.
+- 25 scripts that had done their one job deleted (`tools/typing/`, in git before).
+
 ### 2026-12-28 (106): the original and our program in one network game
 - **Our network layer speaks Windows' DirectPlay packets** (`S3RE_NETWORK_PROTOCOL=directplay`; stages 0 to 3 of `docs/original_network_plan.md`):
   `direct_play.cpp` is split into calls, session and transport; `check_directplay.py` passes in all combinations with Windows' objects.

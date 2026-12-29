@@ -16,16 +16,14 @@
 //   +10 uint16 unknown (0)
 //   +12 ...    command payload (size - 12 bytes)
 //
-// The hook logs every announced packet when S3RE_LOG_COMMANDS is set
-// (`s3re_launcher --log-commands`), then runs our reimplementation
-// (net_thread_announce.cpp; s5, a passthrough before), or the original in
-// original mode (S3RE_HOOK_ALWAYS).
+// Every announced packet is logged when S3RE_LOG_COMMANDS is set (`--log-commands`); the function itself:
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/compiler.h"
 #include "system/environment_variables.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,18 +36,9 @@ namespace net {
 struct NetThread;
 }  // namespace net
 
-std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet);
+std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t* packet);
 
 namespace {
-
-using OnNetAnnounceFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* packet);
-
-std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
-                                                         const std::uint8_t* packet);
-
-S3RE_HOOK_ALWAYS(0x0046cbd0, CNetThread_OnNetAnnounce, OnNetAnnounceFn,
-                 Original_CNetThread_OnNetAnnounce, Hooked_CNetThread_OnNetAnnounce);
-
 
 // The announce packet's header (layout in the comment at the top); the
 // command payload follows it.
@@ -73,8 +62,10 @@ bool LogCommands() {
     return value;
 }
 
-std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
-                                                         const std::uint8_t* packet) {
+}  // namespace
+
+std::uint32_t Hooked_CNetThread_OnNetAnnounce(net::NetThread* self,
+                                              const std::uint8_t* packet) {
     if (LogCommands()) {
         AnnounceHeader header;
         std::memcpy(&header, packet, sizeof(header));
@@ -89,12 +80,9 @@ std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(net::NetThread* self, v
                  S3RE_RETURN_ADDRESS(), header.command, size, header.unk03, header.player,
                  header.sequence, step, payload);
     }
-    if (hooks::OriginalMode()) {
-        return Original_CNetThread_OnNetAnnounce(self, edx, packet);
-    }
-    return CNetThread_OnNetAnnounce(self, edx, packet);
+    return CNetThread_OnNetAnnounce(self, packet);
 }
 
-}  // namespace
+S3RE_FUNCTION(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);
 
 }  // namespace s3re::game

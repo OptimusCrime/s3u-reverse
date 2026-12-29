@@ -1,5 +1,5 @@
-// Starting the game directly from a savegame (`s3re_launcher --load-save
-// <file>`, S3RE_LOAD_SAVE), for whole-game checks on late-game states.
+// Starting the game directly from a savegame (`--load-save <file>`,
+// S3RE_LOAD_SAVE), for whole-game checks on late-game states.
 //
 // Tooling, not a reimplementation. The game has no command-line option for
 // loading a savegame, so this drives the game's own code the way the menus
@@ -24,18 +24,13 @@
 //   state comes from the file and --seed has no effect.
 //
 // The launcher passes the save as `-map`, so the menu reaches state 0x14.
-// The hook on Update then, on that first call, loads the savegame instead
+// The tooling around Update then, on that first call, loads the savegame instead
 // and does what the dialog result 10 does (without its 0x497020 check of
 // the installed races), clears the startup map (0x413d50, as Update does
 // after starting a map), and lets Update run on in state 4. If the load
 // fails, the game is ended (exit code 4).
 //
-// Update is reimplemented and verified (game/ui/menu_thread_update.cpp;
-// round c4, verified in the testing round t2), so this hook is an
-// S3RE_HOOK_ALWAYS (it was an S3RE_PASSTHROUGH, then in round c4 an
-// S3RE_HOOK_UNVERIFIED_ALWAYS): installed in every mode, it runs the
-// tooling and then our Update, or the original in original mode (as
-// before: original mode's behaviour is unchanged). The same hook drives the
+// The same place (before Update, game/ui/menu_thread_update.cpp) drives the
 // lobby logon for --lobby-logon (tooling/lobby_start.cpp) and the LAN game
 // for --lan-host / --lan-join (tooling/lan_start.cpp), and the scripted
 // menu runs of --menu-script (tooling/menu_script.cpp).
@@ -44,7 +39,7 @@
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "msvc6/string.h"
 #include "system/c_library.h"
@@ -62,24 +57,14 @@ namespace s3re::game {
 
 namespace {
 
-using LoadSaveGameFn = int(__fastcall*)(void* settings, void* edx, const msvc6::String* path,
-                                        int multiplayer);
-using DrawThreadPostFn = void(__fastcall*)(menus::CDrawThread* self, void* edx, int arg);
-using ClearStartupMapFn = void(__fastcall*)(void* config, void* edx);
-
 }  // namespace
 
-std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
                                                          std::uint32_t redraw);
 
 namespace {
 
-S3RE_HOOK_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn, Original_MenuDrawThread_Update,
-                 MenuDrawThread_UpdateWithTooling);
-
-const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame));
-const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(S3RE_CODE(0x00496c90, MenuDrawThread_ExitMenus));
-const auto Config_ClearStartupMap = reinterpret_cast<ClearStartupMapFn>(S3RE_CODE(0x00413d50, GameConfig_ClearStartMap));
+S3RE_FUNCTION(0x00493880, MenuDrawThread_UpdateWithTooling);
 
 constexpr std::uint32_t kMenuStartupMap = 0x14;
 constexpr std::uint32_t kMenuStartGame = 4;
@@ -93,12 +78,10 @@ std::string SaveToLoad() {
 bool g_handled = false;  // only touched by the menu thread
 
 void LoadSave(menus::CDrawThread* self, const std::string& path) {
-    msvc6::String name{};
-    msvc6::Original_String_Tidy(&name, nullptr, 0);
-    msvc6::Original_String_AssignChars(&name, nullptr, path.c_str(),
-                                       static_cast<std::uint32_t>(path.size()));
-    const int result = GameSettings_LoadSaveGame(&g_gameSettings, nullptr, &name, 0);
-    msvc6::Original_String_Tidy(&name, nullptr, 1);
+    msvc6::String name;
+    name.AssignChars(path.c_str(),
+                     static_cast<std::uint32_t>(path.size()));
+    const int result = g_gameSettings->LoadSaveGame(&name, 0);
     if (result != 0) {
         S3RE_LOG("load-save: GameSettings::LoadSaveGame(%s) failed with %d; ending the game",
                  path.c_str(), result);
@@ -108,13 +91,13 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     S3RE_LOG("load-save: loaded %s; starting the game", path.c_str());
     self->unk144 = -1;
     self->menuState = kMenuStartGame;
-    MenuDrawThread_Post(self, nullptr, 1);
-    Config_ClearStartupMap(&g_config, nullptr);
+    self->ExitMenus(1);
+    g_config->ClearStartMap();
 }
 
 }  // namespace
 
-std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+std::uint32_t MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self,
                                                          std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
         g_handled = true;
@@ -127,10 +110,7 @@ std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* se
     tooling::DriveLanGame(self);     // --lan-host / --lan-join (lan_start.cpp)
     tooling::KeepMenusStepping(self);  // --stay-active (lan_start.cpp)
     tooling::DriveMenuScript(self);    // --menu-script (menu_script.cpp)
-    if (hooks::OriginalMode()) {
-        return Original_MenuDrawThread_Update(self, edx, redraw);
-    }
-    return MenuDrawThread_Update(self, edx, redraw);
+    return MenuDrawThread_Update(self, redraw);
 }
 
 }  // namespace s3re::game

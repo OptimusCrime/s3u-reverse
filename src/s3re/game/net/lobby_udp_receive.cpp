@@ -29,15 +29,10 @@
 #include "game/call.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -47,21 +42,15 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
-                                                std::uint32_t flags, void* from,
-                                                std::uint32_t* fromLength);  // game/net/lobby_winsock.cpp
-std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
-void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
-                                       std::int32_t code);  // game/net/lobby_socket_error.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
+                                     std::uint32_t flags, void* from,
+                                     std::uint32_t* fromLength);  // game/net/lobby_winsock.cpp
+std::uint32_t Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
+void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
+                            std::int32_t code);  // game/net/lobby_socket_error.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -72,240 +61,31 @@ using watcom::VectorBase;
 using lobby::SocketAddress;
 using Senders = watcom::PointerVector<SocketAddress>;
 
-constexpr std::uintptr_t kRecvFrom = 0x005ec990;         // CWinsockLoader::recvfrom (fastcall)
-constexpr std::uintptr_t kLastError = 0x005ec8c0;        // WSAGetLastError wrapper
-constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // (fastcall text, file; line, error)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
 constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uint32_t kSocketError = 0xffffffffu;
 constexpr std::int32_t kLineSocketError = 2486;
-constexpr std::int32_t kLineOutOfMemory = 2492;
-constexpr std::uint32_t kSlotFind = 3;
-constexpr std::uint32_t kFindExact = 0;
-constexpr std::uint32_t kFindIndex = 1;
-constexpr std::uint32_t kFindInsertPosition = 3;
-constexpr std::uintptr_t kFromBelowReturnSlot = 0x64;  // the original's `from` local: return slot - 0x64
-
-#if S3RE_WITH_TESTS
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
-constexpr std::uint32_t kNpos = 0xffffffffu;
-
-void DestroyText(SocketAddress* address) {
-    address->host.Erase(0, kNpos);
-    address->host.Tidy(1);
-}
-
-// Whether the sender list holds an address equal to `from` (through a
-// temporary CSocketAddress).
-bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
-    msvc6::ObjectBytes<SocketAddress> temporary;
-    temporary->ConstructFromSockAddr(from);
-    bool found = false;
-    S3RE_TRY {
-        SocketAddress* key = temporary.get();
-        std::uint32_t index = 0;
-        found = senders->length != 0 && senders->Find(&key, kFindExact, &index) != 0;
-    } S3RE_FINALLY {
-        DestroyText(temporary.get());
-    } S3RE_END;
-    return found;
-}
-
-std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
-    msvc6::ObjectBytes<SocketAddress> temporary;
-    temporary->ConstructFromSockAddr(from);
-    std::uint32_t result = 0;
-    S3RE_TRY {
-        SocketAddress* key = temporary.get();
-        std::uint32_t index = 0;
-        std::int32_t found = -1;
-        if (senders->length != 0 && senders->Find(&key, kFindIndex, &index) != 0) {
-            found = static_cast<std::int32_t>(index);
-        }
-        result = watcom::CheckedIndex(senders, found, [senders] {
-            return senders->Resize(1);
-        });
-    } S3RE_FINALLY {
-        DestroyText(temporary.get());
-    } S3RE_END;
-    return result;
-}
 
 }  // namespace
 
 // Purpose: Receives one datagram on the lobby's UDP socket and returns the
 // sender's address object (added to the session's sender list the first
 // time it is seen).
-std::uint32_t __fastcall Lobby_CUDPSession_Receive(s3re::game::lobby::CUDPSession* self, void* /*edx*/, char* buffer, std::uint32_t length,
-                                                   s3re::game::lobby::SocketAddress** lplpFrom) {
-    // `from` at an address with the original's low byte (the constructor
-    // stores it as the address string's allocator byte).
-    alignas(4) std::uint8_t space[256 + kSockAddrBytes + 4];
-    const auto wanted =
-        msvc6::AllocatorByteFrom(static_cast<const char*>(S3RE_RETURN_ADDRESS_SLOT()) - kFromBelowReturnSlot);
-    std::uint8_t* from = space;
-    while (msvc6::AllocatorByteFrom(from) != wanted) {
-        ++from;
-    }
+std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
+                                          s3re::game::lobby::SocketAddress** lplpFrom) {
+    std::uint8_t from[kSockAddrBytes] = {};
     std::uint32_t fromLength = kSockAddrBytes;
     const std::uint32_t n =
-        S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(self->socket, buffer, length, 0, from, &fromLength);
+        Lobby_Winsock_recvfrom(socket, buffer, length, 0, from, &fromLength);
     if (n == kSocketError) {
-        const std::uint32_t error = S3RE_CALL(kLastError, Lobby_Winsock_WSAGetLastError)();
-        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kRetvalNotSocketError, texts::kLobbyFile,
-                                                             kLineSocketError, error);
+        const std::uint32_t error = Lobby_Winsock_WSAGetLastError();
+        Lobby_ThrowSocketError(texts::kRetvalNotSocketError, texts::kLobbyFile,
+                               kLineSocketError, error);
     }
-    Senders* const senders = &self->senders;
-    if (!IsKnownSender(senders, from)) {
-        void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
-        SocketAddress* address = nullptr;
-        if (block != nullptr) {
-            address = static_cast<SocketAddress*>(block)->ConstructFromSockAddr(from);
-        }
-        *lplpFrom = address;
-        if (address == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLplpFrom, texts::kLobbyFile,
-                                                                 kLineOutOfMemory);
-        }
-        std::uint32_t index = 0;
-        SocketAddress* value = *lplpFrom;
-        if (senders->length != 0) {
-            senders->Find(&value, kFindInsertPosition, &index);
-        }
-        senders->InsertAt(index, &value);
-    }
-    const std::uint32_t index = SenderIndex(senders, from);
-    *lplpFrom = self->senders.Elements()[index];
+    const lobby::SocketAddress sender(from);
+    *lplpFrom = AddSender(&sender);
     return n;
 }
 
-using ReceiveFn = decltype(&Lobby_CUDPSession_Receive);
-S3RE_HOOK(0x005ee5d0, Lobby_CUDPSession_Receive, ReceiveFn, Original_Lobby_CUDPSession_Receive,
-          Lobby_CUDPSession_Receive);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a session at scene 0x100 whose sender list has
-// the fake thiscall vtable (slot 3 records its call; exact lookups find the
-// sender with probability 1/2, the index lookup writes a random index below
-// the length (or fails), the insertion point a random index); 0..4
-// senders at 0x1000 (capacity 0 now and then when empty); recvfrom 0x5ec990
-// is a recording stub that writes a random sockaddr and returns a length
-// (the SOCKET_ERROR case is not generated: WSAGetLastError's stub would see
-// a different ECX); sometimes operator new fails (ThrowOutOfMemory).
-// Compared: EAX, the scene, the heap, the logs and a thrown exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSession = 0x100;
-constexpr std::size_t kSenders = 0x1000;
-constexpr std::size_t kFromOut = 0x1f00;
-
-std::uint8_t g_sockaddr[kSockAddrBytes];
-std::uint32_t g_received = 0;
-std::uint32_t g_choices = 0;
-
-std::uint32_t RecvEffect(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    std::memcpy(Ptr(args[2]), g_sockaddr, kSockAddrBytes);
-    return g_received;
-}
-
-void Compare(test::Context& ctx, ReceiveFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kSession, sizeof(lobby::CUDPSession));
-        rng.Fill(initial.data() + kFromOut, 4);
-        const std::uint32_t count = rng.Below(5);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            const std::uint32_t v = 0x7000 + 0x10 * i;
-            std::memcpy(initial.data() + kSenders + 4 * i, &v, 4);
-        }
-        rng.Fill(g_sockaddr, sizeof(g_sockaddr));
-        const std::uint32_t received = rng.Below(600);
-        const std::uint32_t choices = rng.Next32();
-        const bool noCapacity = count == 0 && rng.Chance(1, 2);
-        test::scene::RunOptions options;
-        if (rng.Chance(1, 10)) {
-            options.failAllocation = 0;
-        }
-        auto run = [&](ReceiveFn f) {
-            g_received = received;
-            g_choices = choices;
-            test::CalleeStubs stubs;
-            stubs.Install<4, kRecvFrom>(&RecvEffect);
-            test::scene::ThisSlot(kSlotFind * 4, 3);
-            test::scene::ThisSlot(4, 1);
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    test::scene::Current().thisResult = [](std::uint32_t slot, std::uint32_t self,
-                                                           std::uint32_t* args) -> std::uint32_t {
-                        if (slot != kSlotFind * 4) {
-                            return 0;
-                        }
-                        const auto* v = static_cast<const VectorBase*>(Ptr(self));
-                        const std::uint32_t mode = args[1];
-                        auto* index = static_cast<std::uint32_t*>(Ptr(args[2]));
-                        const std::uint32_t pick = (g_choices >> (mode * 4)) & 0xf;
-                        if (mode == kFindExact) {
-                            return pick & 1;
-                        }
-                        if (v->length == 0 || (mode == kFindIndex && (pick & 3) == 0)) {
-                            return 0;
-                        }
-                        *index = pick % (v->length + (mode == kFindInsertPosition ? 1 : 0));
-                        return 1;
-                    };
-                    auto* p = reinterpret_cast<lobby::CUDPSession*>(test::scene::ScenePtr(kSession));
-                    p->senders.vtable = test::scene::ThisVtableAddress();
-                    p->senders.unk04 = 0;
-                    p->senders.data = noCapacity ? 0 : test::scene::ScenePtr(kSenders);
-                    p->senders.capacity = noCapacity ? 0 : 8;
-                    p->senders.filled = static_cast<std::int32_t>(count);
-                    p->senders.length = count;
-                    p->senders.grow = 5;
-                    const std::uint32_t r =
-                        f(reinterpret_cast<s3re::game::lobby::CUDPSession*>(p), nullptr, reinterpret_cast<char*>(test::scene::ScenePtr(0x1800)), 512,
-                          reinterpret_cast<SocketAddress**>(test::scene::ScenePtr(kFromOut)));
-                    test::scene::Current().thisResult = nullptr;
-                    return r;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_Lobby_CUDPSession_Receive);
-        test::scene::Current().thisResult = nullptr;
-        const test::scene::Result b = run(ours);
-        test::scene::Current().thisResult = nullptr;
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "UdpReceive", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the received length is one more.
-std::uint32_t __fastcall WrongReceive(s3re::game::lobby::CUDPSession* self, void* edx, char* buffer, std::uint32_t length,
-                                      SocketAddress** lplpFrom) {
-    return Lobby_CUDPSession_Receive(self, edx, buffer, length, lplpFrom) + 1;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyUdpReceive_MatchOriginal) {
-    Compare(ctx, &Lobby_CUDPSession_Receive, 2000);
-}
-
-S3RE_TEST(LobbyUdpReceive_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReceive, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x005ee5d0, lobby::CUDPSession::Receive);
 
 }  // namespace s3re::game

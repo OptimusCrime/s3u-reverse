@@ -30,9 +30,7 @@
 // don't use EAX.
 
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -137,195 +135,48 @@ void SetRequest(CGameData* world, std::uint32_t buildingId, std::uint8_t bit, st
 
 }  // namespace
 
-using BuildingFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-
 // Purpose: Withdraws one kind of request a building has made (one of four request bits), keeping the
 // player's request counters right. Names are provisional.
-void __fastcall CGameData_ClearBuildingFlag02(CGameData* world, void*, std::uint32_t b) {
-    ClearRequest(world, b, kRequest02, kCounter02);  // 0x4df490
+void CGameData::ClearBuildingFlag02(std::uint32_t b) {
+    ClearRequest(this, b, kRequest02, kCounter02);  // 0x4df490
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void __fastcall CGameData_ClearBuildingFlag04(CGameData* world, void*, std::uint32_t b) {
-    ClearRequest(world, b, kRequest04, kCounter04);  // 0x4df510
+void CGameData::ClearBuildingFlag04(std::uint32_t b) {
+    ClearRequest(this, b, kRequest04, kCounter04);  // 0x4df510
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void __fastcall CGameData_ClearBuildingFlag08(CGameData* world, void*, std::uint32_t b) {
-    ClearRequest(world, b, kRequest08, kCounter08);  // 0x4df590
+void CGameData::ClearBuildingFlag08(std::uint32_t b) {
+    ClearRequest(this, b, kRequest08, kCounter08);  // 0x4df590
 }
 // Purpose: Withdraws another kind of building request (see ClearBuildingFlag02).
-void __fastcall CGameData_ClearBuildingFlag10(CGameData* world, void*, std::uint32_t b) {
-    ClearRequest(world, b, kRequest10, kCounter10);  // 0x4df610
+void CGameData::ClearBuildingFlag10(std::uint32_t b) {
+    ClearRequest(this, b, kRequest10, kCounter10);  // 0x4df610
 }
 // Purpose: Makes one kind of request for a building (e.g. 'needs a worker'), if the player doesn't have too
 // many open already, and counts it. Names are provisional.
-void __fastcall CGameData_SetBuildingFlag02(CGameData* world, void*, std::uint32_t b) {
-    SetRequest(world, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
+void CGameData::SetBuildingFlag02(std::uint32_t b) {
+    SetRequest(this, b, kRequest02, kCounter02, Condition::BoardsMissingDiffer);  // 0x4df690
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void __fastcall CGameData_SetBuildingFlag04(CGameData* world, void*, std::uint32_t b) {
-    SetRequest(world, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
+void CGameData::SetBuildingFlag04(std::uint32_t b) {
+    SetRequest(this, b, kRequest04, kCounter04, Condition::StonesMissingDiffer);  // 0x4df730
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void __fastcall CGameData_SetBuildingFlag08(CGameData* world, void*, std::uint32_t b) {
-    SetRequest(world, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
+void CGameData::SetBuildingFlag08(std::uint32_t b) {
+    SetRequest(this, b, kRequest08, kCounter08, Condition::None);  // 0x4df7d0
 }
 // Purpose: Makes another kind of building request (see SetBuildingFlag02).
-void __fastcall CGameData_SetBuildingFlag10(CGameData* world, void*, std::uint32_t b) {
-    SetRequest(world, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
+void CGameData::SetBuildingFlag10(std::uint32_t b) {
+    SetRequest(this, b, kRequest10, kCounter10, Condition::BuildupIsOne);  // 0x4df850
 }
 
-S3RE_HOOK(0x004df490, CGameData_ClearBuildingFlag02, decltype(&CGameData_ClearBuildingFlag02),
-          Original_CGameData_ClearBuildingFlag02, CGameData_ClearBuildingFlag02);
-S3RE_HOOK(0x004df510, CGameData_ClearBuildingFlag04, decltype(&CGameData_ClearBuildingFlag04),
-          Original_CGameData_ClearBuildingFlag04, CGameData_ClearBuildingFlag04);
-S3RE_HOOK(0x004df590, CGameData_ClearBuildingFlag08, decltype(&CGameData_ClearBuildingFlag08),
-          Original_CGameData_ClearBuildingFlag08, CGameData_ClearBuildingFlag08);
-S3RE_HOOK(0x004df610, CGameData_ClearBuildingFlag10, decltype(&CGameData_ClearBuildingFlag10),
-          Original_CGameData_ClearBuildingFlag10, CGameData_ClearBuildingFlag10);
-S3RE_HOOK(0x004df690, CGameData_SetBuildingFlag02, decltype(&CGameData_SetBuildingFlag02),
-          Original_CGameData_SetBuildingFlag02, CGameData_SetBuildingFlag02);
-S3RE_HOOK(0x004df730, CGameData_SetBuildingFlag04, decltype(&CGameData_SetBuildingFlag04),
-          Original_CGameData_SetBuildingFlag04, CGameData_SetBuildingFlag04);
-S3RE_HOOK(0x004df7d0, CGameData_SetBuildingFlag08, decltype(&CGameData_SetBuildingFlag08),
-          Original_CGameData_SetBuildingFlag08, CGameData_SetBuildingFlag08);
-S3RE_HOOK(0x004df850, CGameData_SetBuildingFlag10, decltype(&CGameData_SetBuildingFlag10),
-          Original_CGameData_SetBuildingFlag10, CGameData_SetBuildingFlag10);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestBuildings = 2000;
-constexpr std::size_t kTestWorld = offsetof(CGameData, buildings) + (kTestBuildings + 1) * sizeof(Building) + 0x100;
-
-// Runs random cases of one setter or clearer on biased building and player
-// state, comparing the building and player records after every case and the
-// whole world now and then.
-void CompareBuildingFlag(test::Context& ctx, BuildingFn original, BuildingFn candidate,
-                         int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t index = 1 + ctx.rng().Below(kTestBuildings);
-        auto building = [&](CGameData* w) -> Building& { return w->buildings[index]; };
-        const std::uint8_t player = static_cast<std::uint8_t>(
-            ctx.rng().Chance(1, 20) ? ctx.rng().Below(256) : ctx.rng().Below(20));
-        const auto flags = static_cast<std::uint8_t>(ctx.rng().Next32() & (ctx.rng().Chance(1, 2) ? 0x1f : 0xff));
-        worlds.Both([&](CGameData* w) {
-            building(w).owner = player;
-            building(w).request_flags = flags;
-        });
-        // Pile lookups that match half the time.
-        for (int which = 0; which < 2; ++which) {
-            const auto pile = static_cast<std::uint16_t>(ctx.rng().Next32());
-            const std::uint8_t value = static_cast<std::uint8_t>(ctx.rng().Below(4));
-            const std::uint8_t amount =
-                ctx.rng().Chance(1, 2) ? value : static_cast<std::uint8_t>(ctx.rng().Below(4));
-            worlds.Both([&](CGameData* w) {
-                building(w).piles[which] = pile;
-                (which == 0 ? building(w).site.boards_missing : building(w).site.stones_missing) = value;
-                w->piles[pile].amount = amount;
-            });
-        }
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Below(3));
-        worlds.Both([&](CGameData* w) { building(w).buildup = buildup; });
-        // Counters around the interesting values.
-        const auto requests =
-            static_cast<std::uint16_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : 7 + ctx.rng().Below(5));
-        worlds.Both([&](CGameData* w) { w->players[player].settler_lists[kRequestCount] = requests; });
-        for (std::size_t counter : {kCounter02, kCounter04, kCounter08, kCounter10}) {
-            const auto value =
-                static_cast<std::uint16_t>(ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : 0x7e + ctx.rng().Below(5));
-            worlds.Both([&](CGameData* w) { w->players[player].settler_lists[counter] = value; });
-        }
-
-        original(worlds.original(), nullptr, index);
-        candidate(worlds.ours(), nullptr, index);
-        bool same = worlds.SameField(ctx, building) &&
-                    worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->players[player]; });
-        if (i % 256 == 255) {
-            same = same && worlds.Checkpoint(ctx);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: building %u, player %u", i, index, player);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: the "first time" marker handling is missing (plain counter + 1).
-void __fastcall WrongSetBuildingFlag08(CGameData* world, void*, std::uint32_t index) {
-    Building& building = world->buildings[index];
-    Player& player = PlayerOf(world, building);
-    const std::uint16_t requests = player.settler_lists[kRequestCount];
-    if (requests >= kMaxRequestCount || (building.request_flags & kFlagEnabled) == 0) {
-        return;
-    }
-    if ((building.request_flags & kRequestBits) == 0) {
-        player.settler_lists[kRequestCount] = static_cast<std::uint16_t>(requests + 1);
-    }
-    if ((building.request_flags & kRequest08) != 0) {
-        return;
-    }
-    building.request_flags = static_cast<std::uint8_t>(building.request_flags | kRequest08);
-    player.settler_lists[kCounter08] = static_cast<std::uint16_t>(player.settler_lists[kCounter08] + 1);
-}
-
-// Wrong: no reset of a counter that drops to 0x80.
-void __fastcall WrongClearBuildingFlag02(CGameData* world, void*, std::uint32_t index) {
-    Building& building = world->buildings[index];
-    std::uint8_t flags = building.request_flags;
-    if ((flags & kRequest02) == 0) {
-        return;
-    }
-    Player& player = PlayerOf(world, building);
-    flags = static_cast<std::uint8_t>(flags & ~kRequest02);
-    building.request_flags = flags;
-    if ((flags & kRequestBits) == 0) {
-        player.settler_lists[kRequestCount] = static_cast<std::uint16_t>(player.settler_lists[kRequestCount] - 1);
-    }
-    player.settler_lists[kCounter02] = static_cast<std::uint16_t>(player.settler_lists[kCounter02] - 1);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_ClearBuildingFlag02_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_ClearBuildingFlag02, &CGameData_ClearBuildingFlag02, 20000);
-}
-S3RE_TEST(CGameData_ClearBuildingFlag02_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildingFlag(probe, Original_CGameData_ClearBuildingFlag02, &WrongClearBuildingFlag02, 5000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_ClearBuildingFlag04_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_ClearBuildingFlag04, &CGameData_ClearBuildingFlag04, 20000);
-}
-S3RE_TEST(CGameData_ClearBuildingFlag08_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_ClearBuildingFlag08, &CGameData_ClearBuildingFlag08, 20000);
-}
-S3RE_TEST(CGameData_ClearBuildingFlag10_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_ClearBuildingFlag10, &CGameData_ClearBuildingFlag10, 20000);
-}
-S3RE_TEST(CGameData_SetBuildingFlag02_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_SetBuildingFlag02, &CGameData_SetBuildingFlag02, 20000);
-}
-S3RE_TEST(CGameData_SetBuildingFlag04_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_SetBuildingFlag04, &CGameData_SetBuildingFlag04, 20000);
-}
-S3RE_TEST(CGameData_SetBuildingFlag08_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_SetBuildingFlag08, &CGameData_SetBuildingFlag08, 20000);
-}
-S3RE_TEST(CGameData_SetBuildingFlag08_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildingFlag(probe, Original_CGameData_SetBuildingFlag08, &WrongSetBuildingFlag08, 5000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_SetBuildingFlag10_MatchesOriginal) {
-    CompareBuildingFlag(ctx, Original_CGameData_SetBuildingFlag10, &CGameData_SetBuildingFlag10, 20000);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004df490, CGameData::ClearBuildingFlag02);
+S3RE_METHOD(0x004df510, CGameData::ClearBuildingFlag04);
+S3RE_METHOD(0x004df590, CGameData::ClearBuildingFlag08);
+S3RE_METHOD(0x004df610, CGameData::ClearBuildingFlag10);
+S3RE_METHOD(0x004df690, CGameData::SetBuildingFlag02);
+S3RE_METHOD(0x004df730, CGameData::SetBuildingFlag04);
+S3RE_METHOD(0x004df7d0, CGameData::SetBuildingFlag08);
+S3RE_METHOD(0x004df850, CGameData::SetBuildingFlag10);
 
 }  // namespace s3re::game

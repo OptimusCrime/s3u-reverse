@@ -10,38 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CFTPThread* __fastcall CFTPThread_ConstructFile(s3re::game::menus::CFTPThread* self, void* edx, const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
-s3re::game::menus::CFTPThread* __fastcall CFTPThread_ConstructFiles(s3re::game::menus::CFTPThread* self, void* edx, const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
-void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void* edx);
-std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void* edx);
-s3re::msvc6::String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, s3re::msvc6::String* result);
-std::uint32_t __fastcall CFTPThread_GetError(const s3re::game::menus::CFTPThread* self, void* edx);
-std::uint8_t __fastcall Menu_FtpByte8C(s3re::game::menus::CFTPThread* self, void* edx);
+std::uint32_t CFTPThread_GetError(const s3re::game::menus::CFTPThread* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::menus {
 
-__forceinline s3re::game::menus::CFTPThread* CFTPThread::ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00464df0, s3re::game::CFTPThread_ConstructFile)(this, nullptr, url, value, owner, mostDerived);
-}
-__forceinline s3re::game::menus::CFTPThread* CFTPThread::ConstructFiles(const s3re::msvc6::String* url, const s3re::watcom::VectorBase* files, const s3re::watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00464a10, s3re::game::CFTPThread_ConstructFiles)(this, nullptr, url, files, sizes, owner, mostDerived);
-}
-__forceinline void CFTPThread::CloseConnection() {
-    return S3RE_CALL(0x004653d0, s3re::game::Menu_FtpCloseHandle)(this, nullptr);
-}
-__forceinline std::uint32_t CFTPThread::Position() {
-    return S3RE_CALL(0x004653a0, s3re::game::Menu_FtpPosition)(this, nullptr);
-}
-__forceinline s3re::msvc6::String* CFTPThread::ResponseText(s3re::msvc6::String* result) {
-    return S3RE_CALL(0x004653f0, s3re::game::Menu_FtpResponseText)(this, nullptr, result);
-}
 __forceinline std::uint32_t CFTPThread::GetError() const {
-    return S3RE_CALL(0x00412360, s3re::game::CFTPThread_GetError)(this, nullptr);
-}
-__forceinline std::uint8_t CFTPThread::IsDone() const {
-    return S3RE_CALL(0x004653c0, s3re::game::Menu_FtpByte8C)(const_cast<CFTPThread*>(this), nullptr);
+    return s3re::game::CFTPThread_GetError(this);
 }
 
 }  // namespace s3re::game::menus

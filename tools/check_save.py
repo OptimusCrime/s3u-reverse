@@ -20,7 +20,7 @@ whole-game check for every replaced function the late game calls. The
 original's trace is cached (tools/trace_cache.py), so usually only our code
 runs. Runs use --fast (src/s3re/tooling/fast.cpp) unless --no-fast. Prints
 which replacements were called and writes the call counts to
-build/x86/bin/<build>/save-check/<save>-calls.tsv; if the traces are
+<our program's folder>/save-check/<save>-calls.tsv; if the traces are
 identical, it also merges them into re/whole_game_calls.csv (source
 save:<savegame file name>, see tools/whole_game.py) unless --no-record.
 
@@ -149,10 +149,10 @@ def main():
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--host", action="store_true", default=True,
                         help="with --against-original: our run in s3re_host.exe (s3re_launcher --host: none "
-                             "of S3.EXE's code runs; docs/standalone_plan.md)")
-    parser.add_argument("--build", default="Debug")
+                             "of S3.EXE's code runs; docs/history/standalone_plan.md)")
+    parser.add_argument("--build", default="x64/Release")
     parser.add_argument("--no-record", action="store_true",
                         help="don't merge the call counts into re/whole_game_calls.csv")
     trace_cache.add_arguments(parser)

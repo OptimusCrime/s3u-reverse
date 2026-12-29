@@ -32,173 +32,47 @@
 //   With it: as OnLanButton with command 8, the text 0x90016 (s1 and s2
 //   both _Tidy(true), s2 first) and, after the message box, erase and
 //   _Tidy(true) as before.
-// The allocator bytes of message, s1 and s2 are uninitialized frame bytes
-// in the original (0 in ours); they never leave the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: only the stubbed-out callees could throw (S3.EXE's operator
 // new returns null); ours destroys the live strings like the original's
 // states (~string 0x401b60).
 
 #include "game/call.h"
-#include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-// msvc6/crt_strings.cpp
-void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
-// msvc6/string.cpp
-bool __fastcall String_Grow(String* self, void*, std::uint32_t n, std::uint32_t trim);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);
-std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);
-// graphics/graphics_helpers.cpp
-// ui/main_menu_serial.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kHasDirectPlay = 0x004120e0;      // GameConfig::HasDirectPlay
-constexpr std::uintptr_t kInternetAllowed = 0x00412100;    // GameConfig::Byte39
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;  // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
-constexpr std::uintptr_t kMemmove = 0x0061e860;            // the CRT's memmove
 
 constexpr std::uint32_t kCommandLan = 7;       // PostCommand's command (the main menu's result)
 constexpr std::uint32_t kCommandInternet = 8;
 constexpr std::uint32_t kTextNoDirectPlay = 0x90016;  // raw-ok: a text id (probably "DirectPlay is missing")
 constexpr std::uint32_t kTextNoInternet = 0x900db;    // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xFFFFFFFFu;  // TextAddress's second argument
-constexpr std::uint32_t kWhole = 0xFFFFFFFFu;    // a literal length, not npos
 constexpr std::uint32_t kMessageBoxOk = 1;
-constexpr std::uint8_t kSharedCount = 0;     // reference count byte: not shared
-constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
-void Tidy(String* s, std::uint32_t built) {
-    s->Tidy(built);
-}
-
-// An empty string (its allocator byte an uninitialized frame byte in the original).
-void MakeEmpty(String* s) {
-    s->allocator = 0;
-    Tidy(s, 0);
-}
-
-// How the text's copy into `message` is made.
-enum class CopyKind { kAssign, kConstructor };
-
-// message = the text (through s1 = text and its copy s2).
-void FillMessage(String* message, const char* text, CopyKind kind) {
-    String first;
-    MakeEmpty(&first);
-    S3RE_TRY {
-        first.AssignChars(text,
-                                                           static_cast<std::uint32_t>(std::strlen(text)));
-        String second;
-        const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
-        if (kind == CopyKind::kAssign) {
-            MakeEmpty(&second);
-        }
-        S3RE_TRY {
-            if (kind == CopyKind::kAssign) {
-                second.AssignSubstr(&first, 0, kWhole);
-            } else {
-                second.FromSubstr(&first, 0, kWhole, &allocator);
-            }
-            message->AssignSubstr(&second, 0, g_stringNpos.get());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                second.Destroy();
-            }
-        } S3RE_END;
-        Tidy(&second, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            first.Destroy();
-        }
-    } S3RE_END;
-    Tidy(&first, 1);  // OnLanButton's inline release does the same
-}
-
-// How the message's erase(0, npos) is inlined: OnLanButton inlines _Split
-// and _Eos too, OnInternetButton calls them.
-enum class EraseKind { kAllInline, kCalls };
-
-// message.erase(0, npos), inlined (0x475fcf..0x476059, 0x476203..0x47625c).
-void EraseMessage(String* message, EraseKind kind) {
-    if (kind == EraseKind::kCalls) {
-        message->Split();
-    } else if (message->ptr != nullptr) {
-        char* const old = message->ptr;
-        const auto count = static_cast<std::uint8_t>(old[-1]);
-        if (count != kSharedCount && count != kFrozenCount) {
-            Tidy(message, 1);
-            message->AssignChars(old, static_cast<std::uint32_t>(std::strlen(old)));
-        }
+// The text in a message box.
+void ShowText(const CMainMenu* menu, std::uint32_t textId) {
+    String message;
+    if (const char* const text = menu->graphics->TextAddress(textId, kAnyRace)) {
+        message.FromText(text);
     }
-    const std::uint32_t npos = g_stringNpos.get();
-    const std::uint32_t n = message->len < npos ? message->len : npos;
-    if (n == 0) {
-        return;
-    }
-    S3RE_CALL(kMemmove, msvc6::Crt_memmove)(message->ptr, message->ptr + n, message->len - n);
-    const std::uint32_t length = message->len - n;
-    if (message->Grow(length, 0)) {
-        if (kind == EraseKind::kCalls) {
-            message->Eos(length);
-        } else {
-            message->len = length;
-            message->ptr[length] = 0;
-        }
-    }
-}
-
-// The text in a message box; `message` is left erased.
-void ShowText(const CMainMenu* menu, String* message, std::uint32_t textId, CopyKind kind, EraseKind erase) {
-    const char* text = (menu->graphics)->TextAddress(textId, kAnyRace);
-    MakeEmpty(message);
-    S3RE_TRY {
-        if (text != nullptr) {
-            FillMessage(message, text, kind);
-        }
-        (menu->draw_thread)
-            ->ShowMessageBox(message,
-                             kMessageBoxOk);
-        EraseMessage(message, erase);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message->Destroy();
-        }
-    } S3RE_END;
+    menu->draw_thread->ShowMessageBox(&message, kMessageBoxOk);
 }
 
 // With DirectPlay: the serial number check, then the menu's command.
@@ -216,170 +90,32 @@ bool ConfigFlag(std::uint32_t value) {
     return (value & 0xff) != 0;
 }
 
-// OnLanButton's end: the erased message's buffer released inline.
-std::uint32_t ReleaseMessage(String* message) {
-    if (message->ptr == nullptr) {
-        return 0;
-    }
-    auto* count = &message->ReferenceCount();
-    if (*count == kSharedCount || *count == kFrozenCount) {
-        return msvc6::GameOperatorDelete(count);
-    }
-    *count = static_cast<std::uint8_t>(*count - 1);
-    return msvc6::ByteOverLeftover(message->ptr, *count);
-}
-
 }  // namespace
 
 // Purpose: The main menu's LAN button: opens the network game screens when
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
-std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+std::uint32_t CMainMenu::OnLanButton(ui::CScreenElement*/*sender*/) {
     if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        return StartNetwork(self, kCommandLan);
+        return StartNetwork(this, kCommandLan);
     }
-    String message;
-    ShowText(self, &message, kTextNoDirectPlay, CopyKind::kAssign,
-             EraseKind::kAllInline);
-    return ReleaseMessage(&message);
+    ShowText(this, kTextNoDirectPlay);
+    return 0;
 }
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
-    const CMainMenu* menu = self;
-    String message;
+void CMainMenu::OnInternetButton(ui::CScreenElement*/*sender*/) {
     if (!ConfigFlag(g_config.get().Byte39())) {
-        ShowText(menu, &message, kTextNoInternet, CopyKind::kConstructor, EraseKind::kCalls);
+        ShowText(this, kTextNoInternet);
     } else if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        StartNetwork(self, kCommandInternet);
-        return;
+        StartNetwork(this, kCommandInternet);
     } else {
-        ShowText(menu, &message, kTextNoDirectPlay, CopyKind::kAssign, EraseKind::kCalls);
-    }
-    Tidy(&message, 1);
-}
-
-using OnButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00475e70, CMainMenu_OnLanButton, decltype(&CMainMenu_OnLanButton), Original_CMainMenu_OnLanButton, CMainMenu_OnLanButton);
-S3RE_HOOK(0x004760b0, CMainMenu_OnInternetButton,decltype(&CMainMenu_OnInternetButton), Original_CMainMenu_OnInternetButton,
-          CMainMenu_OnInternetButton);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the menu in the scene with its vbptr (to a table in
-// the scene); the sender random. Recording stubs: HasDirectPlay, Byte39 and
-// CheckSerialNumber (random), TextAddress (a scene text or null),
-// ShowMessageBox (logs the string, and sometimes marks its buffer shared
-// (count 1..3) or frozen, so that the erase splits it and the release
-// takes its other branches), PostCommand. The string functions are the
-// real ones over the scene's heap. Compared: EAX, the scene, the heap and
-// all calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTable = 0x40;
-constexpr std::size_t kTexts = 0x100;
-
-std::uint32_t ShowStub(const std::uint32_t* args) {
-    auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-    scene::Log({0x5751u, s->len, scene::Norm(scene::Address(s->ptr)), args[1]});
-    for (std::uint32_t i = 0; s->ptr != nullptr && i <= s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
-    }
-    test::Rng& rng = scene::Current().rng;
-    if (s->ptr != nullptr && rng.Chance(1, 3)) {
-        s->ptr[-1] = rng.Chance(1, 4) ? static_cast<char>(kFrozenCount) : static_cast<char>(1 + rng.Below(3));
-    }
-    return rng.Next32();
-}
-
-void Compare(test::Context& ctx, const char* name, OnButtonFn original, OnButtonFn ours, int cases) {
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, 0x100 + 4 * fill.Below(32));
-        const std::uint32_t length = fill.Below(40);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kTexts + k] = static_cast<std::uint8_t>(0x20 + fill.Below(0x5f));
-        }
-        s[kTexts + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        auto run = [&](OnButtonFn f) {
-            test::CalleeStubs stubs;
-            auto coin = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 3) ? 0x700u : 0x701u;
-            };
-            auto text = [](game::CGameData* world, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 5) ? 0u
-                                                         : scene::Address(world) + static_cast<std::uint32_t>(kTexts);
-            };
-            auto show = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                return ShowStub(args);
-            };
-            stubs.Install<0, kHasDirectPlay>(coin);
-            stubs.Install<0, kInternetAllowed>(coin);
-            stubs.Install<0, kCheckSerialNumber>(coin);
-            stubs.Install<2, kTextAddress>(text);
-            stubs.Install<2, kShowMessageBox>(show);
-            stubs.Install<2, kPostCommand>();
-            return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
-        };
-        const scene::Result a = run(original);
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, name, i)) {
-            break;
-        }
+        ShowText(this, kTextNoDirectPlay);
     }
 }
 
-// Wrong: the Internet button posts the LAN command.
-std::uint32_t __fastcall WrongOnInternetButton(CMainMenu* self, void*, std::uint32_t sender) {
-    if (ConfigFlag(g_config.get().Byte39()) && ConfigFlag(g_config.get().HasDirectPlay())) {
-        return StartNetwork(self, kCommandLan);
-    }
-    CMainMenu_OnInternetButton(self, nullptr, sender);
-    return 0;
-}
-
-// Wrong: the LAN button shows the Internet text.
-std::uint32_t __fastcall WrongOnLanButton(CMainMenu* self, void*, std::uint32_t) {
-    if (ConfigFlag(g_config.get().HasDirectPlay())) {
-        return StartNetwork(self, kCommandLan);
-    }
-    String message;
-    ShowText(self, &message, kTextNoInternet, CopyKind::kAssign,
-             EraseKind::kAllInline);
-    return ReleaseMessage(&message);
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuNetwork_MatchOriginal) {
-    Compare(ctx, "CMainMenu_OnLanButton", Original_CMainMenu_OnLanButton, &CMainMenu_OnLanButton, 1500);
-    Compare(ctx, "CMainMenu_OnInternetButton", test::AnyFunction(Original_CMainMenu_OnInternetButton), test::AnyFunction(&CMainMenu_OnInternetButton), 1500);
-}
-
-S3RE_TEST(MainMenuNetwork_ComparisonDetectsWrongImplementation) {
-    test::Context lan(ctx.name(), 1, /*quiet=*/true);
-    Compare(lan, "CMainMenu_OnLanButton", Original_CMainMenu_OnLanButton, &WrongOnLanButton, 300);
-    S3RE_EXPECT(lan.failures() > 0);
-    test::Context internet(ctx.name(), 1, /*quiet=*/true);
-    Compare(internet, "CMainMenu_OnInternetButton", test::AnyFunction(Original_CMainMenu_OnInternetButton), &WrongOnInternetButton, 300);
-    S3RE_EXPECT(internet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00475e70, CMainMenu::OnLanButton);
+S3RE_METHOD(0x004760b0, CMainMenu::OnInternetButton);
 
 }  // namespace s3re::game

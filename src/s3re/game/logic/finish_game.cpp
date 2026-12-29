@@ -22,10 +22,7 @@
 #include "game/texts.h"
 #include "game/world.h"
 #include "game/framework/app_thread.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -34,12 +31,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 
-constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // thiscall (message, wParam, lParam)
 constexpr std::uint32_t kMessageGameFinished = 0x801;      // probably "show the end-of-game screen"
 constexpr std::int32_t kRanks = 20;
 
@@ -89,150 +83,18 @@ void PostToApp(std::uint32_t message) {
 
 // Purpose: Ends the game: computes every player's final score and ranking
 // (for the statistics screen) and tells the application to leave the game.
-void __fastcall CLogicThread_FinishGame(CLogicThread* self, void*) {
-    if (self->game_finished != 0) {
-        GameDebugLog(texts::kFinishGameCancelled);
+void CLogicThread::FinishGame() {
+    if (game_finished != 0) {
+        DebugLog(texts::kFinishGameCancelled);
         return;
     }
-    GameDebugLog(texts::kFinishGameCalled);
-    self->game_finished = 1;
+    DebugLog(texts::kFinishGameCalled);
+    game_finished = 1;
     ComputeScores();
-    RankPlayers(self->world);
+    RankPlayers(world);
     PostToApp(kMessageGameFinished);
 }
 
-using FinishGameFn = decltype(&CLogicThread_FinishGame);
-S3RE_HOOK(0x0053e720, CLogicThread_FinishGame, FinishGameFn, Original_CLogicThread_FinishGame,
-          CLogicThread_FinishGame);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the player info table (S3.EXE data) gets random ranks and fields
-// (the names are left alone and the table is restored afterwards), the
-// world's players random active flags; PostThreadMessage is a recording
-// stub, DebugLog is captured. Compared: the table, the thread, the calls,
-// the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kThreadBytes = sizeof(CLogicThread);
-constexpr std::size_t kStatisticsWords = sizeof(PlayerStatistics) / sizeof(std::int32_t);
-
-struct Outcome {
-    std::vector<std::uint8_t> table;
-    std::vector<std::uint8_t> thread;
-    std::vector<test::StubCall> calls;
-    std::vector<DebugLogCall> logs;
-};
-
-void RandomTable(test::Rng& rng) {
-    for (PlayerInfo& info : g_playerInfo.get()) {
-        info.unk00 = static_cast<std::int32_t>(rng.Next32());
-        info.rank = rng.Chance(2, 3) ? 0 : (rng.Chance(1, 2) ? rng.Range(1, 20) : static_cast<std::int32_t>(rng.Next32()));
-        for (std::size_t k = 0; k < kStatisticsWords; ++k) {
-            info.stats.words()[k] = rng.Chance(1, 3) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 50);
-        }
-        if (rng.Chance(1, 4)) {
-            info.stats.score = 0;
-        }
-    }
-    if (rng.Chance(1, 3)) {  // equal scores
-        for (PlayerInfo& info : g_playerInfo.get()) {
-            for (std::int32_t* counter = &info.stats.houses_left; counter <= &info.stats.kills; ++counter) {
-                *counter = 1;
-            }
-        }
-    }
-}
-
-Outcome Run(FinishGameFn function, const std::vector<std::uint8_t>& table, const std::vector<std::uint8_t>& thread,
-            CGameData* world) {
-    Outcome out;
-    std::memcpy(&g_playerInfo.get(), table.data(), table.size());
-    out.thread = thread;
-    CLogicThread* t = reinterpret_cast<CLogicThread*>(out.thread.data());
-    t->world = world;
-    test::CalleeStubs stubs;
-    stubs.Install<3, kPostThreadMessage>();
-    DebugLogRecorder logs;
-    function(t, nullptr);
-    out.calls = stubs.Take();
-    out.logs = logs.Take();
-    out.table.resize(table.size());
-    std::memcpy(out.table.data(), &g_playerInfo.get(), table.size());
-    return out;
-}
-
-void CompareFinishGame(test::Context& ctx, FinishGameFn candidate, int cases) {
-    constexpr std::size_t kTableBytes = sizeof(PlayerInfo) * layout::kPlayers;
-    std::vector<std::uint8_t> saved(kTableBytes);
-    std::memcpy(saved.data(), &g_playerInfo.get(), kTableBytes);
-    test::WorldPair worlds(ctx, offsetof(CGameData, players) + sizeof(layout::Player) * layout::kPlayers);
-    for (int i = 0; i < cases; ++i) {
-        for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
-            worlds.original()->players[p].active =
-                ctx.rng().Chance(1, 3) ? 0 : static_cast<std::int32_t>(ctx.rng().Next32() | 1);
-        }
-        RandomTable(ctx.rng());
-        std::vector<std::uint8_t> table(kTableBytes);
-        std::memcpy(table.data(), &g_playerInfo.get(), kTableBytes);
-        std::vector<std::uint8_t> thread(kThreadBytes);
-        ctx.rng().Fill(thread.data(), kThreadBytes);
-        reinterpret_cast<CLogicThread*>(thread.data())->game_finished =
-            static_cast<std::uint8_t>(ctx.rng().Chance(1, 5) ? ctx.rng().Below(256) : 0);
-        const Outcome expected = Run(Original_CLogicThread_FinishGame, table, thread, worlds.original());
-        const Outcome actual = Run(candidate, table, thread, worlds.original());
-        bool same = S3RE_EXPECT_MEM_EQ(expected.table.data(), actual.table.data(), kTableBytes);
-        same &= S3RE_EXPECT_MEM_EQ(expected.thread.data(), actual.thread.data(), kThreadBytes);
-        same &= S3RE_EXPECT(expected.calls == actual.calls);
-        same &= S3RE_EXPECT(expected.logs == actual.logs);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            break;
-        }
-    }
-    std::memcpy(&g_playerInfo.get(), saved.data(), kTableBytes);
-}
-
-// Wrong: on equal scores the first player wins.
-void __fastcall WrongFinishGame(CLogicThread* self, void* edx) {
-    if (self->game_finished != 0) {
-        CLogicThread_FinishGame(self, edx);
-        return;
-    }
-    GameDebugLog(texts::kFinishGameCalled);
-    self->game_finished = 1;
-    ComputeScores();
-    for (std::int32_t rank = 1; rank <= kRanks; ++rank) {
-        std::uint32_t best = 0;
-        std::int32_t winner = -1;
-        for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
-            const PlayerInfo& info = g_playerInfo[p];
-            if (info.rank == 0 && self->world->players[p].active != 0 &&
-                (winner == -1 ? ScoreOf(info) >= best : ScoreOf(info) > best)) {
-                best = ScoreOf(info);
-                winner = static_cast<std::int32_t>(p);
-            }
-        }
-        if (winner != -1) {
-            g_playerInfo[winner].rank = rank;
-        }
-    }
-    PostToApp(kMessageGameFinished);
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_FinishGame_MatchesOriginal) {
-    CompareFinishGame(ctx, &CLogicThread_FinishGame, 2000);
-}
-
-S3RE_TEST(CLogicThread_FinishGame_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFinishGame(probe, &WrongFinishGame, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0053e720, CLogicThread::FinishGame);
 
 }  // namespace s3re::game

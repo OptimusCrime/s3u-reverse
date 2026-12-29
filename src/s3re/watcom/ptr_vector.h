@@ -31,7 +31,6 @@
 //     inlined in many loops (see screen_element.cpp); all copies behave
 //     like this one.
 
-#include "common/word_size.h"
 #include "game/class_types.h"
 #include "watcom/same_container.h"
 #include <cstdint>
@@ -50,9 +49,7 @@ struct VectorVirtuals;
 struct PtrVector {
     std::uintptr_t vtable;
     std::uint32_t unk04;
-#if S3RE_64BIT()
     std::uint32_t pad0c;
-#endif
     void* data;  // the element block (null: none)
     std::uint32_t capacity;
     std::int32_t filled;
@@ -69,21 +66,17 @@ struct PtrVector {
         return Bytes() + index * elementSize;
     }
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Index(std::int32_t index);
     std::uint32_t Resize(std::uint32_t n);
     std::uint32_t ResizeClampLength(std::uint32_t n);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(PtrVector) == 0x18, "must match the game's layout");
 
-using PtrVectorResizeFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::uint32_t n);
-using PtrVectorIndexFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::int32_t index);
-
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void* edx, std::int32_t index);
+using PtrVectorResizeFn = std::uint32_t (PtrVector::*)(std::uint32_t n);
 
 // The entry operator[](index) returns, after the index check above (which
 // may grow the vector). The address is computed with 32-bit wrap-around, as

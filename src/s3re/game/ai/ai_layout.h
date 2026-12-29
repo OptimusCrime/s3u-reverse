@@ -98,7 +98,6 @@ constexpr std::uint16_t kNoteActive = 0x0004;      // in ComputerPlayer::active_
 
 #pragma pack(push, 1)
 struct BlackBoardNote {
-    S3RE_GAME_HEAP_OPERATORS
     BlackBoardNote();                             // 0x5801b0
     virtual ~BlackBoardNote() noexcept(false);    // 0x565590; slot 0: 0x5655a0, the derived classes' 0x56f6b0
     virtual void DeleteThis();                    // slot 1: 0x56faf0
@@ -116,16 +115,17 @@ struct BlackBoardNote {
     std::uint16_t requester;      // 0x16 kind of the agent that made the note (0x551270), or kNoAgent; 0x582480 reports to its slot 9
     std::uint16_t handler;        // 0x18 kind of the agent that took the note (its slot 3); 0x582510 calls its slot 10
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ClearFlags(std::uint32_t bits);
     std::uint32_t ExecuteAtHandler();
-    s3re::game::ai::BlackBoardNote* FindChildOfType(std::uint32_t type);
+    BlackBoardNote* FindChildOfType(std::uint32_t type);
     std::uint32_t HasFlags(std::uint32_t bits);
     void Init(std::uint32_t type);
     void MarkDispatched();
     void ReportToRequester(std::uint32_t result, std::uint32_t value);
     void ResetLinks();
     std::uint32_t SetFlags(std::uint32_t bits);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 #pragma pack(pop)
@@ -187,7 +187,7 @@ enum class NoteType : std::uint16_t {
 constexpr std::uint16_t kAgentDone = 100;  // AX of kTakeNote / kWorkOnNote that ends the handler loop (one handler per type anyway)
 constexpr std::uint16_t kNoAgent = 0xffff;
 
-// BLACK_BOARD_AGENT: a real C++ virtual class (docs/virtual_classes_plan.md),
+// BLACK_BOARD_AGENT: a real C++ virtual class (docs/history/virtual_classes_plan.md),
 // slots in the original's order (re/classes.json, vtable 0x65a828). It is
 // abstract: slot 2 is `_purecall`. The derived classes have no destructor of
 // their own in the original (all share the deleting destructor 0x56fad0,
@@ -195,7 +195,6 @@ constexpr std::uint16_t kNoAgent = 0xffff;
 // upper half of EAX return it as a dword; the callers use AX.
 #pragma pack(push, 1)
 struct BlackBoardAgent {
-    S3RE_GAME_HEAP_OPERATORS
     BlackBoardAgent();                                              // inlined in AI::CreateAgent 0x56f6d0
     virtual ~BlackBoardAgent() noexcept(false);                     // 0x56fac0; slot 0: 0x56faa0, the derived classes' 0x56fad0
     virtual void DeleteThis();                                      // slot 1: 0x56faf0
@@ -401,28 +400,25 @@ struct ComputerPlayer : framework::CObject {
     s3re::game::ai::AiAreaNode* data;                                // 0x778 (the current node of that list)
     std::uint32_t area;                                // 0x77c the current node's economy area (node word +8; a tile area id, 0x551a70)
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t ActivateNote(std::uint32_t id);
-    std::uint32_t ActivateNoteOf(s3re::game::ai::BlackBoardNote* note);
+    std::uint32_t ActivateNoteOf(BlackBoardNote* note);
     void AddActiveNote(std::uint32_t id);
-    void AddAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
-    std::uint32_t AddNote(s3re::game::ai::BlackBoardNote* noteAddress, std::uint32_t parent, const s3re::game::ai::BlackBoardAgent* requesterAddress);
-    std::uint32_t AddNoteUnder(s3re::game::ai::BlackBoardNote* note, const s3re::game::ai::BlackBoardNote* parentAddress, const s3re::game::ai::BlackBoardAgent* requester);
+    void AddAgent(BlackBoardAgent* agentAddress);
+    std::uint32_t AddNote(BlackBoardNote* noteAddress, std::uint32_t parent, const BlackBoardAgent* requesterAddress);
+    std::uint32_t AddNoteUnder(BlackBoardNote* note, const BlackBoardNote* parentAddress,
+                               const BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
     void AddRootNote(std::uint32_t id);
-    s3re::game::ai::ComputerPlayer* Construct(s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
     void DeactivateNote(std::uint32_t id);
-    void DeactivateNoteOf(s3re::game::ai::BlackBoardNote* note);
-    void DeleteAgent(s3re::game::ai::BlackBoardAgent* agentAddress);
+    void DeactivateNoteOf(BlackBoardNote* note);
+    void DeleteAgent(BlackBoardAgent* agentAddress);
     void DeleteDoomedNotes();
     std::uint32_t DeleteNote(std::uint32_t id);
-    s3re::game::ai::ComputerPlayer* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
-    void DispatchNote(s3re::game::ai::BlackBoardNote* noteAddress);
+    void DispatchNote(BlackBoardNote* noteAddress);
     void DispatchPendingNotes();
     std::uint32_t DoomNote(std::uint32_t id);
     void DoomNoteId(std::uint32_t id);
-    void DoomNoteOf(s3re::game::ai::BlackBoardNote* note);
+    void DoomNoteOf(BlackBoardNote* note);
     void Init();
     void InitAiGlobals();
     void RaiseBuildPriorities();
@@ -436,7 +432,9 @@ struct ComputerPlayer : framework::CObject {
     void Step();
     void UpdateBlackboard();
     void WorkOnNextActiveNote();
-    void WorkOnNote(const s3re::game::ai::BlackBoardNote* noteAddress);
+    void WorkOnNote(const BlackBoardNote* noteAddress);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, root_notes) == 0x004);
@@ -581,12 +579,13 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     std::uint16_t meaderies;            // 0x9c Amazon
     std::uint16_t laboratories;         // 0x9e Amazon
 
-    // <generated methods: python tools/class_methods.py gen>
     void AdjustSoldierShares();
     void ConsiderBuildings();
     void DemolishSurplusResidence();
     void PromoteSoldiers();
     void UpdateMaterialShortages();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 #pragma pack(pop)
@@ -675,11 +674,9 @@ struct AiGroupOrders {
     AiGroupPosition gather_positions[layout::kPlayers][kUnitGroups];  // 0x1db0
     AiGroupPosition gather_offsets[kUnitGroups];                 // 0x20d0 added to the gather position
 
-    // <generated methods: python tools/class_methods.py gen>
     void AssignIdleUnits(std::uint32_t player);
     std::uint32_t AssignMage(std::uint32_t player, std::uint32_t mage);
     std::uint32_t AssignSoldier(std::uint32_t player, std::uint32_t soldier);
-    void AttackEnemyCatapults(std::uint32_t player);
     std::uint32_t CountSpareGroups(std::uint32_t player);
     std::uint32_t CountSpareSoldiers(std::uint32_t player);
     void DisbandWeakGroups();
@@ -692,6 +689,10 @@ struct AiGroupOrders {
     void RebuildAssignedSettlers();
     void ReturnGroupHome(std::uint32_t player, std::uint32_t group);
     void SendHunter(std::uint32_t player, std::uint32_t prey);
+
+    void AttackEnemyCatapults(std::uint32_t player);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(offsetof(AiGroupOrders, group_flags) == 0x320);
@@ -849,17 +850,16 @@ struct AiLandEvaluation {
     std::uint32_t cursor_y;        // 0x154
     AiGridCell* cells;         // 0x158 the grid
 
-    // <generated methods: python tools/class_methods.py gen>
     void AddArea(std::uint32_t area, std::uint32_t player);
-    s3re::game::ai::AiLandEvaluation* Construct();
+    AiLandEvaluation* Construct();
     void Destroy();
     void EvaluateAllCells();
     void EvaluateCell(std::uint32_t cellX, std::uint32_t cellY);
-    void FillAreaSiteLists(s3re::game::ai::AiArea* record, std::uint32_t player);
+    void FillAreaSiteLists(AiArea* record, std::uint32_t player);
     void FreeGrid();
-    s3re::game::ai::AiGridCell* GridCell(std::uint32_t x, std::uint32_t y);
-    s3re::game::ai::AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
-    s3re::game::ai::AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
+    AiGridCell* GridCell(std::uint32_t x, std::uint32_t y);
+    AiGridCell* GridCellOfTile(std::uint32_t x, std::uint32_t y);
+    AiGridCell* GridCellWrapped(std::uint32_t x, std::uint32_t y);
     void GridSumAround(std::uint32_t x, std::uint32_t y);
     std::uint32_t HasBuildingTypeNear(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);
     void Init();
@@ -870,6 +870,8 @@ struct AiLandEvaluation {
     void ResetGrid();
     void SumAllCells();
     void UpdateNextCells();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
@@ -910,14 +912,18 @@ struct AiCommandSender {
     std::uint8_t battle_spells[4][3];  // 0x00 per race the spell of battle-spell slot k (0x590870 fills it)
     std::uint8_t message[12];          // 0x0c the command being sent (0x21, id, size, ...)
 
-    // <generated methods: python tools/class_methods.py gen>
-    void InitBattleSpellSlots();
     void QueueChangeGarrison(std::uint32_t player, std::uint32_t building, std::uint32_t op);
-    void SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-    void SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x, std::uint32_t y);
+    void SendCastSpell(std::uint32_t player, std::uint32_t priest, std::uint32_t slot, std::uint32_t x,
+                       std::uint32_t y);
+    void SendConvertCarriers(std::uint32_t player, std::uint32_t kind, std::uint32_t count, std::uint32_t x,
+                             std::uint32_t y);
     void SendMoveGroup(std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);
     void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
     void SendPatrolSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);
+
+    void InitBattleSpellSlots();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(offsetof(AiCommandSender, message) == 0x0c);
@@ -935,16 +941,17 @@ struct WrappedPos {
     std::uint32_t unk08;   // +0x8 cleared by SetPosition
     std::uint32_t unk0c;   // +0xc cleared by SetPosition
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Advance(std::uint32_t direction, std::uint32_t countArg);
-    s3re::game::ai::WrappedPos* Construct();
-    s3re::game::ai::WrappedPos* ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
+    WrappedPos* Construct();
+    WrappedPos* ConstructXywh(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint16_t Distance(std::uint32_t x, std::uint32_t y);
     void SetPosition(std::uint32_t x, std::uint32_t y);
     void SetSize(std::uint32_t width, std::uint32_t height);
     void Step(std::uint32_t direction);
     void Wrap();
     std::uint32_t WrapCoords(std::int16_t* x, std::int16_t* y);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(WrappedPos) == 16);
@@ -967,12 +974,13 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     std::uint32_t skip_check;     // 0x44 0 after Init; non-zero: WorkOnNote 0x576530 clears it and moves on without checking the position
     std::uint32_t military;       // 0x48 1 if the building needs a military site (AI_SiteKindOf == 3)
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CheckAndImproveSite();
     std::uint32_t CheckSite(const void* xArg, const void* yArg);
     void Init(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
     std::uint32_t NextSpiralPosition();
     std::uint32_t PlaceBuilding();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 #pragma pack(pop)
@@ -1053,19 +1061,20 @@ struct SiteTree {
     std::uint8_t unk09[3];
     std::uint32_t size;       // 0x0c
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ai::SiteTree* Construct(const std::uint8_t* pred, const std::uint8_t* alloc);
-    void Copy(const s3re::game::ai::SiteTree* other);
-    s3re::game::ai::SiteTree* CopyConstruct(const s3re::game::ai::SiteTree* other);
-    s3re::game::ai::SiteTreeNode* CopySubtree(s3re::game::ai::SiteTreeNode* node, s3re::game::ai::SiteTreeNode* parent);
+    SiteTree* Construct(const std::uint8_t* pred, const std::uint8_t* alloc);
+    void Copy(const SiteTree* other);
+    SiteTree* CopyConstruct(const SiteTree* other);
+    SiteTreeNode* CopySubtree(SiteTreeNode* node, SiteTreeNode* parent);
     void Destruct();
-    s3re::game::ai::SiteTreeNode** EraseIterator(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
-    void EraseSubtree(s3re::game::ai::SiteTreeNode* node);
+    SiteTreeNode** EraseIterator(SiteTreeNode** out, SiteTreeNode* where);
+    void EraseSubtree(SiteTreeNode* node);
     void Init();
-    s3re::game::ai::SiteTreeNode** begin(s3re::game::ai::SiteTreeNode** out);
-    s3re::game::ai::SiteTreeNode** clear();
-    s3re::game::ai::SiteTreeNode** erase(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* where);
-    s3re::game::ai::SiteTreeNode** erase_range(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
+    SiteTreeNode** begin(SiteTreeNode** out);
+    SiteTreeNode** clear();
+    SiteTreeNode** erase(SiteTreeNode** out, SiteTreeNode* where);
+    SiteTreeNode** erase_range(SiteTreeNode** out, SiteTreeNode* first, SiteTreeNode* last);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(SiteTree, head) == 0x04);

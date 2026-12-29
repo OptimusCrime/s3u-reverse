@@ -8,40 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Load(s3re::game::framework::CSoundEffect* self, void* edx, s3re::game::framework::CSoundFile* file, std::uint32_t unused);
-std::int32_t __fastcall DirectX_CSoundEffect_Play(s3re::game::framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(s3re::game::framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Restore(s3re::game::framework::CSoundEffect* self, void* edx);
-void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void* edx);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CSoundEffect* CSoundEffect::Construct() {
-    return S3RE_CALL(0x005c2aa0, s3re::game::DirectX_CSoundEffect_Construct)(this, nullptr);
-}
-__forceinline void CSoundEffect::Destroy() {
-    return S3RE_CALL(0x005c2b00, s3re::game::DirectX_CSoundEffect_Destroy)(this, nullptr);
-}
-__forceinline void CSoundEffect::Load(s3re::game::framework::CSoundFile* file, std::uint32_t unused) {
-    return S3RE_CALL(0x005c2ba0, s3re::game::DirectX_CSoundEffect_Load)(this, nullptr, file, unused);
-}
-__forceinline std::int32_t CSoundEffect::Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags) {
-    return S3RE_CALL(0x005c2fc0, s3re::game::DirectX_CSoundEffect_Play)(this, nullptr, volume, pan, flags);
-}
-__forceinline std::uint32_t CSoundEffect::PurgeStoppedDuplicates() {
-    return S3RE_CALL(0x005c3210, s3re::game::DirectX_CSoundEffect_PurgeStoppedDuplicates)(this, nullptr);
-}
-__forceinline std::uint32_t CSoundEffect::Restore() {
-    return S3RE_CALL(0x005c2d20, s3re::game::DirectX_CSoundEffect_Restore)(this, nullptr);
-}
-__forceinline void CSoundEffect::Unload() {
-    return S3RE_CALL(0x005c2ce0, s3re::game::DirectX_CSoundEffect_Unload)(this, nullptr);
-}
 
 }  // namespace s3re::game::framework

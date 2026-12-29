@@ -30,19 +30,32 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
    that `simulate.py`, `check_screens.py`, `check_menus.py` and `check_films.py` need neither S3.EXE's code nor the
    32-bit build. Pictures and savegames of the original hold its art: they stay out of the repository.
    A git tag marks the last version that can be compared function by function.
-   **Complete (2026-12-28) but for the tag:** `tools/evidence.py` keeps it all in `evidence/`; the checks look there first. Complete: traces (46 games),
+   **Complete (2026-12-28):** `tools/evidence.py` keeps it all in `evidence/`; the checks look there first. Complete: traces (46 games),
    menu scripts (12), films (`tools/indeo/hashes-win32.txt`), pictures as listed by `tools/check_all_screens.py`. Network and lobby games need a running
-   S3.EXE: so the finished launcher and DLL are kept as well (`evidence.py keep-programs`, into `evidence/programs/`), and S3.EXE can be started without their sources.
+   S3.EXE: so the finished launcher and DLL are kept as well (`evidence/programs/`), and S3.EXE can be started without their sources.
    All of it was run that day: in-process tests, the emulator suite with `--full`, simulations, all pictures and menus with the portable program.
-   The tag is set right before step 5, as findings of the user's long game may still change the code; `python tools/evidence.py check` before it.
+   The tag is `last-32bit` (2026-12-29, right before step 5 came to `main`).
 
 **Then delete:**
 5. The build that runs inside S3.EXE: hooks, launcher, in-process tests, emulator specs.
-   **Ready on the branch `cleanup/drop-32bit`** (2026-12-29, with the first parts of 6 and 7); merged after the long game on the Mac (LOGBOOK, entry 108).
+   **Done 2026-12-29** (291,000 lines). The portable program is byte for byte the one before; the one with Windows' functions has the same
+   functions and sizes. S3.EXE is run by the launcher and DLL kept in `evidence/programs`. `S3RE_FUNCTION(address, function)` and `S3RE_METHOD(address,
+   Class::Method)` say which function stands for an address (they make no code). The tests' names in `re/functions.csv` (`verified_by`) are found in the history.
 6. The compiler's stubs and tables: ordinary C++ objects instead.
+   **Begun 2026-12-29:** the start-up and exit stubs of 3,493 objects nothing reads are deleted (11,386 functions, `re/dropped_functions.txt`); 182 objects are left.
+   Also gone: the constructors' hidden "most derived" argument, the made-up places of virtual bases, the stores of the original's vtables,
+   the string's allocator byte and the frames imitated for it, 41 destructors that only ended the program.
+   **Constructors, destructors and exceptions are C++'s own:** classes, their members and the global objects are built by constructors
+   and freed by destructors, plain `new` and `delete` work for every class (on the game's heap), strings are passed and returned as
+   values, and the last imitated `__finally` is gone. Left: raw storage in a few places (`msvc6::ObjectBytes`, about 20), the element functions of
+   Watcom's vectors (`watcom/vector_elements.cpp`).
+   **To find what nothing uses any more:** `python tools/build_clang.py --check unused --target s3re`, then `python tools/unused_functions.py`.
 
 **Then rewrite, one subsystem at a time, each step proven by the frozen checks:**
 7. Member functions without `__fastcall` and its unused second argument; addresses only in comments that help.
+   **Begun 2026-12-29:** 20,599 calls by address (`S3RE_CALL(address, function)(...)`) are plain calls, 3,262 address constants gone; the
+   machine code is the same. The unused second argument is gone (15,500 places); about 1,670 functions are member functions of their classes, the
+   controls' callbacks take one (`ui::On<&CMessageBox::OnOk>`); no call goes by an address. `tools/class_methods.py` keeps the declarations.
 8. Watcom's containers and Microsoft's 1998 string: the standard library's. (Order of iteration and of equal
    elements is part of the simulation: compare before swapping.)
 9. libpng 1.0.2, zlib 1.1.3, PaintLib: one current library.
@@ -60,8 +73,8 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 
 ## Decided by the user (2026-12-28)
 
-- **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. Until the evidence is frozen and the user's
-  first long game on the Mac is over, it stays: what that game finds is found fastest by comparing functions.
+- **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. It was to stay until the user's first long game on the
+  Mac is over; on 2026-12-29 the user asked for the merge before it. The tag `last-32bit` still builds it, should that game find something to compare.
 - **Enhancements are a switch in the one program, off by default**, not a second build (`docs/enhancements_plan.md`).
 - Which protocol direct network games use by default is decided later (`docs/original_network_plan.md`, stage 7).
 

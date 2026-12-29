@@ -29,16 +29,13 @@
 // The throwers (0x610de0, 0x611050; Win32\Classes.cpp) never return; the
 // original's code after them leaves the function, ours returns as well.
 // Both get an empty std::string as their message; the original's has an
-// allocator byte from an uninitialized local, ours 0 (the string is empty
-// and its allocator is never read; the exception copies it on the way to a
-// fatal error report).
+// allocator byte from an uninitialized local, ours 0.
 
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/memory.h"
 #include "system/program.h"
-#include "test/difftest.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 
@@ -47,16 +44,13 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);  // framework/win32_throwers.cpp
+// Our replacements called here.
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
-
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kThrowHResult = 0x00611050;
 
 constexpr std::uint32_t kUnexpected = 0x8000ffff;  // E_UNEXPECTED
 
@@ -66,22 +60,17 @@ constexpr std::uint32_t kLineProtect = 123;
 constexpr std::uint32_t kLineRestore = 149;
 constexpr std::uint32_t kLineQuery = 159;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const msvc6::String* message);
-using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                         std::uint32_t result, const msvc6::String* message);
-
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kFalse, texts::kDetachFile, line,
-                                                                             error, &message);
+    Win32_ThrowWin32Error(texts::kFalse, texts::kDetachFile, line,
+                                                error, &message);
 }
 
 void ThrowUnexpected(std::uint32_t line) {
     const msvc6::String message{};
-    S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck, texts::kDetachFile, line,
-                                                                    kUnexpected, &message);
+    Win32_ThrowHResult(texts::kErrorCheck, texts::kDetachFile, line,
+                                          kUnexpected, &message);
 }
 
 // A section's characteristics in the program file (IMAGE_SCN_MEM_*).
@@ -101,15 +90,14 @@ void TouchPages(std::uint8_t* begin, const std::uint8_t* end) {
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);
-using DetachMemoryFn = decltype(&Win32_DetachMemory);
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size);
 
-S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachMemory, Win32_DetachMemory);
+S3RE_FUNCTION(0x0061ab60, Win32_DetachMemory);
 
 // Purpose: copies a mapped file's pages into private memory, so the game
 // keeps running when its CD is taken out ("detach" option of the graphics
 // and sound loaders).
-std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
+std::uint32_t Win32_DetachMemory(void* start, std::uint32_t size) {
     if (g_detachPageSize.get() == 0) {
         SystemProperties info;
         DescribeComputer(&info);
@@ -184,7 +172,7 @@ std::uint32_t ReadDword(const std::uint8_t* p, std::uint32_t offset) {
 
 // Purpose: Decides how a section of a module is detached from its medium
 // (code, resources, writable or read-only data, or left alone).
-std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
+std::uint32_t Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
     const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
     if ((flags & kSectionCode) != 0) {
         return kDetachExecutable;
@@ -201,61 +189,6 @@ std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
     return (flags & kSectionReadable) != 0 ? kDetachReadOnly : kDetachSkip;
 }
 
-using SectionFlagFn = decltype(&Win32_GetSectionDetachFlag);
-S3RE_HOOK(0x0061b130, Win32_GetSectionDetachFlag, SectionFlagFn, Original_Win32_GetSectionDetachFlag,
-          Win32_GetSectionDetachFlag);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Random section headers and NT headers (the flags' bits mostly from the
-// four that matter, the addresses sometimes equal). Compared: EAX.
-int CompareSectionFlags(test::Context& ctx, SectionFlagFn candidate, int cases) {
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        std::uint8_t section[0x28];
-        std::uint8_t nt[0x90];
-        ctx.rng().Fill(section, sizeof(section));
-        ctx.rng().Fill(nt, sizeof(nt));
-        std::uint32_t flags = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : (ctx.rng().Below(16) << 28);
-        if (ctx.rng().Chance(1, 4)) {
-            flags |= kSectionDiscardable;
-        }
-        std::memcpy(section + kSectionCharacteristics, &flags, 4);
-        if (ctx.rng().Chance(1, 3)) {
-            std::memcpy(nt + kResourceDirectoryAddress, section + kSectionVirtualAddress, 4);
-        }
-        const std::uint32_t expected = Original_Win32_GetSectionDetachFlag(section, nt);
-        if (!S3RE_EXPECT_EQ(expected, candidate(section, nt))) {
-            ctx.Fail(__FILE__, __LINE__, "  flags 0x%x", flags);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: tests writable before discardable.
-std::uint32_t __fastcall WrongSectionFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
-    const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
-    if ((flags & kSectionCode) == 0 && (flags & kSectionWritable) != 0 &&
-        ReadDword(ntHeaders, kResourceDirectoryAddress) != ReadDword(section, kSectionVirtualAddress)) {
-        return kDetachWritable;
-    }
-    return Win32_GetSectionDetachFlag(section, ntHeaders);
-}
-
-}  // namespace
-
-S3RE_TEST(Win32SectionDetachFlag_MatchOriginal) {
-    CompareSectionFlags(ctx, &Win32_GetSectionDetachFlag, 5000);
-}
-
-S3RE_TEST(Win32SectionDetachFlag_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareSectionFlags(probe, &WrongSectionFlag, 2000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x0061b130, Win32_GetSectionDetachFlag);
 
 }  // namespace s3re::game

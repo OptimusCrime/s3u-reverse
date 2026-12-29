@@ -10,42 +10,14 @@
 
 namespace s3re::game {
 
-void __fastcall CTextSurface_AddFont(s3re::game::CTextSurface* self, void* edx, std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
-void __fastcall CTextSurface_Create(s3re::game::CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
-void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
-void __fastcall CTextSurface_DestroyBitmapAndFonts(s3re::game::CTextSurface* self, void* edx);
-std::uint8_t* __fastcall CTextSurface_Lock(s3re::game::CTextSurface* self, void* edx);
-void __fastcall CTextSurface_Unlock(s3re::game::CTextSurface* self, void* edx);
-std::uint32_t __fastcall CTextSurface_GetPitch(const s3re::game::CTextSurface* self, void* edx);
+std::uint32_t CTextSurface_GetPitch(const s3re::game::CTextSurface* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline void CTextSurface::AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
-    return S3RE_CALL(0x004a7df0, CTextSurface_AddFont)(this, nullptr, font, face, height, bold, italic);
-}
-__forceinline s3re::game::CTextSurface* CTextSurface::Construct() {
-    return S3RE_CALL(0x004a77c0, CTextSurface_Construct)(this, nullptr);
-}
-__forceinline void CTextSurface::Create(std::int32_t width, std::int32_t height) {
-    return S3RE_CALL(0x004a78f0, CTextSurface_Create)(this, nullptr, width, height);
-}
-__forceinline void CTextSurface::Destroy() {
-    return S3RE_CALL(0x004a7860, CTextSurface_Destroy)(this, nullptr);
-}
-__forceinline void CTextSurface::DestroyBitmapAndFonts() {
-    return S3RE_CALL(0x004a7d30, CTextSurface_DestroyBitmapAndFonts)(this, nullptr);
-}
-__forceinline std::uint8_t* CTextSurface::Lock() {
-    return S3RE_CALL(0x004a8bd0, CTextSurface_Lock)(this, nullptr);
-}
-__forceinline void CTextSurface::Unlock() {
-    return S3RE_CALL(0x004a8e00, CTextSurface_Unlock)(this, nullptr);
-}
 __forceinline std::uint32_t CTextSurface::GetPitch() const {
-    return S3RE_CALL(0x00412350, CTextSurface_GetPitch)(this, nullptr);
+    return CTextSurface_GetPitch(this);
 }
 
 }  // namespace s3re::game

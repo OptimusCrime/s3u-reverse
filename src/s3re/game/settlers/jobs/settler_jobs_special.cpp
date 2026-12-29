@@ -21,11 +21,10 @@
 // its cargo loop ends before the first ring scan (only for a race whose
 // cargo count in S3.EXE 0x659654 is 0, i.e. reading past the table).
 
+#include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/settlers/jobs/settler_jobs.h"
-#include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/world.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -378,7 +377,7 @@ JobResult ShipLoadAtHarbour(SettlerContext& ctx) {
 JobResult ShipUnload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    GameDebugLog(texts::kShipUnloads);
+    DebugLog(texts::kShipUnloads);
     if ((s.cargo_amounts01 & 0x0f) != 0) {
         world->DropGoodNear(s.saved_animation & 0xff, s.cargo_amounts01 & 0x0f, s.x, s.y);
         world->SubtractPlayerCounter(s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0f);
@@ -407,10 +406,10 @@ JobResult ShipUnload(SettlerContext& ctx) {
         // Two tiles from the landing's work point, away from the water.
         const Building& b = BuildingOf(ctx);
         const std::uint32_t away = (static_cast<std::uint32_t>(b.dock_direction) + 3) % 6;
-        const std::uint32_t x1 = S3RE_CALL(kNeighbourX, NeighbourX)(b.work_x, away);
-        const std::uint32_t y1 = S3RE_CALL(kNeighbourY, NeighbourY)(b.work_y, away);
-        x = S3RE_CALL(kNeighbourX, NeighbourX)(x1, away);
-        y = S3RE_CALL(kNeighbourY, NeighbourY)(y1, away);
+        const std::uint32_t x1 = NeighbourX(b.work_x, away);
+        const std::uint32_t y1 = NeighbourY(b.work_y, away);
+        x = NeighbourX(x1, away);
+        y = NeighbourY(y1, away);
     });
     s.counter = 0;
     return JobResult::Next;
@@ -481,13 +480,13 @@ std::uint32_t ShipTileSettler(SettlerContext& ctx, const Building& b) {
     const std::uint32_t away = (static_cast<std::uint32_t>(b.dock_direction) + 3) % 6;
     const std::uint32_t workY = b.work_y;
     ctx.frame.slot14 = workY;
-    const std::uint32_t x1 = S3RE_CALL(kNeighbourX, NeighbourX)(b.work_x, away);
+    const std::uint32_t x1 = NeighbourX(b.work_x, away);
     ctx.frame.slot20 = x1;
-    const std::uint32_t y1 = S3RE_CALL(kNeighbourY, NeighbourY)(workY, away);
+    const std::uint32_t y1 = NeighbourY(workY, away);
     ctx.frame.slot14 = y1;
-    const std::uint32_t x2 = S3RE_CALL(kNeighbourX, NeighbourX)(x1, away);
+    const std::uint32_t x2 = NeighbourX(x1, away);
     ctx.frame.slot20 = x2;
-    const std::uint32_t y2 = S3RE_CALL(kNeighbourY, NeighbourY)(y1, away);
+    const std::uint32_t y2 = NeighbourY(y1, away);
     ctx.frame.slot14 = y2;
     return TileAt(ctx.world, x2, y2).settler;
 }
@@ -713,14 +712,14 @@ JobResult ThiefSteal(SettlerContext& ctx) {
         s.job = Job::UnitWalk;
         s.walk_state = 3;
         s.counter = 0;
-        GameDebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x),
+        DebugLog(texts::kThiefNoPile, ctx.number, static_cast<std::uint32_t>(s.x),
                      static_cast<std::uint32_t>(s.y));
     } else {
         ctx.frame.slot30 = pileNumber;
         const std::uint8_t good = Value(PileAt(world, pileNumber).good);
         ctx.frame.slot5c = (ctx.frame.slot5c & 0xffffff00u) | good;
         if ((world->StealGoodFromPile(pileNumber) & 0xff) == 0) {
-            GameDebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
+            DebugLog(texts::kThiefStealFail, ctx.number, static_cast<std::uint32_t>(s.x),
                          static_cast<std::uint32_t>(s.y));
         } else {
             s.slot = good;
@@ -1189,7 +1188,7 @@ JobResult GongProduction(SettlerContext& ctx) {
         const std::uint32_t cx = static_cast<std::uint32_t>(g_extraTilesCentre[3][0]);
         const std::uint32_t cy = static_cast<std::uint32_t>(g_extraTilesCentre[3][1]);
         world->CreateSevenTileUnit(Value(SettlerType::Catapult), s.owner, b.x + cx, b.y + cy);
-        GameDebugLog(texts::kGongProduction, static_cast<std::uint32_t>(s.owner));
+        DebugLog(texts::kGongProduction, static_cast<std::uint32_t>(s.owner));
         b.kind_bytes[kOrderState] = 0;
         const std::uint32_t y = b.y + static_cast<std::uint32_t>(g_extraTilesCentre[3][1]);
         const std::uint32_t x = b.x + static_cast<std::uint32_t>(g_extraTilesCentre[3][0]);
@@ -1316,404 +1315,3 @@ JobResult RunSpecialJobs(SettlerContext& ctx) {
 }
 
 }  // namespace s3re::game::settler_jobs
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (harness: settler_jobs_test.h)
-// ---------------------------------------------------------------------------
-
-namespace s3re::game {
-
-namespace {
-
-using settler_jobs::BuildingAt;
-using settler_jobs::PileAt;
-using settler_jobs::SettlerAt;
-using settler_jobs::testing::CaseSetup;
-using settler_jobs::testing::FamilyTest;
-using Job = SettlerJob;
-
-constexpr Job kSpecialJobs[] = {Job::SwordsmanInTower,
-                                Job::PikemanInTower,
-                                Job::ShipBeingBuilt,
-                                Job::OnBoard,
-                                Job::SevenTileUnitPart,
-                                Job::DonkeyLoad,
-                                Job::DonkeyUnload,
-                                Job::ShipLoad,
-                                Job::ShipUnload,
-                                Job::ShipyardGoIn,
-                                Job::ShipyardFetch,
-                                Job::ShipyardTakeBoard,
-                                Job::ShipyardTakeIron,
-                                Job::ShipyardLeaveWithBoard,
-                                Job::ShipyardLeaveWithIron,
-                                Job::ShipyardBuild,
-                                Job::ShipyardLeaveSlipway,
-                                Job::ShipyardBackIn,
-                                Job::HealerGoIn,
-                                Job::HealerWait,
-                                Job::HealerHeal,
-                                Job::HealerHealed,
-                                Job::Shoot,
-                                Job::ThiefChoosePile,
-                                Job::ThiefSteal,
-                                Job::ThiefReturned,
-                                Job::BeekeeperGoIn,
-                                Job::BeekeeperSearch,
-                                Job::BeekeeperLeaveToPlaceHive,
-                                Job::BeekeeperPlaceHive,
-                                Job::BeekeeperHivePlaced,
-                                Job::BeekeeperLeaveToHarvest,
-                                Job::BeekeeperHarvest,
-                                Job::BeekeeperHarvested,
-                                Job::BeekeeperHome,
-                                Job::BeekeeperStore,
-                                Job::BeekeeperEndRound,
-                                Job::AlchemistGoIn,
-                                Job::AlchemistStart,
-                                Job::AlchemistTakeInput1,
-                                Job::AlchemistTakeInput1Again,
-                                Job::AlchemistWork1,
-                                Job::AlchemistTakeInput2,
-                                Job::AlchemistWork2,
-                                Job::AlchemistRoll,
-                                Job::AlchemistStoreGold,
-                                Job::AlchemistStoreIron,
-                                Job::AlchemistStoreBoth,
-                                Job::AlchemistStoreNothing,
-                                Job::AlchemistEndRound,
-                                Job::MeadMakerGoIn,
-                                Job::MeadMakerStart,
-                                Job::MeadMakerWork1,
-                                Job::MeadMakerTakeInput1,
-                                Job::MeadMakerTakeInput2,
-                                Job::MeadMakerWork2,
-                                Job::MeadMakerStore,
-                                Job::MeadMakerEndRound,
-                                Job::MeadMakerAgain,
-                                Job::GongGoIn,
-                                Job::GongFetch,
-                                Job::GongProduction};
-static_assert(sizeof(kSpecialJobs) / sizeof(kSpecialJobs[0]) == 62);
-// The jobs drawn by the test: all, plus the long handlers once more.
-constexpr Job kSpecialJobsDrawn[] = {Job::SwordsmanInTower,
-                                     Job::PikemanInTower,
-                                     Job::ShipBeingBuilt,
-                                     Job::OnBoard,
-                                     Job::SevenTileUnitPart,
-                                     Job::DonkeyLoad,
-                                     Job::DonkeyUnload,
-                                     Job::ShipLoad,
-                                     Job::ShipUnload,
-                                     Job::ShipyardGoIn,
-                                     Job::ShipyardFetch,
-                                     Job::ShipyardTakeBoard,
-                                     Job::ShipyardTakeIron,
-                                     Job::ShipyardLeaveWithBoard,
-                                     Job::ShipyardLeaveWithIron,
-                                     Job::ShipyardBuild,
-                                     Job::ShipyardLeaveSlipway,
-                                     Job::ShipyardBackIn,
-                                     Job::HealerGoIn,
-                                     Job::HealerWait,
-                                     Job::HealerHeal,
-                                     Job::HealerHealed,
-                                     Job::Shoot,
-                                     Job::ThiefChoosePile,
-                                     Job::ThiefSteal,
-                                     Job::ThiefReturned,
-                                     Job::BeekeeperGoIn,
-                                     Job::BeekeeperSearch,
-                                     Job::BeekeeperLeaveToPlaceHive,
-                                     Job::BeekeeperPlaceHive,
-                                     Job::BeekeeperHivePlaced,
-                                     Job::BeekeeperLeaveToHarvest,
-                                     Job::BeekeeperHarvest,
-                                     Job::BeekeeperHarvested,
-                                     Job::BeekeeperHome,
-                                     Job::BeekeeperStore,
-                                     Job::BeekeeperEndRound,
-                                     Job::AlchemistGoIn,
-                                     Job::AlchemistStart,
-                                     Job::AlchemistTakeInput1,
-                                     Job::AlchemistTakeInput1Again,
-                                     Job::AlchemistWork1,
-                                     Job::AlchemistTakeInput2,
-                                     Job::AlchemistWork2,
-                                     Job::AlchemistRoll,
-                                     Job::AlchemistStoreGold,
-                                     Job::AlchemistStoreIron,
-                                     Job::AlchemistStoreBoth,
-                                     Job::AlchemistStoreNothing,
-                                     Job::AlchemistEndRound,
-                                     Job::MeadMakerGoIn,
-                                     Job::MeadMakerStart,
-                                     Job::MeadMakerWork1,
-                                     Job::MeadMakerTakeInput1,
-                                     Job::MeadMakerTakeInput2,
-                                     Job::MeadMakerWork2,
-                                     Job::MeadMakerStore,
-                                     Job::MeadMakerEndRound,
-                                     Job::MeadMakerAgain,
-                                     Job::GongGoIn,
-                                     Job::GongFetch,
-                                     Job::GongProduction,
-                                     Job::DonkeyLoad,
-                                     Job::DonkeyUnload,
-                                     Job::DonkeyUnload,
-                                     Job::ShipLoad,
-                                     Job::ShipLoad,
-                                     Job::ShipUnload,
-                                     Job::ShipUnload,
-                                     Job::HealerWait,
-                                     Job::HealerWait,
-                                     Job::BeekeeperSearch,
-                                     Job::BeekeeperPlaceHive,
-                                     Job::BeekeeperPlaceHive,
-                                     Job::ShipyardBuild,
-                                     Job::GongProduction,
-                                     Job::GongProduction,
-                                     Job::AlchemistRoll,
-                                     Job::AlchemistStoreGold};
-
-constexpr SettlerType kSpecialTypes[] = {
-    SettlerType::ShipyardWorker, SettlerType::Healer,    SettlerType::Thief,     SettlerType::Beekeeper,
-    SettlerType::Alchemist,      SettlerType::MeadMaker, SettlerType::TradeShip, SettlerType::Ferry,
-    SettlerType::Donkey,         SettlerType::Bowman1,   SettlerType::Bowman3};
-
-// A coordinate within r of v.
-std::uint16_t Near(test::Rng& rng, std::uint32_t v, std::uint32_t r) {
-    return static_cast<std::uint16_t>(v - r + rng.Below(2 * r + 1));
-}
-
-// The settler's building with a trade route (often ending here, its points
-// in the settler's region), ring piles, door piles, the pile under the
-// settler (whose +0xa names the building), flowers / hives / free spots
-// around the work point; players 0..3 in two teams; small map offsets.
-void CustomizeSpecial(CaseSetup& setup, std::uint32_t n) {
-    auto& rng = setup.rng();
-    std::uint16_t sx = 0, sy = 0, building = 0;
-    std::uint8_t owner = 0;
-    setup.Both([&](CGameData* w) {
-        const layout::Settler& s = SettlerAt(w, n);
-        sx = s.x;
-        sy = s.y;
-        building = s.building;
-        owner = s.owner;
-    });
-    static constexpr std::uint8_t kArts[] = {0x21, 0x22, 0x21, 0x22, 0x20, 0x33, 0x34, 0x35, 0x23};
-    const std::uint8_t art =
-        rng.Chance(4, 5) ? kArts[rng.Below(sizeof(kArts))] : static_cast<std::uint8_t>(rng.Below(0x39));
-    const auto buildingOwner = static_cast<std::uint8_t>(rng.Chance(4, 5) ? owner : rng.Below(4));
-    const auto buildup = static_cast<std::uint8_t>(rng.Chance(4, 5) ? 0 : 1);
-    const auto trade = static_cast<std::uint16_t>(1 + rng.Below(20));
-    const auto requests = static_cast<std::uint8_t>(rng.Next32());
-    std::uint8_t kinds[8];
-    for (std::uint8_t& k : kinds) {
-        static constexpr std::uint8_t kValues[] = {0, 1, 2, 3, 0x13, 250, 251, 0x10};
-        k = kValues[rng.Below(sizeof(kValues))];
-    }
-    if (rng.Chance(1, 3)) {  // an ordered gong, all steps done
-        kinds[6] = 0x13;
-        kinds[7] = 0;
-    }
-    const auto dock = static_cast<std::uint16_t>(rng.Chance(9, 10) ? rng.Below(6) : rng.Next32());
-    const std::uint16_t bx = Near(rng, sx, 4), by = Near(rng, sy, 4);
-    const std::uint16_t workX = Near(rng, sx, 3), workY = Near(rng, sy, 3);
-    const std::uint16_t doorX = Near(rng, sx, 3), doorY = Near(rng, sy, 3);
-    const auto next = static_cast<std::uint16_t>(rng.Chance(9, 10) ? rng.Below(2100) : rng.Next32());
-    std::uint16_t ring[6];
-    std::uint8_t ringAmounts[6], ringLeaving[6];
-    for (int k = 0; k < 6; ++k) {
-        ring[k] = static_cast<std::uint16_t>(1 + rng.Below(settler_jobs::testing::kPiles));
-        ringAmounts[k] = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : rng.Below(9));
-        ringLeaving[k] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Below(4));
-    }
-    std::uint16_t route[2][4];
-    const bool atEnd = rng.Chance(3, 4);
-    for (int k = 0; k < 4; ++k) {
-        const bool unset = rng.Chance(1, 4) && !(k == 3 && atEnd);
-        route[0][k] = unset ? 0xffff : Near(rng, sx, 6);
-        route[1][k] = unset ? 0xffff : Near(rng, sy, 6);
-    }
-    if (atEnd) {
-        route[0][3] = sx;
-        route[1][3] = sy;
-    }
-    const bool sameRegion = rng.Chance(4, 5);
-    const bool pileHere = rng.Chance(2, 3);
-    const bool hiveSpot = rng.Chance(1, 2);
-    const auto hiveObject = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 250 + rng.Below(4));
-    const std::uint16_t tilePile = static_cast<std::uint16_t>(1 + rng.Below(settler_jobs::testing::kPiles));
-    const auto tilePileAmount = static_cast<std::uint8_t>(rng.Below(5));
-    const auto tilePileLeaving = static_cast<std::uint8_t>(rng.Below(3));
-    const std::uint16_t doorPileA = setup.PileNumber(), doorPileB = setup.PileNumber();
-    const auto amountA = static_cast<std::uint8_t>(rng.Below(9)), amountB = static_cast<std::uint8_t>(rng.Below(9));
-    const auto slot = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Below(8));
-    const auto good = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : rng.Chance(1, 2) ? 1 : rng.Below(12));
-    struct Spot {
-        std::uint16_t x, y;
-        std::uint8_t object;
-    };
-    Spot spots[6];
-    for (Spot& spot : spots) {
-        static constexpr std::uint8_t kObjects[] = {250, 251, 252, 253, 0x44, 0x4a, 0x52, 0, 247, 0xf8};
-        spot = {Near(rng, workX, 3), Near(rng, workY, 3), kObjects[rng.Below(sizeof(kObjects))]};
-    }
-    // Soldiers of the settler's player that a healer may take in (at the
-    // door and around the work point), and a ship on the shipyard's ship
-    // tile (two steps from the work point, away from the landing).
-    const std::uint32_t away = (static_cast<std::uint32_t>(dock) + 3) % 6;
-    const std::uint32_t shipX = settler_jobs::CallStd<settler_jobs::kNeighbourX>(
-        settler_jobs::CallStd<settler_jobs::kNeighbourX>(workX, away), away);
-    const std::uint32_t shipY = settler_jobs::CallStd<settler_jobs::kNeighbourY>(
-        settler_jobs::CallStd<settler_jobs::kNeighbourY>(workY, away), away);
-    struct Patient {
-        std::uint16_t number, x, y;
-        std::uint8_t health;
-        bool idle;
-    };
-    Patient patients[4];
-    for (int k = 0; k < 4; ++k) {
-        patients[k].number = static_cast<std::uint16_t>(7 + rng.Below(settler_jobs::testing::kSettlers - 6));
-        // On one of the ten offsets the healer looks at (offset table below).
-        const std::uint32_t j = next + rng.Below(10);
-        patients[k].x = k == 0 && rng.Chance(1, 2) ? doorX : static_cast<std::uint16_t>(workX + static_cast<std::int32_t>(j % 11) - 5);
-        patients[k].y = k == 0 ? doorY : static_cast<std::uint16_t>(workY + static_cast<std::int32_t>((j / 11) % 11) - 5);
-        patients[k].health = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 100 : rng.Below(100));
-        patients[k].idle = rng.Chance(3, 4);
-    }
-    const auto ship = static_cast<std::uint16_t>(7 + rng.Below(settler_jobs::testing::kSettlers - 6));
-    const std::uint8_t shipType = rng.Chance(1, 2) ? Value(SettlerType::TradeShip) : Value(SettlerType::Ferry);
-    const bool shipThere = rng.Chance(3, 4);
-    const bool shipBuilt = rng.Chance(3, 4);
-    setup.Both([&](CGameData* w) {
-        for (std::uint32_t p = 0; p < 4; ++p) {
-            w->players[p].team = static_cast<std::int32_t>(p & 1);
-        }
-        for (const Patient& p : patients) {
-            layout::Settler& m = SettlerAt(w, p.number);
-            m.owner = owner;
-            m.art = SettlerType::Swordsman1;
-            m.health = p.health;
-            m.job = p.idle ? Job::UnitIdle : Job::Nothing;
-            w->tiles[p.x][p.y].settler = p.number;
-        }
-        if (shipThere && shipX < 768 && shipY < 768) {
-            layout::Settler& m = SettlerAt(w, ship);
-            m.art = static_cast<SettlerType>(shipType);
-            m.job = shipBuilt ? Job::ShipBeingBuilt : Job::SevenTileUnitPart;
-            w->tiles[shipX][shipY].settler = ship;
-        }
-        for (std::uint32_t k = 0; k < 2200; ++k) {
-            layout::MapOffset& o = w->offsets[k];
-            o.dx = static_cast<std::int32_t>(k % 11) - 5;
-            o.dy = static_cast<std::int32_t>((k / 11) % 11) - 5;
-        }
-        layout::Settler& s = SettlerAt(w, n);
-        s.next = next;
-        s.slot = slot;
-        s.good = static_cast<Good>(good);
-        layout::Building& b = BuildingAt(w, building);
-        b.art = static_cast<BuildingType>(art);
-        b.owner = buildingOwner;
-        b.buildup = buildup;
-        b.trade = trade;
-        b.request_flags = requests;
-        for (int k = 0; k < 8; ++k) {
-            b.kind_bytes[k] = kinds[k];
-        }
-        b.dock_direction = dock;
-        b.x = bx;
-        b.y = by;
-        b.work_x = workX;
-        b.work_y = workY;
-        b.door_x = doorX;
-        b.door_y = doorY;
-        b.pile_ring = ring[0];
-        for (int k = 0; k < 6; ++k) {
-            layout::Pile& p = PileAt(w, ring[k]);
-            p.next = ring[(k + 1) % 6];
-            p.amount = ringAmounts[k];
-            p.leaving = ringLeaving[k];
-        }
-        layout::Trade& t = w->trades[trade];
-        const std::uint16_t area = w->tiles[sx][sy].area;
-        const std::uint8_t region = w->tiles[sx][sy].walk_region;
-        for (int k = 0; k < 4; ++k) {
-            t.route_x[k] = route[0][k];
-            t.route_y[k] = route[1][k];
-            if (route[0][k] != 0xffff && sameRegion) {
-                w->tiles[route[0][k]][route[1][k]].area = area;
-                w->tiles[route[0][k]][route[1][k]].walk_region = region;
-            }
-        }
-        w->tiles[sx][sy].object_number = pileHere ? tilePile : 0;
-        if (hiveSpot) {
-            w->tiles[sx][sy].flags &= 0xf6;
-            w->tiles[sx][sy - 2].flags &= 0xf6;
-            w->tiles[sx][sy - 2].object = hiveObject;
-            w->tiles[sx][sy - 2].area = w->tiles[doorX][doorY].area;
-        }
-        layout::Pile& tp = PileAt(w, tilePile);
-        tp.prev = building;
-        PileAt(w, 0).prev = building;  // pile 0 (no pile here) names a building with a sane route too
-        tp.amount = tilePileAmount;
-        tp.leaving = tilePileLeaving;
-        w->tiles[doorX - 1][doorY].object_number = doorPileA;
-        w->tiles[doorX + 1][doorY].object_number = doorPileB;
-        PileAt(w, doorPileA).amount = amountA;
-        PileAt(w, doorPileB).amount = amountB;
-        for (const Spot& spot : spots) {
-            w->tiles[spot.x][spot.y].object = spot.object;
-            w->tiles[spot.x][spot.y].flags &= 0xf6;
-            w->tiles[spot.x][spot.y + 1].object = 0;
-            w->tiles[spot.x][spot.y + 1].flags &= 0xf6;
-            w->tiles[spot.x][spot.y + 1].area = w->tiles[doorX][doorY].area;
-            w->tiles[spot.x][spot.y + 2].area = w->tiles[doorX][doorY].area;
-            w->tiles[spot.x][spot.y + 3].flags &= 0xf6;
-        }
-    });
-}
-
-FamilyTest SpecialFamily() {
-    FamilyTest family{kSpecialJobsDrawn, sizeof(kSpecialJobsDrawn) / sizeof(kSpecialJobsDrawn[0])};
-    family.types = kSpecialTypes;
-    family.typeCount = sizeof(kSpecialTypes) / sizeof(kSpecialTypes[0]);
-    family.customize = &CustomizeSpecial;
-    family.minCompared = 2000;
-    return family;
-}
-
-// Wrong: the alchemist's iron yield (+0x17) is one off after its roll.
-std::uint32_t __fastcall WrongUpdateSettlersYield(CGameData* world, void* edx) {
-    std::vector<std::uint32_t> rolling;
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        if (world->settlers[n].job == Job::AlchemistRoll) {
-            rolling.push_back(n);
-        }
-    }
-    const std::uint32_t result = CGameData_UpdateSettlers(world, edx);
-    for (const std::uint32_t n : rolling) {
-        world->settlers[n].food ^= 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateSettlers_Special_MatchesOriginal) {
-    settler_jobs::testing::CompareUpdateSettlers(ctx, &CGameData_UpdateSettlers, SpecialFamily(), 4000);
-}
-
-S3RE_TEST(CGameData_UpdateSettlers_Special_ComparisonDetectsWrongYield) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    FamilyTest family = SpecialFamily();
-    family.minCompared = 0;
-    settler_jobs::testing::CompareUpdateSettlers(probe, &WrongUpdateSettlersYield, family, 4000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-}  // namespace s3re::game
-#endif  // S3RE_WITH_TESTS

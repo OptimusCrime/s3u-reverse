@@ -8,48 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t font);
-s3re::game::ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void* edx, const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t font);
-void __fastcall CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
-std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void* edx, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* arg4);
-void __fastcall CStaticText_SetColor(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t colour);
-void __fastcall CStaticText_SetFontType(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t fontType);
-void __fastcall CStaticText_SetFormat(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t format);
-void __fastcall CStaticText_SetHighlight(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t highlight);
-void __fastcall CStaticText_SetTextId(s3re::game::ui::CStaticText* self, void* edx, std::uint32_t textId);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CStaticText* CStaticText::Construct(const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t font) {
-    return S3RE_CALL(0x0041c3e0, s3re::game::CStaticText_Construct)(this, nullptr, rect, text, font);
-}
-__forceinline s3re::game::ui::CStaticText* CStaticText::ConstructTextId(const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t font) {
-    return S3RE_CALL(0x0041c680, s3re::game::CStaticText_ConstructTextId)(this, nullptr, rect, textId, font);
-}
-__forceinline void CStaticText::Destroy() {
-    return S3RE_CALL(0x0041c580, s3re::game::CStaticText_Destroy)(this, nullptr);
-}
-__forceinline std::uint32_t CStaticText::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* arg4) {
-    return static_cast<std::uint32_t>(S3RE_CALL(0x0041ca70, s3re::game::CStaticText_Draw)(this, nullptr, surface, clip, arg4));
-}
-__forceinline void CStaticText::SetColor(std::uint32_t colour) {
-    return S3RE_CALL(0x0041ca30, s3re::game::CStaticText_SetColor)(this, nullptr, colour);
-}
-__forceinline void CStaticText::SetFontType(std::uint32_t fontType) {
-    return S3RE_CALL(0x0041ca60, s3re::game::CStaticText_SetFontType)(this, nullptr, fontType);
-}
-__forceinline void CStaticText::SetFormat(std::uint32_t format) {
-    return S3RE_CALL(0x0041ca50, s3re::game::CStaticText_SetFormat)(this, nullptr, format);
-}
-__forceinline void CStaticText::SetHighlight(std::uint32_t highlight) {
-    return S3RE_CALL(0x0041ca20, s3re::game::CStaticText_SetHighlight)(this, nullptr, highlight);
-}
-__forceinline void CStaticText::SetTextId(std::uint32_t textId) {
-    return S3RE_CALL(0x0041c9f0, s3re::game::CStaticText_SetTextId)(this, nullptr, textId);
-}
 
 }  // namespace s3re::game::ui

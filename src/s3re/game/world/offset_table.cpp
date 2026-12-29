@@ -16,9 +16,7 @@
 //   Entries 1..19998 are written; entry 19999 is not.
 
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -43,14 +41,11 @@ struct HexPoint {
 
 }  // namespace
 
-void __fastcall CGameData_BuildOffsetTable(CGameData* world, void* edx);
-using BuildOffsetTableFn = decltype(&CGameData_BuildOffsetTable);
-S3RE_HOOK(0x00516530, CGameData_BuildOffsetTable, BuildOffsetTableFn, Original_CGameData_BuildOffsetTable,
-          CGameData_BuildOffsetTable);
+S3RE_METHOD(0x00516530, CGameData::BuildOffsetTable);
 
 // Purpose: Builds the table of map offsets sorted by distance from a tile,
 // which the game's searches walk ring by ring ("the nearest X around here").
-void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*) {
+void CGameData::BuildOffsetTable() {
     HexPoint points[kPoints];
     std::int32_t ring = 1;
     std::int32_t step = 0;
@@ -63,12 +58,12 @@ void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*) {
         }
     }
 
-    layout::MapOffset& centre = world->offsets[0];
+    layout::MapOffset& centre = offsets[0];
     centre.dx = 0;
     centre.dy = 0;
     centre.distance = 0;
 
-    layout::MapOffset* out = &world->offsets[1];
+    layout::MapOffset* out = &offsets[1];
     std::int32_t ringCounter = 1;
     for (int n = 0; n < kTakenPoints; ++n) {
         std::int32_t best = kTaken;
@@ -97,45 +92,5 @@ void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*) {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random worlds up to past the table; the whole range compared.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, offsets) + sizeof(CGameData::offsets) + 64;
-
-void CompareBuildOffsetTable(test::Context& ctx, BuildOffsetTableFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        test::WorldPair worlds(ctx, kTestWorld);
-        Original_CGameData_BuildOffsetTable(worlds.original(), nullptr);
-        candidate(worlds.ours(), nullptr);
-        if (!worlds.Same(ctx, 0, kTestWorld)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: two entries of the second ring swapped.
-void __fastcall WrongBuildOffsetTable(CGameData* world, void* edx) {
-    CGameData_BuildOffsetTable(world, edx);
-    std::swap(world->offsets[7], world->offsets[13]);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_BuildOffsetTable_MatchesOriginal) {
-    CompareBuildOffsetTable(ctx, &CGameData_BuildOffsetTable, 2);
-}
-
-S3RE_TEST(CGameData_BuildOffsetTable_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildOffsetTable(probe, &WrongBuildOffsetTable, 1);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

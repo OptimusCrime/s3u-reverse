@@ -16,8 +16,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $programs = @(Join-Path $root 'Settlers3Ultimate\S3.EXE')
 foreach ($config in 'Debug', 'Release') {
     foreach ($copy in '', '-guest', '-guest2', '-guest3') {
-        $programs += Join-Path $root "build\x86\bin\$config$copy\s3re_host.exe"
-        $programs += Join-Path $root "build\x86-direct\bin\$config$copy\s3re.exe"
+        $programs += Join-Path $root "build\x64\bin\$config$copy\s3re.exe"
     }
 }
 

@@ -22,75 +22,41 @@
 // the temporary is erased (0x407b10) and freed (_Tidy(true) 0x402170). The
 // file name's local string is destroyed inline at the end (_Split, erase(0,
 // npos), _Tidy(true)); EAX is _Tidy's (OnStart ignores it).
-// The allocator bytes of the two local strings are an uninitialized stack
-// byte in the original (0 in ours); they never leave the function.
 
-#include "game/framework/old_stream.h"
+#include "game/framework/game_file.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
-#include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <type_traits>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6::old_ios {
-Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);   // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
-Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
-Ofstream* __fastcall Host_Ofstream_Ctor(Ofstream* self, void*,
-                                       std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name, std::int32_t mode,
-                                   std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
-}  // namespace s3re::msvc6::old_ios
-
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/game_start.cpp
+void HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
 using msvc6::String;
 
-// The old iostream library (MSVCIRT, statically linked; platform).
-constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream() (+ vbase flag)
-constexpr std::uintptr_t kOfstreamOpen = 0x0061cdba;       // ofstream::open(name, mode, prot)
-constexpr std::uintptr_t kStreamPutInt = 0x0061cc17;       // ostream::operator<<(int)
-constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
-
 constexpr std::uint32_t kNotFound = 0xffffffffu;
-constexpr std::uint32_t kModeOut = 2;     // ios::out
-constexpr std::uint32_t kIosDec = 0x10;   // ios::dec
-constexpr std::uint32_t kIosHex = 0x40;   // ios::hex
 constexpr std::uint32_t kMesseWidth = 640;
 constexpr std::uint32_t kMesseHeight = 480;
 constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
 constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
-constexpr std::uint8_t kAllocator = 0;             // uninitialized stack byte in the original
-const std::uint8_t kAllocatorByte = kAllocator;
-
-using msvc6::old_ios::Ios;
-using msvc6::old_ios::Ostream;
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
     const char* s = text.c_str();
@@ -123,50 +89,31 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
         return false;
     }
     String argument;
-    argument.FromSubstr(line, begin, last - begin + 1,
-             &kAllocatorByte);
-    target->AssignSubstr(&argument, 0u, msvc6::detail::Npos());
-    argument.Erase(0u, msvc6::detail::Npos());
-    argument.Tidy(1u);
+    argument.FromSubstr(line, begin, last - begin + 1);
+    *target = argument;
     return true;
 }
 
-Ostream* PutText(Ostream* stream, const GameText& text) { return msvc6::old_ios::PutText(stream, text.c_str()); }
-Ostream* PutInt(Ostream* stream, std::int32_t value) {
-    return S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt)(stream, nullptr, value);
-}
-
-// The inlined "<< hex": setf(ios::hex, ios::basefield) under the lock.
-void SetHex(Ostream* stream) {
-    Ios* ios = stream;
-    const std::uint32_t basefield = static_cast<std::uint32_t>(g_iosBasefield.get());
-    S3RE_CALL(0x00411490, msvc6::Ios_Lock)(ios);
-    ios->flags = (ios->flags & ~basefield) | (basefield & kIosHex);
-    S3RE_CALL(0x004114b0, msvc6::Ios_Unlock)(ios);
+std::string Hexadecimal(std::uint32_t value) {
+    char digits[16];
+    std::snprintf(digits, sizeof(digits), "%x", value);
+    return digits;
 }
 
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
-    msvc6::ObjectBytes<msvc6::old_ios::Ofstream> object;  // (exit doesn't destroy it)
-    msvc6::old_ios::Ofstream* const file = object.get();
-    S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(file, nullptr, 1u);
-    S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open)(file, nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
-    EndLine(PutText(file, texts::kVersionInfosTitle));
-
+    framework::GameFile file;
+    file.Open(msvc6::detail::CStr(fileName), framework::GameFile::Mode::kWrite, true);
+    file << texts::kVersionInfosTitle;
+    file.EndLine();
     const std::int32_t version = g_versionNumber;
-    Ostream* stream = PutText(file, texts::kVersionLabel);
-    stream = PutInt(stream, version / 100);
-    stream = PutText(stream, texts::kFullStop);
-    EndLine(PutInt(stream, version % 100));
-
-    stream = PutText(file, texts::kBuildLabel);
-    SetHex(stream);
-    stream = PutText(PutInt(stream, static_cast<std::int32_t>(g_buildInfo[0])), texts::kColon);
-    SetHex(stream);
-    stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
-    S3RE_CALL(0x004114d0, msvc6::Ios_Setf)(stream, nullptr, kIosDec, g_iosBasefield.get());
-    EndLine(stream);
-    S3RE_CALL(kExit, host::HostExit)(0);
+    file << texts::kVersionLabel << std::to_string(version / 100).c_str() << texts::kFullStop
+         << std::to_string(version % 100).c_str();
+    file.EndLine();
+    file << texts::kBuildLabel << Hexadecimal(g_buildInfo[0]).c_str() << texts::kColon
+         << Hexadecimal(g_buildInfo[1]).c_str();
+    file.EndLine();
+    host::HostExit(0);
 }
 
 }  // namespace
@@ -174,155 +121,36 @@ void WriteVersionFile(const String* fileName) {
 // Purpose: Reads the command-line switches that change the configuration:
 // -messe, -mouse, -blit, -noalpha, -map <start map>, and -version <file>
 // (writes the version and build numbers to the file and quits).
-void __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
+void GameConfig::ParseCommandLine(const String* line) {
     String fileName;
-    fileName.allocator = kAllocator;
-    fileName.Tidy(0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
-        self->window_width = kMesseWidth;   // +0x8c
-        self->window_height = kMesseHeight;  // +0x90
-        self->bytes58[0] = 1;
+        window_width = kMesseWidth;   // +0x8c
+        window_height = kMesseHeight;  // +0x90
+        bytes58[0] = 1;
     }
     if (Find(line, texts::kOptionMouse, 0) != kNotFound) {
-        self->bytes58[1] = 1;
+        bytes58[1] = 1;
     }
     if (Find(line, texts::kOptionBlit, 0) != kNotFound) {
-        self->bytes58[2] = 1;
+        bytes58[2] = 1;
     }
     if (Find(line, texts::kOptionNoAlpha, 0) != kNotFound) {
-        self->bytes58[2] = 1;
-        self->bytes58[3] = 1;
-        self->bytes58[5] = 1;
+        bytes58[2] = 1;
+        bytes58[3] = 1;
+        bytes58[5] = 1;
     }
     if (Find(line, texts::kOptionMap, 0) != kNotFound) {
-        TakeArgument(line, texts::kOptionMap, kMapOptionLength, &self->start_map);
-        GameDebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&self->start_map));
+        TakeArgument(line, texts::kOptionMap, kMapOptionLength, &start_map);
+        DebugLog(texts::kCfgStartupMap, msvc6::detail::CStr(&start_map));
     }
     if (Find(line, texts::kOptionVersion, 0) != kNotFound) {
         if (TakeArgument(line, texts::kOptionVersion, kVersionOptionLength, &fileName)) {
             WriteVersionFile(&fileName);
         }
-        GameDebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
-    }
-    msvc6::detail::Erase(&fileName, 0, msvc6::detail::Npos());
-    fileName.Tidy(1u);
-}
-
-using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const String* line);
-S3RE_HOOK(0x00410da0, GameConfig_ParseCommandLine, decltype(&GameConfig_ParseCommandLine), Original_GameConfig_ParseCommandLine,
-          GameConfig_ParseCommandLine);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the configuration and the command line string in the
-// scene; lines of random switches, near misses, map names (quoted, unquoted,
-// with an open quote) and "-version" only where it finds no file name: the
-// version file path ends in exit, which does not return (the original leaves
-// its argument on the stack), so it is the emulator spec's. Compared: EAX,
-// the scene, the heap, DebugLog.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kLine = 0x400;
-constexpr std::size_t kLineBuffer = 0x1000;
-
-// Whether the original would reach the version file (and exit) on `text`.
-bool ReachesExit(const std::string& text) {
-    const std::size_t at = text.find("-version ");
-    if (at == std::string::npos) {
-        return false;
-    }
-    const std::size_t begin = at + 9;
-    if (begin < text.size() && text[begin] == '"') {
-        return text.find('"', begin + 1) != std::string::npos;
-    }
-    return true;
-}
-
-std::string MakeLine(test::Rng& r) {
-    static const char* const kWords[] = {"-messe", "-mouse", "-blit", "-noalpha", "-map ", "-map  ", "-map \"",
-                                         "-map", "-mess", "-version ", "-version \"", "-version", "\"",
-                                         "abc", "My Map.map", "x\"y", "  ", "-debug"};
-    for (;;) {
-        std::string text;
-        const std::uint32_t words = r.Below(7);
-        for (std::uint32_t w = 0; w < words; ++w) {
-            text += kWords[r.Below(18)];
-            if (r.Chance(2, 3)) {
-                text += ' ';
-            }
-        }
-        if (!ReachesExit(text)) {
-            return text;
-        }
+        DebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
     }
 }
 
-void Compare(test::Context& ctx, ParseFn ours, int cases) {
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        const std::string text = MakeLine(fill);
-        // The line: a std::string with a buffer (count byte, text, zero), or empty.
-        if (text.empty() && fill.Chance(1, 2)) {
-            scene::Put32(kLine + 4, 0);
-            scene::Put32(kLine + 8, 0);
-            scene::Put32(kLine + 12, 0);
-        } else {
-            s[kLineBuffer] = 0;
-            std::memcpy(s + kLineBuffer + 1, text.c_str(), text.size() + 1);
-            scene::Put32(kLine + 4, scene::SceneAt(kLineBuffer + 1));
-            scene::Put32(kLine + 8, static_cast<std::uint32_t>(text.size()));
-            scene::Put32(kLine + 12, static_cast<std::uint32_t>(text.size()) + fill.Below(8));
-        }
-        // The start map: empty or a string of its own.
-        auto* config = reinterpret_cast<GameConfig*>(s + kThis);
-        if (fill.Chance(1, 2)) {
-            scene::PutRandomString(fill, kThis + offsetof(GameConfig, start_map), 0x1800);
-        } else {
-            msvc6::detail::Clear(&config->start_map);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        const auto self = reinterpret_cast<GameConfig*>(scene::SceneAt(kThis));
-        const auto* line = reinterpret_cast<const String*>(scene::SceneAt(kLine));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_GameConfig_ParseCommandLine(self, nullptr, line); return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] { ours(self, nullptr, line); return 0u; });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "GameConfig_ParseCommandLine", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: -noalpha leaves +0x5d alone.
-std::uint32_t __fastcall WrongParse(GameConfig* self, void* edx, const String* line) {
-    const std::uint8_t before = self->bytes58[5];
-    GameConfig_ParseCommandLine(self, edx, line);
-    const std::uint32_t eax = 0;
-    self->bytes58[5] = before;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(ConfigCommandLine_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&GameConfig_ParseCommandLine), 3000);
-}
-
-S3RE_TEST(ConfigCommandLine_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongParse, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00410da0, GameConfig::ParseCommandLine);
 
 }  // namespace s3re::game

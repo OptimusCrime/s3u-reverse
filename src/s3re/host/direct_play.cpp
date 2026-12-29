@@ -66,12 +66,12 @@ constexpr std::uint32_t kGuaranteedData = 2;  // DPSET_GUARANTEED
 constexpr std::uint32_t kReceiveToPlayer = 0x2;
 constexpr std::uint32_t kReceiveFromPlayer = 0x4;
 constexpr std::uint32_t kReceivePeek = 0x8;
-using ListSessions = std::int32_t(__stdcall*)(const SessionDescription* session, std::uint32_t* timeout,
-                                              std::uint32_t flags, void* context);
-using ListPlayers = std::int32_t(__stdcall*)(std::uint32_t id, std::uint32_t type, const DirectPlayName* name,
-                                             std::uint32_t flags, void* context);
-using ListConnections = std::int32_t(__stdcall*)(const Guid* provider, const void* connection, std::uint32_t size,
-                                                 const DirectPlayName* name, std::uint32_t flags, void* context);
+using ListSessions = std::int32_t (*)(const SessionDescription* session, std::uint32_t* timeout,
+                                      std::uint32_t flags, void* context);
+using ListPlayers = std::int32_t (*)(std::uint32_t id, std::uint32_t type, const DirectPlayName* name,
+                                     std::uint32_t flags, void* context);
+using ListConnections = std::int32_t (*)(const Guid* provider, const void* connection, std::uint32_t size,
+                                         const DirectPlayName* name, std::uint32_t flags, void* context);
 
 // The system messages (DPMSG_*) as the game reads them.
 struct PlayerDestroyedMessage {  // DPMSG_DESTROYPLAYERORGROUP
@@ -270,7 +270,7 @@ public:
         : transport_(options.directplay_packets ? NewDirectPlayTransport(&play_, options)
                                                 : NewOwnTransport(&play_, options)) {}
 
-    std::int32_t __stdcall QueryInterface(const void* id, void** object) override {
+    std::int32_t QueryInterface(const void* id, void** object) override {
         if (std::memcmp(id, game::g_iidDirectPlay4A.get(), sizeof(Guid)) != 0) {
             *object = nullptr;
             return kNoInterface;
@@ -279,59 +279,59 @@ public:
         *object = this;
         return kOk;
     }
-    std::uint32_t __stdcall AddRef() override { return ++references_; }
-    std::uint32_t __stdcall Release() override {
+    std::uint32_t AddRef() override { return ++references_; }
+    std::uint32_t Release() override {
         const std::uint32_t left = --references_;
         if (left == 0) delete this;
         return left;
     }
 
-    std::int32_t __stdcall EnumConnections(const Guid* application, std::uintptr_t callback, CGameNetSession* context,
-                                           std::uint32_t flags) override;
-    std::int32_t __stdcall InitializeConnection(const void* connection, std::uint32_t flags) override;
-    std::int32_t __stdcall GetCaps(void* caps, std::uint32_t flags) override;
-    std::int32_t __stdcall EnumSessions(const SessionDescription* description, std::uint32_t timeout,
-                                        std::uintptr_t callback, void* context, std::uint32_t flags) override;
-    std::int32_t __stdcall Open(SessionDescription* description, std::uint32_t flags) override;
-    std::int32_t __stdcall Close() override;
-    std::int32_t __stdcall GetSessionDesc(SessionDescription* description, std::uint32_t* size) override;
-    std::int32_t __stdcall SetSessionDesc(const SessionDescription* description, std::uint32_t flags) override;
-    std::int32_t __stdcall EnumPlayers(const Guid* instance, std::uintptr_t callback, CGameNetSession* context,
-                                       std::uint32_t flags) override;
-    std::int32_t __stdcall CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event, const void* data,
-                                        std::uint32_t size, std::uint32_t flags) override;
-    std::int32_t __stdcall DestroyPlayer(std::uint32_t id) override;
-    std::int32_t __stdcall GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
-                                         std::uint32_t flags) override;
-    std::int32_t __stdcall SetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
-                                         std::uint32_t flags) override;
-    std::int32_t __stdcall GetMessageCount(std::uint32_t player, std::uint32_t* count) override;
-    std::int32_t __stdcall Receive(std::uint32_t* from, std::uint32_t* to, std::uint32_t flags, void* data,
-                                   std::uint32_t* size) override;
-    std::int32_t __stdcall Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags, const void* data,
-                                std::uint32_t size) override;
+    std::int32_t EnumConnections(const Guid* application, std::uintptr_t callback, CGameNetSession* context,
+                                 std::uint32_t flags) override;
+    std::int32_t InitializeConnection(const void* connection, std::uint32_t flags) override;
+    std::int32_t GetCaps(void* caps, std::uint32_t flags) override;
+    std::int32_t EnumSessions(const SessionDescription* description, std::uint32_t timeout,
+                              std::uintptr_t callback, void* context, std::uint32_t flags) override;
+    std::int32_t Open(SessionDescription* description, std::uint32_t flags) override;
+    std::int32_t Close() override;
+    std::int32_t GetSessionDesc(SessionDescription* description, std::uint32_t* size) override;
+    std::int32_t SetSessionDesc(const SessionDescription* description, std::uint32_t flags) override;
+    std::int32_t EnumPlayers(const Guid* instance, std::uintptr_t callback, CGameNetSession* context,
+                             std::uint32_t flags) override;
+    std::int32_t CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event, const void* data,
+                              std::uint32_t size, std::uint32_t flags) override;
+    std::int32_t DestroyPlayer(std::uint32_t id) override;
+    std::int32_t GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
+                               std::uint32_t flags) override;
+    std::int32_t SetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
+                               std::uint32_t flags) override;
+    std::int32_t GetMessageCount(std::uint32_t player, std::uint32_t* count) override;
+    std::int32_t Receive(std::uint32_t* from, std::uint32_t* to, std::uint32_t flags, void* data,
+                         std::uint32_t* size) override;
+    std::int32_t Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags, const void* data,
+                      std::uint32_t size) override;
 
     // Not used by the game.
-    std::int32_t __stdcall AddPlayerToGroup() override { return kUnsupported; }
-    std::int32_t __stdcall CreateGroup() override { return kUnsupported; }
-    std::int32_t __stdcall DeletePlayerFromGroup() override { return kUnsupported; }
-    std::int32_t __stdcall DestroyGroup() override { return kUnsupported; }
-    std::int32_t __stdcall EnumGroupPlayers() override { return kUnsupported; }
-    std::int32_t __stdcall EnumGroups() override { return kUnsupported; }
-    std::int32_t __stdcall GetGroupData() override { return kUnsupported; }
-    std::int32_t __stdcall GetGroupName() override { return kUnsupported; }
-    std::int32_t __stdcall GetPlayerAddress() override { return kUnsupported; }
-    std::int32_t __stdcall GetPlayerCaps() override { return kUnsupported; }
-    std::int32_t __stdcall GetPlayerName() override { return kUnsupported; }
-    std::int32_t __stdcall Initialize() override { return kUnsupported; }
-    std::int32_t __stdcall SetGroupData() override { return kUnsupported; }
-    std::int32_t __stdcall SetGroupName() override { return kUnsupported; }
-    std::int32_t __stdcall SetPlayerName() override { return kUnsupported; }
-    std::int32_t __stdcall AddGroupToGroup() override { return kUnsupported; }
-    std::int32_t __stdcall CreateGroupInGroup() override { return kUnsupported; }
-    std::int32_t __stdcall DeleteGroupFromGroup() override { return kUnsupported; }
-    std::int32_t __stdcall EnumGroupsInGroup() override { return kUnsupported; }
-    std::int32_t __stdcall GetGroupConnectionSettings() override { return kUnsupported; }
+    std::int32_t AddPlayerToGroup() override { return kUnsupported; }
+    std::int32_t CreateGroup() override { return kUnsupported; }
+    std::int32_t DeletePlayerFromGroup() override { return kUnsupported; }
+    std::int32_t DestroyGroup() override { return kUnsupported; }
+    std::int32_t EnumGroupPlayers() override { return kUnsupported; }
+    std::int32_t EnumGroups() override { return kUnsupported; }
+    std::int32_t GetGroupData() override { return kUnsupported; }
+    std::int32_t GetGroupName() override { return kUnsupported; }
+    std::int32_t GetPlayerAddress() override { return kUnsupported; }
+    std::int32_t GetPlayerCaps() override { return kUnsupported; }
+    std::int32_t GetPlayerName() override { return kUnsupported; }
+    std::int32_t Initialize() override { return kUnsupported; }
+    std::int32_t SetGroupData() override { return kUnsupported; }
+    std::int32_t SetGroupName() override { return kUnsupported; }
+    std::int32_t SetPlayerName() override { return kUnsupported; }
+    std::int32_t AddGroupToGroup() override { return kUnsupported; }
+    std::int32_t CreateGroupInGroup() override { return kUnsupported; }
+    std::int32_t DeleteGroupFromGroup() override { return kUnsupported; }
+    std::int32_t EnumGroupsInGroup() override { return kUnsupported; }
+    std::int32_t GetGroupConnectionSettings() override { return kUnsupported; }
 
 private:
     virtual ~OwnDirectPlay() {
@@ -358,8 +358,8 @@ private:
 
 // --- Connections -----------------------------------------------------------
 
-std::int32_t __stdcall OwnDirectPlay::EnumConnections(const Guid* /*application*/, std::uintptr_t callback,
-                                                      CGameNetSession* context, std::uint32_t /*flags*/) {
+std::int32_t OwnDirectPlay::EnumConnections(const Guid* /*application*/, std::uintptr_t callback,
+                                            CGameNetSession* context, std::uint32_t /*flags*/) {
     const Guid provider = GuidOf(game::g_dpspGuidTcpip.get());
     const AddressElement element{GuidOf(game::g_dpaidServiceProvider.get()), sizeof(provider), &provider};
     const std::vector<std::uint8_t> address = MakeAddress(&element, 1);
@@ -370,7 +370,7 @@ std::int32_t __stdcall OwnDirectPlay::EnumConnections(const Guid* /*application*
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::InitializeConnection(const void* connection, std::uint32_t /*flags*/) {
+std::int32_t OwnDirectPlay::InitializeConnection(const void* connection, std::uint32_t /*flags*/) {
     if (connection == nullptr) return kInvalidParams;
     if (!network_.started) return kUnavailable;
     const std::lock_guard lock(play_.mutex);
@@ -402,7 +402,7 @@ std::int32_t __stdcall OwnDirectPlay::InitializeConnection(const void* connectio
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::GetCaps(void* caps, std::uint32_t /*flags*/) {
+std::int32_t OwnDirectPlay::GetCaps(void* caps, std::uint32_t /*flags*/) {
     const std::lock_guard lock(play_.mutex);
     if (!connected_) return kUninitialized;
     constexpr std::uint32_t kIsHost = 0x2;
@@ -432,8 +432,8 @@ void OwnDirectPlay::SearchAndWait(std::unique_lock<std::mutex>* lock, const Guid
     play_.searching = wasSearching;
 }
 
-std::int32_t __stdcall OwnDirectPlay::EnumSessions(const SessionDescription* description, std::uint32_t /*timeout*/,
-                                                   std::uintptr_t callback, void* context, std::uint32_t flags) {
+std::int32_t OwnDirectPlay::EnumSessions(const SessionDescription* description, std::uint32_t /*timeout*/,
+                                         std::uintptr_t callback, void* context, std::uint32_t flags) {
     if (description == nullptr) return kInvalidParams;
     std::vector<Session> listed;
     {
@@ -490,7 +490,7 @@ std::int32_t __stdcall OwnDirectPlay::EnumSessions(const SessionDescription* des
 
 // --- Opening and closing ---------------------------------------------------
 
-std::int32_t __stdcall OwnDirectPlay::Open(SessionDescription* description, std::uint32_t flags) {
+std::int32_t OwnDirectPlay::Open(SessionDescription* description, std::uint32_t flags) {
     if (description == nullptr) return kInvalidParams;
     std::unique_lock lock(play_.mutex);
     if (!connected_) return kUninitialized;
@@ -517,7 +517,7 @@ std::int32_t OwnDirectPlay::Join(std::unique_lock<std::mutex>* lock, const Sessi
     return result;
 }
 
-std::int32_t __stdcall OwnDirectPlay::Close() {
+std::int32_t OwnDirectPlay::Close() {
     std::unique_lock lock(play_.mutex);
     play_.searching = false;
     if (!play_.open) return kNoSessions;
@@ -533,7 +533,7 @@ std::int32_t __stdcall OwnDirectPlay::Close() {
 
 // --- The session's description ---------------------------------------------
 
-std::int32_t __stdcall OwnDirectPlay::GetSessionDesc(SessionDescription* description, std::uint32_t* size) {
+std::int32_t OwnDirectPlay::GetSessionDesc(SessionDescription* description, std::uint32_t* size) {
     if (size == nullptr) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     if (!play_.open) return kNoSessions;
@@ -552,7 +552,7 @@ std::int32_t __stdcall OwnDirectPlay::GetSessionDesc(SessionDescription* descrip
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::SetSessionDesc(const SessionDescription* description, std::uint32_t /*flags*/) {
+std::int32_t OwnDirectPlay::SetSessionDesc(const SessionDescription* description, std::uint32_t /*flags*/) {
     if (description == nullptr) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     if (!play_.open) return kNoSessions;
@@ -569,8 +569,8 @@ std::int32_t __stdcall OwnDirectPlay::SetSessionDesc(const SessionDescription* d
 
 // --- Players ---------------------------------------------------------------
 
-std::int32_t __stdcall OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t callback,
-                                                  CGameNetSession* context, std::uint32_t flags) {
+std::int32_t OwnDirectPlay::EnumPlayers(const Guid* instance, std::uintptr_t callback,
+                                        CGameNetSession* context, std::uint32_t flags) {
     std::vector<Player> players;
     {
         std::unique_lock lock(play_.mutex);
@@ -596,8 +596,8 @@ std::int32_t __stdcall OwnDirectPlay::EnumPlayers(const Guid* instance, std::uin
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event,
-                                                   const void* data, std::uint32_t size, std::uint32_t flags) {
+std::int32_t OwnDirectPlay::CreatePlayer(std::uint32_t* id, const DirectPlayName* name, void* event,
+                                         const void* data, std::uint32_t size, std::uint32_t flags) {
     if (id == nullptr) return kInvalidParams;
     std::unique_lock lock(play_.mutex);
     if (!play_.open) return kInvalidParams;
@@ -628,7 +628,7 @@ std::int32_t __stdcall OwnDirectPlay::CreatePlayer(std::uint32_t* id, const Dire
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::DestroyPlayer(std::uint32_t id) {
+std::int32_t OwnDirectPlay::DestroyPlayer(std::uint32_t id) {
     const std::lock_guard lock(play_.mutex);
     if (!play_.open || play_.players.count(id) == 0) return kInvalidPlayer;
     if (play_.FindLocal(id) == nullptr && !transport_->IsHost()) return kAccessDenied;
@@ -637,8 +637,8 @@ std::int32_t __stdcall OwnDirectPlay::DestroyPlayer(std::uint32_t id) {
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
-                                                    std::uint32_t flags) {
+std::int32_t OwnDirectPlay::GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
+                                          std::uint32_t flags) {
     if (size == nullptr) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     const auto known = play_.players.find(player);
@@ -654,8 +654,8 @@ std::int32_t __stdcall OwnDirectPlay::GetPlayerData(std::uint32_t player, void* 
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::SetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
-                                                    std::uint32_t flags) {
+std::int32_t OwnDirectPlay::SetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
+                                          std::uint32_t flags) {
     const std::lock_guard lock(play_.mutex);
     const auto known = play_.players.find(player);
     LocalPlayer* const local = play_.FindLocal(player);
@@ -674,7 +674,7 @@ std::int32_t __stdcall OwnDirectPlay::SetPlayerData(std::uint32_t player, const 
 
 // --- Messages --------------------------------------------------------------
 
-std::int32_t __stdcall OwnDirectPlay::GetMessageCount(std::uint32_t player, std::uint32_t* count) {
+std::int32_t OwnDirectPlay::GetMessageCount(std::uint32_t player, std::uint32_t* count) {
     if (count == nullptr) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     *count = 0;
@@ -685,8 +685,8 @@ std::int32_t __stdcall OwnDirectPlay::GetMessageCount(std::uint32_t player, std:
     return kOk;
 }
 
-std::int32_t __stdcall OwnDirectPlay::Receive(std::uint32_t* from, std::uint32_t* to, std::uint32_t flags, void* data,
-                                              std::uint32_t* size) {
+std::int32_t OwnDirectPlay::Receive(std::uint32_t* from, std::uint32_t* to, std::uint32_t flags, void* data,
+                                    std::uint32_t* size) {
     if (from == nullptr || to == nullptr || size == nullptr) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     if ((flags & kReceiveToPlayer) != 0 && play_.FindLocal(*to) == nullptr && play_.players.count(*to) == 0) {
@@ -710,8 +710,8 @@ std::int32_t __stdcall OwnDirectPlay::Receive(std::uint32_t* from, std::uint32_t
     return kNoMessages;
 }
 
-std::int32_t __stdcall OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags,
-                                           const void* data, std::uint32_t size) {
+std::int32_t OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to, std::uint32_t flags,
+                                 const void* data, std::uint32_t size) {
     if (data == nullptr || size == 0) return kInvalidParams;
     const std::lock_guard lock(play_.mutex);
     if (play_.players.count(from) == 0) return kInvalidPlayer;
@@ -741,23 +741,23 @@ std::int32_t __stdcall OwnDirectPlay::Send(std::uint32_t from, std::uint32_t to,
 
 class OwnDirectPlayLobby final : public DirectPlayLobby3 {
 public:
-    std::int32_t __stdcall QueryInterface(const void* /*id*/, void** object) override {
+    std::int32_t QueryInterface(const void* /*id*/, void** object) override {
         *object = nullptr;
         return kNoInterface;
     }
-    std::uint32_t __stdcall AddRef() override { return ++references_; }
-    std::uint32_t __stdcall Release() override {
+    std::uint32_t AddRef() override { return ++references_; }
+    std::uint32_t Release() override {
         const std::uint32_t left = --references_;
         if (left == 0) delete this;
         return left;
     }
-    std::int32_t __stdcall Connect(std::uint32_t, IUnknownVirtuals**, void*) override { return kNotLobbied; }
-    std::int32_t __stdcall GetConnectionSettings(std::uint32_t, void*, std::uint32_t*) override { return kNotLobbied; }
-    std::int32_t __stdcall SetConnectionSettings(std::uint32_t, std::uint32_t, const void*) override {
+    std::int32_t Connect(std::uint32_t, IUnknownVirtuals**, void*) override { return kNotLobbied; }
+    std::int32_t GetConnectionSettings(std::uint32_t, void*, std::uint32_t*) override { return kNotLobbied; }
+    std::int32_t SetConnectionSettings(std::uint32_t, std::uint32_t, const void*) override {
         return kNotLobbied;
     }
-    std::int32_t __stdcall CreateCompoundAddress(const void* elements, std::uint32_t count, void* address,
-                                                 std::uint32_t* size) override {
+    std::int32_t CreateCompoundAddress(const void* elements, std::uint32_t count, void* address,
+                                       std::uint32_t* size) override {
         const std::vector<std::uint8_t> made = MakeAddress(static_cast<const AddressElement*>(elements), count);
         const std::uint32_t room = std::exchange(*size, static_cast<std::uint32_t>(made.size()));
         if (address == nullptr || room < made.size()) return kBufferTooSmall;
@@ -766,14 +766,14 @@ public:
     }
 
     // Not used by the game.
-    std::int32_t __stdcall CreateAddress() override { return kUnsupported; }
-    std::int32_t __stdcall EnumAddress() override { return kUnsupported; }
-    std::int32_t __stdcall EnumAddressTypes() override { return kUnsupported; }
-    std::int32_t __stdcall EnumLocalApplications() override { return kUnsupported; }
-    std::int32_t __stdcall ReceiveLobbyMessage() override { return kUnsupported; }
-    std::int32_t __stdcall RunApplication() override { return kUnsupported; }
-    std::int32_t __stdcall SendLobbyMessage() override { return kUnsupported; }
-    std::int32_t __stdcall SetLobbyMessageEvent() override { return kUnsupported; }
+    std::int32_t CreateAddress() override { return kUnsupported; }
+    std::int32_t EnumAddress() override { return kUnsupported; }
+    std::int32_t EnumAddressTypes() override { return kUnsupported; }
+    std::int32_t EnumLocalApplications() override { return kUnsupported; }
+    std::int32_t ReceiveLobbyMessage() override { return kUnsupported; }
+    std::int32_t RunApplication() override { return kUnsupported; }
+    std::int32_t SendLobbyMessage() override { return kUnsupported; }
+    std::int32_t SetLobbyMessageEvent() override { return kUnsupported; }
 
 private:
     virtual ~OwnDirectPlayLobby() = default;
@@ -785,8 +785,6 @@ private:
 DirectPlay4* CreateOwnDirectPlay(const NetworkOptions& options) { return new OwnDirectPlay(options); }
 
 DirectPlayLobby3* CreateOwnDirectPlayLobby() { return new OwnDirectPlayLobby(); }
-
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 
 namespace {
 
@@ -819,7 +817,5 @@ bool NewOwnNetwork(const void* classId, void** object) {
     }
     return false;
 }
-
-#endif
 
 }  // namespace s3re::host

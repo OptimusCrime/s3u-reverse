@@ -2,8 +2,8 @@
 
 // CEventFile (Dirk\nethelp.cpp): the file of -record and -play.
 
+#include "game/framework/game_file.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -18,21 +18,20 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     virtual ~CEventFile() noexcept(false);  // 0x49dab0; slot 0: 0x49da90
 
     // vptr +0x00 (CObject's; vtable 0x658578)
-    msvc6::ObjectBytes<msvc6::old_ios::Fstream> stream;  // +0x04 the file (built and destroyed through its hooked functions)
+    framework::GameFile stream;  // +0x04
     std::uint32_t mode;                // +0x68 1: writing (-record), 0: reading (-play)
     std::uint32_t header[2];           // +0x6c the file header: a magic number and the last step (SetHeaderValue)
     std::uint8_t* buffer;              // +0x74 the whole file when reading (operator new)
     std::int32_t size;                 // +0x78 its size
     std::int32_t position;             // +0x7c the read position
 
-    // <generated methods: python tools/class_methods.py gen>
     void Close();
-    s3re::game::net::CEventFile* Construct();
-    void Destroy();
-    std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
+    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();
     void SetHeaderValue(std::uint32_t value);
-    s3re::msvc6::old_ios::Ostream* WriteEvent(const std::uint8_t* packet);
+    void WriteEvent(const std::uint8_t* packet);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetLastStep() const;
     // </generated methods>
 };

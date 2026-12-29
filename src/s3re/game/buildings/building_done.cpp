@@ -65,10 +65,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -76,8 +73,6 @@
 #include <vector>
 
 namespace s3re::game {
-
-std::uint32_t __fastcall CGameData_AllocBuildingExtra(CGameData* world, void* edx, std::uint32_t value);
 
 namespace {
 
@@ -102,12 +97,8 @@ constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
 // The pending event BuildingDone queues first (QueuePendingEvent(1, building, 0)).
 constexpr std::uint32_t kEventBuildingDone = 1;
 
-// UnblockTile (verified, area_split.cpp) through its S3.EXE address, so that
-// tests can replace its region floods by a recording stub.
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;
-
 std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, std::uint32_t good, PileKind kind) {
-    return CGameData_CreatePile(world, nullptr, x, y, good, 0, Value(kind));
+    return world->CreatePile(x, y, good, 0, Value(kind));
 }
 
 std::uint32_t PileAt(CGameData* world, std::uint32_t x, std::uint32_t y, Good good, PileKind kind) {
@@ -176,7 +167,7 @@ void FinishMilitaryBuilding(CGameData* world, std::uint32_t buildingId, Building
         y = building.y + static_cast<std::uint32_t>(kGuardTile[kind][race][1]);
     }
     world->UnblockTile(x, y);
-    const std::uint32_t guard = CGameData_CreateSettler(world, nullptr, x, y, Value(kGuardType), building.owner);
+    const std::uint32_t guard = world->CreateSettler(x, y, Value(kGuardType), building.owner);
     world->settlers[guard].job = SettlerJob::GuardHeal;
     world->settlers[guard].building = static_cast<std::uint16_t>(buildingId);
     building.guard = static_cast<std::uint16_t>(guard);
@@ -201,7 +192,7 @@ void CreateStorePiles(CGameData* world, std::uint32_t buildingId, const std::int
         }
         previous = pile;
     }
-    building.trade = static_cast<std::uint16_t>(CGameData_AllocBuildingExtra(world, nullptr, building.owner));
+    building.trade = static_cast<std::uint16_t>(world->AllocBuildingExtra(building.owner));
 }
 
 // A large temple adds mana unless the player's flag bit 0 is set.
@@ -309,7 +300,7 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
 
     // The storehouse: six piles of its production good around it.
     case B::Storehouse: {
-        GameDebugLog(texts::kBuildingDoneProductionPile, static_cast<std::uint32_t>(building.pile_ring));
+        DebugLog(texts::kBuildingDoneProductionPile, static_cast<std::uint32_t>(building.pile_ring));
         static constexpr std::int32_t kAround[kStorePiles][2] = {{-2, 0}, {2, 0}, {-2, -2}, {2, 2}, {0, -2}, {0, 2}};
         for (const auto& d : kAround) {
             PileAt(world, building.x + static_cast<std::uint32_t>(d[0]), building.y + static_cast<std::uint32_t>(d[1]),
@@ -346,7 +337,7 @@ void CreateInputPiles(CGameData* world, Building& building) {
         if (good == 0) {
             continue;
         }
-        GameDebugLog(texts::kPileFoundAtBuilding, k + 1, static_cast<std::uint32_t>(good));
+        DebugLog(texts::kPileFoundAtBuilding, k + 1, static_cast<std::uint32_t>(good));
         // The race is read from the player again.
         const std::uint32_t race = static_cast<std::uint32_t>(world->players[building.owner].race);
         const std::uint32_t entry = (race * kBuildingTypeCount + Value(building.art)) * 3 + k;
@@ -355,170 +346,35 @@ void CreateInputPiles(CGameData* world, Building& building) {
                                           building.y + static_cast<std::uint32_t>(offset[1]),
                                           static_cast<std::uint32_t>(good), PileKind::Order);
         building.piles[k] = static_cast<std::uint16_t>(pile);
-        GameDebugLog(texts::kAddBuilding, pile, static_cast<std::uint32_t>(building.piles[0]),
+        DebugLog(texts::kAddBuilding, pile, static_cast<std::uint32_t>(building.piles[0]),
                      static_cast<std::uint32_t>(building.piles[1]), static_cast<std::uint32_t>(building.piles[2]));
     }
 }
 
 }  // namespace
 
-void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
-
 // Purpose: Turns a finished construction site into a working building: resets
 // its construction state, puts the garrison's first soldier into a military
 // building, and creates the building's goods piles (output, input and
 // storage piles, by type and race). CGameData::BuildingDone (0x4dbc50).
-void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId) {
-    CGameData_QueuePendingEvent(world, nullptr, kEventBuildingDone, buildingId, 0);
-    Building& building = world->buildings[buildingId];
+void CGameData::BuildingDone(std::uint32_t buildingId) {
+    QueuePendingEvent(kEventBuildingDone, buildingId, 0);
+    Building& building = buildings[buildingId];
     ResetSite(building);
-    const std::int32_t race = Value(world->players[building.owner].race);
-    CGameData_RemovePileFromTile(world, nullptr, building.piles[0]);  // the site's material piles
-    CGameData_RemovePileFromTile(world, nullptr, building.piles[1]);
+    const std::int32_t race = Value(players[building.owner].race);
+    RemovePileFromTile(building.piles[0]);  // the site's material piles
+    RemovePileFromTile(building.piles[1]);
 
     switch (building.art) {
-    case B::SmallTower: FinishMilitaryBuilding(world, buildingId, building, 0); break;
-    case B::LargeTower: FinishMilitaryBuilding(world, buildingId, building, 1); break;
-    case B::Castle: FinishMilitaryBuilding(world, buildingId, building, 2); break;
+    case B::SmallTower: FinishMilitaryBuilding(this, buildingId, building, 0); break;
+    case B::LargeTower: FinishMilitaryBuilding(this, buildingId, building, 1); break;
+    case B::Castle: FinishMilitaryBuilding(this, buildingId, building, 2); break;
     default: break;
     }
-    FinishByType(world, buildingId, building, race);
-    CreateInputPiles(world, building);
+    FinishByType(this, buildingId, building, race);
+    CreateInputPiles(this, building);
 }
 
-using BuildingDoneFn = decltype(&CGameData_BuildingDone);
-S3RE_HOOK(0x004dbc50, CGameData_BuildingDone, BuildingDoneFn, Original_CGameData_BuildingDone, CGameData_BuildingDone);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, buildings) + 64 * sizeof(Building);
-constexpr std::size_t kCountersBytes = sizeof(g_playerInfo.get());
-
-// A building 1..50 of a random type (mostly 0..0x38) of player 0..3, with
-// sane material piles (RemovePileFromTile clears their tiles), positions
-// in the map, a small pending-event ring index; the players' races mostly
-// 0..3 and the temple flag bit random. UnblockTile is a recording stub; the
-// statistics (PlayerStatistics::offerings on) are compared and restored per run.
-void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    test::CalleeStubs stubs;
-    stubs.Install<2, kUnblockTile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        TileAtOffset(w, TileOffset(args[0], args[1])).flags &= 0xfe;
-        return 0u;
-    });
-    DebugLogRecorder logs;
-    std::vector<std::uint8_t> saved(kCountersBytes), afterOriginal(kCountersBytes);
-    void* counters = &g_playerInfo[0].stats.offerings;  // (to 0x38 bytes past the table, as before)
-    std::memcpy(saved.data(), counters, kCountersBytes);
-    worlds.Both([&](CGameData* w) {
-        w->map_size = 384;
-        w->settler_high_water = 100;
-        w->pile_high_water = 300;
-        w->trade_high_water = 50;
-    });
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t number = 1 + ctx.rng().Below(50);
-        const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(9, 10) ? ctx.rng().Below(kBuildingTypeCount) : ctx.rng().Below(64));
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto x = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        const auto y = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        const auto dx = static_cast<std::uint16_t>(x + ctx.rng().Below(5) - 2);
-        const auto dy = static_cast<std::uint16_t>(y + ctx.rng().Below(5));
-        const auto site0 = static_cast<std::uint16_t>(type == 1 ? ctx.rng().Below(40) : ctx.rng().Next32());
-        const auto site2 = static_cast<std::uint16_t>(ctx.rng().Next32());
-        const auto pile0 = static_cast<std::uint16_t>(1 + ctx.rng().Below(250));
-        const auto pile1 = static_cast<std::uint16_t>(1 + ctx.rng().Below(250));
-        std::int32_t races[4];
-        std::int32_t flags[4];
-        for (int p = 0; p < 4; ++p) {
-            // Races above 3 only reach the soldier tile of military
-            // buildings (the towers and the castle have no table-driven
-            // piles); elsewhere they would index past the race tables.
-            const bool military = type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
-                                  type == Value(BuildingType::Castle);
-            races[p] = military && ctx.rng().Chance(1, 5) ? static_cast<std::int32_t>(ctx.rng().Below(8))
-                                                         : static_cast<std::int32_t>(ctx.rng().Below(4));
-            flags[p] = static_cast<std::int32_t>(ctx.rng().Next32());
-        }
-        const auto read = ctx.rng().Below(1000);
-        const auto write = ctx.rng().Below(1000);
-        const auto px0 = static_cast<std::uint16_t>(20 + ctx.rng().Below(340));
-        const auto py0 = static_cast<std::uint16_t>(20 + ctx.rng().Below(340));
-        worlds.Both([&](CGameData* w) {
-            Building& b = w->buildings[number];
-            b.art = static_cast<BuildingType>(type);
-            b.owner = owner;
-            b.x = x;
-            b.y = y;
-            b.door_x = dx;
-            b.door_y = dy;
-            b.pile_ring = site0;
-            b.piles[0] = pile0;
-            b.piles[1] = pile1;
-            b.piles[2] = site2;
-            for (int p = 0; p < 4; ++p) {
-                w->players[p].race = static_cast<Race>(races[p]);
-                w->players[p].flags = flags[p];
-            }
-            w->piles[pile0].x = px0;
-            w->piles[pile0].y = py0;
-            w->piles[pile1].x = static_cast<std::uint16_t>(py0);
-            w->piles[pile1].y = static_cast<std::uint16_t>(px0);
-            w->pending_event_index.read = read;
-            w->pending_event_index.write = write;
-        });
-        // Economy areas 1..50 on the tiles around (piles link into them).
-        for (std::uint32_t tx = x - 12u; tx != x + 13u; ++tx) {
-            for (std::uint32_t ty = y - 12u; ty != y + 13u; ++ty) {
-                const auto area = static_cast<std::uint16_t>(1 + ctx.rng().Below(50));
-                worlds.Both([&](CGameData* w) { w->tiles[tx][ty].area = area; });
-            }
-        }
-        stubs.SetWorld(worlds.original());
-        Original_CGameData_BuildingDone(worlds.original(), nullptr, number);
-        const std::vector<test::StubCall> expectedCalls = stubs.Take();
-        const std::vector<DebugLogCall> expectedLogs = logs.Take();
-        std::memcpy(afterOriginal.data(), counters, kCountersBytes);
-        std::memcpy(counters, saved.data(), kCountersBytes);
-        stubs.SetWorld(worlds.ours());
-        candidate(worlds.ours(), nullptr, number);
-        const std::vector<test::StubCall> actualCalls = stubs.Take();
-        const std::vector<DebugLogCall> actualLogs = logs.Take();
-        const bool countersSame = std::memcmp(afterOriginal.data(), counters, kCountersBytes) == 0;
-        std::memcpy(counters, saved.data(), kCountersBytes);
-        if (!S3RE_EXPECT(expectedCalls == actualCalls) || !S3RE_EXPECT(expectedLogs == actualLogs) ||
-            !S3RE_EXPECT(countersSame) || ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): building %u type 0x%x race %d", i,
-                     number, type, races[owner]);
-            return;
-        }
-    }
-}
-
-// Wrong: a large temple always adds its mana.
-void __fastcall WrongBuildingDone(CGameData* world, void* edx, std::uint32_t number) {
-    Player& player = world->players[world->buildings[number].owner];
-    const std::int32_t saved = player.flags;
-    player.flags &= ~1;
-    CGameData_BuildingDone(world, edx, number);
-    player.flags = saved;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_BuildingDone_MatchesOriginal) {
-    CompareBuildingDone(ctx, &CGameData_BuildingDone, 6000);
-}
-S3RE_TEST(CGameData_BuildingDone_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildingDone(probe, &WrongBuildingDone, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004dbc50, CGameData::BuildingDone);
 
 }  // namespace s3re::game

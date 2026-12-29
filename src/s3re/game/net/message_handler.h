@@ -2,7 +2,7 @@
 
 // Lobby::CLMMessageHandler (Dirk\Lobby.cpp; vtable 0x65d108, 41 slots): what
 // the lobby protocol hands its messages to. A real C++ virtual class
-// (docs/virtual_classes_plan.md); LobbyClient::priv::CLobbySession derives
+// (docs/history/virtual_classes_plan.md); LobbyClient::priv::CLobbySession derives
 // from it. Its own base Lobby::CMessageHandler has no vtable and no data.
 
 #include <cstdint>

@@ -18,8 +18,8 @@
 //   each text view gets the mission's text (g_missionBriefingTexts /
 //     g_missionSecondTexts; missions 24..47 with the variant
 //     GameConfig::Dword28 0x4120a0, the others -1) through
-//     CGraphicsData::TextAddress 0x5faaa0 into a local string (allocator
-//     byte: the mission's low byte) built as string(string(chars)) inlined
+//     CGraphicsData::TextAddress 0x5faaa0 into a local string
+// built as string(string(chars)) inlined
 //     (two different inlinings, see below), SetText 0x420890, the string
 //     destroyed, then ScrollTo(0) 0x420d60 and its element's slot 6 (1);
 //   the frame SetFrame 0x41d9c0: missions 24..47 (0x3c0001, n - 24),
@@ -37,8 +37,6 @@
 //     mission's group up to it: missions below 48 in groups of 8 ((n / 8) * 8
 //     + i for i = 0..n % 8), the others in groups of 12 (12 * ((n - 48) / 12
 //     + 4) + i for i = 0..n % 12), C division and remainder.
-// The local strings' allocator bytes (the mission's low byte, or what an
-// argument slot holds at the time) are never read; ours are 0.
 // Unwinding (funcinfo 0x677338): the local strings, the members in reverse
 // order, the CDialog part and (most derived) the element, as the C++ compiler
 // does for ours.
@@ -48,32 +46,22 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // ui/briefing_audio.cpp
-void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
+void Menus_PlayBriefingAudio(const msvc6::String* file);
 
 namespace {
 
@@ -119,11 +107,7 @@ void SetPicture(ui::CStaticFrame& frame, std::int32_t mission) {
 
 // Asks for the CD with the mission's files; whether it is there.
 bool HaveCD(CCampaignDialog* dialog) {
-    const std::uint32_t cd = g_config.get().CampaignMissionCD(dialog->mission);
-    StringResult found;
-    const msvc6::String* const path = dialog->draw_thread->PromptForCD(found.out(), cd, 1);
-    const char* const empty = texts::kEmpty.c_str();
-    return path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
+    return dialog->draw_thread->PromptForCD(g_config.get().CampaignMissionCD(dialog->mission), 1).len != 0;
 }
 
 // 0x4793cb / 0x479569: the CD, then the spoken briefing.
@@ -134,11 +118,8 @@ void PlayBriefing(CCampaignDialog* dialog) {
     GameConfig& config = g_config.get();
     const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
     const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
-    StringResult folder;
-    StringResult file;
-    S3RE_CALL(0x00437480, msvc6::String_ConcatChars2)
-    (file.out(), config.PathString(folder.out(), index), (&g_missionBriefingAudio.get()[0])[dialog->mission]);
-    S3RE_CALL(0x004977c0, Menus_PlayBriefingAudio)(file.get());
+    const msvc6::String file = config.PathString(index) + (&g_missionBriefingAudio.get()[0])[dialog->mission];
+    Menus_PlayBriefingAudio(&file);
 }
 
 // 0x479719: the missions of the mission's group up to it: groups of 8 below
@@ -158,10 +139,12 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the screen before a campaign mission: its briefing and a
+// second text, a picture of the campaign, start and back buttons; asks
+// for the mission's CD and plays the spoken briefing, and marks the
+// missions of the group up to this one as available (probably).
 CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       mission(number),
@@ -170,11 +153,7 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       frame(Place{Scaled(20, 87, 80, 127)}, kNoPicture, kNoPicture),
       start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
-      start_functor(this, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission)) {
-    S3RE_PART_FUNCTION(CCampaignDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
+      start_functor(this, ui::On<&CCampaignDialog::OnStartMission>) {
     FillView(this, briefing_view, (&g_missionBriefingTexts.get()[0])[mission]);
     FillView(this, goals_view, (&g_missionSecondTexts.get()[0])[mission]);
     SetPicture(frame, mission);
@@ -196,90 +175,6 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     AddCampaignMissions(this);
 }
 
-S3RE_CONSTRUCT_PART(CCampaignDialog, CCampaignDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
-
-// Purpose: Builds the screen before a campaign mission: its briefing and a
-// second text, a picture of the campaign, start and back buttons; asks
-// for the mission's CD and plays the spoken briefing, and marks the
-// missions of the group up to this one as available (probably).
-s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, std::int32_t mission,
-                                                    std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mission, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Construct), Original_CCampaignDialog_Construct,
-          CCampaignDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-
-// A path made by a callee: now and then empty.
-msvc6::String* MakePath(msvc6::String* out, std::uint32_t value) {
-    static const char* const kPaths[] = {"", "D:", "D:/A folder with a longer name/", ""};
-    *out = msvc6::String{};
-    out->AssignText(kPaths[value % 4]);
-    return out;
-}
-msvc6::String* __fastcall PromptStub(std::uint32_t self, void*, msvc6::String* out, std::uint32_t cd, std::uint32_t c) {
-    const std::uint32_t values[2] = {cd, c};
-    return MakePath(out, kit::Record(0x00497040, self, values, 2, false));
-}
-msvc6::String* __fastcall PathStub(std::uint32_t self, void*, msvc6::String* out, std::uint32_t index) {
-    return MakePath(out, kit::Record(0x00412b00, self, &index, 1, false));
-}
-void __stdcall PlayStub(const msvc6::String* file) { kit::RecordText(0x004977c0, 0, *file); }
-
-void Compare(test::Context& ctx, decltype(&CCampaignDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x004120a0, 0>()   // GameConfig::Dword28
-        .This<0x00413bf0, 1>()    // GameConfig::CampaignMissionCD
-        .This<0x00414050, 1>()    // GameConfig::PathIndexForFileKind
-        .This<0x00413f20, 2>();   // GameConfig::SetCampaignId
-    const test::ScopedJump prompt(0x00497040, reinterpret_cast<const void*>(&PromptStub));
-    const test::ScopedJump path(0x00412b00, reinterpret_cast<const void*>(&PathStub));
-    const test::ScopedJump play(0x004977c0, reinterpret_cast<const void*>(&PlayStub));
-    const auto with = [](decltype(&CCampaignDialog_Construct) fn) {
-        return [fn](CCampaignDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), r.Range(0, 71),
-                      mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCampaignDialog>(
-        ctx, "CCampaignDialog", cases, 50, vbtables::kCCampaignDialog, vbtables::kCCampaignDialog_group,
-        with(Original_CCampaignDialog_Construct), with(ours), [](CCampaignDialog*) {});
-}
-
-// Wrong: the back button's result not 1.
-CCampaignDialog* __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                           menus::CDrawThread* drawThread, std::int32_t mission,
-                                           std::uint32_t mostDerived) {
-    CCampaignDialog* const result = CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived);
-    self->back_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CampaignDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCampaignDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(CampaignDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00478b90, CCampaignDialog::CCampaignDialog);
 
 }  // namespace s3re::game

@@ -47,7 +47,7 @@
 // DirectX::CRunningSession's copy constructor (0x0045ffd0; was
 //   Menu_sub_45ffd0): (other) ret 4: the first 0x50 bytes copied; the
 //   string at +0x50 built empty with the low byte of `other`'s address as
-//   its allocator byte (the allocator argument shares that stack slot),
+//   its allocator byte,
 //   then assign(other +0x50, 0, npos) inlined. EAX = this.
 // Menus::priv::CFTPThread::~CFTPThread (0x00466280; ECX = the thread part,
 //   the object + 0xac): the strings at part - 0x18, - 0x6c (its _Tidy
@@ -61,8 +61,8 @@
 // throwing constructor leaves (operator new blocks, the parts built so far);
 // ours don't. Only on the way to a fatal error.
 
+#include "game/framework/critical_section.h"
 #include "game/framework/win32_internet_layout.h"
-#include "msvc6/allocator_byte.h"
 #include "system/clock.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
@@ -79,49 +79,21 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "game/framework/thread_test_parts.h"
-#include "test/difftest.h"
 #include "game/framework/running_session.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
+void DirectX_CGameThread_OnStart(framework::CGameThread* self);  // framework/directx_com_start.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-struct VectorBase;
-}  // namespace s3re::watcom
 
-namespace s3re::game {
-
-void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
-                                          s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
-::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
-    ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
-                                             std::uint32_t key);  // game/net/net_small.cpp
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
-void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
-                                                     void*);  // game/framework/win32_thread_destructors.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct IsvSList;
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -129,38 +101,17 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kRunningSessionInit = 0x005bb040;   // NetSession::Init_5bb040 (ours)
-constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
-constexpr std::uintptr_t kTimerCreate = 0x0060d040;          // Win32::CTimer::Create (ours)
-constexpr std::uintptr_t kTimerStartPeriodic = 0x0060d3a0;   // Win32::CTimer::StartPeriodic (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
-constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
-
-constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
-constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
-constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
 static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-#if S3RE_WITH_TESTS
-menus::CNetThread* AsThread(std::uintptr_t self) {
-    return reinterpret_cast<menus::CNetThread*>(self);
-}
-#endif  // S3RE_WITH_TESTS
-#if S3RE_WITH_TESTS
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
+                                  std::uint32_t c);
 std::uint32_t Now() {
     return Milliseconds();
 }
@@ -169,443 +120,65 @@ std::uint32_t Now() {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void*, s3re::game::net::NetSession* session,
-                                                  s3re::game::MenuSharedData* shared, std::uint32_t flag) {
-    return ::new (self) menus::CNetThread(session, shared, flag);
-}
-
 menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_, std::uint32_t fromSession) {
     const auto flagByte = static_cast<std::uint8_t>(fromSession);
     session = session_;
     shared = shared_;
     local_player = nullptr;
-    ::new (waits.get()) framework::CWaitableBag;
     this->timer = nullptr;
-    static_cast<framework::CRunningSession*>(&chosen)->ConstructEmpty();
-    game_name.ptr = nullptr;
-    game_name.allocator = flagByte;
-    game_name.len = 0;
-    game_name.res = 0;
-    framework::MakeEmpty(&password, flagByte);
     in_session = flagByte;
     poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     poll_time = Now();
-    framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kMenuCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
-    framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
-        block != nullptr ? S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(block, nullptr, 0) : nullptr;
+        new framework::CTimer(0);
     this->timer = timer;
-    if (timer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile,
-                                                             kLineTimer);
-    }
-}
-
-// Purpose: Destroys the menu's network thread (timer, texts, the objects it
-// waits for, then the game thread).
-void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    framework::ObjectOfHandle<menus::CNetThread>(self)->CNetThread::~CNetThread();
 }
 
 menus::CNetThread::~CNetThread() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kMenuCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
-    if (timer != nullptr) {
-        delete timer;
-    }
-    framework::EraseAndFree(&password);
-    framework::EraseAndFree(&game_name);
-    framework::EraseAndFree(&chosen.name);
-    // (this copy of the bag's destructor takes the waitables out through the
-    // out-of-line 0x462ff0; the rest of it finds the list empty)
-    framework::CWaitableBag* const bag = waits.get();
-    watcom::StoreOriginalVtable(bag);
-    while (bag->last != nullptr) {
-        delete S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(bag, nullptr, 0);
-    }
-    watcom::DestroyInPlace(bag);
-}
-
-// Purpose: Starts the menu's network thread: a 500 ms timer and the objects
-// it waits for (the shared data's event and the timer).
-void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
-    self->CNetThread::OnStart();
+    delete timer;
 }
 
 void menus::CNetThread::OnStart() {
-    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(this, nullptr);
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriodMs);
-    framework::CLock lock{};  // a Win32::CLock on the stack
-    lock.Lock(shared->GetLock());
-    S3RE_TRY {
-        framework::AppendWaitable(waits.get(), shared->net_to_event);
-        framework::AppendWaitable(waits.get(), timer);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    DirectX_CGameThread_OnStart(this);
+    Win32_CTimer_Create(timer, 0, 0, 0);
+    Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
+    {
+        const GameLock locked(shared->GetLock());
+        framework::AppendWaitable(&waits, shared->net_to_event);
+        framework::AppendWaitable(&waits, timer);
+    }
     if (in_session != 0) {
         EnterSession();
     }
-    GameDebugLog(texts::kMenuNetThreadInitDone);
+    DebugLog(texts::kMenuNetThreadInitDone);
 }
 
 // Purpose: While a game is being joined or created, keeps the session
 // polled (at once while the countdown lasts, then every 2.5 seconds).
-void __fastcall MenuCNetThread_PollSession(menus::CNetThread* self, void*) {
-    self->shared->Lock();
-    const std::int32_t state = self->shared->net_state;
-    self->shared->Unlock();
+void menus::CNetThread::PollSession() {
+    shared->Lock();
+    const std::int32_t state = shared->net_state;
+    shared->Unlock();
     if (state != kStateJoin && state != kStateCreate) {
         return;
     }
-    if (self->poll_countdown <= 0 && static_cast<std::int32_t>(Now() - self->poll_time) < kPollIntervalMs) {
+    if (poll_countdown <= 0 && static_cast<std::int32_t>(Now() - poll_time) < kPollIntervalMs) {
         return;
     }
-    self->poll_time = Now();
-    const std::int32_t left = self->poll_countdown - 1;
-    self->poll_countdown = left < 0 ? 0 : left;
-    self->session->SendAliveToPlayers();
-}
-
-// Purpose: Copies a running-session record (a session found in the
-// network: plain data and its name string).
-s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyConstruct(s3re::game::framework::CRunningSession* self, void*, const s3re::game::framework::CRunningSession* other) {
-    self->desc = other->desc;
-    String* const name = &self->name;
-    name->allocator = msvc6::AllocatorByteFrom(other);  // the allocator argument's stack slot
-    name->ptr = nullptr;
-    name->len = 0;
-    name->res = 0;
-    // (the original inlines assign(other, 0, npos) with the literal -1)
-    msvc6::String_AssignSubstr(name, nullptr, &other->name, 0, 0xFFFFFFFFu);
-    return self;
+    poll_time = Now();
+    const std::int32_t left = poll_countdown - 1;
+    poll_countdown = left < 0 ? 0 : left;
+    session->SendAliveToPlayers();
 }
 
 // The FTP thread's destructor (its members' and the messaged thread's).
 menus::CFTPThread::~CFTPThread() noexcept(false) {
-    S3RE_PART_FUNCTION(FTPThread_DestroyPart, 4);
 }
 
-// The destructor under its second name (S3RE_PART_FUNCTION): it gets the
+// The destructor under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.
-S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
-
-// Purpose: Destroys the FTP download thread's own parts (its texts, lists
-// and internet handles), then the messaged thread.
-void __fastcall CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* part, void*) {
-    FTPThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
-}
-
-S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);
-S3RE_HOOK(0x0045f170, MenuCNetThread_Destroy, decltype(&MenuCNetThread_Destroy), Original_MenuCNetThread_Destroy, MenuCNetThread_Destroy);
-S3RE_HOOK(0x0045f380, MenuCNetThread_OnStart,decltype(&MenuCNetThread_OnStart), Original_MenuCNetThread_OnStart, MenuCNetThread_OnStart);
-S3RE_HOOK(0x004625e0, MenuCNetThread_PollSession,decltype(&MenuCNetThread_PollSession), Original_MenuCNetThread_PollSession,
-          MenuCNetThread_PollSession);
-S3RE_HOOK(0x0045ffd0, DirectX_CRunningSession_CopyConstruct, decltype(&DirectX_CRunningSession_CopyConstruct), Original_DirectX_CRunningSession_CopyConstruct, DirectX_CRunningSession_CopyConstruct);
-S3RE_HOOK(0x00466280, CFTPThread_Destroy, decltype(&CFTPThread_Destroy), Original_CFTPThread_Destroy, CFTPThread_Destroy);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer,
-// callees recording stubs; the strings empty or sharing buffers in the test
-// buffer (count 4..0xfd, so nothing frees a test buffer; erase gives a shared
-// string its own heap copy, which _Tidy frees again). Compared: EAX, the
-// calls, the whole buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
-
-constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession (ours)
-
-constexpr std::uintptr_t kInternetHandleClose = 0x00618580;  // Win32::CInternetHandle::Close (ours)
-
-constexpr std::uintptr_t kListInsert = 0x0060b430;           // WCIsvList::insert (ours)
-
-constexpr std::uintptr_t kSharedUnlock = 0x004672b0;         // CMenuSharedData::Unlock (ours)
-
-constexpr std::uintptr_t kSharedLock = 0x00467290;           // CMenuSharedData::Lock (ours)
-
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
-
-constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::uint32_t kDebugLog = 0x00428720;
-constexpr std::size_t kShared = 0x2c00;   // the CMenuSharedData
-constexpr std::size_t kTexts = 0x2d00;    // string buffers (0x100 bytes)
-constexpr std::size_t kObjects = 0x2e00;  // the timer / waitables (their +4 parts with the fake vtable)
-constexpr std::size_t kFlags = 0x2f00;    // per-case choices read by the effects
-constexpr std::size_t kOther = 0x3000;    // another record / an operator new block
-
-std::uint8_t* Buffer() {
-    return reinterpret_cast<std::uint8_t*>(kit::Current().base);
-}
-
-std::uint32_t g_fakeNow = 0;
-std::uint32_t __stdcall FakeTimeGetTime() {
-    return g_fakeNow++;
-}
-
-// A string at `at`: empty, or sharing one of four buffers in kTexts.
-void PutString(test::Rng& r, std::uint8_t* b, std::size_t at) {
-    kit::Put(b, at + 4, 0);
-    kit::Put(b, at + 8, 0);
-    kit::Put(b, at + 12, 0);
-    if (r.Chance(1, 3)) {
-        return;
-    }
-    const std::size_t text = kTexts + 0x40 * r.Below(4);
-    // The count byte: at least 4, as up to three strings share a buffer and
-    // each erase drops one reference (at 0 the next would free the buffer).
-    b[text] = static_cast<std::uint8_t>(r.Range(4, 0xfd));
-    const std::uint32_t length = r.Below(30);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        b[text + 1 + i] = static_cast<std::uint8_t>('a' + r.Below(26));
-    }
-    b[text + 1 + length] = 0;
-    kit::Link(b, at + 4, text + 1);
-    kit::Put(b, at + 8, length);
-    kit::Put(b, at + 12, length + r.Below(8));
-}
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t& flags = *reinterpret_cast<std::uint32_t*>(Buffer() + kFlags);
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return (flags & 3) == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kOther);
-    case kTimerConstruct:
-        return (flags & 0xc) == 0 ? 0 : call.self ^ 0x40;
-    case kRemoveWaitable: {
-        std::uint32_t& left = *reinterpret_cast<std::uint32_t*>(Buffer() + kFlags + 4);
-        if (left == 0) {
-            *reinterpret_cast<std::uint32_t*>(Buffer() + kThis + 0x5c) = 0;  // the list is empty now
-            return 0;
-        }
-        --left;
-        return (flags >> (left & 15)) & 1 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kObjects + 0x10);
-    }
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-std::uint32_t AllocatorEffect(const kit::Call& call, const std::uint32_t* raw) {
-    if (call.callee == kit::kVirtualId + 4 * 4) {  // (the list's allocator: a this-call stub, ECX = the size)
-        return (call.self & 1) == 0 && (*reinterpret_cast<std::uint32_t*>(Buffer() + kFlags) & 0x10) != 0
-                   ? 0
-                   : static_cast<std::uint32_t>(kit::Current().base + kOther + 0x20);
-    }
-    return Effects(call, raw);
-}
-
-void ConstructSetup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kFlags, r.Next32());
-    g_fakeNow = r.Next32();
-}
-
-void DestroySetup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kFlags, r.Next32());
-    kit::Put(b, kFlags + 4, r.Below(5));
-    if (r.Chance(1, 4)) {
-        kit::Put(b, kThis + 0x6c, 0);
-    } else {
-        kit::Link(b, kThis + 0x6c, kObjects);
-    }
-    kit::FakeObject(b, kObjects + 4);
-    kit::FakeObject(b, kObjects + 0x14);
-    kit::Put(b, kThis + 0x5c, r.Chance(1, 4) ? 0 : 1);
-    for (const std::size_t at : {0xc0u, 0xd0u, 0xe0u}) {
-        PutString(r, b, kThis + at);
-    }
-    framework::thread_parts::MakeEmpty(reinterpret_cast<menus::CNetThread*>(b + kThis));
-}
-
-void OnStartSetup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kFlags, r.Next32());
-    kit::Link(b, kThis + 0x44, kShared);
-    b[kThis + 0xf0] = r.Chance(1, 2) ? 0 : 1;  // raw-ok: test setup
-    // The list's allocator: none, or the fake vtable's slot 4 (a this-call
-    // stub without stack arguments: ECX = the size).
-    kit::Put(b, kThis + 0x64, r.Chance(1, 2) ? 0 : (*reinterpret_cast<const std::uint32_t*>(b + kit::kVtable + 4 * 4)));
-}
-
-void PollSetup(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kThis + 0x44, kShared);
-    kit::Put(b, kShared + 8, r.Chance(2, 3) ? 4 + r.Below(2) : r.Below(8));
-    kit::Put(b, kThis + 0xf4, static_cast<std::uint32_t>(r.Range(-3, 3)));
-    const std::uint32_t now = r.Next32();
-    g_fakeNow = now;
-    kit::Put(b, kThis + 0xf8, now - static_cast<std::uint32_t>(2500 + r.Range(-5, 5) * (r.Chance(1, 4) ? 0x10000000 : 1)));
-}
-
-void CopySetup(test::Rng& r, std::uint8_t* b) {
-    PutString(r, b, kOther + 0x50);
-    PutString(r, b, kThis + 0x50);
-}
-
-void FtpSetup(test::Rng& r, std::uint8_t* b) {
-    for (const std::size_t at : {0x18u, 0x6cu, 0x7cu}) {
-        PutString(r, b, kThis - at);
-    }
-    constexpr std::size_t kFtp = kThis - 0xac;
-    kit::Put(b, kFtp, vbtables::kCFTPThread);
-    kit::Put(b, kFtp + 4, 0);  // no started event
-    // Its vectors without a block (the spec has them with one).
-    kit::Put(b, kFtp + offsetof(menus::CFTPThread, files) + offsetof(watcom::VectorBase, data), 0);
-    kit::Put(b, kFtp + offsetof(menus::CFTPThread, versions) + offsetof(watcom::VectorBase, data), 0);
-    for (const std::size_t handle : {offsetof(menus::CFTPThread, connection), offsetof(menus::CFTPThread, session)}) {
-        kit::Put(b, kFtp + handle + offsetof(framework::CInternetHandle, handle), r.Chance(1, 3) ? 0 : r.Next32());
-    }
-}
-
-struct Functions {
-    Member3 construct = test::AnyFunction(&MenuCNetThread_Construct);
-    Member0 destroy = test::AnyFunction(&MenuCNetThread_Destroy);
-    Member0 onStart = static_cast<Member0>(test::AnyFunction(&MenuCNetThread_OnStart));
-    Member0 poll = static_cast<Member0>(test::AnyFunction(&MenuCNetThread_PollSession));
-    Member1 copy = test::AnyFunction(&DirectX_CRunningSession_CopyConstruct);
-    Member0 ftp = test::AnyFunction(&CFTPThread_Destroy);
-};
-
-template <typename Fn, typename Call>
-void Pair(test::Context& ctx, const char* name, int cases, void (*setup)(test::Rng&, std::uint8_t*), test::SameType<Fn> original,
-          Fn ours, Call call, kit::Effect effect = Effects, std::uint32_t eaxMask = 0xffffffffu) {
-    kit::Compare(
-        ctx, name, cases, setup, [&](std::uintptr_t base, test::Rng& r) { return call(original, base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); }, eaxMask, effect);
-}
-
-void CompareAll(test::Context& ctx, const Functions& f, int cases) {
-    const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
-    const std::uint32_t fake = Address(reinterpret_cast<const void*>(&FakeTimeGetTime));
-    test::PatchBytes(g_importTimeGetTime.address(), &fake, 4);
-    {
-        kit::Stubs stubs;
-        stubs.This<framework::thread_parts::kEventConstruct, 0>()
-            .This<framework::thread_parts::kEventCreate, 4>()
-            .This<framework::thread_parts::kSectionConstruct, 0>()
-            .This<kRunningSessionInit, 0>()
-            .This<kTimerConstruct, 1>()
-            .Fast<kThrowOutOfMemory, 1>()
-            .Cdecl<msvc6::kOperatorNew, 1>();
-        Pair(ctx, "Menus::CNetThread::CNetThread", cases, ConstructSetup, static_cast<Member3>(test::AnyFunction(Original_MenuCNetThread_Construct)),
-             f.construct, [](Member3 fn, std::uintptr_t base, test::Rng& r) {
-                 return fn(base + kThis, nullptr, r.Next32(), r.Next32(), r.Next32()) - static_cast<std::uint32_t>(base);
-             });
-    }
-    {
-        kit::Stubs stubs;
-        stubs.This<kRemoveWaitable, 1>()
-            .This<kListClearAndDestroy, 0>()
-            .This<framework::thread_parts::kHandleClose, 0>();
-        Pair(ctx, "Menus::CNetThread::~CNetThread", cases, DestroySetup, static_cast<Member0>(test::AnyFunction(Original_MenuCNetThread_Destroy)), f.destroy,
-             [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis + 4, nullptr); }, Effects,
-             0);  // (a destructor has no result)
-    }
-    {
-        kit::Stubs stubs;
-        stubs.This<kGameThreadOnStart, 0>()
-            .This<kTimerCreate, 3>()
-            .This<kTimerStartPeriodic, 1>()
-            .This<kGetLock, 0>()
-            .This<kLockConstruct, 1>()
-            .This<kLockDestroy, 0>()
-            .This<kListInsert, 1>()
-            .This<kMenu460e80, 0>()
-            .Cdecl<kDebugLog, 1>()
-            .Cdecl<msvc6::kOperatorNew, 1>();
-        // EAX: what DebugLog (a bare ret) leaves; Execute ignores it.
-        Pair(ctx, "Menus::CNetThread::OnStart", cases, OnStartSetup, static_cast<Member0>(test::AnyFunction(Original_MenuCNetThread_OnStart)), f.onStart, m0,
-             AllocatorEffect, 0);
-    }
-    {
-        kit::Stubs stubs;
-        stubs.This<kSharedLock, 0>().This<kSharedUnlock, 0>().This<kSessionPoll, 0>();
-        Pair(ctx, "Menus::CNetThread::PollSession", cases * 2, PollSetup, static_cast<Member0>(test::AnyFunction(Original_MenuCNetThread_PollSession)), f.poll,
-             [](Member0 fn, std::uintptr_t base, test::Rng&) {
-                 fn(base + kThis, nullptr);
-                 return 0u;  // EAX: the caller ignores it
-             });
-    }
-    Pair(ctx, "RunningSession copy", cases, CopySetup, static_cast<Member1>(test::AnyFunction(Original_DirectX_CRunningSession_CopyConstruct)), f.copy,
-         [](Member1 fn, std::uintptr_t base, test::Rng&) {
-             return fn(base + kThis, nullptr, static_cast<std::uint32_t>(base + kOther));
-         });
-    {
-        kit::Stubs stubs;
-        stubs.This<kInternetHandleClose, 0>();
-        Pair(ctx, "CFTPThread::~CFTPThread", cases, FtpSetup, static_cast<Member0>(test::AnyFunction(Original_CFTPThread_Destroy)), f.ftp, m0);
-    }
-    test::UnpatchBytes(g_importTimeGetTime.address());
-}
-
-// Wrong: the countdown may go below 0.
-std::uint32_t __fastcall WrongPoll(std::uintptr_t self, void* edx) {
-    const std::int32_t before = AsThread(self)->poll_countdown;
-    MenuCNetThread_PollSession(reinterpret_cast<menus::CNetThread*>(self), edx);
-    const std::uint32_t result = 0;
-    if (before <= 0 && AsThread(self)->poll_countdown == 0 && AsThread(self)->poll_time != 0) {
-        AsThread(self)->poll_countdown = before - 1;
-    }
-    return result;
-}
-// Wrong: the timer appended before the shared data's waitable.
-std::uint32_t __fastcall WrongOnStart(std::uintptr_t self, void* edx) {
-    menus::CNetThread* const thread = AsThread(self);
-    MenuSharedData* const shared = thread->shared;
-    const std::uint32_t first = *reinterpret_cast<const std::uint32_t*>(shared);
-    *reinterpret_cast<std::uint32_t*>(shared) = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->timer));
-    framework::CTimer* const timer = thread->timer;
-    thread->timer = reinterpret_cast<framework::CTimer*>(static_cast<std::uintptr_t>(first));
-    MenuCNetThread_OnStart(reinterpret_cast<menus::CNetThread*>(self), edx);
-    thread->timer = timer;
-    *reinterpret_cast<std::uint32_t*>(shared) = first;
-    return 0;
-}
-// Wrong: the copy's allocator byte taken from the other string.
-std::uint32_t __fastcall WrongCopy(std::uintptr_t self, void* edx, std::uint32_t other) {
-    DirectX_CRunningSession_CopyConstruct(reinterpret_cast<framework::CRunningSession*>(self), edx,
-                                          reinterpret_cast<const framework::CRunningSession*>(other));
-    reinterpret_cast<String*>(self + kRunningSessionPlainBytes)->allocator =
-        reinterpret_cast<const String*>(other + kRunningSessionPlainBytes)->allocator;
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuNetThread_MatchOriginal) {
-    CompareAll(ctx, Functions{}, 300);
-}
-
-S3RE_TEST(MenuNetThread_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 3; ++k) {
-        Functions wrong;
-        switch (k) {
-        case 0: wrong.poll = &WrongPoll; break;
-        case 1: wrong.onStart = &WrongOnStart; break;
-        default: wrong.copy = &WrongCopy; break;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 200);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0045eee0, menus::CNetThread::CNetThread);
+S3RE_METHOD(0x004625e0, menus::CNetThread::PollSession);
 
 }  // namespace s3re::game

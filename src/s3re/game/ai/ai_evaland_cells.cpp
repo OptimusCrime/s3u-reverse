@@ -91,9 +91,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -103,8 +101,8 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+// Our replacements called here.
+void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -112,20 +110,13 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
-std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+// Our replacements called here.
+std::uint32_t AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kStoneAmountAt = 0x00599910;     // AI::StoneAmountAt (fastcall, pointers)
-constexpr std::uintptr_t kIsTreeAt = 0x00599950;          // AI::IsTreeAt (fastcall, pointers)
-constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
-constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
 
 using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
 constexpr std::uint32_t kCellTiles = 8;
@@ -173,10 +164,10 @@ void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 // 0x5541ab..0x5542f8: a grass-class tile.
 void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x, std::uint32_t y) {
     ++tally.grass;
-    const auto stones = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt), x, y));
+    const auto stones = static_cast<std::uint16_t>(AskTile(&AI_StoneAmountAt, x, y));
     if (stones != 0) {
         tally.stones += stones;
-    } else if (AskTile(S3RE_CALL(kIsTreeAt, AI_IsTreeAt), x, y) != 0) {
+    } else if (AskTile(&AI_IsTreeAt, x, y) != 0) {
         ++tally.trees;
     } else if ((tile.flags & kTileNotFree) != 0) {
         return;
@@ -192,8 +183,8 @@ void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x,
 
 // 0x5542fd..0x554389: a mountain tile (both queries are made first).
 void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    const auto kind = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y));
-    const auto amount = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
+    const auto kind = static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y));
+    const auto amount = static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
     switch (kind) {
     case kResourceIron: tally.resources[kGridIron] += amount; break;
     case kResourceCoal: tally.resources[kGridCoal] += amount; break;
@@ -206,8 +197,8 @@ void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 
 // 0x5541e6..0x554233: a water tile.
 void CountWaterTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y)) == kResourceFish) {
-        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
+    if (static_cast<std::uint16_t>(AskTile(&AI_ResourceKindAt, x, y)) == kResourceFish) {
+        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(&AI_ResourceAmountAt, x, y));
     }
 }
 
@@ -222,31 +213,18 @@ std::uint8_t StoredCount(std::uint32_t count) {
 
 }  // namespace
 
-using EvaluateCellFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-using EvaluationFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx);
-using AroundTileFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-
-void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY);
-void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* edx);
-void __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* edx);
-void __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-
-S3RE_HOOK(0x005540f0, AI_CEvaLand_EvaluateCell,decltype(&AI_CEvaLand_EvaluateCell), Original_AI_CEvaLand_EvaluateCell,
-          AI_CEvaLand_EvaluateCell);
-S3RE_HOOK(0x005540a0, AI_CEvaLand_EvaluateAllCells,decltype(&AI_CEvaLand_EvaluateAllCells), Original_AI_CEvaLand_EvaluateAllCells,
-          AI_CEvaLand_EvaluateAllCells);
-S3RE_HOOK(0x005547a0, AI_CEvaLand_UpdateNextCells,decltype(&AI_CEvaLand_UpdateNextCells), Original_AI_CEvaLand_UpdateNextCells,
-          AI_CEvaLand_UpdateNextCells);
-S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile,decltype(&AI_CEvaLand_ReevaluateAroundTile), Original_AI_CEvaLand_ReevaluateAroundTile,
-          AI_CEvaLand_ReevaluateAroundTile);
+S3RE_METHOD(0x005540f0, ai::AiLandEvaluation::EvaluateCell);
+S3RE_METHOD(0x005540a0, ai::AiLandEvaluation::EvaluateAllCells);
+S3RE_METHOD(0x005547a0, ai::AiLandEvaluation::UpdateNextCells);
+S3RE_METHOD(0x005548b0, ai::AiLandEvaluation::ReevaluateAroundTile);
 
 // Purpose: Summarises an 8 x 8 tile block of the map for the computer
 // players: whether it has land and water, how much stone, trees, ore and
 // fish it holds, and how much of it suits farms, vineyards and rice fields.
-void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t cellX,
+void ai::AiLandEvaluation::EvaluateCell(std::uint32_t cellX,
                                                   std::uint32_t cellY) {
-    const auto* evaluation = self;
-    auto* cell = self->GridCell(cellX, cellY);
+    const auto* evaluation = this;
+    auto* cell = GridCell(cellX, cellY);
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
     const std::uint32_t left = cellX << kCellShift, top = cellY << kCellShift;
@@ -287,20 +265,20 @@ void __fastcall AI_CEvaLand_EvaluateCell(ai::AiLandEvaluation* self, void* /*edx
 
 // Purpose: Evaluates every cell of the land evaluation grid (when the grid
 // is made at the start of a game).
-void __fastcall AI_CEvaLand_EvaluateAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
-    const auto* evaluation = self;
+void ai::AiLandEvaluation::EvaluateAllCells() {
+    const auto* evaluation = this;
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
-            self->GridCell(x, y);  // result unused
-            self->EvaluateCell(x, y);
+            GridCell(x, y);  // result unused
+            EvaluateCell(x, y);
         }
     }
 }
 
 // Purpose: Keeps the land evaluation up to date a little at a time: each
 // computer player step re-evaluates the next few owned cells of the grid.
-void __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*edx*/) {
-    auto* evaluation = self;
+void ai::AiLandEvaluation::UpdateNextCells() {
+    auto* evaluation = this;
     std::uint32_t visited = 0, updated = 0;
     do {
         if (visited >= kMaxCellsVisited) {
@@ -313,15 +291,15 @@ void __fastcall AI_CEvaLand_UpdateNextCells(ai::AiLandEvaluation* self, void* /*
                 evaluation->cursor_y = 0;
             }
         }
-        const auto owner = ai::CellCentreOwner(self, evaluation->cursor_x, evaluation->cursor_y);
+        const auto owner = ai::CellCentreOwner(this, evaluation->cursor_x, evaluation->cursor_y);
         if (owner == kNoOwner16 || owner == kNoOwner8) {
             continue;
         }
         ++updated;
-        self->EvaluateCell(evaluation->cursor_x, evaluation->cursor_y);
+        EvaluateCell(evaluation->cursor_x, evaluation->cursor_y);
         // GridSumAround gets the cursor's low words (the original pushes
         // them with leftover upper halves; the callee masks them off)
-        self->GridSumAround(evaluation->cursor_x & 0xffff, evaluation->cursor_y & 0xffff);
+        GridSumAround(evaluation->cursor_x & 0xffff, evaluation->cursor_y & 0xffff);
     } while (updated < kMaxCellsUpdated);
 }
 
@@ -351,14 +329,14 @@ void ForCellsAroundTile(const AiLandEvaluation* evaluation, std::uint32_t x, std
 // Purpose: Re-evaluates the land around a tile (after a building there was
 // finished or removed, or its work area changed), so the computer players
 // see the changed resources.
-void __fastcall AI_CEvaLand_ReevaluateAroundTile(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
+void ai::AiLandEvaluation::ReevaluateAroundTile(std::uint32_t x,
                                                           std::uint32_t y) {
-    const auto* evaluation = self;
-    ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        self->EvaluateCell(cellX, cellY);
+    const auto* evaluation = this;
+    ForCellsAroundTile(evaluation, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) {
+        EvaluateCell(cellX, cellY);
     });
-    ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        self->GridSumAround(cellX, cellY);
+    ForCellsAroundTile(evaluation, x, y, [this](std::uint32_t cellX, std::uint32_t cellY) {
+        GridSumAround(cellX, cellY);
     });
 }
 
@@ -446,18 +424,15 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
 
 }  // namespace
 
-using DiscountFn = std::uint32_t(__fastcall*)(std::uint32_t player);
+void AI_DiscountExploitedResources(std::uint32_t player);
 
-void __fastcall AI_DiscountExploitedResources(std::uint32_t player);
-
-S3RE_HOOK(0x0059bc20, AI_DiscountExploitedResources, decltype(&AI_DiscountExploitedResources), Original_AI_DiscountExploitedResources,
-          AI_DiscountExploitedResources);
+S3RE_FUNCTION(0x0059bc20, AI_DiscountExploitedResources);
 
 // Purpose: Makes a computer player's land evaluation count the resources
 // its woodcutters, stonecutters, mines and fisheries already work on as
 // mostly used up (less and less towards the outside), so new buildings of
 // those kinds are placed elsewhere. Called every 71 steps.
-void __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
+void AI_DiscountExploitedResources(std::uint32_t player) {
     const auto owner = static_cast<std::uint16_t>(player);
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
@@ -485,31 +460,23 @@ void __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
 
 namespace {
 
-constexpr std::uintptr_t kBitsetXran = 0x00559550;      // std::bitset::_Xran (thiscall, throws)
-
 constexpr std::uint32_t kBuildingTypeBits = 57;   // the cells' per-player std::bitset<57>
 constexpr std::uint32_t kUnownedTilesLimit = 19;  // FewUnownedTilesNear
 
 }  // namespace
 
-using CellPointerFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
-using MarkTypesFn = std::uint32_t(__cdecl*)();
+std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
+std::uint32_t AI_MarkBuildingTypesInLandGrid();
 
-std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();
-
-S3RE_HOOK(0x0059c200, AI_HasForeignCellAround, decltype(&AI_HasForeignCellAround), Original_AI_HasForeignCellAround,
-          AI_HasForeignCellAround);
-S3RE_HOOK(0x0059c2c0, AI_FewUnownedTilesNear, decltype(&AI_FewUnownedTilesNear), Original_AI_FewUnownedTilesNear,
-          AI_FewUnownedTilesNear);
-S3RE_HOOK(0x005723a0, AI_MarkBuildingTypesInLandGrid,decltype(&AI_MarkBuildingTypesInLandGrid), Original_AI_MarkBuildingTypesInLandGrid,
-          AI_MarkBuildingTypesInLandGrid);
+S3RE_FUNCTION(0x0059c200, AI_HasForeignCellAround);
+S3RE_FUNCTION(0x0059c2c0, AI_FewUnownedTilesNear);
+S3RE_FUNCTION(0x005723a0, AI_MarkBuildingTypesInLandGrid);
 
 // Purpose: Whether, next to a tile's cell, there is a cell with land that
 // isn't the computer player's (probably a sign that the place is at the
 // border, where the AI wants to expand).
-std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_HasForeignCellAround(const std::uint16_t* x, const std::uint16_t* y) {
     const ai::AiLandEvaluation* land = g_aiLandEvaluation.get();
     const auto* evaluation = land;
     const std::uint32_t width = evaluation->width, height = evaluation->height;
@@ -544,7 +511,7 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
 // always says yes: it counts the 3 x 3 tiles at (x / 8, y / 8) (cell
 // coordinates used as tile coordinates), and 9 tiles never exceed the
 // limit of 19 (original bug, kept).
-std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y) {
+std::uint32_t AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y) {
     const auto left = static_cast<std::uint16_t>(*x >> kCellShift);
     const auto top = static_cast<std::uint16_t>(*y >> kCellShift);
     const CGameData* world = g_aiWorld;
@@ -564,7 +531,7 @@ std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const st
 // Purpose: Records in the land evaluation grid which building types each
 // player has in each cell (at the start of a game; later the land events
 // keep it up to date).
-std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
+std::uint32_t AI_MarkBuildingTypesInLandGrid() {
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
         const layout::Building* building = ai::BuildingOf(id, &end);
@@ -577,449 +544,11 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;
         if (type >= kBuildingTypeBits) {
-            S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);  // throws out_of_range
+            msvc6::Bitset_Xran(bits);  // throws out_of_range
         }
         bits[type >> 5] |= 1u << (type & 31);
     }
     return end;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// An 80 x 80 tile test map (the AI map size 40..80, so some cells run off
-// it) with a dominant terrain class per 8 x 8 block (so that sums pass the
-// cap of 250), random objects (trees, stones), resources, tile flags and
-// heights, and a 10 x 10 grid. Each side gets its own CEvaLand object and
-// grid copy; compared: the whole grid, the cursor and EAX where the original
-// sets it on purpose.
-
-namespace {
-
-constexpr std::uint32_t kTestMap = 80;
-constexpr std::uint32_t kTestGrid = 10;
-
-struct CellFunctions {
-    EvaluateCellFn evaluateCell;
-    EvaluationFn evaluateAll;
-    EvaluationFn updateNext;
-    AroundTileFn aroundTile;
-};
-
-CellFunctions OriginalCellFunctions() {
-    return {test::AnyFunction(Original_AI_CEvaLand_EvaluateCell), test::AnyFunction(Original_AI_CEvaLand_EvaluateAllCells),
-            test::AnyFunction(Original_AI_CEvaLand_UpdateNextCells), test::AnyFunction(Original_AI_CEvaLand_ReevaluateAroundTile)};
-}
-
-CellFunctions OurCellFunctions() {
-    return {test::AnyFunction(&AI_CEvaLand_EvaluateCell), test::AnyFunction(&AI_CEvaLand_EvaluateAllCells), test::AnyFunction(&AI_CEvaLand_UpdateNextCells),
-            test::AnyFunction(&AI_CEvaLand_ReevaluateAroundTile)};
-}
-
-struct SavedGlobals {
-    CGameData* world = g_aiWorld;
-    std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    ~SavedGlobals() {
-        g_aiWorld = world;
-        g_aiMapSizeX = sizeX;
-        g_aiMapSizeY = sizeY;
-    }
-};
-
-void SetUpTestMap(test::Rng& rng, CGameData* world) {
-    world->map_size = kTestMap;
-    constexpr std::uint8_t kClasses[] = {0x00, 0x10, 0x10, 0x20, 0x20, 0x30, 0x60};
-    for (std::uint32_t bx = 0; bx < kTestMap; bx += kCellTiles) {
-        for (std::uint32_t by = 0; by < kTestMap; by += kCellTiles) {
-            const std::uint8_t dominant = kClasses[rng.Below(sizeof(kClasses))];
-            const std::uint32_t mixed = rng.Below(60);  // percent of tiles of another class
-            const std::uint8_t resourceKind = static_cast<std::uint8_t>(rng.Below(6) << 4);
-            const std::uint32_t stoneRolls = rng.Chance(1, 4) ? 7 : 1;  // of 8: a rocky block or not
-            for (std::uint32_t x = bx; x < bx + kCellTiles; ++x) {
-                for (std::uint32_t y = by; y < by + kCellTiles; ++y) {
-                    layout::Tile& tile = world->tiles[x][y];
-                    const std::uint8_t terrainClass =
-                        rng.Below(100) < mixed ? static_cast<std::uint8_t>(rng.Below(10) << 4) : dominant;
-                    tile.terrain = static_cast<std::uint8_t>(
-                        terrainClass | (rng.Chance(1, 4) ? kTerrainSwampyGrass & 0x0f : rng.Below(16)));
-                    const std::uint32_t roll = rng.Below(8);
-                    tile.object = static_cast<std::uint8_t>(roll < stoneRolls ? 0x73 + rng.Below(12)       // stones
-                                                            : roll == stoneRolls ? 0x44 + rng.Below(16)    // tree
-                                                                                 : rng.Below(256));
-                    tile.flags = static_cast<std::uint8_t>(rng.Chance(1, 3) ? rng.Below(256) : 0);
-                    tile.resources = static_cast<std::uint8_t>(
-                        (rng.Chance(3, 4) ? resourceKind : rng.Below(16) << 4) | rng.Below(16));
-                    tile.height = static_cast<std::uint8_t>(rng.Below(rng.Chance(1, 2) ? 6 : 40));
-                    tile.owner = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0xff : rng.Below(4));
-                }
-            }
-        }
-    }
-}
-
-// One CEvaLand object with its own grid per side.
-struct TestEvaluation {
-    AiLandEvaluation object{};
-    std::vector<AiGridCell> cells = std::vector<AiGridCell>(kTestGrid * kTestGrid);
-};
-
-bool SameEvaluation(test::Context& ctx, const TestEvaluation& a, const TestEvaluation& b) {
-    bool same = S3RE_EXPECT_MEM_EQ(&a.object, &b.object, offsetof(AiLandEvaluation, cells));
-    same &= S3RE_EXPECT_MEM_EQ(a.cells.data(), b.cells.data(), a.cells.size() * sizeof(AiGridCell));
-    return same;
-}
-
-void CompareCellFunctions(test::Context& ctx, const CellFunctions& candidate, int cases) {
-    const CellFunctions original = OriginalCellFunctions();
-    SavedGlobals saved;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    g_aiWorld = world;
-    TestEvaluation a, b;
-    int capped = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 50 == 0) {
-            SetUpTestMap(rng, world);
-        }
-        g_aiMapSizeX = static_cast<std::uint16_t>(40 + rng.Below(41));
-        g_aiMapSizeY = static_cast<std::uint16_t>(40 + rng.Below(41));
-        rng.Fill(&a.object, sizeof(a.object));
-        rng.Fill(a.cells.data(), a.cells.size() * sizeof(AiGridCell));
-        a.object.width = 1 + rng.Below(kTestGrid);
-        a.object.height = 1 + rng.Below(kTestGrid);
-        a.object.tiles_per_cell = rng.Chance(3, 4) ? 64 : 1 + rng.Below(200);
-        a.object.cursor_x = rng.Below(a.object.width);
-        a.object.cursor_y = rng.Below(a.object.height);
-        // EvaluateCell / GridCell index with width, the cells array is 10 wide
-        a.object.width = rng.Chance(1, 2) ? kTestGrid : a.object.width;
-        b.object = a.object;
-        b.cells = a.cells;
-        a.object.cells = a.cells.data();
-        b.object.cells = b.cells.data();
-        const int op = static_cast<int>(rng.Below(4));
-        std::uint32_t ra = 0, rb = 0;
-        bool compareEax = false;
-        switch (op) {
-        case 0: {
-            const std::uint32_t cellX = rng.Below(a.object.width), cellY = rng.Below(a.object.height);
-            ra = original.evaluateCell(&a.object, nullptr, cellX, cellY);
-            rb = candidate.evaluateCell(&b.object, nullptr, cellX, cellY);
-            const AiGridCell& cell = a.cells[cellY * a.object.width + cellX];
-            for (const std::uint8_t amount : {cell.stones, cell.resources[0], cell.resources[1], cell.resources[2],
-                                              cell.resources[3], cell.resources[4], cell.resources[5]}) {
-                capped += amount == kStoredMaximum ? 1 : 0;
-            }
-            compareEax = true;
-            break;
-        }
-        case 1:
-            ra = original.evaluateAll(&a.object, nullptr);
-            rb = candidate.evaluateAll(&b.object, nullptr);
-            compareEax = true;
-            break;
-        case 2:
-            original.updateNext(&a.object, nullptr);
-            candidate.updateNext(&b.object, nullptr);
-            break;
-        default: {
-            const std::uint32_t upper = rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0;
-            const std::uint32_t x = (rng.Chance(1, 20) ? rng.Next32() & 0xffff : rng.Below(kTestMap + 8)) | upper;
-            const std::uint32_t y = (rng.Chance(1, 20) ? rng.Next32() & 0xffff : rng.Below(kTestMap + 8)) | upper;
-            original.aroundTile(&a.object, nullptr, x, y);
-            candidate.aroundTile(&b.object, nullptr, x, y);
-            break;
-        }
-        }
-        bool same = SameEvaluation(ctx, a, b);
-        if (compareEax) {
-            same &= S3RE_EXPECT_EQ(ra, rb);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-        }
-    }
-    if (cases >= 2000 && !S3RE_EXPECT(capped >= 5)) {
-        ctx.Fail(__FILE__, __LINE__, "  only %d evaluated cells reached the cap", capped);
-    }
-}
-
-// Wrong: amounts above 250 halved like the others.
-std::uint32_t __fastcall WrongEvaluateCell(ai::AiLandEvaluation* self, void* edx, std::uint32_t cellX, std::uint32_t cellY) {
-    AI_CEvaLand_EvaluateCell(self, edx, cellX, cellY);
-    const std::uint32_t result = 0;
-    auto* cell = reinterpret_cast<AiGridCell*>(self->GridCell(cellX, cellY));
-    if (cell->stones == kStoredMaximum) {
-        cell->stones = 125;
-    }
-    return result;
-}
-
-// Wrong: the cursor moves down a column instead of along a row.
-std::uint32_t __fastcall WrongUpdateNextCells(ai::AiLandEvaluation* self, void* edx) {
-    auto* evaluation = static_cast<AiLandEvaluation*>(self);
-    std::swap(evaluation->width, evaluation->height);
-    std::swap(evaluation->cursor_x, evaluation->cursor_y);
-    AI_CEvaLand_UpdateNextCells(self, edx);
-    std::swap(evaluation->width, evaluation->height);
-    std::swap(evaluation->cursor_x, evaluation->cursor_y);
-    return 0;
-}
-
-// Wrong: the cells around without the bottom-right one.
-std::uint32_t __fastcall WrongAroundTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y) {
-    AI_CEvaLand_ReevaluateAroundTile(self, edx, x - 1, y - 1);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(AiEvaLandCells_MatchOriginal) {
-    CompareCellFunctions(ctx, OurCellFunctions(), 3000);
-}
-
-S3RE_TEST(AiEvaLandCells_ComparisonDetectsWrongImplementation) {
-    const CellFunctions ours = OurCellFunctions();
-    const CellFunctions wrongs[] = {
-        {&WrongEvaluateCell, ours.evaluateAll, ours.updateNext, ours.aroundTile},
-        {ours.evaluateCell, ours.evaluateAll, &WrongUpdateNextCells, ours.aroundTile},
-        {ours.evaluateCell, ours.evaluateAll, ours.updateNext, &WrongAroundTile},
-    };
-    for (const CellFunctions& wrong : wrongs) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareCellFunctions(quiet, wrong, 3000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-
-// DiscountExploitedResources: the same test map with 1..40 building records
-// of players 0..3 (or free), mostly finished, mostly of the resource
-// building types, their work points often on their row or column; a 10 x 10
-// grid per side with random sums. Compared: the grids and EAX.
-
-namespace {
-
-using DiscountFn = std::uint32_t(__fastcall*)(std::uint32_t player);
-
-void SetUpBuildings(test::Rng& rng, CGameData* world) {
-    using B = BuildingType;
-    constexpr B kTypes[] = {B::Woodcutter, B::Stonecutter, B::Forester, B::CoalMine,   B::GoldMine,
-                            B::IronMine,   B::Fishery,     B::SulfurMine, B::GemMine, B::Sawmill};
-    world->building_high_water = 1 + rng.Below(40);
-    for (std::uint32_t id = 0; id <= world->building_high_water + 1; ++id) {
-        layout::Building& building = world->buildings[id];
-        std::memset(&building, 0, sizeof(building));
-        building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
-        building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(255) : 0);
-        building.art = rng.Chance(1, 8) ? static_cast<BuildingType>(rng.Below(64))
-                                        : kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))];
-        building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        const std::uint32_t roll = rng.Below(3);
-        building.work_x = roll == 0 ? building.x : static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.work_y = roll == 1 ? building.y : static_cast<std::uint16_t>(rng.Below(kTestMap));
-    }
-}
-
-void CompareDiscount(test::Context& ctx, DiscountFn candidate, int cases) {
-    SavedGlobals saved;
-    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    g_aiWorld = world;
-    TestEvaluation a, b;
-    int discounted = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 20 == 0) {
-            SetUpTestMap(rng, world);
-        }
-        SetUpBuildings(rng, world);
-        g_aiMapSizeX = static_cast<std::uint16_t>(40 + rng.Below(41));
-        g_aiMapSizeY = static_cast<std::uint16_t>(40 + rng.Below(41));
-        rng.Fill(&a.object, sizeof(a.object));
-        rng.Fill(a.cells.data(), a.cells.size() * sizeof(AiGridCell));
-        a.object.width = kTestGrid;
-        a.object.height = kTestGrid;
-        a.object.tiles_per_cell = 64;
-        b.object = a.object;
-        b.cells = a.cells;
-        a.object.cells = a.cells.data();
-        b.object.cells = b.cells.data();
-        const std::uint32_t player = rng.Below(4) | (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
-        g_aiLandEvaluation = &a.object;
-        const std::vector<AiGridCell> before = a.cells;
-        Original_AI_DiscountExploitedResources(player);
-        const std::uint32_t ra = 0;
-        g_aiLandEvaluation = &b.object;
-        const std::uint32_t rb = candidate(player);
-        for (std::size_t k = 0; k < a.cells.size(); ++k) {
-            discounted += a.cells[k].stones_around < before[k].stones_around ? 1 : 0;
-        }
-        bool same = SameEvaluation(ctx, a, b);
-        same &= S3RE_EXPECT_EQ(ra, rb);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, player %08x", i, player);
-        }
-    }
-    g_aiLandEvaluation = savedLand;
-    if (cases >= 200 && !S3RE_EXPECT(discounted >= 20)) {
-        ctx.Fail(__FILE__, __LINE__, "  only %d discounted stone sums", discounted);
-    }
-}
-
-// Wrong: the 4th ring keeps its sums (a shift by 3 - 4 taken as 0).
-std::uint32_t __fastcall WrongDiscount(std::uint32_t player) {
-    auto* evaluation = g_aiLandEvaluation.get();
-    std::vector<AiGridCell> before(evaluation->cells, evaluation->cells + kTestGrid * kTestGrid);
-    AI_DiscountExploitedResources(player);
-    const std::uint32_t result = 0;
-    for (std::size_t k = 0; k < before.size(); ++k) {
-        AiGridCell& cell = evaluation->cells[k];
-        if (cell.stones_around == 0 && before[k].stones_around > 15) {
-            cell.stones_around = before[k].stones_around;
-        }
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(AiDiscountExploited_MatchOriginal) {
-    CompareDiscount(ctx, test::AnyFunction(&AI_DiscountExploitedResources), 300);
-}
-
-S3RE_TEST(AiDiscountExploited_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareDiscount(quiet, test::AnyFunction(&WrongDiscount), 300);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-
-// HasForeignCellAround, FewUnownedTilesNear, MarkBuildingTypesInLandGrid:
-// the test map and buildings above (types below 57: _Xran would throw), a
-// grid with random flags. Compared: EAX and the grids.
-
-namespace {
-
-struct CellQueryFunctions {
-    CellPointerFn foreign;
-    CellPointerFn fewUnowned;
-    MarkTypesFn markTypes;
-};
-
-void CompareCellQueryFunctions(test::Context& ctx, const CellQueryFunctions& candidate, int cases) {
-    const CellQueryFunctions original = {Original_AI_HasForeignCellAround, Original_AI_FewUnownedTilesNear,
-                                         test::AnyFunction(Original_AI_MarkBuildingTypesInLandGrid)};
-    SavedGlobals saved;
-    ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
-    const std::uint8_t savedPlayer = g_aiPlayerNumber;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    g_aiWorld = world;
-    TestEvaluation a, b;
-    int foreign = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 20 == 0) {
-            SetUpTestMap(rng, world);
-        }
-        g_aiMapSizeX = static_cast<std::uint16_t>(40 + rng.Below(41));
-        g_aiMapSizeY = static_cast<std::uint16_t>(40 + rng.Below(41));
-        g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(4));
-        rng.Fill(&a.object, sizeof(a.object));
-        rng.Fill(a.cells.data(), a.cells.size() * sizeof(AiGridCell));
-        a.object.width = rng.Below(kTestGrid + 1);
-        a.object.height = rng.Below(kTestGrid + 1);
-        b.object = a.object;
-        b.cells = a.cells;
-        a.object.cells = a.cells.data();
-        b.object.cells = b.cells.data();
-        const int op = static_cast<int>(rng.Below(3));
-        std::uint32_t ra = 0, rb = 0;
-        if (op == 2) {
-            SetUpBuildings(rng, world);
-            for (std::uint32_t id = 0; id <= world->building_high_water + 1; ++id) {
-                layout::Building& building = world->buildings[id];
-                building.art = Truncated<BuildingType>(Value(building.art) % kBuildingTypeBits);
-                building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(20));
-            }
-            a.object.width = b.object.width = kTestGrid;
-            a.object.height = b.object.height = kTestGrid;
-            g_aiLandEvaluation = &a.object;
-            ra = original.markTypes();
-            g_aiLandEvaluation = &b.object;
-            rb = candidate.markTypes();
-        } else {
-            const auto x = static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() & 0x3ff : rng.Below(kTestMap));
-            const auto y = static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() & 0x3ff : rng.Below(kTestMap));
-            const CellPointerFn fa = op == 0 ? original.foreign : original.fewUnowned;
-            const CellPointerFn fb = op == 0 ? candidate.foreign : candidate.fewUnowned;
-            g_aiLandEvaluation = &a.object;
-            ra = fa(&x, &y);
-            g_aiLandEvaluation = &b.object;
-            rb = fb(&x, &y);
-            foreign += op == 0 && ra != 0 ? 1 : 0;
-        }
-        bool same = SameEvaluation(ctx, a, b);
-        same &= S3RE_EXPECT_EQ(ra, rb);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-        }
-    }
-    g_aiLandEvaluation = savedLand;
-    g_aiPlayerNumber = savedPlayer;
-    if (cases >= 1000 && !S3RE_EXPECT(foreign >= 20)) {
-        ctx.Fail(__FILE__, __LINE__, "  only %d foreign cells found", foreign);
-    }
-}
-
-// Wrong: the cell's flags are not checked.
-std::uint32_t __fastcall WrongForeign(const std::uint16_t* x, const std::uint16_t* y) {
-    auto* evaluation = g_aiLandEvaluation.get();
-    std::vector<AiGridCell> before(evaluation->cells, evaluation->cells + kTestGrid * kTestGrid);
-    for (std::size_t k = 0; k < before.size(); ++k) {
-        evaluation->cells[k].flags = static_cast<std::uint16_t>(evaluation->cells[k].flags & ~kGridCellNoLand);
-    }
-    const std::uint32_t result = AI_HasForeignCellAround(x, y);
-    std::copy(before.begin(), before.end(), evaluation->cells);
-    return result;
-}
-
-// Wrong: the bit of the next type set.
-std::uint32_t __cdecl WrongMarkTypes() {
-    CGameData* world = g_aiWorld;
-    std::vector<std::uint8_t> types;
-    for (std::uint32_t id = 0; id <= world->building_high_water + 1; ++id) {
-        types.push_back(Value(world->buildings[id].art));
-        world->buildings[id].art = Truncated<BuildingType>((Value(world->buildings[id].art) + 1) % kBuildingTypeBits);
-    }
-    const std::uint32_t result = AI_MarkBuildingTypesInLandGrid();
-    for (std::uint32_t id = 0; id < types.size(); ++id) {
-        world->buildings[id].art = Truncated<BuildingType>(types[id]);
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(AiCellQueries_MatchOriginal) {
-    CompareCellQueryFunctions(ctx, {&AI_HasForeignCellAround, &AI_FewUnownedTilesNear,
-                                    test::AnyFunction(&AI_MarkBuildingTypesInLandGrid)}, 3000);
-}
-
-S3RE_TEST(AiCellQueries_ComparisonDetectsWrongImplementation) {
-    const CellQueryFunctions wrongs[] = {
-        {test::AnyFunction(&WrongForeign), &AI_FewUnownedTilesNear, test::AnyFunction(&AI_MarkBuildingTypesInLandGrid)},
-        {&AI_HasForeignCellAround, &AI_FewUnownedTilesNear, &WrongMarkTypes},
-    };
-    for (const CellQueryFunctions& wrong : wrongs) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareCellQueryFunctions(quiet, wrong, 3000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

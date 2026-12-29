@@ -26,40 +26,22 @@
 //
 // Known difference (unreachable): the "other" reason passes the 16 bytes
 // of the old name's std::string to sprintf, which reads its first dword
-// (the allocator byte and three bytes of padding, uninitialized frame
-// bytes in the original) as the %s pointer and the buffer pointer as %i.
+// as the %s pointer and the buffer pointer as %i.
 // The CRT's rename returns only 0 or -1, so that branch and its message
-// box never run; ours passes its own bytes (allocator 0, padding 0). The
-// allocator bytes of the 20 strings built through string_default come
-// from uninitialized frame bytes in the original; ours are 0 (all these
-// strings are freed before the function returns).
+// box never run; ours passes its own bytes.
 
+#include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
-#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "game/call.h"
-#include "game/fileformats/map_file_test_support.h"
-#include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
-
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
+std::int32_t HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -68,16 +50,8 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kRename = 0x0061f2d0;        // rename (CRT)
-constexpr std::uintptr_t kSprintf = 0x0061f27e;       // sprintf (CRT)
-
 constexpr int kMapPairs = 19;
 constexpr int kNames = 2 * kMapPairs;
-constexpr int kNamesBuiltByDefault = 20;  // the first 20 through string_default, the rest string_from_cstr
-constexpr std::size_t kReasonBytes = 0x400;
-constexpr int kRenameFailed = -1;          // rename's only error result
-constexpr int kAccessDenied = 13;          // EACCES (an errno, never returned by rename)
-constexpr std::uint32_t kIconHand = 0x10;  // MB_ICONHAND
 
 // The (old, new) names in the original's order.
 constexpr const GameText* kMapNames[kNames] = {
@@ -93,85 +67,18 @@ constexpr const GameText* kMapNames[kNames] = {
     &texts::kMapRename36, &texts::kMapRename37,
 };
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
-
-
-
-void Destroy(String* s) { s->Destroy(); }
-
-// 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
-void BuildFolder(String* folder) {
-    const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
-    String joined{};
-    msvc6::Join(&joined, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
-    folder->FromSubstr(&joined, 0, 0xffffffffu, &allocator);
-    joined.Erase(0, msvc6::detail::Npos());
-    joined.Tidy(1);
-}
-
-// 0x4064ab..0x40732f: the names. `built` counts the strings that exist
-// (the original's EH states), so an exception destroys exactly those.
-void BuildNames(String* names, int* built) {
-    const std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
-    for (int i = 0; i < kNamesBuiltByDefault; ++i) {
-        msvc6::String_Default(&names[i], nullptr, &allocator);
-        ++*built;
-        framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str(), &allocator);
-    }
-    for (int i = kNamesBuiltByDefault; i < kNames; ++i) {
-        names[i].FromChars(kMapNames[i]->c_str(), 0xffffffffu);
-        ++*built;
-    }
-}
-
-int Rename(const String* folder, const String* from, const String* to) {
-    String newPath{};
-    String oldPath{};
-    int result = 0;
-    msvc6::Join(&newPath, folder, to);
-    S3RE_TRY {
-        const char* const newText = msvc6::detail::CStr(&newPath);
-        msvc6::Join(&oldPath, folder, from);
-        S3RE_TRY {
-            result = S3RE_CALL(kRename, msvc6::HostCrt_Rename)(msvc6::detail::CStr(&oldPath), newText);
-        } S3RE_FINALLY {
-            Destroy(&oldPath);
-        } S3RE_END;
-    } S3RE_FINALLY {
-        Destroy(&newPath);
-    } S3RE_END;
-    return result;
-}
-
 // 0x407366..0x4074af: one pair.
-void RenamePair(const String* folder, const String* from, const String* to) {
-    GameDebugLog(texts::kCheckFileLog, msvc6::detail::CStr(from));
-    const int result = Rename(folder, from, to);
+void RenamePair(const String& folder, const char* from, const char* to) {
+    DebugLog(texts::kCheckFileLog, from);
+    String oldPath;
+    String newPath;
+    msvc6::Join(&oldPath, &folder, from);
+    msvc6::Join(&newPath, &folder, to);
+    const int result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), msvc6::detail::CStr(&newPath));
     if (result == 0) {
-        GameDebugLog(texts::kRenameOkLog);
-        return;
-    }
-    char reason[kReasonBytes];
-    bool showBox = false;
-    if (result == kRenameFailed) {
-        msvc6::Sprintf(
-            reason, texts::kFileNotFoundOrTargetExists);
-    } else if (result == kAccessDenied) {
-        msvc6::Sprintf(reason,
-                                                                                      texts::kTargetExistsOrNotCreated);
-    } else {
-        // The std::string by value (see the file comment).
-        std::uint32_t words[4];
-        std::memcpy(words, from, sizeof(words));
-        msvc6::Sprintf(reason, texts::kErrorRenamingMap, words[0], words[1],
-                                                              words[2], words[3], result);
-        showBox = true;
-    }
-    GameDebugLog(texts::kRenameErrorReason, result, static_cast<const char*>(reason));
-    if (showBox) {
-        AskUser(nullptr, reason, texts::kSiedler3Info, kIconHand);
+        DebugLog(texts::kRenameOkLog);
+    } else {  // (the original has texts for other results, but rename only gives -1)
+        DebugLog(texts::kRenameErrorReason, result, texts::kFileNotFoundOrTargetExists.c_str());
     }
 }
 
@@ -180,175 +87,16 @@ void RenamePair(const String* folder, const String* from, const String* to) {
 // Purpose: At startup, renames the multiplayer maps of an installation
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
-void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*) {
-    String folder{};
-    BuildFolder(&folder);
-    String names[kNames] = {};
-    int built = 0;
-    S3RE_TRY {
-        BuildNames(names, &built);
-        GameDebugLog(texts::kMapRenamingStart);
-        for (int pair = 0; pair < kMapPairs; ++pair) {
-            RenamePair(&folder, &names[2 * pair], &names[2 * pair + 1]);
-        }
-        GameDebugLog(texts::kMapRenamingDone);
-    } S3RE_FINALLY {
-        while (built > 0) {
-            --built;
-            Destroy(&names[built]);
-        }
-        Destroy(&folder);
-    } S3RE_END;
-}
-
-using RenameMapsFn = decltype(&CConsoleThread_RenameOldMultiplayerMaps);
-S3RE_HOOK(0x00406420, CConsoleThread_RenameOldMultiplayerMaps, RenameMapsFn,
-          Original_CConsoleThread_RenameOldMultiplayerMaps, CConsoleThread_RenameOldMultiplayerMaps);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: rename and sprintf are recording fakes (rename answers 0, -1, 13
-// or another code from the case's seed and the call's index; sprintf logs
-// the format and, for the error message, the old name's buffer, length and
-// capacity and the code, but not the string's first dword, see the file
-// comment); MessageBoxA through its import slot. Strings on the scene
-// heap with the real string members; g_gameFolder temporarily set to a
-// scene string. Compared: the call log, DebugLog, the heap, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kFolderOffset = 0x100;       // the replacement g_gameFolder
-constexpr std::size_t kFolderTextOffset = 0x200;
-
-struct RenameCase {
-    std::uint32_t seed = 0;
-};
-RenameCase g_renameCase;
-std::uint32_t g_renameCalls = 0;
-
-std::uint32_t RenameHash(std::uint32_t k) {
-    std::uint32_t h = g_renameCase.seed ^ (k * 0x9E3779B9u);
-    h ^= h >> 15;
-    h *= 0x2C1B3C6Du;
-    h ^= h >> 12;
-    h *= 0x297A2D39u;
-    h ^= h >> 15;
-    return h;
-}
-
-std::uint32_t TextHash(const char* text) {
-    std::uint32_t h = 2166136261u;
-    for (; *text != 0; ++text) {
-        h = (h ^ static_cast<std::uint8_t>(*text)) * 16777619u;
+void CConsoleThread::RenameOldMultiplayerMaps() {
+    String folder;
+    msvc6::Join(&folder, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
+    DebugLog(texts::kMapRenamingStart);
+    for (int pair = 0; pair < kMapPairs; ++pair) {
+        RenamePair(folder, kMapNames[2 * pair]->c_str(), kMapNames[2 * pair + 1]->c_str());
     }
-    return h;
+    DebugLog(texts::kMapRenamingDone);
 }
 
-std::uint32_t RenameStep(std::initializer_list<std::uint32_t> words) {
-    const std::uint32_t index = ++g_renameCalls;
-    scene::Log({0xca110000u | index});
-    scene::Log(words);
-    return RenameHash(index);
-}
-
-int __cdecl FakeRename(const char* from, const char* to) {
-    const std::uint32_t h = RenameStep({1, TextHash(from), TextHash(to)});
-    switch (h % 8) {
-    case 0:
-    case 1:
-    case 2: return 0;
-    case 3:
-    case 4: return kRenameFailed;
-    case 5: return kAccessDenied;
-    default: return static_cast<int>(h >> 20) + 1;
-    }
-}
-
-int __cdecl FakeSprintf(char* buffer, const char* format, std::uint32_t a0, std::uint32_t a1, std::uint32_t a2,
-                        std::uint32_t a3, std::uint32_t a4) {
-    static_cast<void>(a0);  // the old name's first dword: the allocator byte and padding (not compared)
-    if (format == texts::kErrorRenamingMap.c_str()) {
-        RenameStep({2, Word(format), scene::Norm(a1), a2, a3, a4});
-    } else {
-        RenameStep({2, Word(format)});
-    }
-    std::memcpy(buffer, "reason", 7);
-    return 6;
-}
-
-int __stdcall FakeMessageBox(void* window, const char* text, const char* caption, std::uint32_t type) {
-    RenameStep({3, Word(window), TextHash(text), Word(caption), type});
-    return 1;
-}
-
-void SetMessageBoxImport(MessageBoxAImport value) {
-    DWORD old = 0;
-    VirtualProtect(&g_importMessageBoxA, sizeof(value), PAGE_READWRITE, &old);
-    g_importMessageBoxA.get() = value;
-    VirtualProtect(&g_importMessageBoxA, sizeof(value), old, &old);
-}
-
-void RenameCompare(test::Context& ctx, RenameMapsFn ours, int cases) {
-    test::ScopedJump j1(kRename, reinterpret_cast<const void*>(&FakeRename));
-    test::ScopedJump j2(kSprintf, reinterpret_cast<const void*>(&FakeSprintf));
-    const MessageBoxAImport savedBox = g_importMessageBoxA.get();
-    SetMessageBoxImport(&FakeMessageBox);
-    String& folder = g_gameFolder.get();
-    const String savedFolder = folder;
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        // g_gameFolder: a scene string (sometimes empty), "C:\Games\S3\..." style.
-        if (fill.Chance(1, 4)) {
-            scene::PutString(fill, kFolderOffset, kFolderTextOffset, 0xFFFFFFFFu, 0);
-        } else {
-            scene::PutString(fill, kFolderOffset, kFolderTextOffset, 1 + fill.Below(30), 0);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        g_renameCase.seed = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const auto run = [&](RenameMapsFn fn) {
-            return scene::Run(initial, options, [&] {
-                g_renameCalls = 0;
-                std::memcpy(&folder, scene::ScenePtr(kFolderOffset), sizeof(String));
-                fn(nullptr, nullptr);
-                return 0u;
-            });
-        };
-        const scene::Result a = run(Original_CConsoleThread_RenameOldMultiplayerMaps);
-        const scene::Result b = run(ours);
-        folder = savedFolder;
-        if (!scene::Same(ctx, a, b, 0, "CConsoleThread_RenameOldMultiplayerMaps", i)) {
-            break;
-        }
-    }
-    folder = savedFolder;
-    SetMessageBoxImport(savedBox);
-}
-
-// Wrong: one more "OK" line at the end.
-void __fastcall WrongRenameMaps(void* self, void* edx) {
-    CConsoleThread_RenameOldMultiplayerMaps(self, edx);
-    GameDebugLog(texts::kRenameOkLog);
-}
-
-}  // namespace
-
-S3RE_TEST(ConsoleMapRenaming_MatchOriginal) {
-    RenameCompare(ctx, &CConsoleThread_RenameOldMultiplayerMaps, 400);
-}
-
-S3RE_TEST(ConsoleMapRenaming_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    RenameCompare(probe, &WrongRenameMaps, 50);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00406420, CConsoleThread::RenameOldMultiplayerMaps);
 
 }  // namespace s3re::game

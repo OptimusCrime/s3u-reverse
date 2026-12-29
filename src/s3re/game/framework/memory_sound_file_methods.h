@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
-void __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void* edx, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);
-void* __fastcall DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
-void __fastcall DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self, void* edx);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CMemorySoundFile* CMemorySoundFile::Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode) {
-    return S3RE_CALL(0x005c24e0, s3re::game::DirectX_CMemorySoundFile_Construct)(this, nullptr, format, data, bytes, mode);
-}
-__forceinline void CMemorySoundFile::GetFormat(s3re::game::framework::WaveFormat* format, std::uint32_t* bytes) {
-    return S3RE_CALL(0x005c27c0, s3re::game::DirectX_CMemorySoundFile_GetFormat)(this, nullptr, format, bytes);
-}
-__forceinline void* CMemorySoundFile::Read(std::uint32_t count, void* dest) {
-    return S3RE_CALL(0x005c2800, s3re::game::DirectX_CMemorySoundFile_Read)(this, nullptr, count, dest);
-}
-__forceinline void CMemorySoundFile::Rewind() {
-    return S3RE_CALL(0x005c27b0, s3re::game::DirectX_CMemorySoundFile_Rewind)(this, nullptr);
-}
 
 }  // namespace s3re::game::framework

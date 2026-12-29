@@ -44,20 +44,6 @@ using RequestVector = watcom::WCPtrOrderedVector<CRequestType>;
 using AnnounceVector = watcom::WCPtrSortedVector<CAnnounceType>;
 using AcknowledgeVector = watcom::WCPtrOrderedVector<CAcknowledgeType>;
 
-// What the thread's Step waits for: a CWin32WaitableBag, built and destroyed
-// by the framework's functions.
-struct ThreadWaits {
-    ThreadWaits();
-    ~ThreadWaits() noexcept(false);
-    ThreadWaits(const ThreadWaits&) = delete;
-    ThreadWaits& operator=(const ThreadWaits&) = delete;
-
-    framework::CWaitableBag* get() { return bag.get(); }
-    framework::CWaitableBag* operator->() { return bag.get(); }
-
-    msvc6::ObjectBytes<framework::CWaitableBag> bag;
-};
-
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
 struct NetThreadBase : framework::CGameThread {
@@ -110,7 +96,7 @@ struct NetThread : NetThreadBase {
                                     //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
     std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    ThreadWaits waits;  // +0xac what Step waits for
+    framework::CWaitableBag waits;  // +0xac what Step waits for
     ExecuteTypesDict execute_types;  // +0xc8 the commands per ExecuteStep (last.key at +0x140: the key it is searched
                                      //       with)
     RequestVector outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet
@@ -150,27 +136,25 @@ struct NetThread : NetThreadBase {
     std::uint32_t last_status;      // +0xe74 when PostStatus last posted
     std::uint32_t crc_table[256];   // +0xe78
 
-    // <generated methods: python tools/class_methods.py gen>
     void BroadcastCorrectExecuteTo();
-    void BundleNetDataClient(std::uint32_t arg2, const s3re::game::net::PingInfoMessage* arg3);
-    void BundleNetDataServer(std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status);
+    void BundleNetDataClient(std::uint32_t arg1, const PingInfoMessage* arg2);
+    void BundleNetDataServer(std::uint32_t id, const ExecuteToMessage* message, std::uint32_t withStatus,
+                             const PingInfoMessage* status);
     std::uint32_t CheckPlayersOverdue();
-    s3re::game::net::NetThread* Construct();
-    std::uint32_t CorrectExecuteTo(const s3re::game::net::ExecuteToMessage* message);
+    std::uint32_t CorrectExecuteTo(const ExecuteToMessage* message);
     std::uint32_t Crc32(const void* data, std::int32_t dwords);
-    void FillPingInfo(s3re::game::net::PingInfoMessage* message);
+    void FillPingInfo(PingInfoMessage* message);
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);
-    std::uint32_t MinActivePlayerStep();
-    void OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
+    void OnMaxExecuteTo(const MaxExecuteToMessage* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
-    void OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
-    void OnNetExecuteTo(const s3re::game::net::ExecuteToMessage* message);
-    void OnNetNewHost(const s3re::game::net::NewHostMessage* arg2, std::uint32_t player);
+    void OnNetCurrentStep(const CurrentStepMessage* message, std::uint32_t player);
+    void OnNetExecuteTo(const ExecuteToMessage* message);
+    void OnNetNewHost(const NewHostMessage* arg1, std::uint32_t player);
     void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
-    void PassToLogic(const std::uint8_t* packet, std::uint32_t arg3);
+    void PassToLogic(const std::uint8_t* packet, std::uint32_t arg2);
     void PlayEventsFromFile();
-    void PostStatus(const s3re::game::net::PingInfoMessage* message);
+    void PostStatus(const PingInfoMessage* message);
     void ProcessLogicMessages();
     void ReceivePackets();
     void ReportBadPacket(std::uint32_t index);
@@ -178,6 +162,10 @@ struct NetThread : NetThreadBase {
     void SendStepMessages();
     void SetTimesFromPing();
     void UpdatePlayerPresence();
+
+    std::uint32_t MinActivePlayerStep();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);

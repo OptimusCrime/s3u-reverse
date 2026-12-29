@@ -1,7 +1,7 @@
 #pragma once
 
 // Watcom's singly linked list templates as C++ classes
-// (docs/virtual_containers_plan.md). The bases and names are the library's
+// (docs/history/virtual_containers_plan.md). The bases and names are the library's
 // (RTTI, re/classes.json); the original's folded code for all instances is
 // in IsvSList (watcom/isv_slist.h). Slots:
 //
@@ -45,7 +45,7 @@ struct ListedObject {
 // T: the element. (Watcom's parameter is the link class, WCNIsvSLink<T>.)
 template <typename T>
 struct WCIsvSListBase : IsvSList {
-    WCIsvSListBase() { StoreOriginalVtable(this); }
+    WCIsvSListBase() {}
     ~WCIsvSListBase() noexcept(false) override = 0;
     std::uint32_t DestroyLink(SLink* link) override;  // slot 1: 0x428300 (never the final overrider)
 };
@@ -55,7 +55,6 @@ struct WCValListBase : WCIsvSListBase<T> {
     WCValListBase(IsvSList::Allocator allocate, IsvSList::Deallocator deallocate) {
         this->allocator = allocate;
         this->deallocator = deallocate;
-        StoreOriginalVtable(this);
     }
     ~WCValListBase() noexcept(false) override = 0;
     std::uint32_t DestroyLink(SLink* link) override;                   // slot 1: 0x5b7ff0, 0x429000, 0x5dfe40
@@ -72,9 +71,8 @@ template <typename T>
 struct WCValSList : WCValListBase<T> {
     explicit WCValSList(IsvSList::Allocator allocate = nullptr, IsvSList::Deallocator deallocate = nullptr)
         : WCValListBase<T>(allocate, deallocate) {
-        StoreOriginalVtable(this);
     }
-    ~WCValSList() noexcept(false) override { StoreOriginalVtable(this); }
+    ~WCValSList() noexcept(false) override {}
     // slot 2: 0x427f80, 0x427fa0, 0x44ca80 (4-byte values), 0x44cc80 (CStatusMessage:
     // 0x5dc840 compares its three dwords)
     std::uint32_t Equivalent(const T* a, const T* b) override;
@@ -85,7 +83,6 @@ template <typename T>
 struct WCPtrListBase : WCValSList<T*> {
     explicit WCPtrListBase(IsvSList::Allocator allocate, IsvSList::Deallocator deallocate)
         : WCValSList<T*>(allocate, deallocate) {
-        StoreOriginalVtable(this);
     }
     ~WCPtrListBase() noexcept(false) override = 0;
 };
@@ -94,9 +91,8 @@ template <typename T>
 struct WCPtrSList : WCPtrListBase<T> {
     explicit WCPtrSList(IsvSList::Allocator allocate = nullptr, IsvSList::Deallocator deallocate = nullptr)
         : WCPtrListBase<T>(allocate, deallocate) {
-        StoreOriginalVtable(this);
     }
-    ~WCPtrSList() noexcept(false) override { StoreOriginalVtable(this); }
+    ~WCPtrSList() noexcept(false) override {}
     // slot 2: 0x4628d0, 0x5b7930 (CGameThread: CThread::operator== 0x60ec00)
     std::uint32_t Equivalent(T* const* a, T* const* b) override {
         return ListedObject<T>::Same(*a, *b) ? 1 : 0;
@@ -106,18 +102,17 @@ struct WCPtrSList : WCPtrListBase<T> {
 // A stack (the last pushed comes first) and a queue on a value list.
 template <typename T>
 struct WCStack : WCValSList<T> {
-    WCStack() { StoreOriginalVtable(this); }
-    ~WCStack() noexcept(false) override { StoreOriginalVtable(this); }
+    WCStack() {}
+    ~WCStack() noexcept(false) override {}
 };
 template <typename T>
 struct WCQueue : WCValSList<T> {
-    WCQueue() { StoreOriginalVtable(this); }
-    ~WCQueue() noexcept(false) override { StoreOriginalVtable(this); }
+    WCQueue() {}
+    ~WCQueue() noexcept(false) override {}
 };
 
 template <typename T>
 WCIsvSListBase<T>::~WCIsvSListBase() noexcept(false) {
-    StoreOriginalVtable(this);
     // ~WCIsvListBase 0x60b5a0, out of line in the original. Called here and
     // not in ~IsvListBase, where the object would already hold the
     // compiler's vtable of that class.
@@ -129,7 +124,6 @@ std::uint32_t WCIsvSListBase<T>::DestroyLink(SLink* link) {
     if (link == nullptr) {
         return 0;
     }
-    S3RE_CALL(0x00428720, game::EmptyDestructor)(link, nullptr);
     return msvc6::GameOperatorDelete(link);
 }
 
@@ -137,7 +131,6 @@ std::uint32_t WCIsvSListBase<T>::DestroyLink(SLink* link) {
 // they are destroyed through the list's own slot 1.
 template <typename T>
 WCValListBase<T>::~WCValListBase() noexcept(false) {
-    StoreOriginalVtable(this);
     if (this->last != nullptr) {
         ErrorHook(this);
         this->ClearAndDestroy();
@@ -149,7 +142,6 @@ std::uint32_t WCValListBase<T>::DestroyLink(SLink* link) {
     if (link == nullptr) {
         return 0;  // (the original leaves the caller's EAX; not used)
     }
-    S3RE_CALL(0x00428720, game::EmptyDestructor)(link, nullptr);  // ~T: nothing to do for every T
     if (this->deallocator != nullptr) {
         return this->deallocator(link, sizeof(ValueLink<T>));
     }
@@ -167,11 +159,9 @@ std::uint32_t WCValSList<T>::Equivalent(const T* a, const T* b) {
 
 template <typename T>
 WCPtrListBase<T>::~WCPtrListBase() noexcept(false) {
-    StoreOriginalVtable(this);
 }
 
 static_assert(sizeof(void*) != 4 || sizeof(ValueLink<bool>) == 8);
 
 }  // namespace s3re::watcom
 
-#include "watcom/value_slist_vtables.h"

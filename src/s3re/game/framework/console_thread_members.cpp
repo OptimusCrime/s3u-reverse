@@ -16,7 +16,7 @@
 //   cleared, the net session +0x9c deleted and cleared. Was
 //   CConsoleThread::vf05.
 // CConsoleThread::ReleaseDirectDraw (0x00405b40): the main window's HWND
-//   (its +4, Folded_GetMember4 0x618250; 0 without a window), then in a try
+//   (its +4, LobbyIdObject::GetId 0x618250; 0 without a window), then in a try
 //   block CDirectDraw::DDRestoreDisplayMode 0x5bed50 on +0x58, whose
 //   catch (DirectX::CDirectDrawException*) deletes the exception (slot 0
 //   with 1) and goes on; then IDirectDraw::SetCooperativeLevel (the
@@ -42,11 +42,6 @@
 //   freed the same way inline, then the 16 panel captions (+0xc65c0,
 //   std::string) through the iterator with ~string 0x401b60. Callers:
 //   LeaveGame, CDrawThread::OnExit, CLogicThread::OnExit. Was App_sub_405a50.
-//
-// Known difference: the original's exception frames (the try block of
-// ReleaseDirectDraw is reimplemented with SEH: the catch runs as an
-// __except handler after the inner frames are unwound, which is what the
-// original's frame handler does too).
 
 #include "game/framework/main_window_layout.h"
 #include "game/framework/directx_input_layout.h"
@@ -57,22 +52,13 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/logic/logic_thread_layout.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/throw.h"
-
-#if S3RE_WITH_TESTS
-#include <excpt.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -80,41 +66,19 @@
 #include <functional>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self,
-                                                 void*);        // framework/console_thread_members.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);  // framework/directx_input.cpp
+// Our replacements called here.
+std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
-
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
-constexpr std::uintptr_t kLeaveMenus = 0x00405600;             // CConsoleThread::LeaveMenus (ours)
-constexpr std::uintptr_t kLeaveGame = 0x00405990;              // CConsoleThread::LeaveGame (ours)
-constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread::ReleaseDirectDraw (ours)
-constexpr std::uintptr_t kDIUnacquire = 0x005b9fb0;            // DirectX::CDirectInputDevice::DIUnacquire
-constexpr std::uintptr_t kWindowHandle = 0x00618250;           // Folded_GetMember4 (the window's +4: its HWND)
-constexpr std::uintptr_t kRestoreDisplayMode = 0x005bed50;     // CDirectDraw::DDRestoreDisplayMode (verified)
-constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;        // DirectX::ThrowIfDDFailed (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, msvc6::WString_Destroy);     // a message line's destructor (its std::wstring)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (verified)
 
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::int32_t kInvalidGameStateLine = 0x19f;
-constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw's slot (offset 0x50)
-constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw2's slot (offset 0x54)
 constexpr std::uint32_t kDdsclNormal = 8;
 constexpr std::uint32_t kBitsPerPixel = 16;
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 // The display modes of SetDisplayMode (mode 0, 1, 2).
 struct DisplayMode {
@@ -123,47 +87,18 @@ struct DisplayMode {
 };
 constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
-
-
-
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where.c_str());
-}
-
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
+    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
+    DirectX_ThrowIfDDFailed(hr, where.c_str());
 }
 
 // 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         directDraw->DDRestoreDisplayMode();
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-}
-
-// A std::wstring freed as the original inlines it (and 0x409a50 does).
-void FreeWideText(msvc6::WString* text) {
-    if (text->ptr != nullptr) {
-        auto* references = &text->ReferenceCount();
-        if (*references != 0 && *references != 0xff) {
-            --*references;
-        } else {
-            msvc6::GameOperatorDelete(text->Block());
-        }
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
     }
-    text->ptr = nullptr;
-    text->len = 0;
-    text->res = 0;
 }
 
 // Destroys an array's elements, the last first (the original's `eh vector
@@ -181,9 +116,9 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 // game) before it changes to another; when the program is exiting, also
 // destroys the window, DirectDraw, the mouse, the lobby and the network
 // session objects.
-void __fastcall CConsoleThread_LeaveState(CConsoleThread* self, void*) {
-    CConsoleThread* const thread = self;
-    switch (self->game_state) {
+void CConsoleThread::LeaveState() {
+    CConsoleThread* const thread = this;
+    switch (game_state) {
     case kStateMenus:
         thread->LeaveMenus();
         break;
@@ -191,42 +126,41 @@ void __fastcall CConsoleThread_LeaveState(CConsoleThread* self, void*) {
         thread->LeaveGame();
         break;
     default: {
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
+        Win32_ThrowAssertmentFailed(
             texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         break;
     }
     }
-    if (self->exiting_b1 == 0) {
+    if (exiting_b1 == 0) {
         return;
     }
-    if (self->mouse != 0) {
-        self->mouse->DIUnacquire();
+    if (mouse != 0) {
+        mouse->DIUnacquire();
     }
-    if (self->mouse != 0) {
-        delete self->mouse;
+    if (mouse != 0) {
+        delete mouse;
     }
-    if (self->direct_draw != 0) {
+    if (direct_draw != 0) {
         thread->ReleaseDirectDraw();
     }
-    if (self->lobby_manager != 0) {
-        delete self->lobby_manager;
+    if (lobby_manager != 0) {
+        delete lobby_manager;
     }
-    self->lobby_manager = 0;
-    if (self->lobby != nullptr) {
-        delete self->lobby;
+    lobby_manager = 0;
+    if (lobby != nullptr) {
+        delete lobby;
     }
-    self->lobby = nullptr;
-    delete self->main_window;
-    self->main_window = 0;
-    if (self->console_queue != 0) {
-        delete self->console_queue;
+    lobby = nullptr;
+    delete main_window;
+    main_window = 0;
+    if (console_queue != 0) {
+        delete console_queue;
     }
-    self->console_queue = 0;
-    if (self->net_session != 0) {
-        delete self->net_session;
+    console_queue = 0;
+    if (net_session != 0) {
+        delete net_session;
     }
-    self->net_session = 0;
+    net_session = 0;
 }
 
 std::uint32_t CConsoleThread::Shutdown() {
@@ -236,397 +170,38 @@ std::uint32_t CConsoleThread::Shutdown() {
 
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
-void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
+void CConsoleThread::ReleaseDirectDraw() {
     WindowHandle window = nullptr;
-    if (self->main_window != 0) {
-        window = self->main_window->GetHandle();
+    if (main_window != 0) {
+        window = main_window->GetHandle();
     }
-    RestoreDisplayMode(self->direct_draw);
+    RestoreDisplayMode(direct_draw);
     const std::int32_t hr =
-        self->direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
+        direct_draw->directDraw->SetCooperativeLevel(window, kDdsclNormal);
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
-    delete self->direct_draw;
-    self->direct_draw = 0;
+    delete direct_draw;
+    direct_draw = 0;
 }
 
 // Purpose: Switches the screen to the resolution of a screen layout (0:
 // 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-std::uint32_t __fastcall CConsoleThread_SetDisplayMode(CConsoleThread* self, void*, std::uint32_t mode) {
+std::uint32_t CConsoleThread::SetDisplayMode(std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
     const std::int32_t hr =
-        self->direct_draw->directDraw
+        direct_draw->directDraw
             ->SetDisplayMode(kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
-    using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
+    using Fn = std::uint32_t (*)(std::int32_t hr, const char* where);
     const std::uint32_t result =
-        S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, texts::kDDSetDisplayMode.c_str());
+        DirectX_ThrowIfDDFailed(hr, texts::kDDSetDisplayMode.c_str());
     return (result & 0xffffff00u) | 1;
 }
 
-// Purpose: Destroys the draw data's texts (the message lines, the line
-// above them and the panel captions) when a game's draw data is freed.
-void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
-    DestroyArray(self->messages, [](MessageLine* line) {
-        S3RE_CALL(kMessageLineDestroy, msvc6::WString_Destroy)(&line->text, nullptr);
-    });
-    FreeWideText(&self->message_header.text);
-    DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
-        DestroyArray(*pair, [](msvc6::String* caption) {
-            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(caption, nullptr);
-        });
-    });
-}
-
-using MemberFn = void(__fastcall*)(CConsoleThread* self, void* edx);
-
-S3RE_HOOK(0x00405380, CConsoleThread_LeaveState, decltype(&CConsoleThread_LeaveState), Original_CConsoleThread_LeaveState,
-          CConsoleThread_LeaveState);
-S3RE_HOOK(0x00405b40, CConsoleThread_ReleaseDirectDraw, decltype(&CConsoleThread_ReleaseDirectDraw), Original_CConsoleThread_ReleaseDirectDraw,
-          CConsoleThread_ReleaseDirectDraw);
-using DisplayModeFn = decltype(&CConsoleThread_SetDisplayMode);
-S3RE_HOOK(0x00405c80, CConsoleThread_SetDisplayMode, DisplayModeFn, Original_CConsoleThread_SetDisplayMode,
-          CConsoleThread_SetDisplayMode);
-using DrawDataDestroyFn = decltype(&DrawData_Destroy);
-S3RE_HOOK(0x00405a50, DrawData_Destroy, DrawDataDestroyFn, Original_DrawData_Destroy, DrawData_Destroy);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// LeaveState, ReleaseDirectDraw and SetDisplayMode on a fake console
-// thread: a buffer whose objects (+0x48 through its +4 subobject, +0x54,
-// +0x58, +0x5c, +0x9c, +0xa8, +0xac; some null) have a recording fake
-// vtable (slot 0, the deleting destructor), the CDirectDraw's +4 a fake
-// IDirectDraw (SetCooperativeLevel, SetDisplayMode: recorded, HRESULTs
-// chosen per case). The callees are recording stubs; DDRestoreDisplayMode
-// sometimes throws a real CDirectDrawException (both catch it); a failed
-// HRESULT throws one out of the function (ThrowIfDDFailed runs; caught by
-// the test). Compared: whether it threw, the buffer (pointers into it made
-// relative), EAX, the stub calls and the fake calls in order.
-// DrawData::~DrawData on two draw data buffers whose texts are empty,
-// shared, frozen or own game-heap buffers: compared are the texts' fields
-// and the count bytes of the shared buffers (the others are freed).
-
-namespace {
-
-constexpr std::size_t kFakeBytes = 0x400;
-constexpr std::uint32_t kFakeObjects = 0x100;  // 7 objects of 0x20 bytes
-constexpr std::uint32_t kFakeInterface = 0x300;
-constexpr std::uint32_t kObjectOffsets[] = {0x48, 0x54, 0x58, 0x5c, 0x9c, 0xa8, 0xac};
-
-std::vector<std::uint32_t>* g_memberLog = nullptr;
-std::uintptr_t g_memberBase = 0;
-std::int32_t g_hresults[2] = {};  // SetCooperativeLevel, SetDisplayMode
-
-std::uint32_t Rel(std::uintptr_t p) {
-    return static_cast<std::uint32_t>(p - g_memberBase);
-}
-
-std::uint32_t __fastcall FakeDelete(std::uintptr_t self, void*, std::uint32_t flags) {
-    g_memberLog->insert(g_memberLog->end(), {0xde1u, Rel(self), flags});
-    return static_cast<std::uint32_t>(self);
-}
-std::int32_t __stdcall FakeSetCooperativeLevel(std::uintptr_t self, std::uint32_t window, std::uint32_t flags) {
-    g_memberLog->insert(g_memberLog->end(), {0xc00u, Rel(self), window, flags});
-    return g_hresults[0];
-}
-std::int32_t __stdcall FakeSetDisplayMode(std::uintptr_t self, std::uint32_t width, std::uint32_t height,
-                                          std::uint32_t bits, std::uint32_t refresh, std::uint32_t flags) {
-    g_memberLog->insert(g_memberLog->end(), {0xd15u, Rel(self), width, height, bits, refresh, flags});
-    return g_hresults[1];
-}
-
-const std::uintptr_t kFakeObjectVtable[1] = {reinterpret_cast<std::uintptr_t>(&FakeDelete)};
-std::uintptr_t g_fakeComVtable[22] = {};
-
-// A CDirectDrawException thrown as the game throws it (0x405bbb..0x405bf5).
-void ThrowDirectDrawException() {
-    void* block = msvc6::GameOperatorNew(0x20);
-    void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
-        static_cast<framework::CDirectDrawException*>(block), nullptr, static_cast<std::int32_t>(0x80004005), texts::kDDSetCooperativeLevel.c_str(), 1);
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
-}
-
-struct MemberOutcome {
-    std::uint32_t eax = 0;
-    bool threw = false;
-    std::vector<std::uint8_t> image;
-    std::vector<std::uint32_t> log;
-    std::vector<test::StubCall> calls;
-};
-
-using MemberCall = std::function<std::uint32_t(CConsoleThread* thread)>;
-
-// A failed SetCooperativeLevel / SetDisplayMode throws a real
-// CDirectDrawException out of the function (ThrowIfDDFailed runs).
-bool RunGuarded(const MemberCall* call, CConsoleThread* thread, std::uint32_t* eax) {
-    __try {
-        *eax = (*call)(thread);
-        return false;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        return true;
-    }
-}
-
-MemberOutcome RunMember(const std::vector<std::uint8_t>& start, bool throwInRestore, const MemberCall& call) {
-    MemberOutcome out;
-    out.image = start;
-    std::uint8_t* image = out.image.data();
-    g_memberBase = reinterpret_cast<std::uintptr_t>(image);
-    g_memberLog = &out.log;
-    g_fakeComVtable[kComSetCooperativeLevel] = reinterpret_cast<std::uintptr_t>(&FakeSetCooperativeLevel);
-    g_fakeComVtable[kComSetDisplayMode] = reinterpret_cast<std::uintptr_t>(&FakeSetDisplayMode);
-    auto put = [image](std::size_t at, std::uintptr_t value) {
-        const auto v = static_cast<std::uint32_t>(value);
-        std::memcpy(image + at, &v, 4);
-    };
-    const std::uint8_t nulls = start[0x3ff];
-    const bool someNull = start[0x3fe] < 0x60;  // noqa-style: offsets
-    for (std::size_t n = 0; n < sizeof(kObjectOffsets) / sizeof(kObjectOffsets[0]); ++n) {
-        const std::uint32_t object = kFakeObjects + 0x20 * static_cast<std::uint32_t>(n);
-        const bool null = someNull && (nulls >> n & 1) != 0 && kObjectOffsets[n] != 0x58;  // noqa-style: offsets
-        put(kObjectOffsets[n], null ? 0 : g_memberBase + object);
-        put(object, reinterpret_cast<std::uintptr_t>(kFakeObjectVtable));
-        put(object + 4, kObjectOffsets[n] == 0x48 ? reinterpret_cast<std::uintptr_t>(kFakeObjectVtable)  // noqa-style: offsets
-                                                  : g_memberBase + kFakeInterface);
-    }
-    put(kFakeInterface, reinterpret_cast<std::uintptr_t>(g_fakeComVtable));
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(image));
-        stubs.Install<0, kLeaveMenus>();
-        stubs.Install<0, kLeaveGame>();
-        stubs.Install<0, kReleaseDirectDraw>();
-        stubs.Install<1, kThrowAssertmentFailed>();
-        stubs.Install<0, kDIUnacquire>();
-        stubs.Install<0, kWindowHandle>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x1234u; });
-        stubs.Install<0, kRestoreDisplayMode>([throwInRestore](CGameData*, std::uint32_t, const std::uint32_t*) {
-            if (throwInRestore) {
-                ThrowDirectDrawException();
-            }
-            return 0u;
-        });
-        out.threw = RunGuarded(&call, reinterpret_cast<CConsoleThread*>(image), &out.eax);
-        out.calls = stubs.Take();
-    }
-    for (test::StubCall& c : out.calls) {
-        if (c.callee == kThrowAssertmentFailed) {
-            c.self = 0;  // ECX is a text in S3.EXE (the same in both)
-        }
-        const std::uintptr_t self = g_memberBase + c.self;
-        if (c.self != 0 && (self < g_memberBase || self >= g_memberBase + kFakeBytes)) {
-            c.self = static_cast<std::uint32_t>(self);
-        }
-    }
-    for (std::size_t at = 0; at + 4 <= kFakeBytes; at += 4) {
-        std::uint32_t v = 0;
-        std::memcpy(&v, image + at, 4);
-        if (v >= g_memberBase && v < g_memberBase + kFakeBytes) {
-            v = Rel(v);
-            std::memcpy(image + at, &v, 4);
-        }
-    }
-    g_memberLog = nullptr;
-    return out;
-}
-
-struct MemberFunctions {
-    MemberFn leaveState;
-    MemberFn releaseDirectDraw;
-    DisplayModeFn setDisplayMode;
-};
-
-int CompareMembers(test::Context& ctx, const MemberFunctions& candidate, int cases) {
-    const MemberFunctions original{Original_CConsoleThread_LeaveState, Original_CConsoleThread_ReleaseDirectDraw,
-                                   Original_CConsoleThread_SetDisplayMode};
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        std::vector<std::uint8_t> start(kFakeBytes);
-        ctx.rng().Fill(start.data(), start.size());
-        for (std::size_t at = 3; at < kFakeBytes; at += 4) {
-            start[at] |= 0x80;  // no random dword looks like a pointer into either buffer
-        }
-        const std::uint32_t states[] = {0, 1, 1, 0, 2, ctx.rng().Next32()};
-        const std::uint32_t state = states[ctx.rng().Below(6)];
-        std::memcpy(start.data() + 0x44, &state, 4);
-        start[0xb1] = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(256));
-        const std::uint32_t which = ctx.rng().Below(3);
-        const std::uint32_t mode = ctx.rng().Chance(4, 5) ? ctx.rng().Below(4) : ctx.rng().Next32();
-        const bool throwInRestore = ctx.rng().Chance(1, 4);
-        g_hresults[0] = ctx.rng().Chance(2, 3) ? 0 : static_cast<std::int32_t>(0x80000000u | ctx.rng().Next32());
-        g_hresults[1] = ctx.rng().Chance(2, 3) ? 0 : static_cast<std::int32_t>(0x80000000u | ctx.rng().Next32());
-        auto run = [&](const MemberFunctions& f) {
-            return RunMember(start, throwInRestore, [&](CConsoleThread* thread) -> std::uint32_t {
-                switch (which) {
-                case 0:
-                    f.leaveState(thread, nullptr);
-                    return 0;
-                case 1:
-                    f.releaseDirectDraw(thread, nullptr);
-                    return 0;
-                default:
-                    return f.setDisplayMode(thread, nullptr, mode) & 0xff;
-                }
-            });
-        };
-        const MemberOutcome expected = run(original);
-        const MemberOutcome actual = run(candidate);
-        bool same = S3RE_EXPECT_EQ(expected.threw, actual.threw);
-        if (!expected.threw) {
-            same = S3RE_EXPECT_EQ(expected.eax, actual.eax) && same;
-        }
-        same = S3RE_EXPECT_MEM_EQ(expected.image.data(), actual.image.data(), kFakeBytes) && same;
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: function %u, state %u, mode %u, throw %d", i, which, state, mode,
-                     throwInRestore ? 1 : 0);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: leaves the lobby manager pointer set.
-void __fastcall WrongLeaveState(CConsoleThread* self, void* edx) {
-    const std::uint32_t manager = reinterpret_cast<std::uintptr_t>(self->lobby_manager);
-    CConsoleThread_LeaveState(self, edx);
-    if (self->exiting_b1 != 0) {
-        self->lobby_manager = reinterpret_cast<game::CLobbyManager*>(manager);
-    }
-}
-
-// Wrong: 800x600 for mode 2 as well.
-std::uint32_t __fastcall WrongSetDisplayMode(CConsoleThread* self, void* edx, std::uint32_t mode) {
-    return CConsoleThread_SetDisplayMode(self, edx, mode == 2 ? 1 : mode);
-}
-
-// --- DrawData::~DrawData ---
-
-constexpr std::uint32_t kDrawDataTextsBegin = offsetof(DrawDataView, panel_captions);
-constexpr std::uint32_t kDrawDataTextsEnd = offsetof(DrawDataView, messages) + sizeof(MessageLine) * 20;
-
-struct TextPlan {
-    std::uint32_t at;   // the text's offset in the draw data
-    bool wide;
-    std::uint8_t kind;  // 0 empty, 1 own, 2 shared, 3 frozen
-    std::uint8_t count;
-    std::uint32_t length;
-};
-
-std::vector<TextPlan> PlanTexts(test::Rng& rng) {
-    std::vector<TextPlan> plans;
-    auto add = [&](std::uint32_t at, bool wide) {
-        const auto kind = static_cast<std::uint8_t>(rng.Below(4));
-        const std::uint8_t count = kind == 2 ? static_cast<std::uint8_t>(1 + rng.Below(0xfe)) : kind == 3 ? 0xff : 0;
-        plans.push_back({at, wide, kind, count, rng.Below(8)});
-    };
-    for (std::uint32_t k = 0; k < 16; ++k) {
-        add(kDrawDataTextsBegin + 0x10 * k, false);
-    }
-    add(offsetof(DrawDataView, message_header), true);
-    for (std::uint32_t k = 0; k < 20; ++k) {
-        add(offsetof(DrawDataView, messages) + 0x1c * k, true);
-    }
-    return plans;
-}
-
-// Fills the texts of `data` by the plans; returns the buffers that stay
-// (the shared ones).
-std::vector<std::uint8_t*> FillTexts(std::uint8_t* data, const std::vector<TextPlan>& plans) {
-    std::vector<std::uint8_t*> kept;
-    for (const TextPlan& plan : plans) {
-        std::uint32_t fields[3] = {0, 0, 0};
-        if (plan.kind != 0) {
-            const std::uint32_t unit = plan.wide ? 2 : 1;
-            const std::uint32_t bytes = (plan.length + 2) * unit + 2;
-            auto* block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(bytes));
-            std::memset(block, 0x41, bytes);
-            std::uint8_t* text = block + unit;
-            text[-1] = plan.count;
-            fields[0] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));
-            fields[1] = plan.length;
-            fields[2] = plan.length + 1;
-            if (plan.kind == 2) {  // frozen (0xff) buffers are freed like own ones
-                kept.push_back(block);
-            }
-        }
-        std::memcpy(data + plan.at + 4, fields, sizeof(fields));
-    }
-    return kept;
-}
-
-int CompareDrawDataDestroy(test::Context& ctx, DrawDataDestroyFn candidate, int cases) {
-    int failures = 0;
-    std::vector<std::uint8_t> a(sizeof(DrawDataView));
-    std::vector<std::uint8_t> b(sizeof(DrawDataView));
-    const std::uint32_t textBytes = kDrawDataTextsEnd - kDrawDataTextsBegin;
-    for (int i = 0; i < cases; ++i) {
-        const std::vector<TextPlan> plans = PlanTexts(ctx.rng());
-        ctx.rng().Fill(a.data() + kDrawDataTextsBegin, textBytes);
-        std::memcpy(b.data() + kDrawDataTextsBegin, a.data() + kDrawDataTextsBegin, textBytes);
-        const std::vector<std::uint8_t*> keptA = FillTexts(a.data(), plans);
-        const std::vector<std::uint8_t*> keptB = FillTexts(b.data(), plans);
-        Original_DrawData_Destroy(reinterpret_cast<DrawDataView*>(a.data()), nullptr);
-        candidate(reinterpret_cast<DrawDataView*>(b.data()), nullptr);
-        bool same = S3RE_EXPECT_MEM_EQ(a.data() + kDrawDataTextsBegin, b.data() + kDrawDataTextsBegin, textBytes);
-        for (std::size_t k = 0; k < keptA.size(); ++k) {
-            // The count byte is the block's byte 0 (std::string) or 1 (std::wstring).
-            same = S3RE_EXPECT_MEM_EQ(keptA[k], keptB[k], 2) && same;
-            msvc6::GameOperatorDelete(keptA[k]);
-            msvc6::GameOperatorDelete(keptB[k]);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  draw data case %d", i);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: leaves the last message line alone.
-void __fastcall WrongDrawDataDestroy(DrawDataView* self, void*) {
-    for (std::size_t i = kDrawMessageLines - 1; i-- > 0;) {
-        S3RE_CALL(kMessageLineDestroy, msvc6::WString_Destroy)(&self->messages[i].text, nullptr);
-    }
-    FreeWideText(&self->message_header.text);
-    DestroyArray(self->panel_captions, [](msvc6::String(*pair)[2]) {
-        DestroyArray(*pair, [](msvc6::String* caption) {
-            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(caption, nullptr);
-        });
-    });
-}
-
-}  // namespace
-
-S3RE_TEST(ConsoleThreadMembers_MatchOriginal) {
-    CompareMembers(ctx, {&CConsoleThread_LeaveState, &CConsoleThread_ReleaseDirectDraw, &CConsoleThread_SetDisplayMode},
-                   1500);
-    CompareDrawDataDestroy(ctx, &DrawData_Destroy, 200);
-}
-
-S3RE_TEST(ConsoleThreadMembers_ComparisonDetectsWrongImplementation) {
-    const MemberFunctions wrongs[] = {
-        {&WrongLeaveState, &CConsoleThread_ReleaseDirectDraw, &CConsoleThread_SetDisplayMode},
-        {&CConsoleThread_LeaveState, &CConsoleThread_ReleaseDirectDraw, &WrongSetDisplayMode},
-    };
-    for (const MemberFunctions& wrong : wrongs) {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        S3RE_EXPECT(CompareMembers(probe, wrong, 300) > 0);
-    }
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareDrawDataDestroy(probe, &WrongDrawDataDestroy, 30) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00405380, CConsoleThread::LeaveState);
+S3RE_METHOD(0x00405b40, CConsoleThread::ReleaseDirectDraw);
+S3RE_METHOD(0x00405c80, CConsoleThread::SetDisplayMode);
 
 }  // namespace s3re::game

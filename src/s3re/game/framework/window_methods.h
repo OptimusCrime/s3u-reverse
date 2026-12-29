@@ -8,36 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CWindow* __fastcall Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* edx);
-void __fastcall Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const s3re::msvc6::String* title);
-s3re::SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* createStruct);
-void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* edx);
-s3re::WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, s3re::WindowClass* out);
-std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CWindow* CWindow::Construct() {
-    return S3RE_CALL(0x0060fe50, s3re::game::Win32_CWindow_Construct)(this, nullptr);
-}
-__forceinline void CWindow::Create(const s3re::msvc6::String* title) {
-    return S3RE_CALL(0x0060fea0, s3re::game::Win32_CWindow_Create)(this, nullptr, title);
-}
-__forceinline s3re::SystemWindow* CWindow::CreateEx(const void* createStruct) {
-    return S3RE_CALL(0x0060ff00, s3re::game::Win32_CWindow_CreateEx)(this, nullptr, createStruct);
-}
-__forceinline void CWindow::Destructor() {
-    return S3RE_CALL(0x0060fe90, s3re::game::Win32_CWindow_Destructor)(this, nullptr);
-}
-__forceinline WindowClass* CWindow::GetWindowClass(s3re::WindowClass* out) {
-    return S3RE_CALL(0x0060ffa0, s3re::game::Win32_CWindow_GetWindowClass)(this, nullptr, out);
-}
-__forceinline std::uintptr_t CWindow::WindowProc(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
-    return S3RE_CALL(0x00610020, s3re::game::Win32_CWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
-}
 
 }  // namespace s3re::game::framework

@@ -45,18 +45,12 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
-#include "game/net/lobby_frames.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/skip_list.h"
 
 #include <cstddef>
@@ -64,45 +58,14 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall GameSettings_TeamCount(::s3re::game::GameSettings* self,
-                                                void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_StartGoods(const GameSettings* self, void*);  // game/ui/game_settings.cpp
-std::uint32_t __fastcall GameSettings_ValueC8(::s3re::game::GameSettings* self,
-                                              void*);  // game/ui/game_settings_access.cpp
-std::uint32_t __fastcall GameSettings_NgoTimeout(const ::s3re::game::GameSettings* self,
-                                                 void*);  // game/ui/game_settings.cpp
-std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
-                                             void*);  // game/ui/game_settings_load.cpp
+fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self);  // game/framework/game_config_fields.cpp
 }  // namespace s3re::game
-namespace s3re::game {
-std::uint32_t __fastcall DirkPlayer_RequestedRace(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
-fileformats::CMapFile* __fastcall GameSettings_MapFile(const GameSettings* self, void*);  // game/framework/game_config_fields.cpp
-}  // namespace s3re::game
-namespace s3re::game {
-}  // namespace s3re::game
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsHost (AL)
-constexpr std::uintptr_t kSkipListFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
-constexpr std::uintptr_t kSkipListRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
-S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);          // GameSettings::IsSavegame (AL)
-S3RE_CODE_CONSTANT std::uintptr_t kOption2A = S3RE_CODE(0x00435aa0, GameSettings_Option2A);            // GameSettings::Option2A (AL)
-S3RE_CODE_CONSTANT std::uintptr_t kByClan = S3RE_CODE(0x00435ab0, GameSettings_ByClan);              // GameSettings::ByClan (AL)
-constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
-constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
-constexpr std::uintptr_t kPlayerCount = 0x0049f540;       // GameSettings::PlayerCount
-constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 as GameSettings_MapFile (the settings' map file)
-constexpr std::uintptr_t kValueC8 = 0x00436f70;             // GameSettings::ValueC8 (AL)
-S3RE_CODE_CONSTANT std::uintptr_t kRandomRaceAmazons = S3RE_CODE(0x00437450, GameSettings_RandomRaceAmazons);   // GameSettings::RandomRaceAmazons (AL)
-S3RE_CODE_CONSTANT std::uintptr_t kGoodsObjective = S3RE_CODE(0x00437460, GameSettings_GoodsObjective);      // GameSettings::GoodsObjective (AL)
-constexpr std::uintptr_t kNgoTimeout = 0x00437470;          // GameSettings::NgoTimeout (AL)
 
 constexpr std::uint32_t kAllPlayers = 0xffffffffu;  // SendKillPlayer's "to everyone" / AddNetPlayer's any slot
 constexpr std::uint32_t kKillReasonGameStart = 1;
@@ -140,58 +103,53 @@ static_assert(offsetof(GameSetupPacket, flags) == 0x139);
 static_assert(sizeof(GameSetupPacket) == 0x13b);
 
 // The catch (...) blocks: log, then let the exception go on.
-int LogAndPass(const GameText& text) {
-    GameDebugLog(text);
-    return msvc6::kNotCaught;
+void LogAndPass(const GameText& text) {
+    DebugLog(text);
 }
 
 // 0x4704f2..0x470506: as the host while the game starts.
 void KillJoiningPlayer(net::NetSession* self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
-    S3RE_TRY {
+    try {
         (self)->SendKillPlayer(self->GetPlayer(id), kAllPlayers, reason);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            LogAndPass(catchText);
-        }
-    } S3RE_END;
+    } catch (...) {
+        LogAndPass(catchText);
+        throw;
+    }
 }
 
 void AttachPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
-    S3RE_TRY {
+    try {
         g_gameSettings->AttachNetPlayerToSlot((self)->GetPlayer(id));
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            LogAndPass(texts::kLobGetPlayerFromId1_5);
-        }
-    } S3RE_END;
+    } catch (...) {
+        LogAndPass(texts::kLobGetPlayerFromId1_5);
+        throw;
+    }
 }
 
 // 0x4705d1..0x4705fe: AL 1 for a savegame, else AddNetPlayer's AL.
 std::uint8_t AddPlayerGuarded(framework::CGameNetSession* self, std::uint32_t id) {
     std::uint8_t added = 1;
-    S3RE_TRY {
+    try {
         if (g_gameSettings->IsSavegame() == 0) {
             added = static_cast<std::uint8_t>(g_gameSettings->AddNetPlayer(
                 (self)->GetPlayer(id), kAllPlayers));
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            LogAndPass(texts::kLobGetPlayerFromId2);
-        }
-    } S3RE_END;
+    } catch (...) {
+        LogAndPass(texts::kLobGetPlayerFromId2);
+        throw;
+    }
     return added;
 }
 
 void SendSetupGuarded(net::NetSession* self, std::uint32_t id, const GameSetupPacket* packet) {
-    S3RE_TRY {
+    try {
         framework::CPlayer* const player = self->GetPlayer(id);
         self->local_player->Send(player, kSendGuaranteed, packet,
                                                                      sizeof(GameSetupPacket));
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            LogAndPass(texts::kLobGetPlayerFromId3);
-        }
-    } S3RE_END;
+    } catch (...) {
+        LogAndPass(texts::kLobGetPlayerFromId3);
+        throw;
+    }
 }
 
 // 0x470610..0x4708a8: the game setup from the settings.
@@ -211,44 +169,40 @@ void BuildGameSetup(GameSetupPacket* packet) {
         packet->alliances = 0;
     }
     packet->team_count =
-        static_cast<std::uint8_t>(S3RE_CALL(kTeamCount, GameSettings_TeamCount)(&g_gameSettings, nullptr));
+        static_cast<std::uint8_t>(g_gameSettings->TeamCount());
     packet->start_goods =
-        static_cast<std::uint8_t>(S3RE_CALL(kStartGoods, GameSettings_StartGoods)(&g_gameSettings, nullptr));
+        static_cast<std::uint8_t>(g_gameSettings->StartGoods());
     std::memcpy(packet->random_map, values, sizeof(values));
     packet->player_count = g_gameSettings->PlayerCount();
-    msvc6::String name{};
+    msvc6::String name;
     const auto* const result =
         g_gameSettings->MapName(&name);
     std::strcpy(packet->map_name, result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get());
-    msvc6::String_Destroy(&name, nullptr);
-    packet->map_checksum = S3RE_CALL(kMapFile, GameSettings_MapFile)(&g_gameSettings.get(), nullptr)->GetChecksum();
+    packet->map_checksum = GameSettings_MapFile(&g_gameSettings.get())->GetChecksum();
     const std::uint8_t savegame = g_gameSettings->IsSavegame() & 1;
     std::uint32_t guid[4];
     std::memcpy(packet->game_guid, g_gameSettings->GameGuid(guid), sizeof(packet->game_guid));
     g_gameSettings->SavedTickAndSeed(&packet->saved_tick, &packet->saved_seed);
     std::uint8_t flags =
-        static_cast<std::uint8_t>(static_cast<std::uint8_t>(S3RE_CALL(kValueC8, GameSettings_ValueC8)(&g_gameSettings, nullptr)) << 3) | savegame;
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(g_gameSettings->ValueC8()) << 3) | savegame;
     flags = static_cast<std::uint8_t>((flags & ~0x02) | ((g_gameSettings->RandomRaceAmazons() & 1) << 1));
     flags = static_cast<std::uint8_t>((flags & ~0x04) | ((g_gameSettings->GoodsObjective() & 1) << 2));
     packet->flags = flags;
     packet->ngo_timeout =
-        static_cast<std::uint8_t>(S3RE_CALL(kNgoTimeout, GameSettings_NgoTimeout)(&g_gameSettings, nullptr));
+        static_cast<std::uint8_t>(g_gameSettings->NgoTimeout());
 }
 
 }  // namespace
 
-std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(
-    framework::CGameNetSession* self, void* edx, const framework::CreatePlayerMessage* message);  // game/framework/directx_netsession_game.cpp
-using OnCreatePlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx,
-                                                    const framework::CreatePlayerMessage* message);
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void* edx,
-                                                    const framework::CreatePlayerMessage* message);
+std::uint32_t DirectX_CGameNetSession_OnCreatePlayer(
+    framework::CGameNetSession* self, const framework::CreatePlayerMessage* message);  // game/framework/directx_netsession_game.cpp
+std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
+                                         const framework::CreatePlayerMessage* message);
 
-S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, decltype(&CNetSession_OnCreatePlayer), Original_CNetSession_OnCreatePlayer,
-          CNetSession_OnCreatePlayer);
+S3RE_FUNCTION(0x00470490, CNetSession_OnCreatePlayer);
 
 std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessage* message) {
-    return CNetSession_OnCreatePlayer(this, nullptr, message);
+    return CNetSession_OnCreatePlayer(this, message);
 }
 
 // Purpose: A player has joined the network session. While the game is
@@ -256,235 +210,39 @@ std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessa
 // gives the player its slot, and the host adds the player to the game
 // settings and sends it the game setup (map, options), or throws it out
 // when the game is full.
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*,
-                                                    const framework::CreatePlayerMessage* message) {
+std::uint32_t CNetSession_OnCreatePlayer(net::NetSession* self,
+                                         const framework::CreatePlayerMessage* message) {
     const std::uint32_t id = message->id;
     if (self->closed != 0) {
-        if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) != 0) {
-            S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
-            GameDebugLog(texts::kNetKillPlayerDuringGameStart);
+        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) != 0) {
+            DirectX_CGameNetSession_OnCreatePlayer(self, message);
+            DebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
-        GameDebugLog(texts::kNetOnAddPlayer, id);
-        S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
-        net::SyncInfoDictionary* const sync = self->sync_list.get();
+        DebugLog(texts::kNetOnAddPlayer, id);
+        DirectX_CGameNetSession_OnCreatePlayer(self, message);
+        net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->last.key = id;
         if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
             sync->last.key = id;
             sync->Plain()->BaseRemove(&sync->last.key);
-            GameDebugLog(texts::kNetDeletingAddSync, id);
+            DebugLog(texts::kNetDeletingAddSync, id);
         }
-        if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) == 0) {
+        if (static_cast<std::uint8_t>(g_gameSettings->IsHost()) == 0) {
             AttachPlayerGuarded(self, id);
         } else if (AddPlayerGuarded(self, id) == 0) {
-            GameDebugLog(texts::kNetKillPlayerGameFull);
+            DebugLog(texts::kNetKillPlayerGameFull);
             KillJoiningPlayer(self, id, kKillReasonGameFull, texts::kLobGetPlayerFromId4);
         } else {
             GameSetupPacket packet;
             BuildGameSetup(&packet);
-            GameDebugLog(texts::kNetSendingGameSetup);
+            DebugLog(texts::kNetSendingGameSetup);
             SendSetupGuarded(self, id, &packet);
         }
     }
-    GameDebugLog(texts::kNetLeavingOnAddPlayer);
+    DebugLog(texts::kNetLeavingOnAddPlayer);
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the scene kit. The session at kThis, the joining player at kJoining,
-// the DirectPlay wrapper a fake object (scene::ThisVtable; its Send logs a
-// hash of the packet with the original's uninitialized bytes masked). The
-// callees are stubs answering from the case's plan in call order; MapName
-// builds a real string on the scene heap (shared or frozen sometimes, so
-// the destructor's paths run). Exceptions: the emulator spec.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kSavedTickAndSeed = 0x00437430;    // GameSettings::SavedTickAndSeed(tick*, seed*)
-
-constexpr std::uintptr_t kGameGuid = 0x00437400;            // GameSettings::GameGuid(out) -> out
-
-constexpr std::uintptr_t kMapChecksum = 0x004a6a30;         // Dirk::CMapFile::GetChecksum
-
-constexpr std::uintptr_t kMapName = 0x00436a60;             // GameSettings::MapName(String* out)
-
-constexpr std::uintptr_t kRandomMapParams = 0x00436f80;     // GameSettings::RandomMapParams(5 out dwords)
-
-constexpr std::uintptr_t kAddNetPlayer = 0x004342a0;        // GameSettings::AddNetPlayer(player, slot) (AL)
-
-constexpr std::uintptr_t kAttachNetPlayer = 0x00434690;     // GameSettings::AttachNetPlayerToSlot(player)
-
-constexpr std::uintptr_t kSendKillPlayer = 0x00471800;      // CNetSession::SendKillPlayer(player, to, reason)
-
-constexpr std::uintptr_t kGetPlayer = 0x005bd080;           // DirectX::CGameNetSession::GetPlayer(id)
-
-constexpr std::uintptr_t kBaseOnCreatePlayer = 0x005bc950;  // DirectX::CGameNetSession::OnCreatePlayer
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-using test::scene::ScenePtr;
-
-constexpr std::size_t kThis = 0x400;
-constexpr std::size_t kJoining = 0x100;
-constexpr std::size_t kDirectPlay = 0x140;
-constexpr std::size_t kPlayerRecords = 0x180;
-
-struct AddPlan {
-    std::uint32_t values[64];
-    std::uint32_t next;
-    std::uint32_t nameLength;
-    std::uint8_t refcount;
-    bool wroteRandomMap;
-};
-AddPlan g_add{};
-
-std::uint32_t Answer() { return g_add.values[g_add.next++ & 63]; }
-
-void InstallAddStubs(test::CalleeStubs& stubs) {
-    const auto answer = [](game::CGameData*, std::uint32_t, const std::uint32_t*) { return Answer(); };
-    stubs.Install<0, kIsHost>(answer);
-    stubs.Install<1, kBaseOnCreatePlayer>();
-    stubs.Install<1, kGetPlayer>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        return SceneAt(kPlayerRecords + 4 * (args[0] & 7));
-    });
-    stubs.Install<3, kSendKillPlayer>();
-    stubs.Install<1, kSkipListFind>(answer);
-    stubs.Install<1, kSkipListRemove>();
-    stubs.Install<1, kAttachNetPlayer>();
-    stubs.Install<0, kIsSavegame>(answer);
-    stubs.Install<2, kAddNetPlayer>(answer);
-    stubs.Install<5, kRandomMapParams>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        g_add.wroteRandomMap = (Answer() & 1) != 0;
-        for (int k = g_add.wroteRandomMap ? 0 : 4; k < 5; ++k) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[k])) = Answer();
-        }
-        return 0u;
-    });
-    stubs.Install<0, kOption2A>(answer);
-    stubs.Install<0, kByClan>(answer);
-    stubs.Install<0, kTeamCount>(answer);
-    stubs.Install<0, kStartGoods>(answer);
-    stubs.Install<0, kPlayerCount>(answer);
-    stubs.Install<1, kMapName>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        auto* const out = reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(args[0]));
-        char name[64];
-        for (std::uint32_t k = 0; k < g_add.nameLength; ++k) {
-            name[k] = static_cast<char>('a' + (Answer() % 26));
-        }
-        name[g_add.nameLength] = 0;
-        msvc6::String_FromChars(out, nullptr, name, g_add.nameLength);
-        if (out->ptr != nullptr) {
-            out->ptr[-1] = static_cast<char>(g_add.refcount);
-        }
-        return args[0];
-    });
-    stubs.Install<0, kMapFile>(answer);
-    stubs.Install<0, kMapChecksum>(answer);
-    stubs.Install<1, kGameGuid>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        auto* const guid = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0]));
-        for (int k = 0; k < 4; ++k) {
-            guid[k] = Answer();
-        }
-        return args[0];
-    });
-    stubs.Install<2, kSavedTickAndSeed>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0])) = Answer();
-        *reinterpret_cast<std::uint16_t*>(static_cast<std::uintptr_t>(args[1])) = static_cast<std::uint16_t>(Answer());
-        return 0u;
-    });
-    stubs.Install<0, kValueC8>(answer);
-    stubs.Install<0, kRandomRaceAmazons>(answer);
-    stubs.Install<0, kGoodsObjective>(answer);
-    stubs.Install<0, kNgoTimeout>(answer);
-}
-
-// The packet with the original's uninitialized bytes cleared, as a hash.
-std::uint32_t PacketHash(std::uint32_t address) {
-    GameSetupPacket packet;
-    std::memcpy(&packet, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)), sizeof(packet));
-    packet.unk01 = 0;
-    packet.unk03 = 0;
-    const std::size_t length = strnlen(packet.map_name, kMapNameBytes);
-    std::memset(packet.map_name + length, 0, kMapNameBytes - length);
-    if (!g_add.wroteRandomMap) {
-        std::memset(packet.random_map, 0, 4 * sizeof(std::uint32_t));
-    }
-    std::uint32_t hash = 2166136261u;
-    for (std::size_t k = 0; k < sizeof(packet); ++k) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(&packet)[k]) * 16777619u;
-    }
-    return hash;
-}
-
-int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(0x10, 4);
-    state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x10) {  // noqa-style: vtable offsets
-            test::scene::Log({0x5e7d0000u, test::scene::Norm(args[0]), args[1], PacketHash(args[2]), args[3]});
-        }
-        return 0;
-    };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
-        session->closed = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 1 + rng.Below(255) : 0);
-        session->local_player =
-            reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(SceneAt(kDirectPlay)));
-        Put32(kDirectPlay, test::scene::ThisVtableAddress());
-        AddPlan plan{};
-        for (std::uint32_t& value : plan.values) {
-            value = rng.Chance(1, 2) ? rng.Next32() : rng.Next32() & 0xffffff00u;
-        }
-        plan.nameLength = rng.Chance(1, 8) ? 0 : rng.Below(60);
-        const std::uint8_t refcounts[] = {0, 0, 1, 2, 0xff};
-        plan.refcount = refcounts[rng.Below(5)];
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](OnCreatePlayerFn fn) {
-            test::CalleeStubs stubs;
-            InstallAddStubs(stubs);
-            g_add = plan;
-            return test::scene::Run(initial.data(), options,
-                                    [&] { return fn(test::AnyPointer(SceneAt(kThis)), nullptr, test::AnyPointer(SceneAt(kJoining))); }, &stubs);
-        };
-        const test::scene::Result a = run(Original_CNetSession_OnCreatePlayer);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "OnCreatePlayer", i)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: the add-sync dictionary's key slot left at 0.
-std::uint32_t __fastcall WrongOnCreatePlayer(net::NetSession* self, void* edx, const framework::CreatePlayerMessage* player) {
-    const std::uint32_t eax = CNetSession_OnCreatePlayer(self, edx, player);
-    auto* const session = self;
-    if (session->closed == 0) {
-        session->sync_list->last.key = 0;
-    }
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionAddPlayer_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAdd(ctx, &CNetSession_OnCreatePlayer, 3000), 0);
-}
-
-S3RE_TEST(NetSessionAddPlayer_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAdd(probe, &WrongOnCreatePlayer, 1000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -10,42 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetHandle_Assign(s3re::game::framework::CInternetHandle* self, void* edx, s3re::game::framework::CInternetHandle* other);
-std::uint32_t __fastcall Win32_CInternetHandle_Attach(s3re::game::framework::CInternetHandle* self, void* edx, void* handle, std::uint32_t owns);
-std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self, void* edx);
-s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void* edx, void* handle, std::uint32_t owns);
-void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void* edx);
-std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t status, const void* arg3, std::uint32_t arg4);
-s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t flags);
-void* __fastcall CInternetHandle_GetHandle(const s3re::game::framework::CInternetHandle* self, void* edx);
+void* CInternetHandle_GetHandle(const s3re::game::framework::CInternetHandle* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CInternetHandle* CInternetHandle::Assign(s3re::game::framework::CInternetHandle* other) {
-    return S3RE_CALL(0x006187c0, s3re::game::Win32_CInternetHandle_Assign)(this, nullptr, other);
-}
-__forceinline std::uint32_t CInternetHandle::Attach(void* handle, std::uint32_t owns) {
-    return S3RE_CALL(0x006187e0, s3re::game::Win32_CInternetHandle_Attach)(this, nullptr, handle, owns);
-}
-__forceinline std::uint32_t CInternetHandle::Close() {
-    return S3RE_CALL(0x00618580, s3re::game::Win32_CInternetHandle_Close)(this, nullptr);
-}
-__forceinline s3re::game::framework::CInternetHandle* CInternetHandle::Construct(void* handle, std::uint32_t owns) {
-    return S3RE_CALL(0x00618510, s3re::game::Win32_CInternetHandle_Construct)(this, nullptr, handle, owns);
-}
-__forceinline void CInternetHandle::Destroy() {
-    return S3RE_CALL(0x00618560, s3re::game::Win32_CInternetHandle_Destroy)(this, nullptr);
-}
-__forceinline std::uint32_t CInternetHandle::OnStatusCallback(std::uint32_t status, const void* arg3, std::uint32_t arg4) {
-    return S3RE_CALL(0x00618a20, s3re::game::Win32_CInternetHandle_OnStatusCallback)(this, nullptr, status, arg3, arg4);
-}
-__forceinline s3re::game::framework::CInternetHandle* CInternetHandle::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x00618540, s3re::game::Win32_CInternetHandle_ScalarDeletingDestructor)(this, nullptr, flags);
-}
 __forceinline void* CInternetHandle::GetHandle() const {
-    return S3RE_CALL(0x00618250, s3re::game::CInternetHandle_GetHandle)(this, nullptr);
+    return s3re::game::CInternetHandle_GetHandle(this);
 }
 
 }  // namespace s3re::game::framework

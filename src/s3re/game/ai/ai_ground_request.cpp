@@ -57,10 +57,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -72,19 +69,12 @@ namespace s3re::game {
 using namespace ai;
 using layout::kMapRowTiles;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
-std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+// Our replacements called here.
+std::uint32_t AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);  // ai/ai_land_queries.cpp
+std::uint32_t AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kTileOwner = 0x00599570;           // AI::TileOwner (fastcall, pointers)
-constexpr std::uintptr_t kResourceAmountNear = 0x00571fa0;  // AI::ResourceAmountNear (fastcall x, y, kind)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;        // TileDistance (stdcall, ECX = world)
-constexpr std::uintptr_t kCheckBuildingSite = 0x004d99e0;   // CGameData::CheckBuildingSite (thiscall)
-constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // AI::HasBuildingNear (fastcall)
 
 // AI::SiteKindOf's kinds used here.
 constexpr std::uint8_t kSiteKindMine = 4;
@@ -126,7 +116,7 @@ std::uint8_t MineResource(std::uint16_t type) {
 }
 
 std::uint32_t Distance(std::uint32_t x0, std::uint32_t y0, std::uint32_t x1, std::uint32_t y1) {
-    return S3RE_CALL(kTileDistance, TileDistance)(x0, y0, x1, y1);
+    return TileDistance(x0, y0, x1, y1);
 }
 
 // 0x5760f9..0x576214: the type's own conditions before CheckBuildingSite.
@@ -134,7 +124,7 @@ bool MeetsTypeConditions(const HouseGroundRequestNote& note, std::uint16_t x, st
     using B = BuildingType;
     const std::uint16_t type = note.building_type;
     if (const std::uint8_t resource = MineResource(type); resource != 0) {
-        const auto amount = static_cast<std::uint16_t>(S3RE_CALL(kResourceAmountNear, AI_ResourceAmountNear)(x, y, resource));
+        const auto amount = static_cast<std::uint16_t>(AI_ResourceAmountNear(x, y, resource));
         return amount >= g_aiPlayerSetup.get()->min_mine_resources;
     }
     std::uint32_t radius = 0;
@@ -174,29 +164,21 @@ bool NearOwnFieldWork(std::uint16_t x, std::uint16_t y) {
 
 }  // namespace
 
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(s3re::game::ai::HouseGroundRequestNote* self, void* edx);
-
-using CheckSiteFn = decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckSite);
-S3RE_HOOK(0x005760d0, HOUSE_GROUND_REQUEST_NOTE_CheckSite, CheckSiteFn, Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite,
-          HOUSE_GROUND_REQUEST_NOTE_CheckSite);
-S3RE_HOOK(0x00575df0, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, decltype(&HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
-          Original_HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite, HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite);
-S3RE_HOOK(0x005763a0, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, decltype(&HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition),
-          Original_HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition, HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition);
+S3RE_METHOD(0x005760d0, ai::HouseGroundRequestNote::CheckSite);
+S3RE_METHOD(0x00575df0, ai::HouseGroundRequestNote::CheckAndImproveSite);
+S3RE_METHOD(0x005763a0, ai::HouseGroundRequestNote::NextSpiralPosition);
 
 // Purpose: Rates a tile as the place for the building a computer player
 // asked ground for: 0 if it can't go there (not the player's land, too few
 // resources for a mine, too close to its fields or to a building of the
 // same type), else how much earth would have to be moved (lower is
 // better).
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestNote* self, void* /*edx*/, const void* xArg,
-                                                             const void* yArg) {
-    const auto& note = *self;
+std::uint32_t ai::HouseGroundRequestNote::CheckSite(const void* xArg,
+                                                    const void* yArg) {
+    const auto& note = *this;
     const auto* xPointer = static_cast<const std::uint16_t*>(xArg);
     const auto* yPointer = static_cast<const std::uint16_t*>(yArg);
-    const auto owner = static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(xPointer, yPointer));
+    const auto owner = static_cast<std::uint16_t>(AI_TileOwner(xPointer, yPointer));
     if (owner != g_aiPlayerNumber) {
         return 0;
     }
@@ -212,7 +194,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckSite(HouseGroundRequestN
     }
     const std::uint16_t distance = g_aiSameTypeDistance[note.building_type];  // the type read again
     if (distance != 0 &&
-        S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(type, x, y, distance, g_aiPlayerNumber) != 0) {
+        AI_HasBuildingNear(type, x, y, distance, g_aiPlayerNumber) != 0) {
         return 0;
     }
     if (ai::SiteKindOf(type) == kSiteKindMine) {
@@ -299,13 +281,13 @@ void FindBetterPlace(ai::HouseGroundRequestNote* self, std::uint16_t x, std::uin
 // requested building and looks around it for a better one (the richest
 // spot for a mine, a flatter one for other buildings); stores the place and
 // returns 1 if the building can go there.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGroundRequestNote* self, void* /*edx*/) {
-    auto& note = *self;
+std::uint32_t ai::HouseGroundRequestNote::CheckAndImproveSite() {
+    auto& note = *this;
     // CheckSite reads the words of these dwords
     const std::uint32_t spiralX = static_cast<std::uint16_t>(note.spiral.x);
     const std::uint32_t spiralY = static_cast<std::uint16_t>(note.spiral.y);
     const auto value =
-        static_cast<std::uint8_t>(self->CheckSite(&spiralX, &spiralY));
+        static_cast<std::uint8_t>(CheckSite(&spiralX, &spiralY));
     if (value == 0) {
         return 0;
     }
@@ -321,7 +303,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGrou
             return 0;
         }
     } else if (note.building_type != Value(BuildingType::SmallTower) && value >= kGoodEnoughSite) {
-        FindBetterPlace(self, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), value, bestX,
+        FindBetterPlace(this, static_cast<std::uint16_t>(spiralX), static_cast<std::uint16_t>(spiralY), value, bestX,
                         bestY);
     }
     note.spiral.x = static_cast<std::uint16_t>(bestX);
@@ -332,8 +314,8 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(HouseGrou
 // Purpose: Moves a ground request's search one tile further along its
 // spiral around the requested place; 0 when the spiral has reached its
 // maximum radius.
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroundRequestNote* self, void* /*edx*/) {
-    auto& note = *self;
+std::uint32_t ai::HouseGroundRequestNote::NextSpiralPosition() {
+    auto& note = *this;
     const auto step = [&note](std::uint16_t direction) {
         note.spiral.Step(direction);
     };
@@ -363,261 +345,5 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(HouseGroun
     note.spiral_side = 0;
     return 1;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// An 80 x 80 test map (AI map size 60..80) owned in large patches by
-// players 0..2, with resources mostly of one kind per patch; the map offset
-// table ordered by hexagonal ring (as the game builds it); up to 40
-// building records (fields of the three field types among them); a note of
-// a random interesting building type. CheckBuildingSite is replaced by a
-// recording stub that gives a value 0..10 fixed by its arguments (it is
-// verified on its own; on these test tiles it would almost always say 0),
-// so both sides see the same site values and their calls are compared.
-// Compared: AL (CheckSite) or EAX, the note, the stub's calls.
-
-namespace {
-
-constexpr std::uint32_t kTestMap = 80;
-constexpr std::int32_t kOffsetRings = 13;  // 547 offsets (400 are read)
-
-using GroundFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-struct GroundFunctions {
-    CheckSiteFn checkSite;
-    GroundFn improve;
-    GroundFn nextSpiral;
-};
-
-GroundFunctions OriginalGroundFunctions() {
-    return {test::AnyFunction(Original_HOUSE_GROUND_REQUEST_NOTE_CheckSite), test::AnyFunction(Original_HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
-            test::AnyFunction(Original_HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition)};
-}
-
-GroundFunctions OurGroundFunctions() {
-    return {test::AnyFunction(&HOUSE_GROUND_REQUEST_NOTE_CheckSite), test::AnyFunction(&HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite),
-            test::AnyFunction(&HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition)};
-}
-
-struct SavedGroundGlobals {
-    CGameData* world = g_aiWorld;
-    ComputerPlayer* player = g_aiPlayer;
-    std::uint8_t number = g_aiPlayerNumber;
-    AiPlayerSetup* setup = g_aiPlayerSetup;
-    std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    ~SavedGroundGlobals() {
-        g_aiWorld = world;
-        g_aiPlayer = player;
-        g_aiPlayerNumber = number;
-        g_aiPlayerSetup = setup;
-        g_aiMapSizeX = sizeX;
-        g_aiMapSizeY = sizeY;
-    }
-};
-
-std::int32_t RingOf(std::int32_t dx, std::int32_t dy) {
-    const std::int32_t ax = dx < 0 ? -dx : dx;
-    const std::int32_t ay = dy < 0 ? -dy : dy;
-    if ((dx >= 0) == (dy >= 0)) {
-        return ax > ay ? ax : ay;
-    }
-    return ax + ay;
-}
-
-void SetUpGroundWorld(test::Rng& rng, CGameData* world) {
-    world->map_size = kTestMap;
-    std::size_t entry = 0;
-    for (std::int32_t ring = 0; ring <= kOffsetRings; ++ring) {
-        for (std::int32_t dx = -ring; dx <= ring; ++dx) {
-            for (std::int32_t dy = -ring; dy <= ring; ++dy) {
-                if (RingOf(dx, dy) == ring) {
-                    world->offsets[entry++] = layout::MapOffset{dx, dy, ring, 0};
-                }
-            }
-        }
-    }
-    // Owners and resources in 10 x 10 patches.
-    for (std::uint32_t px = 0; px < kTestMap; px += 10) {
-        for (std::uint32_t py = 0; py < kTestMap; py += 10) {
-            const auto owner = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 0xff : rng.Below(3));
-            const auto kind = static_cast<std::uint8_t>(rng.Below(6) << 4);
-            for (std::uint32_t x = px; x < px + 10; ++x) {
-                for (std::uint32_t y = py; y < py + 10; ++y) {
-                    layout::Tile& tile = world->tiles[x][y];
-                    tile.owner = rng.Chance(1, 15) ? static_cast<std::uint8_t>(rng.Below(3)) : owner;
-                    tile.resources = static_cast<std::uint8_t>((rng.Chance(4, 5) ? kind : rng.Below(6) << 4) |
-                                                               (rng.Chance(1, 3) ? 0 : rng.Below(16)));
-                    tile.terrain = static_cast<std::uint8_t>(rng.Below(256));
-                }
-            }
-        }
-    }
-    using B = BuildingType;
-    constexpr B kTypes[] = {B::Vineyard, B::Farm, B::RiceFarm, B::Woodcutter, B::CoalMine, B::Sawmill};
-    world->building_high_water = rng.Below(40);
-    for (std::uint32_t id = 0; id <= world->building_high_water + 1; ++id) {
-        layout::Building& building = world->buildings[id];
-        std::memset(&building, 0, sizeof(building));
-        building.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(3));
-        building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 1 + rng.Below(255) : 0);
-        building.art = kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))];
-        building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.work_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.work_y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-    }
-}
-
-std::uint16_t RandomGroundType(test::Rng& rng) {
-    constexpr std::uint16_t kTypes[] = {7, 8, 9, 29, 37, 14, 24, 36, 15, 2, 3, 5, 1, 25, 51, 33};
-    return rng.Chance(1, 10) ? static_cast<std::uint16_t>(rng.Below(64))
-                             : kTypes[rng.Below(sizeof(kTypes) / sizeof(kTypes[0]))];
-}
-
-// CheckBuildingSite's stub: 0..10 from its arguments (0 in about 30 %).
-std::uint32_t StubSiteValue(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    std::uint32_t h = args[0] * 0x9e3779b1u ^ args[1] * 0x85ebca6bu ^ args[2] * 0xc2b2ae35u ^ args[3] * 0x27d4eb2fu;
-    h ^= h >> 15;
-    h *= 0x2c1b3c6du;
-    h ^= h >> 13;
-    return h % 10 < 3 ? 0 : 1 + h % 10;
-}
-
-void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cases) {
-    const GroundFunctions original = OriginalGroundFunctions();
-    SavedGroundGlobals saved;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    std::vector<std::uint8_t> computer(sizeof(ComputerPlayer));
-    AiPlayerSetup setup{};
-    g_aiWorld = world;
-    g_aiPlayer = reinterpret_cast<ComputerPlayer*>(computer.data());
-    g_aiPlayer.get()->world = reinterpret_cast<CGameData*>(world);
-    g_aiPlayerSetup = &setup;
-    test::CalleeStubs stubs;
-    stubs.SetWorld(world);
-    stubs.Install<5, kCheckBuildingSite>(&StubSiteValue);
-    int moved = 0;
-    int accepted = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 40 == 0) {
-            SetUpGroundWorld(rng, world);
-        }
-        g_aiMapSizeX = static_cast<std::uint16_t>(60 + rng.Below(21));
-        g_aiMapSizeY = static_cast<std::uint16_t>(60 + rng.Below(21));
-        g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
-        setup.min_mine_resources = static_cast<std::uint16_t>(rng.Below(60));
-        msvc6::ObjectBytes<HouseGroundRequestNote> bytesA{};
-        rng.Fill(&bytesA, sizeof(bytesA));
-        HouseGroundRequestNote& a = *bytesA.get();
-        a.building_type = RandomGroundType(rng);
-        a.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        a.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        a.spiral.x = static_cast<std::int16_t>(rng.Below(kTestMap));
-        a.spiral.y = static_cast<std::int16_t>(rng.Below(kTestMap));
-        a.spiral.width = g_aiMapSizeX;
-        a.spiral.height = g_aiMapSizeY;
-        a.max_radius = static_cast<std::uint16_t>(1 + rng.Below(8));
-        a.spiral_ring = static_cast<std::uint16_t>(rng.Chance(1, 5) ? 0 : rng.Below(a.max_radius + 1));
-        a.spiral_side = static_cast<std::uint16_t>(rng.Below(6));
-        a.spiral_step = static_cast<std::uint16_t>(a.spiral_ring == 0 ? 0 : rng.Below(a.spiral_ring));
-        msvc6::ObjectBytes<HouseGroundRequestNote> bytesB = bytesA;
-        HouseGroundRequestNote& b = *bytesB.get();
-        const WrappedPos start = a.spiral;
-        const int op = static_cast<int>(rng.Below(3));
-        std::uint32_t ra = 0, rb = 0;
-        std::vector<test::StubCall> callsA, callsB;
-        const std::uint32_t upper = rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0;
-        const std::uint32_t x = rng.Below(kTestMap) | upper, y = rng.Below(kTestMap) | upper;
-        switch (op) {
-        case 0:
-            ra = original.checkSite(&a, nullptr, &x, &y) & 0xff;  // only AL is meaningful
-            callsA = stubs.Take();
-            rb = candidate.checkSite(&b, nullptr, &x, &y) & 0xff;
-            callsB = stubs.Take();
-            accepted += ra != 0 ? 1 : 0;
-            break;
-        case 1:
-            ra = original.improve(&a, nullptr);
-            callsA = stubs.Take();
-            rb = candidate.improve(&b, nullptr);
-            callsB = stubs.Take();
-            moved += ra != 0 && (a.spiral.x != start.x || a.spiral.y != start.y) ? 1 : 0;
-            break;
-        default:
-            ra = original.nextSpiral(&a, nullptr);
-            rb = candidate.nextSpiral(&b, nullptr);
-            break;
-        }
-        bool same = S3RE_EXPECT(callsA == callsB);
-        same &= S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, type %u", i, op, a.building_type);
-        }
-    }
-    if (cases >= 1000 && !S3RE_EXPECT(accepted >= 20 && moved >= 20)) {
-        ctx.Fail(__FILE__, __LINE__, "  only %d accepted sites, %d found places", accepted, moved);
-    }
-}
-
-// Wrong: the field check also made one tile to the right (x + 1), as if
-// the work radius were one larger in that direction.
-std::uint32_t __fastcall WrongCheckSite(ai::HouseGroundRequestNote* self, void* edx, const void* x, const void* y) {
-    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckSite(self, edx, x, y);
-    if (result == 0 || NearOwnFieldWork(static_cast<std::uint16_t>(*static_cast<const std::uint32_t*>(x) + 1),
-                                        *static_cast<const std::uint16_t*>(y))) {
-        return 0;
-    }
-    return result;
-}
-
-// Wrong: the small tower searches for a better place too.
-std::uint32_t __fastcall WrongImprove(void* self, void* edx) {
-    auto& note = *static_cast<HouseGroundRequestNote*>(self);
-    if (note.building_type == Value(BuildingType::SmallTower)) {
-        note.building_type = Value(BuildingType::Sawmill);
-        const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
-        note.building_type = Value(BuildingType::SmallTower);
-        return result;
-    }
-    return HOUSE_GROUND_REQUEST_NOTE_CheckAndImproveSite(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
-}
-
-// Wrong: a ring ends one step early.
-std::uint32_t __fastcall WrongNextSpiral(void* self, void* edx) {
-    auto& note = *static_cast<HouseGroundRequestNote*>(self);
-    const std::uint32_t result = HOUSE_GROUND_REQUEST_NOTE_NextSpiralPosition(reinterpret_cast<s3re::game::ai::HouseGroundRequestNote*>(self), edx);
-    if (note.spiral_ring > 1 && note.spiral_step == note.spiral_ring - 1) {
-        note.spiral_step = 0;
-        ++note.spiral_side;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(AiGroundRequest_MatchOriginal) {
-    CompareGround(ctx, OurGroundFunctions(), 3000);
-}
-
-S3RE_TEST(AiGroundRequest_ComparisonDetectsWrongImplementation) {
-    const GroundFunctions ours = OurGroundFunctions();
-    const GroundFunctions wrongs[] = {
-        {test::AnyFunction(reinterpret_cast<ai::HouseGroundRequestNote*>(&WrongCheckSite)), ours.improve, ours.nextSpiral},
-        {ours.checkSite, &WrongImprove, ours.nextSpiral},
-        {ours.checkSite, ours.improve, &WrongNextSpiral},
-    };
-    for (const GroundFunctions& wrong : wrongs) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareGround(quiet, wrong, 3000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

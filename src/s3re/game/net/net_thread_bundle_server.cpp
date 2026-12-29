@@ -28,10 +28,7 @@
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -39,25 +36,15 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);         // game/net/net_small.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
 constexpr std::uint32_t kFirstPacketsAlways = 3;        // the first three pending packets always go
 constexpr std::uint32_t kBundleDwords = 125;            // then only while the bundle is below this
 constexpr int kSendTimes = 2;
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 // pending[index] through IndexCheck: the CAnnounceType*.
 net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) {
     const std::uint32_t at = thread->pending.Plain()->Index(index);
@@ -70,25 +57,16 @@ std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
 
 }  // namespace
 
-using BundleNetDataServerFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t id,
-                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
-                                                         const net::PingInfoMessage* status);
-
-void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
-                                                        const net::ExecuteToMessage* message, std::uint32_t withStatus,
-                                                        const net::PingInfoMessage* status);
-
-S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer,decltype(&CNetThread_BundleNetDataServer), Original_CNetThread_BundleNetDataServer,
-          CNetThread_BundleNetDataServer);
+S3RE_METHOD(0x0046b5d0, net::NetThread::BundleNetDataServer);
 
 // Purpose: The host's packet to one player: the step message, ping
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
-void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
+void net::NetThread::BundleNetDataServer(std::uint32_t id,
                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
                                                         const net::PingInfoMessage* status) {
     net::BundlePacket packet;
-    const bool queueMode = self->ttp_refused != 0;
+    const bool queueMode = ttp_refused != 0;
     std::uint32_t count = 1;
     if (!queueMode) {
         std::memcpy(packet.bytes + 4, message, message->header[2]);
@@ -102,164 +80,41 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
         // 0x46b662: the pending packets.
         const std::uint32_t start = count;
         std::uint32_t index = 0;
-        for (; index < self->pending.length; ++index) {
+        for (; index < pending.length; ++index) {
             if (index >= kFirstPacketsAlways && count >= start + kBundleDwords) {
                 break;
             }
-            if ((Pending(self, index)->IsAcknowledged(id) &
+            if ((Pending(this, index)->IsAcknowledged(id) &
                  0xff) != 0) {
                 continue;
             }
-            Pending(self, index)->CountResend(id);
-            net::CAnnounceType* const first = Pending(self, index);
-            Pending(self, index);  // (the second access's IndexCheck)
+            Pending(this, index)->CountResend(id);
+            net::CAnnounceType* const first = Pending(this, index);
+            Pending(this, index);  // (the second access's IndexCheck)
             const std::uint32_t resends = first->Resends(id);
-            PendingData(self, index)[3] = static_cast<std::uint8_t>(resends);
-            const std::uint8_t* const record = PendingData(self, index);
+            PendingData(this, index)[3] = static_cast<std::uint8_t>(resends);
+            const std::uint8_t* const record = PendingData(this, index);
             std::memcpy(packet.bytes + 4 * count, record, record[2]);
-            count += PendingData(self, index)[2] >> 2;
+            count += PendingData(this, index)[2] >> 2;
         }
-        if (self->debug_log != 0 && index < self->pending.length) {
-            GameDebugLog(texts::kNetUnsentAnnounces,
-                                                            self->pending.length - index);
+        if (debug_log != 0 && index < pending.length) {
+            DebugLog(texts::kNetUnsentAnnounces,
+                                                            pending.length - index);
         }
     }
     // 0x46b8a0: checksum and send.
-    packet.dwords[0] = self->Crc32(packet.bytes + 4, count - 1);
+    packet.dwords[0] = Crc32(packet.bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
-    self->bytes_sent += size;
+    bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
-        framework::CPlayer* const player = self->session->PlayerOfId(id);
-        self->local_player->Send(player, 0, packet.dwords, size);
+        framework::CPlayer* const player = session->PlayerOfId(id);
+        local_player->Send(player, 0, packet.dwords, size);
     }
-    if (self->debug_log != 0) {
-        GameDebugLog(texts::kNetBundleServerLog,
-                                                        self->player_steps[self->local_index], size,
-                                                        static_cast<std::uint32_t>(self->ttp_refused));
-    }
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;                  // the sender object (+0x98)
-
-constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;   // NetPlayerOfId(id)
-
-constexpr std::uintptr_t kCrc32 = 0x0046dbd0;           // CNetThread::Crc32(data, dwords)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kPackets = 0x3000;   // 8 CAnnounceType objects (0x20 each)
-constexpr std::size_t kData = 0x3100;      // the pending vector's pointers (up to 40)
-constexpr std::size_t kRecords = 0x3200;   // 8 records (0x40 each)
-constexpr std::size_t kMessage = 0x3600;
-constexpr std::size_t kStatus = 0x3680;
-constexpr std::size_t kSenderVt = 0x3700;
-constexpr std::size_t kSender = 0x3740;
-
-std::uint32_t Hash(std::uint32_t address, std::uint32_t bytes) {
-    std::uint32_t hash = 2166136261u;
-    for (std::uint32_t i = 0; i < bytes; ++i) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(address))[i]) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t __fastcall CrcStub(std::uint32_t self, void*, std::uint32_t data, std::uint32_t dwords) {
-    const std::uint32_t args[3] = {dwords, Hash(data, dwords * 4), 0};
-    return kit::Record(static_cast<std::uint32_t>(kCrc32), self, args, 2, false);
-}
-std::uint32_t __fastcall SendStub(std::uint32_t self, void*, std::uint32_t player, std::uint32_t zero,
-                                  std::uint32_t packet, std::uint32_t size) {
-    const std::uint32_t args[5] = {player, zero, size, Hash(packet, size), 0};
-    return kit::Record(0xf0000000u + 4 * kSendSlot, self, args, 4, false);
-}
-void __cdecl LogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const bool three = format == texts::kNetBundleServerLog.address();
-    const std::uint32_t args[5] = {format, a, three ? b : 0, three ? c : 0, 0};
-    kit::Record(static_cast<std::uint32_t>(kDebugLog), 0, args, 4, false);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    b[kMessage + 2] = static_cast<std::uint8_t>(4 + r.Below(80));
-    b[kStatus + 2] = static_cast<std::uint8_t>(4 + r.Below(80));
-    const std::uint32_t length = r.Chance(1, 4) ? 0 : r.Below(41);
-    kit::Put(b, kThis + 0x198 + 0x14, length);
-    kit::Put(b, kThis + 0x198 + 0x10, length);
-    kit::Put(b, kThis + 0x198 + 0xc, 40);
-    kit::Link(b, kThis + 0x198 + 8, kData);
-    for (std::uint32_t k = 0; k < 40; ++k) {
-        kit::Link(b, kData + 4 * k, kPackets + 0x20 * (k % 8));
-    }
-    for (std::uint32_t k = 0; k < 8; ++k) {
-        kit::Link(b, kPackets + 0x20 * k, kRecords + 0x40 * k);
-        b[kRecords + 0x40 * k + 2] = static_cast<std::uint8_t>(4 + r.Below(56));
-    }
-    kit::Put(b, kThis + 0x9c, r.Below(20));
-    for (std::uint32_t slot = 0; slot < 8; ++slot) {
-        kit::Put(b, kSenderVt + 4 * slot, slot == kSendSlot ? Word(reinterpret_cast<const void*>(&SendStub)) : 0);
-    }
-    kit::Link(b, kSender, kSenderVt);
-    kit::Link(b, kThis + 0x98, kSender);
-    for (const std::size_t flag : {kThis + 0x88, kThis + 0x30c}) {
-        if (r.Chance(1, 2)) {
-            b[flag] = 0;
-        }
+    if (debug_log != 0) {
+        DebugLog(texts::kNetBundleServerLog,
+                                                        player_steps[local_index], size,
+                                                        static_cast<std::uint32_t>(ttp_refused));
     }
 }
-
-int CompareAll(test::Context& ctx, BundleNetDataServerFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kNetPlayerOfId, 1>();
-    test::ScopedJump crc(kCrc32, reinterpret_cast<const void*>(&CrcStub));
-    test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&LogStub));
-    const auto call = [](BundleNetDataServerFn fn, std::uintptr_t base, test::Rng& r) {
-        const std::uint32_t id = r.Below(20);
-        const std::uint32_t withStatus = r.Chance(1, 2) ? r.Next32() & 0xffffff00u : r.Next32() | 1;
-        return fn(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, id,
-                  reinterpret_cast<const net::ExecuteToMessage*>(base + kMessage), withStatus,
-                  reinterpret_cast<const net::PingInfoMessage*>(base + kStatus));
-    };
-    kit::Compare(
-        ctx, "BundleNetDataServer", cases, Setup,
-        [&](std::uintptr_t base, test::Rng& r) { return call(test::AnyFunction(Original_CNetThread_BundleNetDataServer), base, r); },
-        [&](std::uintptr_t base, test::Rng& r) { return call(ours, base, r); },
-        /*eaxMask=*/0);
-    return ctx.failures() - before;
-}
-
-// Wrong: the bundle limit is one dword larger.
-std::uint32_t __fastcall WrongLimit(net::NetThread* self, void* edx, std::uint32_t id, const net::ExecuteToMessage* message,
-                                    std::uint32_t withStatus, const net::PingInfoMessage* status) {
-    auto* const thread = self;
-    if (thread->pending.length > 4) {
-        thread->pending.length -= 1;
-        CNetThread_BundleNetDataServer(self, edx, id, message, withStatus, status);
-        const std::uint32_t result = 0;
-        thread->pending.length += 1;
-        return result;
-    }
-    CNetThread_BundleNetDataServer(self, edx, id, message, withStatus, status);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetBundleNetDataServer_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_BundleNetDataServer), 3000), 0);
-}
-
-S3RE_TEST(NetBundleNetDataServer_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongLimit, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

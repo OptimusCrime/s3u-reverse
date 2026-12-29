@@ -6,21 +6,18 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
 namespace s3re::msvc6 {
-S3RE_INSTANCE_VTABLE(kCScreenGroup, ::s3re::game::ui::CScreenGroup);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);  // ui/ui_static_text.cpp
+// Our replacement called here.
+void CStaticText_SetText(ui::CStaticText* self, msvc6::String text);  // ui/ui_static_text.cpp
 
 // The rectangle of a member, passed to its constructor by address.
 struct Place {
@@ -55,7 +52,7 @@ class TextCopy {
 public:
     explicit TextCopy(const char* text) {
         if (text != nullptr) {
-            framework::AssignThroughAssigns(&string_, text, 0);
+            string_ = text;
         }
     }
     ~TextCopy() noexcept(false) { framework::EraseAndFree(&string_); }
@@ -70,7 +67,7 @@ public:
     }
 
 private:
-    msvc6::String string_{};
+    msvc6::String string_;
 };
 
 // The string a callee returns by value: it builds it in out().
@@ -84,76 +81,13 @@ public:
     const msvc6::String* get() const { return &string_; }
 
 private:
-    msvc6::String string_{};
+    msvc6::String string_;
 };
 
 // label.SetText(text) with the game's by-value string argument.
 inline void SetLabel(ui::CStaticText& label, const char* text) {
     TextCopy copy(text);
-    S3RE_CALL(0x0041c810, CStaticText_SetText)(&label, nullptr, copy.Release());
-}
-
-// The allocator byte of an empty text that a constructor makes (an empty
-// class, never read) is the low byte of the "most derived" argument, whose
-// stack slot the original's compiler let it share: 1 in a complete object.
-inline constexpr std::uint8_t kCompleteObjectAllocator = 1;
-
-// Runs a hooked constructor whose class has such a text: the byte is stored
-// here, also when an exception leaves the constructor after the text was
-// built (and destroyed again: no buffer).
-template <typename Object, typename Construct>
-Object* WithAllocatorByte(Object* object, [[maybe_unused]] std::uint32_t mostDerived, Construct construct) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-    construct();
-#else
-    const auto storeAllocator = [&] { object->text.allocator = static_cast<std::uint8_t>(mostDerived); };
-    framework::UndoOnUnwind(construct, [&] {
-        if (object->text.ptr == nullptr) {
-            storeAllocator();
-        }
-    });
-    storeAllocator();
-#endif
-    return object;
-}
-
-// CScreenGroup's constructor stores its vtables only after it allocated the
-// children vector; a C++ constructor does first. When the allocation throws,
-// these words get back what they held before, as in the original's memory
-// (injected-build machinery like msvc6::ConstructKeepingVtableWordOnThrow):
-// the group part's own vtable, and of a group or screen also the
-// displacement correction and, when another constructor built the element
-// (mostDerived 0), the element's vtable.
-enum class KeptWords { kGroupVtable, kAll };
-
-template <typename Object, typename Construct>
-Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unused]] std::uint32_t mostDerived,
-                                   [[maybe_unused]] KeptWords kept, Construct construct) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-    return construct();
-#else
-    auto* const group = static_cast<ui::CScreenGroup*>(object);
-    ui::CScreenElement* const element = mostDerived != 0 ? &ui::CompleteElement(*object) : object->Element();
-    std::int32_t* const vtordisp = ui::VtordispOf(element);
-    const std::uint32_t groupWord = msvc6::VtableWord(group);
-    const std::uint32_t elementWord = msvc6::VtableWord(element);
-    const std::int32_t vtordispWord = *vtordisp;
-    Object* built = nullptr;  // (a `return` inside __try would count as abnormal)
-    S3RE_TRY {
-        built = construct();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && msvc6::VtableWord(group) != msvc6::InstanceVtable<ui::CScreenGroup>::Address()) {
-            msvc6::StoreVtableWord(group, groupWord);
-            if (kept == KeptWords::kAll) {
-                *vtordisp = vtordispWord;
-                if (mostDerived == 0) {
-                    msvc6::StoreVtableWord(element, elementWord);
-                }
-            }
-        }
-    } S3RE_END;
-    return built;
-#endif
+    CStaticText_SetText(&label, copy.Release());
 }
 
 }  // namespace s3re::game

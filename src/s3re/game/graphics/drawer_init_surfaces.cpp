@@ -24,17 +24,12 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "system/drawing.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/fake_gdi.h"
-#include "test/same_stack.h"
 
 #include <cstdint>
 #include <cstring>
@@ -47,229 +42,39 @@ struct CDrawer;
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+// Our replacements called here.
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using framework::CSimpleSurface;
 using msvc6::String;
 
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;     // DirectX::CSurface::CheckResult(hr, where)
-constexpr std::uintptr_t kDoFlip = 0x0042cd70;          // CDrawer::DoFlip
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (ECX text, EDX file, line, error, msg)
 constexpr std::int32_t kTransparent = 1;           // TRANSPARENT
 constexpr std::uint32_t kWordBreak = 0x10;         // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;       // DrawInitSurfaces.cpp
-constexpr std::uint8_t kRefCountFrozen = 0xff;
-
-// The by-value parameter's destructor as inlined at the end (0x42dda0..):
-// split and erase(0, npos), then the buffer released without clearing the
-// fields.
-void DestroyParameter(String* text) {
-    msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
-    char* const ptr = text->ptr;
-    if (ptr == nullptr) {
-        return;
-    }
-    const auto count = static_cast<std::uint8_t>(ptr[-1]);
-    if (count != 0 && count != kRefCountFrozen) {
-        ptr[-1] = static_cast<char>(count - 1);
-        return;
-    }
-    msvc6::GameOperatorDelete(ptr - 1);
-}
 
 }  // namespace
 
-void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text);
-using ShowTextScreenFn = decltype(&CDrawer_ShowTextScreen);
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, String text);
 
-S3RE_HOOK(0x0042dbb0, CDrawer_ShowTextScreen, decltype(&CDrawer_ShowTextScreen), Original_CDrawer_ShowTextScreen,
-          CDrawer_ShowTextScreen);
+S3RE_FUNCTION(0x0042dbb0, CDrawer_ShowTextScreen);
 
 // Purpose: shows a full-screen text (probably the start-up and network
 // status messages) on a surface through GDI and flips it to the screen.
-void __fastcall CDrawer_ShowTextScreen(CDrawer* self, void* /*edx*/, s3re::game::framework::CSurface* surface, String text) {
+void CDrawer_ShowTextScreen(CDrawer* self, s3re::game::framework::CSurface* surface, String text) {
     PixelRect rect{0, 0, g_displayWidth, g_displayHeight};
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
     if (SetPaperMode(dc, kTransparent) == 0) {
-        String message{};
-        message.allocator = msvc6::AllocatorByteFrom(surface);
+        String message;
         const std::uint32_t error = LastSystemError();
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
-                                                              kLineSetBkMode, error, &message);
+        Win32_ThrowWin32Error(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
+                                 kLineSetBkMode, error, &message);
     }
     DrawTextInside(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
     ddraw::ReleaseDCChecked(surface, dc);
     self->DoFlip();
-    DestroyParameter(&text);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the surface's IDirectDrawSurface is a fake (GetDC writes a DC and
-// returns scripted results, ReleaseDC too), the GDI imports test::FakeGdi
-// (with failures), CheckResult, DoFlip and ThrowWin32Error recording stubs
-// (CheckResult passes some results on, ThrowWin32Error returns, so both
-// versions run on). Compared: the logs, EAX (as kinds: 0, the buffer, a
-// delete), the text's buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct ShowRun {
-    std::vector<std::uint32_t> log;
-    std::vector<std::uint32_t> gdi;
-    std::uint32_t eax = 0;
-    std::uint8_t buffer[0x48] = {};
-};
-
-std::vector<std::uint32_t>* g_showLog = nullptr;
-std::vector<std::int32_t> g_showResults;
-std::size_t g_showNext = 0;
-
-std::int32_t ShowResult() {
-    return g_showNext < g_showResults.size() ? g_showResults[g_showNext++] : 0;
-}
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-std::int32_t __stdcall FakeGetDC(void* iface, void** dc) {
-    g_showLog->insert(g_showLog->end(), {0x44, Word(iface)});
-    *dc = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x5dc00000u + g_showNext));
-    return ShowResult();
-}
-
-std::int32_t __stdcall FakeReleaseDC(void* iface, void* dc) {
-    g_showLog->insert(g_showLog->end(), {0x68, Word(iface), Word(dc)});
-    return ShowResult();
-}
-
-ShowRun RunShow(ShowTextScreenFn fn, std::uint64_t seed, const std::vector<std::int32_t>& results,
-                const std::uint8_t* buffer, const String& text) {
-    ShowRun run;
-    std::memcpy(run.buffer, buffer, sizeof(run.buffer));
-    String parameter = text;
-    if (parameter.ptr != nullptr) {
-        parameter.ptr = reinterpret_cast<char*>(run.buffer + 1);
-    }
-    static void* vtable[0x6c / 4] = {};
-    vtable[0x44 / 4] = reinterpret_cast<void*>(&FakeGetDC);
-    vtable[0x68 / 4] = reinterpret_cast<void*>(&FakeReleaseDC);
-    struct FakeInterface {
-        void** vtable;
-    } iface{vtable};
-    msvc6::ObjectBytes<CSimpleSurface> surface{};
-    surface->surface = reinterpret_cast<ddraw::Surface*>(&iface);
-    g_showLog = &run.log;
-    g_showResults = results;
-    g_showNext = 0;
-    const std::uint32_t surfaceWord = Word(surface.get());
-    {
-        test::FakeGdi gdi(seed, /*failures=*/true);
-        gdi.Install();
-        test::CalleeStubs stubs;
-        stubs.SetWorld(nullptr);
-        stubs.Install<2, kCheckResult>([&run, surfaceWord](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-            run.log.insert(run.log.end(),
-                           {0xcc, self - surfaceWord, a[0],
-                            static_cast<std::uint32_t>(std::strlen(reinterpret_cast<const char*>(a[1])))});
-            const std::int32_t pick = ShowResult();
-            return (pick & 1) != 0 ? a[0] : 0u;
-        });
-        stubs.Install<0, kDoFlip>([&run](CGameData*, std::uint32_t self, const std::uint32_t*) {
-            run.log.insert(run.log.end(), {0xf1, self});
-            return 0u;
-        });
-        stubs.Install<3, kThrowWin32Error>([&run](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-            const auto* const message = reinterpret_cast<const String*>(a[2]);
-            run.log.insert(run.log.end(),
-                           {0x7e, static_cast<std::uint32_t>(std::strlen(reinterpret_cast<const char*>(self))), a[0],
-                            a[1], message->allocator, Word(message->ptr), message->len});
-            return 0u;
-        });
-        run.eax = (fn(test::AnyPointer(reinterpret_cast<void*>(0x1234)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface.get()), parameter), 0u);
-        run.gdi = gdi.log();
-    }
-    // EAX by kind: 0, the text's buffer, anything else (operator delete's).
-    const std::uint32_t bufferWord = Word(run.buffer + 1);
-    run.eax = run.eax == 0 ? 0 : run.eax == bufferWord ? 1 : 2;
-    const std::uint32_t ifaceWord = Word(&iface);
-    for (std::uint32_t& w : run.log) {
-        if (w == ifaceWord) {
-            w = 0x1f1f;
-        }
-    }
-    g_showLog = nullptr;
-    return run;
-}
-
-void CompareShow(test::Context& ctx, ShowTextScreenFn candidate, int cases) {
-    for (int n = 0; n < cases; ++n) {
-        test::Rng& rng = ctx.rng();
-        std::uint8_t buffer[0x48];
-        rng.Fill(buffer, sizeof(buffer));
-        String text{};
-        text.allocator = static_cast<std::uint8_t>(rng.Next32());
-        // Shared or frozen-like counts only: an unshared buffer would be
-        // freed with operator delete (the emulator spec covers that path).
-        static const std::uint8_t kCounts[] = {1, 2, 3, 0xfe};
-        buffer[0] = kCounts[rng.Below(4)];
-        text.len = rng.Below(0x40);
-        text.res = text.len + rng.Below(4);
-        for (std::uint32_t i = 0; i < text.len; ++i) {
-            buffer[1 + i] = static_cast<std::uint8_t>(rng.Range(1, 255));
-        }
-        buffer[1 + text.len] = 0;
-        text.ptr = rng.Chance(1, 8) ? nullptr : reinterpret_cast<char*>(buffer + 1);
-        if (text.ptr == nullptr) {
-            text.len = 0;
-            text.res = 0;
-        }
-        std::vector<std::int32_t> results(16);
-        static const std::int32_t kCodes[] = {0, 0, 0, ddraw::kWasStillDrawing, ddraw::kSurfaceLost, 1, -1};
-        for (std::int32_t& r : results) {
-            r = kCodes[rng.Below(7)];
-        }
-        const std::uint64_t seed = (static_cast<std::uint64_t>(rng.Next32()) << 32) | rng.Next32();
-        // (The message's allocator byte is the low byte of the surface's address,
-        // a local of RunShow.)
-        const auto [a, b] = test::RunBothOnSameStack<ShowTextScreenFn>(
-            Original_CDrawer_ShowTextScreen, candidate,
-            [&](ShowTextScreenFn fn) { return RunShow(fn, seed, results, buffer, text); });
-        bool same = S3RE_EXPECT(a.log == b.log);
-        same = S3RE_EXPECT(a.gdi == b.gdi) && same;
-        same = S3RE_EXPECT(a.eax == b.eax) && same;
-        same = S3RE_EXPECT(std::memcmp(a.buffer, b.buffer, sizeof(a.buffer)) == 0) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", n);
-            break;
-        }
-    }
-}
-
-// Wrong: skips one scripted result before starting (a call too many).
-std::uint32_t __fastcall WrongShowTextScreen(CDrawer* self, void* edx, s3re::game::framework::CSurface* surface, String text) {
-    ShowResult();
-    CDrawer_ShowTextScreen(self, edx, surface, text);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(ShowTextScreen_MatchesOriginal) {
-    CompareShow(ctx, test::AnyFunction(&CDrawer_ShowTextScreen), 3000);
-}
-
-S3RE_TEST(ShowTextScreen_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareShow(probe, test::AnyFunction(reinterpret_cast<CDrawer*>(&WrongShowTextScreen)), 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

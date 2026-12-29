@@ -34,11 +34,6 @@ template <typename K, typename V>
 SkipListIterBase* ConstructIteratorOf(SkipListIterBase* self, SkipNonTempBase* dictionary) {
     return (::new (static_cast<void*>(self)) WCValSkipListDictIter<K, V>(*DictionaryOf<K, V>(dictionary)))->Plain();
 }
-// The same of its base class alone.
-template <typename K, typename V>
-SkipListIterBase* ConstructIteratorBaseOf(SkipListIterBase* self, SkipNonTempBase* dictionary) {
-    return (::new (static_cast<void*>(self)) WCSkipListIterBase<K, V>(*DictionaryOf<K, V>(dictionary)))->Plain();
-}
 template <typename K, typename V>
 WCValSkipListDictIter<K, V>* IteratorOf(SkipListIterBase* self) {
     return SameContainer<WCValSkipListDictIter<K, V>>(self);

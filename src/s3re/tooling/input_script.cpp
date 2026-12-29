@@ -2,7 +2,7 @@
 // in a running game, as real window messages to the game's window
 // procedure (input_inject.cpp), at fixed game ticks.
 //
-// Called by the logic step hook (logic_thread.cpp) before each step, on the
+// Called by the logic step (logic_thread.cpp) before each step, on the
 // logic thread: every script line whose tick has come is sent then. The
 // sends are synchronous, and the main window's handlers push the input
 // messages on the console queue, which in a game is the logic thread's
@@ -122,7 +122,6 @@
 #include "tooling/input_inject.h"
 #include "tooling/screen_hash.h"
 #include "tooling/showroom.h"
-
 
 #include <cctype>
 #include <cstdint>
@@ -332,7 +331,6 @@ void LogGeometry() {
              game::g_minimapBottom.get());
 }
 
-S3RE_CODE_CONSTANT std::uintptr_t kPrepareDrawData = S3RE_CODE(0x0051f110, CLogicThread_PrepareDrawData);  // CLogicThread::PrepareDrawData(bool force)
 constexpr std::uint32_t kSyncTimeoutMs = 2000;
 #ifdef S3RE_PORTABLE
 // As long as Windows' pause of 1 ms, which lasts until its next clock tick. How many frames are prepared
@@ -345,7 +343,6 @@ constexpr std::uint32_t kSyncPauseMs = 1;
 #endif
 
 void SyncDrawThread(game::CLogicThread* thread) {
-    using PrepareFn = void(__fastcall*)(game::CLogicThread* self, void* edx, std::uint32_t force);
     auto* const slot = static_cast<void* volatile*>(thread->draw_slot);
     const std::uint32_t start = MillisecondsSinceStart();
     // Only when the draw thread asks for data (force = 0), as in the game:
@@ -354,7 +351,7 @@ void SyncDrawThread(game::CLogicThread* thread) {
     // number), which the game never does.
     const auto* const before = thread->draw_data;
     while (thread->draw_data == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
-        reinterpret_cast<PrepareFn>(kPrepareDrawData)(thread, nullptr, 0);
+        thread->PrepareDrawData(0);
         if (thread->draw_data == before) {
             PauseThread(kSyncPauseMs);
         }
@@ -389,7 +386,6 @@ void Bad(const Line& line, const char* why) {
 // ---- buildings: view-building, view-site, click-building, buildings
 
 constexpr std::uint32_t kBuildingSlots = 4000;          // CGameData::buildings
-S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);  // CGameData, thiscall (x, y) ret 8
 constexpr std::uint16_t kHitBuilding = 100;             // HitArea::kind of a building
 
 bool OwnBuilding(const game::CGameData* world, std::uint32_t n) {
@@ -433,8 +429,8 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
             if (!OwnBuilding(world, n)) continue;
             const game::layout::Building& b = world->buildings[n];
             if (game::Value(b.art) != type || (b.buildup != 0) != site || seen++ != wanted) continue;
-            using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
-            reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, b.x, b.y);
+            using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
+            world->CenterCameraOnTile(b.x, b.y);
             g_script.target = n;
             g_script.viewX = b.x;
             g_script.viewY = b.y;
@@ -457,8 +453,8 @@ constexpr std::uint32_t kPlayerSlots = 20;
 constexpr std::uint32_t kSurveyStep = 16;  // tiles between the places view-terrain looks at
 
 void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Line& line, std::uint32_t what) {
-    using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
-    reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, static_cast<std::int32_t>(x),
+    using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
+    world->CenterCameraOnTile(static_cast<std::int32_t>(x),
                                                     static_cast<std::int32_t>(y));
     g_script.viewX = x;
     g_script.viewY = y;
@@ -590,8 +586,8 @@ void ViewSettler(game::CGameData* world, const Line& line) {
         if (settler.owner != static_cast<std::uint32_t>(world->local_player) || game::Value(settler.art) != type) {
             continue;
         }
-        using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
-        reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, settler.x, settler.y);
+        using CenterFn = void (*)(game::CGameData*, std::int32_t, std::int32_t);
+        world->CenterCameraOnTile(settler.x, settler.y);
         g_script.settler = n;
         S3RE_LOG("input-script: view settler %u (type %u) at %u,%u", n, type, settler.x, settler.y);
         return;
@@ -696,10 +692,7 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return;
     }
     if (a == "open-save-list") {
-        using IsMultiplayerFn = std::uint32_t(__fastcall*)(void* settings, void* edx);
-        S3RE_CODE_CONSTANT std::uintptr_t kIsMultiplayer = S3RE_CODE(0x004318d0, GameSettings_IsMultiplayer);  // GameSettings::IsMultiplayer (AL)
-        const bool multiplayer = (reinterpret_cast<IsMultiplayerFn>(kIsMultiplayer)(
-                                      reinterpret_cast<void*>(game::g_gameSettings.address()), nullptr) &
+        const bool multiplayer = (game::g_gameSettings.get().IsMultiplayer() &
                                   0xff) != 0;
         if (world == nullptr || menu != kMenuSaveLoad || world->ui_special_menu != 0 || multiplayer) {
             Bad(line, "open-save-list needs a single-player game with menu 7's first page open");

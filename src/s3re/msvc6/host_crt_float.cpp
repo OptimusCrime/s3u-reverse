@@ -54,20 +54,13 @@
 // _matherr, errno, _87except; only libpng's gamma code calls it, which the
 // game never reaches, re/crt_dependencies.md).
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
-#include "msvc6/not_in_64bit.h"
-#include "test/difftest.h"
 
 #include "system/languages.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cmath>
 #include <cstdint>
@@ -76,12 +69,12 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_float.cpp).
-void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text);
-char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
+// Our replacement called here (msvc6/crt_float.cpp).
+void* Crt_fassign(std::int32_t isDouble, void* target, char* text);
+char* Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
 
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_locale.cpp).
-std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
+// Our replacement called here (msvc6/host_crt_locale.cpp).
+std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);
 
 namespace {
 
@@ -513,7 +506,6 @@ std::int32_t I10Output(LDouble ld, std::int32_t digits, std::uint32_t flags, Fos
 
 // The value through the x87 stack, as _cftoe / _cftof / _cftog load it
 // (fld qword / fstp qword: a signaling NaN becomes quiet).
-#if S3RE_64BIT()
 std::uint64_t ThroughX87(const double* value) {
     constexpr std::uint64_t kExponentBits = 0x7FF0000000000000ull;
     constexpr std::uint64_t kMantissaBits = 0x000FFFFFFFFFFFFFull;
@@ -525,17 +517,6 @@ std::uint64_t ThroughX87(const double* value) {
     }
     return bits;
 }
-#else
-std::uint64_t ThroughX87(const double* value) {
-    std::uint64_t bits;
-    __asm {
-        mov eax, value
-        fld qword ptr [eax]
-        fstp qword ptr [bits]
-    }
-    return bits;
-}
-#endif
 
 // _fltout2 0x62b6aa.
 StrFlt* FloatOut(std::uint64_t value, StrFlt* flt, char* resultText) {
@@ -694,12 +675,11 @@ void DigitsToLd12(const char* digits, std::uint32_t count, std::uint8_t* ld12) {
 }
 
 constexpr std::uint16_t kDigitClass = 4;         // _DIGIT
-constexpr std::uintptr_t kIsCtype = 0x006256cf;  // _isctype (locale; by address as the original)
 
 // isdigit as the CRT's macro: _pctype, or _isctype for multi-byte locales.
 bool IsDigit(std::int32_t c) {
     if (game::g_mbCurMax > 1) {
-        return S3RE_CALL(kIsCtype, HostCrt_Isctype)(c, kDigitClass) != 0;
+        return HostCrt_Isctype(c, kDigitClass) != 0;
     }
     return (game::g_pctype.get()[c] & kDigitClass) != 0;
 }
@@ -1123,15 +1103,9 @@ std::uint32_t Ld12Convert(const std::uint8_t* ld12, void* result, const game::Cr
 // ---------------------------------------------------------------------------
 // The host versions.
 
-// Purpose: Adds two 32-bit numbers for the C runtime's long double code and
-// reports the carry.
-std::int32_t __cdecl HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum) {
-    return AddLong(a, b, sum);
-}
-
 // Purpose: Formats a double for printf's %e / %E (precision digits after
 // the point).
-char* __cdecl HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
+char* HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
     StrFlt flt;
     char digits[24];
     FloatOut(ThroughX87(value), &flt, digits);
@@ -1141,7 +1115,7 @@ char* __cdecl HostCftoe(const double* value, char* buffer, std::int32_t precisio
 }
 
 // Purpose: Formats a double for printf's %f.
-char* __cdecl HostCftof(const double* value, char* buffer, std::int32_t precision) {
+char* HostCftof(const double* value, char* buffer, std::int32_t precision) {
     StrFlt flt;
     char digits[24];
     FloatOut(ThroughX87(value), &flt, digits);
@@ -1152,7 +1126,7 @@ char* __cdecl HostCftof(const double* value, char* buffer, std::int32_t precisio
 
 // Purpose: Formats a double for printf's %g / %G: %e or %f, whichever the
 // exponent asks for.
-char* __cdecl HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
+char* HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals) {
     StrFlt flt;
     char digits[24];
     FloatOut(ThroughX87(value), &flt, digits);
@@ -1173,7 +1147,7 @@ char* __cdecl HostCftog(const double* value, char* buffer, std::int32_t precisio
 }
 
 // Purpose: Removes trailing zeros after the decimal point (printf's %g).
-void __cdecl HostCropZeros(char* buffer) {
+void HostCropZeros(char* buffer) {
     const char point = g_crtDecimalPoint;
     while (*buffer != '\0' && *buffer != point) {
         ++buffer;
@@ -1196,7 +1170,7 @@ void __cdecl HostCropZeros(char* buffer) {
 
 // Purpose: Puts a decimal point into a formatted number that has none
 // (printf's # flag).
-void __cdecl HostForceDecimalPoint(char* buffer) {
+void HostForceDecimalPoint(char* buffer) {
     const char first = *buffer;
     if (first != 'e' && first != 'E') {  // tolower(*buffer) != 'e'
         do {
@@ -1214,12 +1188,12 @@ void __cdecl HostForceDecimalPoint(char* buffer) {
 }
 
 // Purpose: Whether a double is not negative (printf's sign handling).
-std::int32_t __cdecl HostPositive(const double* value) {
+std::int32_t HostPositive(const double* value) {
     return *value >= 0.0 ? 1 : 0;
 }
 
 // Purpose: Reads a number from text into a double (scanf's %lf).
-std::int32_t __cdecl HostAtodbl(void* result, const char* text) {
+std::int32_t HostAtodbl(void* result, const char* text) {
     std::uint8_t ld12[12];
     const char* end;
     TextToLd12(ld12, &end, text, 0, 0, 0, 0);
@@ -1227,7 +1201,7 @@ std::int32_t __cdecl HostAtodbl(void* result, const char* text) {
 }
 
 // Purpose: Reads a number from text into a float (scanf's %f).
-std::int32_t __cdecl HostAtoflt(void* result, const char* text) {
+std::int32_t HostAtoflt(void* result, const char* text) {
     std::uint8_t ld12[12];
     const char* end;
     TextToLd12(ld12, &end, text, 0, 0, 0, 0);
@@ -1235,95 +1209,6 @@ std::int32_t __cdecl HostAtoflt(void* result, const char* text) {
 }
 
 namespace {
-
-// strncnt 0x62ec4b: the length up to a terminator, at most count.
-std::int32_t CountUpTo(const char* text, std::int32_t count) {
-    const char* p = text;
-    std::int32_t left = count;
-    while (left-- != 0 && *p != '\0') {
-        ++p;
-    }
-    return *p == '\0' ? static_cast<std::int32_t>(p - text) : count;
-}
-
-// Whether a byte lies in one of the code page's lead-byte ranges.
-bool InLeadByteRange(const CodePage& info, std::uint8_t c) {
-    for (const std::uint8_t* range = info.leadBytes; range[0] != 0 && range[1] != 0; range += 2) {
-        if (c >= range[0] && c <= range[1]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-}  // namespace
-
-// Purpose: Compares two texts by the rules of a locale (the C runtime's
-// _mbsnbicoll), converting them to wide characters first.
-std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
-                                           std::int32_t lengthA, const char* b, std::int32_t lengthB,
-                                           std::uint32_t codePage) {
-    if (lengthA > 0) {
-        lengthA = CountUpTo(a, lengthA);
-    }
-    if (lengthB > 0) {
-        lengthB = CountUpTo(b, lengthB);
-    }
-    if (codePage == 0) {
-        codePage = game::g_crtCodePage;
-    }
-    if (lengthA == 0 || lengthB == 0) {
-        if (lengthA == lengthB) {
-            return kTextsEqual;
-        }
-        if (lengthB > 1) {
-            return kTextComesFirst;
-        }
-        if (lengthA > 1) {
-            return kTextComesLater;
-        }
-        CodePage info;
-        if (!DescribeCodePage(codePage, &info)) {
-            return 0;
-        }
-        if (lengthA > 0) {
-            if (info.largestCharacter < 2) {
-                return kTextComesLater;
-            }
-            return InLeadByteRange(info, static_cast<std::uint8_t>(*a)) ? kTextsEqual : kTextComesLater;
-        }
-        if (lengthB > 0) {
-            if (info.largestCharacter < 2) {
-                return kTextComesFirst;
-            }
-            return InLeadByteRange(info, static_cast<std::uint8_t>(*b)) ? kTextsEqual : kTextComesFirst;
-        }
-    }
-    const int sizeA = BytesToWide(codePage, true, a, lengthA, nullptr, 0);
-    if (sizeA == 0) {
-        return 0;
-    }
-    std::vector<char16_t> wideA(static_cast<std::size_t>(sizeA));
-    if (BytesToWide(codePage, false, a, lengthA, wideA.data(), sizeA) == 0) {
-        return 0;
-    }
-    const int sizeB = BytesToWide(codePage, true, b, lengthB, nullptr, 0);
-    if (sizeB == 0) {
-        return 0;
-    }
-    std::vector<char16_t> wideB(static_cast<std::size_t>(sizeB));
-    if (BytesToWide(codePage, false, b, lengthB, wideB.data(), sizeB) == 0) {
-        return 0;
-    }
-    return CompareTexts(locale, flags, wideA.data(), sizeA, wideB.data(), sizeB);
-}
-
-namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kCfltcvt = S3RE_CODE(0x0062498c, Crt_cfltcvt);   // _cfltcvt (verified)
-
-constexpr std::uint16_t kKeptControlBits = 0x1C3F;   // exception masks, rounding, infinity control
-constexpr std::uint16_t kPrecision53 = 0x0200;       // precision control: 53 bits
 
 // The Pentium FDIV test 0x624575: 1 when 4195835 / 3145727 is computed wrong.
 std::int32_t HasFdivBug() {
@@ -1343,52 +1228,26 @@ std::int32_t AdjustFdiv() {
 
 // Purpose: The C runtime's floating point start-up: the printf / scanf
 // conversion functions, the FDIV-bug flag and 53-bit x87 precision.
-void __cdecl HostFpInit() {
-    game::g_crtFloatConvert = S3RE_CALL(kCfltcvt, Crt_cfltcvt);
-    game::g_crtCropZeros = S3RE_CALL(0x00624636, HostCropZeros);
-    game::g_crtFloatAssign = S3RE_CALL(0x0062469c, Crt_fassign);
-    game::g_crtForceDecimalPoint = S3RE_CALL(0x006245dc, HostForceDecimalPoint);
-    game::g_crtPositive = S3RE_CALL(0x00624684, HostPositive);
-    game::g_crtLongDoubleConvert = S3RE_CALL(kCfltcvt, Crt_cfltcvt);
+void HostFpInit() {
+    game::g_crtFloatConvert = &Crt_cfltcvt;
+    game::g_crtCropZeros = &HostCropZeros;
+    game::g_crtFloatAssign = &Crt_fassign;
+    game::g_crtForceDecimalPoint = &HostForceDecimalPoint;
+    game::g_crtPositive = &HostPositive;
+    game::g_crtLongDoubleConvert = &Crt_cfltcvt;
     game::g_crtAdjustFdiv = AdjustFdiv();
     // _controlfp(_PC_53, _MCW_PC): the control word rebuilt from the fields
     // _control87 knows, with 53-bit precision.
     // (64-bit code computes with SSE2, which has no precision setting.)
-#if !S3RE_64BIT()
-    std::uint16_t control;
-    __asm fnstcw control
-    control = static_cast<std::uint16_t>((control & kKeptControlBits) | kPrecision53);
-    __asm fldcw control
-    __asm fnclex
-#endif
 }
 
 // Purpose: pow with x87 arguments (base in ST(1), exponent in ST(0), result
 // in ST(0)): libpng's gamma tables, which PaintLib never asks for. Today's
 // C runtime computes it, so a last digit may differ from MSVC 6.0's.
-double __cdecl HostPowDoubles(double base, double exponent) {
+double HostPowDoubles(double base, double exponent) {
     return std::pow(base, exponent);
 }
 
-#if S3RE_64BIT()
-// (png_gamma.cpp calls HostPowDoubles itself in 64 bits.)
-void HostPow() {
-    NotIn64Bit("HostPow");
-}
-#else
-__declspec(naked) void HostPow() {
-    __asm {
-        sub esp, 16
-        fstp qword ptr [esp+8]
-        fstp qword ptr [esp]
-        call HostPowDoubles
-        add esp, 16
-        ret
-    }
-}
-#endif
-
-S3RE_HOST_CRT(0x00621da0, pow, HostPow);
 S3RE_HOST_CRT(0x006246da, _cftoe, HostCftoe);
 S3RE_HOST_CRT(0x006247fd, _cftof, HostCftof);
 S3RE_HOST_CRT(0x006248f9, _cftog, HostCftog);
@@ -1397,404 +1256,6 @@ S3RE_HOST_CRT(0x006245dc, _forcdecpt, HostForceDecimalPoint);
 S3RE_HOST_CRT(0x00624684, _positive, HostPositive);
 S3RE_HOST_CRT(0x0062b5d9, _atodbl, HostAtodbl);
 S3RE_HOST_CRT(0x0062b606, _atoflt, HostAtoflt);
-S3RE_HOST_CRT(0x0062d4f2, ___addl, HostAddLong);
-S3RE_HOST_CRT(0x0062e9ce, __crtCompareStringA, HostCrtCompareStringA);
 S3RE_HOST_CRT(0x0061ef6a, _FPinit, HostFpInit);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the originals (intact at their addresses in the injected build)
-// against the host versions.
-
-namespace {
-
-using test::Context;
-using test::Rng;
-
-using CftoeFn = char*(__cdecl*)(const double*, char*, std::int32_t, std::int32_t);
-using CftofFn = char*(__cdecl*)(const double*, char*, std::int32_t);
-using TextFixFn = void(__cdecl*)(char*);
-using PositiveFn = std::int32_t(__cdecl*)(const double*);
-using AtoFn = std::int32_t(__cdecl*)(void*, const char*);
-using AddLongFn = std::int32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t*);
-using CompareFn = std::int32_t(__cdecl*)(std::uint32_t, std::uint32_t, const char*, std::int32_t, const char*,
-                                         std::int32_t, std::uint32_t);
-
-struct FloatFunctions {
-    CftoeFn cftoe;
-    CftofFn cftof;
-    CftoeFn cftog;
-    TextFixFn cropZeros;
-    TextFixFn forceDecimalPoint;
-    PositiveFn positive;
-    AtoFn atodbl;
-    AtoFn atoflt;
-    AddLongFn addLong;
-};
-
-const FloatFunctions kOriginal{reinterpret_cast<CftoeFn>(0x006246da), reinterpret_cast<CftofFn>(0x006247fd),
-                               reinterpret_cast<CftoeFn>(0x006248f9), reinterpret_cast<TextFixFn>(0x00624636),
-                               reinterpret_cast<TextFixFn>(0x006245dc), reinterpret_cast<PositiveFn>(0x00624684),
-                               reinterpret_cast<AtoFn>(0x0062b5d9),     reinterpret_cast<AtoFn>(0x0062b606),
-                               reinterpret_cast<AddLongFn>(0x0062d4f2)};
-const FloatFunctions kHost{&HostCftoe, &HostCftof, &HostCftog, &HostCropZeros, &HostForceDecimalPoint,
-                           &HostPositive, &HostAtodbl, &HostAtoflt, &HostAddLong};
-
-double FromBits(std::uint64_t bits) {
-    double value;
-    std::memcpy(&value, &bits, 8);
-    return value;
-}
-
-// Values near rounding edges and special values, then random ones.
-double RandomDouble(Rng& rng) {
-    switch (rng.Below(12)) {
-    case 0:
-        return FromBits(rng.Next64());  // any bit pattern: NaNs, infinities, denormals
-    case 1: {
-        static const std::uint64_t kSpecial[] = {
-            0, 0x8000000000000000ull, 0x7FF0000000000000ull, 0xFFF0000000000000ull, 0x7FF8000000000000ull,
-            0xFFF8000000000000ull, 0x7FF0000000000001ull, 0x7FF4000000000000ull, 0x0000000000000001ull,
-            0x000FFFFFFFFFFFFFull, 0x0010000000000000ull, 0x7FEFFFFFFFFFFFFFull, 0x3FF0000000000000ull};
-        return FromBits(kSpecial[rng.Below(sizeof(kSpecial) / sizeof(kSpecial[0]))]);
-    }
-    case 2:  // a decimal with a final 5 (half-way at some precision)
-        return (static_cast<double>(rng.Range(-100000, 100000)) * 10 + 5) / std::pow(10.0, rng.Range(1, 8));
-    case 3:  // integers and k/10^n
-        return static_cast<double>(rng.Range(-2000000, 2000000)) / std::pow(10.0, rng.Range(0, 6));
-    case 4:  // nearly a power of ten
-        return std::nextafter(std::pow(10.0, rng.Range(-30, 30)), rng.Chance(1, 2) ? 0.0 : 1e300);
-    case 5:
-        return std::ldexp(static_cast<double>(rng.Next32()), rng.Range(-1100, 1000));
-    case 6:  // a neighbour of a short decimal
-        return std::nextafter(static_cast<double>(rng.Range(-999, 999)) / 8.0 + 0.0625, rng.Chance(1, 2) ? -1e9 : 1e9);
-    default:
-        return static_cast<double>(static_cast<std::int32_t>(rng.Next32())) /
-               static_cast<double>((rng.Next32() | 1) >> rng.Below(30));
-    }
-}
-
-constexpr std::size_t kBufferSize = 1024;
-
-struct FormatOutcome {
-    std::uint32_t returned;  // relative to the buffer
-    std::string text;
-    std::vector<std::uint8_t> bytes;
-};
-
-bool operator==(const FormatOutcome& a, const FormatOutcome& b) {
-    return a.returned == b.returned && a.bytes == b.bytes;
-}
-
-FormatOutcome Format(const FloatFunctions& f, int which, double value, std::int32_t precision, std::int32_t caps,
-                     std::uint8_t fill) {
-    std::vector<std::uint8_t> buffer(kBufferSize, fill);
-    char* const text = reinterpret_cast<char*>(buffer.data()) + 8;
-    char* returned = nullptr;
-    switch (which) {
-    case 0:
-        returned = f.cftoe(&value, text, precision, caps);
-        break;
-    case 1:
-        returned = f.cftof(&value, text, precision);
-        break;
-    default:
-        returned = f.cftog(&value, text, precision, caps);
-        break;
-    }
-    FormatOutcome outcome{static_cast<std::uint32_t>(returned - text), std::string(text), buffer};
-    return outcome;
-}
-
-bool CompareFormatting(Context& ctx, const FloatFunctions& ours, int rounds, bool report) {
-    Rng& rng = ctx.rng();
-    for (int round = 0; round < rounds; ++round) {
-        const double value = RandomDouble(rng);
-        const int which = static_cast<int>(rng.Below(3));
-        const std::int32_t precision = rng.Chance(1, 4) ? rng.Range(0, 40) : rng.Range(0, 18);
-        const std::int32_t caps = static_cast<std::int32_t>(rng.Below(2));
-        const auto fill = static_cast<std::uint8_t>(rng.Next32());
-        if (which == 1 && std::fabs(value) > 1e300 && precision > 30) {
-            continue;  // stays inside the buffer either way; keep the cases small
-        }
-        const FormatOutcome original = Format(kOriginal, which, value, precision, caps, fill);
-        const FormatOutcome mine = Format(ours, which, value, precision, caps, fill);
-        if (!(original == mine)) {
-            if (report) {
-                std::uint64_t bits;
-                std::memcpy(&bits, &value, 8);
-                ctx.Fail(__FILE__, __LINE__, "%s(%016llx, %d, %d): '%s' vs '%s'",
-                         which == 0 ? "_cftoe" : which == 1 ? "_cftof" : "_cftog",
-                         static_cast<unsigned long long>(bits), precision, caps, original.text.c_str(),
-                         mine.text.c_str());
-            }
-            return false;
-        }
-        // The text helpers on the same output.
-        for (int helper = 0; helper < 2; ++helper) {
-            char a[kBufferSize], b[kBufferSize];
-            std::memset(a, fill, sizeof(a));
-            std::memset(b, fill, sizeof(b));
-            std::strcpy(a, original.text.c_str());
-            std::strcpy(b, original.text.c_str());
-            if (helper == 0) {
-                kOriginal.cropZeros(a);
-                ours.cropZeros(b);
-            } else {
-                kOriginal.forceDecimalPoint(a);
-                ours.forceDecimalPoint(b);
-            }
-            if (std::memcmp(a, b, sizeof(a)) != 0) {
-                if (report) {
-                    ctx.Fail(__FILE__, __LINE__, "%s('%s'): '%s' vs '%s'", helper == 0 ? "_cropzeros" : "_forcdecpt",
-                             original.text.c_str(), a, b);
-                }
-                return false;
-            }
-        }
-        if (kOriginal.positive(&value) != ours.positive(&value)) {
-            if (report) {
-                ctx.Fail(__FILE__, __LINE__, "_positive(%g) differs", value);
-            }
-            return false;
-        }
-    }
-    return true;
-}
-
-// Number texts for scanf's conversion: well-formed, near rounding edges,
-// long, odd and broken ones.
-std::string RandomNumberText(Rng& rng) {
-    const char point = g_crtDecimalPoint;
-    std::string text;
-    const int leading = static_cast<int>(rng.Below(3));
-    for (int k = 0; k < leading; ++k) {
-        text += " \t\n\r"[rng.Below(4)];
-    }
-    switch (rng.Below(8)) {
-    case 0: {  // printf's output of a random double, read back
-        char buffer[kBufferSize];
-        const double value = RandomDouble(rng);
-        const std::int32_t precision = rng.Range(0, 25);
-        const int which = static_cast<int>(rng.Below(3));
-        if (which == 1 && std::fabs(value) > 1e200) {
-            HostCftoe(&value, buffer, precision, 0);
-        } else if (which == 0) {
-            HostCftoe(&value, buffer, precision, static_cast<std::int32_t>(rng.Below(2)));
-        } else if (which == 1) {
-            HostCftof(&value, buffer, precision);
-        } else {
-            HostCftog(&value, buffer, precision, 0);
-        }
-        text += buffer;
-        break;
-    }
-    case 1: {  // half-way cases of doubles and floats: a long mantissa
-        static const char* const kEdges[] = {"9007199254740993", "9007199254740992.5", "1e23", "8.5e-324",
-                                             "4.9406564584124654e-324", "2.2250738585072011e-308",
-                                             "1.7976931348623157e308", "1.7976931348623159e308", "16777217",
-                                             "3.4028235e38", "3.4028236e38", "1.401298464e-45", "0.1", "2.5",
-                                             "123456789012345678901234567890", "0.000000000000000000000000000001"};
-        text += kEdges[rng.Below(sizeof(kEdges) / sizeof(kEdges[0]))];
-        break;
-    }
-    default: {  // a random sign, digits, point, digits, exponent
-        const char* const signs[] = {"", "+", "-"};
-        text += signs[rng.Below(3)];
-        const int intDigits = static_cast<int>(rng.Below(rng.Chance(1, 5) ? 40 : 6));
-        for (int k = 0; k < intDigits; ++k) {
-            text += static_cast<char>('0' + rng.Below(rng.Chance(1, 4) ? 1 : 10));
-        }
-        if (rng.Chance(2, 3)) {
-            text += rng.Chance(9, 10) ? point : '.';
-            const int fracDigits = static_cast<int>(rng.Below(rng.Chance(1, 5) ? 40 : 8));
-            for (int k = 0; k < fracDigits; ++k) {
-                text += static_cast<char>('0' + rng.Below(10));
-            }
-        }
-        if (rng.Chance(1, 2)) {
-            text += "eEdDxq+-"[rng.Below(8)];
-            if (rng.Chance(1, 2)) {
-                text += "+-0"[rng.Below(3)];
-            }
-            const int expDigits = static_cast<int>(rng.Below(6));
-            for (int k = 0; k < expDigits; ++k) {
-                text += static_cast<char>('0' + rng.Below(10));
-            }
-        }
-        break;
-    }
-    }
-    if (rng.Chance(1, 4)) {
-        text += "x9+ e.-"[rng.Below(7)];
-    }
-    return text;
-}
-
-bool CompareReading(Context& ctx, const FloatFunctions& ours, int rounds, bool report) {
-    Rng& rng = ctx.rng();
-    for (int round = 0; round < rounds; ++round) {
-        const std::string text = RandomNumberText(rng);
-        const bool asDouble = rng.Chance(1, 2);
-        std::uint32_t original[3] = {0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5};
-        std::uint32_t mine[3] = {0xA5A5A5A5, 0xA5A5A5A5, 0xA5A5A5A5};
-        const AtoFn originalFn = asDouble ? kOriginal.atodbl : kOriginal.atoflt;
-        const AtoFn ourFn = asDouble ? ours.atodbl : ours.atoflt;
-        const std::int32_t originalStatus = originalFn(original, text.c_str());
-        const std::int32_t ourStatus = ourFn(mine, text.c_str());
-        if (originalStatus != ourStatus || std::memcmp(original, mine, sizeof(original)) != 0) {
-            if (report) {
-                ctx.Fail(__FILE__, __LINE__, "%s('%s'): %d %08x%08x vs %d %08x%08x", asDouble ? "_atodbl" : "_atoflt",
-                         text.c_str(), originalStatus, original[1], original[0], ourStatus, mine[1], mine[0]);
-            }
-            return false;
-        }
-    }
-    return true;
-}
-
-void CompareOthers(Context& ctx) {
-    Rng& rng = ctx.rng();
-    for (int round = 0; round < 2000; ++round) {
-        const std::uint32_t a = rng.Chance(1, 3) ? 0xFFFFFFFFu - rng.Below(4) : rng.Next32();
-        const std::uint32_t b = rng.Chance(1, 3) ? rng.Below(4) : rng.Next32();
-        std::uint32_t sumOriginal = 0, sumOurs = 0;
-        const std::int32_t carryOriginal = kOriginal.addLong(a, b, &sumOriginal);
-        const std::int32_t carryOurs = HostAddLong(a, b, &sumOurs);
-        if (!S3RE_EXPECT(carryOriginal == carryOurs && sumOriginal == sumOurs)) {
-            break;
-        }
-    }
-    // __crtCompareStringA: texts with letters of both cases, accented ones,
-    // terminators inside; the lengths cut, zero or -1.
-    const auto original = reinterpret_cast<CompareFn>(0x0062e9ce);
-    const std::uint32_t locales[] = {game::g_crtMbLocaleId, 0x0409, 0x0407, 0};
-    const std::uint32_t codePages[] = {0, game::g_crtMbCodePage, 1252, 932};
-    for (int round = 0; round < 3000; ++round) {
-        char a[24], b[24];
-        for (char* text : {a, b}) {
-            for (int k = 0; k < 23; ++k) {
-                const char* const kChars = "aAbBzZ09 _-\xe4\xc4\xe9\xc9\x81\x9f";
-                text[k] = rng.Chance(1, 12) ? '\0' : kChars[rng.Below(static_cast<std::uint32_t>(std::strlen(kChars)))];
-            }
-            text[23] = '\0';
-        }
-        if (rng.Chance(1, 2)) {
-            std::memcpy(b, a, sizeof(a));
-            if (rng.Chance(1, 2)) {
-                b[rng.Below(23)] ^= 0x20;
-            }
-        }
-        const std::int32_t lengths[] = {-1, 0, 1, 2, static_cast<std::int32_t>(rng.Below(24))};
-        const std::int32_t lengthA = lengths[rng.Below(5)];
-        const std::int32_t lengthB = lengths[rng.Below(5)];
-        const std::uint32_t flags = rng.Chance(1, 2) ? NORM_IGNORECASE : 0;
-        const std::uint32_t locale = locales[rng.Below(4)];
-        const std::uint32_t codePage = codePages[rng.Below(4)];
-        const std::int32_t expected = original(locale, flags, a, lengthA, b, lengthB, codePage);
-        const std::int32_t actual = HostCrtCompareStringA(locale, flags, a, lengthA, b, lengthB, codePage);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            S3RE_LOG("  __crtCompareStringA(%x, %x, '%s', %d, '%s', %d, %u)", locale, flags, a, lengthA, b, lengthB,
-                     codePage);
-            break;
-        }
-    }
-}
-
-// _FPinit: the pointers, _adjust_fdiv, the x87 control and status words.
-struct FpInitState {
-    std::uint32_t pointers[6];
-    std::int32_t adjustFdiv;
-    std::uint16_t control;
-    std::uint16_t status;
-};
-
-FpInitState RunFpInit(void (*function)(), std::uint16_t control) {
-    game::g_crtAdjustFdiv = 0x5A5A5A5A;
-    std::uint32_t* const pointers = reinterpret_cast<std::uint32_t*>(&game::g_crtFloatConvert);
-    for (int k = 0; k < 6; ++k) {
-        pointers[k] = 0;
-    }
-    std::uint16_t controlWord = control;
-    __asm {
-        fldcw controlWord
-        fld1
-        fldz
-        fdivp st(1), st              // division by zero: a status flag to clear
-        fstp st(0)
-    }
-    function();
-    FpInitState state{};
-    std::memcpy(state.pointers, pointers, sizeof(state.pointers));
-    state.adjustFdiv = game::g_crtAdjustFdiv;
-    std::uint16_t statusWord;
-    __asm {
-        fnstcw controlWord
-        fnstsw statusWord
-    }
-    state.control = controlWord;
-    state.status = statusWord;
-    return state;
-}
-
-void CompareFpInit(Context& ctx) {
-    std::uint32_t savedPointers[6];
-    std::memcpy(savedPointers, &game::g_crtFloatConvert, sizeof(savedPointers));
-    const std::int32_t savedFdiv = game::g_crtAdjustFdiv;
-    std::uint16_t savedControl;
-    __asm fnstcw savedControl
-    const std::uint16_t controls[] = {0x027F, 0x037F, 0x007F, 0x0C7F, 0x127F, 0x033F, 0x0E3F};  // all exceptions masked
-    for (std::uint16_t control : controls) {
-        const FpInitState original = RunFpInit(reinterpret_cast<void (*)()>(0x0061ef6a), control);
-        const FpInitState mine = RunFpInit(&HostFpInit, control);
-        if (!S3RE_EXPECT(std::memcmp(&original, &mine, sizeof(original)) == 0)) {
-            S3RE_LOG("  _FPinit with control 0x%04x: control 0x%04x / 0x%04x, status 0x%04x / 0x%04x, fdiv %d / %d",
-                     control, original.control, mine.control, original.status, mine.status, original.adjustFdiv,
-                     mine.adjustFdiv);
-        }
-    }
-    std::memcpy(&game::g_crtFloatConvert, savedPointers, sizeof(savedPointers));
-    game::g_crtAdjustFdiv = savedFdiv;
-    __asm {
-        fnclex
-        fldcw savedControl
-    }
-}
-
-// Wrong versions: %f with the last digit rounded half-down; a scanf
-// conversion whose double is off by one unit in the last place.
-char* __cdecl WrongCftof(const double* value, char* buffer, std::int32_t precision) {
-    char* const result = HostCftof(value, buffer, precision);
-    char* last = buffer + std::strlen(buffer) - 1;
-    if (*last == '5') {
-        *last = '4';
-    }
-    return result;
-}
-
-std::int32_t __cdecl WrongAtodbl(void* result, const char* text) {
-    const std::int32_t status = HostAtodbl(result, text);
-    static_cast<std::uint32_t*>(result)[0] ^= 1;
-    return status;
-}
-
-}  // namespace
-
-S3RE_TEST(HostFloat_MatchOriginal) {
-    S3RE_EXPECT(CompareFormatting(ctx, kHost, 60000, true));
-    S3RE_EXPECT(CompareReading(ctx, kHost, 60000, true));
-    CompareOthers(ctx);
-    CompareFpInit(ctx);
-}
-
-S3RE_TEST(HostFloat_ComparisonDetectsWrongImplementation) {
-    FloatFunctions wrong = kHost;
-    wrong.cftof = &WrongCftof;
-    S3RE_EXPECT(!CompareFormatting(ctx, wrong, 60000, false));
-    wrong = kHost;
-    wrong.atodbl = &WrongAtodbl;
-    S3RE_EXPECT(!CompareReading(ctx, wrong, 2000, false));
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

@@ -3,7 +3,7 @@
 // game never has, such as every building of every race.
 //
 // They change the game, identically in original and ours mode: they run on
-// the logic thread before a step, in original mode too, read only the
+// the logic thread before a step, read only the
 // deterministic world and use the game's own functions, as the map loader
 // 0x4fd540 does for the buildings and settlers of a map file:
 //   finished building  a place the build menu would allow (CheckBuildingSite
@@ -40,13 +40,6 @@ using game::SettlerType;
 using game::Value;
 using U = std::uint32_t;
 
-S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);
-S3RE_CODE_CONSTANT std::uintptr_t kAddBuildingSite = S3RE_CODE(0x004dd280, CGameData_AddBuildingSite);
-S3RE_CODE_CONSTANT std::uintptr_t kBuildingDone = S3RE_CODE(0x004dbc50, CGameData_BuildingDone);
-S3RE_CODE_CONSTANT std::uintptr_t kRecalculateTerritory = S3RE_CODE(0x00519a90, CGameData_RecalculateTerritory);
-S3RE_CODE_CONSTANT std::uintptr_t kCreateSettler = S3RE_CODE(0x0050c9e0, CGameData_CreateSettler);
-S3RE_CODE_CONSTANT std::uintptr_t kCreateSevenTileUnit = S3RE_CODE(0x0050dd20, CGameData_CreateSevenTileUnit);
-
 constexpr U kCheckOnly = 0;
 constexpr U kPlaceSite = 1;
 constexpr std::int32_t kMargin = 24;                   // tiles kept free at the map's edge
@@ -55,8 +48,6 @@ constexpr std::int32_t kUnitSearchDistance = 20;
 constexpr std::uint16_t kNewTowerGarrison = 0xffff;    // while its land is claimed (PlaceTown)
 constexpr std::uint8_t kTileFlagsTaken = 0x0f;
 constexpr std::int32_t kSevenTiles[7][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}, {-1, 0}, {-1, -1}, {0, -1}};
-
-using SettlerFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
 
 bool IsMilitary(U type) {
     return type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
@@ -67,9 +58,8 @@ bool IsMilitary(U type) {
 void Garrison(game::CGameData* world, U number, U player) {
     game::layout::Building& building = world->buildings[number];
     building.garrison = kNewTowerGarrison;
-    using RecalculateFn = void(__fastcall*)(game::CGameData*, void*, U, U);
-    reinterpret_cast<RecalculateFn>(kRecalculateTerritory)(world, nullptr, building.x, building.y);
-    const U settler = reinterpret_cast<SettlerFn>(kCreateSettler)(world, nullptr, building.x, building.y,
+    world->RecalculateTerritory(building.x, building.y);
+    const U settler = world->CreateSettler(building.x, building.y,
                                                                   Value(SettlerType::Swordsman1), player);
     building.garrison = static_cast<std::uint16_t>(settler);
     game::layout::Settler& soldier = world->settlers[settler];
@@ -122,8 +112,6 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     if (type == 0 || type >= game::kBuildingTypeCount || !FindPlayerHome(world, player, homeX, homeY)) {
         return 0;
     }
-    using CheckFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U, U);
-    const auto check = reinterpret_cast<CheckFn>(kCheckBuildingSite);
     const auto size = static_cast<std::int32_t>(world->map_size);
     // The nearest place; for a castle the one farthest from home, which makes the most room.
     const bool farthest = type == Value(BuildingType::Castle) && stage == 0;
@@ -136,7 +124,7 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
         const std::int32_t ty = static_cast<std::int32_t>(homeY) + offset.dy;
         if (tx < kMargin || ty < kMargin || tx >= size - kMargin || ty >= size - kMargin ||
             world->tiles[tx][ty].owner != player ||
-            check(world, nullptr, static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
+            world->CheckBuildingSite(static_cast<U>(tx), static_cast<U>(ty), type, player, kCheckOnly) == 0) {
             continue;
         }
         found = true;
@@ -145,17 +133,15 @@ std::uint32_t MakeBuilding(game::CGameData* world, std::uint32_t type, std::uint
     }
     if (!found) return 0;
     if (stage != 0) {
-        if (check(world, nullptr, x, y, type, player, kPlaceSite) == 0) return 0;
+        if (world->CheckBuildingSite(x, y, type, player, kPlaceSite) == 0) return 0;
         const U number = BuildingAtPlace(world, player, type, x, y);
         if (number != 0) BuildUp(world->buildings[number], stage);
         return number;
     }
-    using AddFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U);
-    const U number = reinterpret_cast<AddFn>(kAddBuildingSite)(world, nullptr, x, y, player, type);
+    const U number = world->AddBuildingSite(x, y, player, type);
     if (number == 0) return 0;
     world->buildings[number].buildup = 0;
-    using DoneFn = void(__fastcall*)(game::CGameData*, void*, U);
-    reinterpret_cast<DoneFn>(kBuildingDone)(world, nullptr, number);
+    world->BuildingDone(number);
     if (IsMilitary(type)) Garrison(world, number, player);
     return number;
 }
@@ -176,10 +162,10 @@ std::uint32_t MakeUnits(game::CGameData* world, std::uint32_t type, std::uint32_
         }
         if (!free) continue;
         if (sevenTiles) {
-            reinterpret_cast<SettlerFn>(kCreateSevenTileUnit)(world, nullptr, type, player, static_cast<U>(tx),
+            world->CreateSevenTileUnit(type, player, static_cast<U>(tx),
                                                               static_cast<U>(ty));
         } else {
-            reinterpret_cast<SettlerFn>(kCreateSettler)(world, nullptr, static_cast<U>(tx), static_cast<U>(ty), type,
+            world->CreateSettler(static_cast<U>(tx), static_cast<U>(ty), type,
                                                         player);
         }
         ++made;

@@ -22,10 +22,7 @@
 #include "game/call.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 #include "msvc6/format.h"
 
 #include <cstdint>
@@ -34,21 +31,16 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
-std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);
+std::int32_t HostCrt_Fprintf(Msvc6File* file, const char* format, ...);
+std::int32_t HostCrt_Fclose(Msvc6File* file);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kFopen = 0x00621543;    // fopen
-constexpr std::uintptr_t kFprintf = 0x006214d6;  // fprintf
-constexpr std::uintptr_t kFclose = 0x00621459;   // fclose
 
 constexpr std::size_t kPathBytes = 100;
 constexpr std::size_t kTextBytes = 200;
@@ -90,7 +82,6 @@ bool PrepareHeader(const CGameData* world, std::uint32_t kind, char* path, char*
 
 // 0x4ff944..0x4ffa0b: every tile of the map_size square, outer index first.
 void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
-    const auto fprintf = S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf);
     for (std::uint32_t a = 0; a < world->map_size; ++a) {
         for (std::uint32_t b = 0; b < world->map_size; ++b) {
             const layout::Tile& t = world->tiles[a][b];
@@ -101,7 +92,7 @@ void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
                    static_cast<std::uint32_t>(t.walk_region), static_cast<std::uint32_t>(t.resources),
                    static_cast<std::uint32_t>(t.traffic), static_cast<std::uint32_t>(t.area),
                    static_cast<std::uint32_t>(t.wide_region));
-            fprintf(file, text);
+            msvc6::HostCrt_Fprintf(file, text);
         }
     }
 }
@@ -109,140 +100,46 @@ void DumpTiles(const CGameData* world, msvc6::Msvc6File* file, char* text) {
 // 0x4ff89f..0x4ff93d: the bytes of a table, a line per record.
 void DumpBytes(msvc6::Msvc6File* file, char* text, const std::uint8_t* start, const std::uint8_t* end,
                std::uint32_t recordSize) {
-    const auto fprintf = S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf);
     const auto count = static_cast<std::uint32_t>(end - start);
     Format(text, texts::kDumpFirstByte.c_str(), 0u, static_cast<std::uint32_t>(start[0]));
-    fprintf(file, text);
+    msvc6::HostCrt_Fprintf(file, text);
     for (std::uint32_t i = 1; i < count; ++i) {
         if (i % recordSize == 0) {
             Format(text, texts::kDumpRecordStart.c_str(), i);
-            fprintf(file, text);
+            msvc6::HostCrt_Fprintf(file, text);
         }
         Format(text, texts::kDumpByte.c_str(), static_cast<std::uint32_t>(start[i]));
-        fprintf(file, text);
+        msvc6::HostCrt_Fprintf(file, text);
     }
 }
 
 }  // namespace
 
-void __fastcall CGameData_DumpTableToFile(CGameData* world, void* edx, const std::uint8_t* start,
-                                          const std::uint8_t* end, std::uint32_t kind);
-
-using DumpTableFn = decltype(&CGameData_DumpTableToFile);
-S3RE_HOOK(0x004ff6d0, CGameData_DumpTableToFile, DumpTableFn, Original_CGameData_DumpTableToFile,
-          CGameData_DumpTableToFile);
+S3RE_METHOD(0x004ff6d0, CGameData::DumpTableToFile);
 
 // Purpose: Writes one of the world's tables (tiles, areas, trade, players,
 // piles, settlers, buildings) as text to a debug file on drive D:, to find
 // out why the players' games went out of sync.
-void __fastcall CGameData_DumpTableToFile(CGameData* world, void* /*edx*/, const std::uint8_t* start,
-                                          const std::uint8_t* end, std::uint32_t kind) {
+void CGameData::DumpTableToFile(const std::uint8_t* start,
+                                const std::uint8_t* end, std::uint32_t kind) {
     char text[kTextBytes];
     char path[kPathBytes];
     std::memset(text, 0, sizeof(text));
     std::memset(path, 0, sizeof(path));
     std::uint32_t recordSize = 0;
     const std::uint32_t table = kind & 0xffff;
-    PrepareHeader(world, table, path, text, &recordSize);
-    msvc6::Msvc6File* file = S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(path, texts::kWriteMode.c_str());
+    PrepareHeader(this, table, path, text, &recordSize);
+    msvc6::Msvc6File* file = msvc6::HostCrt_Fopen(path, texts::kWriteMode.c_str());
     if (file == nullptr) {
         return;
     }
-    S3RE_CALL(kFprintf, msvc6::HostCrt_Fprintf)(file, text);
+    msvc6::HostCrt_Fprintf(file, text);
     if (table != kWorldDump) {
         DumpBytes(file, text, start, end, recordSize);
     } else {
-        DumpTiles(world, file, text);
+        DumpTiles(this, file, text);
     }
-    S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file);
+    msvc6::HostCrt_Fclose(file);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random worlds (small maps, random tiles and high-water marks), a
-// table of 0..400 random bytes in the world, kinds 0..8 with random upper
-// bits; the CRT's fopen, fprintf and fclose are fakes (nothing is written to
-// drive D:) recording the name, the mode, the texts and the handle.
-// Compared: the records and the world (DumpTableToFile writes nothing).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::vector<std::string>* g_dumpLog = nullptr;
-bool g_dumpOpens = true;
-char g_dumpFile[4];
-
-char* __cdecl FakeFopen(const char* path, const char* mode) {
-    g_dumpLog->push_back(std::string("open ") + path + " " + mode);
-    return g_dumpOpens && path[0] != 0 ? g_dumpFile : nullptr;
-}
-int __cdecl FakeFprintf(char* file, const char* text, ...) {
-    g_dumpLog->push_back(std::string(file == g_dumpFile ? "file " : "other ") + text);
-    return 0;
-}
-int __cdecl FakeFclose(char* file) {
-    g_dumpLog->push_back(file == g_dumpFile ? "close" : "close other");
-    return 0;
-}
-
-constexpr std::uint32_t kTableOffset = 0x1fa0000;  // (an unused part of the world buffer)
-
-std::vector<std::string> RunDump(DumpTableFn fn, CGameData* world, std::uint32_t length, std::uint32_t kind) {
-    std::vector<std::string> log;
-    g_dumpLog = &log;
-    test::ScopedJump open{kFopen, reinterpret_cast<const void*>(&FakeFopen)};
-    test::ScopedJump print{kFprintf, reinterpret_cast<const void*>(&FakeFprintf)};
-    test::ScopedJump close{kFclose, reinterpret_cast<const void*>(&FakeFclose)};
-    const auto* table = reinterpret_cast<const std::uint8_t*>(world) + kTableOffset;  // raw-ok: a byte table
-    fn(world, nullptr, table, table + length, kind);
-    g_dumpLog = nullptr;
-    return log;
-}
-
-void CompareDump(test::Context& ctx, DumpTableFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTableOffset + 0x1000);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t mapSize = ctx.rng().Below(7);
-        const std::uint32_t length = ctx.rng().Chance(1, 4) ? ctx.rng().Below(3) : ctx.rng().Below(400);
-        const std::uint32_t kind = ctx.rng().Below(9) | (ctx.rng().Chance(1, 3) ? ctx.rng().Next32() << 16 : 0);
-        const std::uint32_t marks[5] = {ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(),
-                                        ctx.rng().Next32()};
-        g_dumpOpens = !ctx.rng().Chance(1, 6);
-        worlds.Both([&](CGameData* w) {
-            w->map_size = mapSize;
-            w->area_high_water = marks[0];
-            w->trade_high_water = marks[1];
-            w->pile_high_water = marks[2];
-            w->settler_high_water = marks[3];
-            w->building_high_water = marks[4];
-        });
-        const std::vector<std::string> expected = RunDump(Original_CGameData_DumpTableToFile, worlds.original(), length, kind);
-        const std::vector<std::string> actual = RunDump(candidate, worlds.ours(), length, kind);
-        if (!S3RE_EXPECT(expected == actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: kind 0x%x, length %u, map %u, lines %zu / %zu", i, kind, length,
-                     mapSize, expected.size(), actual.size());
-            return;
-        }
-    }
-}
-
-// Wrong: the record lines one byte late.
-void __fastcall WrongDump(CGameData* world, void* edx, const std::uint8_t* start, const std::uint8_t* end,
-                          std::uint32_t kind) {
-    CGameData_DumpTableToFile(world, edx, start == end ? start : start + 1, end, kind);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_DumpTableToFile_MatchesOriginal) {
-    CompareDump(ctx, &CGameData_DumpTableToFile, 300);
-}
-
-S3RE_TEST(CGameData_DumpTableToFile_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDump(probe, &WrongDump, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

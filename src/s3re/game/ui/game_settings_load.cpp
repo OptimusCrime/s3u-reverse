@@ -57,9 +57,7 @@
 //   whatever the lock's destructor left (callers test AL only).
 //
 // Known differences:
-//  - The local strings' allocator bytes are uninitialized stack bytes of
-//    the original's frame; ours are 0 (the strings are freed before the
-//    function returns, docs/reimplementation_notes.md case b).
+
 //  - The GUID failure path's string is passed to ThrowHResult like the
 //    original does; the string is not freed when ThrowHResult throws (the
 //    original's unwind would free it; it holds no buffer).
@@ -75,8 +73,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_new_game.h"
-#include "game/ui/game_settings_vectors.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -87,47 +84,11 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// fileformats/map_file.cpp
-// fileformats/map_file_io.cpp
-// framework/framework_helpers.cpp
-// framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
-// framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
-                                   const msvc6::String* location);
-// ui/game_settings_local_player.cpp
-void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, framework::CPlayer* netPlayer,
-                                                       std::uint32_t clan);
-// ui/game_settings_players.cpp
-std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
-                                            std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
-                                            std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
-// ui/game_settings_vectors.cpp
-std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
-std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
-// ui/game_teams.cpp
-CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void __fastcall CTeam_Destroy(CTeam* self, void*);
+void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                        const msvc6::String* location);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -140,8 +101,6 @@ constexpr std::uint32_t kLoaded = 0;
 constexpr std::uint32_t kUnreadable = 1;
 constexpr std::uint32_t kNeedsAmazons = 2;
 
-constexpr std::uint32_t kMapFileSize = sizeof(CMapFile);
-constexpr std::uint32_t kOutOfMemoryLine = 442;  // 0x1ba
 constexpr std::uint32_t kGuidErrorLine = 495;    // 0x1ef
 constexpr std::uint32_t kNoValue = 0xffffffff;
 
@@ -150,17 +109,6 @@ constexpr std::uint8_t kSavedLocalPlayer = 1;  // -> 0 (human)
 constexpr std::uint8_t kSavedType3 = 3;        // -> 2 (computer)
 constexpr std::uint32_t kHuman = 0;
 constexpr std::uint32_t kComputer = 2;
-
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kThrowHResult = 0x00611050;      // Win32::ThrowHResult (never returns)
-constexpr std::uintptr_t kTeamResize = 0x00437d00;
-constexpr std::uintptr_t kPlayerResize = 0x00437820;
-constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;
-constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;
-constexpr std::uintptr_t kTeamInsertAt = 0x00438090;
-constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;
-constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;
-constexpr std::uintptr_t kSetupSet = 0x0049f120;
 
 template <typename Chunk>
 const Chunk* GetChunk(CMapFile* file, SaveChunk type) {
@@ -171,23 +119,6 @@ void ReleaseChunk(CMapFile* file, SaveChunk type) {
     file->ReleaseChunk(static_cast<std::uint32_t>(type), 0);
 }
 
-// A std::string local of the original's frame (the allocator byte is an
-// uninitialized stack byte there; 0 here, the string is freed again).
-struct LocalString {
-    msvc6::String text{};
-    LocalString() { text.Tidy(0); }
-    void Free() { text.Tidy(1); }
-};
-
-// Step 3: the map name from the header's text (the null-pointer branch
-// 0x432c8b is dead: the text is inside the chunk).
-void TakeMapName(GameSettings* self, const char* name) {
-    LocalString local;
-    local.text.AssignChars(name, static_cast<std::uint32_t>(std::strlen(name)));
-    self->map_name.AssignSubstr(&local.text, 0, static_cast<std::uint32_t>(g_stringNpos));
-    local.Free();
-}
-
 }  // namespace
 
 // Step 5 without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37;
@@ -196,21 +127,10 @@ void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     if (NewUniqueNumber(&self->game_guid) >= 0) {
         return;
     }
-    LocalString error;
-    {
-        LocalString empty;
-        empty.text.AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
-        LocalString copy;
-        copy.text.AssignSubstr(&empty.text, 0, kNoValue);
-        error.text.AssignSubstr(&copy.text, 0, static_cast<std::uint32_t>(g_stringNpos));
-        copy.Free();
-        empty.Free();
-    }
+    const msvc6::String location(texts::kEmpty.c_str());
     const std::int32_t result = NewUniqueNumber(&self->game_guid);
-    using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::int32_t result,
-                                      const msvc6::String* message);
-    S3RE_CALL(kThrowHResult, Win32_ThrowHResult)(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
-                                                 result, &error.text);
+    Win32_ThrowHResult(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
+                       result, &location);
 }
 
 namespace {
@@ -228,7 +148,7 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
         }
         self->saved_tick = game->tick;
         self->saved_seed = game->seed;
-        GameDebugLog(texts::kCfgCounter, game->tick);
+        DebugLog(texts::kCfgCounter, game->tick);
     }
     if (options != nullptr) {
         self->valueC8 = options->valueC8;
@@ -246,11 +166,6 @@ void TakeGameValues(GameSettings* self, const fileformats::SaveSetup1AChunk* gam
     }
 }
 
-DirkPlayer* SetupAt(PlayerSetupVector* players, std::uint32_t slot) {
-    const std::int32_t i = PlayerVectorIndex(players, static_cast<std::int32_t>(slot));
-    return players->Elements() + i;
-}
-
 // Step 6, one record of chunk 0x14.
 void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& stored) {
     const fileformats::SavedPlayerSetup record = stored;
@@ -258,42 +173,27 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     const std::uint32_t slot = record.index;
     const std::uint32_t party = record.party;
     const std::uint8_t savedType = record.type;
-    TeamVector* const teams = self->teams.get();
-    while (party >= teams->length) {
-        CTeam team;
-        S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, teams->length);
-        std::int32_t position = 0;
-        if (teams->length != 0) {
-            teams->Find(&team, watcom::FindMode::AfterLast, &position);
-        }
-        S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, position, &team);
-        S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
+    TeamVector& teams = self->teams;
+    while (party >= teams.length) {
+        teams.Insert(CTeam(static_cast<std::int32_t>(teams.length)));
     }
-    std::uint32_t id = netId;
-    watcom::IntVectorOf(self->net_ids.get())->InsertAt(self->net_ids->length, &id);
-    const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
-    S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId)(teams->Elements() + teamIndex, nullptr, static_cast<std::int32_t>(slot));
+    self->net_ids.Append(static_cast<int>(netId));
+    teams[party].AddPlayerId(static_cast<std::int32_t>(slot));
     std::uint32_t type = savedType;
     if (savedType == kSavedLocalPlayer) {
         type = kHuman;
     } else if (savedType == kSavedType3) {
         type = kComputer;
     }
-    PlayerSetupVector* const players = self->player_setups.get();
-    DirkPlayer* setup = SetupAt(players, slot);
-    S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(setup, nullptr, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
-    SetupAt(players, slot)->LogSlot();
+    DirkPlayer& setup = self->player_setups.Checked(static_cast<std::int32_t>(slot));
+    setup.Set(type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
+    setup.LogSlot();
 }
 
 // Step 6.
 void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* chunk) {
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
-        DirkPlayer setup;
-        setup.Construct();
-        S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
-            self->player_setups.get(), nullptr,
-            static_cast<std::int32_t>(self->player_setups->length), &setup);
-        setup.Destruct();
+        self->player_setups.Append(DirkPlayer());
     }
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
         TakePlayerRecord(self, chunk->players[i]);
@@ -308,19 +208,16 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->is_host = 1;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamResize, TeamVector_Resize)(self->teams.get(), nullptr, 0);
-    self->teams->length = 0;
-    S3RE_CALL(kPlayerResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
-    self->player_setups->length = 0;
-    self->net_ids->Plain()->Resize(0);
-    self->net_ids->length = 0;
+    self->teams.Clear();
+    self->player_setups.Clear();
+    self->net_ids.Clear();
     self->local_net_id = kNoValue;
 
     const auto* const header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
     if (header == nullptr) {
         return kUnreadable;
     }
-    TakeMapName(self, header->map_name);
+    self->map_name = header->map_name;
     ReleaseChunk(file, SaveChunk::Header);
     const auto* const players = GetChunk<fileformats::SaveSetupPlayersChunk>(file, SaveChunk::SetupPlayers);
     const auto* const game = GetChunk<fileformats::SaveSetup1AChunk>(file, SaveChunk::Setup1A);
@@ -352,66 +249,48 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
 
 }  // namespace
 
-std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void* edx, const msvc6::String* path,
-                                                   std::uint32_t multiplayer);
 // GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void* edx);
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void* edx);
-std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void* edx);
 
-using LoadSaveGameFn = decltype(&GameSettings_LoadSaveGame);
-S3RE_HOOK(0x00432b00, GameSettings_LoadSaveGame, LoadSaveGameFn, Original_GameSettings_LoadSaveGame,
-          GameSettings_LoadSaveGame);
-S3RE_HOOK(0x004318a0, GameSettings_IsHost, decltype(&GameSettings_IsHost), Original_GameSettings_IsHost, GameSettings_IsHost);
-S3RE_HOOK(0x004318d0, GameSettings_IsMultiplayer, decltype(&GameSettings_IsMultiplayer), Original_GameSettings_IsMultiplayer,
-          GameSettings_IsMultiplayer);
+S3RE_METHOD(0x00432b00, GameSettings::LoadSaveGame);
+S3RE_METHOD(0x004318a0, GameSettings::IsHost);
+S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 
 // Purpose: The first step of loading a savegame: opens the file and takes
 // the game's setup from it (map name, players, teams, network ids, options),
 // so that the game can then be started from it.
-std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::String* path,
-                                                   std::uint32_t multiplayer) {
-    self->is_savegame = 1;
-    void* block = msvc6::GameOperatorNew(kMapFileSize);
-    CMapFile* file =
-        block != nullptr ? static_cast<fileformats::CMapFile*>(block)->Construct(0) : nullptr;
-    self->map_file = file;
-    if (file == nullptr) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
-            texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
-    }
-    self->map_file->Open(path, fileformats::kOpenRead);
+std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
+                                         std::uint32_t multiplayer) {
+    is_savegame = 1;
+    map_file = new CMapFile(0);
+    map_file->Open(path, fileformats::kOpenRead);
     std::uint32_t result = kUnreadable;
-    if (static_cast<std::int32_t>(self->map_file->GetError()) >= 0) {
-        result = ReadSetup(self, multiplayer);
+    if (static_cast<std::int32_t>(map_file->GetError()) >= 0) {
+        result = ReadSetup(this, multiplayer);
     }
     if (result != kLoaded) {
-        self->map_file->Close();
-        if (CMapFile* failed = self->map_file; failed != nullptr) {
-            framework::DestructorOf(failed).DeletingDestructor(1);
-        }
-        self->map_file = nullptr;
+        map_file->Close();
+        delete map_file;
+        map_file = nullptr;
     }
-    for (std::uint32_t i = 0; i < self->net_ids->length; ++i) {
-        const std::uint32_t id = watcom::PtrVector_At(self->net_ids->Plain(), static_cast<std::int32_t>(i));
-        GameDebugLog(texts::kNetMapping, id, i);
+    for (std::uint32_t i = 0; i < net_ids.length; ++i) {
+        const auto id = static_cast<std::uint32_t>(net_ids[i]);
+        DebugLog(texts::kNetMapping, id, i);
     }
     return result;
 }
 
 // Purpose: Whether this computer hosts the game being set up (savegames
 // loaded here are always hosted).
-std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*) {
-    GameLock lock(&self->lock);
-    return self->is_host;
+std::uint32_t GameSettings::IsHost() {
+    GameLock lock(&this->lock);
+    return is_host;
 }
 
 // Purpose: Whether the game being set up is a multiplayer game (single
 // player allows F12 fast-forward and names the local player "you").
-std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*) {
-    GameLock lock(&self->lock);
-    return self->multiplayer;
+std::uint32_t GameSettings::IsMultiplayer() {
+    GameLock lock(&this->lock);
+    return multiplayer;
 }
 
 }  // namespace s3re::game

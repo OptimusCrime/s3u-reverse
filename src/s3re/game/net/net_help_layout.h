@@ -10,10 +10,9 @@
 namespace s3re::game::net {
 
 // A request to send (or our announce that has not come back yet). A real
-// C++ virtual class (docs/virtual_classes_plan.md): its vtable 0x658570
+// C++ virtual class (docs/history/virtual_classes_plan.md): its vtable 0x658570
 // has one slot, the deleting destructor 0x49d790 (re/classes.json).
 struct CRequestType {
-    S3RE_GAME_HEAP_OPERATORS
     CRequestType(std::uint8_t* packet, std::uint32_t value);  // 0x49d760
     CRequestType(std::uint32_t a, std::uint32_t b);           // 0x49d7b0, a key without a packet
     virtual ~CRequestType() noexcept(false);                  // 0x49d7d0; slot 0: 0x49d790
@@ -24,12 +23,9 @@ struct CRequestType {
     std::uint32_t byte5;    // +0x0c the packet's byte 5
     std::uint32_t value;    // +0x10
 
+    std::uint32_t Equal(CRequestType* other);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::net::CRequestType* Construct(std::uint8_t* packet, std::uint32_t value);
-    s3re::game::net::CRequestType* ConstructKey(std::uint32_t a, std::uint32_t b);
-    void Destroy();
-    std::uint32_t Equal(s3re::game::net::CRequestType* other);
-    s3re::game::net::CRequestType* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRequestType) == 0x14);
@@ -62,9 +58,10 @@ struct CExecuteType : OwnedBlock {
     std::int32_t sender;    // +0x04 the packet's byte 4
     std::int32_t sequence;  // +0x08 the packet's byte 5
 
+    std::uint32_t Equal(CExecuteType* other);
+    std::uint32_t Less(CExecuteType* other);
+
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Equal(s3re::game::net::CExecuteType* other);
-    std::uint32_t Less(s3re::game::net::CExecuteType* other);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CExecuteType) == 0xc);
@@ -80,16 +77,18 @@ struct CAnnounceType {
     std::uint8_t resends[20];        // +0x18
     std::uint32_t sent_time;         // +0x2c
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Acknowledge(std::uint32_t player);
-    s3re::game::net::CAnnounceType* Construct(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
+    CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
     void CountResend(std::uint32_t player);
-    std::uint32_t Equal(s3re::game::net::CAnnounceType* other);
+    std::uint32_t Equal(CAnnounceType* other);
     void FreeData();
     std::uint32_t IsAcknowledged(std::uint32_t player);
-    std::uint32_t Less(s3re::game::net::CAnnounceType* other);
+    std::uint32_t Less(CAnnounceType* other);
     std::uint32_t Resends(std::uint32_t player);
+
     std::uint32_t GetSentTime() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);

@@ -39,20 +39,14 @@
 #include "system/environment_variables.h"
 #include "tooling/fast.h"
 
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "game/framework/thread_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "system/compiler.h"
 
-
 #include <cstddef>
 #include <cstdint>
-
-namespace s3re::game {
-framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, void* edx,
-                                                                      std::uint32_t timeout, std::uint32_t throwOnTimeout);
-}  // namespace s3re::game
 
 namespace s3re::tooling {
 
@@ -62,39 +56,17 @@ const bool g_fastLogicTicks = HasLauncherOption("S3RE_FAST");
 
 namespace {
 
-using WaitFn = void*(__fastcall*)(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                                  int throwOnTimeout);
-
-void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                                                  int throwOnTimeout);
-
-// The reimplementation is S3RE_HOOK_ALWAYS because it carries --fast (which
-// also works in original mode); in original mode it runs the original code.
-S3RE_HOOK_ALWAYS(0x00463100, CWin32WaitableBag_WaitFor, WaitFn, Original_CWin32WaitableBag_WaitFor,
-                 Hooked_CWin32WaitableBag_WaitFor);
-
-constexpr std::uintptr_t kStepWaitReturn = 0x0053dc6d;  // after the call in Step
-
-// The wait itself: the original code in original mode, else ours
-// (Win32_CWin32WaitableBag_WaitFor, framework/win32_waitable_bag.cpp).
-void* Wait(CWin32WaitableBag* self, void* edx, unsigned timeoutMs, int throwOnTimeout) {
-    if (hooks::OriginalMode()) {
-        return Original_CWin32WaitableBag_WaitFor(self, edx, timeoutMs, throwOnTimeout);
-    }
-    return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), edx, timeoutMs,
+// The wait itself.
+void* Wait(CWin32WaitableBag* self, unsigned timeoutMs, int throwOnTimeout) {
+    return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), timeoutMs,
                                                  static_cast<std::uint32_t>(throwOnTimeout));
-}
-
-bool FastMode() {
-    static const bool value = HasLauncherOption("S3RE_FAST");
-    return value;
 }
 
 bool g_logged = false;  // only touched by the logic thread
 
 // The wait of the logic step in fast mode: poll, and report the timer when
 // nothing was signalled.
-void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
+void* FastLogicWait(CWin32WaitableBag* self) {
     auto* const logic = reinterpret_cast<game::CLogicThread*>(reinterpret_cast<std::uint8_t*>(self) -
                                                             offsetof(game::CLogicThread, wait_set));
     if (!g_logged) {
@@ -103,30 +75,20 @@ void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
                  static_cast<void*>(logic));
     }
     // Poll; a timeout returns null (no throw with throwOnTimeout = 0).
-    void* signalled = Wait(self, edx, 0, 0);
+    void* signalled = Wait(self, 0, 0);
     if (signalled != nullptr) {
         return signalled;
     }
     return logic->timer;
 }
 
-void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
-                                                  int throwOnTimeout) {
-    if (!FastMode() ||
-        reinterpret_cast<std::uintptr_t>(S3RE_RETURN_ADDRESS()) != kStepWaitReturn) {
-        return Wait(self, edx, timeoutMs, throwOnTimeout);
-    }
-    return FastLogicWait(self, edx);
-}
-
 }  // namespace
 
 void* WaitForLogicTick(CWin32WaitableBag* waitSet, unsigned timeoutMs, int throwOnTimeout) {
     if (g_fastLogicTicks) {
-        return FastLogicWait(waitSet, nullptr);
+        return FastLogicWait(waitSet);
     }
-    using Fn = void*(__fastcall*)(CWin32WaitableBag*, void*, unsigned, int);
-    return reinterpret_cast<Fn>(S3RE_CODE(0x00463100, Hooked_CWin32WaitableBag_WaitFor))(waitSet, nullptr, timeoutMs, throwOnTimeout);
+    return Wait(waitSet, timeoutMs, throwOnTimeout);
 }
 
 }  // namespace s3re::tooling

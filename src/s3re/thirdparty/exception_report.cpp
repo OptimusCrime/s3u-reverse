@@ -28,20 +28,16 @@
 //
 // The Windows functions are called through S3.EXE's import slots.
 
-#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "system/exceptions.h"
 #include "system/files.h"
 #include "system/memory.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "test/callee_stub.h"
 #include "msvc6/exception_record.h"
-#include "test/difftest.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -54,36 +50,28 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
+// Our replacements called here.
+char* Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
-const char* __fastcall Win32_GetFilePart(const char* path, void* edx);
-const char* __fastcall Win32_GetExceptionDescription(std::uint32_t code, void* edx);
+const char* Win32_GetFilePart(const char* path);
+const char* Win32_GetExceptionDescription(std::uint32_t code);
 
-using RecordFileFn = void(__fastcall*)(void* file);
+void Win32_hprintf(void* file, const char* format, ...);
+void Win32_PrintTime(char* output, FILETIME time);
+void Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
+void Win32_RecordModuleList(void* file);
+void Win32_RecordSystemInformation(void* file);
+int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message);
 
-void __cdecl Win32_hprintf(void* file, const char* format, ...);
-void __fastcall Win32_PrintTime(char* output, void* edx, FILETIME time);
-void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
-void __fastcall Win32_RecordModuleList(void* file);
-void __fastcall Win32_RecordSystemInformation(void* file);
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message);
-
-using HprintfFn = decltype(&Win32_hprintf);
-S3RE_HOOK(0x0061be90, Win32_hprintf, HprintfFn, Original_Win32_hprintf, Win32_hprintf);
-using PrintTimeFn = decltype(&Win32_PrintTime);
-S3RE_HOOK(0x0061c110, Win32_PrintTime, PrintTimeFn, Original_Win32_PrintTime, Win32_PrintTime);
-using ShowModuleInfoFn = decltype(&Win32_ShowModuleInfo);
-S3RE_HOOK(0x0061bf80, Win32_ShowModuleInfo, ShowModuleInfoFn, Original_Win32_ShowModuleInfo, Win32_ShowModuleInfo);
-S3RE_HOOK(0x0061bee0, Win32_RecordModuleList, decltype(&Win32_RecordModuleList), Original_Win32_RecordModuleList, Win32_RecordModuleList);
-S3RE_HOOK(0x0061c1b0, Win32_RecordSystemInformation, decltype(&Win32_RecordSystemInformation), Original_Win32_RecordSystemInformation,
-          Win32_RecordSystemInformation);
-using RecordExceptionInfoFn = decltype(&Win32_RecordExceptionInfo);
-S3RE_HOOK(0x0061b990, Win32_RecordExceptionInfo, RecordExceptionInfoFn, Original_Win32_RecordExceptionInfo,
-          Win32_RecordExceptionInfo);
+S3RE_FUNCTION(0x0061be90, Win32_hprintf);
+S3RE_FUNCTION(0x0061c110, Win32_PrintTime);
+S3RE_FUNCTION(0x0061bf80, Win32_ShowModuleInfo);
+S3RE_FUNCTION(0x0061bee0, Win32_RecordModuleList);
+S3RE_FUNCTION(0x0061c1b0, Win32_RecordSystemInformation);
+S3RE_FUNCTION(0x0061b990, Win32_RecordExceptionInfo);
 
 namespace {
 
@@ -109,7 +97,6 @@ constexpr std::uint32_t kMaxStackDump = 0x800;  // dwords
 constexpr int kStackColumns = 8;
 constexpr std::uint32_t kStackTextSize = 1000;
 constexpr std::uint32_t kStackSafetyZone = 50;
-constexpr std::uintptr_t kStrrchr = 0x00622aa0;  // CRT strrchr, cdecl
 constexpr int kPeriod = '.';
 constexpr std::uint32_t kDosYearBase = 1980;
 constexpr std::uint32_t kBytesPerMegabyte = 1024 * 1024;
@@ -124,26 +111,16 @@ std::uint32_t ReadDword(const void* address) {
 std::uint32_t DosMonth(std::uint32_t date) { return (date >> 5) & 15; }
 std::uint32_t DosDay(std::uint32_t date) { return date & 31; }
 std::uint32_t DosYear(std::uint32_t date) { return (date >> 9) + kDosYearBase; }
-// The report walks the address space page by page.
-const void* PageAddress(std::uint32_t page, std::uint32_t pageSize) {
-    return reinterpret_cast<const void*>(static_cast<std::uintptr_t>(page * pageSize));
-}
 
 std::uint32_t DosHour(std::uint32_t time) { return time >> 11; }
 std::uint32_t DosMinute(std::uint32_t time) { return (time >> 5) & 63; }
 std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 
-#if S3RE_64BIT()
 std::uintptr_t CodeAddress(const ProcessorState* context) { return context->rip; }
 std::uintptr_t StackAddress(const ProcessorState* context) { return context->rsp; }
 std::uintptr_t StackBase() {
     return __readgsqword(FIELD_OFFSET(NT_TIB, StackBase));
 }
-#else
-std::uintptr_t CodeAddress(const ProcessorState* context) { return context->eip; }
-std::uintptr_t StackAddress(const ProcessorState* context) { return context->esp; }
-std::uintptr_t StackBase() { return __readfsdword(4); }  // NT_TIB::StackBase
-#endif
 
 // The module file names of the exception line: "Unknown" unless EIP lies in
 // a region whose allocation base has a file name.
@@ -151,12 +128,11 @@ const char* CrashModuleName(const ProcessorState* context, char* path) {
     MEMORY_BASIC_INFORMATION info;
     if (DescribeMemory(msvc6::ContextPointer(CodeAddress(context)), &info, kMemoryInfoSize) != 0 &&
         FileOfLibrary(info.AllocationBase, path, kPathSize) > 0) {
-        return Win32_GetFilePart(path, nullptr);
+        return Win32_GetFilePart(path);
     }
     return t::kCrashUnknown.c_str();
 }
 
-#if S3RE_64BIT()
 // (The report's format has eight digits: the low half of each register.
 // s3re.log has them whole, crash_log.cpp.)
 void PrintRegisters(void* file, const ProcessorState* c) {
@@ -166,15 +142,6 @@ void PrintRegisters(void* file, const ProcessorState* c) {
     Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->rcx, c->ds, c->rsi, c->fs);
     Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->rdx, c->es, c->rdi, c->gs);
 }
-#else
-void PrintRegisters(void* file, const ProcessorState* c) {
-    Win32_hprintf(file, t::kCrashRegisters.c_str());
-    Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->eax, c->cs, c->eip, c->flags);
-    Win32_hprintf(file, t::kCrashRegistersEbx.c_str(), c->ebx, c->ss, c->esp, c->ebp);
-    Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->ecx, c->ds, c->esi, c->fs);
-    Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->edx, c->es, c->edi, c->gs);
-}
-#endif
 
 // The 16 bytes at EIP, each read under SEH ("?? " for an unreadable one).
 void PrintCodeBytes(void* file, const std::uint8_t* code) {
@@ -182,7 +149,7 @@ void PrintCodeBytes(void* file, const std::uint8_t* code) {
     for (int i = 0; i < kCodeBytes; ++i) {
         __try {
             Win32_hprintf(file, t::kCrashCodeByte.c_str(), code[i]);
-        } __except (msvc6::kCaught) {
+        } __except (kHandleHere) {
             Win32_hprintf(file, t::kCrashUnreadableByte.c_str());
         }
     }
@@ -233,7 +200,7 @@ void PrintStackDumpGuarded(void* file, std::uintptr_t esp) {
     Win32_hprintf(file, t::kCrashStackDump.c_str());  // (before the original's __try)
     __try {
         PrintStackDump(file, esp);
-    } __except (msvc6::kCaught) {
+    } __except (kHandleHere) {
         Win32_hprintf(file, t::kCrashStackDumpFailed.c_str());
     }
 }
@@ -264,7 +231,7 @@ void ShowModule(void* file, const std::uint8_t* module) {
         FILETIME lastWrite;
         if (g_importGetFileTime.get()(image, nullptr, nullptr, &lastWrite) != 0) {
             g_importWsprintfA.get()(timeText, t::kCrashFileDate.c_str());
-            Win32_PrintTime(timeText + g_importLstrlenA.get()(timeText), nullptr, lastWrite);
+            Win32_PrintTime(timeText + g_importLstrlenA.get()(timeText), lastWrite);
         }
         CloseObject(image);
     }
@@ -276,7 +243,7 @@ void ShowModule(void* file, const std::uint8_t* module) {
 
 // Purpose: The printf of the crash report: formats into a buffer and
 // writes it to the report file.
-void __cdecl Win32_hprintf(void* file, const char* format, ...) {
+void Win32_hprintf(void* file, const char* format, ...) {
     char buffer[kPrintBufferSize];
     va_list arguments;
     va_start(arguments, format);
@@ -289,7 +256,7 @@ void __cdecl Win32_hprintf(void* file, const char* format, ...) {
 
 // Purpose: A file time as local "month/day/year hh:mm:ss" for the crash
 // report (an empty text when it can't be converted).
-void __fastcall Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
+void Win32_PrintTime(char* output, FILETIME time) {
     std::uint16_t date;
     std::uint16_t timeOfDay;
     if (g_importFileTimeToLocalFileTime.get()(&time, &time) == 0 ||
@@ -303,18 +270,17 @@ void __fastcall Win32_PrintTime(char* output, void* /*edx*/, FILETIME time) {
 
 // Purpose: One line of the crash report's module list: a loaded module's
 // path, address, size on disk, time stamp and file date.
-void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
+void Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
     __try {
         ShowModule(file, module);
-    } __except (msvc6::kCaught) {
+    } __except (kHandleHere) {
     }
 }
 
 // Purpose: The crash report's module list: every module found by walking
 // the address space.
-#if S3RE_64BIT()
 // (In 64 bits up to the program's highest address, region by region.)
-void __fastcall Win32_RecordModuleList(void* file) {
+void Win32_RecordModuleList(void* file) {
     Win32_hprintf(file, t::kCrashModuleList.c_str());
     SYSTEM_INFO system;
     DescribeComputer(&system);
@@ -334,38 +300,14 @@ void __fastcall Win32_RecordModuleList(void* file) {
         }
     }
 }
-#else
-void __fastcall Win32_RecordModuleList(void* file) {
-    Win32_hprintf(file, t::kCrashModuleList.c_str());
-    SYSTEM_INFO system;
-    DescribeComputer(&system);
-    const std::uint32_t pageSize = system.dwPageSize;
-    const std::uint32_t pageLimit = kAddressSpacePages / pageSize * 4;
-    const void* lastAllocationBase = nullptr;
-    std::uint32_t page = 0;
-    while (page < pageLimit) {
-        MEMORY_BASIC_INFORMATION info;
-        if (DescribeMemory(PageAddress(page, pageSize), &info, kMemoryInfoSize) != 0 &&
-            info.RegionSize > 0) {
-            page += static_cast<std::uint32_t>(info.RegionSize) / pageSize;
-            if (info.State == MEM_COMMIT && info.AllocationBase > lastAllocationBase) {
-                lastAllocationBase = info.AllocationBase;
-                Win32_ShowModuleInfo(file, static_cast<const std::uint8_t*>(info.AllocationBase));
-            }
-        } else {
-            page += kSkipWhenUnknown / pageSize;
-        }
-    }
-}
-#endif
 
 // Purpose: The crash report's system part: when, which program and user,
 // the processors and the memory.
-void __fastcall Win32_RecordSystemInformation(void* file) {
+void Win32_RecordSystemInformation(void* file) {
     FILETIME now;
     g_importGetSystemTimeAsFileTime.get()(&now);
     char timeText[kTimeTextSize];
-    Win32_PrintTime(timeText, nullptr, now);
+    Win32_PrintTime(timeText, now);
     Win32_hprintf(file, t::kCrashOccurredAt.c_str(), timeText);
     char moduleName[kPathSize];
     if (FileOfLibrary(nullptr, moduleName, kPathSize) == 0) {
@@ -390,9 +332,9 @@ void __fastcall Win32_RecordSystemInformation(void* file) {
 // Purpose: Writes the crash report errorlog.txt next to the game's
 // executable for the first exception that reaches the game's structured
 // exception handler; the exception goes on to the next handler.
-int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message) {
+int Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message) {
     if (g_crashReportWritten.get() != 0) {
-        return msvc6::kNotCaught;
+        return kLookFurther;
     }
     g_crashReportWritten.get() = 1;
     char fileName[kPathSize];
@@ -403,9 +345,9 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
         modulePath[0] = 0;
     }
     // The program's name without its extension; the report goes next to it.
-    char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath, nullptr));
+    char* const filePart = const_cast<char*>(Win32_GetFilePart(modulePath));
     g_importLstrcpyA.get()(fileName, filePart);
-    char* const period = S3RE_CALL(kStrrchr, msvc6::Crt_strrchr)(fileName, kPeriod);
+    char* const period = msvc6::Crt_strrchr(fileName, kPeriod);
     if (period != nullptr) {
         *period = 0;
     }
@@ -414,7 +356,7 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
                                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_WRITE_THROUGH, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         TellDebugger(t::kCrashLogCreateError.c_str());
-        return msvc6::kNotCaught;
+        return kLookFurther;
     }
     MoveInFile(file, 0, nullptr, FILE_END);
     Win32_hprintf(file, t::kCrashSeparator.c_str());
@@ -424,7 +366,7 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
     char crashModulePath[kPathSize];
     const char* const crashModule = CrashModuleName(context, crashModulePath);
     Win32_hprintf(file, t::kCrashCaused.c_str(), fileName,
-                  Win32_GetExceptionDescription(exception->code, nullptr), crashModule, context->cs,
+                  Win32_GetExceptionDescription(exception->code), crashModule, context->cs,
                   CodeAddress(context));
     Win32_hprintf(file, t::kCrashHandlerCalledIn.c_str(), message);
     Win32_RecordSystemInformation(file);
@@ -441,385 +383,7 @@ int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char*
     PrintStackDumpGuarded(file, StackAddress(context));
     Win32_RecordModuleList(file);
     CloseObject(file);
-    return msvc6::kNotCaught;
+    return kLookFurther;
 }
 
 }  // namespace s3re::thirdparty
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the original and ours with the same scripted Windows functions
-// (import slots patched; wvsprintfA, wsprintfA, lstrlenA, lstrcpyA and the
-// file-time conversions stay real): every call logged, WriteFile by the
-// text written. Fake modules are VirtualAlloc'ed blocks with random MZ / PE
-// headers (sometimes an e_lfanew that faults, so ShowModuleInfo's SEH runs);
-// RecordExceptionInfo gets code bytes that are readable, unreadable or cut
-// off, and a stack dump of 0x800 dwords deep below the test's own frames
-// (filled with random values right before the call), or one below the
-// thread's committed stack (StackLimit - 64 KB: the dump faults).
-// The originals' calls of the other report functions reach ours (hooked).
-
-namespace s3re::thirdparty {
-namespace {
-
-constexpr int kFakeModules = 3;
-constexpr std::uint32_t kFakeModuleSize = 0x10000;
-constexpr std::uint32_t kDumpBytes = 0x2000;
-constexpr std::uint32_t kDumpDepth = 0x18000;  // below the test's ESP
-
-struct ReportFake {
-    explicit ReportFake(std::uint64_t seed) : rng(seed) {}
-    test::Rng rng;
-    std::vector<std::string> log;
-    std::uint32_t pageSize = 0x1000;
-    std::uint32_t handles = 0;
-};
-
-ReportFake* g_fake = nullptr;
-std::uint8_t* g_modules[kFakeModules] = {};
-std::uint8_t* g_reserved = nullptr;  // reserved, not committed: reading it faults
-
-void Log(const char* format, ...) {
-    char text[700];
-    va_list arguments;
-    va_start(arguments, format);
-    std::vsnprintf(text, sizeof(text), format, arguments);
-    va_end(arguments);
-    g_fake->log.push_back(text);
-}
-
-void* __stdcall FakeCreateFile(const char* name, std::uint32_t access, std::uint32_t share, void* security,
-                               std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
-    Log("CreateFileA %s %x %x %p %x %x %p", name, access, share, security, disposition, flags, templateFile);
-    if (g_fake->rng.Chance(1, 6)) {
-        return INVALID_HANDLE_VALUE;
-    }
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x100 + ++g_fake->handles));
-}
-
-std::uint32_t __stdcall FakeSetFilePointer(void* file, std::int32_t low, std::int32_t* high, std::uint32_t method) {
-    Log("SetFilePointer %p %d %p %u", file, low, high, method);
-    return 0;
-}
-
-int __stdcall FakeWriteFile(void* file, char* buffer, std::uint32_t size, std::uint32_t* done,
-                            void* overlapped) {
-    Log("WriteFile %p %u %d %p [%s]", file, size, done != nullptr, overlapped,
-        std::string(buffer, size).c_str());
-    *done = size;
-    return g_fake->rng.Chance(1, 8) ? 0 : 1;
-}
-
-int __stdcall FakeCloseHandle(void* file) {
-    Log("CloseHandle %p", file);
-    return 1;
-}
-
-std::uint32_t __stdcall FakeGetModuleFileName(const void* module, char* buffer, std::uint32_t size) {
-    Log("GetModuleFileNameA %p %u", module, size);
-    if (g_fake->rng.Chance(1, 8)) {
-        return 0;
-    }
-    const char* const names[] = {"C:\\S3\\S3.EXE", "C:\\Games\\S3\\bin\\s3_multi.exe", "noext", "D:\\a.b\\c"};
-    std::strcpy(buffer, names[g_fake->rng.Below(4)]);
-    return static_cast<std::uint32_t>(std::strlen(buffer));
-}
-
-void FillRegion(MEMORY_BASIC_INFORMATION* info, std::uintptr_t page, std::uintptr_t base, std::uintptr_t end,
-                std::uint32_t state) {
-    std::memset(info, 0, sizeof(*info));
-    info->BaseAddress = reinterpret_cast<void*>(page);
-    info->AllocationBase = reinterpret_cast<void*>(base);
-    info->RegionSize = end - page;
-    info->State = state;
-}
-
-std::uint32_t __stdcall FakeVirtualQuery(const void* address, MEMORY_BASIC_INFORMATION* info, std::uint32_t size) {
-    const std::uintptr_t a = reinterpret_cast<std::uintptr_t>(address);
-    if (a >= 0x80000000u) {
-        return 0;  // not logged: the walk makes 32,768 such calls (the next logged call shows where it went on)
-    }
-    Log("VirtualQuery %p %u", address, size);
-    if (g_fake->rng.Chance(1, 16)) {
-        return 0;
-    }
-    const std::uintptr_t page = a & ~static_cast<std::uintptr_t>(0xfff);
-    std::uintptr_t next = 0x80000000u;
-    for (std::uint8_t* module : g_modules) {
-        const std::uintptr_t base = reinterpret_cast<std::uintptr_t>(module);
-        if (base <= a && a < base + kFakeModuleSize) {
-            FillRegion(info, page, base, base + kFakeModuleSize, MEM_COMMIT);
-            return sizeof(*info);
-        }
-        if (base > a && base < next) {
-            next = base;
-        }
-    }
-    const bool empty = g_fake->rng.Chance(1, 8);
-    const bool committed = g_fake->rng.Chance(1, 8);
-    FillRegion(info, page, page, empty ? page : next, committed ? MEM_COMMIT : MEM_FREE);
-    return sizeof(*info);
-}
-
-void __stdcall FakeGetSystemInfo(SYSTEM_INFO* info) {
-    Log("GetSystemInfo");
-    g_fake->rng.Fill(info, sizeof(*info));
-    info->dwPageSize = g_fake->pageSize;
-}
-
-std::uint32_t __stdcall FakeGetFileSize(void* file, std::uint32_t* high) {
-    Log("GetFileSize %p %p", file, high);
-    return g_fake->rng.Next32();
-}
-
-void RandomFileTime(FILETIME* time, std::uint32_t high) {
-    time->dwLowDateTime = g_fake->rng.Next32();
-    time->dwHighDateTime = g_fake->rng.Chance(1, 8) ? g_fake->rng.Next32() : high + g_fake->rng.Below(0x80000);
-}
-
-int __stdcall FakeGetFileTime(void* file, void* creation, void* access, FILETIME* write) {
-    Log("GetFileTime %p %p %p %d", file, creation, access, write != nullptr);
-    if (g_fake->rng.Chance(1, 5)) {
-        return 0;
-    }
-    RandomFileTime(write, 0x01b00000);
-    return 1;
-}
-
-void __stdcall FakeGetSystemTimeAsFileTime(FILETIME* time) {
-    Log("GetSystemTimeAsFileTime");
-    RandomFileTime(time, 0x01d00000);
-}
-
-int __stdcall FakeGetUserName(char* buffer, std::uint32_t* size) {
-    Log("GetUserNameA %u", *size);
-    if (g_fake->rng.Chance(1, 4)) {
-        return 0;
-    }
-    std::strcpy(buffer, g_fake->rng.Chance(1, 2) ? "Siedler" : "");
-    *size = static_cast<std::uint32_t>(std::strlen(buffer)) + 1;
-    return 1;
-}
-
-void __stdcall FakeGlobalMemoryStatus(MEMORYSTATUS* status) {
-    Log("GlobalMemoryStatus %u", status->dwLength);
-    const std::uint32_t length = status->dwLength;
-    g_fake->rng.Fill(status, sizeof(*status));
-    status->dwLength = length;
-}
-
-void __stdcall FakeOutputDebugString(const char* text) {
-    Log("OutputDebugStringA %s", text);
-}
-
-struct FakeSlot {
-    std::uintptr_t slot;
-    const void* fake;
-};
-
-const FakeSlot kFakeSlots[] = {
-    {g_importCreateFileA.address(), reinterpret_cast<const void*>(&FakeCreateFile)},
-    {g_importSetFilePointer.address(), reinterpret_cast<const void*>(&FakeSetFilePointer)},
-    {g_importWriteFile.address(), reinterpret_cast<const void*>(&FakeWriteFile)},
-    {g_importCloseHandle.address(), reinterpret_cast<const void*>(&FakeCloseHandle)},
-    {g_importGetModuleFileNameA.address(), reinterpret_cast<const void*>(&FakeGetModuleFileName)},
-    {g_importVirtualQuery.address(), reinterpret_cast<const void*>(&FakeVirtualQuery)},
-    {g_importGetSystemInfo.address(), reinterpret_cast<const void*>(&FakeGetSystemInfo)},
-    {g_importGetFileSize.address(), reinterpret_cast<const void*>(&FakeGetFileSize)},
-    {g_importGetFileTime.address(), reinterpret_cast<const void*>(&FakeGetFileTime)},
-    {g_importGetSystemTimeAsFileTime.address(), reinterpret_cast<const void*>(&FakeGetSystemTimeAsFileTime)},
-    {g_importGetUserNameA.address(), reinterpret_cast<const void*>(&FakeGetUserName)},
-    {g_importGlobalMemoryStatus.address(), reinterpret_cast<const void*>(&FakeGlobalMemoryStatus)},
-    {g_importOutputDebugStringA.address(), reinterpret_cast<const void*>(&FakeOutputDebugString)},
-};
-
-// The fake module blocks (allocated once) get new random headers.
-void PrepareModules(test::Rng& rng) {
-    for (std::uint8_t*& module : g_modules) {
-        if (module == nullptr) {
-            module = static_cast<std::uint8_t*>(
-                VirtualAlloc(nullptr, kFakeModuleSize, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-        }
-        rng.Fill(module, 0x400);
-        if (rng.Chance(3, 4)) {
-            module[0] = 0x4d;  // "MZ"
-            module[1] = 0x5a;
-            const std::uint32_t lfanew = rng.Chance(1, 6) ? 0x7ff00000u : 0x80 + 8 * rng.Below(32);
-            std::memcpy(module + 0x3c, &lfanew, 4);
-            if (lfanew < 0x400 && rng.Chance(3, 4)) {  // noqa-style: PE header offsets
-                const std::uint32_t pe = 0x4550;
-                std::memcpy(module + lfanew, &pe, 4);
-            }
-        }
-    }
-    if (g_reserved == nullptr) {
-        g_reserved = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, 0x10000, MEM_RESERVE, PAGE_NOACCESS));
-    }
-}
-
-struct Exception {
-    ExceptionRecord record;
-    ProcessorState context;
-    ExceptionPointers pointers;
-    bool dumped;  // the dump reads `stack` (copied below ESP before the call)
-    std::uint8_t stack[kDumpBytes];
-};
-
-// Commits the stack far enough below the caller (__chkstk touches every page).
-__declspec(noinline) void CommitStack() {
-    volatile std::uint8_t pages[kDumpDepth + 0x2000];
-    pages[0] = 0;
-    pages[sizeof(pages) - 1] = 0;
-}
-
-void MakeException(test::Rng& rng, Exception* e) {
-    rng.Fill(&e->record, sizeof(e->record));
-    rng.Fill(&e->context, sizeof(e->context));
-    const std::uint32_t codes[] = {0xC0000005, 0xC0000005, 0xC0000094, 0xE06D7363, 0x80000003, rng.Next32()};
-    e->record.code = codes[rng.Below(6)];
-    e->record.details_used = rng.Below(4);
-    e->record.details[0] = rng.Below(2);
-    const std::uintptr_t module = reinterpret_cast<std::uintptr_t>(g_modules[rng.Below(kFakeModules)]);
-    const std::uintptr_t eips[] = {module + rng.Below(0x400), 0x10, module + kFakeModuleSize - 1 - rng.Below(16),
-                                   reinterpret_cast<std::uintptr_t>(g_reserved)};
-    e->context.eip = static_cast<std::uint32_t>(eips[rng.Below(4)]);
-    CommitStack();
-    const NT_TIB* const tib = reinterpret_cast<const NT_TIB*>(NtCurrentTeb());
-    const std::uintptr_t here = reinterpret_cast<std::uintptr_t>(&e);
-    e->dumped = rng.Chance(4, 5);
-    if (e->dumped) {
-        rng.Fill(e->stack, sizeof(e->stack));
-        e->context.esp = static_cast<std::uint32_t>(here - kDumpDepth + 4 * rng.Below(0x400));
-    } else {
-        e->context.esp = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(tib->StackLimit) - 0x10000);
-    }
-    e->pointers.record = &e->record;
-    e->pointers.state = &e->context;
-}
-
-struct ReportOps {
-    HprintfFn hprintf;
-    PrintTimeFn printTime;
-    ShowModuleInfoFn showModule;
-    RecordFileFn moduleList;
-    RecordFileFn systemInformation;
-    RecordExceptionInfoFn exceptionInfo;
-};
-
-struct ReportOutcome {
-    std::vector<std::string> log;
-    std::uint32_t eax = 0;
-    std::uint32_t written = 0;
-    char text[100] = {};
-};
-
-// One call of operation `op` with fresh fakes made from `seed`.
-ReportOutcome RunReport(const ReportOps& ops, int op, std::uint64_t seed, std::uint32_t pageSize, std::uint32_t a,
-                        const FILETIME& time, const Exception* exception, std::uint32_t written) {
-    ReportFake fake(seed);
-    fake.pageSize = pageSize;
-    g_fake = &fake;
-    for (const FakeSlot& slot : kFakeSlots) {
-        test::PatchBytes(slot.slot, &slot.fake, sizeof(slot.fake));
-    }
-    ReportOutcome out;
-    void* const file = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x77));
-    switch (op) {
-    case 0:
-        ops.hprintf(file, "%s|%d|%08x|%c|%u|%-5s|", "text", static_cast<int>(a), a, 'A' + static_cast<int>(a % 26),
-                    a, a % 3 == 0 ? "" : "ab");
-        break;
-    case 1:
-        std::memset(out.text, 0x5a, sizeof(out.text));
-        ops.printTime(out.text, nullptr, time);
-        break;
-    case 2: {
-        const std::uint8_t* modules[] = {g_modules[0], g_modules[1], g_modules[2], g_reserved};
-        ops.showModule(file, modules[a % 4]);
-        break;
-    }
-    case 3:
-        ops.moduleList(file);
-        break;
-    case 4:
-        ops.systemInformation(file);
-        break;
-    default: {
-        g_crashReportWritten.get() = written;
-        if (exception->dumped) {
-            std::memcpy(reinterpret_cast<void*>(exception->context.esp), exception->stack, sizeof(exception->stack));
-        }
-        out.eax = static_cast<std::uint32_t>(ops.exceptionInfo(&exception->pointers, a % 2 ? "CLogicThread" : ""));
-        out.written = g_crashReportWritten.get();
-        break;
-    }
-    }
-    for (const FakeSlot& slot : kFakeSlots) {
-        test::UnpatchBytes(slot.slot);
-    }
-    g_fake = nullptr;
-    out.log = std::move(fake.log);
-    return out;
-}
-
-void CompareReports(test::Context& ctx, const ReportOps& candidate, int cases) {
-    const ReportOps original{Original_Win32_hprintf, Original_Win32_PrintTime, Original_Win32_ShowModuleInfo,
-                             Original_Win32_RecordModuleList, Original_Win32_RecordSystemInformation,
-                             Original_Win32_RecordExceptionInfo};
-    const std::uint32_t savedWritten = g_crashReportWritten.get();
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        PrepareModules(rng);
-        const int op = static_cast<int>(rng.Below(6));
-        const std::uint64_t seed = rng.Next64();
-        const std::uint32_t pageSize = rng.Chance(1, 4) ? 0x10000 : 0x1000;
-        const std::uint32_t a = rng.Next32();
-        FILETIME time{rng.Next32(), rng.Chance(1, 6) ? rng.Next32() : 0x01c00000 + rng.Below(0x100000)};
-        Exception exception;
-        MakeException(rng, &exception);
-        const std::uint32_t written = rng.Chance(1, 8) ? 1 : 0;
-        const ReportOutcome x = RunReport(original, op, seed, pageSize, a, time, &exception, written);
-        const ReportOutcome y = RunReport(candidate, op, seed, pageSize, a, time, &exception, written);
-        bool same = S3RE_EXPECT_EQ(x.log.size(), y.log.size());
-        for (std::size_t k = 0; same && k < x.log.size(); ++k) {
-            if (x.log[k] != y.log[k]) {
-                ctx.Fail(__FILE__, __LINE__, "  call %u: original \"%.300s\", ours \"%.300s\"",
-                         static_cast<unsigned>(k), x.log[k].c_str(), y.log[k].c_str());
-                same = false;
-            }
-        }
-        same &= S3RE_EXPECT_EQ(x.eax, y.eax);
-        same &= S3RE_EXPECT_EQ(x.written, y.written);
-        same &= S3RE_EXPECT_MEM_EQ(x.text, y.text, sizeof(x.text));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: op %d", i, op);
-            break;
-        }
-    }
-    g_crashReportWritten.get() = savedWritten;
-}
-
-// A deliberately wrong one: an extra line after the system information.
-void __fastcall WrongSystemInformation(void* file) {
-    Win32_RecordSystemInformation(file);
-    Win32_hprintf(file, game::texts::kCrashNewLine.c_str());
-}
-
-}  // namespace
-
-S3RE_TEST(ExceptionReport_MatchOriginal) {
-    CompareReports(ctx, {&Win32_hprintf, &Win32_PrintTime, &Win32_ShowModuleInfo, &Win32_RecordModuleList,
-                         &Win32_RecordSystemInformation, &Win32_RecordExceptionInfo},
-                   1500);
-}
-
-S3RE_TEST(ExceptionReport_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareReports(probe, {&Win32_hprintf, &Win32_PrintTime, &Win32_ShowModuleInfo, &Win32_RecordModuleList,
-                           &WrongSystemInformation, &Win32_RecordExceptionInfo},
-                   200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-}  // namespace s3re::thirdparty
-#endif  // S3RE_WITH_TESTS

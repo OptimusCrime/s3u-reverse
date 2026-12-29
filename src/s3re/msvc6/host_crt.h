@@ -1,7 +1,7 @@
 #pragma once
 
 // Shared pieces of the host versions of S3.EXE's C runtime (stage 1 of
-// docs/standalone_plan.md, "The host's C runtime"; S3RE_HOST_CRT in
+// docs/history/standalone_plan.md, "The host's C runtime"; S3RE_HOST_CRT in
 // host/host_mode.h). The host versions are built on today's C runtime and
 // Win32; none of them touches the original C runtime's own state (its heap
 // handle, TLS slot, file table, locks), which the host never sets up. The

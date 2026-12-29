@@ -1,7 +1,7 @@
 #pragma once
 
 // Win32::CCDAudio: the CD music player, a real C++ virtual class
-// (docs/virtual_classes_plan.md).
+// (docs/history/virtual_classes_plan.md).
 
 #include "msvc6/virtual_class.h"
 
@@ -15,7 +15,6 @@ struct CCDAudio {
     CCDAudio(const CCDAudio&) = delete;
     CCDAudio& operator=(const CCDAudio&) = delete;
     virtual ~CCDAudio() noexcept(false);  // slot 0 (0x6154e0); 0x615500
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)            // +0x00
     void* instance;          // +0x04 HINSTANCE (Init)
@@ -24,11 +23,8 @@ struct CCDAudio {
     void* notifyWindow;      // +0x10 MM_MCINOTIFY is forwarded there (Init)
     std::uint32_t notified;  // +0x14 the last MM_MCINOTIFY wParam
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
-    void* Construct();
     void CreateCallbackWindow();
-    void Destroy();
     void DoPlay(std::uint32_t from, std::uint32_t to);
     void DoStop();
     std::uint32_t GetTrackCount();
@@ -37,6 +33,11 @@ struct CCDAudio {
     std::uint32_t Play(std::uint32_t from, std::uint32_t to);
     std::uint32_t SetTimeFormatTMSF();
     void Stop();
+
+    void* Construct();
+    void Destroy();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);

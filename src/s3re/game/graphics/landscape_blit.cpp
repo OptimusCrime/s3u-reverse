@@ -24,7 +24,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -45,15 +45,13 @@ PixelRect Rect(std::uint32_t left, std::uint32_t top, std::uint32_t right, std::
 
 }  // namespace
 
-void __fastcall CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self, void* edx);
-using BlitVisibleAreaFn = decltype(&CLandscapeSurface_BlitVisibleArea);
+void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self);
 
-S3RE_HOOK(0x0054c9d0, CLandscapeSurface_BlitVisibleArea, decltype(&CLandscapeSurface_BlitVisibleArea),
-          Original_CLandscapeSurface_BlitVisibleArea, CLandscapeSurface_BlitVisibleArea);
+S3RE_FUNCTION(0x0054c9d0, CLandscapeSurface_BlitVisibleArea);
 
 // Purpose: copies the visible part of the landscape (the scrolled map
 // view) onto the screen, splitting it where the surface wraps around.
-void __fastcall CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self, void* /*edx*/) {
+void CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self) {
     const auto surfaceWidth = static_cast<std::uint32_t>(self->width);
     const auto surfaceHeight = static_cast<std::uint32_t>(self->height);
     const std::uint32_t shownHeight = surfaceHeight - kBottomBand;

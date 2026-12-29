@@ -42,480 +42,96 @@
 // returns and the allocator is an empty object, so nothing can observe it.
 
 #include "game/call.h"
-#include "game/framework/framework_layout.h"
+#include "game/framework/critical_section.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/game_settings_new_game.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
-#include "msvc6/leftover_register.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/win32_locks.cpp
-// net/menu_shared_create_tcp.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData* self, void*, const s3re::msvc6::String* gameName,
-                                                                 const s3re::msvc6::String* playerName);
-// net/menu_shared_data.cpp
-// net/menu_shared_requests.cpp
-void __fastcall CMenuSharedData_RequestCreateSession(MenuSharedData* self, void*, const msvc6::String* gameName,
-                                                              const msvc6::String* password);
-// ui/game_settings_access.cpp
-// ui/game_settings_load.cpp
-std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::String* path,
-                                                   std::uint32_t multiplayer);
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_validate.cpp
-// ui/prompt_for_cd.cpp
-msvc6::String* __fastcall MenuDrawThread_PromptForCD(menus::CDrawThread* self, void*, msvc6::String* result,
-                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
-// ui/ui_group_children.cpp
 
 namespace {
 
-using namespace ui::dialog;
 using msvc6::String;
-
-constexpr std::uintptr_t kValidate = 0x0048abd0;           // CGameSetupDialog::Validate
-constexpr std::uintptr_t kReadControls = 0x00488ac0;       // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;        // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);        // Menus::CDrawThread::PromptForCD(result, kind, b)
-S3RE_CODE_CONSTANT std::uintptr_t kLoadSaveGame = S3RE_CODE(0x00432b00, GameSettings_LoadSaveGame);       // GameSettings::LoadSaveGame(path, b)
-constexpr std::uintptr_t kNewGame = 0x00431ab0;            // GameSettings::NewGame (13 arguments)
-constexpr std::uintptr_t kIsSavegame = 0x004373c0;         // GameSettings::IsSavegame
-S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSessionTcp = S3RE_CODE(0x00467c80, CMenuSharedData_RequestCreateSessionTCP);  // CMenuSharedData::RequestCreateSessionTCP
-S3RE_CODE_CONSTANT std::uintptr_t kRequestCreateSession = S3RE_CODE(0x00467900, CMenuSharedData_RequestCreateSession);     // CMenuSharedData::RequestCreateSession
-constexpr std::uintptr_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand(command, b)
 
 constexpr std::uint32_t kPromptSinglePlayer = 10;
 constexpr std::uint32_t kPromptFreeGame = 11;
-constexpr std::uint32_t kWholeString = 0xffffffffu;
 constexpr std::int32_t kNoTeamValue = -1;
 constexpr std::uint32_t kCommandClose = 2;
 
-constexpr std::size_t kSharedOnline = 0x15c;  // CMenuSharedData::online (menu_shared_layout.h)
-
-// The original's frame objects (funclet ebp offsets; the strings are reused
-// for different purposes in different branches).
-struct OkFrame {
-    framework::CLock lock;  // ebp-0x60 Win32::CLock
-    String s5c;          // ebp-0x5c the CD answer, the "Save\Multi" folder, the password
-    String s4c;          // ebp-0x4c the saved game's path, folder + "\"
-    String s3c;          // ebp-0x3c folder + "Save\Multi\", the new game's path
-    String s2c;          // ebp-0x2c string(text) copy (password)
-    String s1c;          // ebp-0x1c string(text) (folder), its copy (password)
-};
-
-// The unwind map (funcinfo 0x6790b0, 23 states).
-enum class UnwindAction : std::uint8_t { kLock, kDestroy, kTidy };
-struct UnwindEntry {
-    std::int8_t toState;
-    UnwindAction action;
-    String OkFrame::*string;
-};
-constexpr UnwindEntry kUnwindMap[] = {
-    {-1, UnwindAction::kLock, nullptr},           //  0 0x63e6b0 ~CLock
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   //  1 0x63e6b8
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      //  2 0x63e6c0
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      //  3 0x63e6c8
-    {3, UnwindAction::kTidy, &OkFrame::s1c},      //  4 0x63e6d0
-    {4, UnwindAction::kTidy, &OkFrame::s2c},      //  5 0x63e6d8
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   //  6 0x63e6e0
-    {6, UnwindAction::kDestroy, &OkFrame::s3c},   //  7 0x63e6e8
-    {7, UnwindAction::kDestroy, &OkFrame::s4c},   //  8 0x63e6f0
-    {7, UnwindAction::kTidy, &OkFrame::s4c},      //  9 0x63e6f8
-    {6, UnwindAction::kTidy, &OkFrame::s3c},      // 10 0x63e700
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 11 0x63e708
-    {0, UnwindAction::kDestroy, &OkFrame::s4c},   // 12 0x63e738
-    {12, UnwindAction::kDestroy, &OkFrame::s3c},  // 13 0x63e740
-    {12, UnwindAction::kTidy, &OkFrame::s3c},     // 14 0x63e748
-    {0, UnwindAction::kTidy, &OkFrame::s4c},      // 15 0x63e750
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 16 0x63e710
-    {16, UnwindAction::kTidy, &OkFrame::s2c},     // 17 0x63e718
-    {17, UnwindAction::kTidy, &OkFrame::s1c},     // 18 0x63e720
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   // 19 0x63e728
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 20 0x63e730
-    {0, UnwindAction::kDestroy, &OkFrame::s5c},   // 21 0x63e758
-    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 22 0x63e760
-};
-
-void UnwindOk(OkFrame& frame, int state) {
-    while (state >= 0) {
-        const UnwindEntry& entry = kUnwindMap[state];
-        switch (entry.action) {
-        case UnwindAction::kLock:
-            frame.lock.Unlock();
-            break;
-        case UnwindAction::kDestroy:
-            (frame.*entry.string).Destroy();
-            break;
-        case UnwindAction::kTidy:
-            (frame.*entry.string).TidyFree();
-            break;
-        }
-        state = entry.toState;
-    }
+// "Save\Multi": continues a saved multiplayer game; true when it can't be loaded.
+bool LoadSavedGame(const CGameSetupDialog& dialog) {
+    const String path = g_gameFolder.get() + texts::kSaveMultiPath.c_str() + dialog.map_name;
+    return g_gameSettings.get().LoadSaveGame(&path, 1u) != 0;
 }
 
-// An empty string (_Tidy(false)) with allocator byte 0: the original's is
-// an uninitialized frame byte (esp+0xe / esp+0xf; the string is freed
-// before the function returns: docs/reimplementation_notes.md).
-void StartEmpty(String* s) {
-    std::memset(s, 0, sizeof(String));
-    s->Tidy(0u);
+void StartNewGame(CGameSetupDialog& dialog) {
+    const std::int32_t setup = (dialog.team_setup == 0 && dialog.team_setups.count != 0)
+                                   ? static_cast<std::int32_t>(dialog.team_variant)
+                                   : kNoTeamValue;
+    const String path = dialog.map_folder + texts::kBackslash.c_str() + dialog.map_name;
+    tooling::GameSettings_NewGameWithTooling(
+        &g_gameSettings.get(), dialog.single_player == 0 ? 1 : 0, dialog.ladder, dialog.by_clan,
+        dialog.humans_per_team.Plain(), dialog.computers_per_team.Plain(), dialog.map_file, &path, setup,
+        dialog.goods_choice, dialog.timeout_choice, dialog.random_amazons, dialog.goods_objective, dialog.ngo_minutes);
 }
 
-// `target` (empty, state `targetState`) = text, through string(text) into
-// `made` and a substring copy into `copy` (states madeState, copyState).
-void AssignTextThroughCopies(String* target, String* made, String* copy, const char* text, volatile int& state,
-                             int madeState, int copyState) {
-    std::uint8_t allocator = 0;
-    std::memset(made, 0, sizeof(String));
-    std::memset(copy, 0, sizeof(String));
-    const String* const first = made->FromText(text, &allocator);
-    state = madeState;
-    const msvc6::String* const second = copy->FromSubstr(first, 0u, kWholeString, &allocator);
-    state = copyState;
-    target->AssignSubstr(second, 0u, msvc6::detail::Npos());
-    copy->Tidy(1u);
-    made->Tidy(1u);
-}
-
-// erase() at `erasingState`, then _Tidy(true) at `afterState`.
-void DestroyString(String* s, volatile int& state, int erasingState, int afterState) {
-    state = erasingState;
-    s->Erase(0u, msvc6::detail::Npos());
-    state = afterState;
-    s->Tidy(1u);
-}
-
-// The saved multiplayer game (0x488442). Returns LoadSaveGame's result.
-std::uint32_t LoadSavedGame(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    StartEmpty(&frame.s5c);
-    state = 3;
-    AssignTextThroughCopies(&frame.s5c, &frame.s1c, &frame.s2c, texts::kSaveMultiPath.c_str(), state, 4, 5);
-    state = 6;
-    std::memset(&frame.s3c, 0, sizeof(String));
-    std::memset(&frame.s4c, 0, sizeof(String));
-    const msvc6::String* const first = msvc6::Join(&frame.s3c, &g_gameFolder, &frame.s5c);
-    state = 7;
-    msvc6::Join(&frame.s4c, first, &dialog->map_name);
-    state = 8;
-    const std::uint32_t result =
-        g_gameSettings.get().LoadSaveGame(&frame.s4c, 1u);
-    DestroyString(&frame.s4c, state, 9, 9);
-    DestroyString(&frame.s3c, state, 10, 10);
-    DestroyString(&frame.s5c, state, 11, 0);
-    return result;
-}
-
-// A new game (0x48865f).
-void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& frame, volatile int& state) {
-    std::memset(&frame.s4c, 0, sizeof(String));
-    std::memset(&frame.s3c, 0, sizeof(String));
-    const msvc6::String* const first = msvc6::Join(&frame.s4c, &dialog->map_folder, texts::kBackslash.c_str());
-    state = 12;
-    const msvc6::String* const pathAt = msvc6::Join(&frame.s3c, first, &dialog->map_name);
-    state = 13;
-    const std::uint32_t multiplayer =
-        msvc6::ByteOverLeftover(dialog->humans_per_team.Plain(), dialog->single_player == 0 ? 1 : 0);
-    const std::uint32_t either = msvc6::ByteOverLeftover(dialog->computers_per_team.Plain(), dialog->ladder);
-    const std::uint32_t checked1284 = msvc6::ByteOverLeftover(dialog->map_file, dialog->by_clan);
-    const std::uint32_t checked1318 = (dialog->ngo_minutes & 0xffffff00u) | dialog->random_amazons;
-    const std::uint32_t checked13ac = msvc6::ByteOverLeftover(pathAt, dialog->goods_objective);
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
-        &g_gameSettings.get(), nullptr, multiplayer, either, checked1284, dialog->humans_per_team.Plain(),
-        dialog->computers_per_team.Plain(), dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),
-        dialog->goods_choice, dialog->timeout_choice, checked1318, checked13ac, dialog->ngo_minutes);
-    DestroyString(&frame.s3c, state, 14, 14);
-    DestroyString(&frame.s4c, state, 15, 0);
-}
-
-// Asks the net thread to host the game (0x488584).
-void CreateSession(CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    MenuSharedData* const shared = dialog->shared;
-    if (shared->online != 0) {
-        StartEmpty(&frame.s5c);
-        state = 16;
-        AssignTextThroughCopies(&frame.s5c, &frame.s2c, &frame.s1c, texts::kEmpty.c_str(), state, 17, 18);
-        state = 19;
-        shared->RequestCreateSessionTCP(&dialog->game_name, &frame.s5c);
-        DestroyString(&frame.s5c, state, 20, 0);
+// The network session of a multiplayer game (without a password).
+void CreateSession(const CGameSetupDialog& dialog) {
+    const String noPassword;
+    if (dialog.shared->online != 0) {
+        dialog.shared->RequestCreateSessionTCP(&dialog.game_name, &noPassword);
     } else {
-        std::memset(&frame.s5c, 0, sizeof(String));
-        frame.s5c.FromChars(texts::kEmpty.c_str(), kWholeString);
-        state = 21;
-        shared->RequestCreateSession(&dialog->game_name, &frame.s5c);
-        DestroyString(&frame.s5c, state, 22, 0);
+        dialog.shared->RequestCreateSession(&dialog.game_name, &noPassword);
     }
-}
-
-// Everything under the menu lock (0x488344), at EH state 0 and above.
-void OkUnderLock(CGameSetupDialog* self, CGameSetupDialog* dialog, OkFrame& frame, volatile int& state) {
-    // The CD prompt.
-    const std::uint32_t kind = dialog->single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (dialog->random_amazons != 0 ? 1 : 0);
-    std::memset(&frame.s5c, 0, sizeof(String));
-    const msvc6::String* const got =
-        dialog->draw_thread->PromptForCD(&frame.s5c, kind, 1u);
-    state = 1;
-    const bool answered = static_cast<std::uint32_t>(
-                              got->CompareText(texts::kEmpty.c_str())) != 0;
-    DestroyString(&frame.s5c, state, 2, 0);
-    if (!answered) {
-        return;
-    }
-    const std::int32_t teamValue = (dialog->team_setup == 0 && dialog->team_setups.count != 0)
-                                       ? static_cast<std::int32_t>(dialog->team_variant)
-                                       : kNoTeamValue;
-    const String* const savedMulti = &g_mapDirSavedMulti;
-    const char* const text =
-        savedMulti->ptr != nullptr ? savedMulti->ptr : g_stringNullBuffer.get();
-    const bool savedGame =
-        static_cast<std::uint32_t>(static_cast<msvc6::String*>(&dialog->map_folder)
-                                       ->CompareChars(0u, dialog->map_folder.len, text, savedMulti->len)) == 0;
-    if (savedGame) {
-        if (LoadSavedGame(dialog, frame, state) != 0) {
-            return;
-        }
-    } else {
-        StartNewGame(dialog, static_cast<std::uint32_t>(teamValue), frame, state);
-    }
-    // 0x48856c
-    if (static_cast<std::uint8_t>(
-            g_gameSettings.get().IsSavegame()) == 0) {
-        dialog->map_file = nullptr;
-    }
-    if (dialog->single_player == 0) {
-        CreateSession(dialog, frame, state);
-    }
-    self->Element()->PostCommand(kCommandClose, 0u);
 }
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender);
-using OnOkFn = decltype(&CGameSetupDialog_OnOk);
-
-S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, decltype(&CGameSetupDialog_OnOk), Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
+S3RE_METHOD(0x00488300, CGameSetupDialog::OnOk);
 
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net
 // thread to host it, and closes the dialog.
-void __fastcall CGameSetupDialog_OnOk(CGameSetupDialog* self, void*, ui::CScreenElement*) {
-    const std::uint32_t valid = self->Validate();
-    if (static_cast<std::uint8_t>(valid) == 0) {
+void CGameSetupDialog::OnOk(ui::CScreenElement*) {
+    if (static_cast<std::uint8_t>(Validate()) == 0) {
         return;
     }
-    self->ReadControls();
-    auto* dialog = self;
-    OkFrame frame;
-    frame.lock.section = nullptr;
-    volatile int state = -1;
-    S3RE_TRY {
-        frame.lock.Lock(dialog->shared->GetLock());
-        state = 0;
-        OkUnderLock(self, dialog, frame, state);
-        state = -1;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindOk(frame, state);
-        }
-    } S3RE_END;
-    frame.lock.Unlock();
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's fields in the scene (the map folder "Save\Multi"
-// or another text, the single-player flag, the checks), its element through a
-// vbptr; the shared data in the scene (online random). Recording stubs:
-// Validate (AL random), ReadControls, GetLock, CLock, PromptForCD (an empty
-// or non-empty answer in its result), LoadSaveGame (0 or not), IsSavegame,
-// both RequestCreateSession, PostCommand. NewGame has its own recorder that
-// keeps only the low byte of its five byte arguments (their upper bytes are
-// register leftovers, one a stack address). The string functions run for
-// real. Compared: EAX, the scene, the heap, the calls and the NewGame calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;   // the fields up to +0x32cc: scene 0x33cc
-constexpr std::size_t kShared = 0x3500;
-constexpr std::size_t kVbTable = 0x3700;
-constexpr std::size_t kElement = 0x3800;
-constexpr std::size_t kTextBuffers = 0x3d00;
-
-std::vector<std::vector<std::uint32_t>> g_newGameCalls;
-
-std::uint32_t __fastcall NewGameRecorder(std::uint32_t self, void*, std::uint32_t a1, std::uint32_t a2,
-                                         std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
-                                         const s3re::msvc6::String* a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
-                                         std::uint32_t a11, std::uint32_t a12, std::uint32_t a13) {
-    const auto* path = a7;
-    std::vector<std::uint32_t> call{self, a1 & 0xff, a2 & 0xff, a3 & 0xff, scene::Norm(a4), scene::Norm(a5), a6,
-                                    a8, a9, a10, a11 & 0xff, a12 & 0xff, a13, path->len};
-    for (std::uint32_t i = 0; path->ptr != nullptr && i < path->len; ++i) {
-        call.push_back(static_cast<std::uint8_t>(path->ptr[i]));
+    ReadControls();
+    const GameLock locked(shared->GetLock());
+    const std::uint32_t cd = single_player != 0 ? kPromptSinglePlayer : kPromptFreeGame + (random_amazons != 0 ? 1 : 0);
+    if (draw_thread->PromptForCD(cd, 1u).len == 0) {
+        return;
     }
-    g_newGameCalls.push_back(call);
-    return 0;
-}
-
-void PutText(std::uint8_t* s, std::size_t at, std::size_t buffer, const char* text) {
-    auto* str = reinterpret_cast<String*>(s + at);
-    std::memset(str, 0, sizeof(String));
-    const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(text));
-    if (length != 0) {
-        s[buffer] = 1;  // shared once: the string functions copy before writing
-        std::memcpy(s + buffer + 1, text, length + 1);
-        str->ptr = reinterpret_cast<char*>(s + buffer + 1);
-        str->len = length;
-        str->res = length;
+    if (map_folder == g_mapDirSavedMulti.get()) {
+        if (LoadSavedGame(*this)) {
+            return;
+        }
+    } else {
+        StartNewGame(*this);
     }
-}
-
-void Compare(test::Context& ctx, OnOkFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kValidate, 0>().This<kReadControls, 0>().This<kGetLock, 0>().This<kLockConstruct, 1>();
-    stubs.This<kLockDestroy, 0>().This<kPromptForCD, 3>().This<kLoadSaveGame, 2>().This<kIsSavegame, 0>();
-    stubs.This<kRequestCreateSessionTcp, 2>().This<kRequestCreateSession, 2>().This<kPostCommand, 2>();
-    test::ScopedJump newGame(kNewGame, reinterpret_cast<const void*>(&NewGameRecorder));
-    dt::Ctl().outputArgs[kPromptForCD] = 1;
-    // The strings built in the frame (the LoadSaveGame path, the session
-    // password) are logged by contents: the original sets only their
-    // allocator byte, the three padding bytes beside it are uninitialized
-    // stack (docs/reimplementation_notes.md); the callees never read them.
-    dt::Ctl().stringArgs[kLoadSaveGame] = 1;
-    dt::Ctl().stringArgs[kRequestCreateSessionTcp] = 2;
-    dt::Ctl().stringArgs[kRequestCreateSession] = 2;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kPromptForCD) {
-            auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-            std::memset(s, 0, sizeof(String));
-            if (!rng.Chance(1, 4)) {
-                std::uint8_t* buffer = scene::ScenePtr(kTextBuffers);
-                buffer[0] = 1;
-                std::memcpy(buffer + 1, "CD", 3);
-                s->ptr = reinterpret_cast<char*>(buffer + 1);
-                s->len = 2;
-                s->res = 2;
-            }
-            *eax = args[0];
-            return true;
-        }
-        if (id == kValidate) {
-            *eax = rng.Chance(1, 6) ? 0x1200u : 0x1201u;
-            return true;
-        }
-        if (id == kLoadSaveGame) {
-            *eax = rng.Chance(1, 2) ? 0u : 1u;
-            return true;
-        }
-        if (id == kIsSavegame) {
-            *eax = rng.Chance(1, 2) ? 0x3300u : 0x3301u;
-            return true;
-        }
-        return false;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    String* const folder = &g_gameFolder;
-    String savedFolder;
-    std::memcpy(&savedFolder, folder, sizeof(String));
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0xc4, scene::SceneAt(kShared));
-        s[kShared + kSharedOnline] = static_cast<std::uint8_t>(fill.Chance(1, 2) ? 0 : 1);
-        s[kThis + 0x31b7] = static_cast<std::uint8_t>(fill.Chance(1, 4) ? 1 : 0);
-        scene::Put32(kThis + 0x31b8, fill.Chance(1, 2) ? 0 : fill.Next32());
-        scene::Put32(kThis + 0x32c8, fill.Chance(1, 2) ? 0 : fill.Next32());
-        PutText(s, kThis + 0x3220, 0x3a00, fill.Chance(1, 2) ? "Save\\Multi" : "Map\\User");
-        PutText(s, kThis + 0x3230, 0x3a40, "map.map");
-        PutText(s, kThis + 0x3240, 0x3a80, "game");
-        scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(kElement - (kThis + 4)));
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        std::memset(folder, 0, sizeof(String));
-        g_newGameCalls.clear();
-        // Some cases make the n-th stub throw: the unwinding (the lock, the
-        // frame strings) is compared too.
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(14)) : -1;
-        const scene::Result r1 =
-            dt::RunCase(initial, options, throwAt, [&] { return Original_CGameSetupDialog_OnOk(self, nullptr, 0); });
-        const auto calls1 = g_newGameCalls;
-        std::memset(folder, 0, sizeof(String));
-        g_newGameCalls.clear();
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, 0); });
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "GameSetupOk", i) || !S3RE_EXPECT(calls1 == g_newGameCalls)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
+    if (static_cast<std::uint8_t>(g_gameSettings.get().IsSavegame()) == 0) {
+        map_file = nullptr;  // (the settings own it now)
     }
-    std::memcpy(folder, &savedFolder, sizeof(String));
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-    dt::Ctl().stringArgs.clear();
+    if (single_player == 0) {
+        CreateSession(*this);
+    }
+    Element()->PostCommand(kCommandClose, 0u);
 }
-
-// Wrong: the single-player game also asks the net thread to host.
-std::uint32_t __fastcall WrongOnOk(CGameSetupDialog* self, void* edx, ui::CScreenElement* sender) {
-    auto* dialog = self;
-    const std::uint8_t saved = dialog->single_player;
-    dialog->single_player = 0;
-    CGameSetupDialog_OnOk(self, edx, sender);
-    const std::uint32_t result = 0;
-    dialog->single_player = saved;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupOk_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CGameSetupDialog_OnOk), 2000);
-}
-
-S3RE_TEST(GameSetupOk_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnOkFn>(&WrongOnOk), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

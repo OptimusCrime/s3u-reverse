@@ -60,8 +60,7 @@ template <typename Dialog>
 Dialog* ModalDialog(const game::ui::CDialog* screen, std::string_view name) {
     game::ui::CScreenElement* const element = screen != nullptr ? screen->captured : nullptr;
     return ClassNameOf(element) == name
-               ? game::ui::ObjectFromElement(reinterpret_cast<game::ui::ElementThis<Dialog>*>(element))
-               : nullptr;
+               ? dynamic_cast<Dialog*>(element) : nullptr;
 }
 
 }  // namespace s3re::tooling

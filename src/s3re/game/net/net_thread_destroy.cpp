@@ -23,6 +23,7 @@
 //   bag (0x463020 on +0xac), ~CNetThreadBase 0x46a050 (the handle part).
 //   EAX: ~CNetThreadBase's.
 
+#include "game/net/event_file_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/net_help_layout.h"
@@ -33,11 +34,7 @@
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "game/framework/thread_test_parts.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -49,43 +46,15 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,
-                                                                       std::uint32_t flags);  // msvc6/deleting_destructors.cpp
-}  // namespace s3re::msvc6
-namespace s3re::watcom {
-struct IsvSList;
-struct SkipListIterBase;
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
-                                              s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
-}  // namespace s3re::watcom
+// Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
-    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // game/framework/win32_app_destructors.cpp
-void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
+std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;      // WCSkipListIterBase::operator++ (ours)
-constexpr std::uintptr_t kIterValue = 0x00472ef0;          // WCValSkipListDictIter<...>::value(result) (ours)
-constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // ~CExecuteType (ours)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uintptr_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear (ours)
-constexpr std::uintptr_t kPacketFreeData = 0x0049d870;     // CAnnounceType::FreeData (ours)
-constexpr std::uintptr_t kAcknowledgeDelete = 0x0046db20;  // the acknowledge record's scalar deleting destructor (ours)
-constexpr std::uintptr_t kSListClear = 0x0060b560;         // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kBagDestroy = 0x00463020;        // ~CWin32WaitableBag<CWin32Waitable> (ours)
-
-constexpr std::uint32_t kHandlePart = 4;
-constexpr std::uint32_t kDeleteFlag = 1;
 constexpr std::uint32_t kStatCounters = 13;
 
 using net::NetThread;
@@ -101,7 +70,7 @@ const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatLogicCurrentSteps,
 };
 
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // resize(0), then the length 0 (after every element loop).
 template <typename Vector>
@@ -113,44 +82,17 @@ void Empty(Vector* vector) {
 // The dictionary's entries: each one's vector of execute types (a copy)
 // has its pointees destroyed and freed.
 void DeleteExecuteTypes(NetThread* thread) {
-    net::ExecuteTypesIterator iterator(thread->execute_types);
-    while (++iterator != 0) {
-        msvc6::ObjectBytes<net::ExecuteTypes> copy;
-        auto* const types = watcom::VectorOf<net::ExecuteTypes>(
-            S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator.Plain(), nullptr, copy->Plain()));
-        for (std::uint32_t i = 0; i < types->length; ++i) {
-            net::CExecuteType* const type = types->At(i);
-            if (type != nullptr) {
-                S3RE_CALL(kExecuteTypeDestroy, CExecuteType_Destroy)(type, nullptr);
-                msvc6::GameOperatorDelete(type);
-            }
+    for (net::ExecuteTypesIterator walk(thread->execute_types); ++walk != 0;) {
+        const net::ExecuteTypes& types = *walk.Entry().Value();
+        for (std::uint32_t i = 0; i < types.length; ++i) {
+            delete types.At(i);
         }
-        Empty(types);
-        watcom::DestroyInPlace(copy.get());
     }
 }
 
 }  // namespace
 
-using NetThreadDestroyFn = std::uint32_t(__fastcall*)(framework::CWin32Handle* handle, void* edx);
-void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void* edx);
-
-S3RE_HOOK(0x0046a3c0, CNetThread_Destroy, decltype(&CNetThread_Destroy), Original_CNetThread_Destroy, CNetThread_Destroy);
-
-// Purpose: destroys the network thread object: frees the queued commands
-// and records, closes the event file and logs the network statistics.
-void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, void*) {
-    framework::ObjectOfHandle<NetThread>(handle)->NetThread::~NetThread();
-}
-
-net::ThreadWaits::~ThreadWaits() noexcept(false) {
-    S3RE_CALL(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor)(bag.get(), nullptr);
-}
-
 net::NetThread::~NetThread() noexcept(false) {
-    framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
     DeleteExecuteTypes(this);
     execute_types.Clear();
     for (std::uint32_t i = 0; i < outgoing.length; ++i) {
@@ -166,178 +108,19 @@ net::NetThread::~NetThread() noexcept(false) {
     Empty(&pending);
     for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
         if (net::CAcknowledgeType* const acknowledge = acknowledge_vector.At(i); acknowledge != nullptr) {
-            S3RE_CALL(kAcknowledgeDelete, msvc6::ScalarDeletingDestructor_46db20)(acknowledge, nullptr,
-                                                                                  kDeleteFlag);
+            CExecuteType_Destroy(acknowledge);
+            msvc6::GameOperatorDelete(acknowledge);
         }
     }
     Empty(&acknowledge_vector);
-    waits->ClearAndDestroy();
-    if (event_file != 0) {
-        framework::DestructorOf(event_file).DeletingDestructor(kDeleteFlag);
-    }
+    waits.ClearAndDestroy();
+    delete event_file;
     event_file = 0;
     // (the counters follow each other in the order of the texts)
-    GameDebugLog(texts::kNetStatistics);
+    DebugLog(texts::kNetStatistics);
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(kStatTexts[i]->c_str(), (&packets_received)[i]);
+        DebugLog(kStatTexts[i]->c_str(), (&packets_received)[i]);
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;    // watcom::PtrVector::resize (ours)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kArrays = 0x2800;    // element arrays (0x40 bytes each)
-constexpr std::size_t kObjects = 0x2c00;   // elements with the fake vtable (0x10 apart)
-constexpr std::size_t kEntries = 0x3a00;   // dictionary entries left (counted down by ++)
-constexpr std::size_t kTypeArrays = 0x3000;  // the execute-type arrays (one per entry, 0x40 bytes)
-constexpr std::size_t kLogMismatch = 0x3a10;  // set when the two runs logged differently
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t* raw) {
-    const std::uintptr_t base = kit::Current().base;
-    const std::uint32_t h = call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
-    switch (call.callee) {
-    case kIterIncrement: {
-        auto* const left = reinterpret_cast<std::uint32_t*>(base + kEntries);
-        if (*left == 0) {
-            return 0;
-        }
-        --*left;
-        return h | 1;
-    }
-    case kIterValue: {
-        // The copy: one of the type arrays, 0..5 entries.
-        auto* const copy = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(raw[0]));
-        const std::uint32_t entry = *reinterpret_cast<const std::uint32_t*>(base + kEntries) % 4;
-        copy->data = reinterpret_cast<void*>(base + kTypeArrays + 0x40 * entry);
-        copy->length = *reinterpret_cast<const std::uint8_t*>(base + kTypeArrays + 0x40 * entry + 0x3c) % 6;
-        return raw[0];
-    }
-    default:
-        return h;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::size_t thread = kThis - kHandlePart;
-    kit::Put(b, kEntries, static_cast<std::uint32_t>(r.Range(0, 4)));
-    for (int i = 0; i < 4; ++i) {
-        for (int k = 0; k < 6; ++k) {
-            const std::size_t slot = kTypeArrays + 0x40 * i + 4 * k;
-            if (r.Chance(1, 4)) {
-                kit::Put(b, slot, 0);
-            } else {
-                kit::Link(b, slot, kObjects + 0x100 * i + 0x10 * k);
-            }
-        }
-    }
-    const std::size_t vectors[] = {0x160, 0x198, 0x1b4};
-    for (int v = 0; v < 3; ++v) {
-        const std::size_t array = kArrays + 0x40 * v;
-        kit::Link(b, thread + vectors[v] + 8, array);
-        kit::Put(b, thread + vectors[v] + 0x14, static_cast<std::uint32_t>(r.Range(0, 8)));
-        for (int k = 0; k < 8; ++k) {
-            if (r.Chance(1, 4)) {
-                kit::Put(b, array + 4 * k, 0);
-            } else {
-                const std::size_t object = kObjects + 0x800 + 0x100 * v + 0x10 * k;
-                kit::Link(b, array + 4 * k, object);
-                kit::FakeObject(b, object);
-            }
-        }
-    }
-    if (r.Chance(1, 3)) {
-        kit::Put(b, thread + 0x94, 0);
-    } else {
-        kit::Link(b, thread + 0x94, 0x3b00);
-        kit::FakeObject(b, 0x3b00);
-    }
-    framework::thread_parts::MakeEmpty(reinterpret_cast<NetThread*>(b + thread));
-}
-
-int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kIterIncrement, 0>()
-        .ThisOut<kIterValue, 1>()
-        .This<kExecuteTypeDestroy, 0>()
-        .Cdecl<kOperatorDelete, 1>()
-        .This<kPtrVectorResize, 1>()
-        .This<kSkipListClear, 0>()
-        .This<kPacketFreeData, 0>()
-        .This<kAcknowledgeDelete, 1>()
-        .This<kSListClear, 0>()
-        .This<kBagDestroy, 0>()
-        .This<framework::thread_parts::kHandleClose, 0>();
-    // DebugLog runs (its pass-through); its calls are captured per run and
-    // a difference is written into the buffer (compared with it).
-    static std::vector<DebugLogCall> logOriginal;
-    static std::vector<DebugLogCall> logOurs;
-    kit::Compare(
-        ctx, "~CNetThread", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            logOriginal.clear();
-            SetDebugLogCapture(&logOriginal);
-            Original_CNetThread_Destroy(test::AnyPointer(base + kThis), nullptr);
-            const std::uint32_t eax = 0;
-            SetDebugLogCapture(nullptr);
-            return eax;
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            logOurs.clear();
-            SetDebugLogCapture(&logOurs);
-            const std::uint32_t eax = ours(test::AnyPointer(base + kThis), nullptr);
-            SetDebugLogCapture(nullptr);
-            if (!(logOurs == logOriginal) || logOurs.size() != 1 + kStatCounters) {
-                *reinterpret_cast<std::uint32_t*>(base + kLogMismatch) ^= 1;
-            }
-            return eax;
-        },
-        0, &Effects);  // (a destructor has no result)
-    return ctx.failures() - before;
-}
-
-// Wrong: logs the first counter twice (as the second).
-std::uint32_t __fastcall WrongDestroyLog(framework::CWin32Handle* handle, void* edx) {
-    auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
-    const std::uint32_t second = thread->bytes_received;
-    thread->bytes_received = thread->packets_received + 1;
-    CNetThread_Destroy(handle, edx);
-    const std::uint32_t eax = 0;
-    thread->bytes_received = second;
-    return eax;
-}
-
-// Wrong: the announce vector's length is not reset.
-std::uint32_t __fastcall WrongDestroy(framework::CWin32Handle* handle, void* edx) {
-    auto* const thread = framework::ObjectOfHandle<NetThread>(handle);
-    const std::uint32_t length = thread->pending.length;
-    CNetThread_Destroy(handle, edx);
-    const std::uint32_t eax = 0;
-    thread->pending.length = length;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadDestroy_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetThread_Destroy), 2000), 0);
-}
-
-S3RE_TEST(NetThreadDestroy_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongDestroy, 500) > 0);
-    test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe2, &WrongDestroyLog, 200) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

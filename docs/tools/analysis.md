@@ -1,4 +1,4 @@
-# Static analysis: disassembly, inventory, frontier, RTTI, source files
+# Static analysis: disassembly, inventory, RTTI, source files
 
 Moved out of `CLAUDE.md` on 2026-11-24.
 
@@ -11,23 +11,10 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   (whole functions), `leaves` (small call-free functions not yet verified:
   the next candidates), `eax-use ADDR` (do callers use the return value?),
   `xrefs REGEX` (which functions read/write a field), `callers ADDR`.
-- **Picking the next functions:** `python tools/frontier.py` lists READY
-  functions (not verified, every direct callee verified/CRT/DebugLog),
-  ranked by how many others they unblock, then NEAR (one callee missing)
-  and BLOCKERS. Default range `0x4c0000..0x560000` (simulation and logic
-  thread); `--range 401000 61e4ef` for all game code. It hides the ~2,000
-  static-initializer stubs (`mov ecx, global; call ctor; ret`) and lists
-  identified library functions (stl/mfc/watcom/compiler) separately;
-  `--library-done` counts those as done (they are not verified). Batches
-  pick from READY, preferring simulation functions with callers.
 - **False starts** (session 58): `re/false_starts.tsv` lists starts in
   the function lists that are code inside another function (catch
   continuations, epilogues with jump tables, obfuscated junk, e.g.
-  `CLogicThread::ExecuteCommands_tail` 0x53b839). `frontier.py` never
-  lists them and counts them as done when something jumps there. They
-  stay in `re/*_functions.tsv` on purpose: those lists feed the
-  emulator's coverage analysis and fingerprints (`changed.py`), so a
-  change there would invalidate every recorded pass.
+  `CLogicThread::ExecuteCommands_tail` 0x53b839). They stay in `re/*_functions.tsv`.
 - **Trivial functions count as done, proven by their bytes** (user
   decision 2026-11-09). Some bodies are too short for a Detours hook and
   have nothing to reimplement. `python tools/trivial.py list|apply|check`
@@ -49,9 +36,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `frontier.py` counts them as done, a
   forwarder only once its target is done (`--no-trivial` turns this off).
   Run `trivial.py check` after regenerating the function list.
-  The forwarders that are compiler thunks (675 rows) are no longer
-  trivial rows: they are replaced and verified (`tools/thunks.py`,
-  docs/reimplementation_notes.md "This-adjusting thunks").
+  The compiler's thunks went with the 32-bit build (`re/dropped_functions.txt`).
 - **Global variables** are recorded in `re/globals.csv`, e.g. the tick
   counter `g_gameTick` at `0x7dfd48`.
 - **`DebugLog` (`0x428720`)** is a printf-style call that is just `ret` in the
@@ -61,43 +46,9 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `dumpbin /disasm /range:<start>,<end> S3.EXE` (VS `dumpbin.exe` in
   `VC\Tools\MSVC\14.50.35717\bin\Hostx64\x86`). The function end is the next
   start in `re/ghidra_functions.tsv` / `re/extra_functions.tsv`.
-- **Branches into a hooked prologue** (wip/drawer-r10): `python
-  tools/prologue_branches.py` lists every hooked function (inventory hook
-  not `none`) with a direct branch into the instructions its hook
-  overwrites (the first 5 bytes rounded up to whole instructions; "inside":
-  the Original_ trampoline can't run it, e.g. CGameThread::Main's loop to
-  0x5b63d4), or a branch from inside the function to its own start
-  ("start": recursion or a loop that reaches our replacement, so an
-  in-process test through Original_ runs ours after the first step).
-  Findings already handled are listed in its `HANDLED` table with how,
-  data that dumpbin decoded as code in `NOT_CODE`; exit code 1 on an
-  unhandled one. Run it after hooking a new function; `--all-hooks` shows
-  what the not yet hooked functions would add.
 - **Very large decompilations** (e.g. `UpdateSettlers`, 340k characters) are
   too big for the context window. Analyze the saved tool output with a
   script (callees, strings, field offsets) instead of reading it whole.
-- **Declarations of our replacements by address** (standalone stage 3,
-  2026-12-14): `python tools/declare_callees.py --out HEADER --scan
-  FILE.cpp` writes a header declaring every function the `S3RE_CALL`
-  sites of FILE name (or give addresses; `--name ADDRESS` prints the
-  qualified name). It reads each registration's definition, resolves
-  aliases and qualified types where the definition sees them,
-  forward-declares pointer types and includes the header of a type
-  passed by value; it refuses (exit 1) types in anonymous namespaces or
-  defined in a `.cpp`: move those to a header first. A wrong declaration
-  would fail to link in the direct-call build (`x86-direct`). Each
-  generated header says how to regenerate it.
-- **Function addresses as data** (standalone stage 3, step 6): `python
-  tools/code_addresses.py gen` after adding an `S3RE_CODE(address,
-  function)` of a new address writes `game/code_addresses.h`;
-  `inventory.py check` fails if it is out of date, and call_lint.py checks
-  that the function is the one registered at the address.
-- **Our vtables** (standalone stage 3, step 3): `python
-  tools/vtable_tables.py gen` (after a change to `game/vtables.h`'s
-  `S3RE_VTABLE` lines, re/classes.json or a slot's replacement) writes
-  `msvc6/vtable_tables.cpp` and its declarations `msvc6/vtable_callees.h`;
-  `check` fails if they are out of date. A slot function the tool can't
-  declare stops it (fix the type as for declare_callees.py).
 - **The pointers in S3.EXE's data** (standalone stage 3, step 5): `python
   tools/data_pointers.py report` counts the words of .rdata and .data
   that hold pointers by kind and lists the unexplained ones; `gen`
@@ -106,7 +57,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   to re/globals.csv (types: char/integer arrays are pointer-free),
   re/functions.csv (new function starts) or re/classes.json. Check a
   change with a host run of the direct build (S3.EXE's addresses are
-  inaccessible there: a missed pointer faults; docs/standalone_plan.md,
+  inaccessible there: a missed pointer faults; docs/history/standalone_plan.md,
   step 6).
 
 ## Function inventory
@@ -117,17 +68,10 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `tools/import_ghidra_functions.py` from an REA evidence bundle
   (instructions in the script). Together with `re/extra_functions.tsv`, that
   makes 17,181 known functions (9,837 before stubs-r5).
-- **Static-initializer stubs** (stubs-r5, 2026-11-26): `python
-  tools/static_inits.py scan|list CLASS|missed|apply-starts|gen` reads the
-  CRT initializer table `__xc_a..__xc_z` (0x692000..0x695970, run by
-  `_initterm` 0x61f075), follows each entry to its initializer, atexit
-  registration and destructor stub, and classifies every stub by byte
-  pattern (classes in the script's docstring). Ghidra had missed 7,344 of
-  these starts (the table entries, the destructor stubs and the bodies of
-  the float initializers): they are `manual` rows in
-  `re/extra_functions.tsv`, so the old StaticDtorReg_ rows no longer
-  swallow the stubs after them. Adding them changed the harness
-  fingerprint (every recorded emulator pass had to be rerun).
+- **Static-initializer stubs** (stubs-r5, 2026-11-26): the CRT initializer table `__xc_a..__xc_z` (0x692000..0x695970, run by `_initterm`
+  0x61f075) leads to an initializer, an atexit registration and a destructor stub per static object. Ghidra had missed 7,344 of these starts:
+  they are `manual` rows in `re/extra_functions.tsv`. The stubs of the 3,493 objects nothing reads were verified and then deleted
+  (2026-12-29): `re/dropped_functions.txt`. The scripts that found them are in the history (`tools/static_inits.py`, `tools/unused_statics.py`).
 - `re/functions.csv` holds one row per function we have identified. The
   columns are documented in `tools/inventory.py`. Names use `Class::Method`.
   The `source_file` column is generated (never edited by hand) by `python
@@ -191,7 +135,7 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   (`0x4c85a0`–`0x509980`, between DrawBuilding.cpp and GameDataSave.cpp)
   is in unnamed files. The German strings are Latin-1.
 - Our source tree follows subsystems, not these files (decided
-  2026-11-23, `docs/source_layout_plan.md`); the original file of each
+  2026-11-23, `docs/history/source_layout_plan.md`); the original file of each
   function is the `source_file` column of `re/functions.csv`.
 
 ## Class structure (RTTI)

@@ -47,14 +47,9 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "watcom/vector_lifetime.h"
 
 #include <cstddef>
@@ -63,53 +58,10 @@
 #include <cstdio>
 #include <string>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(
-    watcom::VectorBase* self, void*, std::int32_t index);  // game/net/menu_shared_data.cpp
-void NoOp();             // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(
-    watcom::VectorBase* self, void*, std::uint32_t n);  // game/net/menu_shared_data.cpp
-void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self, void*,
-                                                         const s3re::watcom::VectorBase* other);  // game/net/net_small.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ConnectionShortcutVector_CopyPart(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_sessions.cpp
-std::uint32_t __fastcall ElementVectorDestructor_468420(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_sessions.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
-constexpr std::uintptr_t kGetConnections = 0x005bbb00;    // DirectX::CGameNetSession::GetConnections
-constexpr std::uintptr_t kVectorResize = 0x004685b0;      // WCValOrderedVector<CConnectionShortcut>::resize
-constexpr std::uintptr_t kVectorAssign = 0x00472ad0;      // ConnectionShortcutVector_Assign
-constexpr std::uintptr_t kIndexCheck = 0x004684c0;        // the checked operator[]: the index
-constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;    // CConnectionShortcut::operator=
-constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;    // the library's (empty) error hook
-constexpr std::uintptr_t kDPConnect = 0x005c07f0;         // DirectX::CDirectPlay::DPConnect
-constexpr std::uintptr_t kReleasePlay = 0x005c2030;       // releases the IDirectPlay4A at +4
-constexpr std::uintptr_t kSessionConnect = 0x005bb810;    // DirectX::CGameNetSession::Connect
-constexpr std::uintptr_t kGetCaps = 0x005c0a20;           // DirectX::CDirectPlay::DPGetCaps
-constexpr std::uintptr_t kVectorCopyPart = 0x00473120;    // WCValOrderedVector<CConnectionShortcut>::CopyPart
-constexpr std::uintptr_t kOrderedDestroy = 0x004627b0;    // ~WCValOrderedVector<CConnectionShortcut> (unwinding)
-constexpr std::uintptr_t kBareDestroy = 0x00472b10;       // ~WCBareVectorBase<CConnectionShortcut> (unwinding)
-
-constexpr std::uint32_t kShortcutBytes = 0x40;
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::int32_t kProtocolVersion = 4;  // IDirectPlay4
 constexpr std::uint32_t kCapsBytes = 0x28;
 constexpr std::uint32_t kGetCapsGuaranteed = 1;        // DPGETCAPS_GUARANTEED
@@ -126,303 +78,50 @@ struct DpCaps {  // DPCAPS
 };
 static_assert(sizeof(DpCaps) == kCapsBytes);
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
-// Element `i` through the checked operator[].
-framework::CConnectionShortcut* ElementAt(VectorBase* list, std::uint32_t i) {
-    const std::uint32_t index = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
-        list, nullptr, i);
-    return static_cast<framework::CConnectionShortcut*>(list->data) + index;
-}
-
-bool IsProvider(framework::CConnectionShortcut* element, const void* guid) {
-    return std::memcmp(element->GetServiceProvider(), guid, sizeof(framework::Guid)) == 0;
-}
-
-// The inlined WCValOrderedVector::removeAt (0x46fd74..0x46fde4).
-void RemoveAt(VectorBase* list, std::uint32_t i) {
-    if (list->length == 0) {
-        watcom::ErrorHook(list);
-        return;
-    }
-    for (std::int32_t j =
-             static_cast<std::int32_t>(S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
-                 list, nullptr, i));
-         j < static_cast<std::int32_t>(list->length - 1); ++j) {
-        framework::CConnectionShortcut* const at = static_cast<framework::CConnectionShortcut*>(list->data) + j;
-        at->Assign(at + 1);
-    }
-    framework::CConnectionShortcut* const last =
-        static_cast<framework::CConnectionShortcut*>(list->data) + (list->length - 1);
-    framework::DestructorOf(last).DeletingDestructor(0);
-    --list->length;
-    --list->filled;
+bool IsProvider(framework::CConnectionShortcut& connection, const void* guid) {
+    return std::memcmp(connection.GetServiceProvider(), guid, sizeof(framework::Guid)) == 0;
 }
 
 }  // namespace
 
-using GetUsableConnectionsFn = VectorBase*(__fastcall*)(net::NetSession* self, void* edx, VectorBase* result);
-VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void* edx, VectorBase* result);
-
-S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_GetUsableConnections),
-          Original_CNetSession_GetUsableConnections, CNetSession_GetUsableConnections);
+S3RE_METHOD(0x0046fca0, net::NetSession::GetUsableConnections);
 
 // Purpose: The connection types (DirectPlay service providers) the
 // multiplayer menu offers: the system's list without modem and serial
 // connections and, without DirectPlay 4's own protocol, without providers
 // that can't send guaranteed messages.
-VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
-    VectorBase list;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list, kLocalCapacity, kLocalGrow);
-    framework::UndoOnUnwind(  // state 1
-        [&] {
-            bool connected = false;
-            const watcom::VectorBase* const from = self->GetConnections();
-            if (&list != from) {
-                S3RE_CALL(kVectorResize, WCValOrderedVector_CConnectionShortcut_resize)(
-                    &list, nullptr, 0);
-                S3RE_CALL(kVectorAssign, ConnectionShortcutVector_Assign)(&list, nullptr, from);
-            }
-            // 0x46fd0f: no modem or serial connections.
-            for (std::uint32_t i = 0; i < list.length;) {
-                if (IsProvider(ElementAt(&list, i), &g_dpspGuidModem) || IsProvider(ElementAt(&list, i), &g_dpspGuidSerial)) {
-                    RemoveAt(&list, i);
-                } else {
-                    ++i;
-                }
-            }
-            // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-            auto* const directPlay = self;
-            if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
-                if (directPlay->play == nullptr) {
-                    connected = true;
-                    self->DPConnect();
-                }
-                for (std::uint32_t i = 0; i < list.length;) {
-                    self->Connect(ElementAt(&list, i));
-                    DpCaps caps{};
-                    caps.size = kCapsBytes;
-                    self->DPGetCaps(&caps, kGetCapsGuaranteed);
-                    if ((caps.flags & kCapsGuaranteedSupported) != 0) {
-                        ++i;
-                    } else {
-                        RemoveAt(&list, i);
-                    }
-                }
-                if (connected) {
-                    self->DPDisconnect();
-                }
-            }
-            // 0x46fefb: the result built as a copy of the local.
-            watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(result, 0, 0);
-            framework::UndoOnUnwind(  // state 2
-                [&] {
-                    S3RE_CALL(kVectorCopyPart, watcom::ConnectionShortcutVector_CopyPart)(
-                        result, nullptr,
-                        &list);
-                },
-                [&] {
-                    S3RE_CALL(kBareDestroy, watcom::ElementVectorDestructor_472b10)(
-                        result, nullptr);
-                });
-            result->grow = list.grow;
-            result->length = result->data != 0 ? list.length : 0;
-        },
-        [&] {
-            S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
-                &list, nullptr);
-        });
-    framework::UndoOnUnwind(  // state 0 (the result built)
-        [&] {
-            watcom::DestroyVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list);
-        },
-        [&] {
-            S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
-                result, nullptr);
-        });
-    return result;
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the scene kit (test/scene.h). The session at kSession, its
-// connection list (what GetConnections returns) at kList with up to 8
-// elements at kListBlock (service providers: modem, serial or others; the
-// fake thiscall vtable, whose slot 0 records the destruction). The
-// containers' members that copy or free elements are stubs (their effects
-// copy the header fields), the checked operator[] and GetServiceProvider
-// run. DPGetCaps' flags come from the case; in some cases (c5) its n-th
-// call throws a game exception (the vector destructors the unwinding calls
-// are recording stubs, scene::Run catches the exception).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using test::scene::Get32;
-using test::scene::Put32;
-using test::scene::SceneAt;
-using test::scene::ScenePtr;
-
-constexpr std::size_t kSession = 0x000;
-constexpr std::size_t kList = 0x100;
-constexpr std::size_t kResult = 0x140;
-constexpr std::size_t kListBlock = 0x200;  // 8 elements of 0x40 bytes
-constexpr std::size_t kElements = 8;
-
-std::uint32_t g_capsFlags = 0;  // the bits DPGetCaps returns, one per call (rotated)
-int g_capsThrowAt = -1;         // the DPGetCaps call that throws (-1: none; c5)
-int g_capsCalls = 0;
-
-// The header fields of a vector as the stubbed copies leave them: the
-// source's block, capacity, filled, length and grow.
-void CopyHeader(std::uint32_t to, std::uint32_t from) {
-    auto* const target = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(to));
-    const auto* const source = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(from));
-    target->data = source->data;
-    target->capacity = source->capacity;
-    target->filled = source->filled;
-    target->length = source->data != 0 ? source->length : 0;
-    target->grow = source->grow;
-}
-
-std::uint32_t Raw(game::CGameData* world, std::uint32_t self) {
-    return self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    stubs.Install<0, kGetConnections>([](game::CGameData*, std::uint32_t, const std::uint32_t*) {
-        return SceneAt(kList);
-    });
-    stubs.Install<1, kVectorResize>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return 1u; });
-    stubs.Install<1, kVectorAssign>([](game::CGameData* world, std::uint32_t self, const std::uint32_t* args) {
-        CopyHeader(Raw(world, self), args[0]);
-        return Raw(world, self);
-    });
-    stubs.Install<1, kVectorCopyPart>([](game::CGameData* world, std::uint32_t self, const std::uint32_t* args) {
-        CopyHeader(Raw(world, self), args[0]);
-        return Raw(world, self);
-    });
-    stubs.Install<1, kShortcutAssign>([](game::CGameData* world, std::uint32_t self, const std::uint32_t* args) {
-        // The provider GUID and a tag move down (enough to see the order).
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Raw(world, self) + 4)),
-                    reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[0] + 4)), 20);
-        return Raw(world, self);
-    });
-    stubs.Install<0, kEmptyErrorHook>();
-    stubs.Install<0, kDPConnect>();
-    stubs.Install<0, kReleasePlay>();
-    stubs.Install<1, kSessionConnect>();
-    stubs.Install<2, kGetCaps>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
-        if (g_capsCalls++ == g_capsThrowAt) {
-            static std::uint32_t value = 0x7e57;
-            msvc6::ThrowObject(&value, throw_info::kInt);
-        }
-        auto* const caps = reinterpret_cast<DpCaps*>(static_cast<std::uintptr_t>(args[0]));
-        caps->flags |= (g_capsFlags & 1) != 0 ? kCapsGuaranteedSupported : 0x80;
-        g_capsFlags = (g_capsFlags >> 1) | (g_capsFlags << 31);
-        return 0u;
-    });
-    stubs.Install<0, kOrderedDestroy>();  // (only while unwinding)
-    stubs.Install<0, kBareDestroy>();
-}
-
-void Setup(test::Rng& rng) {
-    Put32(kSession + 4, rng.Chance(1, 3) ? 0 : rng.Next32());
-    static const std::int32_t kVersions[] = {0, 2, 3, 4, 4, 4, 5, -1};
-    Put32(kSession + 0xc, static_cast<std::uint32_t>(kVersions[rng.Below(8)]));
-    const std::uint32_t count = rng.Chance(1, 8) ? 0 : rng.Below(kElements + 1);
-    Put32(kList + 8, rng.Chance(1, 10) ? 0 : SceneAt(kListBlock));
-    Put32(kList + 0xc, kElements);
-    Put32(kList + 0x10, count);
-    Put32(kList + 0x14, count);
-    for (std::size_t i = 0; i < kElements; ++i) {
-        const std::size_t element = kListBlock + kShortcutBytes * i;
-        Put32(element, test::scene::ThisVtableAddress());
-        const std::uint32_t roll = rng.Below(4);
-        const std::uintptr_t guid = roll == 0 ? kGuidModem : roll == 1 ? kGuidSerial : 0;
-        if (guid != 0) {
-            std::memcpy(ScenePtr(element + 4), reinterpret_cast<const void*>(guid), 16);
-            if (rng.Chance(1, 6)) {
-                ScenePtr(element + 4)[rng.Below(16)] ^= 1;  // nearly the GUID
-            }
+watcom::WCValOrderedVector<framework::CConnectionShortcut> net::NetSession::GetUsableConnections() {
+    watcom::WCValOrderedVector<framework::CConnectionShortcut> list = GetConnections();
+    // 0x46fd0f: no modem or serial connections.
+    for (std::uint32_t i = 0; i < list.length;) {
+        if (IsProvider(list[i], &g_dpspGuidModem) || IsProvider(list[i], &g_dpspGuidSerial)) {
+            list.RemoveAt(static_cast<std::int32_t>(i));
+        } else {
+            ++i;
         }
     }
-}
-
-using Fn = GetUsableConnectionsFn;
-
-int Compare(test::Context& ctx, Fn ours, int cases) {
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(0x00, 1);
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        Setup(rng);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        const std::uint32_t caps = rng.Next32();
-        const int throwAt = rng.Chance(1, 4) ? static_cast<int>(rng.Below(4)) : -1;
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](Fn fn) {
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            g_capsFlags = caps;
-            g_capsThrowAt = throwAt;
-            g_capsCalls = 0;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    return Word(fn(test::AnyPointer(SceneAt(kSession)), nullptr,
-                                   reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(SceneAt(kResult)))));
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_CNetSession_GetUsableConnections);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "GetUsableConnections", i)) {
-            ++failures;
-            for (const auto* r : {&a, &b}) {
-                std::string line;
-                for (const test::StubCall& c : r->stubs) {
-                    char t[64];
-                    std::snprintf(t, sizeof(t), " %x:%x:%x", static_cast<unsigned>(c.callee), c.self, c.args[0]);
-                    line += t;
-                }
-                ctx.Fail(__FILE__, __LINE__, "DBG%s", line.c_str());
+    // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
+    if (static_cast<std::int32_t>(version) < kProtocolVersion) {
+        const bool connected = play == nullptr;
+        if (connected) {
+            DPConnect();
+        }
+        for (std::uint32_t i = 0; i < list.length;) {
+            Connect(list[i]);
+            DpCaps caps{};
+            caps.size = kCapsBytes;
+            DPGetCaps(&caps, kGetCapsGuaranteed);
+            if ((caps.flags & kCapsGuaranteedSupported) != 0) {
+                ++i;
+            } else {
+                list.RemoveAt(static_cast<std::int32_t>(i));
             }
         }
-    }
-    return failures;
-}
-
-// Wrong: the serial connections stay.
-VectorBase* __fastcall WrongKeepsSerial(net::NetSession* self, void* edx, VectorBase* result) {
-    const auto* const list = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(SceneAt(kList)));
-    for (std::uint32_t i = 0; i < kElements && list->data != 0; ++i) {
-        std::uint8_t* const guid = static_cast<std::uint8_t*>(list->data) + kShortcutBytes * i + 4;
-        if (std::memcmp(guid, reinterpret_cast<const void*>(kGuidSerial), 16) == 0) {
-            guid[15] ^= 0x80;
+        if (connected) {
+            DPDisconnect();
         }
     }
-    return CNetSession_GetUsableConnections(self, edx, result);
+    return list;
 }
-
-}  // namespace
-
-S3RE_TEST(NetSessionConnections_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetSession_GetUsableConnections, 3000), 0);
-}
-
-S3RE_TEST(NetSessionConnections_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongKeepsSerial, 500) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

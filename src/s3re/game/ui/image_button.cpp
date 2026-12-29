@@ -16,39 +16,24 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
 
+// Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
 ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t gfxFile,
                                std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
-    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCImageButton)), CButton(*place, isToggle) {
-    S3RE_PART_FUNCTION(CImageButton_ConstructPart, 36);
-    S3RE_ORIGINAL_VTABLE(this, kCImageButton);
-    S3RE_ORIGINAL_VTABLE(Element(), kCImageButton_element);
+    : CButton(*place, isToggle) {
     file = gfxFile;
     normal = normalFrame;
     pressed = pressedFrame;
     hover = hoverFrame;
 }
 
-S3RE_CONSTRUCT_PART(ui::CImageButton, CImageButton_ConstructPart, const PixelRect* place, std::uint32_t isToggle,
-                    std::uint32_t gfxFile, std::uint32_t normalFrame, std::uint32_t pressedFrame,
-                    std::uint32_t hoverFrame, std::uint32_t mostDerived);
 
-// Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
-s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const PixelRect* rect, std::uint32_t toggle,
-                                                 std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
-                                                 std::uint32_t hover, std::uint32_t mostDerived) {
-    return CImageButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, file, normal, pressed, hover, mostDerived);
-}
-
-using ImageButtonConstructFn = decltype(&CImageButton_Construct);
-S3RE_HOOK(0x0041abe0, CImageButton_Construct, ImageButtonConstructFn, Original_CImageButton_Construct,
-          CImageButton_Construct);
+S3RE_METHOD(0x0041abe0, ui::CImageButton::CImageButton);
 
 }  // namespace s3re::game

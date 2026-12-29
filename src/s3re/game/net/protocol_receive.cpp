@@ -111,26 +111,19 @@
 // 0x68d4d0) then destroys the blocks (0x6014b0) and vMsgs (0x609940), as
 // ours does in __finally blocks. A null exception pointer is not deleted.
 
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/socket_address.h"
 #include "game/tables.h"
-#include "hooks.h"
-#include "msvc6/dynamic_cast.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -138,47 +131,16 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-namespace rtti {
-struct TypeDescriptor;
-}  // namespace rtti
-}  // namespace s3re::msvc6
+// Our replacements called here.
 namespace s3re::game {
-void* __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
-                                                           const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t x);  // game/net/protocol_players.cpp
-void* __fastcall Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
-    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(
-    void*, void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
+std::uint32_t Lobby_MessagesHaveOnlyIds0And1(
+    void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                       std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_609f50(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(::s3re::watcom::VectorBase* self, void*,
-                                                       const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
-std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_5de270(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self,
+                                            std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
+                                            std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -191,32 +153,7 @@ using lobby_protocol::MessageVector;
 
 using lobby_protocol::LobbyProtocol;
 
-constexpr std::uintptr_t kHasPlayer = 0x00608ee0;          // CLobbyProtocol::HasPlayer(key) -> AL
-constexpr std::uintptr_t kGetPlayer = 0x00609010;          // CLobbyProtocol::GetPlayer(key) -> CPlayerProtocol*
-constexpr std::uintptr_t kIsClosedOrIdle = 0x00604980;     // CPlayerProtocol::IsClosedOrIdle() -> AL
-constexpr std::uintptr_t kMessagesAssign = 0x0060a2f0;     // WCValOrderedVector<CLMGeneric>::operator=
-constexpr std::uintptr_t kMessagesBareDestroy = 0x0060a630;  // ~WCBareVectorBase<CLMGeneric>
-constexpr std::uintptr_t kMessagesUnwind = 0x00609940;     // ~WCValOrderedVector<CLMGeneric> (unwinding)
-constexpr std::uintptr_t kIndexCheck = 0x0060a390;         // WCValOrderedVector<CLMGeneric>::IndexCheck(i)
-constexpr std::uintptr_t kIdsAssign = 0x005de1a0;          // DwordVector_AssignFull
-constexpr std::uintptr_t kIdsBareDestroy = 0x005de2d0;     // ~WCBareVectorBase<unsigned int>
-constexpr std::uintptr_t kIdsSortedDestroy = 0x005de270;   // ~WCBareVectorBase<unsigned int> (sorted base)
-constexpr std::uintptr_t kIdsUnwind = 0x00457a10;          // ~WCValSortedVector<unsigned int> (unwinding)
-constexpr std::uintptr_t kMessagesResize = 0x0060b1c0;     // WCValOrderedVector<CLMGeneric>::resize(n)
-constexpr std::uintptr_t kMessagesCopy = 0x0060a350;       // copy the contents of another vector
-constexpr std::uintptr_t kMessagesBareResize = 0x0060a1d0; // bare_resize(n)
-constexpr std::uintptr_t kOrderedBareDestroy = 0x0060a590; // ~WCBareVectorBase<CLMGeneric> (ordered base)
-constexpr std::uintptr_t kReceiveMinMissing = 0x006095b0;  // CLobbyProtocol::OnMinMissingAcknowledge(key, msg)
-constexpr std::uintptr_t kAcknowledgeIds = 0x00609420;     // CLobbyProtocol::AcknowledgeMessageIds(key, msg)
-constexpr std::uintptr_t kReceiveClose = 0x006095e0;       // CLobbyProtocol::OnCloseConnection(key, msg)
-constexpr std::uintptr_t kOnOpenConnection = 0x00609600;   // CLobbyProtocol::OnOpenConnection(key, msg, accept)
-constexpr std::uintptr_t kTakeInSequence = 0x00605a40;     // CPlayerProtocol::TakeInSequence(id)
-constexpr std::uintptr_t kAcknowledgeUpTo = 0x00605d90;    // CPlayerProtocol::AcknowledgeUpTo(id)
-
 // The listener's (Lobby::CLMMessageHandler) slots.
-constexpr std::uint32_t kSlotFilterBegin = 1;  // FilterMessageBegin(msg)
-constexpr std::uint32_t kSlotFilter = 2;       // FilterMessage(msg, const CLMGeneric*)
-constexpr std::uint32_t kSlotFilterEnd = 3;    // FilterMessageEnd(msg)
 
 // Message ids (the first header byte).
 constexpr std::uint8_t kIdAcknowledge = 0;        // CLMAcknowledgeMessages
@@ -226,9 +163,6 @@ constexpr std::uint8_t kIdAdjustTimeout = 254;    // CLMAdjustConnectionTimeout
 constexpr std::uint8_t kIdOpenConnection = 255;   // CLMOpenConnection
 constexpr std::uint32_t kGuaranteedFirstId = 1;   // the message id an open connection must come with
 
-constexpr std::uint32_t kIdListCapacity = 10;
-constexpr std::uint32_t kIdListGrow = 5;
-
 constexpr std::int32_t kLineNotClosed = 1979;
 constexpr std::int32_t kLineFilterBegin = 1983;
 constexpr std::int32_t kLineNeedsProtocol = 2010;
@@ -237,31 +171,18 @@ constexpr std::int32_t kLineFilterEnd = 2017;
 constexpr std::int32_t kLineGuaranteed = 1910;
 constexpr std::int32_t kLineFirstIdIs1 = 1911;
 
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
-#if S3RE_WITH_TESTS
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
 bool Low(std::uint32_t al) {
     return static_cast<std::uint8_t>(al) != 0;
 }
 
-bool HasPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
+bool KnowsPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     return Low(self->HasPlayer(key));
-}
-
-lobby_protocol::PlayerProtocol* GetPlayer(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
-    return self->GetPlayer(key);
 }
 
 // &vMsgs[i]: the index check, then the element (the block re-read).
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
-    const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-        messages->Plain(), nullptr, i);
+    const std::uint32_t index = watcom::LobbyMessageVector_IndexCheck(
+        messages->Plain(), i);
     return &(*messages)[index];
 }
 
@@ -271,61 +192,26 @@ std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
 
 // vMsgs = msg->GetMessages(), through a temporary vector.
 void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
-    msvc6::ObjectBytes<MessageVector> temporary;
-    const auto* result =
-        msg->GetMessages(temporary->Plain());
-    S3RE_TRY {
-        S3RE_CALL(kMessagesAssign, Lobby_MessageVector_Assign_60a2f0)(messages->Plain(), nullptr, result);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(
-                temporary->Plain(), nullptr);
-        }
-    } S3RE_END;
-    S3RE_CALL(kMessagesBareDestroy, watcom::ElementVectorDestructor_60a630)(
-        temporary->Plain(), nullptr);
+    *messages = msg->GetMessages();
 }
 
 // 0x608627..0x6086b3: an acknowledgement's id list, read and dropped.
 void ReadIdList(framework::CLMGeneric* message) {
-    msvc6::ObjectBytes<IdVector> ids;
-    ::new (ids.get()) IdVector(kIdListCapacity, kIdListGrow);
-    S3RE_TRY {
-        msvc6::ObjectBytes<IdVector> read;
-        const VectorBase* const result = message->ReadDwordList(read->Plain());
-        S3RE_TRY {
-            S3RE_CALL(kIdsAssign, watcom::DwordVector_AssignFull_5de1a0)(
-                ids->Plain(), nullptr, result);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(
-                    read->Plain(), nullptr);
-            }
-        } S3RE_END;
-        S3RE_CALL(kIdsBareDestroy, watcom::VectorDestructor_5de2d0)(read->Plain(), nullptr);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(ids->Plain(), nullptr);
-        }
-    } S3RE_END;
-    S3RE_CALL(kIdsSortedDestroy, watcom::VectorDestructor_5de270)(ids->Plain(), nullptr);
+    message->ReadDwordList();
 }
 
 }  // namespace
-
-using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
-                                                         MessageVector* messages);
 
 // Purpose: Checks a block of messages a lobby player sent before it is
 // processed: the player's connection must be open, the message handler must
 // accept the block and each message, and a player without a protocol may
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
-void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::SocketAddress* key,
                                                                   framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages) {
-    const auto* const p = self;
-    if (HasPlayer(self, key) &&
-        Low(GetPlayer(self, key)->IsClosedOrIdle())) {
+    const auto* const p = this;
+    if (KnowsPlayer(this, key) &&
+        Low(GetPlayer(key)->IsClosedOrIdle())) {
         protocol::CheckFailed(texts::kProtocolNotClosed, kLineNotClosed);
     }
     if (!Low(p->listener->FilterMessageBegin(msg))) {
@@ -333,7 +219,7 @@ void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyPr
     }
     TakeMessages(msg, messages);
     for (std::uint32_t i = 0; i < messages->length; ++i) {
-        if (!HasPlayer(self, key)) {
+        if (!KnowsPlayer(this, key)) {
             // 0x6085c9..0x608882: ids 0 and 3 need the player's protocol
             // (the id is fetched again for every test, as the original does).
             const bool refused = IdAt(messages, i) == kIdAcknowledge || IdAt(messages, i) == kIdCloseConnection;
@@ -355,57 +241,36 @@ void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyPr
     }
 }
 
-S3RE_HOOK(0x006081b0, Lobby_CLobbyProtocol_FilterReceivedBlock,decltype(&Lobby_CLobbyProtocol_FilterReceivedBlock),
-          Original_Lobby_CLobbyProtocol_FilterReceivedBlock, Lobby_CLobbyProtocol_FilterReceivedBlock);
+S3RE_METHOD(0x006081b0, lobby_protocol::LobbyProtocol::FilterReceivedBlock);
 
 namespace {
 
 // 0x607a07..0x607a51: vMsgs = msg->GetMessages().
 void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
-    msvc6::ObjectBytes<MessageVector> temporary;
-    auto* const result =
-        msg->GetMessages(temporary->Plain());
-    S3RE_TRY {
-        if (messages->Plain() != result) {
-            S3RE_CALL(kMessagesResize, Lobby_MessageVector_Resize_60b1c0)(messages->Plain(), nullptr, 0);
-            S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(messages->Plain(), nullptr, result);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(
-                temporary->Plain(), nullptr);
-        }
-    } S3RE_END;
-    S3RE_CALL(kOrderedBareDestroy, watcom::ElementVectorDestructor_60a590)(
-        temporary->Plain(), nullptr);
+    *messages = msg->GetMessages();
 }
 
 // 0x607b88..0x607c03: the dispatch's own checked index of vMsgs[*i].
 framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t i) {
     const std::uint32_t index = watcom::CheckedIndex(messages->Plain(), static_cast<std::int32_t>(i), [messages] {
-        return S3RE_CALL(kMessagesBareResize, watcom::LobbyMessageVector_BareResize)(
-            messages->Plain(), nullptr, 1);
+        return watcom::LobbyMessageVector_BareResize(
+            messages->Plain(), 1);
     });
     return &(*messages)[index];
 }
 
 }  // namespace
 
-using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, void* msg,
-                                                         MessageVector* messages, std::uint32_t haveMessages,
-                                                         std::uint32_t updatePlayer, std::uint32_t* index,
-                                                         std::uint32_t deliver);
-
 // Purpose: Hands the messages of a block received from a lobby player to
 // the protocol (acknowledgements, close and open requests) or, when
 // delivering, to the message handler; afterwards the player's protocol
 // learns the block's sequence number and acknowledgement.
-void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::HandleBlockMessages(s3re::game::lobby::SocketAddress* key,
                                                                   s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages,
                                                                   std::uint32_t haveMessages,
                                                                   std::uint32_t updatePlayer, std::uint32_t* index,
                                                                   std::uint32_t deliver) {
-    const auto* const p = self;
+    const auto* const p = this;
     const bool delivering = Low(deliver);
     bool minMissingSeen = false;
     std::uint32_t minMissing = 0;  // (read only after an id 1 message set it)
@@ -416,18 +281,17 @@ void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyPr
     for (*index = 0; *index < messages->length; ++*index) {
         switch (IdAt(messages, *index)) {
         case kIdMinMissing:
-            self->OnMinMissingAcknowledge(key,
-                                          MessageAt(messages, *index));
+            OnMinMissingAcknowledge(key,
+                                    MessageAt(messages, *index));
             minMissing = (MessageAt(messages, *index))->GetDwordPayload();
             minMissingSeen = true;
             break;
         case kIdAcknowledge:
-            S3RE_CALL(kAcknowledgeIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds)(
-                self, nullptr, key, MessageAt(messages, *index));
+            AcknowledgeMessageIds(key, MessageAt(messages, *index));
             break;
         case kIdCloseConnection:
             if (delivering) {
-                self->OnCloseConnection(key, MessageAt(messages, *index));
+                OnCloseConnection(key, MessageAt(messages, *index));
             }
             break;
         case kIdAdjustTimeout:
@@ -445,7 +309,7 @@ void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyPr
                 protocol::CheckFailedFormatted(texts::kMsgIdIs1, kLineFirstIdIs1, texts::kOpenConnectionNeedsId1,
                                                firstId);
             }
-            self->OnOpenConnection(key, MessageAt(messages, *index), deliver);
+            OnOpenConnection(key, MessageAt(messages, *index), deliver);
             break;
         default:
             if (delivering) {
@@ -454,74 +318,28 @@ void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyPr
             break;
         }
     }
-    if (Low(updatePlayer) && HasPlayer(self, key)) {
+    if (Low(updatePlayer) && KnowsPlayer(this, key)) {
         if (firstId != 0) {
-            GetPlayer(self, key)->TakeInSequence(firstId);
+            GetPlayer(key)->TakeInSequence(firstId);
         }
         if (minMissingSeen) {
-            GetPlayer(self, key)->AcknowledgeUpTo(minMissing);
+            GetPlayer(key)->AcknowledgeUpTo(minMissing);
         }
     }
 }
 
-S3RE_HOOK(0x006079d0, Lobby_CLobbyProtocol_HandleBlockMessages,decltype(&Lobby_CLobbyProtocol_HandleBlockMessages),
-          Original_Lobby_CLobbyProtocol_HandleBlockMessages, Lobby_CLobbyProtocol_HandleBlockMessages);
+S3RE_METHOD(0x006079d0, lobby_protocol::LobbyProtocol::HandleBlockMessages);
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kFilterReceivedBlock = 0x006081b0;  // CLobbyProtocol::FilterReceivedBlock
-constexpr std::uintptr_t kHandleBlockMessages = 0x006079d0;  // CLobbyProtocol::HandleBlockMessages
-constexpr std::uintptr_t kOnlyIds0And1 = 0x00608080;        // Lobby_MessagesHaveOnlyIds0And1(&vMsgs) -> AL
-constexpr std::uintptr_t kReceiveBlock = 0x00605970;        // CPlayerProtocol::ReceiveBlock(block, flag) -> AL
-constexpr std::uintptr_t kTakeNextBlock = 0x00605840;       // CPlayerProtocol::TakeNextBlock(out) -> AL
-constexpr std::uintptr_t kGetState = 0x00606570;            // CPlayerProtocol::GetState()
-constexpr std::uintptr_t kSetClosed = 0x00604780;           // CPlayerProtocol::SetClosed()
-constexpr std::uintptr_t kIsIdle = 0x00606550;              // CPlayerProtocol::IsIdle_606550() -> AL
-constexpr std::uintptr_t kHoldBackFrom = 0x00605600;        // CPlayerProtocol::HoldBackMessagesFrom(block, index)
-constexpr std::uintptr_t kAddressText = 0x005ecee0;         // Lobby::CSocketAddress::GetText(result, withPort)
 
 constexpr std::uint32_t kMessagesCapacity = 10;      // vMsgs' inlined constructor
 constexpr std::uint32_t kMessagesGrow = 5;
 constexpr std::int32_t kStateOpening = 1;            // CPlayerProtocol::GetState(): still opening, not closed on errors
 constexpr std::uint32_t kWithPort = 1;
 
-constexpr char kCDataErrorPointerName[] = ".PAVCDataError@priv@Lobby@@";
-constexpr char kCSyncErrorPointerName[] = ".PAVCSyncError@priv@Lobby@@";
-constexpr char kCReparseErrorPointerName[] = ".PAVCReparseError@priv@Lobby@@";
-
-enum class CaughtKind { None, DataError, SyncError, Reparse };
-
-struct Caught {
-    CaughtKind kind = CaughtKind::None;
-    framework::CException* object = nullptr;
-};
-
-// The try block's catch clauses, in the original's order (FuncInfo 0x68d4d0).
-int CatchProtocolError(msvc6::Thrown record, Caught* caught) {
-    struct Clause {
-        const msvc6::rtti::TypeDescriptor* descriptor;
-        const char* name;
-        CaughtKind kind;
-    };
-    const Clause clauses[] = {
-        {type_descriptor::kCDataErrorPointer, kCDataErrorPointerName, CaughtKind::DataError},
-        {type_descriptor::kCSyncErrorPointer, kCSyncErrorPointerName, CaughtKind::SyncError},
-        {type_descriptor::kCReparseErrorPointer, kCReparseErrorPointerName, CaughtKind::Reparse},
-    };
-    for (const Clause& clause : clauses) {
-        const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
-        if (match.matched) {
-            caught->kind = clause.kind;
-            caught->object = match.object;
-            return msvc6::kCaught;
-        }
-    }
-    return msvc6::kNotCaught;
-}
-
-// The receive loop's state (the original's frame).
+// The locals of ReceiveData.
 struct ReceiveFrame {
     lobby_protocol::LobbyProtocol* self;
     lobby::SocketAddress* key;
@@ -533,14 +351,14 @@ struct ReceiveFrame {
 };
 
 std::uint32_t PlayerState(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
-    return GetPlayer(self, key)->GetState();
+    return self->GetPlayer(key)->GetState();
 }
 
 // 0x607862..0x60788c / 0x6078e9..0x607907: unless the player is still opening (state 1),
 // its protocol is closed.
 void CloseUnlessOpening(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
-        GetPlayer(self, key)->SetClosed();
+        self->GetPlayer(key)->SetClosed();
     }
 }
 
@@ -557,15 +375,15 @@ void ReceiveOnce(ReceiveFrame* f) {
     f->self
         ->FilterReceivedBlock(f->key, f->block, f->messages);
     const auto onlyAcks = static_cast<std::uint8_t>(
-        S3RE_CALL(kOnlyIds0And1, Lobby_MessagesHaveOnlyIds0And1)(f->self, nullptr, f->messages));
-    const bool takeSequence = !HasPlayer(f->self, f->key) && onlyAcks == 0;
+        Lobby_MessagesHaveOnlyIds0And1(f->self, f->messages));
+    const bool takeSequence = !KnowsPlayer(f->self, f->key) && onlyAcks == 0;
     std::uint8_t deliver = 1;
-    if (HasPlayer(f->self, f->key)) {
+    if (KnowsPlayer(f->self, f->key)) {
         deliver = static_cast<std::uint8_t>(
-            GetPlayer(f->self, f->key)
+            f->self->GetPlayer(f->key)
                 ->ReceiveBlock(f->block, onlyAcks));
         f->tookBlock = true;
-        while (Low(GetPlayer(f->self, f->key)
+        while (Low(f->self->GetPlayer(f->key)
                        ->TakeNextBlock(f->held))) {
             HandleMessages(f, f->held, false, false, 1);
         }
@@ -577,636 +395,67 @@ void ReceiveOnce(ReceiveFrame* f) {
 
 // 0x60773a..0x60789e: catch (CDataError*).
 void OnDataError(ReceiveFrame* f) {
-    lobby::SocketAddress* const address = msvc6::DynamicCast<lobby::SocketAddress>(
-        f->key, type_descriptor::kLobbyCAddress,
-        type_descriptor::kLobbyCSocketAddress);
+    lobby::SocketAddress* const address = dynamic_cast<lobby::SocketAddress*>(f->key);
     String text;
     const auto* const result = address->GetText(&text, kWithPort);
     const char* const chars = result->ptr != nullptr ? result->ptr : g_stringNullBuffer.get();
-    GameDebugLog(texts::kGotDataError, chars, f->index);
-    text.Destroy();
-    if (HasPlayer(f->self, f->key)) {
-        GameDebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
+    DebugLog(texts::kGotDataError, chars, f->index);
+    if (KnowsPlayer(f->self, f->key)) {
+        DebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
-    if (HasPlayer(f->self, f->key)) {
+    if (KnowsPlayer(f->self, f->key)) {
         CloseUnlessOpening(f->self, f->key);
     }
 }
 
 // 0x6078a4..0x607919: catch (CSyncError*).
 void OnSyncError(ReceiveFrame* f) {
-    if (!HasPlayer(f->self, f->key)) {
+    if (!KnowsPlayer(f->self, f->key)) {
         return;
     }
     if (!f->tookBlock &&
-        !Low(GetPlayer(f->self, f->key)->IsIdle_606550())) {
-        GetPlayer(f->self, f->key)
+        !Low(f->self->GetPlayer(f->key)->IsIdle_606550())) {
+        f->self->GetPlayer(f->key)
             ->HoldBackMessagesFrom(f->block, f->index);
         return;
     }
     CloseUnlessOpening(f->self, f->key);
 }
 
-// One pass of the loop: the try block and its catches; true when a
+// One pass of the loop: the try block and its catches (in the original's order, FuncInfo 0x68d4d0); true when a
 // CReparseError asks for another pass.
 bool ReceivePass(ReceiveFrame* f) {
-    Caught caught;
-    S3RE_TRY_CATCH {
+    try {
         ReceiveOnce(f);
-    } S3RE_CATCH(CatchProtocolError(S3RE_THROWN, &caught)) {
-        switch (caught.kind) {
-        case CaughtKind::DataError: OnDataError(f); break;
-        case CaughtKind::SyncError: OnSyncError(f); break;
-        default: break;
-        }
-        msvc6::DeleteCaughtException(caught.object);
-        return caught.kind == CaughtKind::Reparse;
-    } S3RE_CATCH_END
+    } catch (lobby::CDataError* exception) {
+        OnDataError(f);
+        delete exception;
+    } catch (lobby::CSyncError* exception) {
+        OnSyncError(f);
+        delete exception;
+    } catch (lobby::CReparseError* exception) {
+        delete exception;
+        return true;
+    }
     return false;
 }
 
-// 0x60794d..0x6079b0: the two blocks and vMsgs destroyed.
-void DestroyLocals(ReceiveFrame* f) {
-    f->held->Destroy();
-    f->block->Destroy();
-    watcom::DestroyInPlace(f->messages);
-}
-
-void RunReceive(ReceiveFrame* f) {
-    bool completed = false;
-    S3RE_TRY {
-        while (ReceivePass(f)) {
-        }
-        completed = true;
-    } S3RE_FINALLY {
-        if (!completed) {
-            // The original's unwinding: the blocks, then vMsgs (0x609940).
-            f->held->Destroy();
-            f->block->Destroy();
-            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(f->messages->Plain(), nullptr);
-        }
-    } S3RE_END;
-    DestroyLocals(f);
-}
-
 }  // namespace
-
-using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, const void* data,
-                                                 std::uint32_t size);
 
 // Purpose: Takes a datagram a lobby player sent: the block of messages is
 // checked and handed out (held-back blocks first when the player's protocol
 // has them); a data error closes the player's protocol, a sync error holds
 // the block back or closes it, and a reparse request runs it again.
-void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
+void lobby_protocol::LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress* key,
                                                           const void* data, std::uint32_t size) {
-    msvc6::ObjectBytes<MessageVector> messages;
-    ::new (messages.get()) MessageVector(kMessagesCapacity, kMessagesGrow);
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> held;
-    ReceiveFrame frame{self, key, messages.get(), block.get(), held.get(), 0, false};
-    S3RE_TRY {
-        block->ConstructFromBytes(key, data, size);
-        S3RE_TRY {
-            held->Construct(0, 0);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                block->Destroy();
-            }
-        } S3RE_END;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(messages->Plain(), nullptr);
-        }
-    } S3RE_END;
-    RunReceive(&frame);
-}
-
-S3RE_HOOK(0x006075b0, Lobby_CLobbyProtocol_ReceiveData,decltype(&Lobby_CLobbyProtocol_ReceiveData), Original_Lobby_CLobbyProtocol_ReceiveData,
-          Lobby_CLobbyProtocol_ReceiveData);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap). A CLobbyProtocol at scene 0x100 whose listener
-// (+0x3c) is an object at 0x180 with the recording thiscall vtable (slots 1
-// and 3: one argument, slot 2: two; AL 0 now and then, so each check
-// fails sometimes); a CLMMessageBlock at 0x200 whose bytes are a buffer at
-// 0x800 holding 0..5 messages (ids 0, 1, 2, 3, 254, 255 or random; an id 0
-// payload is a dword list, now and then of a broken length); vMsgs at 0x300
-// (empty, real WCValOrderedVector<CLMGeneric> vtable). The real
-// GetMessages, operator=, GetId, ReadDwordList and vector code run;
-// HasPlayer (by a per-case bit pattern over its calls), GetPlayer and
-// IsClosedOrIdle are recording stubs. Compared: EAX, a thrown exception,
-// the scene, the heap and all logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kProtocol = 0x100;
-constexpr std::size_t kListener = 0x180;
-constexpr std::size_t kBlock = 0x200;
-constexpr std::size_t kMessages = 0x300;
-constexpr std::size_t kBuffer = 0x800;
-
-struct StubState {
-    std::uint32_t hasPlayerBits = 0;  // bit n: HasPlayer's n-th answer
-    std::uint32_t hasPlayerCalls = 0;
-    std::uint32_t closed = 0;         // IsClosedOrIdle's EAX
-    std::uint32_t failOdds = 0;       // a listener slot answers AL 0 in one call of failOdds (0: never)
-};
-StubState g_stub;
-
-std::vector<std::uint8_t> RandomBlockBytes(test::Rng& rng) {
-    static constexpr std::uint8_t kIds[] = {0, 0, 1, 2, 3, 3, 4, 254, 255};
-    std::vector<std::uint8_t> bytes;
-    const std::uint32_t count = rng.Below(6);
-    for (std::uint32_t m = 0; m < count; ++m) {
-        const std::uint8_t id =
-            rng.Chance(1, 5) ? static_cast<std::uint8_t>(rng.Next32()) : kIds[rng.Below(sizeof(kIds))];
-        std::uint32_t payload = id == 0 ? 4 * rng.Below(4) : rng.Below(9);
-        if (id == 0 && rng.Chance(1, 10)) {
-            payload += 1 + rng.Below(3);  // a broken id list: ReadDwordList's check throws
-        }
-        const std::uint32_t size = 4 + payload;
-        bytes.push_back(id);
-        bytes.push_back(0);
-        bytes.push_back(static_cast<std::uint8_t>(size));
-        bytes.push_back(static_cast<std::uint8_t>(size >> 8));
-        for (std::uint32_t i = 0; i < payload; ++i) {
-            bytes.push_back(static_cast<std::uint8_t>(rng.Next32()));
-        }
-    }
-    return bytes;
-}
-
-void PutEmptyMessages(std::size_t at, std::uint32_t grow) {
-    auto* v = reinterpret_cast<VectorBase*>(test::scene::ScenePtr(at));
-    *v = VectorBase{vtables::kWCValOrderedVector_CLMGeneric, 0, 0, 0, 0, 0, grow};
-}
-
-void PutBlock(std::size_t at, std::size_t buffer, std::uint32_t used) {
-    test::scene::Put32(at + 8, test::scene::SceneAt(buffer));
-    test::scene::Put32(at + 0xc, used);
-    test::scene::Put32(at + 0x10, used);
-}
-
-void InstallProtocolStubs(test::CalleeStubs& stubs) {
-    stubs.Install<1, kHasPlayer>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-        const std::uint32_t n = g_stub.hasPlayerCalls++;
-        return (g_stub.hasPlayerBits >> (n & 31)) & 1u ? 0x1234501u : 0x1234500u;
-    });
-    stubs.Install<1, kGetPlayer>(
-        [](CGameData*, std::uint32_t, const std::uint32_t* args) { return 0x7000u + (args[0] & 0xff); });
-    stubs.Install<0, kIsClosedOrIdle>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_stub.closed; });
-}
-
-void UseListenerSlots() {
-    test::scene::ThisSlot(4 * kSlotFilterBegin, 1);
-    test::scene::ThisSlot(4 * kSlotFilter, 2);
-    test::scene::ThisSlot(4 * kSlotFilterEnd, 1);
-    test::scene::ThisSlot(4 * 4, 2);  // Dispatch(block, message)
-    test::scene::ThisSlot(4 * 6, 2);  // the connection timeout (key, value)
-    test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t*) -> std::uint32_t {
-        test::Rng& rng = test::scene::Current().rng;
-        const std::uint32_t upper = rng.Next32() & 0xffffff00u;
-        const bool fail = g_stub.failOdds != 0 && rng.Below(g_stub.failOdds) == 0;
-        return upper | (fail ? 0u : 1u + rng.Below(255));
-    };
-}
-
-std::uint32_t RandomHasPlayerBits(test::Rng& rng) {
-    switch (rng.Below(4)) {
-    case 0: return 0;
-    case 1: return 0xffffffffu;
-    default: return rng.Next32();
+    MessageVector messages(kMessagesCapacity, kMessagesGrow);
+    framework::CLMMessageBlock block(key, data, size);
+    framework::CLMMessageBlock held(nullptr, 0);
+    ReceiveFrame frame{this, key, &messages, &block, &held, 0, false};
+    while (ReceivePass(&frame)) {
     }
 }
 
-void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kProtocol, 0x3c);
-        const std::vector<std::uint8_t> bytes = RandomBlockBytes(rng);
-        if (!bytes.empty()) {
-            std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        }
-        const auto used = static_cast<std::uint32_t>(bytes.size());
-        lobby::SocketAddress* const key = test::AnyPointer(rng.Next32());
-        const std::uint32_t grow = rng.Below(6);
-        const StubState stub{RandomHasPlayerBits(rng), 0, rng.Chance(1, 6) ? 0xabcd01u : 0xabcd00u,
-                             rng.Chance(1, 3) ? 0u : 4 + rng.Below(20)};
-        const std::uint64_t seed = rng.Next32();
-        auto run = [&](FilterReceivedBlockFn f) {
-            g_stub = stub;
-            test::CalleeStubs stubs;
-            InstallProtocolStubs(stubs);
-            test::scene::RunOptions options;
-            options.seed = seed;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    UseListenerSlots();
-                    test::scene::Put32(kProtocol + 0x3c, test::scene::SceneAt(kListener));
-                    test::scene::Put32(kListener, test::scene::ThisVtableAddress());
-                    PutBlock(kBlock, kBuffer, used);
-                    PutEmptyMessages(kMessages, grow);
-                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)),
-                             reinterpret_cast<MessageVector*>(test::scene::ScenePtr(kMessages)));
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_FilterReceivedBlock));
-        const test::scene::Result b = run(ours);
-        test::scene::Current().thisResult = nullptr;
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "FilterReceivedBlock", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: vMsgs' grow field changed after a successful run.
-std::uint32_t __fastcall WrongFilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, void* msg,
-                                                  MessageVector* messages) {
-    Lobby_CLobbyProtocol_FilterReceivedBlock(self, edx, key, reinterpret_cast<game::framework::CLMMessageBlock*>(msg), messages);
-    const std::uint32_t r = 0;
-    messages->grow ^= 0x40;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyFilterReceivedBlock_MatchOriginal) {
-    CompareFilter(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_FilterReceivedBlock), 2000);
-}
-
-S3RE_TEST(LobbyFilterReceivedBlock_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFilter(probe, &WrongFilterReceivedBlock, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// ---------------------------------------------------------------------------
-// HandleBlockMessages tests: the protocol and listener as above; a block at
-// 0x200 (bytes at 0x800) whose first message is often a CLMMessageId (2)
-// with id 0, 1 or another (FirstMessageId), then 0..5 messages of ids 0, 1,
-// 3, 254, 255 or random (an id 1 / 254 payload a dword, now and then of a
-// broken length: GetDwordPayload's check throws; ReadMessageDword reads
-// whatever is there). vMsgs at 0x300: either filled from the block in the
-// setup (haveMessages) or left empty / filled from a second block at 0x240
-// (bytes at 0xc00), so the copy's resize(0) has something to drop; the
-// index at 0x3f0. Stubs: HasPlayer (bit pattern), GetPlayer,
-// OnMinMissingAcknowledge, AcknowledgeMessageIds, OnCloseConnection, OnOpenConnection,
-// TakeInSequence, AcknowledgeUpTo. The flags with junk in the upper bytes.
-// Compared: a thrown exception, the scene, the heap and all logs (EAX not:
-// the caller ignores it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSecondBlock = 0x240;
-constexpr std::size_t kSecondBuffer = 0xc00;
-constexpr std::size_t kIndex = 0x3f0;
-
-std::vector<std::uint8_t> RandomHandledBytes(test::Rng& rng) {
-    static constexpr std::uint8_t kIds[] = {0, 1, 1, 3, 254, 254, 255, 255, 4, 40};
-    std::vector<std::uint8_t> bytes;
-    const auto put = [&bytes](std::uint8_t id, std::uint32_t payload, test::Rng& r) {
-        const std::uint32_t size = 4 + payload;
-        bytes.push_back(id);
-        bytes.push_back(0);
-        bytes.push_back(static_cast<std::uint8_t>(size));
-        bytes.push_back(static_cast<std::uint8_t>(size >> 8));
-        for (std::uint32_t i = 0; i < payload; ++i) {
-            bytes.push_back(static_cast<std::uint8_t>(r.Next32()));
-        }
-    };
-    if (rng.Chance(2, 3)) {
-        const std::uint32_t first = rng.Chance(1, 3) ? 0u : rng.Chance(1, 2) ? 1u : rng.Next32();
-        put(2, 0, rng);
-        bytes[2] = 8;
-        for (int b = 0; b < 4; ++b) {
-            bytes.push_back(static_cast<std::uint8_t>(first >> (8 * b)));
-        }
-    }
-    const std::uint32_t count = rng.Below(6);
-    for (std::uint32_t m = 0; m < count; ++m) {
-        const std::uint8_t id =
-            rng.Chance(1, 6) ? static_cast<std::uint8_t>(rng.Next32()) : kIds[rng.Below(sizeof(kIds))];
-        std::uint32_t payload = id == 1 || id == 254 ? 4 : rng.Below(9);
-        if (id == 1 && rng.Chance(1, 10)) {
-            payload = rng.Below(9);  // GetDwordPayload's size check may fail
-        }
-        put(id, payload, rng);
-    }
-    return bytes;
-}
-
-void InstallHandleStubs(test::CalleeStubs& stubs) {
-    InstallProtocolStubs(stubs);
-    stubs.Install<2, kReceiveMinMissing>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x11u; });
-    stubs.Install<2, kAcknowledgeIds>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x22u; });
-    stubs.Install<2, kReceiveClose>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x33u; });
-    stubs.Install<3, kOnOpenConnection>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x44u; });
-    stubs.Install<1, kTakeInSequence>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x55u; });
-    stubs.Install<1, kAcknowledgeUpTo>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x66u; });
-}
-
-std::uint32_t RandomFlag(test::Rng& rng) {
-    return (rng.Chance(1, 2) ? rng.Next32() & 0xffffff00u : 0u) | (rng.Chance(1, 2) ? 1u : 0u);
-}
-
-void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kProtocol, 0x3c);
-        rng.Fill(initial.data() + kIndex, 4);
-        const std::vector<std::uint8_t> bytes = RandomHandledBytes(rng);
-        const std::vector<std::uint8_t> second = RandomHandledBytes(rng);
-        if (!bytes.empty()) {
-            std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        }
-        if (!second.empty()) {
-            std::memcpy(initial.data() + kSecondBuffer, second.data(), second.size());
-        }
-        const auto used = static_cast<std::uint32_t>(bytes.size());
-        const auto usedSecond = static_cast<std::uint32_t>(second.size());
-        lobby::SocketAddress* const key = test::AnyPointer(rng.Next32());
-        const std::uint32_t haveMessages = RandomFlag(rng);
-        const std::uint32_t updatePlayer = RandomFlag(rng);
-        const std::uint32_t deliver = RandomFlag(rng);
-        const bool prefill = rng.Chance(1, 2);
-        const StubState stub{RandomHasPlayerBits(rng), 0, 0, 0};
-        const std::uint64_t seed = rng.Next32();
-        auto run = [&](HandleBlockMessagesFn f) {
-            g_stub = stub;
-            test::CalleeStubs stubs;
-            InstallHandleStubs(stubs);
-            test::scene::RunOptions options;
-            options.seed = seed;
-            return test::scene::Run(
-                initial.data(), options,
-                [&]() -> std::uint32_t {
-                    UseListenerSlots();
-                    test::scene::Put32(kProtocol + 0x3c, test::scene::SceneAt(kListener));
-                    test::scene::Put32(kListener, test::scene::ThisVtableAddress());
-                    PutBlock(kBlock, kBuffer, used);
-                    PutBlock(kSecondBlock, kSecondBuffer, usedSecond);
-                    auto* messages = reinterpret_cast<MessageVector*>(test::scene::ScenePtr(kMessages));
-                    PutEmptyMessages(kMessages, 5);
-                    // The setup's vector (the same in both runs; a malformed
-                    // block may throw here already).
-                    if (Low(haveMessages) || prefill) {
-                        const std::size_t from = Low(haveMessages) ? kBlock : kSecondBlock;
-                        (reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(from)))
-                            ->GetMessages(messages->Plain());
-                    }
-                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)),
-                             messages, haveMessages, updatePlayer,
-                             reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kIndex)), deliver);
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_HandleBlockMessages));
-        const test::scene::Result b = run(ours);
-        test::scene::Current().thisResult = nullptr;
-        if (!test::scene::Same(ctx, a, b, 0, "HandleBlockMessages", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the index is left one past the end.
-std::uint32_t __fastcall WrongHandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg,
-                                                  MessageVector* messages, std::uint32_t haveMessages,
-                                                  std::uint32_t updatePlayer, std::uint32_t* index,
-                                                  std::uint32_t deliver) {
-    Lobby_CLobbyProtocol_HandleBlockMessages(self, edx, key, msg, messages, haveMessages,
-                                                                     updatePlayer, index, deliver);
-    const std::uint32_t r = 0;
-    ++*index;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyHandleBlockMessages_MatchOriginal) {
-    CompareHandle(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_HandleBlockMessages), 2000);
-}
-
-S3RE_TEST(LobbyHandleBlockMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareHandle(probe, test::AnyFunction(&WrongHandleBlockMessages), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// ---------------------------------------------------------------------------
-// ReceiveData tests: the protocol at 0x100 (random), lpFrom a
-// Lobby::CSocketAddress at 0x500 (its real vtable, so the real
-// __RTDynamicCast finds it), 0..40 random data bytes at 0x800 (the real
-// CLMMessageBlock constructors and destructor run). Every protocol member
-// it calls is a recording stub (FilterReceivedBlock, the ids check,
-// HasPlayer by bit pattern, GetPlayer, ReceiveBlock, TakeNextBlock (AL 1
-// for the first 0..2 calls), HandleBlockMessages, GetState, SetClosed,
-// IsIdle, HoldBackMessagesFrom, CSocketAddress::GetText (a heap string, or
-// an empty one)); answers from the scene's Rng. Up to three stub calls
-// throw (by number): a CDataError*, CSyncError*, CReparseError* (fake
-// objects whose deleting destructor is logged; sometimes a null pointer)
-// or a CHResult* that no clause catches. The upper bytes of the flags the
-// original passes from its frame (ReceiveBlock's second argument,
-// HandleBlockMessages' fifth and seventh) are masked in the recorded
-// calls. Compared: a thrown exception, the scene, the heap and all logs
-// (EAX not: the caller ignores it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kAddress = 0x500;
-constexpr std::size_t kData = 0x800;
-
-enum class ThrowKind : std::uint8_t { DataError, SyncError, Reparse, NullDataError, Other };
-
-struct ReceiveTestState {
-    std::uint32_t calls = 0;
-    std::uint32_t throwAt[3] = {};
-    ThrowKind throwKind[3] = {};
-    std::uint32_t nextBlocks = 0;  // TakeNextBlock's AL 1 answers
-    std::uint32_t takeCalls = 0;
-};
-ReceiveTestState g_receive;
-
-void* __fastcall LoggedDelete(void* self, void*, std::uint32_t flags) {
-    test::scene::Log({0xdead0000u, test::scene::Norm(test::scene::Address(self)), flags});
-    return self;
-}
-
-void ThrowFake(ThrowKind kind) {
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[4] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&LoggedDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = kind == ThrowKind::NullDataError ? nullptr : object;
-    const msvc6::ThrowInfo* info = throw_info::kCDataError;
-    switch (kind) {
-    case ThrowKind::SyncError: info = throw_info::kCSyncError; break;
-    case ThrowKind::Reparse: info = throw_info::kCReparseErrorPointer; break;
-    case ThrowKind::Other: info = throw_info::kCHResultPointer; break;
-    default: break;
-    }
-    msvc6::ThrowObject(&thrown, info);
-}
-
-// Every stub call counts; the listed ones throw.
-void MaybeThrowAtCall() {
-    const std::uint32_t n = ++g_receive.calls;
-    for (int i = 0; i < 3; ++i) {
-        if (g_receive.throwAt[i] == n) {
-            ThrowFake(g_receive.throwKind[i]);
-        }
-    }
-}
-
-std::uint32_t SceneRandom() {
-    return test::scene::Current().rng.Next32();
-}
-
-void InstallReceiveStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto random = [](CGameData*, std::uint32_t, A) {
-        MaybeThrowAtCall();
-        return SceneRandom();
-    };
-    stubs.Install<3, kFilterReceivedBlock>(random);
-    stubs.Install<1, kOnlyIds0And1>(random);
-    stubs.Install<1, kHasPlayer>([](CGameData*, std::uint32_t, A) {
-        MaybeThrowAtCall();
-        const std::uint32_t n = g_stub.hasPlayerCalls++;
-        return (g_stub.hasPlayerBits >> (n & 31)) & 1u ? 0x1234501u : 0x1234500u;
-    });
-    stubs.Install<1, kGetPlayer>([](CGameData*, std::uint32_t, A args) {
-        MaybeThrowAtCall();
-        return 0x7000u + (args[0] & 0xff);
-    });
-    stubs.Install<2, kReceiveBlock>([](CGameData*, std::uint32_t, A args) {
-        test::scene::Log({0x5e7u, args[1] & 0xff});
-        MaybeThrowAtCall();
-        return SceneRandom();
-    });
-    stubs.Install<1, kTakeNextBlock>([](CGameData*, std::uint32_t, A) {
-        MaybeThrowAtCall();
-        const std::uint32_t upper = SceneRandom() & 0xffffff00u;
-        return upper | (g_receive.takeCalls++ < g_receive.nextBlocks ? 1u : 0u);
-    });
-    stubs.Install<7, kHandleBlockMessages>([](CGameData*, std::uint32_t, A args) {
-        test::scene::Log({0x7d0u, args[4] & 0xff, args[6] & 0xff});
-        MaybeThrowAtCall();
-        return SceneRandom();
-    });
-    stubs.Install<0, kGetState>([](CGameData*, std::uint32_t, A) {
-        MaybeThrowAtCall();
-        return SceneRandom() % 3 == 0 ? 1u : SceneRandom() % 9;
-    });
-    stubs.Install<0, kSetClosed>(random);
-    stubs.Install<0, kIsIdle>(random);
-    stubs.Install<2, kHoldBackFrom>(random);
-    stubs.Install<2, kAddressText>([](CGameData*, std::uint32_t, A args) {
-        MaybeThrowAtCall();
-        auto* out = static_cast<String*>(Ptr(args[0]));
-        *out = String{};
-        if (SceneRandom() % 4 != 0) {
-            static constexpr char kText[] = "192.168.1.5:2300";
-            msvc6::String_AssignChars(out, nullptr, kText, static_cast<std::uint32_t>(SceneRandom() % sizeof(kText)));
-        }
-        return args[0];
-    });
-}
-
-// The flags the original passes with leftovers of its frame in the upper
-// bytes: their low bytes are logged by the stubs (the recorded dwords are
-// already normalized, and a leftover may look like a stack address), the
-// recorded arguments are cleared.
-void MaskFrameFlags(std::vector<test::StubCall>& calls) {
-    for (test::StubCall& call : calls) {
-        if (call.callee == kReceiveBlock) {
-            call.args[1] = 0;
-        } else if (call.callee == kHandleBlockMessages) {
-            call.args[4] = 0;
-            call.args[6] = 0;
-        }
-    }
-}
-
-void CompareReceive(test::Context& ctx, ReceiveDataFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kProtocol, 0x40);
-        const std::uint32_t size = rng.Below(41);
-        rng.Fill(initial.data() + kData, size);
-        ReceiveTestState state;
-        const int throws = rng.Chance(1, 4) ? 0 : 1 + static_cast<int>(rng.Below(3));
-        for (int i = 0; i < throws; ++i) {
-            state.throwAt[i] = 1 + rng.Below(12);
-            const std::uint32_t kind = rng.Below(10);
-            state.throwKind[i] = kind < 3   ? ThrowKind::DataError
-                                 : kind < 6 ? ThrowKind::SyncError
-                                 : kind < 8 ? ThrowKind::Reparse
-                                 : kind < 9 ? ThrowKind::NullDataError
-                                            : ThrowKind::Other;
-        }
-        state.nextBlocks = rng.Below(3);
-        const StubState stub{RandomHasPlayerBits(rng), 0, 0, 0};
-        const std::uint64_t seed = rng.Next32();
-        auto run = [&](ReceiveDataFn f) {
-            g_stub = stub;
-            g_receive = state;
-            test::CalleeStubs stubs;
-            InstallReceiveStubs(stubs);
-            test::scene::RunOptions options;
-            options.seed = seed;
-            test::scene::Result result = test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    test::scene::Put32(kAddress, vtables::kCSocketAddress);
-                    return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, reinterpret_cast<lobby::SocketAddress*>(test::scene::ScenePtr(kAddress)),
-                             test::scene::ScenePtr(kData), size);
-                },
-                &stubs);
-            MaskFrameFlags(result.stubs);
-            return result;
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_ReceiveData));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "ReceiveData", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the protocol's first byte changed afterwards.
-std::uint32_t __fastcall WrongReceiveData(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, const void* data,
-                                          std::uint32_t size) {
-    Lobby_CLobbyProtocol_ReceiveData(self, edx, key, data, size);
-    const std::uint32_t r = 0;
-    test::scene::Put32(kProtocol, test::scene::Get32(kProtocol) ^ 1);
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyReceiveData_MatchOriginal) {
-    CompareReceive(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_ReceiveData), 2000);
-}
-
-S3RE_TEST(LobbyReceiveData_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareReceive(probe, &WrongReceiveData, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x006075b0, lobby_protocol::LobbyProtocol::ReceiveData);
 
 }  // namespace s3re::game

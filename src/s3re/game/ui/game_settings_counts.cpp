@@ -44,75 +44,24 @@
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/game_settings_vector_access.h"
-#include "game/ui/game_settings_vectors.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
-
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/folded_getters.cpp
-// net/net_small.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_counts.cpp
-std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
-// ui/game_settings_local_player.cpp
-// ui/game_settings_vectors.cpp
-std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index);
-// ui/game_teams.cpp
-CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
-void __fastcall CTeam_Destroy(CTeam* self, void*);
-// ui/game_team_slots.cpp
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kSetupCopyConstruct = S3RE_CODE(0x0049eaf0, DirkPlayer_CopyConstruct);  // DirkPlayer(const&) (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);       // ~DirkPlayer (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kTeamCopyConstruct = S3RE_CODE(0x004a03a0, CTeam_CopyConstruct);   // Dirk::CTeam(const&) (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kTeamDestruct = S3RE_CODE(0x004a04d0, CTeam_Destroy);        // ~Dirk::CTeam (verified)
+constexpr std::int32_t kNoMaximum = -1;
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
-
-const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
-    return InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
-                           S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct),
-                           S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
-}
-
-std::uint32_t SetupType(const DirkPlayer* setup) {
-    using GetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-    return setup->Type();
-}
-
-constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;   // WCValSortedVector<CTeam>::IndexCheck (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kTeamResize = S3RE_CODE(0x00437d00, TeamVector_Resize);       // WCValSortedVector<CTeam>::resize (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kTeamResizeClamp = S3RE_CODE(0x004382a0, TeamVector_ResizeClampLength);  // GameSetup_sub_4382a0 (a team vector resize; original)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerResize = S3RE_CODE(0x00437820, PlayerVector_Resize);     // WCValOrderedVector<CPlayer>::resize (verified)
-
-bool TeamTest(CTeam* team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
-    return (team->FitsPlayerCounts(a, b, c, d) & 0xff) != 0;
-}
-
-CTeam* CheckedTeam(TeamVector* teams, std::int32_t index) {
-    const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(teams, nullptr, index);
-    return teams->Elements() + checked;
-}
-
-DirkPlayer* GrowingSetupAt(GameSettings* self, std::int32_t index) {
-    return InlinedVectorAtResize<true>(self->player_setups.get(), index, S3RE_CALL(kPlayerResize, PlayerVector_Resize));
-}
 
 // TeamLayoutKind's results.
 namespace team_layout {
@@ -131,348 +80,88 @@ constexpr std::uint32_t kOther = 0x100;
 
 // Purpose: Classifies how the players are split into teams (probably which
 // team modes the game launch dialog and the lobby can offer).
-std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) {
-    TeamVector* teams = self->teams.get();
-    if (teams->length == 2) {
-        bool pairs = true;
-        bool twoTwo = true;
-        bool threeFour = true;
-        bool fiveUp = true;
-        bool split = true;
-        for (std::uint32_t i = 0; i < teams->length; ++i) {
-            const auto index = static_cast<std::int32_t>(i);
-            pairs = TeamTest(CheckedTeam(teams, index), 1, 1, 0, 0) && pairs;
-            twoTwo = TeamTest(CheckedTeam(teams, index), 2, 2, 0, 0) && twoTwo;
-            threeFour = TeamTest(CheckedTeam(teams, index), 3, 4, 0, 0) && threeFour;
-            fiveUp = TeamTest(CheckedTeam(teams, index), 5, -1, 0, 0) && fiveUp;
-            if (i == 0) {
-                split = TeamTest(InlinedVectorAtResize<false>(teams, 0, S3RE_CALL(kTeamResizeClamp, TeamVector_ResizeClampLength)), 1, -1, 0, 0) && split;
-            } else if (i == 1) {
-                split = TeamTest(InlinedVectorAtResize<false>(teams, 1, S3RE_CALL(kTeamResizeClamp, TeamVector_ResizeClampLength)), 0, 0, 1, -1) && split;
-            }
+std::uint32_t GameSettings::TeamLayoutKind() {
+    // Whether every team has as many people as given, and no computer player.
+    const auto everyTeam = [this](std::int32_t least, std::int32_t most) {
+        return std::all_of(teams.begin(), teams.end(),
+                           [&](CTeam& team) { return team.FitsPlayerCounts(least, most, 0, 0); });
+    };
+    if (teams.length == 0) {
+        return team_layout::kSinglesOrNone;
+    }
+    if (teams.length == 2) {
+        if (everyTeam(1, 1)) {
+            return Option2A() != 0 ? team_layout::kPairsWithOption : team_layout::kPairs;
         }
-        if (pairs) {
-            using OptionFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-            const bool option = (self->Option2A() & 0xff) != 0;
-            return option ? team_layout::kPairsWithOption : team_layout::kPairs;
-        }
-        if (twoTwo) {
+        if (everyTeam(2, 2)) {
             return team_layout::kTwoTwo;
         }
-        if (threeFour) {
+        if (everyTeam(3, 4)) {
             return team_layout::kThreeFour;
         }
-        if (fiveUp) {
+        if (everyTeam(5, kNoMaximum)) {
             return team_layout::kFiveUp;
         }
+        // People against computer players.
+        const bool split = teams[0].FitsPlayerCounts(1, kNoMaximum, 0, 0) && teams[1].FitsPlayerCounts(0, 0, 1, kNoMaximum);
         return split ? team_layout::kSplit : team_layout::kOther;
     }
-    if (teams->length == 0) {
+    if (everyTeam(1, 1)) {
         return team_layout::kSinglesOrNone;
     }
-    bool singles = true;
-    bool allOneUp = true;
-    for (std::uint32_t i = 0; i < teams->length; ++i) {
-        const auto index = static_cast<std::int32_t>(i);
-        singles = TeamTest(InlinedVectorAtResize<true>(teams, index, S3RE_CALL(kTeamResize, TeamVector_Resize)), 1, 1, 0, 0) && singles;
-        allOneUp = TeamTest(InlinedVectorAtResize<true>(teams, index, S3RE_CALL(kTeamResize, TeamVector_Resize)), 1, -1, 0, 0) && allOneUp;
-    }
-    if (singles) {
-        return team_layout::kSinglesOrNone;
-    }
-    return allOneUp ? team_layout::kAllOneUp : team_layout::kOther;
+    return everyTeam(1, kNoMaximum) ? team_layout::kAllOneUp : team_layout::kOther;
 }
 
 // Purpose: Changes the type of one player slot (human, computer, open...)
 // from the game launch dialog, telling the network code when the local
 // player leaves its slot.
-void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type) {
-    using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
+void GameSettings::SetPlayerType(std::int32_t index, std::uint32_t type) {
     constexpr std::uint32_t kLocal = 1;
-    GameLock lock(&self->lock);
-    const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
+    GameLock lock(&this->lock);
+    const std::uint32_t current = player_setups.Checked(index).Type();
     if (current != type) {
         if (current == kLocal) {
             const std::uint32_t netId =
-                GrowingSetupAt(self, index)->PlayerId();
-            (self->value80)->KillPlayer(netId, 0);
+                player_setups.Checked(index).PlayerId();
+            (value80)->KillPlayer(netId, 0);
         }
-        (GrowingSetupAt(self, index))->SetType(type);
+        player_setups.Checked(index).SetType(type);
     }
-    if (self->TeamLayoutKind() != team_layout::kPairsWithOption) {
-        self->option2a = 0;
-        self->by_clan = 0;
+    if (TeamLayoutKind() != team_layout::kPairsWithOption) {
+        option2a = 0;
+        by_clan = 0;
     }
 }
 
 // Purpose: How many human players (the local one included) the game being
 // set up has.
-std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*) {
-    GameLock lock(&self->lock);
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        const std::uint32_t type = SetupType(SetupAt(self, i));
-        if (type == kTypeHuman || type == kTypeLocal) {
-            ++count;
-        }
-    }
-    return count;
+std::uint32_t GameSettings::HumanPlayerCount() {
+    const GameLock locked(&this->lock);
+    return static_cast<std::uint32_t>(
+        std::count_if(player_setups.begin(), player_setups.end(), [](const DirkPlayer& setup) {
+            return setup.Type() == kTypeHuman || setup.Type() == kTypeLocal;
+        }));
 }
 
 // Purpose: How many computer players the game being set up has.
-std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, void*) {
-    GameLock lock(&self->lock);
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        if (SetupType(SetupAt(self, i)) == kTypeComputer) {
-            ++count;
-        }
-    }
-    return count;
+std::uint32_t GameSettings::ComputerPlayerCount() {
+    const GameLock locked(&this->lock);
+    return static_cast<std::uint32_t>(
+        std::count_if(player_setups.begin(), player_setups.end(),
+                      [](const DirkPlayer& setup) { return setup.Type() == kTypeComputer; }));
 }
 
 // Purpose: Gives one team of the game being set up (the game launch
 // dialog's player rows).
-CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
-    GameLock lock(&self->lock);
-    return InlinedVectorAt(self->teams.get(), index, S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
-                           S3RE_CALL(kTeamDestruct, CTeam_Destroy));
+CTeam* GameSettings::TeamAt(std::int32_t index) {
+    const GameLock locked(&this->lock);
+    return &teams.Checked(index);
 }
 
-using CountFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-S3RE_HOOK(0x00435ac0, GameSettings_HumanPlayerCount, decltype(&GameSettings_HumanPlayerCount), Original_GameSettings_HumanPlayerCount,
-          GameSettings_HumanPlayerCount);
-S3RE_HOOK(0x00435ca0, GameSettings_ComputerPlayerCount, decltype(&GameSettings_ComputerPlayerCount), Original_GameSettings_ComputerPlayerCount,
-          GameSettings_ComputerPlayerCount);
-using TeamAtFn = decltype(&GameSettings_TeamAt);
-S3RE_HOOK(0x00435680, GameSettings_TeamAt, TeamAtFn, Original_GameSettings_TeamAt, GameSettings_TeamAt);
-S3RE_HOOK(0x00436b90, GameSettings_TeamLayoutKind, decltype(&GameSettings_TeamLayoutKind), Original_GameSettings_TeamLayoutKind,
-          GameSettings_TeamLayoutKind);
-using SetPlayerTypeFn = decltype(&GameSettings_SetPlayerType);
-S3RE_HOOK(0x004347f0, GameSettings_SetPlayerType, SetPlayerTypeFn, Original_GameSettings_SetPlayerType,
-          GameSettings_SetPlayerType);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Settings whose player vector holds 0..6 setups (plain records: the
-// counts read only the type) and whose team vector holds 1..4 teams with
-// in-range indexes; the out-of-range and growth paths of the shared
-// operator[] are tested with PlayerSetup's (GameSettings_PlayerSetup_*).
-struct CountSettings {
-    alignas(8) std::uint8_t bytes[sizeof(GameSettings)];
-    std::vector<DirkPlayer> setups;
-    std::vector<CTeam> teams;
-    CountSettings(test::Rng& rng, std::uint32_t players, std::uint32_t teamCount) : setups(players), teams(teamCount) {
-        rng.Fill(bytes, sizeof(bytes));
-        InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
-        for (DirkPlayer& setup : setups) {
-            rng.Fill(&setup, sizeof(setup));
-            setup.type = rng.Below(5);
-        }
-        rng.Fill(teams.data(), teams.size() * sizeof(CTeam));
-        PlayerSetupVector& v = *get()->player_setups;
-        v.SetElements(setups.empty() ? nullptr : setups.data());
-        v.capacity = players;
-        v.filled = static_cast<std::int32_t>(players);
-        v.length = players;
-        TeamVector& t = *get()->teams;
-        t.data = teams.data();
-        t.capacity = teamCount;
-        t.filled = static_cast<std::int32_t>(teamCount);
-        t.length = teamCount;
-    }
-    ~CountSettings() { DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes)); }
-    CountSettings(const CountSettings&) = delete;
-    CountSettings& operator=(const CountSettings&) = delete;
-    GameSettings* get() { return reinterpret_cast<GameSettings*>(bytes); }
-};
-
-struct CountFunctions {
-    CountFn humans;
-    CountFn computers;
-    TeamAtFn teamAt;
-};
-
-void CompareCounts(test::Context& ctx, const CountFunctions& candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        CountSettings settings(ctx.rng(), ctx.rng().Below(7), 1 + ctx.rng().Below(4));
-        const auto index = static_cast<std::int32_t>(ctx.rng().Below(8)) - 2;
-        if (!S3RE_EXPECT_EQ(Original_GameSettings_HumanPlayerCount(settings.get(), nullptr),
-                            candidate.humans(settings.get(), nullptr)) ||
-            !S3RE_EXPECT_EQ(Original_GameSettings_ComputerPlayerCount(settings.get(), nullptr),
-                            candidate.computers(settings.get(), nullptr)) ||
-            !S3RE_EXPECT(Original_GameSettings_TeamAt(settings.get(), nullptr, index) ==
-                         candidate.teamAt(settings.get(), nullptr, index))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: index %d", i, index);
-            return;
-        }
-    }
-}
-
-// Wrong: counts the local player as a computer.
-std::uint32_t __fastcall WrongComputerPlayerCount(GameSettings* self, void*) {
-    GameLock lock(&self->lock);
-    std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        const std::uint32_t type = SetupType(SetupAt(self, i));
-        if (type == kTypeComputer || type == kTypeLocal) {
-            ++count;
-        }
-    }
-    return count;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsCounts_MatchOriginal) {
-    CompareCounts(ctx, {&GameSettings_HumanPlayerCount, &GameSettings_ComputerPlayerCount, &GameSettings_TeamAt},
-                  2000);
-}
-
-S3RE_TEST(GameSettingsCounts_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareCounts(probe, {&GameSettings_HumanPlayerCount, &WrongComputerPlayerCount, &GameSettings_TeamAt}, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-constexpr std::uintptr_t kTeamConstructId = 0x004a02d0;  // Dirk::CTeam::CTeam(id) (verified)
-
-// Two settings objects with the same 0..3 real teams (CTeam(id) and
-// AddPlayerId with indexes into 0..6 player setups of random types). The
-// team test CTeam::FitsPlayerCounts reads the players through g_gameSettings:
-// while a function runs, g_gameSettings' player vector is the test
-// object's (its IsHost byte held at 0, so SetType calls no network code).
-class LayoutSettings {
-public:
-    LayoutSettings(test::Rng& rng, std::uint32_t teamCount, const std::vector<std::vector<std::uint32_t>>& members,
-                   std::vector<DirkPlayer>& setups)
-        : teams_(teamCount) {
-        rng.Fill(bytes_, sizeof(bytes_));
-        InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
-        for (std::uint32_t t = 0; t < teamCount; ++t) {
-            S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&teams_[t], nullptr, static_cast<std::int32_t>(t));
-            for (const std::uint32_t id : members[t]) {
-                teams_[t].AddPlayerId(static_cast<std::int32_t>(id));
-            }
-        }
-        GameSettings* s = get();
-        s->teams->Plain()->vtable = g_gameSettings->teams->Plain()->vtable;
-        s->teams->data = teams_.data();
-        s->teams->capacity = teamCount;
-        s->teams->filled = static_cast<std::int32_t>(teamCount);
-        s->teams->length = teamCount;
-        s->player_setups->Plain()->vtable = g_gameSettings->player_setups->Plain()->vtable;
-        s->player_setups->SetElements(setups.data());
-        s->player_setups->capacity = static_cast<std::uint32_t>(setups.size());
-        s->player_setups->filled = static_cast<std::int32_t>(setups.size());
-        s->player_setups->length = static_cast<std::uint32_t>(setups.size());
-    }
-    ~LayoutSettings() {
-        for (CTeam& team : teams_) {
-            S3RE_CALL(kTeamDestruct, CTeam_Destroy)(&team, nullptr);
-        }
-        DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
-    }
-    LayoutSettings(const LayoutSettings&) = delete;
-    LayoutSettings& operator=(const LayoutSettings&) = delete;
-    GameSettings* get() { return reinterpret_cast<GameSettings*>(bytes_); }
-
-    template <typename F>
-    std::uint32_t WithGlobalPlayers(F call) {
-        msvc6::ObjectBytes<PlayerSetupVector> saved;
-        std::memcpy(&saved, g_gameSettings->player_setups.get(), sizeof(saved));
-        const std::uint8_t savedHost = g_gameSettings->is_host;
-        g_gameSettings->is_host = 0;
-        std::memcpy(g_gameSettings->player_setups.get(), get()->player_setups.get(), sizeof(saved));
-        const std::uint32_t result = call();
-        std::memcpy(g_gameSettings->player_setups.get(), &saved, sizeof(saved));
-        g_gameSettings->is_host = savedHost;
-        return result;
-    }
-
-private:
-    alignas(8) std::uint8_t bytes_[sizeof(GameSettings)];
-    std::vector<CTeam> teams_;
-};
-
-struct LayoutFunctions {
-    CountFn layout;
-    SetPlayerTypeFn setType;
-};
-
-void CompareLayout(test::Context& ctx, const LayoutFunctions& candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t players = rng.Below(7);
-        std::vector<DirkPlayer> setupsA(players);
-        for (DirkPlayer& setup : setupsA) {
-            std::memset(&setup, 0, sizeof(setup));
-            setup.type = rng.Below(4);
-        }
-        std::vector<DirkPlayer> setupsB = setupsA;
-        const std::uint32_t teamCount = rng.Chance(2, 3) ? 2 : rng.Below(4);
-        std::vector<std::vector<std::uint32_t>> members(teamCount);
-        for (auto& team : members) {
-            const std::uint32_t n = players == 0 ? 0 : rng.Below(4);
-            for (std::uint32_t k = 0; k < n; ++k) {
-                team.push_back(rng.Below(players));
-            }
-        }
-        const test::Rng saved = rng;
-        LayoutSettings a(rng, teamCount, members, setupsA);
-        rng = saved;
-        LayoutSettings b(rng, teamCount, members, setupsB);
-        const std::uint32_t option = rng.Below(2);
-        a.get()->option2a = static_cast<std::uint8_t>(option);
-        b.get()->option2a = static_cast<std::uint8_t>(option);
-        const std::uint32_t kindA = a.WithGlobalPlayers([&] { return Original_GameSettings_TeamLayoutKind(a.get(), nullptr); });
-        const std::uint32_t kindB = b.WithGlobalPlayers([&] { return candidate.layout(b.get(), nullptr); });
-        if (!S3RE_EXPECT_EQ(kindA, kindB)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: %u teams, %u players", i, teamCount, players);
-            return;
-        }
-        if (players == 0) {
-            continue;
-        }
-        // SetPlayerType: never away from type 1 (that calls network code).
-        const auto index = static_cast<std::int32_t>(rng.Below(players));
-        const std::uint32_t type = setupsA[index].type == 1 ? 1 : rng.Below(4);
-        a.WithGlobalPlayers([&] {
-            Original_GameSettings_SetPlayerType(a.get(), nullptr, index, type);
-            return 0u;
-        });
-        b.WithGlobalPlayers([&] {
-            candidate.setType(b.get(), nullptr, index, type);
-            return 0u;
-        });
-        if (!S3RE_EXPECT(a.get()->option2a == b.get()->option2a && a.get()->by_clan == b.get()->by_clan) ||
-            !S3RE_EXPECT_MEM_EQ(setupsA.data(), setupsB.data(), players * sizeof(DirkPlayer))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: SetPlayerType(%d, %u)", i, index, type);
-            return;
-        }
-    }
-}
-
-// Wrong: a pair of teams of one human each is never "with option".
-std::uint32_t __fastcall WrongTeamLayoutKind(GameSettings* self, void* edx) {
-    const std::uint32_t kind = GameSettings_TeamLayoutKind(self, edx);
-    return kind == team_layout::kPairsWithOption ? team_layout::kPairs : kind;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsTeamLayout_MatchesOriginal) {
-    CompareLayout(ctx, {&GameSettings_TeamLayoutKind, &GameSettings_SetPlayerType}, 2000);
-}
-
-S3RE_TEST(GameSettingsTeamLayout_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLayout(probe, {&WrongTeamLayoutKind, &GameSettings_SetPlayerType}, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00435ac0, GameSettings::HumanPlayerCount);
+S3RE_METHOD(0x00435ca0, GameSettings::ComputerPlayerCount);
+S3RE_METHOD(0x00435680, GameSettings::TeamAt);
+S3RE_METHOD(0x00436b90, GameSettings::TeamLayoutKind);
+S3RE_METHOD(0x004347f0, GameSettings::SetPlayerType);
 
 }  // namespace s3re::game

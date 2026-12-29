@@ -10,34 +10,14 @@
 
 namespace s3re::game {
 
-s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
-std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void* edx, s3re::game::ui::CScreenElement* element);
-std::uint32_t __fastcall MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, void* edx, const s3re::msvc6::String* file);
-std::uint32_t __fastcall MenuDrawer_SetCursor(s3re::game::menus::CDrawer* self, void* edx, std::int32_t cursor);
-void __fastcall MenuDrawer_StopVideo(s3re::game::menus::CDrawer* self, void* edx);
-s3re::game::framework::CSurface* __fastcall MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self, void* edx);
+s3re::game::framework::CSurface* MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game::menus {
 
-__forceinline s3re::game::menus::CDrawer* CDrawer::Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c) {
-    return S3RE_CALL(0x00497d50, s3re::game::MenuDrawer_Construct)(this, nullptr, a, graphics, c);
-}
-__forceinline std::uint32_t CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
-    return S3RE_CALL(0x00497e50, s3re::game::MenuDrawer_DrawAndFlip)(this, nullptr, element);
-}
-__forceinline std::uint32_t CDrawer::PlayVideo(const s3re::msvc6::String* file) {
-    return S3RE_CALL(0x004988d0, s3re::game::MenuDrawer_PlayVideo)(this, nullptr, file);
-}
-__forceinline std::uint32_t CDrawer::SetCursor(std::int32_t cursor) {
-    return S3RE_CALL(0x004986b0, s3re::game::MenuDrawer_SetCursor)(this, nullptr, cursor);
-}
-__forceinline void CDrawer::StopVideo() {
-    return S3RE_CALL(0x00498d60, s3re::game::MenuDrawer_StopVideo)(this, nullptr);
-}
 __forceinline s3re::game::framework::CSurface* CDrawer::GetBackSurface() const {
-    return S3RE_CALL(0x00412360, s3re::game::MenuDrawer_BackSurface)(this, nullptr);
+    return s3re::game::MenuDrawer_BackSurface(this);
 }
 
 }  // namespace s3re::game::menus

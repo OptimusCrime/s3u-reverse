@@ -64,8 +64,7 @@ void SnapshotGameCode() {
                  g_storedSize);
         return;
     }
-    // S3.EXE's image (in s3re_host.exe the host's copy, still with the
-    // original code: the host fills it with int 3 after this snapshot).
+    // S3.EXE itself was read (its image goes away when the start is done).
     const auto* base = reinterpret_cast<const std::uint8_t*>(host::ImageBase());
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);

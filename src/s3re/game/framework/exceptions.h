@@ -2,18 +2,14 @@
 
 // The framework's exceptions (Win32\Classes.cpp and neighbours, the DirectX
 // wrappers): Win32::CException and the classes below it, real C++ classes
-// with a virtual base (docs/virtual_bases_plan.md). Slot 0 is the
+// with a virtual base (docs/history/virtual_bases_plan.md). Slot 0 is the
 // destructor, slot 1 Describe, the text of the error report. They are thrown
 // as pointers, built with `new`; only CStructuredException
 // (structured_exception.h) is thrown by value.
-//
-// The constructors leave the message's allocator byte 0; the hooked ones put
-// in what the original has there: the low byte of its "most derived" flag
-// (docs/reimplementation_notes.md; the byte is never read).
 
 #include "game/framework/object.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,7 +20,7 @@ namespace s3re::game::framework {
 // base of the exceptions, without a vtable. It lies at the object's end and
 // takes no room. Not copied with an object: a copy builds its own.
 struct CTrace {
-    explicit CTrace(msvc6::FromMostDerived) {}
+    CTrace() {}
     CTrace(const CTrace&) = delete;
     CTrace& operator=(const CTrace&) = delete;
 };
@@ -133,13 +129,6 @@ struct CAppNotActiveException : CRunTimeError {
     msvc6::String* Describe(msvc6::String* result) override;        // 0x5b89e0
 };
 static_assert(sizeof(void*) != 4 || sizeof(CAppNotActiveException) == 0x18);
-
-#if S3RE_WITH_TESTS
-// The virtual-base pointer's word: which vbtable the object has.
-inline std::uint32_t VbtableWord(const CException* exception) {
-    return msvc6::VtableWord(reinterpret_cast<const std::uint8_t*>(exception) + sizeof(CObject));
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game::framework
 

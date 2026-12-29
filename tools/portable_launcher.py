@@ -196,6 +196,9 @@ def main():
     if code < 0:
         print(f"portable_launcher: ended by signal {-code}", file=sys.stderr)
         return 128 - code
+    if code > 0x7fffffff:  # (a crash on Windows, 0xC0000005...; Python's own exit code would only be -1)
+        print(f"portable_launcher: the program ended with 0x{code:08X}", flush=True)
+        return 1
     return code
 
 

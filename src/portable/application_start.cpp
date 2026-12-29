@@ -70,6 +70,8 @@ bool StartApplication(std::string* program) {
         return false;
     }
     *program = data + "s3re";
+    std::error_code ignored;  // (there is none at the first start)
+    fs::rename(data + "s3re.log", data + "s3re-previous.log", ignored);
     if (std::getenv("S3RE_HOST_IMAGE") != nullptr) {  // (tools/portable_launcher.py: it knows the folder)
         return true;
     }

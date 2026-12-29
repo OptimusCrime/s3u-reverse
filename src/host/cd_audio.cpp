@@ -278,7 +278,7 @@ void CdAudioSetup(const std::filesystem::path& gameDir, LogFn log) {
     g_log = log;
 }
 
-std::uint32_t __stdcall CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters) {
+std::uint32_t CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters) {
     if (message == kOpen) {
         auto* p = reinterpret_cast<OpenParameters*>(parameters);
         const bool byName = (flags & kDeviceType) != 0 && (flags & kDeviceTypeIsNumber) == 0;
@@ -309,7 +309,7 @@ std::uint32_t __stdcall CdAudioSendCommand(std::uint32_t device, std::uint32_t m
 
 void CdAudioSetLoggedTarget(SendCommandFn target) { g_loggedTarget = target; }
 
-std::uint32_t __stdcall CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters) {
+std::uint32_t CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters) {
     const auto start = std::chrono::steady_clock::now();
     // The parameter block's fields as the game fills them (kOpen: the
     // type text; kPlay: from/to; kSet: the time format; kStatus:

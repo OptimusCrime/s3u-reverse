@@ -24,13 +24,10 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "registration.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -44,17 +41,14 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 
 }  // namespace
 
+// Purpose: Builds the screen shown when a campaign is finished: a full-screen
+// picture (chosen by `picture` / 8) covered by one invisible button that
+// closes the dialog.
 CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, menus::CDrawThread* /*drawThread*/,
                                        std::int32_t pictureNumber)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignEndDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignEndDialog))),
-      CDialog(kScreen, gfx::GfxDword{}),
+    : CDialog(kScreen, gfx::GfxDword{}),
       picture(&kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
       close_button(kScreen, 0) {
-    S3RE_PART_FUNCTION(CCampaignEndDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignEndDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCampaignEndDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignEndDialog_element);
     close_button.command_id = kCloseResult;
     SetCancelButton(&close_button);
     SetDefaultButton(&close_button);
@@ -62,60 +56,6 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
     CScreenGroup::AddChild(close_button.Element());
 }
 
-S3RE_CONSTRUCT_PART(CCampaignEndDialog, CCampaignEndDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
-
-// Purpose: Builds the screen shown when a campaign is finished: a full-screen
-// picture (chosen by `picture` / 8) covered by one invisible button that
-// closes the dialog.
-s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(
-    CCampaignEndDialog* dialog, void*, gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-    std::int32_t picture, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignEndDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, picture, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, decltype(&CCampaignEndDialog_Construct),
-          Original_CCampaignEndDialog_Construct, CCampaignEndDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-void Compare(test::Context& ctx, decltype(&CCampaignEndDialog_Construct) ours, int cases) {
-    const auto with = [](decltype(&CCampaignEndDialog_Construct) fn) {
-        return [fn](CCampaignEndDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, nullptr, nullptr, r.Range(-7, 63), mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCampaignEndDialog>(
-        ctx, "CCampaignEndDialog", cases, 8, vbtables::kCCampaignEndDialog, vbtables::kCCampaignEndDialog_group,
-        with(Original_CCampaignEndDialog_Construct), with(ours), [](CCampaignEndDialog*) {});
-}
-
-// Wrong: the button's result not 2.
-CCampaignEndDialog* __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a,
-                                              menus::CDrawThread* b, std::int32_t picture, std::uint32_t mostDerived) {
-    CCampaignEndDialog* const result = CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived);
-    self->close_button.command_id = 3;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CCampaignEndDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCampaignEndDialog_Construct, 400);
-    S3RE_EXPECT(kit::g_dialogsThrown > 40);
-}
-
-S3RE_TEST(CCampaignEndDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00476d60, CCampaignEndDialog::CCampaignEndDialog);
 
 }  // namespace s3re::game

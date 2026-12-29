@@ -3,9 +3,7 @@
 // Strings in S3.EXE's data that our replacements pass on: DebugLog format
 // strings, exception texts, source file names. One declaration per string,
 // the only place its address appears (game/global_access.h; German ones
-// translated in re/source_files.md where useful). The original passes these
-// pointers, so our code passes the same ones; the direct build uses the
-// texts written here. After a change: python tools/game_texts.py gen
+// translated in re/source_files.md where useful). After a change: python tools/game_texts.py gen
 // (its check compares every text with S3.EXE).
 
 #include "game/global_access.h"
@@ -956,7 +954,6 @@ S3RE_TEXT(kFtpConnectWhere, 0x7a4ee0, "CInternetConnection::FTPConnect");
 S3RE_TEXT(kGetFileWhere, 0x7a4f20, "CFTPSession::GetFile");
 S3RE_TEXT(kResultExpression, 0x7a4f38, "result");
 // wip/console-r13: CMenuSharedData (net/menu_shared_data.cpp) and CNetThreadBase (net/net_thread_base.cpp)
-S3RE_TEXT(kConsoleFolderPlaceholder, 0x695cd0, "fjkdsfjdskfsdkjfsd");  // b3-part4, CConsoleThread constructor
 S3RE_TEXT(kLpNetFromEvent, 0x69c2b4, "lpNetFromEvent");  // b3-part4, net/menu_shared_construct.cpp
 S3RE_TEXT(kLpNetToEvent, 0x69c2c4, "lpNetToEvent");
 S3RE_TEXT(kMenuSharedSourceFile, 0x69c2d4, "E:\\Siedler3\\Dirk\\MenuShared.cpp");
@@ -1385,7 +1382,6 @@ S3RE_TEXT(kEntityOumlSmall, 0x73323c, "&ouml;");
 S3RE_TEXT(kEntityUuml, 0x733234, "&Uuml;");
 S3RE_TEXT(kEntityAuml, 0x73322c, "&Auml;");
 S3RE_TEXT(kEntityOuml, 0x733224, "&Ouml;");
-S3RE_TEXT(kEntityNbsp, 0x73321c, "&nbsp;");
 S3RE_TEXT(kCreditsTextSource, 0x7331f4, "E:\\Siedler3\\Credits\\cpp_exo_text.cpp");
 S3RE_TEXT(kCreditsScanningSource, 0x7331ac, "E:\\Siedler3\\Credits\\cmy_scanning.cpp");
 S3RE_TEXT(kCreditsOwnersSource, 0x733174, "E:\\Siedler3\\Credits\\cmy_owners.h");
@@ -1466,10 +1462,6 @@ S3RE_TEXT(kLpSigActive, 0x79df4c, "lpSigActive");  // CGameThread's constructor
 S3RE_TEXT(kLpSignalGuard, 0x79df3c, "lpSignalGuard");
 // (end of framework-r12)
 // libs-r12: the RTTI runtime's errors (msvc6/crt_rtti.cpp)
-S3RE_TEXT(kBadDynamicCast, 0x65dc5c, "Bad dynamic_cast!");
-S3RE_TEXT(kTypeidOfNull, 0x65dc2c, "Attempted a typeid of NULL pointer!");
-S3RE_TEXT(kBadReadPointerNoRtti, 0x65dc08, "Bad read pointer - no RTTI data!");
-S3RE_TEXT(kAccessViolationNoRtti, 0x65dbcc, "Access violation - no RTTI data!");
 // libs-r12: std::_Xlen / std::_Xran's messages (msvc6/std_xthrow.cpp)
 S3RE_TEXT(kStdStringTooLong, 0x65db60, "string too long");
 S3RE_TEXT(kStdInvalidStringPosition, 0x65db70, "invalid string position");
@@ -1669,7 +1661,7 @@ S3RE_TEXT(kNetBundleClientLog, 0x69cb2c, "NET: BundleNetDataClient %i %i");
 // r18-part5: CTCPConnectionShortcut's names
 S3RE_TEXT(kConfiguredInternetConnection, 0x79ef70, "Configured Internet Connection");
 S3RE_TEXT(kInternetConnectionTo, 0x79ef90, "Internet connection to ");
-// r18-part2: CLobbyDialog_OpenPrivateChat 0x44aba0.
+// r18-part2: CLobbyDialog::OpenPrivateChat 0x44aba0.
 S3RE_TEXT(kWaitingForAnswer, 0x69a588, "Warte auf Antwort");
 S3RE_TEXT(kNoFreePrivateChat, 0x69a56c, "No free private chat slot");
 // r18-part7: CLMGeneric::ReadDwordList 0x603580 (net/lobby_read_dword_list.cpp)
@@ -2085,10 +2077,6 @@ S3RE_TEXT(kShell32DllUpper, 0x735b30, "SHELL32.DLL");
 S3RE_TEXT(kGdi32DllUpper, 0x735b24, "GDI32.DLL");
 S3RE_TEXT(kProtectCdTempPrefix, 0x735b20, "swp");  // GetTempFileNameA's prefix
 // host-ios: the old iostream's number formats and leaders (MSVCIRT).
-S3RE_TEXT(kIosNoLeader, 0x65da38, "");  // "" (3 zero bytes: an ostream's empty leader)
-S3RE_TEXT(kFormatUnsignedLong, 0x65daec, "%lu");
-S3RE_TEXT(kPointerLeader, 0x65daf0, "0x");
-S3RE_TEXT(kFormatPointer, 0x65daf4, "%p");
 // wip/host-crt: the C runtime's texts (msvc6/host_crt_*.cpp).
 S3RE_TEXT(kCrtRuntimeLibrary, 0x65e938, "Microsoft Visual C++ Runtime Library");
 S3RE_TEXT(kCrtRuntimeError, 0x65e964, "Runtime Error!\n\nProgram: ");
@@ -2097,69 +2085,5 @@ S3RE_TEXT(kCrtEllipsis, 0x65e980, "...");
 S3RE_TEXT(kCrtUnknownProgram, 0x65e984, "<program name unknown>");
 S3RE_TEXT(kCrtAmPm, 0x65de10, "am/pm");  // _store_winword 0x620e0f
 S3RE_TEXT(kCrtAP, 0x65de0c, "a/p");
-// What the static initializers make string objects from (msvc6/
-// static_stub_strings.cpp, static_string_inits.cpp: registry value names,
-// file and folder names), used there by address.
-S3RE_TEXT(kInitS3Qota1DAT, 0x6959b0, "S3Qota1.DAT");
-S3RE_TEXT(kInitSiedler3GameStartEvent, 0x6959bc, "Siedler3GameStartEvent");
-S3RE_TEXT(kInitSoftwareBlueByteSiedler310, 0x6959d4, "Software\\BlueByte\\Siedler3\\1.0");
-S3RE_TEXT(kInitGeneral, 0x6959f4, "\\General");
-S3RE_TEXT(kInitIndexServer, 0x695a00, "\\Index Server");
-S3RE_TEXT(kInitPatches, 0x695a10, "\\Patches");
-S3RE_TEXT(kInitSingleNumber, 0x695a1c, "SingleNumber");
-S3RE_TEXT(kInitPlayername, 0x695a2c, "Playername");
-S3RE_TEXT(kInitNoFlip, 0x695a38, "NoFlip");
-S3RE_TEXT(kInitNoAlpha, 0x695a40, "NoAlpha");
-S3RE_TEXT(kInitWaitVBlank, 0x695a48, "WaitVBlank");
-S3RE_TEXT(kInitPatchId, 0x695a54, "PatchId");
-S3RE_TEXT(kInitFileName, 0x695a5c, "FileName");
-S3RE_TEXT(kInitInstalled, 0x695a68, "Installed");
-S3RE_TEXT(kInitInPatch, 0x695a74, "InPatch");
-S3RE_TEXT(kInitKeyName, 0x695a7c, "KeyName");
-S3RE_TEXT(kInitVersion, 0x695a84, "Version");
-S3RE_TEXT(kInitConvert, 0x695a8c, "Convert");
-S3RE_TEXT(kInitUpdateExe, 0x695a94, "update.exe");
-S3RE_TEXT(kInitS3Exe, 0x695aa0, "s3.exe");
-S3RE_TEXT(kInitFileconvertExe, 0x695aa8, "fileconvert.exe");
-S3RE_TEXT(kInitGfx, 0x695ab8, "gfx");
-S3RE_TEXT(kInitGfxSiedler318F8007e01fDat, 0x695abc, "Gfx\\Siedler3_18.f8007e01f.dat");
-S3RE_TEXT(kInitRandom, 0x695adc, "Random");
-S3RE_TEXT(kInitSavedGame, 0x695ae4, "Saved Game");
-S3RE_TEXT(kInitMutexSiedler3, 0x697014, "MutexSiedler3");
-S3RE_TEXT(kInitSystemBackBuffer, 0x697168, "SystemBackBuffer");
-S3RE_TEXT(kInitGDIMouse, 0x69717c, "GDIMouse");
-S3RE_TEXT(kInitResolution, 0x697188, "Resolution");
-S3RE_TEXT(kInitFogSpeed, 0x697194, "FogSpeed");
-S3RE_TEXT(kInitScrollMode, 0x6971a0, "ScrollMode");
-S3RE_TEXT(kInitScrollSpeed, 0x6971ac, "ScrollSpeed");
-S3RE_TEXT(kInitBuildHelp, 0x6971b8, "BuildHelp");
-S3RE_TEXT(kInitSoundFormat, 0x6971c4, "SoundFormat");
-S3RE_TEXT(kInitCDAudio, 0x6971d0, "CDAudio");
-S3RE_TEXT(kInitVideoFormat, 0x6971d8, "VideoFormat");
-S3RE_TEXT(kInitIntro, 0x6971e4, "Intro");
-S3RE_TEXT(kInitMessageLevel, 0x6971ec, "MessageLevel");
-S3RE_TEXT(kInitGameZoneSelection, 0x6971fc, "GameZoneSelection");
-S3RE_TEXT(kInitFirstLogon, 0x697210, "FirstLogon");
-S3RE_TEXT(kInitFont, 0x69721c, "Font");
-S3RE_TEXT(kInitFontSize, 0x697224, "FontSize");
-S3RE_TEXT(kInitCLSID, 0x697230, "CLSID\\{0e9f8400-d9a5-11cf-8f4d00804880b189}");
-S3RE_TEXT(kInitSeed, 0x69725c, "Seed");
-S3RE_TEXT(kInitBannerId, 0x697264, "BannerId");
-S3RE_TEXT(kInitBannerSubId, 0x697270, "BannerSubId");
-S3RE_TEXT(kInitMission, 0x69727c, "Mission");
-S3RE_TEXT(kInitPlus, 0x697284, "Plus");
-S3RE_TEXT(kInitGold, 0x69728c, "Gold");
-S3RE_TEXT(kInitLanguage, 0x697294, "Language");
-S3RE_TEXT(kInitCampaigns, 0x6972a0, "Campaigns");
-S3RE_TEXT(kInitCampaignsPlus, 0x6972ac, "CampaignsPlus");
-S3RE_TEXT(kInitTipsTricks, 0x6972bc, "Tips&Tricks");
-S3RE_TEXT(kInitClanFlag, 0x6972c8, "ClanFlag");
-S3RE_TEXT(kInitNewbie, 0x6972d4, "Newbie");
-S3RE_TEXT(kInitSiedler3svrBluebyteDe3344, 0x6972dc, "siedler3svr.bluebyte.de:3344");
-S3RE_TEXT(kInitSingle, 0x69e6c4, "Single");
-S3RE_TEXT(kInitMulti, 0x69e6cc, "Multi");
-S3RE_TEXT(kInitUser, 0x69e6d4, "User");
-S3RE_TEXT(kInitTutorialT1Map, 0x69e6e8, "Tutorial\\t1.map");
-S3RE_TEXT(kInitSingleDemoMap, 0x69e6f8, "Single\\demo.map");
 
 }  // namespace s3re::game::texts

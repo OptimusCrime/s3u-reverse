@@ -32,9 +32,8 @@
 // reads a slot left over from another settler (the reads of slot 44's upper
 // bytes at 0x4ea29d / 0x4ea2c5 are masked to the low byte).
 
+#include "game/debug_log.h"
 #include "game/settlers/jobs/settler_jobs.h"
-#include "game/settlers/jobs/settler_jobs_test.h"
-#include "test/callee_stub.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/buildings.h"
 #include "game/enums/terrain.h"
@@ -133,14 +132,14 @@ bool StepAside(SettlerContext& ctx, std::uint32_t side, Job walkJob) {
     std::uint32_t direction = side;
     const std::uint32_t r = RandomWord(world);
     if (r < 10000) {
-        direction = S3RE_CALL(kPreviousDirection, PreviousDirection)(direction);
+        direction = PreviousDirection(direction);
     } else if (r < 20000) {
-        direction = S3RE_CALL(kNextDirection, NextDirection)(direction);
+        direction = NextDirection(direction);
     }
     for (std::uint32_t tries = 0; tries != kDirections;) {
-        const std::uint32_t x = S3RE_CALL(kNeighbourX, NeighbourX)(settler.x, direction);
+        const std::uint32_t x = NeighbourX(settler.x, direction);
         ctx.frame.slot20 = x;
-        const std::uint32_t y = S3RE_CALL(kNeighbourY, NeighbourY)(settler.y, direction);
+        const std::uint32_t y = NeighbourY(settler.y, direction);
         ctx.frame.slot14 = y;
         if (Inside(world, x, y) && world->CanSettlerEnterTile(x, y, settler.owner, Value(settler.art)) != 0) {
             SetTarget(ctx, x, y);
@@ -250,7 +249,7 @@ bool GeologistSearch(SettlerContext& ctx) {
                 usable = usable && Near(world, at, d[0], d[1]).object == 0;
             }
             if (usable) {
-                const std::uint32_t distance = S3RE_CALL(kTileDistance, TileDistance)(x, y, sx, sy);
+                const std::uint32_t distance = TileDistance(x, y, sx, sy);
                 if (distance < best) {
                     best = distance;
                     found = true;
@@ -303,7 +302,7 @@ bool PioneerSearch(SettlerContext& ctx) {
             const bool usable = t.walk_region == TileAt(world, sx, sy).walk_region && (t.flags & 0x4f) == 0 &&
                                 (t.owner == kNoPlayer || t.owner != settler.owner);
             if (usable) {
-                const std::uint32_t distance = S3RE_CALL(kTileDistance, TileDistance)(x, y, sx, sy);
+                const std::uint32_t distance = TileDistance(x, y, sx, sy);
                 if (distance < best) {
                     found = true;
                     best = distance;
@@ -403,8 +402,8 @@ JobResult SteerShip(SettlerContext& ctx) {
     }
     settler.job = Job::UnitWalk;
     settler.counter = 0;
-    const std::uint32_t y = S3RE_CALL(kNeighbourY, NeighbourY)(sy, side);
-    const std::uint32_t x = S3RE_CALL(kNeighbourX, NeighbourX)(sx, side);
+    const std::uint32_t y = NeighbourY(sy, side);
+    const std::uint32_t x = NeighbourX(sx, side);
     SetTarget(ctx, x, y);
     return JobResult::Next;
 }
@@ -634,7 +633,7 @@ JobResult Nothing(SettlerContext& ctx) {
     Settler& settler = ctx.settler;
     const std::uint8_t groundOwner = OwnTile(ctx).owner;
     if (groundOwner != settler.owner) {
-        GameDebugLog(texts::kSettlerOnForeignGround, ctx.number, ctx.type, static_cast<std::uint32_t>(settler.owner),
+        DebugLog(texts::kSettlerOnForeignGround, ctx.number, ctx.type, static_cast<std::uint32_t>(settler.owner),
                      static_cast<std::uint32_t>(groundOwner));
     }
     const std::uint32_t here = TileOffset(settler.x, settler.y);
@@ -886,247 +885,3 @@ JobResult RunUnitJobs(SettlerContext& ctx) {
 }
 
 }  // namespace s3re::game::settler_jobs
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (harness: settler_jobs_test.h)
-// ---------------------------------------------------------------------------
-
-namespace s3re::game {
-
-namespace {
-
-using settler_jobs::Job;
-using settler_jobs::testing::CaseSetup;
-using settler_jobs::testing::FamilyTest;
-using S = SettlerType;
-
-constexpr Job kUnitJobs[] = {
-    Job::New, Job::UnitFighting, Job::UnitIdle, Job::UnitIdle, Job::UnitIdle, Job::GuardBuilding,
-    Job::GuardHeal, Job::SeekOwnArea, Job::Nothing, Job::Nothing, Job::Nothing, Job::Nothing,
-    Job::UnitWalkCountdown, Job::UnitWalk, Job::ArriveAtWork, Job::ArriveAtWork, Job::ArriveAtWork,
-    Job::BeekeeperGoInAgain,
-    // walking (0x4ead27)
-    Job::StepAside, Job::WalkToWork, Job::DiggerWalkToSpot, Job::CarrierWalkToPile,
-    Job::CarrierWalkToBuilding, Job::BuilderWalkToWait, Job::BuilderWalkToSpot, Job::WoodcutterWalkToTree,
-    Job::StonecutterWalkToStone, Job::WoodcutterWalkHome, Job::StonecutterWalkHome, Job::ForesterWalkToSpot,
-    Job::ForesterWalkHome, Job::CarrierWalkToSourcePile, Job::CarrierWalkToTargetPile, Job::CarrierWalkToTool,
-    Job::FarmerWalkToSow, Job::FarmerWalkHome, Job::FarmerWalkHomeLoaded, Job::FarmerWalkToHarvest,
-    Job::WalkToOwnArea, Job::FisherWalkToWater, Job::FisherWalkHome, Job::WaterworkerWalkToWater,
-    Job::WaterworkerWalkHome, Job::RiceFarmerWalkToPlant, Job::RiceFarmerWalkHome,
-    Job::RiceFarmerWalkHomeLoaded, Job::RiceFarmerWalkToHarvest, Job::WinegrowerWalkToPlant,
-    Job::WinegrowerWalkHome, Job::WinegrowerWalkHomeLoaded, Job::WinegrowerWalkToHarvest,
-    Job::DonkeyWalkToPile, Job::DonkeyWalkToMarket, Job::ShipyardWalkToSlipway, Job::ShipyardWalkHome,
-    Job::ShipWalkToHarbour, Job::ShipSailWithCargo, Job::ShipSailHome, Job::DonkeyWalkHome,
-    Job::BeekeeperWalkToHiveSpot, Job::BeekeeperWalkHome, Job::BeekeeperWalkToHive,
-    Job::BeekeeperWalkHomeLoaded};
-
-// Every type once, the ones with their own code paths more often.
-constexpr S kUnitTypes[] = {
-    S::Carrier, S::Digger, S::Builder, S::Woodcutter, S::Stonecutter, S::Swordsman1, S::Sawmiller, S::Forester,
-    S::Bowman1, S::Smelter, S::Miner, S::Smith, S::Miller, S::Baker, S::Butcher, S::Pikeman1, S::Farmer,
-    S::Fisher, S::Waterworker, S::ShipyardWorker, S::Type20, S::Healer, S::Geologist, S::Thief,
-    S::CharcoalBurner, S::Distiller, S::Brewer, S::PowderMaker, S::PigFarmer, S::Winegrower, S::Bowman2,
-    S::Pikeman2, S::Swordsman2, S::Bowman3, S::Pikeman3, S::Swordsman3, S::Mage, S::Type37, S::RiceFarmer,
-    S::Donkey, S::Pioneer, S::Catapult, S::Type42, S::TradeShip, S::Ferry, S::Beekeeper, S::MeadMaker,
-    S::Alchemist,
-    S::Carrier, S::Carrier, S::Carrier, S::Carrier, S::Geologist, S::Geologist, S::Pioneer, S::Pioneer, S::Ferry, S::Ferry,
-    S::TradeShip, S::Thief, S::Swordsman1, S::Bowman1, S::Pikeman1, S::Miner, S::Smith, S::Smelter,
-    S::PigFarmer};
-
-// Building types of the work places (mines, smelters, smiths, farms) and two others.
-constexpr std::uint8_t kWorkBuildings[] = {7, 8, 9, 29, 37, 56, 10, 11, 12, 13, 31, 47, 48, 50, 23, 49, 6, 60};
-constexpr std::int32_t kRingsMarker = 0x5a5a5a5a;
-
-// The offset table as in the game: rings of growing distance (the searches
-// walk it until they find a tile; random entries would point off the map).
-// Filled once per test world (marked in the last entry).
-void FillOffsetRings(CGameData* w) {
-    if (w->offsets[19999].sector == kRingsMarker) {
-        return;
-    }
-    std::uint32_t k = 0;
-    for (std::int32_t r = 0; r <= 80 && k < 19999; ++r) {
-        for (std::int32_t dx = -r; dx <= r && k < 19999; ++dx) {
-            for (std::int32_t dy = -r; dy <= r && k < 19999; ++dy) {
-                if (settler_jobs::CallStd<settler_jobs::kTileDistance>(0, 0, dx, dy) !=
-                    static_cast<std::uint32_t>(r)) {
-                    continue;
-                }
-                layout::MapOffset& o = w->offsets[k++];
-                o.dx = dx;
-                o.dy = dy;
-                o.distance = r;
-                o.sector = ((dx * 7 + dy * 3 + r) % 6 + 6) % 6;
-            }
-        }
-    }
-    for (; k < 19999; ++k) {
-        w->offsets[k].distance = 1000;
-    }
-    w->offsets[19999].distance = 1000;
-    w->offsets[19999].sector = kRingsMarker;
-}
-
-void CustomizeUnit(CaseSetup& setup, std::uint32_t n) {
-    auto& rng = setup.rng();
-    setup.Both([](CGameData* w) { FillOffsetRings(w); });
-    std::uint8_t type = 0;
-    std::uint16_t job = 0;
-    std::uint16_t x = 0;
-    std::uint16_t y = 0;
-    std::uint16_t building = 0;
-    std::uint8_t owner = 0;
-    setup.Both([&](CGameData* w) {
-        const layout::Settler& s = w->settlers[n];
-        type = Value(s.art);
-        job = Value(s.job);
-        x = s.x;
-        y = s.y;
-        building = s.building;
-        owner = s.owner;
-    });
-    // A work spot near the settler (geologists, pioneers), or none.
-    const bool spot = rng.Chance(3, 4);
-    const auto spotX = static_cast<std::uint16_t>(x + rng.Range(-6, 6));
-    const auto spotY = static_cast<std::uint16_t>(y + rng.Range(-6, 6));
-    const auto shipWalk = static_cast<std::uint8_t>(rng.Below(4));
-    const auto slot = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(7));
-    const auto health = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Next32() : rng.Below(101));
-    const std::uint8_t art = kWorkBuildings[rng.Below(sizeof(kWorkBuildings))];
-    const bool calm = rng.Chance(1, 2);       // own tile and its neighbours free
-    const bool ownGround = rng.Chance(2, 3);  // standing on its player's ground
-    const bool water = rng.Chance(1, 2);
-    const auto ownRegion = static_cast<std::uint8_t>(1 + rng.Below(255));
-    const auto ownArea = static_cast<std::uint16_t>(1 + rng.Below(settler_jobs::testing::kAreas - 1));
-    const std::uint32_t surplus = rng.Below(3);  // marked - 1, marked or marked + 1
-    const bool carrier = rng.Chance(1, 2);
-    setup.Both([&](CGameData* w) {
-        layout::Settler& s = w->settlers[n];
-        s.saved_animation = spot ? spotX : 0xffff;
-        s.saved_counter = spotY;
-        s.ship_walk = shipWalk;
-        s.slot = slot;
-        s.health = health;
-        w->buildings[building].art = static_cast<BuildingType>(art);
-        layout::Tile& own = w->tiles[x][y];
-        own.walk_region = ownRegion;
-        own.area = ownArea;
-        if (calm) {
-            own.flags &= 0xf0;
-            w->tiles[x + 1][y].settler = 0;
-            w->tiles[x - 1][y].settler = 0;
-            w->tiles[x][y + 1].settler = 0;
-            w->tiles[x][y - 1].settler = 0;
-            w->tiles[x - 1][y - 1].settler = 0;
-            w->tiles[x + 1][y + 1].settler = 0;
-        }
-        if (ownGround) {
-            own.owner = owner;
-        }
-        if (water && (type == Value(S::Ferry) || type == Value(S::TradeShip))) {
-            own.terrain = kTerrainWater5;
-        }
-        // The surplus relative to the marked count, which is left alone (a
-        // difference there must survive until the next full comparison).
-        if (owner < layout::kPlayers) {
-            w->players[owner].surplus_carriers = w->players[owner].surplus_carriers_marked + surplus - 1;
-        }
-        // Idle civilians: mostly carriers (their surplus handling).
-        if (job == Value(Job::Nothing) && carrier) {
-            s.art = S::Carrier;
-        }
-    });
-    // The surroundings the searches look at.
-    const bool geologist = type == Value(S::Geologist);
-    const bool pioneer = type == Value(S::Pioneer);
-    const bool ship = type == Value(S::Ferry) || type == Value(S::TradeShip);
-    const bool seek = job == Value(Job::SeekOwnArea) || job == Value(Job::Nothing);
-    if (!geologist && !pioneer && !ship && !seek) {
-        return;
-    }
-    const std::uint16_t cx = geologist || pioneer ? spotX : x;
-    const std::uint16_t cy = geologist || pioneer ? spotY : y;
-    for (std::int32_t dx = -7; dx <= 7; ++dx) {
-        for (std::int32_t dy = -7; dy <= 7; ++dy) {
-            const bool sameRegion = rng.Chance(3, 4);
-            const auto terrain = static_cast<std::uint8_t>(geologist ? 0x20 + rng.Below(rng.Chance(4, 5) ? 16 : 64)
-                                                           : ship    ? 5 + rng.Below(rng.Chance(4, 5) ? 3 : 10)
-                                                                     : rng.Next32());
-            const bool noObject = rng.Chance(9, 10);
-            const bool free = rng.Chance(4, 5);
-            const auto settler = static_cast<std::uint16_t>(
-                rng.Chance(2, 3) ? 0 : 1 + rng.Below(settler_jobs::testing::kSettlers));
-            const auto tileOwner = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0xff : rng.Below(4));
-            const bool sameArea = rng.Chance(3, 4);
-            const auto areaPlayer = static_cast<std::uint8_t>(rng.Chance(2, 3) ? owner : rng.Below(4));
-            if (cx + dx < 0 || cy + dy < 0) {
-                continue;
-            }
-            setup.Both([&](CGameData* w) {
-                layout::Tile& t = w->tiles[cx + dx][cy + dy];
-                if (sameRegion) {
-                    t.walk_region = ownRegion;
-                }
-                t.terrain = terrain;
-                if (noObject) {
-                    t.object = 0;
-                }
-                if (free) {
-                    t.flags &= 0xb0;
-                }
-                if (dx != 0 || dy != 0) {
-                    t.settler = settler;
-                }
-                t.owner = tileOwner;
-                if (sameArea) {
-                    t.area = ownArea;
-                }
-                w->areas[t.area].player = areaPlayer;
-            });
-        }
-    }
-}
-
-void CompareUnits(test::Context& ctx, UpdateSettlersFn candidate, int cases) {
-    FamilyTest family{kUnitJobs, sizeof(kUnitJobs) / sizeof(kUnitJobs[0])};
-    family.types = kUnitTypes;
-    family.typeCount = sizeof(kUnitTypes) / sizeof(kUnitTypes[0]);
-    family.customize = &CustomizeUnit;
-    family.minCompared = cases / 4;
-    settler_jobs::testing::CompareUpdateSettlers(ctx, candidate, family, cases);
-}
-
-// Wrong: bowmen arriving at work start like swordsmen (job 0x10 instead of 0x6a).
-std::uint32_t __fastcall WrongUnitsBowmen(CGameData* world, void* edx) {
-    constexpr std::uint32_t kMax = settler_jobs::testing::kMaxCaseSettlers;
-    bool changed[kMax + 1] = {};
-    for (std::uint32_t n = 1; n <= world->settler_high_water && n <= kMax; ++n) {
-        if (world->settlers[n].art == S::Bowman1 && world->settlers[n].job == Job::ArriveAtWork) {
-            world->settlers[n].art = S::Swordsman1;
-            changed[n] = true;
-        }
-    }
-    const std::uint32_t result = CGameData_UpdateSettlers(world, edx);
-    for (std::uint32_t n = 1; n <= kMax; ++n) {
-        if (changed[n]) {
-            world->settlers[n].art = S::Bowman1;
-        }
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateSettlers_Units_MatchesOriginal) {
-    CompareUnits(ctx, &CGameData_UpdateSettlers, 4000);
-}
-
-S3RE_TEST(CGameData_UpdateSettlers_Units_ComparisonDetectsWrongBowmen) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareUnits(probe, &WrongUnitsBowmen, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-}  // namespace s3re::game
-#endif  // S3RE_WITH_TESTS

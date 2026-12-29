@@ -37,7 +37,7 @@ def main():
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast")
-    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--build", default="x64/Release")
     args = parser.parse_args()
 
     bin_dir = build_dirs.bin_dir(args.build)

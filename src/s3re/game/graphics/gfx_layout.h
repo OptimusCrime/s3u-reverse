@@ -107,28 +107,29 @@ struct CGraphicsData : framework::CObject {
     std::uint32_t languageCount;                 // +0xc3c zeroed by the constructor and Close
     std::uint32_t language;                      // +0xc40 the current language (TextAddress uses it for -1)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::gfx::GfxDword* AnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
+    GfxDword* AnimationPointer(GfxDword* out, std::uint32_t id);
     void Close();
-    s3re::game::gfx::GfxDword* ColorIndexedAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
-    s3re::game::gfx::CGraphicsData* Construct();
-    s3re::game::gfx::CGraphicsData* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
+    GfxDword* ColorIndexedAnimationPointer(GfxDword* out, std::uint32_t id);
     void DetachFromMedium(std::uint32_t otherwise);
-    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
-    s3re::game::ddraw::PixelFormat* GetPixelFormat(s3re::game::ddraw::PixelFormat* out);
-    s3re::game::gfx::SequenceFrame* GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
-    s3re::game::gfx::GfxDword* GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
-    s3re::game::gfx::GfxDword* GuiImagePointerAt(s3re::game::gfx::GfxDword* out, std::uint32_t id, std::uint32_t add);
-    s3re::game::gfx::GfxDword* LandscapeTexturePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
+    ddraw::PixelFormat* GetPixelFormat(ddraw::PixelFormat* out);
+    SequenceFrame* GetSequenceFrame(SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
+    GfxDword* GuiImagePointer(GfxDword* out, std::uint32_t id);
+    GfxDword* GuiImagePointerAt(GfxDword* out, std::uint32_t id, std::uint32_t add);
+    GfxDword* LandscapeTexturePointer(GfxDword* out, std::uint32_t id);
     std::uint32_t LanguageCount();
-    void Open(const void* format, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
+    void Open(const void* format, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t groupSet);
     const std::uint16_t* PalettePointer(std::uint32_t id, std::uint32_t brightness);
     std::uint16_t SequenceFrameCount(std::uint32_t id);
     void SetLanguage(std::uint32_t language);
-    void SetShadowMethod(std::uint32_t method);
-    s3re::game::gfx::GfxDword* ShadowAnimationPointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
+    GfxDword* ShadowAnimationPointer(GfxDword* out, std::uint32_t id);
+
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
+
+    msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
+                                               const msvc6::String* file);
+    void SetShadowMethod(std::uint32_t method);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

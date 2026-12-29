@@ -5,12 +5,12 @@
 Reverse engineer and reimplement **The Settlers 3 - Ultimate Collection**
 (Blue Byte, 1998; GOG release).
 
-1. **Phase 1 (current):** reverse the original code and build a reimplementation
-   that runs on Windows and behaves exactly like the original game.
-2. **Phase 2 (later):** port the reimplementation to macOS.
+1. **Phase 1 (done):** the original reversed and reimplemented; every function verified against it.
+2. **Phase 2 (done but for a long game by hand):** one program for Windows, Linux and macOS.
+3. **Phase 3 (current):** the clean-up (`docs/cleanup_plan.md`), then the enhancements.
 
-Correctness is the top priority. Every reimplemented piece must be checked
-against the original game's behavior, not just "looks right".
+Correctness is the top priority. Every change must be checked
+against what the original did, not just "looks right".
 
 ## Where things are
 
@@ -25,15 +25,13 @@ it.
 | `TODO.md` -> `docs/todo/*.md` | the backlog, one file per area |
 | `docs/known_differences.md` | where our code knowingly differs from S3.EXE, and why that is accepted |
 | `docs/coding_style.md` | the style guide, typed access to the world and globals |
-| `docs/reimplementation_notes.md` | decided special cases (MSVC 6 string allocator bytes, Detours on tiny functions) |
-| `docs/tools/emulator.md` | the emulator differential tests (`tools/emutest`): specs, presets, parallel/selective/quick runs, policy |
+| `docs/reimplementation_notes.md` | decided special cases (casts the original's memory forces, x87 as `double`) |
 | `docs/tools/runtime_checks.md` | launcher options (`--fast`, `--seed`, `--load-save`, `--random-map`, `--skip-hooks`, ...), trace cache and its version rules, recording/replay, whole-game checks and evidence |
 | `docs/tools/game_lock.md` | the game lock, its queue, and worktrees (junction rules) |
-| `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `frontier.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
-| `docs/tools/stage4_batches.md` | how to do one batch of stage 4 (ordinary C++): steps, checks, rules for agents |
+| `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
 | `docs/recording_a_game.md` | the user's guide to recording a game |
-| `docs/source_layout_plan.md` | history and plan of the source tree layout |
-| `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py`; stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
+| `docs/history/source_layout_plan.md` | history and plan of the source tree layout |
+| `docs/history/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking); stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
 | `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
 | `docs/game_folder.md` | every file of the original's folder: what it is, who reads it, whether we need it (2026-12-28) |
 | `docs/original_network_plan.md` | plan: network games with the original (Windows' DirectPlay packets): what the game uses, protocol, open questions, stages |
@@ -41,7 +39,7 @@ it.
 | `docs/windows_free_plan.md` | Windows' headers, types and functions out of the game code: batches |
 | `docs/cleanup_plan.md` | the last phase, after macOS (decided 2026-12-27): what is deleted and rewritten, in which order; measured by `tools/cleanup.py`, shown on `docs/progress.html` |
 | `docs/enhancements_plan.md` | the very last phase (user, 2026-12-28): widescreen, zoom, ideas of the History Edition and Settlers United; nothing of it is built yet |
-| `docs/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
+| `docs/history/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 
 ## Session routine
@@ -70,8 +68,7 @@ it.
   at any time, so anything only in the conversation will be lost.
 - **Parallel agents** work in git worktrees made by hand (`git worktree
   add`), never removed with `--force`; read `docs/tools/game_lock.md`
-  first (game lock, the `Settlers3Ultimate` junction). Only one agent at
-  a time runs the full emulator suite.
+  first (game lock, the `Settlers3Ultimate` junction).
 - **Background work (2026-12-11, after 14 shells were left running for
   up to 13 hours):** never poll in the background with `until`/`while`
   sleep loops; run the command itself with `run_in_background` and wait
@@ -141,39 +138,13 @@ it.
 
 ## Approach (decided)
 
-**Incremental replacement inside the running original game**, the approach
-used by OpenRCT2 and re3:
-
-1. A 32-bit DLL of our own (`s3re.dll`) is loaded into the original `S3.EXE`
-   by `s3re_launcher.exe` using Microsoft Detours
-   (`DetourCreateProcessWithDllEx`). Nothing is added to the game folder.
-   A proxy `ddraw.dll` won't work: `S3.EXE` loads DirectX dynamically, and its
-   static imports are only system DLLs plus GOG's `_INMM.dll`.
-2. Original functions are redirected (hooked) one at a time to our C++
-   reimplementations. The game stays playable at every step.
-3. Every replacement is verified:
-   - **Function level:** differential tests call the original and our
-     version with the same inputs and compare outputs and side effects.
-   - **System level:** if the simulation is deterministic (likely, since
-     lockstep multiplayer depends on it; still to be confirmed), record inputs,
-     replay them in the original and in the hooked build, and compare
-     game-state hashes every tick.
-4. Work bottom-up: leaf functions and file formats first, then subsystems.
-5. When nothing original remains, build a standalone executable, then replace
-   DirectX with a cross-platform layer (e.g. SDL) for macOS.
-
-Never mark a function as done without verification evidence.
-
-**Unverified reimplementations (decided 2026-11-09).** Coverage may run
-ahead of verification: a reimplementation without evidence yet is
-registered with `S3RE_HOOK_UNVERIFIED` and gets inventory status
-`reimplemented`, hook `unverified` (`inventory.py check` enforces the
-pairs verified/replaced and reimplemented/unverified). Such hooks are only
-installed with `s3re_launcher --unverified`, so default runs and whole-game
-checks run verified code only. "Unverified" means "no evidence yet", not
-"skip easy evidence": write the emulator spec whenever it is quick.
-`frontier.py` counts reimplemented functions as done (`--verified-only`
-doesn't). When the evidence exists, switch to `S3RE_HOOK` and `verified`.
+Until the clean-up our code ran inside S3.EXE, one function at a time replaced by a hook and compared with the original's
+(in-process tests, an emulator). All 16,779 functions were verified; then that build, its tests and the emulator suite were deleted
+(step 5 of `docs/cleanup_plan.md`; the documents: `docs/history/emulator.md`, `docs/history/stage4_batches.md`).
+**A function can't be compared any more, only the whole game,** with what the original did (`evidence/`, `tools/evidence.py`) or with
+S3.EXE itself, which the launcher and DLL kept in `evidence/programs` still run (`tools/build_dirs.py`; network and lobby games need it).
+So: behaviour stays identical, one kind of change per commit, the checks after every step. A change that should leave the machine code
+alone is proven by comparing the built programs.
 
 **Floating point (decided 2026-11-24).** Code that uses the original's
 x87 floating point is written with `double`, in exactly the original's
@@ -207,24 +178,18 @@ C++ code.
 
 - **Language:** C++. Our classes mirror the original's where practical.
 - **Toolchain:** Visual Studio 2026 Community (v18) at
-  `C:\Program Files\Microsoft Visual Studio\18\Community`, with MSVC toolsets
-  14.16 through 14.51 and the x86 compiler installed.
-- CMake and Ninja come bundled with VS (not on PATH):
-  - `...\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe`
-  - `...\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe`
-- The hook DLL must be built **32-bit (x86)** to load into `S3.EXE`.
-- **Build:** `cmake --preset x86`, then `cmake --build --preset debug`.
-  Output goes to `build/x86/bin/Debug/` (`s3re_launcher.exe`, `s3re.dll`).
-  Run the launcher to start the game. It writes `s3re.log` next to the DLL.
+  `C:\Program Files\Microsoft Visual Studio\18\Community`, with its clang, CMake and Ninja (not on PATH).
+- **Build:** `python tools/build_clang.py --portable` -> `build/portable/bin/s3re.exe`, the program itself (4 minutes, then seconds).
+  `cmake --preset x64`, `cmake --build --preset x64-release` -> `build/x64/bin/Release/s3re.exe`, with Windows' own functions
+  (still the default of several checks). Linux: `tools/wsl_build.sh`; macOS: preset `macos`.
 - **Code layout:**
-  - `src/launcher/`: checks the SHA-256 of `S3.EXE` and starts it with the DLL.
-  - `src/s3re/`: the DLL. Hooks are registered with `S3RE_HOOK` (replacement)
-    or `S3RE_PASSTHROUGH` (observe and call the original), see `hooks.h`.
+  - `src/s3re/`: the game. `S3RE_FUNCTION(address, function)` says which function of ours stands for an address of S3.EXE
+    (`registration.h`), `S3RE_METHOD` the same for a member function; calls name the function itself.
     Game code goes under `src/s3re/game/` (decided 2026-11-23, plan and
-    history in `docs/source_layout_plan.md`; the move was made by
+    history in `docs/history/source_layout_plan.md`; the move was made by
     `tools/move_sources.py`). The shared headers stay in `game/` itself
     (`world.h`, `layout.h`, `globals.h`, `global_access.h`, `tables.h`,
-    `texts.h`, `vtables.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
+    `texts.h`, `raw.h`, `typed_fields.h`, `replacements.h`, `call.h`,
     `debug_log.h`, and `enums.h`, an umbrella over the category headers
     in `game/enums/`); everything else is in subsystem folders:
     - simulation (portable): `world/` (CGameData basics: RNG, players,
@@ -248,7 +213,7 @@ C++ code.
     Rules: a new file goes into the subsystem folder of its main function
     (a new folder needs a line here and a group in
     `src/s3re/CMakeLists.txt`); `.cpp` base names stay unique across
-    `src/s3re` (`tools/emutest/changed.py` keys objects by base name);
+    `src/s3re`;
     includes are relative to `src/s3re` (`"game/pathing/pathing.h"`),
     never `../`; no catch-all files. Which original source file a
     function sat in is data (`re/source_files.csv`), not a folder.
@@ -256,25 +221,18 @@ C++ code.
     layout) goes under `src/s3re/msvc6/`, Watcom container code under
     `src/s3re/watcom/`, the statically linked libpng 1.0.2 / zlib 1.1.3 /
     PaintLib (the PNG decoder, re/picture_code.md) under `src/s3re/thirdparty/`.
-  - `src/s3re/host/` and `src/host/`: host mode, `s3re_host.exe` running
-    the game from S3.EXE's image as data, none of its code
-    (`s3re_launcher --host`; `docs/standalone_plan.md`). The **direct
-    build** (preset `direct-release`) is one program, `s3re.exe`, and uses
-    no S3.EXE address: call originals with `S3RE_CALL`, take a function's address
-    with `S3RE_CODE` (`game/call.h`), never a bare literal, and put tests
-    in `#if S3RE_WITH_TESTS` or a `*_tests.cpp`.
+  - `src/s3re/host/` and `src/host/`: S3.EXE's image as data, our variables and tables filled from it, films, sound, network.
   - `src/s3re/system/`: every function, type and number the game takes from the system, under names of
     our own (`Milliseconds`, `NewSignal`, `PixelRect`; `docs/windows_free_plan.md`). Game code includes no
     Windows header and names no Windows type (`tools/windows_names.py --check`); a new system function goes in here.
   - `src/portable/`: the same functions answered by ourselves (`src/portable/system/`), for systems without
     Windows (`docs/portable_plan.md`, `tools/build_clang.py --portable`); a Windows header there is an error.
     Microsoft-only C functions go through `msvc6/system_c.h`, its compiler's words through `system/compiler.h`; wide
-    texts are `char16_t`, never `wchar_t`; a 64-bit build is `#if S3RE_64BIT()` (`src/common/word_size.h`), never
-    `_WIN64`; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
+    texts are `char16_t`, never `wchar_t`; every build has 64 bits, `_WIN64` is
+    never asked for; no `long` in records (`tools/portable_names.py`; `portable_abi.py`, also `--long` and `--extensions`).
   - `src/platform/`: what that program needs of a system (window, events, sound, fonts, sockets), a small
     C++ interface: SDL 3 and FreeType (`s3re.exe`), and Windows' own functions beside them
     (`s3re_windows.exe`) to compare the two (`tools/check_platform.py`).
-  - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and
     `tooling/replay/` (command recorder and replay).
@@ -349,7 +307,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   `re/structs.md`, never into offset constants in `.cpp` files; the only
   raw helper is `RawAt` (`game/raw.h`). Every S3.EXE data address is
   declared once, typed, in `game/globals.h` / `tables.h` / `texts.h` /
-  `vtables.h` (`S3RE_GLOBAL`, `S3RE_CONSTANT`, `S3RE_TEXT`) and recorded in `re/globals.csv`.
+  (`S3RE_GLOBAL`, `S3RE_CONSTANT`, `S3RE_TEXT`) and recorded in `re/globals.csv`.
   `tools/typed_access_lint.py` (part of `inventory.py check`) enforces it;
   a justified exception carries `raw-ok` in a comment.
 - **The simulation's random number generator** is `CGameData::Random`
@@ -364,10 +322,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   player `CNetBounceThread` echoes them back in order. Details,
   including why the game's own `-record`/`-play` can't be used for
   verification: `re/commands_lockstep.md`.
-- **Running the game for checks:** the launcher can run the game
-  unattended (`--fast`, `--seed`, `--exit-after-ticks`, `--load-save`,
-  `--random-map`, `--record-commands`/`--replay-commands`,
-  `--trace-determinism`, `--skip-hooks`, `--unverified`, `--original`),
+- **Running the game for checks:** the program runs
+  unattended with the options of `docs/tools/runtime_checks.md` (`tools/portable_launcher.py`),
   `tools/simulate.py` compares the simulation alone with every cached
   trace in under a minute, without the screen, `tools/check_all_screens.py --portable` all sets of pictures
   (the original's results are kept in `evidence/`, `tools/evidence.py`, not committed), and `tools/check_replay.py`, `check_save.py`, `check_random_map.py`,
@@ -414,69 +370,13 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
 - Constructors are named `Class::Class` (`_copy`, `_id`, ... for
   overloads); `classes.json` lists the functions that store each vtable.
 
-## Workflow: reimplementing a function
+## Workflow: changing the code
 
-1. Analyze the function with REA: decompile, read the assembly, check
-   callers and callees. Add or update its row in `re/functions.csv`
-   (`identified`).
-2. Write the replacement with `S3RE_HOOK`, matching the calling convention.
-   Put a `// Purpose:` comment right above it: in plain language, what the
-   game uses the function for (not the argument details, which go in the
-   file's header comment); say "probably" where that is a guess.
-   Member functions are `__thiscall`; write them as `__fastcall` with a dummy
-   EDX parameter (see `hooks.h`). Check whether callers use EAX after the
-   call before declaring a function `void`. A replacement that also provides
-   tooling (like `--seed`) uses `S3RE_HOOK_ALWAYS` and calls the original
-   itself in original mode. Follow `docs/coding_style.md`: enums from
-   `game/enums/` for jobs, types, goods and races (the
-   fields carry these types), named constants, decimal literals, helpers named
-   after what each block of the original does, comments with addresses.
-3. Write differential tests with `S3RE_TEST` in the same file. Run the
-   original (through the `Original_*` trampoline) and our version on identical
-   random inputs and starting state, then compare return values and all
-   memory touched (including guard bytes past buffers). Where the comparison
-   is non-trivial, also add a test that a deliberately wrong implementation
-   is caught.
-4. Add a spec to the part of `tools/emutest/specs/` named after the
-   replacement's source folder (`specs/settlers.py`, ...; shared helpers
-   in `specs/common.py`) and run `python
-   tools/emutest/run.py [filter] --require-coverage` (Unicorn emulator:
-   the original bytes against our function on identical random inputs;
-   0 mismatches and every block covered is the gate). Read
-   `docs/tools/emulator.md` before writing a spec (presets, virtuals,
-   callees, `ignore_bytes`, ...). **Policy:** small and medium functions
-   get full emulator evidence; large ones (GenerateRandomMap,
-   UpdateSettlers, UpdateSoldier) get bounded runs and rely on the
-   in-process tests and whole-game replays. Per batch: `run.py --changed
-   --require-coverage` (quick mode, Release build by default). At the end
-   of each parallel round and before milestones: the full suite with
-   `--full`. `--self-test` when the harness changed. Our replacements
-   must not rely on DLL startup code; call the game's operator
-   new/delete/memmove (0x61efb9/0x61e4ef/0x61e860) where the original
-   does.
-5. Build, then run `s3re_launcher --test [filter]` (substrings, several
-   separated by `|`, e.g. `"Fog|Sight"`; for a batch, the filter printed by
-   `python tools/changed_tests.py`). This runs the tests inside
-   the real `S3.EXE` without opening the game window. The exit code is 0 only
-   if every test passed. A crashing test is logged with the faulting
-   instruction as module+offset (look the s3re.dll offset up in
-   `s3re.map`, preferred base 0x10000000) and the address accessed.
-6. Whole-game check (at milestones, not per batch; it's slow):
-   `python tools/check_replay.py --recording <file> --against-original
-   --ticks 3000` (and `check_save.py`, `check_random_map.py`); the traces
-   must be identical. Record the call counts
-   (`tools/record_call_counts.py`); never claim whole-game evidence for an
-   uncalled function. Details: `docs/tools/runtime_checks.md`.
-7. Set the row to `verified`, `hook=replaced`, `verified_by=<test names>`
-   (space-separated); without evidence yet: `reimplemented`,
-   `hook=unverified` and `S3RE_HOOK_UNVERIFIED` (see "Unverified
-   reimplementations" above). Run `python tools/inventory.py check`.
-   Then run `python tools/progress.py` to regenerate the progress data
-   (`docs/progress-data.js`, read by the static page `docs/progress.html`)
-   and the README picture (`docs/progress.svg`), and commit them with the
-   batch.
-8. Occasionally play the game normally with all hooks active, as an
-   integration check.
+1. One kind of change at a time, in the style of `docs/coding_style.md`.
+2. Build the portable program; `python tools/inventory.py check`.
+3. `python tools/simulate.py --program build/portable/bin/s3re.exe` (46 games, two minutes); for what is drawn or clicked also
+   `check_all_screens.py --portable [names]` and `check_menus.py --portable`; everything before a milestone.
+4. `python tools/progress.py` when figures changed; commit and push.
 - The user is new to Visual Studio. Drive builds from the command line, and
   explain any IDE steps the user has to take.
 - The original game runs fine on the dev machine (Windows 10), so runtime

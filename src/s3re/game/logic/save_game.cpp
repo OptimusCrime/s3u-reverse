@@ -42,7 +42,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -51,9 +51,9 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __cdecl HostCrt_Mkdir(const char* path);  // msvc6/host_crt_files.cpp
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
+// Our replacements called here.
+std::int32_t HostCrt_Mkdir(const char* path);  // msvc6/host_crt_files.cpp
+std::int32_t HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -62,19 +62,11 @@ using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
-void __fastcall CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
-std::uint32_t __fastcall AI_SaveGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
+// Our replacements called here.
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t AI_SaveGlobals(ai::ComputerPlayer* self, fileformats::CMapFile* file);  // ai/ai_state.cpp
 
 namespace {
-
-constexpr std::uintptr_t kMakeDirectory = 0x00621556;        // the CRT's _mkdir
-constexpr std::uintptr_t kTime = 0x0061f6a7;                 // the CRT's time
-constexpr std::uintptr_t kAiSave = 0x00551220;               // AI::SaveGlobals (AI range)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory, never returns
 
 // The source lines of the out-of-memory reports, one per chunk buffer.
 constexpr std::int32_t kLineHeader = 603;
@@ -123,7 +115,7 @@ template <typename Chunk>
 Chunk* NewChunk(std::uint32_t bytes, const GameText& label, std::int32_t line) {
     void* buffer = msvc6::GameOperatorNew(bytes);
     if (buffer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(label.c_str(), texts::kGameDataSaveFile.c_str(), line);
+        Win32_ThrowOutOfMemory(label.c_str(), texts::kGameDataSaveFile.c_str(), line);
     }
     return static_cast<Chunk*>(buffer);
 }
@@ -163,8 +155,7 @@ void CopyText(char* target, const char* text) {
 void MakeFolder(const GameText& folder) {
     msvc6::String path;
     msvc6::String_ConcatChars(&path, &g_gameFolder.get(), folder.c_str());
-    S3RE_CALL(kMakeDirectory, msvc6::HostCrt_Mkdir)(msvc6::detail::CStr(&path));
-    msvc6::String_Destroy(&path, nullptr);
+    msvc6::HostCrt_Mkdir(msvc6::detail::CStr(&path));
 }
 
 // 0x509b79..0x509e26: opens g_gameFolder + "Save\" + name for writing.
@@ -174,8 +165,6 @@ void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
     msvc6::String path;
     msvc6::String_ConcatString(&path, &folder, name);
     file->Open(&path, fileformats::kOpenWrite);
-    msvc6::String_Destroy(&path, nullptr);
-    msvc6::String_Destroy(&folder, nullptr);
 }
 
 // 0x509e26..0x50a03c: chunk 0 ("desc").
@@ -188,11 +177,10 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->build_info[1] = g_buildInfo[1];
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = Value(world->players[world->local_player].race);
-    header->save_time = S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr);
+    header->save_time = msvc6::HostCrt_Time(nullptr);
     msvc6::String mapName;
     g_gameSettings->MapName(&mapName);
     CopyText(header->map_name, msvc6::detail::CStr(&mapName));
-    msvc6::String_Destroy(&mapName, nullptr);
     WriteChunk(file, SaveChunk::Header, header);
     FreeChunk(header);
 }
@@ -405,21 +393,19 @@ void WriteVersionedChunks(CGameData* world, CMapFile* file) {
 // Purpose: saves the running game: writes the world, the game setup and the
 // computer players into a savegame file under Save\ (used by the save menu,
 // probably also by the automatic saves).
-bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const msvc6::String* name) {
-    // The CMapFile lives on the original's stack (constructed with rethrow 0).
-    msvc6::ObjectBytes<fileformats::CMapFile> fileBytes;  // built and destroyed explicitly, as the original
-    auto* file = fileBytes.get();
-    file->Construct(0);
+bool CLogicThread::SaveGame(const msvc6::String* name) {
+    fileformats::CMapFile mapFile(0);
+    CMapFile* const file = &mapFile;
 
     MakeFolder(texts::kSaveFolder);
     MakeFolder(texts::kSaveMultiFolder);
     OpenSaveFile(file, name);
 
-    WriteHeader(self->world, file);
+    WriteHeader(this->world, file);
     // 0x50a03c..0x50a060: chunks 0x14, 0x1a, 0x1b, 0x1e (the original pushes
     // the seed as a word; SaveSetup reads only that word).
-    g_gameSettings->SaveSetup(file, self->tick, self->world->random_state[0]);
-    CGameData* world = self->world;
+    g_gameSettings->SaveSetup(file, tick, this->world->random_state[0]);
+    CGameData* world = this->world;
     WriteGeneral(world, file);
     WriteEvents(world, file);
     WriteTiles(world, file);
@@ -439,12 +425,12 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     WriteMessages(world, file);
     WriteWarMap(world, file);
     // 0x50a9de..0x50a9ff: the computer players' state.
-    for (ai::ComputerPlayer* const computerPlayer : self->computer_players) {
+    for (ai::ComputerPlayer* const computerPlayer : computer_players) {
         if (computerPlayer != nullptr) {
-            S3RE_CALL(kAiSave, AI_SaveGlobals)(computerPlayer, nullptr, file);
+            AI_SaveGlobals(computerPlayer, file);
         }
     }
-    WriteVersionedChunks(self->world, file);
+    WriteVersionedChunks(this->world, file);
 
     // 0x50abd6..0x50ac15: the result: no file error before or after Close.
     bool ok = true;
@@ -455,12 +441,9 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     if (file->GetError() < 0) {
         ok = false;
     }
-    file->Destruct();
     return ok;
 }
 
-using SaveGameFn = decltype(&CLogicThread_SaveGame);
-S3RE_HOOK(0x00509980, CLogicThread_SaveGame, SaveGameFn, Original_CLogicThread_SaveGame,
-          CLogicThread_SaveGame);
+S3RE_METHOD(0x00509980, CLogicThread::SaveGame);
 
 }  // namespace s3re::game

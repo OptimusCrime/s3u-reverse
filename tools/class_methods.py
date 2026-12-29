@@ -1,9 +1,9 @@
 """The methods of the game's classes (standalone stage 4).
 
-Our replacement of a member function is a free function (it is what the hook
-jumps to):
+Our replacement of a member function is a free function (once the hook
+jumped to it):
 
-    std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y)
+    std::uint32_t CGameData_TileSlope(CGameData* world, std::uint32_t x, std::uint32_t y)
 
 This generates a method for each one, so that game code calls it as C++:
 
@@ -12,23 +12,19 @@ This generates a method for each one, so that game code calls it as C++:
 For each class in CLASSES:
 - the method declarations inside its struct (between the generated-methods
   markers, which are added by hand with a new class);
-- a header with the functions' declarations and the methods, each an
-  S3RE_CALL of the function. That is the one place with its original
-  address: the injected build calls it there (hooks, callee stubs and the
-  emulator see the same call as before), the direct build calls our
-  function. The struct's header includes it at its end (layout.h: through
-  game/world.h).
+- a header with the functions' declarations and the methods, each a
+  call of the function. The struct's header includes it at its end
+  (layout.h: through game/world.h).
 
-A real C++ virtual class (docs/virtual_classes_plan.md) declares its virtual
+A real C++ virtual class (docs/history/virtual_classes_plan.md) declares its virtual
 functions by hand, in the original's slot order (`virtual ...;` or
 `... override;`). A function of ours with such a name gets no declaration
 here, only the definition: the virtual function calls it as the other methods
-do, so a direct call (`element->CScreenElement::Invalidate()`) is seen by the
-hooks, stubs and the emulator at its original address.
+do.
 
 Constructors and destructors are methods too (Construct, Destroy): our code
 calls them where the original does. Functions without a method (parameters
-of types not listed in TYPES, functions that use EDX, have several
+of types not listed in TYPES, functions that have several
 addresses or are wrapped by tooling) are listed by `skipped`.
 
 Usage: python tools/class_methods.py gen|check|skipped   (check: part of
@@ -215,8 +211,6 @@ CLASSES = [
           "game/ui/text_button_methods.h"),
     Class("CDropdown", "CDropdown", "s3re::game", "game/ui/controls_layout.h",
           "game/ui/dropdown_methods.h"),
-    Class("CLobbyManager", "CLobbyManager", "s3re::game", "game/ui/lobby_manager_layout.h",
-          "game/ui/lobby_manager_methods.h"),
     Class("CLobbyDialog", "CLobbyDialog", "s3re::game", "game/ui/lobby_dialog_layout.h",
           "game/ui/lobby_dialog_methods.h"),
     Class("CLogonDialog", "CLogonDialog", "s3re::game", "game/ui/lobby_small_dialogs_layout.h",
@@ -367,8 +361,8 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CStaticColorIndexedFrame": "s3re::game::ui::CStaticColorIndexedFrame",
          "CCriticalSection": "s3re::game::framework::CCriticalSection",
          "CScreenElement": "s3re::game::ui::CScreenElement", "U": "std::uint32_t", "D": "std::uint32_t", "Dword": "std::uint32_t",
-         "Group": "s3re::game::lobby::Group", "ChatMessageVector": "s3re::game::lobby::ChatMessageVector",
-         "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "PlayerVector": "s3re::game::lobby::PlayerVector", "PrivateChatVector": "s3re::game::lobby::PrivateChatVector", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "PixelRect": "s3re::PixelRect",
+         "Group": "s3re::game::lobby::Group", 
+         "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "PixelRect": "s3re::PixelRect",
          # DirectInput 3 (game/framework/direct_input.h, included by the class's header).
          "WindowHandle": "s3re::WindowHandle", "RegistryKeyHandle": "s3re::RegistryKeyHandle", 
          "PropertyId": "s3re::game::framework::PropertyId",
@@ -513,7 +507,6 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CSocketError": "s3re::game::lobby::CSocketError",
          "CUDPSession": "s3re::game::lobby::CUDPSession",
          "CEventFile": "s3re::game::net::CEventFile",
-         "Ostream": "s3re::msvc6::old_ios::Ostream",
          "CExecuteType": "s3re::game::net::CExecuteType",
          "CRequestType": "s3re::game::net::CRequestType",
          "MaxExecuteToMessage": "s3re::game::net::MaxExecuteToMessage",
@@ -547,13 +540,29 @@ BY_VALUE = {"std::uint32_t", "s3re::PixelRect", "s3re::game::ddraw::DeviceContex
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
-DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
-HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
-RESERVED = {"EmptyHighByteAllocator"}
+DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*\b(\w+)\(([^;{}]*?)\)\s*\{", re.M)
+HOOK = re.compile(r"\bS3RE_FUNCTION\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
+RESERVED = {"ConstructEmpty"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
 # player number, these destructors the address of their second base, the thread
 # functions that of the CThread part.
-NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
+NOT_METHODS = {# no `this` (a result to construct, a callback's own argument), or wrapped by our tooling
+               "CDrawer_AddHitArea", "CGameData_SeedRandom", "DirectX_CGameDrawer_EnumDevicesCallback",
+               "DirectX_CGameDrawer_EnumModesCallback", "DirectX_CGameNetSession_CollectPlayer",
+               "DirectX_CGameNetSession_IndexSessionPlayer", "DirkPlayer_ConstructId",
+               "DirkPlayer_SetHook", "MapEffect_Make_543930", "MapEffect_Make_5439a0",
+               "MapEffect_Make_543a10", "MapEffect_Make_543aa0", "MapEffect_Make_543b40",
+               "MapEffect_Make_543bc0", "MapEffect_Make_543c40", "MapEffect_Make_543ce0",
+               "MapEffect_Make_543d60", "MapEffect_Make_543df0", "MapEffect_Make_543e80",
+               "MapEffect_Make_543ef0", "MapEffect_Make_543f70", "MenuDrawThread_UpdateWithTooling", "GameConfig_ReadSettingsWithTooling",
+               "String_CharsPlus", "String_ConcatChar", "String_ConcatChars", "String_ConcatChars2",
+               "String_ConcatCharsLeft", "String_ConcatCharsLeft2", "String_ConcatString",
+               "String_EqualsText", "String_FindText", "String_NotEqualText", "String_PlusChar",
+               "String_PlusChars", "String_PlusString", "WString_Concat", "WString_ConcatWcs",
+               "WString_ConcatWcsLeft", "WString_Destroy", "WString_PlusChar",
+               "Win32_CInternetHandle_StatusCallbackThunk", "Win32_CThread_ThreadProcedure",
+               "CScreenElement_AcceptsFocus", "CScreenElement_OnFocusChanged", "CScreenElement_OnLButtonDown",  # (written by hand)
+               "AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_Destroy", "MenuCNetThread_Destroy",
                "Win32_CWin32Waitable_Destroy", "Win32_CThread_Destroy",
                "CFTPThread_Destroy", "CFTPThread_Main", "CFTPThread_ScalarDeletingDestructor",
                "Win32_CMessagedThread_OnStart", "Win32_CMessagedThread_Main", "Win32_CMessagedThread_Destructor",
@@ -596,53 +605,13 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy",
                "Win32_CException_Construct", "Win32_CException_CopyConstruct", "Win32_CException_Destroy",
                "Win32_CException_Describe"}
-# The controls' and dialogs' functions whose `self` is the place of their
-# CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
-# screen_element_layout.h).
-AT_ELEMENT = set()
-for _control, _names in {
-    "CScreenGroup": "SetFlag1F OnMoved Draw RouteMessage OnMouseMove OnShow FillBackground SetFocus KillFocus "
-                    "WantsMessage Destroy",
-    "CScreen": "RouteMessage QueueMessage Destroy OnMessage",
-    "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
-    "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
-    "CVScrollBar": "Destroy Draw OnLButtonDown OnMoved OnResized",
-    "CProgressBar": "Destroy Draw",
-    "CUpDown": "Destroy OnResized",
-    "CAnimatedButton": "OnTimer Draw",
-    "CGroupControl": "OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow SetFocus WantsMessage "
-                     "OnParentChanged RouteMessage SetFlag1F Draw FillBackground OnMoved Destroy",
-    "CTextButton": "Destroy Draw",
-    "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
-    "CDialog": "Destroy OnKeyDown SetParent FillBackground",
-    "CTextView": "Destroy FillBackground Draw OnResized",
-    "CEditControl": "OnLButtonDown Destroy OnFocusChanged Draw OnKeyDown OnChar",
-    "CListView": "Draw FillBackground OnResized Destroy OnLButtonDown OnMessage13",
-    "CLobbyDialog": "Destroy",
-    "CLoadGameDialog": "Destroy ScalarDeletingDestructor",
-    "CMainMenu": "Destroy ScalarDeletingDestructor",
-    "CNationSelectDialog": "Destroy ScalarDeletingDestructor",
-    "CCampaignDialog": "Destroy ScalarDeletingDestructor",
-    "CBriefingDialog": "Draw Destroy ScalarDeletingDestructor",
-    "CGameStatsDialog": "Destroy ScalarDeletingDestructor",
-    "CCampaignEndDialog": "Destroy ScalarDeletingDestructor",
-    "CCreditsDialog": "Draw OnMessage20 Destroy ScalarDeletingDestructor",
-    "CMessageBox": "Destroy ScalarDeletingDestructor",
-    "CConnectionDialog": "Destroy ScalarDeletingDestructor",
-    "CGameLaunchDialog": "Destroy ScalarDeletingDestructor",
-    "CMapSelectDialog": "Draw Destroy ScalarDeletingDestructor",
-    "CGameSetupDialog": "OnParentChanged Destroy ScalarDeletingDestructor",
-    "CCreateGroupDialog": "Destroy",
-    "CCreatePlayerDialog": "Destroy",
-    "CDownloadDialog": "Destroy",
-    "CLogonStatusDialog": "Destroy",
-    "CLogonDialog": "Destroy",
-    "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
-    "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
-    # Menus::CDrawThread's overrides of its CScreen element's slots 12 and 17.
-    "MenuDrawThread": "OnSkipVideoMessage OnKeyDown",
-}.items():
-    AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
+# The controls and dialogs: they derive from CScreenElement.
+CONTROLS = set("""
+    CScreenGroup CScreen CControl CButton CVScrollBar CProgressBar CUpDown CAnimatedButton CGroupControl CTextButton
+    CDropdown CDialog CTextView CEditControl CListView CListBox CImageButton CLobbyDialog CLoadGameDialog CMainMenu
+    CNationSelectDialog CCampaignDialog CBriefingDialog CGameStatsDialog CCampaignEndDialog CCreditsDialog CMessageBox
+    CConnectionDialog CGameLaunchDialog CMapSelectDialog CGameSetupDialog CCreateGroupDialog CCreatePlayerDialog
+    CDownloadDialog CLogonStatusDialog CLogonDialog """.split())
 # The virtual functions of CScreenElement, CScreenGroup and CControl: the methods
 # with these names in the classes below override them and return what they do.
 ELEMENT_VIRTUALS = """
@@ -667,7 +636,6 @@ SHARED_GETTERS = {
     "LobbyIdObject": {"GetId": ("Folded_GetMember4", 0x00618250)},
     "CInternetHandle": {"GetHandle": ("CInternetHandle_GetHandle", 0x00618250)},
     "CMemoryBlock": {"GetData": ("CMemoryBlock_GetData", 0x00618250)},
-    "CLobbyManager": {"GetState": ("CLobbyManager_GetState", 0x00601270)},
     "CTextSurface": {"GetPitch": ("CTextSurface_GetPitch", 0x00412350)},
     "menus::CDrawer": {"GetBackSurface": ("MenuDrawer_BackSurface", 0x00412360)},
     "CFTPThread": {"GetError": ("CFTPThread_GetError", 0x00412360), "IsDone": ("Menu_FtpByte8C", 0x004653c0)},
@@ -733,7 +701,7 @@ def namespace_at(text, position):
 
 
 def registrations():
-    """({function: {address}}, {function: (return type, [parameter], namespace, uses EDX)}) of all sources."""
+    """({function: {address}}, {function: (return type, [parameter], namespace)}) of all sources."""
     addresses, definitions = {}, {}
     for folder, _, names in os.walk(SOURCES):
         for file in sorted(names):
@@ -748,14 +716,7 @@ def registrations():
                 namespace = namespace_at(text, match.start())
                 if namespace:
                     parameters = match[3].split(",")
-                    # EDX is unused in a __thiscall function, but some functions do take
-                    # a value in it (MapEffect_Make_543930: the tick), which a method
-                    # would drop.
-                    second = re.sub(r"/\*.*?\*/", "", parameters[1]) if len(parameters) > 1 else ""
-                    edx = re.search(r"(\w+)\s*$", second)
-                    body = re.sub(r"//[^\n]*", "", text[match.end():text.index("\n}", match.end())])
-                    uses_edx = bool(edx and edx[1] != "void" and re.search(rf"\b{edx[1]}\b", body))
-                    definitions.setdefault(match[2], (" ".join(match[1].split()), parameters, namespace, uses_edx))
+                    definitions.setdefault(match[2], (" ".join(match[1].split()), parameters, namespace))
     return addresses, definitions
 
 
@@ -783,39 +744,35 @@ def methods(cls, sources):
     """([(name, function, namespace, address, return type, [(type, name)], const)], [skipped function])"""
     addresses, definitions = sources
     rows, skipped = [], []
-    for function, (returns, parameters, namespace, uses_edx) in sorted(definitions.items()):
+    for function, (returns, parameters, namespace) in sorted(definitions.items()):
         prefix = next((p for p in cls.prefixes if function.startswith(p + "_")), None)
         other = OTHER_NAMES.get(cls.name, {}).get(function)
-        if (prefix is None and other is None) or len(parameters) < 2:
+        if (prefix is None and other is None) or not parameters[0].strip():
             continue
         kinds = [parameter(p, k) for k, p in enumerate(parameters)]
         # Some replacements take `this` as a void* or an address.
         own = kinds[0][0]
         untyped = own in UNTYPED and prefix != "AI"  # ("AI_" starts the names of many classes' functions)
-        if function in AT_ELEMENT:
-            if not re.fullmatch(rf"(?:[\w:]*::)?ElementThis<(?:[\w:]*::)?{cls.name}>\s*\*", own):
-                sys.exit(f"{function} is entered at the element: its self is a ui::ElementThis<{cls.name}>*")
-            own, untyped = f"s3re::game::ui::ElementThis<{cls.namespace}::{cls.name}>*", True
         if not untyped and own.split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
             continue
-        if not kinds[1][0].startswith("void*"):
-            continue
-        if uses_edx or function in NOT_METHODS:
+        if function in NOT_METHODS:
             skipped.append(function)
             continue
         name = other or RENAMED_FUNCTIONS.get(function, function[len(prefix) + 1:])
-        types = [full_type(t) for t, _ in kinds[2:]]
+        types = [full_type(t) for t, _ in kinds[1:]]
         if name in RESERVED or len(addresses.get(function, ())) != 1 or None in types or full_type(returns) is None:
             skipped.append(function)
             continue
-        names = [n for _, n in kinds[2:]]
+        names = [n for _, n in kinds[1:]]
         rows.append((RENAMED.get(name, name), function, namespace, next(iter(addresses[function])),
                      full_type(returns), list(zip(types, names)),
                      own if untyped else f"{'const ' if own.startswith('const ') else ''}{cls.namespace}::{cls.name}*"))
     for name, (function, address) in SHARED_GETTERS.get(
             "menus::CDrawer" if cls.namespace.endswith("::menus") and cls.name == "CDrawer" else cls.name, {}).items():
-        returns, parameters, namespace, _ = definitions[function]
-        kinds = [parameter(p, k) for k, p in enumerate(parameters)][2:]
+        if function not in definitions:
+            continue  # (a member function by now)
+        returns, parameters, namespace = definitions[function]
+        kinds = [parameter(p, k) for k, p in enumerate(parameters)][1:]
         rows.append((name, function, namespace, address, full_type(returns), [(full_type(t), n) for t, n in kinds],
                      "getter " + definitions[function][1][0].strip()))
     return rows, skipped
@@ -857,7 +814,7 @@ def generated():
         end = text.index(END, begin)
         virtual = declared_virtual(text[struct:text.index("\n};", struct)])
         overrides = f"\n{ELEMENT_VIRTUALS} ".replace("\n", " ")
-        in_family = any(f"{cls.name}_{n}" in AT_ELEMENT for n in ("Destroy", "Draw"))
+        in_family = cls.name in CONTROLS
         virtual = {n: "std::uint32_t" for n, *_ in rows
                    if in_family and f" {n} " in overrides} | virtual
         by_hand = declared_virtual(text[struct:text.index("\n};", struct)])
@@ -875,7 +832,7 @@ def generated():
             for _, function, where, _, returns, ps, own in rows:
                 if where == namespace:
                     arguments = "".join(f", {t} {n}" for t, n in ps)
-                    out.append(f"{returns} __fastcall {function}({own_type(own)} self, void* edx"
+                    out.append(f"{returns} {function}({own_type(own)} self"
                                f"{arguments});")
             out += ["", f"}}  // namespace {namespace}", ""]
         out += [f"namespace {cls.namespace} {{", ""]
@@ -888,12 +845,10 @@ def generated():
                     this = "reinterpret_cast<std::uintptr_t>(this)"
                 elif kind.endswith(f"::{cls.name}*") is False and "void" not in kind:
                     this = f"reinterpret_cast<{kind}>({this})"
-            elif function in AT_ELEMENT:
-                this = "s3re::game::ui::ElementPlace(this)"
             else:
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
-            call = f"S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments})"
+            call = f"{target}({this}{arguments})"
             if name in virtual:
                 declared = virtual[name]
                 if returns == "void" and declared != "void":

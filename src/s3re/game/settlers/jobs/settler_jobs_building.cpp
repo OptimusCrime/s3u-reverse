@@ -28,13 +28,12 @@
 // settler's handler left (the reads the leak analysis lists here are all
 // preceded by a write on every path that reaches them).
 
+#include "game/debug_log.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
 #include "game/settlers/jobs/settler_jobs.h"
-#include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/world.h"
 #include "system/threads.h"
-#include "test/callee_stub.h"
 
 #include <cstdint>
 
@@ -84,7 +83,6 @@ bool ClearHighestBit(std::uint8_t& bits) {
 PlayerSiteCache* SiteEntry(CGameData* world, std::uint32_t slot, std::uint32_t owner) {
     return &world->site_cache[0][0] + (slot + owner * 30);
 }
-
 
 // The current animation / step done; wait 10 ticks (0x4f8b7c).
 JobResult WaitTen(Settler& settler) {
@@ -195,7 +193,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
         if ((tile.flags & layout::kTileBlocked) != 0) {
             // 0x4f922f: "Digger trouble", then the original hangs on purpose.
             const std::uint32_t site = SettlerAt(world, ctx.number).building;
-            GameDebugLog(texts::kDiggerTrouble, site, static_cast<std::uint32_t>(BuildingAt(world, site).levelling_slot));
+            DebugLog(texts::kDiggerTrouble, site, static_cast<std::uint32_t>(BuildingAt(world, site).levelling_slot));
             for (;;) {
                 PauseThread(1000);
             }
@@ -626,11 +624,11 @@ JobResult BuilderStart(SettlerContext& ctx) {
         std::uint32_t direction = world->RandomBelow6();
         bool found = false;
         for (std::uint32_t tries = 0; tries < 6 && !found; ++tries) {
-            x = S3RE_CALL(kNeighbourX, NeighbourX)(settler.x, direction);
-            y = S3RE_CALL(kNeighbourY, NeighbourY)(settler.y, direction);
+            x = NeighbourX(settler.x, direction);
+            y = NeighbourY(settler.y, direction);
             ctx.frame.slot14 = y;
             found = FreeForBuilder(ctx, x, y);
-            direction = S3RE_CALL(kNextDirection, NextDirection)(direction);
+            direction = NextDirection(direction);
         }
         ctx.frame.slot20 = x;
         if (!found) {
@@ -1244,303 +1242,3 @@ JobResult RunBuildingJobs(SettlerContext& ctx) {
 }
 
 }  // namespace s3re::game::settler_jobs
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (harness: settler_jobs_test.h)
-// ---------------------------------------------------------------------------
-
-namespace s3re::game {
-
-namespace {
-
-using settler_jobs::testing::CaseSetup;
-using settler_jobs::testing::FamilyTest;
-using J = SettlerJob;
-using T = SettlerType;
-
-constexpr J kBuildingJobs[] = {
-    J::DiggerDig,           J::DiggerLevel,          J::DiggerLower,         J::DiggerRaise,
-    J::RecruitAtBarracks,   J::CarrierTakeTool,      J::CarrierAtPile,       J::CarrierPickUp,
-    J::CarrierLeavePile,    J::CarrierAtSourcePile,  J::CarrierAtBuilding,   J::CarrierDeliver,
-    J::CarrierAtTargetPile, J::BuilderStart,         J::CarrierDone,         J::BuilderBuild,
-    J::SwordsmanEnterTower, J::BowmanEnterTower,     J::PikemanEnterTower,   J::BowmanInTower,
-    J::WoodcutterGoIn,      J::WoodcutterBackIn,     J::StonecutterGoIn,     J::StonecutterBackIn,
-    J::SawmillerGoIn,       J::GoldSmelterGoIn,      J::IronSmelterGoIn,     J::ForesterGoIn,
-    J::ForesterBackIn,      J::WoodcutterSearch,     J::StonecutterSearch,   J::WoodcutterLeave,
-    J::StonecutterLeave,    J::WoodcutterAtTree,     J::StonecutterAtStone,  J::WoodcutterCut,
-    J::StonecutterCut,      J::WoodcutterHome,       J::WoodcutterGoInAgain, J::WoodcutterPutLog,
-    J::StonecutterHome,     J::StonecutterGoInAgain, J::StonecutterPutStone, J::ForesterSearch,
-    J::ForesterLeave,       J::ForesterAtSpot,       J::ForesterPlant,       J::SawmillerStart};
-static_assert(sizeof(kBuildingJobs) / sizeof(kBuildingJobs[0]) == 48);
-
-constexpr T kBuildingTypes[] = {T::Carrier,    T::Digger,  T::Builder,  T::Woodcutter, T::Stonecutter,
-                                T::Sawmiller,  T::Forester, T::Swordsman1, T::Bowman1, T::Pikeman1,
-                                T::Swordsman2, T::Bowman3, T::Smelter};
-
-// Makes the searches of the handlers succeed now and then: small offset
-// table entries, tiles around the settler's building that pass the tests,
-// a site grid and layout the diggers and builders can use, matching goods.
-// The tiles around the building are never blocked: the original hangs on
-// purpose after "Digger trouble".
-void CustomizeBuilding(CaseSetup& setup, std::uint32_t n) {
-    auto& rng = setup.rng();
-    const auto bx = static_cast<std::uint16_t>(24 + rng.Below(320));
-    const auto by = static_cast<std::uint16_t>(24 + rng.Below(320));
-    const auto wx = static_cast<std::uint16_t>(bx + rng.Range(-3, 3));
-    const auto wy = static_cast<std::uint16_t>(by + rng.Range(-3, 3));
-    const auto dx = static_cast<std::uint16_t>(bx + rng.Range(-2, 2));
-    const auto dy = static_cast<std::uint16_t>(by + rng.Range(-2, 2));
-    const auto levelling = static_cast<std::uint16_t>(rng.Below(30));
-    const std::uint32_t buildupPick = rng.Below(8);
-    const auto buildup = static_cast<std::uint8_t>(buildupPick < 2   ? 0
-                                                   : buildupPick < 4 ? 1
-                                                   : buildupPick < 5 ? 2
-                                                   : buildupPick < 7 ? 3
-                                                   : rng.Chance(1, 4) ? 50
-                                                                     : 4 + rng.Below(48));
-    const auto requestFlags = static_cast<std::uint8_t>(rng.Next32());
-    const bool clearGrid = rng.Chance(1, 8);
-    const bool clearAround = rng.Chance(1, 2);
-    const bool sameArea = rng.Chance(3, 4);
-    const auto area = static_cast<std::uint16_t>(rng.Below(settler_jobs::testing::kAreas));
-    const auto slot = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 1 + rng.Below(3) : rng.Next32());
-    const std::uint32_t goodPick = rng.Below(4);
-    const bool treeNear = rng.Chance(1, 2);
-    const auto tree = static_cast<std::uint8_t>(0x44 + rng.Below(15));
-    const auto stone = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0x7e : 0x73 + rng.Below(12));
-    const bool levelDone = rng.Chance(1, 3);
-    const bool tradePile = rng.Chance(1, 2);
-    const auto sc = static_cast<std::uint16_t>(rng.Chance(4, 5) ? 1 + rng.Below(3) : rng.Below(5));
-    const auto toolType = static_cast<std::uint8_t>(rng.Below(4));
-    const std::uint32_t foodPick = rng.Below(4);
-    const auto food = static_cast<std::uint8_t>(foodPick == 0 ? 0 : foodPick == 1 ? rng.Next32() : rng.Below(12));
-    const std::uint32_t nextPick = rng.Below(8);
-    const auto cursor = static_cast<std::uint16_t>(nextPick == 0 ? 2960 + rng.Below(40) : nextPick == 1 ? 1460 + rng.Below(40) : 0);
-    const bool emptyInputs[3] = {rng.Chance(1, 4), rng.Chance(1, 4), rng.Chance(1, 4)};
-    const bool roomInRing = rng.Chance(2, 3);
-    const auto ringAmount = static_cast<std::uint8_t>(rng.Below(8));
-    const bool missingMatches = rng.Chance(1, 2);
-    const bool nothingMissing = rng.Chance(1, 6);
-    const bool slotIsGood = rng.Chance(1, 3);
-    const bool notOrdered = rng.Chance(1, 2);
-    const bool noGarrison = rng.Chance(1, 4);
-    const bool shownSite = rng.Chance(1, 10);
-    const bool nearBuilding = rng.Chance(1, 2);
-    const auto nearX = static_cast<std::uint16_t>(bx + rng.Range(-12, 12));
-    const auto nearY = static_cast<std::uint16_t>(by + rng.Range(-12, 12));
-    std::int32_t offsets[300][2];
-    for (auto& o : offsets) {
-        o[0] = rng.Range(-4, 4);
-        o[1] = rng.Range(-4, 4);
-    }
-    bool isDigger = false;
-    std::uint32_t gridOwner = 0;
-    setup.Both([&](CGameData* w) {
-        using namespace settler_jobs;
-        Settler& s = SettlerAt(w, n);
-        if (shownSite) {
-            s.building = 7;  // the site the UI shows (g_selectedBuilding in the test)
-        }
-        Building& b = BuildingAt(w, s.building);
-        b.x = bx;
-        b.y = by;
-        b.work_x = wx;
-        b.work_y = wy;
-        b.door_x = dx;
-        b.door_y = dy;
-        b.levelling_slot = levelling;
-        b.request_flags = requestFlags;
-        b.buildup = buildup;
-        s.slot = slot;
-        s.saved_counter = sc;
-        s.tool_type = toolType;
-        s.food = food;
-        if (nearBuilding) {
-            s.x = nearX;
-            s.y = nearY;
-        }
-        // Small offset table entries (the builder's door search has no limit).
-        for (std::uint32_t k = 0; k < 300; ++k) {
-            w->offsets[k].dx = offsets[k][0];
-            w->offsets[k].dy = offsets[k][1];
-        }
-        for (std::int32_t ox = -17; ox <= 17; ++ox) {
-            for (std::int32_t oy = -17; oy <= 17; ++oy) {
-                Tile& t = w->tiles[bx + ox][by + oy];
-                t.flags &= static_cast<std::uint8_t>(~layout::kTileBlocked);
-                if (sameArea) {
-                    t.area = area;
-                }
-                if (clearAround && ox >= -8 && ox <= 8 && oy >= -8 && oy <= 8) {
-                    t.flags &= 0xf0;
-                    if (((ox + oy) & 3) == 0) {
-                        t.object = 0;
-                        t.object_number = 0;
-                        t.settler = 0;
-                        t.terrain = 0x10;
-                    } else if (((ox + oy) & 3) == 1) {
-                        t.object = treeNear ? tree : stone;
-                    }
-                }
-            }
-        }
-        if (cursor != 0) {
-            s.next = cursor;
-        }
-        for (int k = 0; k < 3; ++k) {
-            if (emptyInputs[k]) {
-                PileAt(w, b.piles[k]).amount = 0;
-            }
-        }
-        if (roomInRing) {
-            PileAt(w, b.pile_ring).amount = ringAmount;
-        }
-        if (missingMatches) {
-            b.site.boards_missing = PileAt(w, b.piles[0]).amount;
-            b.site.stones_missing = PileAt(w, b.piles[1]).amount;
-        }
-        if (nothingMissing) {
-            b.site.boards_missing = 0;
-            b.site.stones_missing = 0;
-        }
-        if (slotIsGood && b.buildup == 0) {
-            s.slot = Value(PileAt(w, b.piles[goodPick % 3]).good);
-        }
-        if (noGarrison) {
-            b.garrison = 0;
-        }
-        if (notOrdered) {
-            layout::Trade& trade = *(w->trades + BuildingAt(w, PileAt(w, w->tiles[s.x][s.y].object_number).prev).trade);
-            (&trade.ordered[0])[s.slot] = 0;
-        }
-        isDigger = s.job == J::DiggerDig;
-        gridOwner = s.owner % 20;
-        if (levelDone) {
-            s.food = w->tiles[s.x][s.y].height;
-        }
-        // Trees and stones where the cutters look; the trade pile kind.
-        if (treeNear) {
-            w->tiles[s.x - 1][s.y - 1].object = tree;
-        }
-        w->tiles[s.x - 2][s.y - 2].object = stone;
-        if (tradePile) {
-            PileAt(w, w->tiles[s.x][s.y].object_number).art = PileKind::TradeRing;
-        }
-        // A carried good the building wants.
-        if (goodPick < 3) {
-            s.good = Truncated<Good>(g_buildingInputGoods[Value(b.art)][goodPick]);
-        } else if (b.buildup != 0) {
-            s.good = Truncated<Good>(1 + (Value(s.good) & 1));
-        }
-        // Builders in the building stage need a layout with spots; the
-        // first two spots are free.
-        const std::uint32_t* list = &g_buildingLayouts[0][0] + (Value(b.race) * 57 + Value(b.art)) * 600;
-        std::uint32_t marker = 0;
-        while (marker < 597 && list[marker] != 0x80000005) {
-            ++marker;
-        }
-        if (marker >= 597) {
-            if (b.buildup >= 3) {
-                b.buildup = 1;
-            }
-        } else {
-            const std::uint32_t* spot = list + marker + 1;
-            for (int k = 0; k < 2; ++k) {
-                if (spot[3 * k] + 20 < 40 && spot[3 * k + 1] + 20 < 40) {
-                    w->tiles[bx + spot[3 * k]][by + spot[3 * k + 1]].flags &= static_cast<std::uint8_t>(~layout::kTileFlag02);
-                }
-            }
-        }
-    });
-    // A digger's levelling grid: emptied now and then (the site is done),
-    // else a few cells with wanted heights (otherwise the other handlers'
-    // writes would empty every grid over the cases).
-    if (isDigger) {
-        std::uint8_t grid[31 * 31] = {};
-        if (!clearGrid) {
-            const std::uint32_t cells = 1 + rng.Below(40);
-            for (std::uint32_t k = 0; k < cells; ++k) {
-                grid[rng.Below(31 * 31)] = static_cast<std::uint8_t>(1 + rng.Below(255));
-            }
-        }
-        setup.Both([&](CGameData* w) {
-            std::uint8_t* cell = &w->site_cache[gridOwner][levelling].grid[0];
-            for (std::uint32_t k = 0; k < 31 * 31; ++k) {
-                cell[k] = grid[k];
-            }
-        });
-    }
-}
-
-// BuildingPileHasGoods: only its low byte counts (the original tests AL).
-bool BuildingStubReturn(std::uintptr_t callee, std::uint32_t h, const std::uint32_t*, CGameData*, std::uint32_t& eax) {
-    if (callee == settler_jobs::kBuildingPileHasGoods) {
-        eax = (h & 0xffffff00u) | ((h >> 8) & 1u);
-        return true;
-    }
-    return false;
-}
-
-FamilyTest BuildingFamily() {
-    FamilyTest family{kBuildingJobs, sizeof(kBuildingJobs) / sizeof(kBuildingJobs[0])};
-    family.types = kBuildingTypes;
-    family.typeCount = sizeof(kBuildingTypes) / sizeof(kBuildingTypes[0]);
-    family.customize = &CustomizeBuilding;
-    family.stubReturn = &BuildingStubReturn;
-    family.minCompared = 1000;
-    return family;
-}
-
-// Wrong: a digger sent to a tile remembers a height one off.
-std::uint32_t __fastcall WrongDiggerHeight(CGameData* world, void* edx) {
-    const std::uint32_t result = CGameData_UpdateSettlers(world, edx);
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        if (world->settlers[n].job == J::DiggerWalkToSpot) {
-            world->settlers[n].food ^= 1;
-        }
-    }
-    return result;
-}
-
-// Wrong: the woodcutter's search cursor advances one entry too far when
-// it found nothing.
-std::uint32_t __fastcall WrongSearchCursor(CGameData* world, void* edx) {
-    const std::uint32_t result = CGameData_UpdateSettlers(world, edx);
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        layout::Settler& s = world->settlers[n];
-        if (s.job == J::WoodcutterSearch && s.counter == 10) {
-            ++s.next;
-        }
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateSettlers_Building_MatchesOriginal) {
-    // The site whose material counts the UI shows (job 0x50 refreshes it).
-    const std::int32_t savedShown = g_selectedBuilding;
-    g_selectedBuilding = 7;
-    settler_jobs::testing::CompareUpdateSettlers(ctx, &CGameData_UpdateSettlers, BuildingFamily(), 4000);
-    g_selectedBuilding = savedShown;
-}
-
-S3RE_TEST(CGameData_UpdateSettlers_Building_ComparisonDetectsWrongDigger) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    FamilyTest family = BuildingFamily();
-    family.minCompared = 1;
-    settler_jobs::testing::CompareUpdateSettlers(probe, &WrongDiggerHeight, family, 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_UpdateSettlers_Building_ComparisonDetectsWrongCursor) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    FamilyTest family = BuildingFamily();
-    family.minCompared = 1;
-    settler_jobs::testing::CompareUpdateSettlers(probe, &WrongSearchCursor, family, 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-}  // namespace s3re::game
-#endif  // S3RE_WITH_TESTS

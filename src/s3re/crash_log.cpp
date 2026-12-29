@@ -13,7 +13,6 @@
 
 #include "crash_log.h"
 
-#include "common/word_size.h"
 #include "log.h"
 
 #include <windows.h>
@@ -31,29 +30,12 @@ namespace s3re::crash {
 namespace {
 
 // The printf format of an address.
-#if S3RE_64BIT()
 #define S3RE_ADDRESS "%016llx"
-#else
-#define S3RE_ADDRESS "%08x"
-#endif
 
-#if !S3RE_64BIT()
-constexpr std::uintptr_t kGameCodeBegin = 0x00401000;
-constexpr std::uintptr_t kGameCodeEnd = 0x0063a000;  // end of .text (approx.); raw-ok: section bound
-#endif
 constexpr int kMaxLogged = 8;  // the game might use access violations on purpose
-#if !S3RE_64BIT()
-constexpr int kStackDwords = 256;
-#endif
 
 std::atomic<int> g_logged{0};
 std::atomic<int> g_runtimeCheckFailures{0};
-
-#if !S3RE_64BIT()
-bool InGameCode(std::uintptr_t address) {
-    return address >= kGameCodeBegin && address < kGameCodeEnd;
-}
-#endif
 
 bool Readable(std::uintptr_t address, std::size_t size) {
     MEMORY_BASIC_INFORMATION info{};
@@ -66,37 +48,6 @@ bool Readable(std::uintptr_t address, std::size_t size) {
     return info.State == MEM_COMMIT && (info.Protect & readable) != 0 &&
            (info.Protect & PAGE_GUARD) == 0 && address + size <= end;
 }
-
-#if !S3RE_64BIT()
-void LogRegion(const char* what, std::uintptr_t address) {
-    MEMORY_BASIC_INFORMATION info{};
-    if (VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) == 0) {
-        S3RE_LOG("crash:   %s %08x: VirtualQuery failed", what, static_cast<unsigned>(address));
-        return;
-    }
-    char module[MAX_PATH] = "-";
-    if (info.Type == MEM_IMAGE) {
-        GetModuleFileNameA(static_cast<HMODULE>(info.AllocationBase), module, MAX_PATH);
-    }
-    S3RE_LOG("crash:   %s %08x: allocation %p, region %p+%lx, state %lx, protect %lx, type %lx %s",
-             what, static_cast<unsigned>(address), info.AllocationBase, info.BaseAddress,
-             static_cast<unsigned long>(info.RegionSize), info.State, info.Protect, info.Type,
-             module);
-}
-
-void LogBytes(const char* what, std::uintptr_t address) {
-    const std::uintptr_t start = address - 0x10;
-    if (!Readable(start, 0x40)) {
-        S3RE_LOG("crash:   [%s=%08x] not readable", what, static_cast<unsigned>(address));
-        return;
-    }
-    const auto* d = reinterpret_cast<const std::uint32_t*>(start);
-    for (int row = 0; row < 4; ++row) {
-        S3RE_LOG("crash:   [%s%+03x] %08x %08x %08x %08x", what, row * 16 - 0x10, d[row * 4],
-                 d[row * 4 + 1], d[row * 4 + 2], d[row * 4 + 3]);
-    }
-}
-#endif
 
 // The module and offset an address belongs to ("S3.EXE+1234"), or "?".
 void DescribeAddress(std::uintptr_t address, char* out, std::size_t size) {
@@ -129,7 +80,6 @@ bool AfterCall(std::uintptr_t address) {
            (b[4] == 0xFF && (b[5] & 0x38) == 0x10) || (b[3] == 0xFF && (b[4] & 0x38) == 0x10);
 }
 
-#if S3RE_64BIT()
 // The calls that led to `context`, innermost first, from the compiler's
 // unwind tables.
 void LogCallStack(CONTEXT context) {
@@ -207,53 +157,6 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
     LogCallStack(*c);
     return EXCEPTION_CONTINUE_SEARCH;
 }
-#else
-LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
-    const EXCEPTION_RECORD* record = info->ExceptionRecord;
-    const CONTEXT* c = info->ContextRecord;
-    if (record->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || !InGameCode(c->Eip) ||
-        g_logged.fetch_add(1) >= kMaxLogged) {
-        return EXCEPTION_CONTINUE_SEARCH;
-    }
-    const auto kind = record->NumberParameters >= 2 ? record->ExceptionInformation[0] : 99;
-    const auto target = record->NumberParameters >= 2 ? record->ExceptionInformation[1] : 0;
-    S3RE_LOG("crash: access violation (%s %08x) at eip %08lx, thread %lu",
-             kind == 0 ? "read" : kind == 1 ? "write" : kind == 8 ? "execute" : "?",
-             static_cast<unsigned>(target), c->Eip, GetCurrentThreadId());
-    S3RE_LOG("crash:   eax %08lx ebx %08lx ecx %08lx edx %08lx esi %08lx edi %08lx ebp %08lx "
-             "esp %08lx",
-             c->Eax, c->Ebx, c->Ecx, c->Edx, c->Esi, c->Edi, c->Ebp, c->Esp);
-    LogRegion("target", target);
-    LogBytes("esi", c->Esi);
-    LogBytes("edi", c->Edi);
-    LogBytes("ebx", c->Ebx);
-    LogBytes("ebp", c->Ebp);
-
-    // EBP chain (MSVC 6 code mostly keeps frame pointers in larger functions).
-    std::uintptr_t frame = c->Ebp;
-    for (int i = 0; i < 16 && Readable(frame, 8); ++i) {
-        const auto* f = reinterpret_cast<const std::uint32_t*>(frame);
-        S3RE_LOG("crash:   frame %08x: return %08x", static_cast<unsigned>(frame), f[1]);
-        if (f[0] <= frame) {
-            break;
-        }
-        frame = f[0];
-    }
-    // Stack scan: return-address candidates (the dword before them is a call).
-    for (int i = 0; i < kStackDwords; ++i) {
-        const std::uintptr_t slot = c->Esp + i * 4;
-        if (!Readable(slot, 4)) {
-            break;
-        }
-        const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(slot);
-        if (InGameCode(value) && Readable(value - 5, 5) &&
-            *reinterpret_cast<const std::uint8_t*>(value - 5) == 0xE8) {  // noqa-style: x86 opcode bytes
-            S3RE_LOG("crash:   stack esp+%03x: %08x", i * 4, value);
-        }
-    }
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-#endif
 
 }  // namespace
 
@@ -294,13 +197,8 @@ void LogAllThreadStacks(const char* why) {
             if (GetThreadContext(thread, &c)) {
                 Stack& stack = stacks[stackCount++];
                 stack.id = entry.th32ThreadID;
-#if S3RE_64BIT()
                 stack.eip = c.Rip;
                 stack.esp = c.Rsp;
-#else
-                stack.eip = c.Eip;
-                stack.esp = c.Esp;
-#endif
                 for (int i = 0; i < 2048 && stack.count < 24; ++i) {
                     const std::uintptr_t slot = stack.esp + i * sizeof(void*);
                     if (!Readable(slot, sizeof(void*))) {
@@ -340,7 +238,7 @@ void LogAllThreadStacks(const char* why) {
 // the wrong argument count or calling convention): logged with the call
 // stack (the first frame after the CRT's _RTC_CheckEsp is the function that
 // made the bad call; look it up in s3re.map), instead of the CRT's box.
-static int __cdecl OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module,
+static int OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module,
                                   const wchar_t* format, ...) {
     (void)file;
     (void)line;
@@ -366,10 +264,6 @@ static int __cdecl OnRuntimeCheckFailure(int type, const wchar_t* file, int line
     return 0;  // logged only, no box (and no break)
 }
 #endif
-
-int RuntimeCheckFailures() {
-    return g_runtimeCheckFailures;
-}
 
 void Install() {
     AddVectoredExceptionHandler(1, OnException);

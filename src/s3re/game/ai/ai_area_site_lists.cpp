@@ -43,11 +43,8 @@
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
-#include "game/ai/ai_area_test_world.h"
 
 #include <array>
 #include <cstddef>
@@ -60,24 +57,16 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, ai::SiteTreeNode** out);  // ai/ai_helpers.cpp
-ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
-std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+// Our replacements called here.
+ai::SiteTreeInsertResult* AI_SiteTree_insert(ai::SiteTree* self, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+std::uint32_t AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
+std::uint32_t AI_CellCentreOwner(ai::AiLandEvaluation* self, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t AI_TileCentre_554880(ai::AiLandEvaluation* self, std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 
 namespace {
 
 using B = BuildingType;
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kCellCentreOwner = 0x00554850;             // AI::CellCentreOwner (stdcall)
-constexpr std::uintptr_t kTileCentre = 0x00554880;                  // AI::TileCentre_554880 (stdcall)
-constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;   // (fastcall)
-constexpr std::uintptr_t kCountPlayersResourcesAround = 0x00599f50;  // (fastcall, pointers)
-constexpr std::uintptr_t kSiteTreeInsert = 0x00559270;
 
 constexpr std::uint32_t kRichAround = 5;      // an amount in the 3 x 3 cells above this is worth a mine / cutter
 constexpr std::uint8_t kGrainLandPercent = 20;  // farms: more grain land in the cell than this
@@ -109,7 +98,7 @@ struct CellScan {
 void Insert(SiteTree& tree, const CellScan& scan, std::uint8_t key) {
     const SiteValue value{key, 0, scan.x, scan.y};
     SiteTreeInsertResult result;
-    S3RE_CALL(kSiteTreeInsert, AI_SiteTree_insert)(&tree, nullptr, &result, &value);
+    AI_SiteTree_insert(&tree, &result, &value);
 }
 
 // A rating > 0 goes in with its low byte as the key.
@@ -120,7 +109,7 @@ void InsertRating(SiteTree& tree, const CellScan& scan, std::int32_t rating) {
 }
 
 std::uint32_t CountInOwnersLand(const CellScan& scan, Good goods) {
-    return S3RE_CALL(kCountResourceInOwnersLand, AI_CountResourceInOwnersLand)(
+    return AI_CountResourceInOwnersLand(
         static_cast<std::uint32_t>(scan.cellX), static_cast<std::uint32_t>(scan.cellY), scan.player,
         static_cast<std::uint32_t>(Value(goods)));
 }
@@ -129,7 +118,7 @@ std::uint32_t CountAround(const CellScan& scan, Good goods) {
     const auto x = static_cast<std::uint32_t>(scan.cellX);
     const auto y = static_cast<std::uint32_t>(scan.cellY);
     const auto kind = static_cast<std::uint32_t>(Value(goods));
-    return S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(x), ai::LowWord(y), ai::LowWord(scan.player), ai::LowWord(kind));
+    return AI_CountPlayersResourcesAround(ai::LowWord(x), ai::LowWord(y), ai::LowWord(scan.player), ai::LowWord(kind));
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
@@ -355,14 +344,14 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
     const auto height = static_cast<std::int32_t>(land->height);
     for (std::int32_t cellX = 0; cellX < width; ++cellX) {
         for (std::int32_t cellY = 0; cellY < height; ++cellY) {
-            const auto owner = S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(land, nullptr, static_cast<std::uint32_t>(cellX),
-                                                                               static_cast<std::uint32_t>(cellY));
+            const auto owner = AI_CellCentreOwner(land, static_cast<std::uint32_t>(cellX),
+                                                  static_cast<std::uint32_t>(cellY));
             if (static_cast<std::uint16_t>(owner) != static_cast<std::uint16_t>(player)) {
                 continue;
             }
             std::uint16_t x;
             std::uint16_t y;
-            S3RE_CALL(kTileCentre, AI_TileCentre_554880)(land, nullptr, static_cast<std::uint32_t>(cellX),
+            AI_TileCentre_554880(land, static_cast<std::uint32_t>(cellX),
                                                         static_cast<std::uint32_t>(cellY), &x, &y);
             if (static_cast<std::uint16_t>(ai::AreaAlongRow(x, y)) != area) {
                 continue;
@@ -521,29 +510,21 @@ void RefillFromNeighbours(AiArea& record, const CellScan& scan, const NearbyBuil
 
 }  // namespace
 
-void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* edx, AiArea* record, std::uint32_t player);
-void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* edx, std::uint32_t player,
-                                               std::uint32_t area, std::uint32_t type);
-
-using FillAreaSiteListsFn = decltype(&AI_CEvaLand_FillAreaSiteLists);
-S3RE_HOOK(0x00556630, AI_CEvaLand_FillAreaSiteLists, FillAreaSiteListsFn, Original_AI_CEvaLand_FillAreaSiteLists,
-          AI_CEvaLand_FillAreaSiteLists);
-using RefillAreaSiteListFn = decltype(&AI_CEvaLand_RefillAreaSiteList);
-S3RE_HOOK(0x005579d0, AI_CEvaLand_RefillAreaSiteList, RefillAreaSiteListFn, Original_AI_CEvaLand_RefillAreaSiteList,
-          AI_CEvaLand_RefillAreaSiteList);
+S3RE_METHOD(0x00556630, ai::AiLandEvaluation::FillAreaSiteLists);
+S3RE_METHOD(0x005579d0, ai::AiLandEvaluation::RefillAreaSiteList);
 
 // Purpose: Rates every land cell of a computer player's economy area as a
 // place for each building type and keeps the candidates per type, best
 // first, in the area record (for a new area, and when an area changes
 // owner).
-void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* /*edx*/, AiArea* record,
-                                              std::uint32_t player) {
+void ai::AiLandEvaluation::FillAreaSiteLists(AiArea* record,
+                                             std::uint32_t player) {
     const std::uint16_t area = record->area;
     const std::uint16_t race = RaceOfPlayer(player);
     for (SiteTree& tree : record->site_trees) {
         EraseAll(tree);
     }
-    ForEachAreaCell(self, player, area, [&](const CellScan& scan) {
+    ForEachAreaCell(this, player, area, [&](const CellScan& scan) {
         RateResources(*record, scan, race);
         RateFromNeighbours(*record, scan, CountNearbyBuildings(scan), race);
     });
@@ -552,9 +533,9 @@ void __fastcall AI_CEvaLand_FillAreaSiteLists(AiLandEvaluation* self, void* /*ed
 // Purpose: Re-rates the cells of one economy area for one building type
 // (after a building of a related type was placed there, the candidates
 // change).
-void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*edx*/, std::uint32_t player,
-                                               std::uint32_t area, std::uint32_t type) {
-    auto* const head = self->lists[player & 0xffff].head;
+void ai::AiLandEvaluation::RefillAreaSiteList(std::uint32_t player,
+                                              std::uint32_t area, std::uint32_t type) {
+    auto* const head = lists[player & 0xffff].head;
     AiAreaNode* node = head->next;
     while (node != head && node->value.area != static_cast<std::uint16_t>(area)) {
         node = node->next;
@@ -575,207 +556,10 @@ void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*e
     case Emptying::None:
         break;
     }
-    ForEachAreaCell(self, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
+    ForEachAreaCell(this, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
         RefillResources(record, scan, type);
         RefillFromNeighbours(record, scan, CountNearbyBuildings(scan), type, race);
     });
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// A test map (up to 9 x 9 cells, map 72 tiles; tiles' owners and areas in
-// patches, cells with random resource bytes, sums and per-player building
-// bitsets); two CEvaLand objects whose lists[player] hold the same records
-// (copies, with random site trees). The original runs on one, ours on the
-// other; compared: every tree of every record in order (key, x, y and
-// colour of each node; not the value's padding byte, see the header), the
-// records' other bytes and the DebugLog calls. Players 0..2 of races 0..3
-// (sometimes with high bits), areas 0..3, every building type and some
-// above.
-
-namespace {
-
-using namespace ai_test;
-
-// The records of a list: their bytes before the trees and every tree.
-std::vector<std::uint8_t> ListContents(const AiList& list) {
-    std::vector<std::uint8_t> out;
-    const auto* head = list.head;
-    for (const AiAreaNode* node = head->next; node != head; node = node->next) {
-        const auto* bytes = reinterpret_cast<const std::uint8_t*>(&node->value);
-        const std::size_t start = out.size();
-        out.insert(out.end(), bytes, bytes + offsetof(AiArea, site_tree_of_type));
-        // (the padding the copy constructor skips: heap leftovers)
-        for (std::size_t pad : {offsetof(AiArea, unk002), offsetof(AiArea, unk002) + 1, offsetof(AiArea, unk015),
-                                offsetof(AiArea, unk015) + 1, offsetof(AiArea, unk015) + 2, offsetof(AiArea, unk3e7)}) {
-            out[start + pad] = 0;
-        }
-        for (const SiteTree& tree : node->value.site_trees) {
-            const std::vector<std::uint8_t> values = TreeValues(tree);
-            out.insert(out.end(), values.begin(), values.end());
-        }
-    }
-    return out;
-}
-
-struct SiteListFns {
-    FillAreaSiteListsFn fill;
-    RefillAreaSiteListFn refill;
-};
-
-std::uint32_t RandomType(test::Rng& rng) {
-    std::uint32_t type = rng.Chance(1, 20) ? rng.Below(80) : rng.Below(kBuildingTypeCount);
-    return type | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
-}
-
-void CompareSiteLists(test::Context& ctx, const SiteListFns& ours, int cases, int* insertedOut = nullptr) {
-    const SiteListFns original{Original_AI_CEvaLand_FillAreaSiteLists, Original_AI_CEvaLand_RefillAreaSiteList};
-    SavedGlobals saved;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    std::vector<AiGridCell> cells(kGridSide * kGridSide);
-    g_aiWorld = world;
-    g_aiMapSizeX = static_cast<std::uint16_t>(kTestMap);
-    g_aiMapSizeY = static_cast<std::uint16_t>(kTestMap);
-    DebugLogRecorder logs;
-    int inserted = 0;
-    const std::uint32_t refs = g_aiSiteTreeNilRefs;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 10 == 0) {
-            SetUpMap(rng, world, cells);
-        }
-        for (layout::Player& p : world->players) {
-            p.race = static_cast<Race>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
-        }
-        TestLand a(cells), b(cells);
-        a.land.width = b.land.width = rng.Chance(1, 10) ? rng.Below(kGridSide + 1) : kGridSide;
-        a.land.height = b.land.height = rng.Chance(1, 10) ? rng.Below(kGridSide + 1) : kGridSide;
-        const std::uint32_t index = rng.Below(3);
-        const std::uint32_t player = index | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
-        auto* record = static_cast<AiArea*>(msvc6::GameOperatorNew(sizeof(AiArea)));
-        const std::uint32_t records = 1 + rng.Below(3);
-        for (std::uint32_t k = 0; k < records; ++k) {
-            MakeRecord(rng, record, static_cast<std::uint16_t>(rng.Below(4)));
-            a.Append(index, record);
-            b.Append(index, record);
-            DestroyRecord(record);
-        }
-        msvc6::GameOperatorDelete(record);
-        const bool refill = rng.Chance(1, 2);
-        const std::uint32_t area = rng.Below(5) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
-        const std::uint32_t type = RandomType(rng);
-        const std::uint32_t which = rng.Below(records);
-        auto nth = [&](TestLand& land) {
-            auto* node = land.land.lists[index].head->next;
-            for (std::uint32_t k = 0; k < which; ++k) {
-                node = node->next;
-            }
-            return &node->value;
-        };
-        g_aiLandEvaluation = &a.land;
-        if (refill) {
-            original.refill(&a.land, nullptr, player, area, type);
-        } else {
-            original.fill(&a.land, nullptr, nth(a), player);
-        }
-        const std::vector<DebugLogCall> logsA = logs.Take();
-        g_aiLandEvaluation = &b.land;
-        if (refill) {
-            ours.refill(&b.land, nullptr, player, area, type);
-        } else {
-            ours.fill(&b.land, nullptr, nth(b), player);
-        }
-        const std::vector<DebugLogCall> logsB = logs.Take();
-        const std::vector<std::uint8_t> contentsA = ListContents(a.land.lists[index]);
-        const std::vector<std::uint8_t> contentsB = ListContents(b.land.lists[index]);
-        const auto* headA = a.land.lists[index].head;
-        for (const AiAreaNode* node = headA->next; node != headA; node = node->next) {
-            for (const SiteTree& tree : node->value.site_trees) {
-                inserted += static_cast<int>(tree.size);
-            }
-        }
-        bool same = S3RE_EXPECT(contentsA == contentsB);
-        if (!same) {
-            std::size_t k = 0;
-            while (k < contentsA.size() && k < contentsB.size() && contentsA[k] == contentsB[k]) {
-                ++k;
-            }
-            ctx.Fail(__FILE__, __LINE__, "  sizes %u / %u, first difference at %u", static_cast<unsigned>(contentsA.size()),
-                     static_cast<unsigned>(contentsB.size()), static_cast<unsigned>(k));
-        }
-        same &= S3RE_EXPECT(logsA == logsB);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, %s, player %08x, area %08x, type %08x", i,
-                     refill ? "refill" : "fill", player, area, type);
-        }
-    }
-    S3RE_EXPECT_EQ(g_aiSiteTreeNilRefs.get(), refs);
-    if (insertedOut != nullptr) {
-        *insertedOut = inserted;
-    }
-}
-
-void __fastcall WrongFillSiteLists(AiLandEvaluation* self, void* edx, AiArea* record, std::uint32_t player) {
-    // Wrong: a Roman player's coal mine places are rated twice.
-    AI_CEvaLand_FillAreaSiteLists(self, edx, record, player);
-    const std::uint16_t race = RaceOfPlayer(player);
-    if (!RaceIs(race, Race::Roman)) {
-        return;
-    }
-    ForEachAreaCell(self, player, record->area, [&](const CellScan& scan) {
-        if (scan.cell->resources_around[kGridCoal] > kRichAround) {
-            InsertCount(TreeOf(*record, B::CoalMine), scan, CountInOwnersLand(scan, Good::Coal));
-        }
-    });
-}
-
-void __fastcall WrongRefillSiteList(AiLandEvaluation* self, void* edx, std::uint32_t player, std::uint32_t area,
-                            std::uint32_t type) {
-    // Wrong: the workshops' ratings go into their own tree.
-    const std::uint32_t t = type & 0xffff;
-    if (t == Value(B::CatapultWorkshop) || t == Value(B::CannonWorkshop)) {
-        type = (type & 0xffff0000u) | Value(B::LargeGong);
-    }
-    AI_CEvaLand_RefillAreaSiteList(self, edx, player, area, type);
-    if (t != Value(B::CatapultWorkshop)) {
-        return;
-    }
-    auto* const head = self->lists[player & 0xffff].head;
-    for (AiAreaNode* node = head->next; node != head; node = node->next) {
-        if (node->value.area == static_cast<std::uint16_t>(area)) {
-            EraseAll(node->value.site_trees[35]);
-            ForEachAreaCell(self, player, static_cast<std::uint16_t>(area), [&](const CellScan& scan) {
-                InsertRating(node->value.site_trees[35], scan, WorkshopRating(CountNearbyBuildings(scan)));
-            });
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(AiAreaSiteLists_MatchOriginal) {
-    int inserted = 0;
-    CompareSiteLists(ctx, {&AI_CEvaLand_FillAreaSiteLists, &AI_CEvaLand_RefillAreaSiteList}, 1500, &inserted);
-    S3RE_EXPECT(inserted > 1500 * 100);  // (site trees not empty: the ratings are reached)
-}
-
-S3RE_TEST(AiAreaSiteLists_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSiteLists(quiet, {&WrongFillSiteLists, &AI_CEvaLand_RefillAreaSiteList}, 600);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSiteLists(quiet, {&AI_CEvaLand_FillAreaSiteLists, &WrongRefillSiteList}, 600);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

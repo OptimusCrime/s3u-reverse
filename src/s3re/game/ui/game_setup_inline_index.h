@@ -16,23 +16,17 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // ai/ai_constant_slots.cpp
 void NoOp();
 }  // namespace s3re::game
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // watcom/ptr_vector.cpp
-std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui::setup {
-
-S3RE_CODE_CONSTANT std::uintptr_t kResize = S3RE_CODE(0x00429a00, PtrVector_Resize);        // watcom::PtrVector::resize
-S3RE_CODE_CONSTANT std::uintptr_t kResizeClamp = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);   // watcom::PtrVector::resize_437fe0
-S3RE_CODE_CONSTANT std::uintptr_t kVectorError = S3RE_CODE(0x0059f200, NoOp);   // NoOp (the library's error hook)
 
 // resize_437fe0 (clamps the length itself) or resize followed by an
 // inline clamp of the length.
@@ -51,11 +45,11 @@ inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow 
     watcom::ErrorHook(v);
     if (v->capacity == 0) {
         if (grow == Grow::kResizeClamp) {
-            if (S3RE_CALL(kResizeClamp, watcom::PtrVector_ResizeClampLength)(v, nullptr, 1u) == 0) {
+            if (v->ResizeClampLength(1u) == 0) {
                 return 0;
             }
         } else {
-            if (S3RE_CALL(kResize, watcom::PtrVector_Resize)(v, nullptr, 1u) == 0) {
+            if (v->Resize(1u) == 0) {
                 return 0;
             }
             if (v->length > 1) {

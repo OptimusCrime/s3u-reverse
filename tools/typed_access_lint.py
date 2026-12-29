@@ -37,9 +37,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "s3re"
 ALLOWED = {"game/layout.h", "game/raw.h"}
-# (msvc6/class_data.*: generated, arrays named after their address there.)
-GLOBAL_HEADERS = {"game/globals.h", "game/tables.h", "game/texts.h", "game/vtables.h",
-                  "msvc6/class_data.h", "msvc6/class_data.cpp"}
+GLOBAL_HEADERS = {"game/globals.h", "game/tables.h", "game/texts.h"}
 
 WORLD_BEGIN, WORLD_END = 0x2D000, 0x153A128
 IMAGE_BEGIN, IMAGE_END = 0x400000, 0x7ED000
@@ -54,7 +52,7 @@ CONSTANT = re.compile(r"constexpr\s+([\w:]+)\s+(k\w+)\s*=\s*(0x[0-9a-fA-F]+)")
 # The second names of constructors and destructors (msvc6/virtual_base.h) are
 # extern "C", which /EHsc takes for "throws nothing" without noexcept(false).
 PART_DECLARATION = re.compile(
-    r"^(?:extern \"C\" )?[\w:<>]+\s*\*? __fastcall (\w+(?:Construct|Destroy)Part)\([^;{}]*?\)(\s*noexcept\(false\))?\s*;", re.M)
+    r"^(?:extern \"C\" )?[\w:<>]+\s*\*? (\w+(?:Construct|Destroy)Part)\([^;{}]*?\)(\s*noexcept\(false\))?\s*;", re.M)
 
 
 def part_findings(relative: str, text: str) -> list[str]:

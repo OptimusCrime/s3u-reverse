@@ -6,8 +6,6 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
-#include "common/word_size.h"
-#include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
 #include "watcom/value_slist.h"
@@ -35,10 +33,9 @@ struct CWin32Handle : CObject {
     Win32Handle handle;    // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CWin32Handle* Construct(void* handle, std::uint32_t b);
-    void Destroy();
     void* Set(void* handle, std::uint32_t owned);
+
+    // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::Win32Handle GetHandle() const;
     // </generated methods>
 };
@@ -52,17 +49,17 @@ static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
-#if S3RE_64BIT()
-    alignas(void*) std::uint8_t section[0x28];  // (Windows wants it aligned)
-#else
-    std::uint8_t section[0x18];  // +0x00
-#endif
+    CCriticalSection();   // 0x60d650
+    ~CCriticalSection();  // 0x60d660
+    CCriticalSection(const CCriticalSection&) = delete;
+    CCriticalSection& operator=(const CCriticalSection&) = delete;
 
-    // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
-    void Destroy();
+    alignas(void*) std::uint8_t section[0x28];  // (Windows wants it aligned)
+
     std::uint32_t Enter();
     std::uint32_t Leave();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 0x28));
@@ -73,9 +70,10 @@ static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 0x28));
 struct CLock {
     CCriticalSection* section;  // +0x00 the locked section
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CLock* Lock(s3re::game::framework::CCriticalSection* section);
+    CLock* Lock(CCriticalSection* section);
     void Unlock();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CLock) == 4);
@@ -90,7 +88,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CWaitable) == 4);
 // Win32::CWin32Waitable (an object a thread can wait for): a CWaitable
 // and, at +4 with a vtable of its own, the CWin32Handle waited for.
 struct CWin32Waitable : CWaitable, CWin32Handle {
-    S3RE_GAME_HEAP_OPERATORS
     CWin32Waitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
     ~CWin32Waitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
     std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
@@ -103,8 +100,6 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     CWin32WaitableBag<CWin32Waitable>* bag;
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CWin32Waitable* Construct(void* handle, std::uint32_t b);
-    std::uint32_t IsSame(void* other);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CWin32Waitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
@@ -123,11 +118,9 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
 // that a thread waits for (T = CWin32Waitable) or that belong to the application
 // (T = CGameThread). The bag owns them: its destructor deletes those still
 // in it. A CObject and, at +4 with a vtable of its own, the list. The
-// original has the constructor inlined everywhere; the two instances' own
-// vtables: StoreOriginalVtable at the end of this file.
+// original has the constructor inlined everywhere.
 template <typename T>
 struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
-    S3RE_GAME_HEAP_OPERATORS
     CWin32WaitableBag();
     ~CWin32WaitableBag() noexcept(false) override;  // 0x463020, 0x5b8460; slot 0: 0x4639a0, 0x5b8440
 };
@@ -137,13 +130,11 @@ using CGameThreadBag = CWin32WaitableBag<CGameThread>;
 template <typename T>
 CWin32WaitableBag<T>::CWin32WaitableBag() {
     constexpr std::int32_t kExceptions = 0x7f;  // (every error throws; the error hook is empty here)
-    watcom::StoreOriginalVtable(this);
     this->exceptions = kExceptions;
 }
 
 template <typename T>
 CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
-    watcom::StoreOriginalVtable(this);
     watcom::IsvSList* const list = this;
     while (list->last != nullptr) {
         watcom::SLink* const link = list->Get(0);
@@ -161,12 +152,14 @@ CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
 struct CEvent : CWin32Waitable {
     CEvent();  // 0x60c510; the handle part's slot 0: 0x60ca00 (CMutex's and CSemaphore's too)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CEvent* Construct();
-    void Create(s3re::SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
+    void Create(SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState,
+                const char* name);
     void Pulse();
     std::uint32_t Reset();
     std::uint32_t Set();
+
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CEvent) == 0x14);
@@ -185,9 +178,8 @@ static_assert(sizeof(void*) != 4 || sizeof(CMutex) == 0x14);
 
 // Win32::CThread: a CWin32Waitable plus the thread's start parameters.
 struct CThread : CWin32Waitable {
-    // 0x60df70; as a virtual base with S3RE_ORIGINAL_VBTABLE. (One constructor: an inline one that
-    // delegates to it needs the compiler's vtable, which the injected Release build doesn't have.)
-    CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived = {});
+    // 0x60df70
+    CThread(std::uint32_t a, std::uint32_t b);
     ~CThread() noexcept(false) override;        // 0x60dff0; the handle part's slot 0: 0x60dfc0
     virtual std::uint32_t IsMessagedThread();   // slot 3: 0x610310
     virtual void OnStart();                     // slot 4: 0x60e5d0 (a jump to 0x610370)
@@ -203,11 +195,11 @@ struct CThread : CWin32Waitable {
     std::uint32_t unk20;   // +0x20 second constructor argument
     CThread* unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
     std::uint32_t SetPriority(std::uint32_t priority);
-    std::uint32_t Start(s3re::game::framework::CThread* parameter);
+    std::uint32_t Start(CThread* parameter);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CThread, threadId) == 0x14);
@@ -226,12 +218,12 @@ struct CMessageQueue : CObject {
 
     SystemWindow* window;  // +0x04 the window filter passed to GetMessageA (null = all windows)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CMessageQueue* Construct(s3re::SystemWindow* window);
     std::uint32_t HasPendingMessage() const;
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageQueue, window) == 0x04);
@@ -241,7 +233,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CMessageQueue) == 8);
 // The CThread and the CMessageQueue are virtual bases (msvc6/virtual_base.h):
 // a class that is both this and a CApplication has one of each.
 struct CMessagedThread : virtual CThread, virtual CMessageQueue {
-    S3RE_GAME_HEAP_OPERATORS  // (both bases have them)
     CMessagedThread(std::uint32_t a, std::uint32_t b);  // 0x60f290 (a, b: the CThread's, when the object is just this)
     virtual ~CMessagedThread() noexcept(false);         // 0x60f340; slot 0: 0x610210
     std::uint32_t IsMessagedThread() override;          // slot 3: 0x466200
@@ -250,10 +241,10 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
     CEvent* startedEvent;         // +0x04
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CMessagedThread* Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
     std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessagedThread, startedEvent) == 0x04);
@@ -281,12 +272,12 @@ struct CGameThread : CThread {
     std::uint32_t stop_result;     // +0x3c what Main returns after a stop request
     std::int32_t com_count;        // +0x40 iCoInitOpen: COM initializations not undone yet
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CGameThread* Construct();
     void RequestQuit();
     void RequestStop(std::uint32_t result);
     std::uint32_t SetActive(std::uint32_t active);
     std::uint32_t Start();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameThread, active) == 0x28);
@@ -315,9 +306,9 @@ struct CGameDrawThread : CGameThread {
     std::uint32_t frames;       // +0x4c Step count
     std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CGameDrawThread* Construct();
     std::uint32_t RequestFullRedraw();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameDrawThread, drawer) == 0x44);
@@ -473,10 +464,6 @@ QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
                                                         kQueuePlace<Object>);
 }
 template <typename Object>
-ThreadThis<Object>* ThreadPlace(Object* object) {
-    return &static_cast<ThreadThis<Object>&>(static_cast<CWin32Handle&>(*ThreadOverridePlace(object)));
-}
-template <typename Object>
 Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
     return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kThreadPlace<Object>);
 }
@@ -505,18 +492,6 @@ Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
 namespace s3re::watcom {
 // The bags' vtables (the bag's own, and its list part's).
 template <>
-inline void StoreOriginalVtable(game::framework::CWaitableBag* self) {
-    WCPtrSList<game::framework::CWin32Waitable>* const list = self;
-    S3RE_ORIGINAL_VTABLE(self, kCWin32WaitableBag);
-    S3RE_ORIGINAL_VTABLE(list, kWaitablePtrSList);
-}
-template <>
-inline void StoreOriginalVtable(game::framework::CGameThreadBag* self) {
-    WCPtrSList<game::framework::CGameThread>* const list = self;
-    S3RE_ORIGINAL_VTABLE(self, kGameThreadBag);
-    S3RE_ORIGINAL_VTABLE(list, kGameThreadPtrSList);
-}
-template <>
 inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread* a,
                                                              game::framework::CGameThread* b) {
     return a->Equal(b) != 0;  // Win32::CThread::operator== 0x60ec00
@@ -526,3 +501,12 @@ inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CG
 static_assert(sizeof(void*) != 4 || sizeof(s3re::game::framework::CWaitableBag) == 0x1c);
 static_assert(sizeof(void*) != 4 || sizeof(s3re::game::framework::CGameThreadBag) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(s3re::game::framework::CWaitableBag, last) == 0x0c);  // (the list part is at +0x04)
+
+namespace s3re::game {
+
+// Win32::CWin32WaitableBag::WaitFor (0x463100, win32_waitable_bag.cpp): the object that was signalled, or null at the
+// time-out (thrown when asked to).
+framework::CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, std::uint32_t timeout,
+                                                           std::uint32_t throwOnTimeout);
+
+}  // namespace s3re::game

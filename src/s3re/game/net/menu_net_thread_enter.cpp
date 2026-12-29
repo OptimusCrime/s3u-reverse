@@ -20,12 +20,10 @@
 //   (each non-null pointer deleted through its slot 0 with 1; the block
 //   freed; filled 0 unless negative); +0x74 = +0x4c; last error 0; status
 //   text 0x90012. EndNetOperation(0) 0x4682a0. EAX: its.
-//
-// Known difference (uninitialized stack data): the strings' allocator
-// bytes come from two never-written frame bytes in the original (ours 0);
-// the empty allocator carries no behaviour. CreateLocalPlayer's string
+// CreateLocalPlayer's string
 // arguments are compared without that byte.
 
+#include "game/framework/critical_section.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/ui/game_settings_layout.h"
@@ -38,239 +36,66 @@
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*);  // 0x470160
+std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self);  // 0x470160
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
-struct VectorBase;
-std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kSessionCall = S3RE_CODE(0x00470160, Net_CallSession5bb910);        // Net_CallSession5bb910
-S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
-S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
-S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 
 constexpr std::uint32_t kStatusEntering = 0x90012;  // status text id  // raw-ok: text id
 constexpr std::uint32_t kEnterCountdown = 5;
 
-// string("") as the compiler inlined it (0x460eb8..0x460f66).
-void MakeEmptyString(msvc6::String& result) {
-    std::uint8_t allocator = 0;  // the original's is a never-written frame byte
-    result = msvc6::String{};
-    result.Tidy(0);
-    const char* const empty = texts::kEmpty.c_str();
-    msvc6::String chars{};
-    chars.Tidy(0);
-    chars.AssignChars(empty,
-                                                             static_cast<std::uint32_t>(std::strlen(empty)));
-    msvc6::String copy;
-    const msvc6::String* const made =
-        copy.FromSubstr(&chars, 0, 0xffffffffu, &allocator);
-    result.AssignSubstr(made, 0, g_stringNpos.get());
-    copy.Tidy(1);
-    chars.Tidy(1);
-}
-
-void DestroyString(msvc6::String& s) {
-    s.Erase(0, g_stringNpos.get());
-    s.Tidy(1);
-}
-
 }  // namespace
 
-using EnterSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
-
-void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void* edx);
-
-S3RE_HOOK(0x00460e80, MenuCNetThread_EnterSession,decltype(&MenuCNetThread_EnterSession), Original_MenuCNetThread_EnterSession,
-          MenuCNetThread_EnterSession);
+S3RE_METHOD(0x00460e80, menus::CNetThread::EnterSession);
 
 // Purpose: Probably enters the chosen or new multiplayer session from the
 // menus: creates the local player, lists it and switches the shared state
 // to "create" (host) or "join".
-void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
-    self->shared->BeginNetOperation(0);
-    self->RefreshConnectionShortcuts();
-    S3RE_CALL(kSessionCall, Net_CallSession5bb910)(self->session, nullptr);
-    msvc6::String first;
-    MakeEmptyString(first);
-    msvc6::String second;
-    MakeEmptyString(second);
-    self->local_player = self->session->CreateLocalPlayer(&second, 0, &first);
-    DestroyString(second);
-    DestroyString(first);
+void menus::CNetThread::EnterSession() {
+    this->shared->BeginNetOperation(0);
+    RefreshConnectionShortcuts();
+    Net_CallSession5bb910(session);
+    msvc6::String empty(texts::kEmpty.c_str());
+    msvc6::String name(empty);
+    local_player = session->CreateLocalPlayer(&name, 0, &empty);
 
     // 0x4610a6: the local player into the list.
-    void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
-    framework::AppendLink(self->waits.get(),
-                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(self->waits.get(), nullptr, &link));
-    self->poll_countdown = kEnterCountdown;
+    void* link = framework::CLocalPlayer::WaitableOf(local_player);
+    framework::AppendLink(&waits,
+                          watcom::WCPtrListBase_NewLink(&waits, &link));
+    poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(self->shared->GetLock());
-    S3RE_TRY {
-        auto* const shared = self->shared;
+    {
+        const GameLock locked(this->shared->GetLock());
+        auto* const shared = this->shared;
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
-        shared->sessions->length = 0;
-        watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
-        for (std::uint32_t i = 0; i < pointers.length; ++i) {
-            framework::CPlayer* const object = pointers.At(i);
-            delete object;
-        }
-        const std::int32_t filled = pointers.filled >= 0 ? 0 : pointers.filled;
-        msvc6::GameOperatorDelete(pointers.data);
-        pointers.filled = filled;
-        pointers.data = nullptr;
-        pointers.capacity = 0;
-        pointers.length = 0;
-        shared->unk074 = self->local_player;
+        shared->ForgetSessions();
+        shared->unk074 = local_player;
         shared->last_error = 0;
         shared->status_text = kStatusEntering;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 10
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
-    self->shared->EndNetOperation(0);
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kIsHost = S3RE_CODE(0x004318a0, GameSettings_IsHost);             // GameSettings::IsHost
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
-
-constexpr std::uintptr_t kCreateLocalPlayer = 0x00470250;  // CNetSession::CreateLocalPlayer
-
-S3RE_CODE_CONSTANT std::uintptr_t kRefreshShortcuts = S3RE_CODE(0x00460120, MenuCNetThread_RefreshConnectionShortcuts);   // Menus::CNetThread::RefreshConnectionShortcuts
-
-S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
-
-S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kShared = 0x2000;      // the CMenuSharedData (0x2dc bytes)
-constexpr std::size_t kPointerBlock = 0x2700;
-constexpr std::size_t kObjects = 0x2800;     // objects with the fake vtable (8 bytes each)
-
-// CreateLocalPlayer: the two strings without their allocator bytes.
-std::uint32_t __fastcall CreateStub(std::uint32_t self, void*, std::uint32_t a, std::uint32_t zero, std::uint32_t c) {
-    const auto* const x = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(a));
-    const auto* const y = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(c));
-    const std::uint32_t args[8] = {x[1], x[2], x[3], zero, y[1], y[2], y[3], 0};
-    return kit::Record(static_cast<std::uint32_t>(kCreateLocalPlayer), self, args, 7, false);
-}
-// base_new_link(&value): the value; null one time in three.
-std::uint32_t __fastcall NewLinkStub(std::uint32_t self, void*, std::uint32_t valueAddress) {
-    const std::uint32_t args[2] = {*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(valueAddress)), 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kNewLink), self, args, 1, false);
-    return h % 3 == 0 ? 0 : h;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kThis + 0x44, kShared);
-    kit::Put(b, kThis + 0x48, r.Next32());
-    const std::size_t pointers = kShared + 0x50;
-    kit::Link(b, pointers + 8, kPointerBlock);
-    kit::Put(b, pointers + 0x10, static_cast<std::uint32_t>(r.Chance(1, 8) ? r.Range(-3, -1) : r.Range(0, 8)));
-    kit::Put(b, pointers + 0x14, r.Below(9));
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, kPointerBlock + 4 * i, 0);
-        } else {
-            kit::FakeObject(b, kObjects + 8 * i);
-            kit::Link(b, kPointerBlock + 4 * i, kObjects + 8 * i);
-        }
     }
+    this->shared->EndNetOperation(0);
 }
-
-int CompareAll(test::Context& ctx, EnterSessionFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kBeginNetOperation, 1>()
-        .This<kEndNetOperation, 1>()
-        .This<kRefreshShortcuts, 0>()
-        .This<kSessionCall, 0>()
-        .This<kListInsert, 1>()
-        .This<kGetLock, 0>()
-        .ThisOut<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kIsHost, 0>()
-        .This<kSessionsResize, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump create(kCreateLocalPlayer, reinterpret_cast<const void*>(&CreateStub));
-    test::ScopedJump link(kNewLink, reinterpret_cast<const void*>(&NewLinkStub));
-    kit::Compare(
-        ctx, "EnterSession", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_MenuCNetThread_EnterSession(reinterpret_cast<menus::CNetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr); });
-    return ctx.failures() - before;
-}
-
-// Wrong: the request is not set to the new state.
-std::uint32_t __fastcall WrongRequest(menus::CNetThread* self, void* edx) {
-    auto* const thread = self;
-    auto* const shared = reinterpret_cast<MenuSharedData*>(thread->shared);
-    const std::int32_t request = shared->requested_state;
-    MenuCNetThread_EnterSession(self, edx);
-    const std::uint32_t result = 0;
-    shared->requested_state = request;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuNetThreadEnter_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_EnterSession), 2000), 0);
-}
-
-S3RE_TEST(MenuNetThreadEnter_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongRequest, 2000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

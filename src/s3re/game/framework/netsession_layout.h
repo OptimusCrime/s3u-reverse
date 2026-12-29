@@ -13,7 +13,7 @@
 #include "game/framework/virtuals.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -23,17 +23,9 @@ namespace s3re::game::framework {
 // DirectX::CGameNetSession::CPlayerIndex: an entry of the session's player
 // index, sorted by id. (Lobby::priv::CPlayerIndex is another class.)
 struct SessionPlayerIndex {
-    std::uint32_t id;  // +0x00 the DirectPlay id (the sort key)
-    CPlayer* player;   // +0x04 owned: deleted by DeletePlayer
-
-    // <generated methods: python tools/class_methods.py gen>
-    void* Construct(s3re::game::framework::CPlayer* player);
-    s3re::game::framework::SessionPlayerIndex* ConstructFromId(std::uint32_t id, s3re::game::framework::CPlayer* player);
-    void DeletePlayer();
-    std::uint32_t Less(const s3re::game::framework::SessionPlayerIndex* other);
-    // </generated methods>
+    std::uint32_t id = 0;       // +0x00 the DirectPlay id (the sort key)
+    CPlayer* player = nullptr;  // +0x04 owned: deleted with its entry
 };
-static_assert(sizeof(void*) != 4 || sizeof(SessionPlayerIndex) == 8);
 
 // DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0). The
 // handlers (slots 3 to 11) get the DirectPlay system message (DPMSG_*).
@@ -52,48 +44,38 @@ struct CGameNetSession : CDirectPlay {
     virtual void OnSetGroupData(const std::uint32_t* message);    // slot 10: 0x582530
     virtual void OnHost(const std::uint32_t* message);            // slot 11: 0x5bcda0
 
-    watcom::ValueVector<SessionPlayerIndex> playerIndex;     // +0x10 WCValSortedVector<CPlayerIndex> (8-byte elements)
-    watcom::ValueVector<CConnectionShortcut> shortcuts;       // +0x2c WCValOrderedVector<CConnectionShortcut>
+    watcom::WCValSortedVector<SessionPlayerIndex> playerIndex;   // +0x10 (8-byte elements)
+    watcom::WCValOrderedVector<CConnectionShortcut> shortcuts;  // +0x2c
     const Guid* application;            // +0x48 the constructor's argument: whose connections GetConnections asks for
     std::uint8_t open;                  // +0x4c a session is open (DPOpen / connected), DPClose clears it
     std::uint8_t lobbyConnected;        // +0x4d set when the lobby's connection settings were taken
-    std::uint8_t pad4e[2];              // +0x4e
-    msvc6::ObjectBytes<CConnectionShortcut> shortcut;  // +0x50 the connection in use
-    watcom::VectorBase* playerList;     // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
+    CConnectionShortcut shortcut;  // +0x50 the connection in use
+    watcom::WCPtrSortedVector<CPlayer>* playerList;  // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
     // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
     Guid findInstance;                  // +0x94 the guidInstance looked for
     SessionDescription foundDesc;       // +0xa4 the session found
     std::uint8_t found;                 // +0xf4 set by the callback when the session was seen
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Close();
-    s3re::game::framework::CConnectionShortcut* Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
-    s3re::game::framework::CGameNetSession* Construct(const s3re::game::framework::Guid* application);
-    void DPClose();
-    void Destroy();
-    std::uint8_t FindSession(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
-    s3re::watcom::VectorBase* GetConnections();
-    s3re::game::framework::CPlayer* GetPlayer(std::uint32_t id);
-    s3re::game::framework::CRunningSession* GetSessionDesc(s3re::game::framework::CRunningSession* out);
+    void Close();
+    void Connect(const CConnectionShortcut& chosen);
+    watcom::WCValSortedVector<CRunningSession> EnumSessions(const SessionDescription& wanted, std::uint32_t enumFlags);
+    bool FindIndex(std::uint32_t id, std::int32_t* at);
+    std::uint8_t FindSession(SessionDescription* desc, std::uint32_t flags);
+    watcom::WCValOrderedVector<CConnectionShortcut>& GetConnections();
+    CPlayer* GetPlayer(std::uint32_t id);
+    watcom::WCPtrSortedVector<CPlayer> GetPlayers(CRunningSession* runningSession);
+    CRunningSession GetSessionDesc();
     std::uint8_t IsLobbyConnected();
-    void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3);
-    std::uint32_t Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
+    void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg2);
+    std::uint32_t Open(SessionDescription* desc, std::uint32_t flags);
     std::uint32_t OpenFromLobby(std::uint32_t value);
-    s3re::game::framework::CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
     bool Startup();
+
+    void DPClose();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, playerIndex) == 0x10);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, shortcuts) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, application) == 0x48);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, open) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, shortcut) == 0x50);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, playerList) == 0x90);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, findInstance) == 0x94);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, foundDesc) == 0xa4);
-static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, found) == 0xf4);
-static_assert(sizeof(void*) != 4 || sizeof(CGameNetSession) == 0xf8);
 
 }  // namespace s3re::game::framework
 #include "game/framework/game_net_session_methods.h"
-#include "game/framework/session_player_index_methods.h"

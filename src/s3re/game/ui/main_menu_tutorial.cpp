@@ -40,78 +40,27 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-void __fastcall String_TidyFree(String* self, void*);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// fileformats/map_file_io.cpp
-// fileformats/map_party_setup.cpp
-// framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
-// framework/game_config.cpp
 // framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/game_settings_access.cpp
-// ui/main_menu_serial.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
-constexpr std::uintptr_t kErase = 0x00407b10;               // string::erase(pos, n)
-constexpr std::uintptr_t kTidy = 0x00402170;                // string::_Tidy(built)
-constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kMapFileCtor = 0x004a5a70;         // Dirk::CMapFile::CMapFile
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kConcatChars = 0x00401c70;         // string = string + text
-constexpr std::uintptr_t kConcatString = 0x004077f0;        // string = string + string
-constexpr std::uintptr_t kMapOpen = 0x004a5c80;             // Dirk::CMapFile::Open
-constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
-constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-
-constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 626;
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;
@@ -123,73 +72,19 @@ static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // size
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
 
-void EraseAndFree(String* s) {
-    S3RE_TRY {
-        s->Erase(0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            s->TidyFree();
-        }
-    } S3RE_END;
-    s->Tidy(1);
-}
-
 // The CD is there (PromptForCD returned a non-empty string).
 bool CdPresent(const CMainMenu* menu) {
-    String cd;
-    bool present = false;
-    S3RE_TRY {
-        const String* got =
-            menu->draw_thread
-                ->PromptForCD(&cd, kCdPromptMode, kCdPromptFlag);
-        present = got->CompareText(texts::kEmpty.c_str()) != 0;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            cd.Destroy();
-        }
-    } S3RE_END;
-    EraseAndFree(&cd);
-    return present;
+    return menu->draw_thread->PromptForCD(kCdPromptMode, kCdPromptFlag).len != 0;
 }
 
 fileformats::CMapFile* NewMapFile() {
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMapFileBytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    fileformats::CMapFile* map = nullptr;
-    S3RE_TRY {
-        map = static_cast<fileformats::CMapFile*>(block)
-                  ->Construct(0);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return map;
+    return new fileformats::CMapFile(0);
 }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).
 void OpenTutorialMap(fileformats::CMapFile* map) {
-    String folder;
-    S3RE_TRY {
-        const String* left = msvc6::Join(&folder, &g_gameFolder.get(), texts::kMapSubfolder.c_str());
-        String path;
-        S3RE_TRY {
-            const String* full = msvc6::Join(&path, left, TutorialMapName());
-            map->Open(full, kOpenMode);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                path.Destroy();
-            }
-        } S3RE_END;
-        EraseAndFree(&path);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            folder.Destroy();
-        }
-    } S3RE_END;
-    EraseAndFree(&folder);
+    const String path = g_gameFolder.get() + texts::kMapSubfolder.c_str() + *TutorialMapName();
+    map->Open(&path, kOpenMode);
 }
 
 void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBase* listB) {
@@ -205,8 +100,8 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
     }
     fileformats::CMapFile* map = NewMapFile();
     if (map == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                             kLineNewMap);
+        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                               kLineNewMap);
     }
     OpenTutorialMap(map);
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
@@ -214,7 +109,7 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
         ->ReadPartySetup(0, listA, listB,
                          &flag);
     const std::uint32_t race = (&g_config.get())->HasAmazons();
-    S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(settings, nullptr, 0, 0, 0,
+    tooling::GameSettings_NewGameWithTooling(settings, 0, 0, 0,
                                               listA,
                                               listB,
                                               map, TutorialMapName(), 0, 0, 0, race,
@@ -227,124 +122,12 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
-void __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
+void CMainMenu::OnTutorialButton(ui::CScreenElement*/*sender*/) {
     watcom::WCValOrderedVector<int> listA;
     watcom::WCValOrderedVector<int> listB;
-    StartTutorial(self, listA.Plain(), listB.Plain());
+    StartTutorial(this, listA.Plain(), listB.Plain());
 }
 
-using OnTutorialButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x004753c0, CMainMenu_OnTutorialButton,decltype(&CMainMenu_OnTutorialButton), Original_CMainMenu_OnTutorialButton,
-          CMainMenu_OnTutorialButton);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the menu in the scene (vbptr +4 to a table in the
-// scene). Recording stubs (test/callee_stub.h) for every callee but the
-// list constructor/destructors, operator new/delete (the scene's heap) and
-// ThrowOutOfMemory: FirstSetupHasParty, the CD compare and
-// CheckSerialNumber answer at random; PromptForCD, the concatenations and
-// CMapFile's constructor return their result/this; NewGame (13 arguments)
-// a custom recording stub. The CMapFile allocation fails in some runs (the
-// throw and the lists' unwinding compared). Not recorded: the EDX of the
-// fastcall concatenations (constants / the previous result). Compared: EAX,
-// the scene, the heap and all calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTable = 0x40;
-
-std::uint32_t __fastcall NewGameStub(void* self, void*, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
-                                     std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
-                                     std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
-                                     std::uint32_t a12, std::uint32_t a13) {
-    scene::Log({static_cast<std::uint32_t>(kNewGame), scene::Norm(scene::Address(self)), scene::Norm(a1),
-                scene::Norm(a2), scene::Norm(a3), scene::Norm(a4), scene::Norm(a5), scene::Norm(a6),
-                scene::Norm(a7), scene::Norm(a8), scene::Norm(a9), scene::Norm(a10), scene::Norm(a11),
-                scene::Norm(a12), scene::Norm(a13)});
-    return 1;
-}
-
-std::uint32_t Random(std::uint32_t below) { return scene::Current().rng.Below(below); }
-
-void Compare(test::Context& ctx, OnTutorialButtonFn ours, int cases) {
-    test::ScopedJump newGame(kNewGame, reinterpret_cast<const void*>(&NewGameStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(0x100 + 4 * static_cast<std::int32_t>(fill.Below(32))));
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failSize = fill.Chance(1, 6) ? kMapFileBytes : 0;
-        auto run = [&](OnTutorialButtonFn f) {
-            test::CalleeStubs stubs;
-            auto itself = [](game::CGameData* world, std::uint32_t me, const std::uint32_t*) -> std::uint32_t {
-                return scene::Address(world) + me;
-            };
-            auto first = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                return args[0];
-            };
-            auto coin = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return Random(4) == 0 ? 0u : 1u;
-            };
-            auto rare = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return Random(4) == 0 ? 0x101u : 0x100u;  // low byte: set in a quarter of the runs
-            };
-            auto value = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Next32();
-            };
-            stubs.Install<0, kFirstSetupHasParty>(rare);
-            stubs.Install<3, kPromptForCd>(first);
-            stubs.Install<1, kCompareChars>(coin);
-            stubs.Install<2, kErase>(itself);
-            stubs.Install<1, kTidy>(value);
-            stubs.Install<0, kCheckSerialNumber>(coin);
-            stubs.Install<1, kMapFileCtor>(itself);
-            stubs.Install<1, kConcatChars>(itself);
-            stubs.Install<1, kConcatString>(itself);
-            stubs.Install<2, kMapOpen>(value);
-            stubs.Install<4, kReadPartySetup>(value);
-            stubs.Install<0, kHasAmazons>(value);
-            stubs.Install<2, kPostCommand>(value);
-            return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
-        };
-        const scene::Result a = run(test::AnyFunction(Original_CMainMenu_OnTutorialButton));
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnTutorialButton", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: an extra PostCommand(0x17, 0) on the menu itself.
-std::uint32_t __fastcall WrongOnTutorialButton(CMainMenu* self, void*, std::uintptr_t sender) {
-    CMainMenu_OnTutorialButton(self, nullptr, sender);
-    (reinterpret_cast<ui::CScreenElement*>(self))->PostCommand(kCommandStartGame, 0);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuTutorial_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CMainMenu_OnTutorialButton), 1500);
-}
-
-S3RE_TEST(MainMenuTutorial_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnTutorialButton, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004753c0, CMainMenu::OnTutorialButton);
 
 }  // namespace s3re::game

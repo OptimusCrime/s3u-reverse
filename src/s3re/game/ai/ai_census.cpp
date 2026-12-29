@@ -30,7 +30,7 @@
 //   ret 0xc: copies dwords from [first, last) to dest, skipping the store
 //   where dest is null (std::uninitialized_copy with construct); EAX = the
 //   dest end.
-// AI_CEvaLand_SumAllCells (0x005546c0): () AI_CEvaLand_GridSumAround(x, y) for every
+// AiLandEvaluation::SumAllCells (0x005546c0): () AiLandEvaluation::GridSumAround(x, y) for every
 //   cell of the land evaluation grid, rows (y) outside, the sizes re-read
 //   after each call. EAX = the grid height.
 
@@ -38,9 +38,7 @@
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -50,9 +48,8 @@
 namespace s3re::game {
 
 // ai_helpers.cpp
-bool __fastcall AI_IsOnMap(std::int32_t v);
-void __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
+bool AI_IsOnMap(std::int32_t v);
+std::uint32_t AI_ResetAgentData(s3re::game::ai::AiAgentData* self);
 
 using namespace ai;
 using layout::kPlayers;
@@ -75,31 +72,27 @@ static_assert(offsetof(PtrVector, first) == 4);
 
 }  // namespace
 
-ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* edx);
-std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* edx);
-ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
-std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);
-std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* edx);
-std::uint32_t* __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
-                                                 std::uint32_t* dest);
-void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
+ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self);
+std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self);
+ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self);
+std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player);
 
-S3RE_HOOK(0x0055b6b0, AI_Census_Construct, decltype(&AI_Census_Construct), Original_AI_Census_Construct, AI_Census_Construct);
+S3RE_FUNCTION(0x0055b6b0, AI_Census_Construct);
 
 // Purpose: Constructor of the computer players' census of the world.
-ai::AiAgentData* __fastcall AI_Census_Construct(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+ai::AiAgentData* AI_Census_Construct(s3re::game::ai::AiAgentData* self) {
     for (std::uint32_t& value : self->dwords18e4) {
         value = 0;
     }
-    AI_ResetAgentData(self, nullptr);
+    AI_ResetAgentData(self);
     return self;
 }
 
-S3RE_HOOK(0x0055be00, AI_Census_CountBuildings, decltype(&AI_Census_CountBuildings), Original_AI_Census_CountBuildings, AI_Census_CountBuildings);
+S3RE_FUNCTION(0x0055be00, AI_Census_CountBuildings);
 
 // Purpose: Counts every player's finished buildings per type, for the
 // computer players' planning.
-std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+std::uint32_t AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self) {
     AiAgentData* census = self;
     std::memset(census->buildings, 0, sizeof(census->buildings));
     census->buildings_counted = 0;
@@ -118,13 +111,12 @@ std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* s
     return world->building_high_water + 1;
 }
 
-S3RE_HOOK(0x0055bea0, AI_Census_ComputeTeamStrength, decltype(&AI_Census_ComputeTeamStrength), Original_AI_Census_ComputeTeamStrength,
-          AI_Census_ComputeTeamStrength);
+S3RE_FUNCTION(0x0055bea0, AI_Census_ComputeTeamStrength);
 
 // Purpose: Rates the military strength of each player's team (soldiers and
 // towers of all players in it), probably for the computer players' attack
 // and defence decisions.
-ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
+ai::AiAgentData* AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self) {
     AiAgentData* census = self;
     for (std::size_t i = 0; i < kPlayers; ++i) {
         census->team_strength[i] = 0;
@@ -154,14 +146,12 @@ ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgen
     return self;
 }
 
-using PlayerFn = decltype(&AI_StartPositionWalkRegion);
-S3RE_HOOK(0x0055b6e0, AI_StartPositionWalkRegion, PlayerFn, Original_AI_StartPositionWalkRegion,
-          AI_StartPositionWalkRegion);
+S3RE_FUNCTION(0x0055b6e0, AI_StartPositionWalkRegion);
 
 // Purpose: The walking region (connected land) of a player's start
 // position, taking the first free tile to its right if it is blocked;
 // probably to tell which players can reach each other on foot.
-std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player) {
+std::uint32_t AI_StartPositionWalkRegion(std::uint32_t player) {
     const layout::Player& record = g_aiMapWorld.get()->players[player];
     std::int32_t x = record.start_x;
     const std::int32_t y = record.start_y;
@@ -176,317 +166,17 @@ std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player) {
     return world->tiles[x][y].walk_region;
 }
 
-using ThisFn = decltype(&AI_PtrVector_Size);
-S3RE_HOOK(0x0055bfc0, AI_PtrVector_Size, ThisFn, Original_AI_PtrVector_Size, AI_PtrVector_Size);
-
-// Purpose: std::vector::size for a vector of pointers (inlined library code).
-std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* /*edx*/) {
-    const auto* vector = self;
-    if (vector->first == 0) {
-        return 0;
-    }
-    return static_cast<std::uint32_t>((vector->last - vector->first) >> 2);
-}
-
-using CopyFn = decltype(&AI_UninitializedCopyPtrs);
-S3RE_HOOK(0x0055bff0, AI_UninitializedCopyPtrs, CopyFn, Original_AI_UninitializedCopyPtrs, AI_UninitializedCopyPtrs);
-
-// Purpose: std::uninitialized_copy for pointers (library code used when a
-// vector of pointers grows).
-std::uint32_t* __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
-                                                 std::uint32_t* dest) {
-    for (; first != last; ++first, ++dest) {
-        if (dest != nullptr) {
-            *dest = *first;
-        }
-    }
-    return dest;
-}
-
-S3RE_HOOK(0x005546c0, AI_CEvaLand_SumAllCells,decltype(&AI_CEvaLand_SumAllCells), Original_AI_CEvaLand_SumAllCells, AI_CEvaLand_SumAllCells);
+S3RE_METHOD(0x005546c0, ai::AiLandEvaluation::SumAllCells);
 
 // Purpose: Fills in the neighbourhood sums of every cell of the land
 // evaluation grid.
-void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* /*edx*/) {
-    const auto* evaluation = self;
+void ai::AiLandEvaluation::SumAllCells() {
+    const auto* evaluation = this;
     for (std::uint32_t y = 0; y < evaluation->height; ++y) {
         for (std::uint32_t x = 0; x < evaluation->width; ++x) {
-            AI_CEvaLand_GridSumAround(self, nullptr, x, y);
+            GridSumAround(x, y);
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The census functions run on census buffers (with slack past the object
-// for out-of-row type indexes) and a world pair, with g_aiMapWorld and
-// g_aiWorld pointed at each side's world. The constructor also writes the
-// 20 shared vectors (AI_ResetAgentData); those S3.EXE bytes are captured
-// per side and restored.
-
-namespace {
-
-struct CensusFunctions {
-    ThisFn construct;
-    ThisFn countBuildings;
-    ThisFn teamStrength;
-    PlayerFn walkRegion;
-    ThisFn vectorSize;
-    CopyFn copy;
-    ThisFn sumAllCells;
-};
-
-CensusFunctions OriginalCensus() {
-    return {test::AnyFunction(Original_AI_Census_Construct), test::AnyFunction(Original_AI_Census_CountBuildings),
-            test::AnyFunction(Original_AI_Census_ComputeTeamStrength), Original_AI_StartPositionWalkRegion,
-            Original_AI_PtrVector_Size, Original_AI_UninitializedCopyPtrs,
-            test::AnyFunction(Original_AI_CEvaLand_SumAllCells)};
-}
-
-CensusFunctions OurCensus() {
-    return {test::AnyFunction(&AI_Census_Construct), test::AnyFunction(&AI_Census_CountBuildings), test::AnyFunction(&AI_Census_ComputeTeamStrength),
-            &AI_StartPositionWalkRegion, &AI_PtrVector_Size, &AI_UninitializedCopyPtrs,
-            test::AnyFunction(&AI_CEvaLand_SumAllCells)};
-}
-
-constexpr std::size_t kCensusBytes = 0x2000;  // 0x1ad8 + slack (index up to 19 * 57 + 255)
-static_assert(offsetof(AiAgentData, buildings) + (19 * kBuildingTypeCount + 256) * 4 <= kCensusBytes);
-constexpr std::size_t kMaxBuildings = 600;
-constexpr std::size_t kWorldBytes = offsetof(CGameData, buildings) + (kMaxBuildings + 1) * sizeof(layout::Building);
-// The 20 vectors up to g_aiMapWorld (set per side), which follows them.
-constexpr std::size_t kVectorsBytes = g_aiMapWorld.original() - g_aiCatapultVectors.original();
-static_assert(kVectorsBytes == kAgentVectorCount * sizeof(AiCatapultVector));
-void* VectorsLow() { return &g_aiCatapultVectors; }
-
-void FillWorld(test::Rng& rng, test::WorldPair& worlds, std::uint32_t mapSize) {
-    const std::uint32_t count = rng.Chance(1, 20) ? rng.Below(2) : rng.Below(kMaxBuildings);
-    worlds.Both([&](CGameData* w) {
-        w->map_size = mapSize;
-        w->building_high_water = count;
-    });
-    for (std::uint32_t id = 0; id <= kMaxBuildings; ++id) {
-        const auto owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? rng.Next32() : rng.Below(kPlayers));
-        const auto art = static_cast<std::uint8_t>(rng.Chance(1, 16) ? rng.Next32() : rng.Below(kBuildingTypeCount));
-        const auto buildup = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(256) : 0);
-        worlds.Both([&](CGameData* w) {
-            w->buildings[id].owner = owner;
-            w->buildings[id].art = static_cast<BuildingType>(art);
-            w->buildings[id].buildup = buildup;
-        });
-    }
-    for (std::size_t p = 0; p < kPlayers; ++p) {
-        const std::int32_t active = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(3));
-        const std::int32_t team = static_cast<std::int32_t>(rng.Below(4));
-        const auto coordinate = [&]() {
-            return rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32() % 200) - 100
-                                     : static_cast<std::int32_t>(rng.Below(mapSize + 1));
-        };
-        const std::int32_t x = coordinate(), y = coordinate();
-        worlds.Both([&](CGameData* w) {
-            w->players[p].active = active;
-            w->players[p].team = team;
-            w->players[p].start_x = x;
-            w->players[p].start_y = y;
-        });
-        // Runs of blocked tiles to the right of the start (often to the edge).
-        if (x >= 0 && y >= 0 && static_cast<std::uint32_t>(x) < mapSize && static_cast<std::uint32_t>(y) < mapSize) {
-            const std::uint32_t run = rng.Below(mapSize - x + 2);
-            for (std::uint32_t k = 0; k <= run && x + k < mapSize; ++k) {
-                const auto flags = static_cast<std::uint8_t>(rng.Next32());
-                const auto blocked = static_cast<std::uint8_t>(k < run ? flags | layout::kTileBlocked : flags & ~layout::kTileBlocked);
-                const auto region = static_cast<std::uint8_t>(rng.Next32());
-                worlds.Both([&](CGameData* w) {
-                    w->tiles[x + k][y].flags = blocked;
-                    w->tiles[x + k][y].walk_region = region;
-                });
-            }
-        }
-    }
-}
-
-void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cases) {
-    const CensusFunctions original = OriginalCensus();
-    test::WorldPair worlds(ctx, kWorldBytes);
-    CGameData* const savedWorld = g_aiWorld;
-    CGameData* const savedMapWorld = g_aiMapWorld;
-    std::vector<std::uint8_t> savedVectors(kVectorsBytes), vectorsA(kVectorsBytes), vectorsB(kVectorsBytes);
-    std::memcpy(savedVectors.data(), VectorsLow(), kVectorsBytes);
-    std::vector<std::uint8_t> a(kCensusBytes), b(kCensusBytes);
-    constexpr int kOps = 7;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(kOps));
-        if (i % 200 == 0) {
-            FillWorld(ctx.rng(), worlds, 8 + ctx.rng().Below(56));
-        }
-        ctx.rng().Fill(a.data(), a.size());
-        // Census counts: small values (so sums don't always wrap).
-        auto* census = reinterpret_cast<AiAgentData*>(a.data());
-        if (ctx.rng().Chance(3, 4)) {
-            for (auto& row : census->soldiers) {
-                for (std::uint32_t& n : row) {
-                    n = ctx.rng().Below(50);
-                }
-            }
-            for (auto& row : census->buildings) {
-                for (std::uint32_t& n : row) {
-                    n = ctx.rng().Below(10);
-                }
-            }
-        }
-        std::uint32_t ra = 0, rb = 0;
-        if (op == 6) {
-            // Land evaluation: a small grid of cells inside the buffer.
-            auto* evaluation = reinterpret_cast<AiLandEvaluation*>(a.data());
-            evaluation->width = ctx.rng().Below(7);
-            evaluation->height = ctx.rng().Below(7);
-        }
-        b = a;
-        const auto rebase = [](std::vector<std::uint8_t>& buffer) {
-            reinterpret_cast<AiLandEvaluation*>(buffer.data())->cells =
-                reinterpret_cast<AiGridCell*>(buffer.data() + sizeof(AiLandEvaluation));
-        };
-        if (op == 6) {
-            rebase(a);
-            rebase(b);
-        }
-        const std::uint32_t player = ctx.rng().Below(kPlayers);
-        // Vector helpers: first/last/dest inside the buffer.
-        const std::uint32_t firstOffset = 0x100 + 4 * ctx.rng().Below(16);
-        const std::uint32_t lastOffset = firstOffset + 4 * ctx.rng().Below(20);
-        const bool nullDest = ctx.rng().Chance(1, 8);
-        const std::uint32_t destOffset = 0x400 + 4 * ctx.rng().Below(16);
-        const bool nullFirst = ctx.rng().Chance(1, 6);
-        const auto call = [&](const CensusFunctions& f, std::vector<std::uint8_t>& buffer, CGameData* world) {
-            g_aiWorld = world;
-            g_aiMapWorld = world;
-            PtrVector* p = reinterpret_cast<PtrVector*>(buffer.data());
-            const auto base = reinterpret_cast<std::uintptr_t>(p);
-            switch (op) {
-                case 0:
-                    return f.construct(p, nullptr) - base;
-                case 1:
-                    return f.countBuildings(p, nullptr);
-                case 2:
-                    return f.teamStrength(p, nullptr) - base;
-                case 3:
-                    return f.walkRegion(player);
-                case 4: {
-                    auto* vector = p;
-                    vector->first = nullFirst ? 0 : static_cast<std::int32_t>(base + firstOffset);
-                    vector->last = static_cast<std::int32_t>(base + lastOffset);
-                    const std::uint32_t r = f.vectorSize(p, nullptr);
-                    vector->first = vector->last = 0;
-                    return r;
-                }
-                case 5: {
-                    std::uint32_t* dest = nullDest ? nullptr : reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + destOffset);
-                    const auto r = reinterpret_cast<std::uint32_t>(
-                        f.copy(reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + firstOffset),
-                               reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + lastOffset), dest));
-                    return nullDest ? r : r - base;
-                }
-                default:
-                    return f.sumAllCells(p, nullptr);
-            }
-        };
-        if (op == 5 && nullDest && lastOffset != firstOffset) {
-            continue;  // a null destination is only safe with an empty range
-        }
-        std::memcpy(VectorsLow(), savedVectors.data(), kVectorsBytes);
-        ra = call(original, a, worlds.original());
-        std::memcpy(vectorsA.data(), VectorsLow(), kVectorsBytes);
-        std::memcpy(VectorsLow(), savedVectors.data(), kVectorsBytes);
-        rb = call(candidate, b, worlds.ours());
-        std::memcpy(vectorsB.data(), VectorsLow(), kVectorsBytes);
-        std::memcpy(VectorsLow(), savedVectors.data(), kVectorsBytes);
-        if (op == 6) {
-            // The cell pointers differ per side.
-            reinterpret_cast<AiLandEvaluation*>(a.data())->cells = nullptr;
-            reinterpret_cast<AiLandEvaluation*>(b.data())->cells = nullptr;
-        }
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
-        same &= S3RE_EXPECT_MEM_EQ(vectorsA.data(), vectorsB.data(), kVectorsBytes);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-        }
-    }
-    g_aiWorld = savedWorld;
-    g_aiMapWorld = savedMapWorld;
-    std::memcpy(VectorsLow(), savedVectors.data(), kVectorsBytes);
-    worlds.Checkpoint(ctx);  // nothing writes the world
-}
-
-std::uint32_t __fastcall WrongCountBuildings(s3re::game::ai::AiAgentData* self, void* /*edx*/) {
-    // Wrong: also counts buildings under construction.
-    AiAgentData* census = self;
-    std::memset(census->buildings, 0, sizeof(census->buildings));
-    std::uint32_t* counts = &census->buildings[0][0];
-    const CGameData* world = g_aiMapWorld;
-    for (std::uint32_t id = 1; id <= world->building_high_water; ++id) {
-        const layout::Building& building = world->buildings[id];
-        if (building.owner < kPlayers) {
-            ++counts[building.owner * kBuildingTypeCount + Value(building.art)];
-        }
-    }
-    census->unk002 = 1;
-    census->buildings_counted = 1;
-    return world->building_high_water + 1;
-}
-
-ai::AiAgentData* __fastcall WrongTeamStrength(s3re::game::ai::AiAgentData* self, void* edx) {
-    // Wrong: castles count once.
-    ai::AiAgentData* const result = AI_Census_ComputeTeamStrength(self, edx);
-    AiAgentData* census = self;
-    for (std::size_t i = 0; i < kPlayers; ++i) {
-        for (std::size_t j = 0; j < kPlayers; ++j) {
-            const CGameData* world = g_aiMapWorld;
-            if (world->players[i].active != 0 && (i == j || world->players[j].team == world->players[i].team)) {
-                census->team_strength[i] -=
-                    kTowerWeight * census->buildings[j][static_cast<std::size_t>(BuildingType::Castle)];
-            }
-        }
-    }
-    return result;
-}
-
-std::uint32_t __stdcall WrongWalkRegion(std::uint32_t player) {
-    // Wrong: does not step past blocked tiles.
-    const layout::Player& record = g_aiMapWorld.get()->players[player];
-    if (!AI_IsOnMap(record.start_x) || !AI_IsOnMap(record.start_y)) {
-        return 0;
-    }
-    return g_aiMapWorld.get()->tiles[record.start_x][record.start_y].walk_region;
-}
-
-std::uint32_t __fastcall WrongVectorSize(PtrVector* self, void* /*edx*/) {
-    // Wrong: no null check (a null first gives last >> 2).
-    const auto* vector = self;
-    return static_cast<std::uint32_t>((vector->last - vector->first) >> 2);
-}
-
-}  // namespace
-
-S3RE_TEST(AiCensus_MatchOriginal) {
-    CompareCensus(ctx, OurCensus(), 8000);
-}
-
-S3RE_TEST(AiCensus_ComparisonDetectsWrongImplementation) {
-    const auto probe = [&](auto change) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CensusFunctions wrong = OurCensus();
-        change(wrong);
-        CompareCensus(quiet, wrong, 2000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    };
-    probe([](CensusFunctions& f) { f.countBuildings = test::AnyFunction(&WrongCountBuildings); });
-    probe([](CensusFunctions& f) { f.teamStrength = test::AnyFunction(&WrongTeamStrength); });
-    probe([](CensusFunctions& f) { f.walkRegion = &WrongWalkRegion; });
-    probe([](CensusFunctions& f) { f.vectorSize = &WrongVectorSize; });
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

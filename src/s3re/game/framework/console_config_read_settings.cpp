@@ -54,46 +54,23 @@
 //      "siedler3svr.bluebyte.de:3344"). The key destroyed.
 // An exception passing through (not a CHResult*) destroys the live name or
 // value info and the key (__finally blocks in place of the original's
-// unwind map, as in game_config_registry.cpp). The allocator bytes of the
-// local strings are uninitialized stack bytes in the original (0 in ours);
-// none of them leaves the function (assign does not copy it).
+// unwind map, as in game_config_registry.cpp).
 
 #include "game/framework/game_config_registry.h"
 #include "system/program.h"
 #include "system/registry.h"
 
-#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "watcom/vector_base.h"
-#include "game/call.h"
 #include "game/framework/exceptions.h"
-#include "msvc6/try_finally.h"
-#include "watcom/ptr_vector.h"
 
 #include <cstdint>
 #include <initializer_list>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
-                                               const msvc6::String* value);  // ../watcom/string_vector.cpp
-std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
-                                             std::uint32_t n);  // ../watcom/string_vector.cpp
-}  // namespace s3re::watcom
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* /*edx*/);  // framework/win32_registry.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*,
-                                                  const msvc6::String* serial);    // framework/game_config_serial.cpp
-}  // namespace s3re::game
 
 namespace s3re::game::config_registry {
 
@@ -103,10 +80,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kKeyAllAccess = 0xF003F;         // KEY_ALL_ACCESS (an access mask, raw-ok)
 constexpr std::uint32_t kUserNameBytes = 0x400;
-
-constexpr std::uintptr_t kVectorResize = 0x0040a580;     // WCValVector<String>::resize (ours)
-constexpr std::uintptr_t kVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt (ours)
-constexpr std::uintptr_t kValueInfoDestroy = 0x00616320; // ~CRegistryValueInfo (ours)
 
 // The game's settings.
 constexpr std::int32_t kMaxResolution = 2;     // screen layouts 0..2
@@ -122,100 +95,44 @@ constexpr std::uint32_t kGroupSetMission = 2;
 constexpr std::uint32_t kGroupSetPlus = 3;
 constexpr std::uint32_t kGroupSetMissionAndPlus = 4;
 
-constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
-
-
-
 const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 
 // The catch clauses: Win32::CHResult*.
-constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
-
-int CatchCHResult(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
     return (key->ValueExists(CStr(name)) & 0xFF) != 0;
 }
 
 // How a block starts its name string.
-enum class NameStart { Tidy, Construct };
-
-void StartName(String* name, NameStart start) {
-    if (start == NameStart::Tidy) {
-        framework::MakeEmpty(name, kAllocator);
-    } else {
-        name->Default(&kAllocatorByte);
-    }
-}
 
 // One dword value: false if it does not exist. The name is destroyed by
 // the __finally when QueryDword throws (the original's unwind action).
-bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart start, std::uint32_t* value) {
+bool ReadDword(framework::CRegistryKey* key, const String& valueName, std::uint32_t* value) {
     if (!ValueExists(key, valueName)) {
         return false;
     }
-    const char* text = CStr(valueName);
-    String name{};
-    bool nameLive = false;
-    S3RE_TRY {
-        StartName(&name, start);
-        nameLive = true;
-        framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
-        *value = key->QueryDword(&name);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && nameLive) {
-            msvc6::String_Destroy(&name, nullptr);
-        }
-    } S3RE_END;
-    framework::CallEraseAndFree(&name);
+    *value = key->QueryDword(&valueName);
     return true;
 }
 
 // One string value into `target`.
-void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart start, String* target) {
-    if (!ValueExists(key, valueName)) {
-        return;
+void ReadString(framework::CRegistryKey* key, const String& valueName, String* target) {
+    if (ValueExists(key, valueName)) {
+        *target = key->QueryString(&valueName);
     }
-    const char* text = CStr(valueName);
-    String name{};
-    bool nameLive = false;
-    S3RE_TRY {
-        StartName(&name, start);
-        nameLive = true;
-        framework::AssignThroughConstructors(&name, text, &kAllocatorByte);
-        String value;
-        const auto* read = 
-            key->QueryString(&value, &name);
-        target->AssignSubstr(read, 0u, msvc6::detail::Npos());
-        framework::CallEraseAndFree(&value);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && nameLive) {
-            msvc6::String_Destroy(&name, nullptr);
-        }
-    } S3RE_END;
-    framework::CallEraseAndFree(&name);
 }
 
 // A flag value: the byte = v != 0 when the value exists.
-void ReadFlag(framework::CRegistryKey* key, const String& valueName, NameStart start, std::uint8_t* flag) {
+void ReadFlag(framework::CRegistryKey* key, const String& valueName, std::uint8_t* flag) {
     std::uint32_t value = 0;
-    if (ReadDword(key, valueName, start, &value)) {
+    if (ReadDword(key, valueName, &value)) {
         *flag = value != 0 ? 1 : 0;
     }
 }
 
-void ReadNumber(framework::CRegistryKey* key, const String& valueName, NameStart start, std::uint32_t* number) {
+void ReadNumber(framework::CRegistryKey* key, const String& valueName, std::uint32_t* number) {
     std::uint32_t value = 0;
-    if (ReadDword(key, valueName, start, &value)) {
+    if (ReadDword(key, valueName, &value)) {
         *number = value;
     }
 }
@@ -236,97 +153,93 @@ void ReadUserName(GameConfig* self) {
     if (NameOfUser(buffer, &size) == 0) {
         return;
     }
-    String text;
-    text.FromText(buffer, &kAllocatorByte);
-    self->player_name.AssignSubstr(&text, 0u, msvc6::detail::Npos());
-    text.Tidy(1u);
+    self->player_name = buffer;
 }
 
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
 void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
-    using N = NameStart;
     key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
     self->ReadSerial();
-    ReadString(key, g_playerNameValueName.get(), N::Tidy, &self->player_name);
-    ReadFlag(key, g_clanFlagValueName.get(), N::Tidy, &self->clan_flag);
+    ReadString(key, g_playerNameValueName.get(), &self->player_name);
+    ReadFlag(key, g_clanFlagValueName.get(), &self->clan_flag);
 
     std::uint32_t value = 0;
-    if (ReadDword(key, g_noAlphaValueName.get(), N::Tidy, &value) && value != 0) {
+    if (ReadDword(key, g_noAlphaValueName.get(), &value) && value != 0) {
         self->bytes58[2] = 0;  // +0x5a
         self->bytes58[3] = 0;  // +0x5b
         self->bytes58[5] = 0;  // +0x5d
     }
-    if (ReadDword(key, g_noFlipValueName.get(), N::Tidy, &value) && value != 0) {
+    if (ReadDword(key, g_noFlipValueName.get(), &value) && value != 0) {
         self->bytes58[2] = 1;
     }
-    if (ReadDword(key, g_systemBackBufferValueName.get(), N::Tidy, &value) && value != 0) {
+    if (ReadDword(key, g_systemBackBufferValueName.get(), &value) && value != 0) {
         self->bytes58[2] = 1;
         self->bytes58[3] = 1;
     }
-    ReadFlag(key, g_waitVBlankValueName.get(), N::Tidy, &self->bytes58[4]);  // +0x5c
-    ReadFlag(key, g_gdiMouseValueName.get(), N::Tidy, &self->bytes58[1]);    // +0x59
+    ReadFlag(key, g_waitVBlankValueName.get(), &self->bytes58[4]);  // +0x5c
+    ReadFlag(key, g_gdiMouseValueName.get(), &self->bytes58[1]);    // +0x59
 
-    ReadNumber(key, g_resolutionValueName.get(), N::Tidy, &self->screen_layout);
+    ReadNumber(key, g_resolutionValueName.get(), &self->screen_layout);
     if (static_cast<std::int32_t>(self->screen_layout) < 0 ||
         static_cast<std::int32_t>(self->screen_layout) > kMaxResolution) {
         self->screen_layout = 0;
     }
     std::uint32_t& fogSpeed = self->fog_speed;  // +0x74
-    ReadNumber(key, g_fogSpeedValueName.get(), N::Tidy, &fogSpeed);
+    ReadNumber(key, g_fogSpeedValueName.get(), &fogSpeed);
     if (!IsOneOf(fogSpeed, {1, 3, 7, 15})) {
         fogSpeed = kDefaultFogSpeed;
     }
     std::uint32_t& scrollMode = self->scroll_mode;  // +0x78
-    ReadNumber(key, g_scrollModeValueName.get(), N::Tidy, &scrollMode);
+    ReadNumber(key, g_scrollModeValueName.get(), &scrollMode);
     if (!IsOneOf(scrollMode, {0, 1})) {
         scrollMode = 0;
     }
     std::uint32_t& scrollSpeed = self->scroll_speed;  // +0x7c
-    ReadNumber(key, g_scrollSpeedValueName.get(), N::Tidy, &scrollSpeed);
+    ReadNumber(key, g_scrollSpeedValueName.get(), &scrollSpeed);
     // The original's range check can never be true (below 1 AND above 10).
     if (static_cast<std::int32_t>(scrollSpeed) < kMinScrollSpeed &&
         static_cast<std::int32_t>(scrollSpeed) > kMaxScrollSpeed) {
         scrollSpeed = kDefaultScrollSpeed;
     }
     std::uint32_t& buildHelp = self->build_help;  // +0x80
-    ReadNumber(key, g_buildHelpValueName.get(), N::Tidy, &buildHelp);
+    ReadNumber(key, g_buildHelpValueName.get(), &buildHelp);
     if (!IsOneOf(buildHelp, {0, 1})) {
         buildHelp = 1;
     }
     std::uint32_t& soundFormat = self->sound_format;  // +0x84
-    ReadNumber(key, g_soundFormatValueName.get(), N::Tidy, &soundFormat);
+    ReadNumber(key, g_soundFormatValueName.get(), &soundFormat);
     if (!IsOneOf(soundFormat, {1, 2, 4})) {
         soundFormat = kDefaultSoundFormat;
     }
-    ReadFlag(key, g_cdAudioValueName.get(), N::Tidy, &self->bytes58[6]);  // +0x5e
+    ReadFlag(key, g_cdAudioValueName.get(), &self->bytes58[6]);  // +0x5e
     // The same value name again (0x40e483): +0x5f = CDAudio > 1.
-    if (ReadDword(key, g_cdAudioValueName.get(), N::Tidy, &value)) {
+    if (ReadDword(key, g_cdAudioValueName.get(), &value)) {
         self->bytes58[7] = value > 1 ? 1 : 0;
     }
-    ReadFlag(key, g_introValueName.get(), N::Tidy, &self->unk060[0]);  // +0x60
+    ReadFlag(key, g_introValueName.get(), &self->unk060[0]);  // +0x60
     std::uint32_t& videoFormat = self->video_format;  // +0x88
-    ReadNumber(key, g_videoFormatValueName.get(), N::Tidy, &videoFormat);
+    ReadNumber(key, g_videoFormatValueName.get(), &videoFormat);
     if (!IsOneOf(videoFormat, {0, 1})) {
         videoFormat = 0;
     }
-    ReadNumber(key, g_messageLevelValueName.get(), N::Tidy, &self->notification_level);
+    ReadNumber(key, g_messageLevelValueName.get(), &self->notification_level);
     if (static_cast<std::int32_t>(self->notification_level) < 0 ||
         static_cast<std::int32_t>(self->notification_level) > kMaxMessageLevel) {
         self->notification_level = kMaxMessageLevel;
     }
-    ReadNumber(key, g_gameZoneSelectionValueName.get(), N::Tidy, &self->game_zone_selection);
+    ReadNumber(key, g_gameZoneSelectionValueName.get(), &self->game_zone_selection);
     self->game_zone_selection &= kGameZoneMask;
-    ReadFlag(key, g_firstLogonValueName.get(), N::Tidy, &self->first_logon);
-    ReadString(key, g_fontValueName.get(), N::Construct, &self->font_name);
-    ReadNumber(key, g_fontSizeValueName.get(), N::Tidy, &self->font_size);
-    ReadNumber(key, g_bannerIdValueName.get(), N::Construct, &self->banner_ids[0]);
-    ReadNumber(key, g_bannerSubIdValueName.get(), N::Construct, &self->banner_ids[1]);
+    ReadFlag(key, g_firstLogonValueName.get(), &self->first_logon);
+    ReadString(key, g_fontValueName.get(), &self->font_name);
+    ReadNumber(key, g_fontSizeValueName.get(), &self->font_size);
+    ReadNumber(key, g_bannerIdValueName.get(), &self->banner_ids[0]);
+    ReadNumber(key, g_bannerSubIdValueName.get(), &self->banner_ids[1]);
 
-    ReadFlag(key, g_missionValueName.get(), N::Construct, &self->has_mission_cd);
+    ReadFlag(key, g_missionValueName.get(), &self->has_mission_cd);
     if (self->has_mission_cd != 0 && g_gfxGroupSet == 0) {
         g_gfxGroupSet = kGroupSetMission;
     }
-    ReadFlag(key, g_plusValueName.get(), N::Construct, &self->has_amazons);  // +0x158
+    ReadFlag(key, g_plusValueName.get(), &self->has_amazons);  // +0x158
     if (self->has_amazons != 0) {
         if (g_gfxGroupSet == 0) {
             g_gfxGroupSet = kGroupSetPlus;
@@ -335,11 +248,11 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
             g_gfxGroupSet = kGroupSetMissionAndPlus;
         }
     }
-    ReadFlag(key, g_goldValueName.get(), N::Construct, &self->gfx_group61);  // +0x159
-    ReadFlag(key, g_tipsAndTricksValueName.get(), N::Construct, &self->byte15a);
-    ReadFlag(key, g_newbieValueName.get(), N::Construct, &self->unk189);
+    ReadFlag(key, g_goldValueName.get(), &self->gfx_group61);  // +0x159
+    ReadFlag(key, g_tipsAndTricksValueName.get(), &self->byte15a);
+    ReadFlag(key, g_newbieValueName.get(), &self->unk189);
 
-    ReadNumber(key, g_languageValueName.get(), N::Construct, &self->dword154);
+    ReadNumber(key, g_languageValueName.get(), &self->dword154);
     // 0x40f2b1: the jump table 0x40f478 over 7..15.
     switch (self->dword154) {
     case 7: self->dword154 = 0; break;
@@ -352,70 +265,21 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 }
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
-void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* servers) {
+void ReadIndexServerValues(framework::CRegistryKey* key, watcom::WCValOrderedVector<String>& servers) {
     key->Open(LocalMachineKey(), CStr(g_indexServerKeyPath.get()), kKeyAllAccess);
-    const auto count =
-        static_cast<std::int32_t>(key->GetValueCount());
+    const auto count = static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
-        msvc6::ObjectBytes<framework::CRegistryValueInfo> info;
-        bool infoLive = false;
-        S3RE_TRY {
-            const auto* got =
-                key->GetValueInfo(info.get(), static_cast<std::uint32_t>(i));
-            infoLive = true;
-            S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
-                servers, nullptr, static_cast<std::int32_t>(servers->length), &got->name);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && infoLive) {
-                S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
-            }
-        } S3RE_END;
-        S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
+        servers.Append(key->GetValueInfo(static_cast<std::uint32_t>(i)).name);
     }
 }
 
 void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
-    watcom::VectorBase* servers = &self->index_servers;
-    S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
-    servers->length = 0;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        ReadIndexServerValues(key, servers);
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
-        servers->length = 0;
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-}
-
-// The body after the key's construction (an exception passing through
-// destroys the key in the caller's __finally).
-void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
-    ReadUserName(self);
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
-        ReadValues(self, key);
-    } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-    key->Close();
-
-    // 3. (0x40f311..0x40f38d)
-    if ((self->IsValidSerial(&self->serial) & 0xFF) == 0) {
-        self->serial_unencoded = 1;
-        String empty;
-        empty.FromText(texts::kEmpty.c_str(), &kAllocatorByte);
-        self->serial.AssignSubstr(&empty, 0u, msvc6::detail::Npos());
-        empty.Tidy(1u);
-    }
-
-    ReadIndexServers(self, key);
-    // 5. (0x40f42b..0x40f455)
-    key->Close();
-    watcom::VectorBase* servers = &self->index_servers;
-    if (servers->length == 0) {
-        S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
-            servers, nullptr, static_cast<std::int32_t>(servers->length), &g_defaultIndexServer.get());
+    self->index_servers.Clear();
+    try {
+        ReadIndexServerValues(key, self->index_servers);
+    } catch (framework::CHResult* caught) {
+        self->index_servers.Clear();
+        delete caught;
     }
 }
 
@@ -426,21 +290,28 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 // installed add-ons, the language, the campaign progress and the lobby's
 // index servers), correcting values out of range; an invalid serial is
 // cleared and marked to be stored again.
-void __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
-    msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
-    S3RE_TRY {
-        ReadAll(self, key.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            key->Destroy();
-        }
-    } S3RE_END;
-    key->Destroy();
-}
+void GameConfig_ReadSettings(GameConfig* self) {
+    framework::CRegistryKey key;
+    ReadUserName(self);
+    try {
+        ReadValues(self, &key);
+    } catch (framework::CHResult* caught) {
+        delete caught;
+    }
+    key.Close();
 
-// The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in
-// tooling/lobby_start.cpp: it runs this function, or the original in
-// original mode, and then the tooling.
+    // 3. (0x40f311..0x40f38d)
+    if ((self->IsValidSerial(&self->serial) & 0xFF) == 0) {
+        self->serial_unencoded = 1;
+        self->serial = texts::kEmpty.c_str();
+    }
+
+    ReadIndexServers(self, &key);
+    // 5. (0x40f42b..0x40f455)
+    key.Close();
+    if (self->index_servers.length == 0) {
+        self->index_servers.Append(g_defaultIndexServer.get());
+    }
+}
 
 }  // namespace s3re::game::config_registry

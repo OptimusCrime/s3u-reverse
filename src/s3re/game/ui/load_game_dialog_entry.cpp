@@ -4,8 +4,7 @@
 // 0x47a320). The sender is not read. EAX is what the last inlined _Tidy
 // left (the functor's callers don't use it); ours returns 0.
 //
-//   a local string `chosen` (its allocator byte the low byte of `index`, the
-//     argument slot the compiler shares) built empty;
+//   a local string `chosen` built empty;
 //   nothing more while GameSettings::FirstSetupHasParty 0x431900 says so
 //     (a game is being set up);
 //   campaign tab (+0x11c set), index != -1: the campaign number
@@ -46,52 +45,24 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/graphics_helpers.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_load.cpp
-// ui/menu_thread_members.cpp
-// ui/prompt_for_cd.cpp
-// ui/ui_group_children.cpp
-// ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
-
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 
 constexpr std::int32_t kNoEntry = -1;
 constexpr std::int32_t kCampaignsPerCD = 24;
@@ -101,388 +72,53 @@ constexpr std::uint32_t kStartCampaign = 3;  // the element command: start the c
 constexpr std::uint32_t kGameLoaded = 10;    // the element command: the savegame is loaded
 constexpr std::uint32_t kCannotOpenText = 0x90157;  // raw-ok: a text id ("The saved game could not be opened...")
 constexpr std::uint32_t kWrongVersionText = 0x90158;  // raw-ok: a text id (the second error)
-constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy
 
-// The original's frame: its four strings (ebp-0x4c, -0x3c, -0x2c, -0x1c).
-struct Frame {
-    String chosen;  // ebp-0x4c
-    String temp;    // ebp-0x3c: PromptForCD's result, the save path, the message
-    String a;       // ebp-0x2c
-    String b;       // ebp-0x1c
-};
-
-enum Slot : std::uint8_t { kChosen, kTemp, kA, kB, kNone };
-
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    StringUndo undo;
-};
-
-// funcinfo 0x6776a0 (states 0..23).
-constexpr StringUndo kDestroy = StringUndo::kDestroy;
-constexpr StringUndo kTidy = StringUndo::kTidyFree;
-constexpr FrameUnwind kUnwindMap[] = {
-    {-1, kChosen, kDestroy},  // 0
-    {0, kTemp, kDestroy},     // 1  PromptForCD(3) returned
-    {0, kTemp, kTidy},        // 2  its temporary being destroyed
-    {0, kTemp, kDestroy},     // 3  CD 4
-    {0, kTemp, kTidy},        // 4
-    {0, kTemp, kDestroy},     // 5  CD 5
-    {0, kTemp, kTidy},        // 6
-    {0, kTemp, kDestroy},     // 7  CD 7 (savegames)
-    {0, kTemp, kTidy},        // 8
-    {0, kA, kDestroy},        // 9  folder + "Save\"
-    {9, kTemp, kDestroy},     // 10 the full path
-    {9, kTemp, kTidy},        // 11
-    {0, kA, kTidy},           // 12
-    {0, kTemp, kTidy},        // 13 the message (error 1)
-    {13, kB, kTidy},          // 14
-    {14, kA, kTidy},          // 15
-    {0, kTemp, kDestroy},     // 16
-    {0, kTemp, kTidy},        // 17
-    {0, kTemp, kTidy},        // 18 the message (error 2)
-    {18, kA, kTidy},          // 19
-    {19, kB, kTidy},          // 20
-    {0, kTemp, kDestroy},     // 21
-    {0, kTemp, kTidy},        // 22
-    {-1, kChosen, kTidy},     // 23
-};
-
-void UnwindFrame(Frame& frame, int state) {
-    String* const slots[] = {&frame.chosen, &frame.temp, &frame.a, &frame.b};
-    while (state >= 0 && state < static_cast<int>(sizeof(kUnwindMap) / sizeof(kUnwindMap[0]))) {
-        const FrameUnwind& entry = kUnwindMap[state];
-        Undo(*slots[entry.slot], entry.undo);
-        state = entry.toState;
+// The CD of a campaign mission (0: none).
+std::uint32_t CampaignCD(std::int32_t mission) {
+    for (std::uint32_t i = 0; i < 3; ++i) {
+        if (mission < kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
+            return kFirstCampaignCD + i;
+        }
     }
-}
-
-bool IsEmptyText(const String* s) {
-    return s->CompareText(texts::kEmpty.c_str()) == 0;
+    return 0;
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uintptr_t sender,
-                                                       std::int32_t index);
-using OnEntryChosenFn = decltype(&CLoadGameDialog_OnEntryChosen);
+S3RE_METHOD(0x0047a860, CLoadGameDialog::OnEntryChosen);
 
-S3RE_HOOK(0x0047a860, CLoadGameDialog_OnEntryChosen, OnEntryChosenFn, Original_CLoadGameDialog_OnEntryChosen,
-          CLoadGameDialog_OnEntryChosen);
-
-// Purpose: Reacts to a double click (probably) in the load game list: asks
-// for the right CD, then starts the chosen campaign or loads the chosen
-// savegame, with a message box when the savegame can't be loaded.
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::uintptr_t,
-                                                       std::int32_t index) {
-    Frame frame;
-    volatile int state = -1;
-    S3RE_TRY {
-        frame.chosen.allocator = static_cast<std::uint8_t>(index);
-        msvc6::String_Tidy(&frame.chosen, nullptr, 0);
-        state = 0;
-        menus::CDrawThread* const drawThread = self->draw_thread;
-        if (static_cast<std::uint8_t>(
-                g_gameSettings.get().FirstSetupHasParty()) == 0) {
-            if (self->campaign_tab != 0) {
-                if (index != kNoEntry) {
-                    // 0x47a8c6: the CD of the campaign (3, 4 or 5).
-                    std::uint32_t cd = 0;
-                    for (std::uint32_t i = 0; i < 3; ++i) {
-                        if (watcom::IntVectorOf(&self->indices)->At(index) <
-                            kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
-                            cd = kFirstCampaignCD + i;
-                            break;
-                        }
-                    }
-                    if (cd != 0) {
-                        const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
-                        const auto* path = drawThread->PromptForCD(&frame.temp, cd, 1);
-                        state = base;
-                        msvc6::String_AssignSubstr(&frame.chosen, nullptr, path, 0, msvc6::detail::Npos());
-                        state = base + 1;
-                        msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
-                        state = 0;
-                        msvc6::String_Tidy(&frame.temp, nullptr, 1);
-                        if (!IsEmptyText(&frame.chosen)) {
-                            const std::int32_t number = watcom::IntVectorOf(&self->indices)->At(index);
-                            self->Element()
-                                ->PostCommand(kStartCampaign, number);
-                        }
-                    }
-                }
-            } else if (index != kNoEntry) {
-                // 0x47aa85: a savegame.
-                const auto* path = drawThread->PromptForCD(&frame.temp, kSaveGameCD, 1);
-                state = 7;
-                const bool haveCD = !IsEmptyText(path);
-                state = 8;
-                msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
-                state = 0;
-                msvc6::String_Tidy(&frame.temp, nullptr, 1);
-                if (haveCD) {
-                    const String* const name =
-                        watcom::StringVectorOf(&self->names)->At(static_cast<std::uint32_t>(index));
-                    msvc6::String_ConcatChars(&frame.a, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
-                    state = 9;
-                    msvc6::Join(&frame.temp, &frame.a, name);
-                    state = 10;
-                    const std::uint32_t loaded =
-                        g_gameSettings.get().LoadSaveGame(&frame.temp, 0);
-                    state = 11;
-                    msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
-                    msvc6::String_Tidy(&frame.temp, nullptr, 1);
-                    state = 12;
-                    msvc6::String_Erase(&frame.a, nullptr, 0, msvc6::detail::Npos());
-                    state = 0;
-                    msvc6::String_Tidy(&frame.a, nullptr, 1);
-                    if (loaded == 0) {
-                        self->Element()
-                            ->PostCommand(kGameLoaded, 0);
-                    } else if (loaded == 1 || loaded == 2) {
-                        // 0x47abc9 / 0x47ac90: the error message.
-                        const bool first = loaded == 1;
-                        const int base = first ? 13 : 18;
-                        String* const textCopy = first ? &frame.b : &frame.a;   // string(chars)
-                        String* const textCopy2 = first ? &frame.a : &frame.b;  // string(string(chars))
-                        const char* const text =
-                            self->graphics
-                                ->TextAddress(first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
-                        frame.temp.allocator = static_cast<std::uint8_t>(index);
-                        msvc6::String_Tidy(&frame.temp, nullptr, 0);
-                        state = base;
-                        if (text != nullptr) {
-                            const std::uint8_t indexByte = static_cast<std::uint8_t>(index);
-                            msvc6::String_FromText(textCopy, nullptr, text,
-                                                   &indexByte);
-                            state = base + 1;
-                            const std::uint8_t frameByte = 0;  // the original's unwritten frame byte (see above)
-                            msvc6::String_FromSubstr(textCopy2, nullptr, textCopy, 0, kAll, &frameByte);
-                            state = base + 2;
-                            msvc6::String_AssignSubstr(&frame.temp, nullptr, textCopy2, 0, msvc6::detail::Npos());
-                            msvc6::String_Tidy(textCopy2, nullptr, 1);
-                            msvc6::String_Tidy(textCopy, nullptr, 1);
-                        }
-                        state = base + 3;
-                        drawThread->ShowMessageBox(&frame.temp, 1);
-                        state = base + 4;
-                        msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
-                        msvc6::String_Tidy(&frame.temp, nullptr, 1);
-                    }
-                }
-            }
+// Purpose: Starts the chosen campaign mission or loads the chosen saved
+// game, once its CD is there.
+std::uint32_t CLoadGameDialog::OnEntryChosen(ui::CScreenElement*, std::int32_t index) {
+    if (index == kNoEntry || static_cast<std::uint8_t>(g_gameSettings.get().FirstSetupHasParty()) != 0) {
+        return 0;
+    }
+    if (campaign_tab != 0) {
+        const std::int32_t mission = indices.Checked(index);
+        const std::uint32_t cd = CampaignCD(mission);
+        if (cd != 0 && draw_thread->PromptForCD(cd, 1).len != 0) {
+            Element()->PostCommand(kStartCampaign, mission);
         }
-        state = 23;
-        msvc6::String_Erase(&frame.chosen, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&frame.chosen, nullptr, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state);
-        }
-    } S3RE_END;
+        return 0;
+    }
+    if (draw_thread->PromptForCD(kSaveGameCD, 1).len == 0) {
+        return 0;
+    }
+    const String path = g_gameFolder.get() + texts::kSaveFolderPrefix.c_str() + names.Checked(index);
+    switch (g_gameSettings.get().LoadSaveGame(&path, 0)) {
+    case 0:
+        Element()->PostCommand(kGameLoaded, 0);
+        break;
+    case 1:
+        ui::message::ShowTextMessage(graphics, draw_thread, kCannotOpenText);
+        break;
+    case 2:
+        ui::message::ShowTextMessage(graphics, draw_thread, kWrongVersionText);
+        break;
+    default:
+        break;
+    }
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in the scene with its two vectors (four
-// names as random strings, four campaign numbers around the CD limits);
-// the string members run for real (ours) on the fake heap; the other
-// callees recording stubs: FirstSetupHasParty (true one time in six), the
-// two IndexChecks (index & 3), PromptForCD (builds a random or empty path
-// in its result), LoadSaveGame (records the path, returns 0..3),
-// TextAddress (null or a text in the scene), ShowMessageBox (records the
-// text), PostCommand. One case in four makes the n-th stub throw a game
-// exception (real Win32::ThrowOutOfMemory): the unwinding is compared
-// through the heap calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kVectorData = 8;
-
-constexpr std::size_t kCampaignTab = 0x11c;
-
-constexpr std::size_t kIndices = 0x100;  // WCValOrderedVector<int>: the campaign numbers
-
-constexpr std::size_t kNames = 0xc8;    // WCValOrderedVector<String>
-
-constexpr std::size_t kGraphicsData = 0xc4;
-
-constexpr std::size_t kDrawThread = 0xc0;
-
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
-
-constexpr std::uintptr_t kLoadSaveGame = 0x00432b00;        // GameSettings::LoadSaveGame
-
-constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-
-constexpr std::uintptr_t kPromptForCD = 0x00497040;         // Menus::CDrawThread::PromptForCD
-
-constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
-
-constexpr std::uintptr_t kIntIndexCheck = 0x00428ee0;       // the int vector's IndexCheck
-
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-
-namespace scene = test::scene;
-
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kElementAt = 0x1000;
-constexpr std::size_t kVbTableAt = 0x1100;
-constexpr std::size_t kNamesAt = 0x1200;
-constexpr std::size_t kNameBuffers = 0x1300;
-constexpr std::size_t kIntsAt = 0x1800;
-constexpr std::size_t kTextAt = 0x1900;
-
-int g_stubCalls = 0;
-int g_throwAt = -1;
-
-void Step() {
-    if (g_stubCalls++ == g_throwAt) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
-    }
-}
-std::uint32_t N(std::uintptr_t v) { return scene::Norm(static_cast<std::uint32_t>(v)); }
-
-std::uint32_t Contents(const String* s) {
-    std::uint32_t hash = 0x811c9dc5u ^ s->len;
-    for (std::uint32_t i = 0; s->ptr != nullptr && i < s->len; ++i) {
-        hash = (hash ^ static_cast<std::uint8_t>(s->ptr[i])) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t __fastcall HasPartyStub(std::uintptr_t self, void*) {
-    scene::Log({static_cast<std::uint32_t>(kFirstSetupHasParty), N(self)});
-    Step();
-    return scene::Current().rng.Chance(1, 6) ? 0x1234501u : 0x1234500u;
-}
-template <std::uint32_t Id>
-std::uint32_t __fastcall IndexStub(std::uintptr_t self, void*, std::uint32_t index) {
-    scene::Log({Id, N(self), index});
-    Step();
-    return index & 3;
-}
-msvc6::String* __fastcall PromptStub(std::uintptr_t self, void*, String* result, std::uint32_t cd,
-                                    std::uint32_t flag) {
-    scene::Log({static_cast<std::uint32_t>(kPromptForCD), N(self), N(reinterpret_cast<std::uintptr_t>(result)), cd,
-                flag});
-    Step();
-    std::memset(result, 0, sizeof(String));
-    test::Rng& rng = scene::Current().rng;
-    if (!rng.Chance(1, 4)) {
-        char text[24];
-        const std::uint32_t length = 1 + rng.Below(20);
-        for (std::uint32_t i = 0; i < length; ++i) {
-            text[i] = static_cast<char>('A' + rng.Below(26));
-        }
-        msvc6::String_AssignChars(result, nullptr, text, length);
-    }
-    return result;
-}
-std::uint32_t __fastcall LoadStub(std::uintptr_t self, void*, const String* path, std::uint32_t flag) {
-    scene::Log({static_cast<std::uint32_t>(kLoadSaveGame), N(self), Contents(path), flag});
-    Step();
-    return scene::Current().rng.Below(4);
-}
-std::uint32_t __fastcall TextStub(std::uintptr_t self, void*, std::uint32_t id, std::uint32_t variant) {
-    scene::Log({static_cast<std::uint32_t>(kTextAddress), N(self), id, variant});
-    Step();
-    return scene::Current().rng.Chance(1, 4) ? 0 : scene::SceneAt(kTextAt);
-}
-std::uint32_t __fastcall MessageStub(std::uintptr_t self, void*, const String* text, std::uint32_t flag) {
-    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), N(self), Contents(text), text->allocator, flag});
-    Step();
-    return 0;
-}
-std::uint32_t __fastcall PostStub(std::uintptr_t self, void*, std::uint32_t command, std::uint32_t param) {
-    scene::Log({static_cast<std::uint32_t>(kPostCommand), N(self), command, param});
-    Step();
-    return 0;
-}
-
-void Prepare(test::Rng& fill) {
-    std::uint8_t* s = scene::Current().scene;
-    fill.Fill(s, scene::kSceneBytes);
-    // The dialog's vbptr: its element at kElementAt.
-    scene::Put32(kThis + 4, scene::SceneAt(kVbTableAt));
-    scene::Put32(kVbTableAt + 4, static_cast<std::uint32_t>(kElementAt - (kThis + 4)));
-    scene::Put32(kThis + kDrawThread, scene::SceneAt(0x2000));
-    scene::Put32(kThis + kGraphicsData, scene::SceneAt(0x2100));
-    s[kThis + kCampaignTab] = fill.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + fill.Below(255));
-    scene::Put32(kThis + kNames + kVectorData, scene::SceneAt(kNamesAt));
-    scene::Put32(kThis + kIndices + kVectorData, scene::SceneAt(kIntsAt));
-    for (std::size_t i = 0; i < 4; ++i) {
-        scene::PutRandomString(fill, kNamesAt + 16 * i, kNameBuffers + 0x80 * i);
-        const std::int32_t limits[] = {23, 24, 47, 48, 71, 72, -1, 0};
-        const std::int32_t value = fill.Chance(1, 2) ? limits[fill.Below(8)] : static_cast<std::int32_t>(fill.Below(90));
-        scene::Put32(kIntsAt + 4 * i, static_cast<std::uint32_t>(value));
-    }
-    scene::PutText(fill, kTextAt);
-}
-
-void Compare(test::Context& ctx, OnEntryChosenFn ours, int cases) {
-    test::ScopedJump j1(kFirstSetupHasParty, reinterpret_cast<const void*>(&HasPartyStub));
-    test::ScopedJump j2(kIntIndexCheck, reinterpret_cast<const void*>(&IndexStub<kIntIndexCheck>));
-    test::ScopedJump j3(kStringIndexCheck, reinterpret_cast<const void*>(&IndexStub<kStringIndexCheck>));
-    test::ScopedJump j4(kPromptForCD, reinterpret_cast<const void*>(&PromptStub));
-    test::ScopedJump j5(kLoadSaveGame, reinterpret_cast<const void*>(&LoadStub));
-    test::ScopedJump j6(kTextAddress, reinterpret_cast<const void*>(&TextStub));
-    test::ScopedJump j7(kShowMessageBox, reinterpret_cast<const void*>(&MessageStub));
-    test::ScopedJump j8(kPostCommand, reinterpret_cast<const void*>(&PostStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        Prepare(fill);
-        std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        auto* self = reinterpret_cast<CLoadGameDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t sender = fill.Next32();
-        const std::int32_t index = fill.Chance(1, 6) ? -1 : static_cast<std::int32_t>(fill.Next32());
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(8)) : -1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            g_stubCalls = 0;
-            g_throwAt = throwAt;
-            Original_CLoadGameDialog_OnEntryChosen(self, nullptr, sender, index);
-            return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            g_stubCalls = 0;
-            g_throwAt = throwAt;
-            ours(self, nullptr, sender, index);
-            return 0u;
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "OnEntryChosen", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: a byte next to the campaign flag changed on the savegame path.
-std::uint32_t __fastcall WrongOnEntryChosen(std::uintptr_t self, void* edx, std::uint32_t sender,
-                                            std::int32_t index) {
-    if (Byte(self, kCampaignTab) == 0 && index != kNoEntry) {
-        Byte(self, kCampaignTab + 1) ^= 1;
-    }
-    return CLoadGameDialog_OnEntryChosen(reinterpret_cast<CLoadGameDialog*>(self), edx, sender, index);
-}
-
-}  // namespace
-
-S3RE_TEST(LoadGameOnEntryChosen_MatchOriginal) {
-    Compare(ctx, &CLoadGameDialog_OnEntryChosen, 2000);
-}
-
-S3RE_TEST(LoadGameOnEntryChosen_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnEntryChosenFn>(&WrongOnEntryChosen), 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -3,7 +3,7 @@
 // the logon dialog's members 0x439c20 / 0x439ec0 when the player logs on
 // to the internet lobby.
 //
-//   serial = "" (allocator: arg's low byte);
+//   serial = "";
 //   name (+0xd0) = the name edit's text (+0x1bc, CEditControl::GetText
 //     0x418a10; the temporary erased 0x407b10 and freed);
 //   password (+0xe0) = the password edit's text (+0x24c; inline destroy);
@@ -49,129 +49,46 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "msvc6/throw.h"
-#include "msvc6/allocator_byte.h"
-#include "msvc6/leftover_register.h"
-#include "msvc6/try_finally.h"
+#include "msvc6/address_number.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/lobby_dialog_members.cpp
-// ui/lobby_manager_members.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/game_config_fields.cpp
-// framework/game_config_lobby.cpp
-// framework/string_members.cpp
-void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
-// framework/win32_errors.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp
-msvc6::String* __fastcall Lobby_AskSerial(s3re::game::CLogonDialog* self, void*, msvc6::String* result);
-// ui/menu_thread_members.cpp
-// ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
-// ui/ui_group_children.cpp
-// ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
+msvc6::String* Lobby_AskSerial(s3re::game::CLogonDialog* self, msvc6::String* result);
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kAskSerial = 0x00439540;            // Lobby_AskSerial (string by value)
-constexpr std::uintptr_t kEditGetText = 0x00418a10;          // CEditControl::GetText (string by value)
-constexpr std::uintptr_t kIsChecked = 0x0041a9a0;            // CButton::IsChecked
-constexpr std::uintptr_t kCompare = 0x0040a140;              // std::string::compare(pos, n, s, n2)
-S3RE_CODE_CONSTANT std::uintptr_t kCreatePlayerDialog = S3RE_CODE(0x0043bf90, CCreatePlayerDialog_Construct);   // CCreatePlayerDialog::CCreatePlayerDialog
-constexpr std::uintptr_t kSetNameText = 0x0043c440;          // CCreatePlayerDialog::SetNameText
-constexpr std::uintptr_t kGetTexts = 0x0043c460;             // CCreatePlayerDialog::GetTexts
-constexpr std::uintptr_t kRunModalDialog = 0x00496cd0;       // Menus::CDrawThread::RunModalDialog
-constexpr std::uintptr_t kSetString14 = 0x00412130;          // SetStringMember14_412130 (the config's login name)
-constexpr std::uintptr_t kSetByte24 = 0x00412280;            // GameConfig::SetByte24
-constexpr std::uintptr_t kSetLobbyLogin = 0x00412380;        // GameConfig::SetLobbyLogin
-S3RE_CODE_CONSTANT std::uintptr_t kLogonStatusDialog = S3RE_CODE(0x0043a5a0, CLogonStatusDialog_Construct);    // CLogonStatusDialog::CLogonStatusDialog
-constexpr std::uintptr_t kPostCommand = 0x00416140;          // CScreenElement::PostCommand
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall name, file; line)
-
-constexpr std::uint32_t kCreatePlayerDialogBytes = 0x4ac;
-constexpr std::uint32_t kLogonStatusDialogBytes = 0x244;
-constexpr std::uint32_t kCreatePlayerLine = 304;
-constexpr std::uint32_t kStatusDialogLine = 323;
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
-
-void ThrowOutOfMemory(const char* name, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name, texts::kLobbyDialogsFile.c_str(), line);
-}
-
-template <typename Dialog, typename... Args>
-Dialog* ConstructDialog(void* memory, Args... args) {
-    Dialog* dialog = nullptr;
-    S3RE_TRY {
-        dialog = static_cast<Dialog*>(memory)->Construct(args...);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(memory);
-        }
-    } S3RE_END;
-    return dialog;
-}
-
-// operator new (the dialog with its virtual base) and the constructor; the
-// memory is freed again when the constructor throws (the original's unwind
-// states 7 / 8).
-template <typename Dialog, typename... Args>
-Dialog* NewDialog(Args... args) {
-    void* memory = msvc6::GameOperatorNew(sizeof(ui::WithElement<Dialog>));
-    if (memory == nullptr) {
-        return nullptr;
-    }
-    return ConstructDialog<Dialog>(memory, args...);
-}
-static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CCreatePlayerDialog>) == kCreatePlayerDialogBytes);
-static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonStatusDialog>) == kLogonStatusDialogBytes);
 
 // target = edit's text (0x418a10), the temporary freed with `erase`
 // (the name: erase 0x407b10 and _Tidy) or destroyed inline.
 void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
-    String temp{};
+    String temp;
     const String* text = edit->GetText(&temp);
-    msvc6::String_AssignSubstr(target, nullptr, text, 0, g_stringNpos.get());
+    *target = *text;
     if (eraseOutOfLine) {
-        framework::CallEraseAndFree(&temp);
     } else {
-        msvc6::String_Destroy(&temp, nullptr);
     }
 }
 
-void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
+void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     CopyEditText(&d->name_edit, &d->name, true);
     CopyEditText(&d->password_edit, &d->password, false);
     {
-        String temp{};
-        const auto* text = S3RE_CALL(kAskSerial, Lobby_AskSerial)(d, nullptr, &temp);
-        msvc6::String_AssignSubstr(serial, nullptr, text, 0, g_stringNpos.get());
-        msvc6::String_Destroy(&temp, nullptr);
+        String temp;
+        const auto* text = Lobby_AskSerial(d, &temp);
+        *serial = *text;
     }
     const std::uint32_t remember = d->remember_box.IsChecked();
     if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
@@ -181,10 +98,7 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     // stack slot.
     const bool newPlayer = sender == d->log_on_button.Element();
     if (newPlayer) {
-        auto* const dialog = NewDialog<CCreatePlayerDialog>(d->graphics, d->draw_thread, 1u);
-        if (dialog == nullptr) {
-            ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
-        }
+        auto* const dialog = new CCreatePlayerDialog(d->graphics, d->draw_thread);
         dialog->SetNameText(&d->name);
         if (d->draw_thread->RunModalDialog(dialog) != kModalOk) {
             return;
@@ -193,15 +107,10 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
-    auto* const dialog = NewDialog<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
-                                                       msvc6::ByteOverLeftover(sender, newPlayer ? 1 : 0), remember, 1u);
-    if (dialog == nullptr) {
-        ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
-    }
+    auto* const dialog = new CLogonStatusDialog(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
+                                                       newPlayer ? 1u : 0u, remember);
     const std::uint32_t result = d->draw_thread->RunModalDialog(dialog);
-    if (dialog != nullptr) {
-        delete dialog->Element();
-    }
+    delete dialog->Element();
     if (result == kModalOk) {
         g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);
     } else if (result == kModalCancel) {
@@ -215,244 +124,11 @@ void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
 // Purpose: Logs on to the internet lobby with the name and password typed
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
-void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
-    String serial{};
-    framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
-    S3RE_TRY {
-        LogOn(self, &serial, sender);
-    } S3RE_FINALLY {
-        msvc6::String_Destroy(&serial, nullptr);
-    } S3RE_END;
+void CLogonDialog::LogOn(ui::CScreenElement* sender) {
+    String serial;
+    LogOnBody(this, &serial, sender);
 }
 
-using LogOnFn = decltype(&CLogonDialog_LogOn);
-S3RE_HOOK(0x0043a130, CLogonDialog_LogOn, decltype(&CLogonDialog_LogOn), Original_CLogonDialog_LogOn, CLogonDialog_LogOn);
-
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: every callee is a recording stub (Lobby_AskSerial and
-// RunModalDialog too) answering from the scene kit's Rng; the dialogs'
-// constructors return their memory with a virtual base set up whose slot 0
-// (the deleting destructor) is a recording stub. Operator new may fail
-// (scene kit). ThrowOutOfMemory is a stub that returns.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-// kRememberMask: the original keeps IsChecked's AL in the low byte of an
-// uninitialized frame dword and passes the whole dword on (SetByte24, the
-// status dialog's constructor, SetLobbyLogin); ours passes 0 above it. The
-// callees use the low byte only; the stubs log the low byte.
-
-constexpr std::size_t kThis = 0x400;
-constexpr std::size_t kVbTable = 0x100;       // this+4's table
-constexpr std::size_t kVbTable2 = 0x110;      // this+0x2e0's table
-constexpr std::size_t kDialogVtable = 0x120;  // the dialogs' virtual base's vtable
-
-enum StubId : std::uint32_t {
-    kIdGetText = 0x10, kIdAskSerial, kIdIsChecked, kIdCompare, kIdCreatePlayer, kIdSetName, kIdGetTexts, kIdModal,
-    kIdSetString, kIdSetByte, kIdSetLogin, kIdStatusDialog, kIdPost, kIdThrow, kIdDelete
-};
-
-void LogText(const String* s) {
-    std::uint32_t h = 2166136261u;
-    for (std::uint32_t i = 0; s->ptr != nullptr && i < s->len; ++i) {
-        h = (h ^ static_cast<std::uint8_t>(s->ptr[i])) * 16777619u;
-    }
-    scene::Log({s->len, h});
-}
-
-// A random text into `out` (fresh: a result being constructed).
-void MakeText(String* out, bool fresh) {
-    test::Rng& rng = scene::Current().rng;
-    if (fresh) {
-        out->allocator = 0;
-        msvc6::String_Tidy(out, nullptr, 0);
-    }
-    char text[12];
-    const std::uint32_t n = rng.Chance(1, 4) ? 0 : 1 + rng.Below(10);
-    for (std::uint32_t i = 0; i < n; ++i) {
-        text[i] = static_cast<char>('a' + rng.Below(26));
-    }
-    msvc6::String_AssignChars(out, nullptr, text, n);
-}
-
-String* __fastcall GetTextStub(const void* edit, void*, String* out) {
-    scene::Log({kIdGetText, scene::Norm(scene::Address(edit))});
-    MakeText(out, true);
-    return out;
-}
-String* __fastcall AskSerialStub(const void* self, void*, String* out) {
-    scene::Log({kIdAskSerial, scene::Norm(scene::Address(self))});
-    MakeText(out, true);
-    return out;
-}
-std::uint32_t __fastcall IsCheckedStub(const void* box, void*) {
-    scene::Log({kIdIsChecked, scene::Norm(scene::Address(box))});
-    return 0x77777700u | scene::Current().rng.Below(2);
-}
-std::uint32_t __fastcall CompareStub(const String* s, void*, std::uint32_t pos, std::uint32_t n, const char* text,
-                                     std::uint32_t n2) {
-    scene::Log({kIdCompare, pos, n, static_cast<std::uint32_t>(std::strlen(text)), n2});
-    LogText(s);
-    return s->len;
-}
-void* __fastcall ThrownDelete(void* self, void*, std::uint32_t) { return self; }
-
-// Sometimes a constructor throws (a game exception, through the game's
-// _CxxThrowException 0x61f027 with Win32::CHResult*'s ThrowInfo).
-void MaybeThrow() {
-    if (!scene::Current().rng.Chance(1, 12)) {
-        return;
-    }
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&ThrownDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = object;
-    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
-}
-
-void* SetUpDialog(void* memory) {
-    auto* p = static_cast<std::uint8_t*>(memory);
-    const std::uint32_t table = scene::SceneAt(kVbTable2 + 0x20);  // [table+4] = 0x10
-    std::memcpy(p + 4, &table, 4);
-    const std::uint32_t vtable = scene::SceneAt(kDialogVtable);
-    std::memcpy(p + 4 + 0x10, &vtable, 4);
-    return memory;
-}
-void* __fastcall CreatePlayerStub(void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    scene::Log({kIdCreatePlayer, scene::Norm(scene::Address(self)), scene::Norm(a), scene::Norm(b), c});
-    MaybeThrow();
-    return scene::Current().rng.Chance(1, 10) ? nullptr : SetUpDialog(self);
-}
-std::uint32_t __fastcall SetNameStub(const void* self, void*, const String* name) {
-    scene::Log({kIdSetName, scene::Norm(scene::Address(self)), scene::Norm(scene::Address(name))});
-    return 0;
-}
-std::uint32_t __fastcall GetTextsStub(const void* self, void*, String* name, String* password) {
-    scene::Log({kIdGetTexts, scene::Norm(scene::Address(self)), scene::Norm(scene::Address(name)),
-                scene::Norm(scene::Address(password))});
-    MakeText(name, false);
-    return 0;
-}
-std::uint32_t __fastcall ModalStub(const void* thread, void*, const void* dialog) {
-    scene::Log({kIdModal, scene::Norm(scene::Address(thread)), scene::Norm(scene::Address(dialog))});
-    return scene::Current().rng.Below(4);
-}
-std::uint32_t __fastcall SetStringStub(GameConfig* config, void*, const String* s) {
-    scene::Log({kIdSetString, config == &g_config.get() ? 1u : 0u, scene::Norm(scene::Address(s))});
-    LogText(s);
-    return 0;
-}
-std::uint32_t __fastcall SetByteStub(GameConfig* config, void*, std::uint32_t value) {
-    scene::Log({kIdSetByte, config == &g_config.get() ? 1u : 0u, value & 0xFF});  // see kRememberMask
-    return 0;
-}
-std::uint32_t __fastcall SetLoginStub(GameConfig* config, void*, std::uint32_t a, const String* name,
-                                      const String* password, std::uint32_t remember) {
-    scene::Log({kIdSetLogin, config == &g_config.get() ? 1u : 0u, a, scene::Norm(scene::Address(name)),
-                scene::Norm(scene::Address(password)), remember & 0xFF});  // see kRememberMask
-    return 0;
-}
-void* __fastcall StatusDialogStub(void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                  std::uint32_t name, std::uint32_t password, std::uint32_t arg,
-                                  std::uint32_t remember, std::uint32_t one) {
-    scene::Log({kIdStatusDialog, scene::Norm(scene::Address(self)), scene::Norm(a), scene::Norm(b), scene::Norm(c),
-                scene::Norm(name), scene::Norm(password), scene::Norm(arg), remember & 0xFF, one});  // see kRememberMask
-    MaybeThrow();
-    return scene::Current().rng.Chance(1, 10) ? nullptr : SetUpDialog(self);
-}
-std::uint32_t __fastcall PostStub(const void* element, void*, std::uint32_t command, std::uint32_t value) {
-    scene::Log({kIdPost, scene::Norm(scene::Address(element)), command, value});
-    return 0;
-}
-void __fastcall ThrowStub(const char* name, const char* file, std::uint32_t line) {
-    scene::Log({kIdThrow, static_cast<std::uint32_t>(std::strlen(name)), static_cast<std::uint32_t>(std::strlen(file)),
-                line});
-}
-void* __fastcall DeleteStub(void* self, void*, std::uint32_t flags) {
-    scene::Log({kIdDelete, scene::Norm(scene::Address(self)), flags});
-    return self;
-}
-
-void LogOnCompare(test::Context& ctx, LogOnFn ours, int cases) {
-    test::ScopedJump j1(kEditGetText, reinterpret_cast<const void*>(&GetTextStub));
-    test::ScopedJump j2(kAskSerial, reinterpret_cast<const void*>(&AskSerialStub));
-    test::ScopedJump j3(kIsChecked, reinterpret_cast<const void*>(&IsCheckedStub));
-    test::ScopedJump j4(kCompare, reinterpret_cast<const void*>(&CompareStub));
-    test::ScopedJump j5(kCreatePlayerDialog, reinterpret_cast<const void*>(&CreatePlayerStub));
-    test::ScopedJump j6(kSetNameText, reinterpret_cast<const void*>(&SetNameStub));
-    test::ScopedJump j7(kGetTexts, reinterpret_cast<const void*>(&GetTextsStub));
-    test::ScopedJump j8(kRunModalDialog, reinterpret_cast<const void*>(&ModalStub));
-    test::ScopedJump j9(kSetString14, reinterpret_cast<const void*>(&SetStringStub));
-    test::ScopedJump j10(kSetByte24, reinterpret_cast<const void*>(&SetByteStub));
-    test::ScopedJump j11(kSetLobbyLogin, reinterpret_cast<const void*>(&SetLoginStub));
-    test::ScopedJump j12(kLogonStatusDialog, reinterpret_cast<const void*>(&StatusDialogStub));
-    test::ScopedJump j13(kPostCommand, reinterpret_cast<const void*>(&PostStub));
-    test::ScopedJump j14(kThrowOutOfMemory, reinterpret_cast<const void*>(&ThrowStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0x04, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, 0x40 + 4 * fill.Below(16));
-        scene::Put32(kThis + 0x2e0, scene::SceneAt(kVbTable2));
-        scene::Put32(kVbTable2 + 4, 0x10 * fill.Below(8));
-        scene::Put32(kVbTable2 + 0x24, 0x10);
-        scene::Put32(kDialogVtable, scene::Address(reinterpret_cast<const void*>(&DeleteStub)));
-        scene::Put32(kThis + 0xc0, fill.Next32());
-        scene::Put32(kThis + 0xc4, scene::SceneAt(0x200));
-        scene::Put32(kThis + 0xc8, scene::SceneAt(0x300));
-        scene::PutRandomString(fill, kThis + 0xd0, 0x1000);
-        scene::PutRandomString(fill, kThis + 0xe0, 0x1100);
-        std::memcpy(initial, s, sizeof(initial));
-        void* const self = scene::ScenePtr(kThis);
-        // arg: the second virtual base's address (half of the cases) or another value.
-        const std::uint32_t base = scene::SceneAt(kThis + 0x2e0) + scene::Get32(kVbTable2 + 4);
-        const std::uint32_t arg = fill.Chance(1, 2) ? base : fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        if (fill.Chance(1, 8)) {
-            // A dialog's allocation fails (string allocations failing crash
-            // the original's inline string code anyway).
-            options.failSize = fill.Chance(1, 2) ? kCreatePlayerDialogBytes : kLogonStatusDialogBytes;
-        }
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_CLogonDialog_LogOn(reinterpret_cast<CLogonDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(arg));
-            return 0u;
-        });
-        const scene::Result b = scene::Run(initial, options, [&] {
-            ours(reinterpret_cast<CLogonDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(arg));
-            return 0u;
-        });
-        if (!scene::Same(ctx, a, b, 0, "CLogonDialog_LogOn", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: the remember flag is not passed to the status dialog.
-void __fastcall WrongLogOn(CLogonDialog* self, void* edx, ui::CScreenElement* arg) {
-    CLogonDialog_LogOn(self, edx, arg);
-    g_config.get().SetByte24(9);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyLogOn_MatchOriginal) {
-    LogOnCompare(ctx, &CLogonDialog_LogOn, 2000);
-}
-
-S3RE_TEST(LobbyLogOn_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    LogOnCompare(probe, &WrongLogOn, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0043a130, CLogonDialog::LogOn);
 
 }  // namespace s3re::game

@@ -10,99 +10,20 @@
 
 #include "game/framework/thread_layout.h"
 #include "game/call.h"
-#include "game/vtables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::game {
 
-void __fastcall CGameData_Destroy(CGameData* self, void* edx);
-CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void* edx, std::uint32_t flags);
-using WorldDestructorFn = decltype(&CGameData_Destroy);
-S3RE_HOOK(0x004fce80, CGameData_Destroy, WorldDestructorFn, Original_CGameData_Destroy, CGameData_Destroy);
-using WorldDeletingDestructorFn = decltype(&CGameData_DeletingDestroy);
-S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Original_CGameData_DeletingDestroy,
-          CGameData_DeletingDestroy);
-
-CGameData::~CGameData() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameData);
-}
+S3RE_METHOD(0x004fce80, CGameData::~CGameData);
 
 // Purpose: Destructor of the world object (when a game ends).
-void __fastcall CGameData_Destroy(CGameData* self, void*) {
-    self->CGameData::~CGameData();
+CGameData::~CGameData() noexcept(false) {
 }
-
-// Purpose: The compiler-generated "delete this world" entry of its vtable.
-CGameData* __fastcall CGameData_DeletingDestroy(CGameData* self, void*, std::uint32_t flags) {
-    self->Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: small random objects (only the vtable is touched); the deleting
-// destructor with flags 0 on the stack and with bit 0 on blocks from the
-// game's heap (the return value; the free itself is what the emulator spec
-// compares).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-void CompareDestructors(test::Context& ctx, WorldDestructorFn destroy, WorldDeletingDestructorFn deleting,
-                        int cases) {
-    for (int i = 0; i < cases; ++i) {
-        alignas(4) std::uint8_t a[32], b[32];
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(a));
-        const bool useDeleting = ctx.rng().Chance(1, 2);
-        const std::uint32_t flags = ctx.rng().Next32() & ~1u;
-        bool same = true;
-        if (useDeleting) {
-            CGameData* ra = Original_CGameData_DeletingDestroy(reinterpret_cast<CGameData*>(a), nullptr, flags);
-            CGameData* rb = deleting(reinterpret_cast<CGameData*>(b), nullptr, flags);
-            same = S3RE_EXPECT(ra == reinterpret_cast<CGameData*>(a) && rb == reinterpret_cast<CGameData*>(b));
-        } else {
-            Original_CGameData_Destroy(reinterpret_cast<CGameData*>(a), nullptr);
-            destroy(reinterpret_cast<CGameData*>(b), nullptr);
-        }
-        same = same && S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
-        // With bit 0: the object is freed.
-        auto* block = static_cast<CGameData*>(msvc6::GameOperatorNew(16));
-        same = same && S3RE_EXPECT(deleting(block, nullptr, flags | 1) == block);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: leaves the CGameData vtable (as if ~CObject weren't called).
-void __fastcall WrongDestroy(CGameData* self, void* edx) {
-    CGameData_Destroy(self, edx);
-    msvc6::StoreVtableWord(self, vtables::kCGameData);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_Destructors_MatchOriginal) {
-    CompareDestructors(ctx, &CGameData_Destroy, &CGameData_DeletingDestroy, 500);
-}
-
-S3RE_TEST(CGameData_Destructors_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestructors(probe, &WrongDestroy, &CGameData_DeletingDestroy, 50);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -1,7 +1,7 @@
 #pragma once
 
 // Watcom's skip-list dictionaries and their iterators as C++ classes
-// (docs/virtual_containers_plan.md), with the library's names and bases
+// (docs/history/virtual_containers_plan.md), with the library's names and bases
 // (RTTI, re/classes.json):
 //
 //   WCExcept <- WCSkipNonTempBase        the list itself, for any key and value
@@ -40,8 +40,8 @@
 
 namespace s3re::watcom {
 
-// Our replacement called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void* edx);  // list_iterators.cpp
+// Our replacement called here.
+std::uint32_t SkipListIter_Increment(SkipListIterBase* self);  // list_iterators.cpp
 
 // A key and its value, in a node or in the dictionary. A class lies in it as
 // ObjectBytes: only the library's own functions build and destroy it.
@@ -91,10 +91,10 @@ struct WCSkipNonTempBase : WCExcept {
     std::uint32_t allowDuplicates;  // +0x58
     // +0x5c the node allocator (null: operator new); ECX = the size, EDX as
     // the caller leaves it
-    void*(__fastcall* allocate)(std::uint32_t size, std::uint32_t edx);
+    void*(* allocate)(std::uint32_t size, std::uint32_t edx);
     // +0x60 the node deallocator (null: operator delete); the node's block
     // and its size
-    std::uint32_t(__fastcall* deallocate)(void* block, std::uint32_t size);
+    std::uint32_t(* deallocate)(void* block, std::uint32_t size);
     std::uint32_t maxLevels;    // +0x64 the most links of a node
     std::uint32_t probability;  // +0x68 the level probability mask
     std::int32_t level;         // +0x6c the top level
@@ -127,7 +127,6 @@ struct WCSkipListBase : WCSkipNonTempBase {
 
     WCSkipListBase(std::uint32_t probabilityMask, std::uint32_t levels, std::uint32_t duplicates)
         : WCSkipNonTempBase(probabilityMask, levels, duplicates) {
-        StoreOriginalVtable(this);
     }
     ~WCSkipListBase() noexcept(false) override;
     // slot 3: 0x458e20, 0x459030, 0x472c70, 0x472e60, 0x499b90, 0x4a6d40, 0x5c3510, 0x60a6d0
@@ -149,18 +148,15 @@ struct WCValSkipListDict : WCSkipListBase<K, V> {
     WCValSkipListDict(std::uint32_t probabilityMask, std::uint32_t levels)
         : WCSkipListBase<K, V>(probabilityMask, levels, 0) {
         DictionaryValue<V>::Construct(last.Value());
-        StoreOriginalVtable(this);
     }
     // An empty dictionary with the source's parameters, then its entries.
     explicit WCValSkipListDict(const WCValSkipListDict& from) : WCValSkipListDict(from.probability, from.maxLevels) {
-        StoreOriginalVtable(this);  // (delegating constructors set the compiler's vtable again)
         this->Plain()->BaseAssign(from.Plain());
     }
     // (The original stores the dictionary's vtable only where the value has
     // a destructor.)
     ~WCValSkipListDict() noexcept(false) override {
         if constexpr (!DictionaryValue<V>::kTrivialDestructor) {
-            StoreOriginalVtable(this);
             DictionaryValue<V>::Destroy(last.Value());
         }
     }
@@ -188,12 +184,11 @@ template <typename K, typename V>
 struct WCSkipListIterBase : WCIterExcept {
     explicit WCSkipListIterBase(WCSkipListBase<K, V>& walked)
         : dictionary(&walked), current(nullptr), at_end(0) {
-        StoreOriginalVtable(this);
     }
     ~WCSkipListIterBase() noexcept(false) override {}
 
     // To the next entry (at first: the first); 0 past the last. (0x499df0)
-    std::uint32_t operator++() { return S3RE_CALL(0x00499df0, SkipListIter_Increment)(Plain(), nullptr); }
+    std::uint32_t operator++() { return SkipListIter_Increment(Plain()); }
 
     // The same object as the plain struct.
     SkipListIterBase* Plain() { return SameContainer<SkipListIterBase>(this); }
@@ -206,7 +201,6 @@ struct WCSkipListIterBase : WCIterExcept {
 template <typename K, typename V>
 struct WCValSkipListDictIter : WCSkipListIterBase<K, V> {
     explicit WCValSkipListDictIter(WCValSkipListDict<K, V>& walked) : WCSkipListIterBase<K, V>(walked) {
-        StoreOriginalVtable(this);
     }
     ~WCValSkipListDictIter() noexcept(false) override {}
 
@@ -216,7 +210,6 @@ struct WCValSkipListDictIter : WCSkipListIterBase<K, V> {
 
 template <typename K, typename V>
 WCSkipListBase<K, V>::~WCSkipListBase() noexcept(false) {
-    StoreOriginalVtable(this);
     if (count != 0) {
         ErrorHook(this);
     }
@@ -251,7 +244,6 @@ std::uint32_t WCSkipListBase<K, V>::DestroyNode(SkipLinks* links, std::uint32_t 
 
 }  // namespace s3re::watcom
 
-#include "watcom/value_skip_list_vtables.h"
 
 namespace s3re::watcom {
 

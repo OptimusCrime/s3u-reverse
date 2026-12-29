@@ -8,7 +8,6 @@
 
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/string_member.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list_nodes.h"
 
@@ -74,7 +73,7 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t format;                  // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                  // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
     std::uint8_t pad0d[3];                 // +0x00d
-    framework::StringMember folder;        // +0x010 the SND folder (with a trailing '\')
+    msvc6::String folder;        // +0x010 the SND folder (with a trailing '\')
     std::uint32_t fileSizes[kFiles];       // +0x020
     framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
     std::uint8_t* views[kFiles];           // +0x030 the mapped files (null: not open)
@@ -85,20 +84,21 @@ struct CSoundData : framework::CDirectSound {
     std::uint32_t createdTime;             // +0x144 timeGetTime at construction
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
 
-    // <generated methods: python tools/class_methods.py gen>
     void Close();
-    s3re::game::sound::CSoundData* Construct();
-    s3re::game::sound::CSoundData* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
-    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
-    s3re::game::framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
+    framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();
     std::uint8_t IsEnabled();
-    void Open(s3re::WindowHandle window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
+    void Open(WindowHandle window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
+
+
+    msvc6::String FindDirectoryContainingFile(const watcom::WCValOrderedVector<msvc6::String>& folders,
+                                              const msvc6::String& file);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, format) == 0x08);

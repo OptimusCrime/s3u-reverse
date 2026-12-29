@@ -25,33 +25,14 @@
 // EAX: 0 when no device is open (+8), otherwise SetTimeFormatTMSF's; after
 // the second catch the continuation address 0x615716 the CRT leaves in EAX
 // when it jumps there.
-//
-// Ours: SEH filters take the clauses (msvc6/catch_match.h) and the catch
-// blocks run in the __except blocks, after the unwinding, as in the
-// original. catch (...) + rethrow: the filter saves the exception
-// (msvc6::SaveForRethrow), the __except block closes after the inner frames
-// unwound and raises it again (msvc6::Rethrow; b2-part4, Close ran in the
-// filter before). Like the original's MSVC 6 catch (...), it also takes
-// non-C++ (SEH) exceptions.
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
-#include "test/thrown_record.h"
-#include "test/unwind_marker.h"
 #include "game/call.h"
 #include "game/framework/exceptions.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -60,9 +41,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line,
-                                    std::uint32_t code);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -70,16 +48,8 @@ using msvc6::String;
 
 using framework::CCDAudio;
 
-constexpr std::uintptr_t kCreateCallbackWindow = 0x006157c0;  // CCDAudio::CreateCallbackWindow (ours)
-constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open (ours)
-constexpr std::uintptr_t kSetTimeFormatTMSF = 0x00615e60;     // CCDAudio::SetTimeFormatTMSF (ours)
-constexpr std::uintptr_t kClose = 0x00615e20;                 // CCDAudio::Close (ours)
 constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuation (EAX after the catch)
 
-constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";
-
-using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* out);
-using ConcatTextLeftFn = String*(__fastcall*)(String* self, const char* left, const String* right);
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(framework::CException* caught, String* described, String* message) {
@@ -87,52 +57,17 @@ void BuildMessage(framework::CException* caught, String* described, String* mess
     msvc6::Join(message, texts::kCDOpenError.c_str(), s);
 }
 
-// The first try's clause: CMCIException* only.
-int OpenFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // The try block of 0x615520 and its catch.
 void CreateAndOpen(CCDAudio* self) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->CreateCallbackWindow();
         self->Open();
-    } S3RE_CATCH(OpenFilter(S3RE_THROWN, &caught)) {
-        String described{};
-        String message{};
+    } catch (framework::CMCIException* caught) {
+        String described;
+        String message;
         BuildMessage(caught, &described, &message);
-        msvc6::String_Erase(&message, nullptr, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&message, nullptr, 1);
-        msvc6::String_Erase(&described, nullptr, 0, msvc6::detail::Npos());
-        msvc6::detail::Release(described.ptr);
-        msvc6::DeleteCaughtException(caught);
-    } S3RE_CATCH_END
-}
-
-// The clauses of the second try: CMCIException* (handled after the
-// unwinding), then catch (...): saved, closed and rethrown after the
-// unwinding (`*caught` stays null). An exception that can't be saved (none
-// of the game's) is closed in the search phase and passed on.
-int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CException** caught,
-                        msvc6::SavedException* saved) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(info, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
-    if (match.matched) {
-        *caught = match.object;
-        return msvc6::kCaught;
+        delete caught;
     }
-    if (msvc6::SaveForRethrow(info, saved)) {
-        return msvc6::kCaught;
-    }
-    self->Close();
-    return msvc6::kNotCaught;
 }
 
 }  // namespace
@@ -141,169 +76,27 @@ int SetTimeFormatFilter(msvc6::Thrown info, CCDAudio* self, framework::CExceptio
 // the hidden window that receives the MCI notifications, opens the MCI
 // "cdaudio" device and sets its time format to tracks; an MCI error leaves
 // the CD music off (probably the normal case without a music CD).
-std::uint32_t __fastcall Win32_CCDAudio_Init(CCDAudio* self, void*, void* instance, void* notifyWindow) {
-    self->notifyWindow = notifyWindow;
-    self->instance = instance;
-    CreateAndOpen(self);
-    if (self->device == 0) {
+std::uint32_t framework::CCDAudio::Init(void* instance, void* notifyWindow) {
+    this->notifyWindow = notifyWindow;
+    this->instance = instance;
+    CreateAndOpen(this);
+    if (device == 0) {
         return 0;
     }
-    framework::CException* caught = nullptr;
-    msvc6::SavedException saved;
-    saved.saved = false;
-    std::uint32_t eax = 0;
-    S3RE_TRY_CATCH {
-        eax = self->SetTimeFormatTMSF();
-    } S3RE_CATCH(SetTimeFormatFilter(S3RE_THROWN, self, &caught, &saved)) {
-        if (saved.saved) {  // catch (...)
-            self->Close();
-            msvc6::Rethrow(&saved);
-        }
-        String described{};
-        String message{};
+    try {
+        return SetTimeFormatTMSF();
+    } catch (framework::CMCIException* caught) {
+        String described;
+        String message;
         BuildMessage(caught, &described, &message);
-        msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&message, nullptr, 1);
-        msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&described, nullptr, 1);
-        self->Close();
+        Close();
         return kAfterSecondCatch;
-    } S3RE_CATCH_END
-    return eax;
-}
-
-using CDInitFn = decltype(&Win32_CCDAudio_Init);
-S3RE_HOOK(0x00615520, Win32_CCDAudio_Init, CDInitFn, Original_Win32_CCDAudio_Init, Win32_CCDAudio_Init);
-
-#if S3RE_WITH_TESTS
-// --- tests ---------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kThrowMCIError = 0x006114f0;
-constexpr std::uint32_t kForeignCode = 0xE0003333;  // a non-C++ exception
-
-// What each stubbed callee does in a case.
-struct Plan {
-    std::uint32_t openOutcome;  // 0: sets the device, 1: throws CMCIException, 2: throws a SEH exception
-    std::uint32_t device;
-    std::uint32_t timeOutcome;  // 0: returns timeResult, 1: CMCIException, 2: a SEH exception
-    std::uint32_t timeResult;
-    std::uint32_t error;
-};
-
-Plan g_plan{};
-test::CalleeStubs* g_stubs = nullptr;
-
-// Throws from a frame whose unwinding is recorded among the stub calls (a
-// marker call): the catch blocks' Close must come after it.
-void ThrowUnwinding(std::uint32_t outcome) {
-    test::ThrowUnwinding(
-        [outcome] {
-            if (outcome == 1) {
-                S3RE_CALL(kThrowMCIError, Win32_ThrowMCIError)(texts::kErrorCheck.c_str(), texts::kCDAudioFile.c_str(),
-                                                               83, g_plan.error);
-            } else {
-                RaiseException(kForeignCode, 0, 0, nullptr);
-            }
-        },
-        [] { g_stubs->calls().push_back(test::StubCall{0xf1f1u, 0, {}}); });
-}
-
-std::uint32_t Act(std::uint32_t outcome) {
-    if (outcome != 0) {
-        ThrowUnwinding(outcome);
-    }
-    return 0;
-}
-
-using InitFn = CDInitFn;
-
-void Compare(test::Context& ctx, InitFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(initial.data(), 0x40);
-        const auto pick = [&]() { return rng.Chance(1, 2) ? 0u : rng.Below(3); };
-        g_plan.openOutcome = pick();
-        g_plan.device = rng.Chance(1, 4) ? 0 : rng.Next32();
-        g_plan.timeOutcome = pick();
-        g_plan.timeResult = rng.Next32();
-        g_plan.error = 1 + rng.Below(0x200);
-        if (rng.Chance(1, 4)) {
-            std::memset(initial.data() + 8, 0, 4);  // no device before Open
-        }
-        const std::uint32_t instance = rng.Next32();
-        const std::uint32_t notify = rng.Next32();
-        auto run = [&](InitFn f) {
-            test::CalleeStubs stubs;
-            g_stubs = &stubs;
-            stubs.Install<0, kCreateCallbackWindow>();
-            stubs.Install<0, kOpen>([](CGameData*, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
-                if (g_plan.openOutcome == 0) {
-                    std::memcpy(test::scene::ScenePtr(self + 8), &g_plan.device, 4);
-                    return g_plan.device;
-                }
-                return Act(g_plan.openOutcome);
-            });
-            stubs.Install<0, kSetTimeFormatTMSF>([](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return g_plan.timeOutcome == 0 ? g_plan.timeResult : Act(g_plan.timeOutcome);
-            });
-            stubs.Install<0, kClose>([](CGameData*, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
-                std::memset(test::scene::ScenePtr(self + 8), 0, 4);
-                return 0;
-            });
-            test::scene::RunOptions options;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    // (The scene's bytes at 0 are the CCDAudio.)
-                    return f(reinterpret_cast<CCDAudio*>(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<void*>(instance),
-                             reinterpret_cast<void*>(notify));
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_Win32_CCDAudio_Init);
-        const test::scene::Result b = run(ours);
-        // A throw leaves EAX undefined.
-        const std::uint32_t mask = a.caught.threw ? 0 : 0xffffffffu;
-        if (!test::scene::Same(ctx, a, b, mask, "CCDAudio::Init", n)) {
-            return;
-        }
+    } catch (...) {
+        Close();
+        throw;
     }
 }
 
-// Wrong: the second catch deletes the exception too.
-std::uint32_t __fastcall WrongInit(CCDAudio* self, void*, void* instance, void* notifyWindow) {
-    self->notifyWindow = notifyWindow;
-    self->instance = instance;
-    CreateAndOpen(self);
-    if (self->device == 0) {
-        return 0;
-    }
-    framework::CException* caught = nullptr;
-    std::uint32_t eax = 0;
-    __try {
-        eax = self->SetTimeFormatTMSF();
-    } __except (OpenFilter(test::ThrownOf(GetExceptionInformation()->ExceptionRecord), &caught)) {
-        self->Close();
-        msvc6::DeleteCaughtException(caught);
-        return kAfterSecondCatch;
-    }
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(CDAudioInit_MatchOriginal) {
-    Compare(ctx, &Win32_CCDAudio_Init, 3000);
-}
-
-S3RE_TEST(CDAudioInit_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongInit, 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00615520, framework::CCDAudio::Init);
 
 }  // namespace s3re::game

@@ -37,10 +37,6 @@
 //     OnVideoFinished 0x497c40, sprintf(text 0x900da, "%s (Error code %i)")
 //     as a string, ShowMessageBox 0x496d50 (text, 1);
 //   the three strings erased and freed (states 32..34).
-// Allocator bytes: the strings' are unwritten frame bytes of the original
-// (esp+3, esp+0x13, esp+0x12), the flag passed to CLogonDialog has three
-// unwritten bytes above it; ours 0 (docs/reimplementation_notes.md,
-// "Uninitialized stack data in general"; known difference for the flag).
 // The original tests the constant "" 0x7a7868 for null (never) before two
 // comparisons; ours leaves that out.
 
@@ -53,72 +49,25 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/dynamic_cast.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "msvc6/game_heap.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::game::ui {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/lobby_logon_dialog.cpp
-}  // namespace s3re::game::ui
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_format.cpp
-std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-// msvc6/crt_rtti.cpp
-// msvc6/string.cpp
-String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/game_config.cpp
-// framework/game_config_cd.cpp
-// framework/game_config_lobby.cpp
-// graphics/graphics_helpers.cpp
-// ui/main_menu_construct.cpp
-// ui/menu_drawer_video.cpp
-// ui/menu_thread_members.cpp
-// ui/menu_thread_screens.cpp
-// ui/prompt_for_cd.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* element);
 
 namespace {
 
 using msvc6::String;
-using namespace ui::dialog;
 
-constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;  // CMainMenu::CMainMenu
-constexpr std::uintptr_t kShutdown = 0x00416760;           // Dialog::Shutdown
-constexpr std::uintptr_t kConcat = 0x004077f0;             // std::string::string_concat_string (fastcall)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (cdecl)
-constexpr std::uintptr_t kPlayVideo = 0x004988d0;          // Menus::priv::CDrawer::PlayVideo
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
-
-constexpr std::size_t kLogonDialogBytes = sizeof(CLogonDialog);  // 0x5b4
-constexpr std::size_t kMainMenuBytes = sizeof(CMainMenu);  // 0x98c
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateCampaign = 0x10;
@@ -133,169 +82,44 @@ constexpr std::int32_t kMissionSpecialB = 0x62;
 constexpr std::int32_t kGroupSize = 24;
 constexpr std::uint32_t kVideoErrorText = 0x900da;  // raw-ok: a text id
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kSettlersVideos = 1;  // GetCDVideoDirectory's argument
 constexpr std::uint32_t kAmazonsVideos = 3;
 
-// The original's local strings (frame offsets after the prologue) and the
-// sprintf buffer.
-struct Frame {
-    String login;     // +0x60
-    String password;  // +0x50
-    String video;     // +0x24
-    String temp;      // +0x14
-    String temp34;    // +0x34
-    String temp70;    // +0x70
-    void* allocation;          // +0x4c the new dialog
-    char text[0x800];          // +0x80
-};
-
-struct FrameUnwind {
-    int toState;
-    String Frame::*slot;  // null: delete the allocation
-    StringUndo undo;
-};
-
-constexpr StringUndo kDestroy = StringUndo::kDestroy;
-constexpr StringUndo kTidyFree = StringUndo::kTidyFree;
-
-constexpr FrameUnwind kUnwindMap[] = {
-    {-1, &Frame::login, kDestroy},     // 0
-    {0, &Frame::password, kDestroy},   // 1
-    {1, &Frame::video, kDestroy},      // 2
-    {2, nullptr},                         // 3
-    {2, nullptr},                         // 4
-    {2, &Frame::temp, kDestroy},       // 5
-    {2, &Frame::temp, kTidyFree},      // 6
-    {2, &Frame::temp, kTidyFree},      // 7
-    {2, &Frame::temp34, kDestroy},     // 8
-    {8, &Frame::temp, kDestroy},       // 9
-    {8, &Frame::temp, kTidyFree},      // 10
-    {2, &Frame::temp34, kTidyFree},    // 11
-    {2, &Frame::temp, kTidyFree},      // 12
-    {12, &Frame::temp70, kTidyFree},   // 13
-    {13, &Frame::temp34, kTidyFree},   // 14
-    {2, &Frame::temp, kDestroy},       // 15
-    {2, &Frame::temp, kTidyFree},      // 16
-    {2, &Frame::temp, kTidyFree},      // 17
-    {2, &Frame::temp, kTidyFree},      // 18
-    {2, &Frame::temp, kTidyFree},      // 19
-    {2, &Frame::temp, kTidyFree},      // 20
-    {2, &Frame::temp, kTidyFree},      // 21
-    {2, &Frame::temp, kTidyFree},      // 22
-    {2, &Frame::temp, kDestroy},       // 23
-    {23, &Frame::temp34, kDestroy},    // 24
-    {23, &Frame::temp34, kTidyFree},   // 25
-    {2, &Frame::temp, kTidyFree},      // 26
-    {2, &Frame::temp, kTidyFree},      // 27
-    {27, &Frame::temp34, kTidyFree},   // 28
-    {28, &Frame::temp70, kTidyFree},   // 29
-    {2, &Frame::temp, kDestroy},       // 30
-    {2, &Frame::temp, kTidyFree},      // 31
-    {1, &Frame::video, kTidyFree},     // 32
-    {0, &Frame::password, kTidyFree},  // 33
-    {-1, &Frame::login, kTidyFree},    // 34
-};
-
-void UnwindFrame(Frame& frame, int state) {
-    while (state >= 0) {
-        const FrameUnwind& entry = kUnwindMap[state];
-        if (entry.slot == nullptr) {
-            msvc6::GameOperatorDelete(frame.allocation);
-        } else {
-            Undo(frame.*entry.slot, entry.undo);
-        }
-        state = entry.toState;
-    }
-}
-
-// `video` = the text (through a temporary; state `tempState`), or "" when
-// there is none.
-void SetVideo(Frame& frame, const char* file, volatile int& state, int tempState) {
-    if (file != nullptr) {
-        frame.temp.allocator = 0;
-        msvc6::String_Tidy(&frame.temp, nullptr, 0);
-        msvc6::String_AssignChars(&frame.temp, nullptr, file, msvc6::detail::Length(file));
-        state = tempState;
-        msvc6::String_AssignSubstr(&frame.video, nullptr, &frame.temp, 0, msvc6::detail::Npos());
-        state = 2;
-        msvc6::String_Tidy(&frame.temp, nullptr, 1);
-    } else {
-        const char* empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&frame.video, nullptr, empty, msvc6::detail::Length(empty));
-    }
-}
-
-void EraseAndFree(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    msvc6::String_Tidy(s, nullptr, 1);
-}
-
-// The video's two strings: the directory and the file (directory + video).
-struct VideoStrings {
-    String* directory;
-    String* file;
-    int first;  // the state with the directory built
-};
-
-// Plays the campaign video; on an error code shows it in a message box.
-// States: first (directory), +1 (file), +2/+3 (erasing), then the message
-// +4..+8.
-void PlayCampaignVideo(menus::CDrawThread* self, Frame& frame, volatile int& state, std::uint32_t which,
-                       const VideoStrings& strings, String* text, String* built, String* copy) {
+// Plays a video of the campaigns in state 10; an error code is shown in a
+// message box.
+void PlayCampaignVideo(menus::CDrawThread* self, std::uint32_t which, const char* video) {
     self->menuState = kStateVideo;
-    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->Element(), nullptr);
-    const auto* directory = g_config.get().GetCDVideoDirectory(strings.directory, which);
-    state = strings.first;
-    const String* file = msvc6::Join(strings.file, directory, &frame.video);
-    state = strings.first + 1;
-    menus::CDrawer* const drawer =
-        msvc6::DynamicCast<menus::CDrawer>(self->drawer, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer);
-    const std::uint32_t code = drawer->PlayVideo(file);
-    state = strings.first + 2;
-    EraseAndFree(strings.file);
-    state = strings.first + 3;
-    EraseAndFree(strings.directory);
-    state = 2;
+    Dialog_Shutdown(self->Element());
+    const String file = g_config.get().GetCDVideoDirectory(which) + video;
+    const std::uint32_t code = dynamic_cast<menus::CDrawer*>(self->drawer)->PlayVideo(&file);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
-    // 0x496503: the error message.
     self->OnVideoFinished();
-    const char* const errorText =
-        self->graphics->TextAddress(kVideoErrorText, kAnyVariant);
-    msvc6::Sprintf(frame.text, texts::kVideoErrorFormat.c_str(), errorText, code);
-    const int message = strings.first + 4;
-    text->allocator = 0;
-    msvc6::String_Tidy(text, nullptr, 0);
-    state = message;
-    const std::uint8_t frameByte = 0;
-    const auto* chars = built->FromText(frame.text, &frameByte);
-    state = message + 1;
-    const auto* copied = copy->FromSubstr(chars, 0, kAll, &frameByte);
-    state = message + 2;
-    msvc6::String_AssignSubstr(text, nullptr, copied, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(copy, nullptr, 1);
-    msvc6::String_Tidy(built, nullptr, 1);
-    state = message + 3;
-    self->ShowMessageBox(text, 1);
-    state = message + 4;
-    EraseAndFree(text);
+    char text[0x800];
+    msvc6::Sprintf(text, texts::kVideoErrorFormat.c_str(), self->graphics->TextAddress(kVideoErrorText, kAnyVariant),
+                   code);
+    const String message(text);
+    self->ShowMessageBox(&message, 1);
 }
 
-// After a campaign game: the CD, then the next mission's screen or video.
-void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& state) {
-    const std::uint32_t cd =
-        g_config.get().CampaignMissionCD(self->unk144);
-    const auto* path = self->PromptForCD(&frame.temp, cd, 1);
-    state = 5;
-    const char* empty = texts::kEmpty.c_str();
-    const bool haveCD = path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
-    state = 6;
-    frame.temp.Erase(0, msvc6::detail::Npos());
-    state = 2;
-    msvc6::String_Tidy(&frame.temp, nullptr, 1);
-    if (!haveCD) {
+// The Amazons' campaign video before a mission (none: null).
+const char* AmazonsVideo(std::int32_t mission) {
+    switch (mission) {
+    case 51: return g_amazonsCampaignVideos.get()[1];
+    case 56: return g_amazonsCampaignVideos.get()[2];
+    case 60: return g_amazonsCampaignVideos.get()[3];
+    case 63: return g_amazonsCampaignVideos.get()[4];
+    case 68: return g_amazonsCampaignVideos.get()[5];
+    case 72: return g_amazonsCampaignVideos.get()[6];
+    default: return nullptr;
+    }
+}
+
+// After a campaign mission: the same one again when it was lost, else the
+// next one, with the campaign's video when one belongs there.
+void ContinueCampaign(menus::CDrawThread* self) {
+    if (self->PromptForCD(g_config.get().CampaignMissionCD(self->unk144), 1).len == 0) {
         self->SetActualScreen(kStateMainMenu, 0);
         return;
     }
@@ -304,315 +128,51 @@ void ContinueCampaign(menus::CDrawThread* self, Frame& frame, volatile int& stat
         return;
     }
     const std::int32_t mission = self->unk144;
+    if (mission >= 3 * kGroupSize) {
+        return;
+    }
+    const std::int32_t next = ++self->unk144;
     if (mission < kGroupSize) {
-        // 0x496369: the Roman/Egyptian/Asian campaigns: a video every second
-        // mission.
-        const std::int32_t next = ++self->unk144;
         if (next % 2 != 0) {
             self->SetActualScreen(kStateCampaign, 0);
             return;
         }
-        SetVideo(frame, (&g_campaignVideos.get()[0])[next / 2 - 1], state, 7);
-        self->unk108 = self->unk144 % 8 == 0 ? 0 : kVideoOriginCampaign;
-        PlayCampaignVideo(self, frame, state, kSettlersVideos, {&frame.temp34, &frame.temp, 8}, &frame.temp,
-                          &frame.temp70, &frame.temp34);
-        return;
-    }
-    if (mission < 2 * kGroupSize) {
-        // 0x4965fb: the second group: the campaign end after every eighth.
-        const std::int32_t next = ++self->unk144;
+        self->unk108 = next % 8 == 0 ? 0 : kVideoOriginCampaign;
+        PlayCampaignVideo(self, kSettlersVideos, g_campaignVideos.get()[next / 2 - 1]);
+    } else if (mission < 2 * kGroupSize) {
         self->SetActualScreen(next % 8 != 0 ? kStateCampaign : kStateCampaignEnd, 0);
-        return;
-    }
-    if (mission >= 3 * kGroupSize) {
-        return;
-    }
-    // 0x49662a: the Amazons campaign.
-    const std::int32_t next = ++self->unk144;
-    const char* const* videos = &g_amazonsCampaignVideos.get()[0];
-    if (next == 51) {
-        SetVideo(frame, videos[1], state, 17);
-    } else if (next == 56) {
-        SetVideo(frame, videos[2], state, 18);
-    } else if (next == 60) {
-        SetVideo(frame, videos[3], state, 19);
-    }
-    const std::int32_t now = self->unk144;
-    if (now == 63) {
-        SetVideo(frame, videos[4], state, 20);
-    } else if (now == 68) {
-        SetVideo(frame, videos[5], state, 21);
-    } else if (now == 72) {
-        SetVideo(frame, videos[6], state, 22);
-    }
-    if (static_cast<std::uint32_t>(frame.video.CompareText(empty)) == 0) {
+    } else if (const char* const video = AmazonsVideo(next); video != nullptr && *video != '\0') {
+        self->unk108 = next == 60 || next == 72 ? 0 : kVideoOriginCampaign;
+        PlayCampaignVideo(self, kAmazonsVideos, video);
+    } else {
         self->SetActualScreen(kStateCampaign, 0);
-        return;
     }
-    const std::int32_t played = self->unk144;
-    self->unk108 = played == 60 || played == 72 ? 0 : kVideoOriginCampaign;
-    PlayCampaignVideo(self, frame, state, kAmazonsVideos, {&frame.temp, &frame.temp34, 23}, &frame.temp,
-                      &frame.temp34, &frame.temp70);
 }
 
 }  // namespace
 
-std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t c, std::uint32_t d, std::uint32_t e);
-using OnGameEndedFn = decltype(&MenuDrawThread_OnGameEnded);
+S3RE_METHOD(0x00496190, menus::CDrawThread::OnGameEnded);
 
-S3RE_HOOK(0x00496190, MenuDrawThread_OnGameEnded, OnGameEndedFn, Original_MenuDrawThread_OnGameEnded,
-          MenuDrawThread_OnGameEnded);
-
-// Purpose: After a game has ended, decides where the menus go: back to the
-// lobby logon after online play, to the main menu, or on in the campaign
-// (asking for the mission's CD, playing the campaign video between
-// missions, or the campaign end screen).
-std::uint32_t __fastcall MenuDrawThread_OnGameEnded(menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t,
+// Purpose: Chooses the menu screen after a game: the lobby logon after a
+// lobby game, the next campaign mission (with its video), or the main menu.
+std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
                                                  std::uint32_t, std::uint32_t, std::uint32_t) {
-    Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(Frame) - sizeof(frame.text));
-    volatile int state = -1;
-    S3RE_TRY {
-        msvc6::String_Tidy(&frame.login, nullptr, 0);
-        state = 0;
-        msvc6::String_Tidy(&frame.password, nullptr, 0);
-        msvc6::String_Tidy(&frame.video, nullptr, 0);
-        state = 2;
-        std::uint8_t extra = 0;  // the original's upper bytes are unwritten frame bytes
-        const std::uint8_t online =
-            static_cast<std::uint8_t>(g_config.get()
-                                          .GetLobbyLogin(&frame.login, &frame.password, &extra));
-        if (online != 0) {
-            // 0x496219: back to the lobby logon.
-            auto* const block = static_cast<CLogonDialog*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLogonDialogBytes));
-            frame.allocation = block;
-            state = 3;
-            CLogonDialog* dialog = nullptr;
-            if (block != nullptr) {
-                dialog = block->Construct(self->graphics, self, self->shared, 0, static_cast<std::uint32_t>(online),
-                                          &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
-            }
-            state = 2;
-            self->SetActualScreen(kStateLogon, dialog);
-        } else if (self->menuState != kStateCampaignGame) {
-            self->SetActualScreen(kStateNotCampaign, 0);
-        } else {
-            const std::int32_t mission = self->unk144;
-            if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
-                // 0x496b3e: the main menu.
-                self->unk144 = kNoMission;
-                auto* const block = static_cast<CMainMenu*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kMainMenuBytes));
-                frame.allocation = block;
-                state = 4;
-                CMainMenu* menu = nullptr;
-                if (block != nullptr) {
-                    menu = block->Construct(self->graphics, self, 1);
-                }
-                state = 2;
-                self->SetActualScreen(kStateMainMenu, menu);
-            } else {
-                ContinueCampaign(self, frame, state);
-            }
-        }
-        // 0x496b9a
-        state = 32;
-        EraseAndFree(&frame.video);
-        state = 33;
-        EraseAndFree(&frame.password);
-        state = 34;
-        EraseAndFree(&frame.login);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state);
-        }
-    } S3RE_END;
+    String login;
+    String password;
+    std::uint8_t extra = 0;
+    const auto online = static_cast<std::uint8_t>(g_config.get().GetLobbyLogin(&login, &password, &extra));
+    if (online != 0) {
+        auto* const dialog = new CLogonDialog(graphics, this, shared, static_cast<std::uint8_t>(0), online, &login, &password, static_cast<std::uint32_t>(extra));
+        SetActualScreen(kStateLogon, dialog);
+    } else if (menuState != kStateCampaignGame) {
+        SetActualScreen(kStateNotCampaign, 0);
+    } else if (unk144 == kNoMission || unk144 == kMissionSpecialB || unk144 == kMissionSpecialA) {
+        unk144 = kNoMission;
+        SetActualScreen(kStateMainMenu, new CMainMenu(graphics, this));
+    } else {
+        ContinueCampaign(this);
+    }
     return 1;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the draw thread in the
-// scene; every callee a recording stub (the strings passed by contents;
-// GetLobbyLogin, PromptForCD and GetCDVideoDirectory fill their result
-// strings at random; PlayVideo's error code random); g_gameOutcome random
-// (restored). One case in four makes the n-th stub throw, some allocations
-// fail.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMission = 0x144;
-
-constexpr std::size_t kVideoOrigin = 0x108;
-
-constexpr std::size_t kMenuState = 0x104;
-
-constexpr std::size_t kScreenVbPtr = 0x58;
-
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
-
-constexpr std::uintptr_t kOnVideoFinished = 0x00497c40;    // Menus::CDrawThread::OnVideoFinished
-
-constexpr std::uintptr_t kVideoDirectory = 0x00412c30;     // GameConfig::GetCDVideoDirectory
-
-constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD
-
-constexpr std::uintptr_t kMissionCD = 0x00413bf0;          // GameConfig::CampaignMissionCD
-
-constexpr std::uintptr_t kSetActualScreen = 0x00494550;    // Menus::CDrawThread::SetActualScreen
-
-constexpr std::uintptr_t kLogonConstruct = 0x00438d70;     // CLogonDialog::CLogonDialog
-
-constexpr std::uintptr_t kGetLobbyLogin = 0x004125c0;      // GameConfig::GetLobbyLogin
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kVbTables = 0x3e00;
-constexpr std::size_t kTextAt = 0x3c00;
-
-void MakeString(std::uint32_t at) {
-    auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(at));
-    std::memset(s, 0, sizeof(String));
-    test::Rng& rng = scene::Current().rng;
-    if (!rng.Chance(1, 3)) {
-        char text[24];
-        const std::uint32_t length = 1 + rng.Below(20);
-        for (std::uint32_t i = 0; i < length; ++i) {
-            text[i] = static_cast<char>('A' + rng.Below(26));
-        }
-        msvc6::String_AssignChars(s, nullptr, text, length);
-    }
-}
-
-std::uint32_t __fastcall LogonStub(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                   std::uint32_t d, std::uint32_t flag, std::uint32_t login, std::uint32_t password,
-                                   std::uint32_t extra, std::uint32_t mostDerived) {
-    // The flag's upper bytes are unwritten frame bytes of the original's.
-    const std::uint32_t values[9] = {a, b, c, d, flag & 0xff, login, password, extra & 0xff, mostDerived};
-    return dt::LogCall(static_cast<std::uint32_t>(kLogonConstruct), self, values, 9);
-}
-
-msvc6::String* __fastcall ConcatStub(String* self, const String* left, const String* right) {
-    const std::uint32_t values[2] = {dt::StringContents(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(left))),
-                                     dt::StringContents(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(right)))};
-    dt::LogCall(static_cast<std::uint32_t>(kConcat), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)),
-                values, 2);
-    std::memset(self, 0, sizeof(String));
-    msvc6::String_AssignSubstr(self, nullptr, left, 0, msvc6::detail::Npos());
-    msvc6::String_AppendSubstr(self, nullptr, right, 0, msvc6::detail::Npos());
-    return self;
-}
-
-void Compare(test::Context& ctx, OnGameEndedFn ours, int cases) {
-    const std::int32_t savedOutcome = g_gameOutcome.get();
-    {
-        dt::Stubs stubs;
-        stubs.This<kGetLobbyLogin, 3>()
-            .This<kMainMenuConstruct, 3>()
-            .This<kSetActualScreen, 2>()
-            .This<kMissionCD, 1>()
-            .This<kPromptForCD, 3>()
-            .This<kShutdown, 0>()
-            .This<kVideoDirectory, 2>()
-            .Cdecl<kDynamicCast, 5>()
-            .This<kPlayVideo, 1>()
-            .This<kOnVideoFinished, 0>()
-            .This<kTextAddress, 2>()
-            .This<kShowMessageBox, 2>()
-            .Custom(kLogonConstruct, reinterpret_cast<const void*>(&LogonStub))
-            .Custom(kConcat, reinterpret_cast<const void*>(&ConcatStub));
-        dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kPlayVideo), 1u},
-                                {static_cast<std::uint32_t>(kShowMessageBox), 1u}};
-        dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kGetLobbyLogin), 7u},
-                                {static_cast<std::uint32_t>(kPromptForCD), 1u},
-                                {static_cast<std::uint32_t>(kVideoDirectory), 1u}};
-        dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-            test::Rng& rng = scene::Current().rng;
-            if (id == kGetLobbyLogin) {
-                MakeString(args[0]);
-                MakeString(args[1]);
-                *reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(args[2])) = static_cast<std::uint8_t>(rng.Next32());
-                *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 4) ? 1u : 0u);
-            } else if (id == kPromptForCD || id == kVideoDirectory) {
-                MakeString(args[0]);
-                *eax = args[0];
-            } else if (id == kPlayVideo) {
-                *eax = rng.Chance(1, 2) ? (rng.Next32() & 0xffff0000u) : rng.Next32();
-            } else if (id == kTextAddress) {
-                *eax = scene::SceneAt(kTextAt);
-            }
-            return true;
-        };
-
-        static std::uint8_t initial[scene::kSceneBytes];
-        for (int i = 0; i < cases; ++i) {
-            test::Rng fill(ctx.rng().Next64());
-            std::uint8_t* s = scene::Current().scene;
-            fill.Fill(s, scene::kSceneBytes);
-            dt::SceneVbPtr(kThis + kScreenVbPtr, kVbTables, 0xf8);
-            scene::Put32(kThis + kMenuState, fill.Chance(4, 5) ? kStateCampaignGame : fill.Below(20));
-            std::int32_t mission = static_cast<std::int32_t>(fill.Below(76));
-            if (fill.Chance(1, 8)) {
-                const std::int32_t special[] = {kNoMission, kMissionSpecialA, kMissionSpecialB, -5, 0x63};
-                mission = special[fill.Below(5)];
-            }
-            scene::Put32(kThis + kMission, static_cast<std::uint32_t>(mission));
-            scene::PutText(fill, kTextAt);
-            std::memcpy(initial, s, sizeof(initial));
-            auto* self = reinterpret_cast<menus::CDrawThread*>(scene::SceneAt(kThis));
-            const std::int32_t outcome = fill.Chance(3, 4) ? 1 : static_cast<std::int32_t>(fill.Below(3));
-            const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(16)) : -1;
-            scene::RunOptions options;
-            options.seed = fill.Next64();
-            if (fill.Chance(1, 6)) {
-                // the dialog's allocation (the strings' failures would only crash both)
-                options.failSize = fill.Chance(1, 2) ? kLogonDialogBytes : kMainMenuBytes;
-            }
-            const std::uint32_t args[5] = {fill.Next32(), fill.Next32(), fill.Next32(), fill.Next32(), fill.Next32()};
-            const auto run = [&](OnGameEndedFn fn) {
-                return dt::RunCase(initial, options, throwAt, [&] {
-                    g_gameOutcome.get() = outcome;
-                    return fn(self, nullptr, args[0], args[1], args[2], args[3], args[4]);
-                });
-            };
-            const scene::Result a = run(Original_MenuDrawThread_OnGameEnded);
-            const scene::Result b = run(ours);
-            if (!scene::Same(ctx, a, b, 0xffu, "OnGameEnded", i)) {
-                dt::ReportLogDifference(ctx, a, b);
-                break;
-            }
-        }
-        dt::Ctl().effect = nullptr;
-        dt::Ctl().stringArgs.clear();
-        dt::Ctl().outputArgs.clear();
-    }
-    g_gameOutcome.get() = savedOutcome;
-}
-
-// Wrong: the Amazons videos' origin always 16.
-std::uint32_t __fastcall WrongOnGameEnded(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                          std::uint32_t c, std::uint32_t d, std::uint32_t e) {
-    const std::uint32_t result = MenuDrawThread_OnGameEnded(reinterpret_cast<menus::CDrawThread*>(self), edx, a, b, c, d, e);
-    if (Field(self, kVideoOrigin) == 0) {
-        Field(self, kVideoOrigin) = kVideoOriginCampaign;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(DrawThreadOnGameEnded_MatchOriginal) {
-    Compare(ctx, &MenuDrawThread_OnGameEnded, 2000);
-}
-
-S3RE_TEST(DrawThreadOnGameEnded_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnGameEndedFn>(&WrongOnGameEnded), 600);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -30,10 +30,8 @@
 #include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/game_heap.h"
@@ -44,37 +42,18 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
+void* Crt_OperatorNew(std::uint32_t size);
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_type_options.cpp
-// ui/game_setup_update_controls.cpp
 
 namespace {
 
 using namespace ui::dialog;
 using watcom::PtrVector;
-
-constexpr std::uintptr_t kReadControls = 0x00488ac0;          // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDialog::UpdateGameTypeOptions
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
-constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the library's error hook)
 
 std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
 
@@ -90,7 +69,7 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
     const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
     std::uint32_t* block = nullptr;
     if (n != 0) {
-        block = static_cast<std::uint32_t*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(n * 4));
+        block = static_cast<std::uint32_t*>(msvc6::Crt_OperatorNew(n * 4));
         if (block == nullptr) {
             watcom::ErrorHook(v);
             return;
@@ -153,21 +132,17 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uintptr_t a);
-using OnTeamCountChangedFn = decltype(&CGameSetupDialog_OnTeamCountChanged);
-
-S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
-          Original_CGameSetupDialog_OnTeamCountChanged, CGameSetupDialog_OnTeamCountChanged);
+S3RE_METHOD(0x00487030, CGameSetupDialog::OnTeamCountChanged);
 
 // Purpose: The team count of the game setup dialog changed: the per-team
 // lists get one entry per team (new teams with the default values), then
 // the allowed game settings and the controls are refreshed.
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uintptr_t) {
-    auto* dialog = self;
+std::uint32_t CGameSetupDialog::OnTeamCountChanged(ui::CScreenElement*) {
+    auto* dialog = this;
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }
-    self->ReadControls();
+    ReadControls();
     ResizeA(dialog->humans_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
     ResizeInline(dialog->computers_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
     for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
@@ -175,101 +150,8 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* s
             ->InsertAt(dialog->humans_per_team.length, &dialog->humans_default);
         AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow, dialog->computers_default);
     }
-    self->UpdateGameTypeOptions();
-    return self->UpdateControls();
+    UpdateGameTypeOptions();
+    return UpdateControls();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's team
-// fields and the two vectors in the scene (blocks in the scene, lengths,
-// capacities, fills and steps at random, sometimes full or with a
-// "negative" length and capacity); ReadControls, UpdateGameTypeOptions,
-// UpdateControls and NoOp recording stubs; resize and insertAt run for real
-// on the fake heap, some allocations failing. Compared: EAX (low byte while
-// updating), the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;  // the fields +0x31c8..+0x3250: scene 0x32c8..0x3350
-constexpr std::size_t kBlockA = 0x3600;
-constexpr std::size_t kBlockB = 0x3700;
-
-void PutVector(test::Rng& fill, std::size_t at, std::size_t block, bool odd) {
-    scene::Put32(at, scene::ThisVtableAddress());
-    const std::uint32_t capacity = fill.Below(6);
-    scene::Put32(at + 8, scene::SceneAt(block));
-    scene::Put32(at + 0xc, capacity);
-    scene::Put32(at + 0x10, fill.Chance(1, 8) ? fill.Next32() : fill.Below(capacity + 1));
-    scene::Put32(at + 0x14, fill.Chance(1, 3) ? capacity : fill.Below(capacity + 1));
-    scene::Put32(at + 0x18, fill.Chance(1, 4) ? 0 : fill.Below(4));
-    if (odd && fill.Chance(1, 12)) {
-        // A "negative" length equal to the capacity, no step: the append's
-        // NoOp branches without a runaway shift.
-        const std::uint32_t length = 0x80000000u + fill.Below(2);
-        scene::Put32(at + 0xc, length);
-        scene::Put32(at + 0x14, length);
-        scene::Put32(at + 0x18, 0);
-    }
-}
-
-void Compare(test::Context& ctx, OnTeamCountChangedFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kReadControls, 0>().This<kUpdateGameTypeOptions, 0>().This<kUpdateControls, 0>();
-    stubs.This<kVectorError, 0>();
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        s[kThis + 0x3250] = fill.Chance(1, 6) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
-        scene::Put32(kThis + 0x31c8, fill.Chance(1, 10) ? 0 : fill.Below(6));
-        scene::Put32(kThis + 0x31cc, fill.Below(9) - 3);  // -3..5 (a far negative start would loop 2^31 times)
-        PutVector(fill, kThis + 0x31e8, kBlockA, false);
-        PutVector(fill, kThis + 0x3204, kBlockB, true);
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t a = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, -1, [&] {
-            return Original_CGameSetupDialog_OnTeamCountChanged(self, nullptr, a);
-        });
-        const scene::Result r2 = dt::RunCase(initial, options, -1, [&] { return ours(self, nullptr, a); });
-        const std::uint32_t mask = initial[kThis + 0x3250] != 0 ? 0xffu : 0xffffffffu;
-        if (!scene::Same(ctx, r1, r2, mask, "OnTeamCountChanged", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
-    }
-}
-
-// Wrong: B's new entries get A's default value.
-std::uint32_t __fastcall WrongOnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uint32_t a) {
-    auto* dialog = self;
-    const std::uint32_t saved = dialog->computers_default;
-    dialog->computers_default = dialog->humans_default;
-    const std::uint32_t result = CGameSetupDialog_OnTeamCountChanged(self, edx, a);
-    dialog->computers_default = saved;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupTeamCount_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnTeamCountChanged, 4000);
-}
-
-S3RE_TEST(GameSetupTeamCount_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<OnTeamCountChangedFn>(&WrongOnTeamCountChanged), 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

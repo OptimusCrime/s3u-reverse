@@ -32,11 +32,7 @@
 #include "game/net/protocol.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -47,21 +43,16 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
+// Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
-int* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void*,
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
+                                                std::uint32_t index);  // game/net/protocol_lists.cpp
+int* Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self,
                                                        const std::uint32_t* key);  // game/net/protocol_lists.cpp
-void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void*,
-                                       const std::uint32_t* key);  // game/net/protocol_players.cpp
-void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void*,
-                                                 const std::uint32_t* key);  // game/net/protocol_players.cpp
+void Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self,
+                            const std::uint32_t* key);  // game/net/protocol_players.cpp
+void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self,
+                                      const std::uint32_t* key);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -72,12 +63,6 @@ using watcom::VectorBase;
 
 using lobby_protocol::PlayerProtocol;
 
-constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
-constexpr std::uintptr_t kBaseFind = 0x0060bab0;      // WCSkipNonTempBase::base_find(&key) -> node
-constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;    // WCSkipNonTempBase::base_insert(&key) -> node
-constexpr std::uintptr_t kFindOrInsert = 0x0060a7a0;  // Lobby_DictFindOrInsert_60a7a0(&key) -> value*
-constexpr std::uintptr_t kRemoveKey = 0x00609c10;     // Lobby_RemoveKey_609c10(&key)
-constexpr std::uintptr_t kBlockSize = 0x00601550;     // CLMMessageBlock::GetSize
 constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
@@ -98,8 +83,8 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
             if ((*ids)[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
-            S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
-                ids->Plain(), nullptr,
+            Lobby_DwordVector_RemoveAt_60b1e0(
+                ids->Plain(),
                 ids->Plain()->Index(0));
             p->acknowledgedInOrder += 1;
         }
@@ -122,13 +107,11 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
 
 }  // namespace
 
-using ReceivedAcknowledgeFn = std::uint32_t(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid);
-
 // Purpose: Handles the acknowledgement of a sent message block: advances
 // the in-sequence acknowledgement counter, adds the block's sends and bytes
 // to the statistics and forgets the block.
-void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
-    PlayerProtocol* const p = self;
+void lobby_protocol::PlayerProtocol::ReceivedAcknowledge(std::uint32_t msgid) {
+    PlayerProtocol* const p = this;
     if (!RecordAcknowledged(p, &msgid)) {
         return;
     }
@@ -141,154 +124,17 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
     const int* const sends = p->sends.ValueOf(msgid);
     framework::CLMMessageBlock* const block = p->sentBlocks.ValueOf(msgid);
     p->ackedBytes +=
-        S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * static_cast<std::uint32_t>(*sends);
+        block->GetSize() * static_cast<std::uint32_t>(*sends);
     p->ackedSends += static_cast<std::uint32_t>(*p->sends.ValueOf(msgid));
     p->ackedBlocks += 1;
-    const int* const most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
+    const int* const most = Lobby_DictFindOrInsert_60a7a0(&p->sends, &msgid);
     if (p->maxSends < *most) {
-        p->maxSends = *S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
+        p->maxSends = *Lobby_DictFindOrInsert_60a7a0(&p->sends, &msgid);
     }
-    S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, &msgid);
-    S3RE_CALL(kRemoveKey, Lobby_MessageBlockDict_RemoveKey)(&p->sentBlocks, nullptr, &msgid);
+    Lobby_RemoveKey_609c10(&p->sends, &msgid);
+    Lobby_MessageBlockDict_RemoveKey(&p->sentBlocks, &msgid);
 }
 
-S3RE_HOOK(0x006051d0, Lobby_CPlayerProtocol_ReceivedAcknowledge,decltype(&Lobby_CPlayerProtocol_ReceivedAcknowledge),
-          Original_Lobby_CPlayerProtocol_ReceivedAcknowledge, Lobby_CPlayerProtocol_ReceivedAcknowledge);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CPlayerProtocol at scene 0x100 (random
-// bytes), its out-of-order id vector +0x140 (the real
-// WCValSortedVector<uint> vtable: real find, insertAt, RemoveAt) holding
-// 0..6 sorted ids near +0x198 at 0x1000, msgid near +0x198 (in sequence,
-// ahead, behind, or already held). The skip-list operations are recording
-// stubs: base_find finds the key in +0x20 always (the failed check is not
-// generated) and in +0xc0 mostly (else base_insert); the nodes are scene addresses after a block (at
-// 0x2000, with a random size) and a dword count (0x2100); 0x60a7a0 returns
-// the count's address. Compared: EAX, the scene, the heap, the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kBlockBeforeNode = 0x24;  // the CLMMessageBlock value before a +0x20 node
-
-constexpr std::size_t kPlayer = 0x100;
-constexpr std::size_t kIds = 0x1000;
-constexpr std::size_t kBlock = 0x2000;
-constexpr std::size_t kCount = 0x2100;
-constexpr std::size_t kInsertedCount = 0x2200;
-constexpr std::size_t kBlockBytes = 0x2400;
-
-bool g_sendsFound = true;
-
-std::uint32_t FindEffect(CGameData*, std::uint32_t self, const std::uint32_t*) {
-    if (self == kPlayer + offsetof(PlayerProtocol, sentBlocks)) {
-        return test::scene::SceneAt(kBlock + kBlockBeforeNode);
-    }
-    return g_sendsFound ? test::scene::SceneAt(kCount + sizeof(std::uint32_t)) : 0;
-}
-
-std::uint32_t InsertEffect(CGameData*, std::uint32_t, const std::uint32_t*) {
-    return test::scene::SceneAt(kInsertedCount + sizeof(std::uint32_t));
-}
-
-std::uint32_t FindOrInsertEffect(CGameData*, std::uint32_t, const std::uint32_t*) {
-    return test::scene::SceneAt(kCount);
-}
-
-void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kPlayer, sizeof(PlayerProtocol));
-        rng.Fill(initial.data() + kCount, 4);
-        rng.Fill(initial.data() + kInsertedCount, 4);
-        if (rng.Chance(1, 2)) {
-            initial[kCount + 1] = initial[kCount + 2] = initial[kCount + 3] = 0;
-        }
-        auto* p = reinterpret_cast<PlayerProtocol*>(initial.data() + kPlayer);
-        const std::uint32_t base = rng.Chance(1, 4) ? rng.Next32() : rng.Below(50);
-        p->acknowledgedInOrder = base;
-        if (rng.Chance(1, 3)) {
-            p->state = rng.Chance(1, 2) ? kStateAnswered : rng.Below(8);
-        }
-        std::vector<std::uint32_t> ids;
-        std::uint32_t next = base + 2;
-        const std::uint32_t count = rng.Below(7);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            ids.push_back(next);
-            next += 1 + (rng.Chance(1, 2) ? 0 : rng.Below(3));
-        }
-        std::uint32_t msgid = 0;
-        switch (rng.Below(5)) {
-        case 0: msgid = base + 1; break;
-        case 1: msgid = ids.empty() ? base + 3 : ids[rng.Below(count)]; break;
-        case 2: msgid = base - rng.Below(3); break;
-        case 3: msgid = 1; break;
-        default: msgid = base + 2 + rng.Below(10); break;
-        }
-        const bool sendsFound = rng.Chance(3, 4);
-        const std::uint32_t blockSize = 4 + rng.Below(60);
-        auto run = [&](ReceivedAcknowledgeFn f) {
-            g_sendsFound = sendsFound;
-            test::CalleeStubs stubs;
-            stubs.Install<1, kBaseFind>(&FindEffect);
-            stubs.Install<1, kBaseInsert>(&InsertEffect);
-            stubs.Install<1, kFindOrInsert>(&FindOrInsertEffect);
-            stubs.Install<1, kRemoveKey>();
-            test::scene::RunOptions options;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    auto* q = reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(kPlayer));
-                    ::new (static_cast<void*>(&q->acknowledgedAhead)) watcom::WCValSortedVector<unsigned>(0, 5);
-                    q->acknowledgedAhead.exceptions = 0x6a;
-                    q->acknowledgedAhead.data = reinterpret_cast<unsigned*>(test::scene::ScenePtr(kIds));
-                    q->acknowledgedAhead.capacity = 16;
-                    q->acknowledgedAhead.filled = static_cast<std::int32_t>(count);
-                    q->acknowledgedAhead.length = count;
-                    q->acknowledgedAhead.grow = 5;
-                    for (std::uint32_t i = 0; i < count; ++i) {
-                        test::scene::Put32(kIds + 4 * i, ids[i]);
-                    }
-                    // The block: CLMMessageBlock {vtable, CMemoryBlock {vtable, data, reserved, used}, ...}.
-                    test::scene::Put32(kBlock, vtables::kCLMMessageBlock);
-                    test::scene::Put32(kBlock + 8, test::scene::SceneAt(kBlockBytes));
-                    test::scene::Put32(kBlock + 0xc, blockSize);
-                    test::scene::Put32(kBlock + 0x10, blockSize);
-                    return f(q, nullptr, msgid);
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CPlayerProtocol_ReceivedAcknowledge));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "ReceivedAcknowledge", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the blocks counter is not counted.
-std::uint32_t __fastcall WrongReceivedAcknowledge(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid) {
-    const std::uint32_t before = self->ackedBlocks;
-    Lobby_CPlayerProtocol_ReceivedAcknowledge(self, edx, msgid);
-    const std::uint32_t r = 0;
-    self->ackedBlocks = before;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyReceivedAcknowledge_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&Lobby_CPlayerProtocol_ReceivedAcknowledge), 3000);
-}
-
-S3RE_TEST(LobbyReceivedAcknowledge_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReceivedAcknowledge, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x006051d0, lobby_protocol::PlayerProtocol::ReceivedAcknowledge);
 
 }  // namespace s3re::game

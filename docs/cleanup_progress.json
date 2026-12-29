@@ -47,6 +47,29 @@
       },
       "files": 1016,
       "filesLeft": 927
+    },
+    {
+      "date": "2026-12-29",
+      "gameLines": 207437,
+      "scaffolding": {
+        "tests": 169,
+        "hooks": 4309,
+        "generated": 2688,
+        "tooling": 11762,
+        "emulator": 0,
+        "libraries": 25636
+      },
+      "habits": {
+        "conventions": 0,
+        "casts": 378,
+        "addresses": 2801,
+        "hooks": 0,
+        "unknown": 690,
+        "ownership": 289,
+        "layout": 1216
+      },
+      "files": 978,
+      "filesLeft": 679
     }
   ],
   "steps": [
@@ -82,8 +105,8 @@
       "name": "The build inside S3.EXE",
       "what": "Hooks, launcher, function-level tests and emulator specs.",
       "when": "after macOS",
-      "status": "todo",
-      "result": null
+      "status": "done",
+      "result": "2026-12-29: 291,000 lines; the programs' machine code is the same before and after"
     },
     {
       "name": "The original compiler's stubs and tables",
@@ -145,117 +168,117 @@
   "folders": [
     {
       "name": "game/ui",
-      "files": 288,
-      "left": 286,
-      "places": 6363
+      "files": 259,
+      "left": 187,
+      "places": 1039
     },
     {
       "name": "game/net",
-      "files": 191,
-      "left": 185,
-      "places": 6152
+      "files": 182,
+      "left": 143,
+      "places": 933
     },
     {
       "name": "game/framework",
-      "files": 178,
-      "left": 164,
-      "places": 5222
+      "files": 179,
+      "left": 101,
+      "places": 890
     },
     {
       "name": "game/ai",
       "files": 68,
-      "left": 68,
-      "places": 2878
+      "left": 58,
+      "places": 627
     },
     {
       "name": "game/graphics",
       "files": 60,
-      "left": 58,
-      "places": 1928
-    },
-    {
-      "name": "game",
-      "files": 18,
-      "left": 10,
-      "places": 1054
-    },
-    {
-      "name": "game/logic",
-      "files": 57,
-      "left": 51,
-      "places": 1034
+      "left": 49,
+      "places": 562
     },
     {
       "name": "host",
       "files": 44,
-      "left": 18,
-      "places": 573
+      "left": 15,
+      "places": 357
     },
     {
-      "name": "game/settlers",
+      "name": "game/logic",
+      "files": 57,
+      "left": 38,
+      "places": 245
+    },
+    {
+      "name": "game",
       "files": 17,
-      "left": 12,
-      "places": 293
+      "left": 7,
+      "places": 217
+    },
+    {
+      "name": "game/fileformats",
+      "files": 8,
+      "left": 6,
+      "places": 93
     },
     {
       "name": "game/map",
       "files": 15,
       "left": 15,
-      "places": 287
-    },
-    {
-      "name": "game/environment",
-      "files": 7,
-      "left": 7,
-      "places": 277
-    },
-    {
-      "name": "game/fileformats",
-      "files": 8,
-      "left": 8,
-      "places": 213
+      "places": 84
     },
     {
       "name": "game/world",
       "files": 17,
       "left": 16,
-      "places": 175
+      "places": 50
     },
     {
-      "name": "game/spells",
-      "files": 6,
-      "left": 6,
-      "places": 166
+      "name": "game/environment",
+      "files": 7,
+      "left": 5,
+      "places": 49
     },
     {
       "name": "game/sound",
       "files": 4,
-      "left": 4,
-      "places": 154
+      "left": 3,
+      "places": 48
+    },
+    {
+      "name": "game/settlers",
+      "files": 17,
+      "left": 11,
+      "places": 42
     },
     {
       "name": "game/buildings",
       "files": 6,
       "left": 6,
-      "places": 150
-    },
-    {
-      "name": "game/economy",
-      "files": 6,
-      "left": 6,
-      "places": 110
+      "places": 36
     },
     {
       "name": "game/pathing",
       "files": 3,
       "left": 3,
-      "places": 85
+      "places": 35
+    },
+    {
+      "name": "game/spells",
+      "files": 6,
+      "left": 6,
+      "places": 32
+    },
+    {
+      "name": "game/economy",
+      "files": 6,
+      "left": 6,
+      "places": 23
     },
     {
       "name": "game/mapgen",
       "files": 2,
       "left": 2,
-      "places": 32
+      "places": 8
     },
     {
       "name": "system",

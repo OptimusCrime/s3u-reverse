@@ -9,6 +9,7 @@
 #include "watcom/element_classes.h"
 
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::watcom {
 
@@ -18,9 +19,8 @@ struct VectorElement {
     static constexpr bool kTrivialConstructor = true;
     static constexpr bool kTrivialDestructor = true;
     static void Copy(T* to, const T& from) {
-        if (to != nullptr) {
-            *to = from;
-        }
+        static_assert(std::is_trivially_copyable_v<T>);  // `to` isn't built yet
+        *to = from;
     }
     static std::uint32_t Equal(const T* a, const T* b) { return *a == *b ? 1 : 0; }
     static std::uint32_t Less(const T* a, const T* b) { return *a < *b ? 1 : 0; }

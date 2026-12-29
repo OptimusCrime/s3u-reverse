@@ -1,16 +1,13 @@
 set(S3RE_SOURCES
-    # src/s3re/: DLL main, hooks, logs
-    dllmain.cpp
+    # src/s3re/: start, logs
+    windows_start.cpp
     crash_log.cpp
-    debug_log.cpp
-    hooks.cpp
+    game/debug_log.cpp
     log.cpp
     pristine_code.cpp
-    s3re.def
 
-    # host/: s3re.dll inside s3re_host.exe (no S3.EXE code runs;
-    # docs/standalone_plan.md): jumps over int 3, start-up and exit, the
-    # host's C runtime functions
+    # host/: what the game had from S3.EXE and Windows: its data, start-up
+    # and exit, DirectPlay, DirectDraw, films, sound
     host/host_mode.cpp
     host/game_start.cpp
     host/our_data.cpp
@@ -18,7 +15,6 @@ set(S3RE_SOURCES
     host/game_imports.cpp
     host/registry_view.cpp
     host/direct_play.cpp
-    host/direct_play_tests.cpp
     host/network_bytes.h
     host/play_session.cpp
     host/play_session.h
@@ -43,23 +39,12 @@ set(S3RE_SOURCES
     host/films/indeo5_tables.h
     host/sound_mixer.cpp
     host/sound_mixer.h
-    host/sound_mixer_tests.cpp
     host/sound_output.cpp
     host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
     host/code_targets.cpp
     host/data_pointers.cpp
-
-    # test/: the differential test harness
-    test/difftest.cpp
-    test/fake_ddraw.cpp
-    test/fake_dsound.cpp
-    test/fake_gdi.cpp
-    test/fake_win32.cpp
-    test/harness_selftest.cpp
-    test/scene.cpp
-    test/raw_call.cpp
 
     # system/: the game's own declarations of what it takes from the system
     # (docs/windows_free_plan.md)
@@ -78,32 +63,8 @@ set(S3RE_SOURCES
     system/windowing.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
-    msvc6/catch_match.cpp
-    msvc6/static_string_inits.cpp
-    msvc6/static_stubs.cpp
     msvc6/std_xthrow.cpp
-    msvc6/static_init_table.cpp
-    msvc6/static_stub_atexit.cpp
-    msvc6/static_stub_concat.cpp
-    msvc6/static_stub_dtors.cpp
-    msvc6/static_stub_entries.cpp
-    msvc6/static_stub_floats.cpp
-    msvc6/static_stub_guards.cpp
-    msvc6/static_stub_jumps.cpp
-    msvc6/static_stub_strings.cpp
-    msvc6/static_stub_others.cpp
-    msvc6/deleting_destructors.cpp
-    msvc6/import_thunks.cpp
-    msvc6/thunks.cpp
-    msvc6/thunks_adjustor.cpp
-    msvc6/class_data.cpp
-    msvc6/virtual_base.cpp
-    msvc6/vtable_tables.cpp
-    msvc6/vtable_tables_tests.cpp
-    msvc6/thunks_vtordisp.cpp
-    msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
-    msvc6/crt_eh_vector.cpp
     msvc6/crt_format.cpp
     msvc6/crt_float.cpp
     msvc6/crt_heap.cpp
@@ -111,7 +72,6 @@ set(S3RE_SOURCES
     msvc6/crt_misc.cpp
     msvc6/crt_output.cpp
     msvc6/crt_random.cpp
-    msvc6/crt_rtti.cpp
     msvc6/host_crt_files.cpp
     msvc6/host_crt_heap.cpp
     host/guard_heap.cpp
@@ -122,23 +82,11 @@ set(S3RE_SOURCES
     msvc6/host_crt_time.cpp
     msvc6/system_c.cpp
     msvc6/system_c.h
-    msvc6/crt_setjmp.cpp
     msvc6/crt_strings.cpp
-    msvc6/crt_support.cpp
     msvc6/crt_time.cpp
-    msvc6/eh_vector_elements.cpp
     msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
-    msvc6/host_crt_iostream.cpp
-    msvc6/host_crt_iostream_tests.cpp
-    msvc6/host_crt_iostream_parts_tests.cpp
-    msvc6/host_crt_streambuf.cpp
-    msvc6/host_crt_eh.cpp
-    msvc6/host_crt_eh_safeseh.asm
-    msvc6/host_crt_eh_tests.cpp
-    msvc6/host_crt_eh_tests_safeseh.asm
     msvc6/host_crt_float.cpp
-    msvc6/old_iostream.cpp
     msvc6/string.cpp
     msvc6/stl_helpers.cpp
     msvc6/string_search.cpp
@@ -146,28 +94,18 @@ set(S3RE_SOURCES
     msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
-    watcom/vectors_lobby.cpp
-    watcom/vectors_protocol.cpp
-    watcom/vectors_sessions.cpp
-    watcom/vectors_net_thread.cpp
-    watcom/vectors_framework.cpp
-    watcom/vectors_ui.cpp
-    watcom/vectors_settings.cpp
     watcom/vectors_values.cpp
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
     watcom/lobby_record_vectors.cpp
     watcom/lobby_vector_members.cpp
-    watcom/lobby_image_vectors.cpp
-    watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
     watcom/skiplist_dicts.cpp
     watcom/skiplist_nodes.cpp
     watcom/skiplist_nodes2.cpp
     watcom/skiplist_ops.cpp
-    watcom/sorted_find.cpp
     watcom/ptr_vector.cpp
     watcom/string_vector.cpp
     watcom/ushort_vector.cpp
@@ -194,7 +132,6 @@ set(S3RE_SOURCES
     thirdparty/png_rutil_chunks.cpp
     thirdparty/png_rutil_chunks2.cpp
     thirdparty/png_read.cpp
-    thirdparty/png_read_tests.cpp
     thirdparty/exception_handler.cpp
     thirdparty/exception_report.cpp
     thirdparty/paintlib2.cpp
@@ -209,7 +146,6 @@ set(S3RE_SOURCES
     thirdparty/zlib_checksums.cpp
     thirdparty/zlib_inflate.cpp
     thirdparty/zlib_inflate_setup.cpp
-    thirdparty/zlib_inflate_tests.cpp
 
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/exit_timer.cpp
@@ -243,8 +179,6 @@ set(S3RE_SOURCES
     tooling/simulate.h
     tooling/spell_test.cpp
     tooling/spell_test.h
-    tooling/desync_test.cpp
-    tooling/desync_test.h
     tooling/test_commands.cpp
     tooling/test_commands.h
     tooling/trade_test.cpp
@@ -276,7 +210,6 @@ set(S3RE_SOURCES
     game/world/player_presence.cpp
     game/world/player_queries.cpp
     game/world/player_info.cpp
-    game/world/player_info_tests.cpp
     game/world/players.cpp
     game/world/random.cpp
     game/world/statistics.cpp
@@ -291,7 +224,6 @@ set(S3RE_SOURCES
     game/map/flood_fills.cpp
     game/map/fog_of_war.cpp
     game/map/load_map.cpp
-    game/map/load_map_tests.cpp
     game/map/map.cpp
     game/map/map_areas.cpp
     game/map/map_directions.cpp
@@ -301,7 +233,6 @@ set(S3RE_SOURCES
     game/map/map_terrain.cpp
     game/map/minimap.cpp
     game/map/player_towns.cpp
-    game/map/player_towns_tests.cpp
     game/map/terrain_updates.cpp
     game/map/territory.cpp
 
@@ -369,9 +300,7 @@ set(S3RE_SOURCES
     game/logic/game_end.cpp
     game/logic/game_end_check.cpp
     game/logic/load_save_game.cpp
-    game/logic/load_save_game_tests.cpp
     game/logic/save_game.cpp
-    game/logic/save_game_tests.cpp
     game/logic/save_game_to_slot.cpp
     game/logic/draw_data.cpp
     game/logic/draw_data_publish.cpp
@@ -395,10 +324,8 @@ set(S3RE_SOURCES
     game/logic/logic_thread_ctor.cpp
     game/logic/save_slot_info.cpp
     game/logic/logic_on_start.cpp
-    game/logic/logic_on_start_tests.cpp
     game/logic/sync_dump.cpp
     game/logic/prepare_draw_data.cpp
-    game/logic/prepare_draw_data_tests.cpp
 
     # game/logic/commands/: ExecuteCommands and its parts
     game/logic/commands/command_helpers.cpp
@@ -421,7 +348,6 @@ set(S3RE_SOURCES
     game/logic/events/events_soldiers.cpp
     game/logic/events/events_statistics.cpp
     game/logic/events/process_events.cpp
-    game/logic/events/process_events_tests.cpp
 
     # game/ai/: computer players (Rainer/*.cpp)
     game/ai/ai_agent_factory.cpp
@@ -485,17 +411,13 @@ set(S3RE_SOURCES
     # game/fileformats/: the map and savegame container (Dirk::CMapFile)
     game/fileformats/map_file.cpp
     game/fileformats/map_file_io.cpp
-    game/fileformats/map_file_io_tests.cpp
     game/fileformats/map_file_stream.cpp
-    game/fileformats/map_file_stream_tests.cpp
-    game/fileformats/map_file_tests.cpp
     game/fileformats/map_party_setup.cpp
 
     # game/ui/: CScreenElement and the controls, menu and settings layouts
     game/ui/animated_button.cpp
     game/ui/button.cpp
     game/ui/control.cpp
-    game/ui/controls_tests.cpp
     game/ui/group_control.cpp
     game/ui/image_button.cpp
     game/ui/screen.cpp
@@ -504,16 +426,11 @@ set(S3RE_SOURCES
     game/ui/ui_constant_slots.cpp
     game/ui/credits_debug.cpp
     game/ui/credits_fonts.cpp
-    game/ui/credits_fonts_tests.cpp
     game/ui/credits_layout.cpp
-    game/ui/credits_layout_tests.cpp
     game/ui/credits_view.cpp
-    game/ui/credits_view_tests.cpp
     game/ui/game_settings.cpp
     game/ui/game_settings_players.cpp
-    game/ui/game_settings_players_tests.cpp
     game/ui/game_settings_load.cpp
-    game/ui/game_settings_load_tests.cpp
     game/ui/game_settings_net.cpp
     game/ui/menu_dialog_destructors.cpp
     game/ui/menu_dialog_destructors_large.cpp
@@ -524,14 +441,12 @@ set(S3RE_SOURCES
     game/ui/game_launch_can_start.cpp
     game/ui/game_setup_validate.cpp
     game/ui/map_preview_draw.cpp
-    game/ui/list_view_functor.cpp
     game/ui/menu_draw_thread_lifetime.cpp
     game/ui/menu_dialog_members.cpp
     game/ui/menu_thread_members.cpp
     game/ui/menu_thread_screens.cpp
     game/ui/game_settings_new_game.cpp
     game/ui/game_settings_local_player.cpp
-    game/ui/game_settings_vectors.cpp
     game/ui/game_settings_access.cpp
     game/ui/game_settings_lifetime.cpp
     game/ui/game_settings_ids.cpp
@@ -553,30 +468,16 @@ set(S3RE_SOURCES
     game/ui/ui_text_getters.cpp
     game/ui/ui_updown.cpp
     game/ui/ui_dialog_setters.cpp
-    game/ui/lobby_manager_members.cpp
-    game/ui/lobby_manager_status.cpp
-    game/ui/lobby_manager_enter_state.cpp
-    game/ui/lobby_manager_start_game.cpp
-    game/ui/lobby_manager_set_option.cpp
+    game/ui/lobby_manager.cpp
+    game/ui/upper_case.cpp
     game/ui/lobby_manager_update.cpp
     game/ui/lobby_dialog_banner.cpp
     game/ui/lobby_dialog_private_chats.cpp
+    game/ui/lobby_dialog_chat.cpp
+    game/ui/lobby_dialog_games.cpp
+    game/ui/lobby_dialog_rooms.cpp
     game/ui/lobby_dialog_on_idle.cpp
     game/ui/lobby_dialog_status.cpp
-    game/ui/lobby_dialog_join_game.cpp
-    game/ui/lobby_dialog_send_chat.cpp
-    game/ui/lobby_dialog_invite_chat.cpp
-    game/ui/lobby_dialog_chat_selection.cpp
-    game/ui/lobby_dialog_chat_selected.cpp
-    game/ui/lobby_dialog_list_cells.cpp
-    game/ui/lobby_dialog_move_selection.cpp
-    game/ui/lobby_dialog_chat_invite.cpp
-    game/ui/lobby_dialog_chat_player_cell.cpp
-    game/ui/lobby_dialog_chat_send.cpp
-    game/ui/lobby_dialog_server_info.cpp
-    game/ui/lobby_dialog_game_list.cpp
-    game/ui/lobby_dialog_refresh.cpp
-    game/ui/lobby_dialog_chat_command.cpp
     game/ui/lobby_dialog_destructors.cpp
     game/ui/lobby_dialog_members.cpp
     game/ui/ui_list_selection.cpp
@@ -599,9 +500,7 @@ set(S3RE_SOURCES
     game/ui/ui_dialog_fonts.cpp
     game/ui/ui_text_reflow.cpp
     game/ui/ui_edit_text.cpp
-    game/ui/ui_text_draws_tests.cpp
     game/ui/ui_text_control_constructors.cpp
-    game/ui/ui_text_control_constructors_tests.cpp
     game/ui/ui_surface_draws.cpp
     game/ui/ui_dialog_init.cpp
     game/ui/ui_scroll_callbacks.cpp
@@ -643,15 +542,6 @@ set(S3RE_SOURCES
     game/ui/game_settings_slot_info.cpp
     game/ui/download_dialog_poll.cpp
     game/ui/game_player_setup_net_data.cpp
-    game/ui/lobby_manager_start.cpp
-    game/ui/lobby_manager_game_update.cpp
-    game/ui/lobby_dialog_message_box.cpp
-    game/ui/lobby_dialog_join_group.cpp
-    game/ui/lobby_dialog_create_group.cpp
-    game/ui/lobby_dialog_zone_button.cpp
-    game/ui/lobby_dialog_private_chat.cpp
-    game/ui/lobby_dialog_set_zone.cpp
-    game/ui/lobby_dialog_option_box.cpp
     game/ui/briefing_dialog_construct.cpp
     game/ui/load_game_dialog_construct.cpp
     game/ui/load_game_dialog_entry.cpp
@@ -684,7 +574,6 @@ set(S3RE_SOURCES
     game/ui/connection_dialog_construct.cpp
     game/ui/nation_select_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
-    game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
     game/ui/lobby_create_player_dialog.cpp
     game/ui/lobby_logon_status_dialog.cpp
@@ -694,7 +583,6 @@ set(S3RE_SOURCES
     game/ui/lobby_create_group_dialog.cpp
     game/ui/lobby_logon_status_poll.cpp
     game/ui/map_checksum_check.cpp
-    game/ui/lobby_manager_create_game.cpp
     game/ui/credits_dialog.cpp
     game/ui/message_box_dialog.cpp
     game/ui/game_launch_lobby_check.cpp
@@ -719,37 +607,29 @@ set(S3RE_SOURCES
     game/graphics/gfx_files.cpp
     game/graphics/gfx_images.cpp
     game/graphics/gfx_loader.cpp
-    game/graphics/gfx_loader_tests.cpp
     game/graphics/gfx_rle.cpp
     game/graphics/gfx_spans.cpp
     game/graphics/graphics_helpers.cpp
     game/graphics/panel_build_menu.cpp
     game/graphics/panel_building_info.cpp
     game/graphics/panel_drawer.cpp
-    game/graphics/panel_drawer_tests.cpp
     game/graphics/panel_settlers.cpp
     game/graphics/panel_soldiers.cpp
     game/graphics/panel_statistics.cpp
     game/graphics/text_panels.cpp
-    game/graphics/text_panels_tests.cpp
     game/graphics/text_surface.cpp
-    game/graphics/text_surface_tests.cpp
     game/graphics/value_bar.cpp
     game/graphics/landscape_blit.cpp
-    game/graphics/landscape_blit_tests.cpp
     game/graphics/landscape_colours.cpp
     game/graphics/mouse_surface.cpp
     game/graphics/screen_layout.cpp
     game/graphics/landscape_surface.cpp
     game/graphics/landscape_render.cpp
-    game/graphics/landscape_tests.cpp
     game/graphics/drawer_flip.cpp
     game/graphics/drawer_init_surfaces.cpp
     game/graphics/drawer_peer_messages.cpp
     game/graphics/drawer_surface_setup.cpp
-    game/graphics/drawer_surface_setup_tests.cpp
     game/graphics/frame_drawer.cpp
-    game/graphics/frame_drawer_tests.cpp
 
     # game/net/: CNetThread, lobby protocol buffer and messages, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase, the lobby client
     game/net/lobby_client.cpp
@@ -766,7 +646,6 @@ set(S3RE_SOURCES
     game/net/lobby_message_readers.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
-    game/net/lobby_reference_bytes.cpp
     game/net/lobby_game_description.cpp
     game/net/lobby_group.cpp
     game/net/lobby_chat_message.cpp
@@ -782,7 +661,6 @@ set(S3RE_SOURCES
     game/net/lobby_winsock.cpp
     game/net/menu_shared_construct.cpp
     game/net/menu_shared_data.cpp
-    game/net/menu_shared_destroy.cpp
     game/net/menu_net_thread.cpp
     game/net/net_session_small.cpp
     game/net/net_thread.cpp
@@ -790,7 +668,6 @@ set(S3RE_SOURCES
     game/net/net_small.cpp
     game/net/net_thread_play_events.cpp
     game/net/net_thread_step.cpp
-    game/net/lobby_handler_constant_slots.cpp
     game/net/net_player_setup.cpp
     game/net/event_file_open.cpp
     game/net/net_thread_on_start.cpp
@@ -839,7 +716,7 @@ set(S3RE_SOURCES
     game/net/menu_net_thread_step.cpp
     game/net/protocol_lifetime.cpp
     game/net/lobby_session_vectors.cpp
-    game/net/lobby_session_logout.cpp
+    game/net/lobby_session_requests.cpp
     game/net/lobby_group_address.cpp
     game/net/lobby_address_parse.cpp
     game/net/lobby_address_text.cpp
@@ -857,9 +734,7 @@ set(S3RE_SOURCES
     game/net/net_thread_execute_to.cpp
     game/net/net_thread_ping.cpp
     game/net/net_thread_request.cpp
-    game/net/lobby_text_reply.cpp
-    game/net/lobby_message18_lists.cpp
-    game/net/lobby_get_servers.cpp
+    game/net/lobby_server_messages.cpp
     game/net/lobby_group_players.cpp
     game/net/lobby_remove_player.cpp
     game/net/lobby_chat_received.cpp
@@ -880,49 +755,37 @@ set(S3RE_SOURCES
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
-    game/sound/sound_data_tests.cpp
     game/sound/sound_effects.cpp
-    game/sound/sound_effects_tests.cpp
     # game/framework/: WinMain, Win32/DirectX framework classes, exceptions, strings
     game/framework/win32_locks.cpp
     game/framework/directx_draw.cpp
-    game/framework/directx_draw_tests.cpp
     game/framework/directx_draw_thread.cpp
     game/framework/directx_drawer.cpp
     game/framework/directx_drawer_lifetime.cpp
     game/framework/directx_drawer_destroy.cpp
-    game/framework/directx_drawer_tests.cpp
     game/framework/directx_devices.cpp
-    game/framework/directx_devices_tests.cpp
     game/framework/directx_gamebase.cpp
-    game/framework/directx_gamebase_tests.cpp
     game/framework/directx_com_start.cpp
     game/framework/directx_surface_copy.cpp
-    game/framework/directx_surface_copy_tests.cpp
     game/framework/directx_input.cpp
-    game/framework/directx_input_tests.cpp
     game/framework/directx_play.cpp
     game/framework/directx_play_players.cpp
-    game/framework/directx_play_tests.cpp
     game/framework/directx_netsession.cpp
     game/framework/directx_netsession_game.cpp
     game/framework/directx_sound.cpp
-    game/framework/directx_sound_tests.cpp
     game/framework/directx_sound_effect.cpp
-    game/framework/directx_sound_effect_tests.cpp
     game/framework/directx_sound_files.cpp
-    game/framework/directx_sound_files_tests.cpp
     game/framework/folded_getters.cpp
-    game/framework/forwarding_thunks.cpp
     game/framework/framework_constant_slots.cpp
     game/framework/framework_helpers.cpp
     game/framework/framework_small.cpp
+    game/framework/game_file.cpp
+    game/framework/global_objects.cpp
     game/framework/game_config.cpp
     game/framework/game_config_fields.cpp
     game/framework/game_config_lobby.cpp
     game/framework/game_config_serial.cpp
     game/framework/game_config_registry.cpp
-    game/framework/game_config_registry_tests.cpp
     game/framework/game_config_members.cpp
     game/framework/console_thread_construct.cpp
     game/framework/console_thread_small.cpp
@@ -931,7 +794,6 @@ set(S3RE_SOURCES
     game/framework/win32_timer_queue.cpp
     game/framework/win32_timer_proc.cpp
     game/framework/win32_waitable_bag.cpp
-    game/framework/win32_waitable_bag_tests.cpp
     game/framework/win32_waitable_wait.cpp
     game/framework/win32_internet.cpp
     game/framework/win32_wininet_loader.cpp
@@ -948,22 +810,13 @@ set(S3RE_SOURCES
     game/framework/win32_errors.cpp
     game/framework/win32_exceptions.cpp
     game/framework/win32_mapping.cpp
-    game/framework/win32_mapping_tests.cpp
     game/framework/win32_synchronize.cpp
-    game/framework/win32_synchronize_tests.cpp
     game/framework/win32_registry.cpp
-    game/framework/win32_registry_tests.cpp
     game/framework/win32_throwers.cpp
-    game/framework/win32_throwers_tests.cpp
-    game/framework/win32_exception_catch_tests.cpp
     game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
-    game/framework/win32_unhandled_tests.cpp
     game/framework/win32_thread_execute.cpp
-    game/framework/win32_thread_execute_safeseh.asm
-    game/framework/win32_thread_execute_tests.cpp
     game/framework/win32_thread_members.cpp
-    game/framework/win32_thread_members_tests.cpp
     game/framework/winmain.cpp
     game/framework/protect_cd.cpp
     game/framework/win32_timer.cpp
@@ -985,7 +838,6 @@ set(S3RE_SOURCES
     game/framework/win32_app_constructors.cpp
     game/framework/console_command_line.cpp
     game/framework/win32_cdaudio_init.cpp
-    game/net/lobby_read_text_list.cpp
     game/net/lobby_read_dword_list.cpp
     game/net/protocol_block_messages.cpp
     game/net/protocol_send_message.cpp
@@ -994,12 +846,9 @@ set(S3RE_SOURCES
     game/net/protocol_receive.cpp
     game/net/lobby_udp_receive.cpp
     game/net/protocol_player_index_copy.cpp
-    game/net/lobby_session_set_fields.cpp
-    game/net/lobby_hide_group.cpp
     game/net/protocol_take_in_sequence.cpp
     game/net/lobby_user_description_data.cpp
     game/net/protocol_lobby_tick.cpp
-    game/net/lobby_read_id_list.cpp
     game/net/lobby_invalid_message.cpp
     game/net/lobby_server_names.cpp
     game/net/lobby_chat_partner.cpp
@@ -1020,22 +869,15 @@ set(S3RE_SOURCES
     game/ui/game_launch_race_button.cpp
 )
 
-# Stage 3 of the standalone plan (game/call.h): S3RE_CALL sites call our
-# replacements directly instead of the original addresses. Off for the
-# injected build (tests and the emulator rely on calls by address). The
-# x86-direct preset turns it on and makes one ordinary program of it,
-# s3re.exe, with the host's main (src/host) linked in.
-option(S3RE_DIRECT_CALLS "s3re.exe: our functions called directly, no S3.EXE address" OFF)
-# Step 2 of docs/portable_plan.md: the direct build without Windows' headers and
+# Step 2 of docs/portable_plan.md: the program without Windows' headers and
 # functions (src/portable has the ones the game uses). So far the simulation
 # alone, built with clang (tools/build_clang.py --portable).
 option(S3RE_PORTABLE "s3re.exe: src/portable instead of Windows' headers" OFF)
 if(S3RE_PORTABLE)
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "(_tests\\.cpp|\\.asm|\\.def)$")
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
-    # Only for Windows, the injected build or checks with a window; what others
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "\\.asm$")
+    # Only for Windows, or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code|msvc6/system_c)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|windows_start|log|pristine_code|msvc6/system_c)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(game_imports|host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
@@ -1065,7 +907,7 @@ if(S3RE_PORTABLE)
     target_link_libraries(s3re PRIVATE s3re_platform stb_vorbis)
     target_include_directories(s3re BEFORE PRIVATE ../portable)
     target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 S3RE_PORTABLE=1 NOMINMAX)
+    target_compile_definitions(s3re PRIVATE S3RE_PORTABLE=1 NOMINMAX)
     if(NOT WIN32)
         # The calling conventions and __forceinline in the game's declarations.
         target_compile_options(s3re PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/../portable/compiler_words.h)
@@ -1188,54 +1030,34 @@ if(S3RE_PORTABLE)
     return()
 endif()
 list(APPEND S3RE_SOURCES ../platform/sockets.h ../platform/sockets.cpp)
-if(S3RE_DIRECT_CALLS)
-    # No original code to compare with: the tests are left out. What is left
-    # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests(_safeseh\\.asm|\\.cpp)$")
-    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-        list(FILTER S3RE_SOURCES EXCLUDE REGEX "_safeseh\\.asm$")
-        # The test harness is 32-bit code (thiscall, code patches).
-        list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
-    endif()
-    add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h
-        ../host/cd_audio_tracks.h ../host/cd_audio_tracks_windows.cpp)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
-    set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
-        "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
-    target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
-    target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
-    # The options of s3re_host.exe (src/host/CMakeLists.txt says why), but
-    # for the base: away from S3.EXE's range, which stays inaccessible.
-    if(CMAKE_SIZEOF_VOID_P EQUAL 4)
-        target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)
-    else()
-        # 64-bit (docs/64bit_plan.md). Until every pointer kept in 32 bits is
-        # found the program stays below 2 GB, where such a pointer still works.
-        option(S3RE_HIGH_ADDRESSES "64-bit: allow addresses above 4 GB" OFF)
-        if(S3RE_HIGH_ADDRESSES)
-            target_link_options(s3re PRIVATE /MANIFESTUAC:NO)
-        else()
-            target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
-        endif()
-        # Win32::CThread::Execute catches Windows exceptions too (its
-        # translator, catch (...)): the file says why.
-        set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
-        # Every variable by itself for the linker: with /OPT:REF a function only a
-        # hook's variables name is left out (hooks.h).
-        target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
-        # A pointer cut to 32 bits, or made from them, is an error.
-        target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
-    endif()
+add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h
+    ../host/cd_audio_tracks.h ../host/cd_audio_tracks_windows.cpp)
+set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
+    "UNICODE;_UNICODE;S3RE_DEFAULT_GAME_DIR=L\"${S3RE_GAME_DIR}\"")
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/wd4505>)
+target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
+# (Without the UAC part of the manifest Windows takes the program for an old one and keeps its registry
+# writes under HKLM in the VirtualStore, as S3.EXE's.) Until every pointer kept in 32 bits is found the
+# program stays below 2 GB, where such a pointer still works (docs/history/64bit_plan.md).
+option(S3RE_HIGH_ADDRESSES "allow addresses above 4 GB" OFF)
+if(S3RE_HIGH_ADDRESSES)
+    target_link_options(s3re PRIVATE /MANIFESTUAC:NO)
 else()
-    add_library(s3re SHARED ${S3RE_SOURCES})
+    target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
 endif()
+# Win32::CThread::Execute catches Windows exceptions too (its
+# translator, catch (...)): the file says why.
+set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
+# Every variable by itself for the linker: with /OPT:REF a function only a
+# hook's variables name is left out (registration.h).
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/Gw>)
+# A pointer cut to 32 bits, or made from them, is an error.
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(s3re PRIVATE detours)
 target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 
-# The test sections of the source files (`#if S3RE_WITH_TESTS`).
-target_compile_definitions(s3re PRIVATE S3RE_WITH_TESTS=$<NOT:$<BOOL:${S3RE_DIRECT_CALLS}>>)
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>
     # As meant (and as every compiler takes it): nameless structs in unions, a part's functions
     # inherited "by dominance", libpng's setjmp in a function of C++.
@@ -1245,20 +1067,4 @@ target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_L
     $<$<COMPILE_LANGUAGE:CXX>:/we4717>
     # `delete` of a class that is only declared: its destructor would not run.
     $<$<COMPILE_LANGUAGE:CXX>:/we4150>)
-# The assembler file only registers a safe exception handler (SafeSEH table).
-set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
-set_source_files_properties(msvc6/host_crt_eh_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
-set_source_files_properties(msvc6/host_crt_eh_tests_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
-# Symbol map next to the DLL (s3re.map), for the emulator tests in
-# tools/emutest, which call our functions by name.
-target_link_options(s3re PRIVATE /MAP)
-# Optimized builds keep every function under its own name for the emulator
-# (run.py --build Release finds our replacements by name in s3re.map):
-# identical-code folding (/OPT:ICF, the linker's default with
-# optimizations) would merge identical functions and keep one name, and
-# /OPT:REF would drop a replacement whose only use (the counting thunk of
-# its hook) inlined it.
-# The direct build is not tested in the emulator and leaves its tests out:
-# there /OPT:REF drops what only they used.
-target_link_options(s3re PRIVATE $<$<NOT:$<CONFIG:Debug>>:/OPT:NOICF>
-                    $<$<NOT:$<CONFIG:Debug>>:$<IF:$<BOOL:${S3RE_DIRECT_CALLS}>,/OPT:REF,/OPT:NOREF>>)
+target_link_options(s3re PRIVATE /MAP $<$<NOT:$<CONFIG:Debug>>:/OPT:NOICF> $<$<NOT:$<CONFIG:Debug>>:/OPT:REF>)

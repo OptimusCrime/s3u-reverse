@@ -3,11 +3,6 @@
 // CLobbyProtocol::UpdatePlayers (0x607390) with timeGetTime(). Was
 // Lobby_sub_6049c0.
 //
-// Locals: an iterator over the sent blocks (WCValSkipListDictIter, 0x609fd0
-// on +0x20), a vector of blocks to resend (WCValOrderedVector<
-// CLMMessageBlock>(10, 5), 0x609ff0), a CLMMessageBlock(0, 0) (0x601370), a
-// CLMAcknowledgeMessages (0x603560) and a CLMMinMissingAcknowledge(0)
-// (0x603880).
 // - Queued messages (+0x18 != 0): SendQueuedMessages(now) (0x604ff0).
 // - idle = nothing sent unacknowledged (+0x94), no ids to acknowledge
 //   (+0x18c) and +0x19c == +0x194 + 1.
@@ -36,26 +31,16 @@
 //     delay of the step (0x65d498[+0x24c], read past its five entries for
 //     steps 5 and 6 as the original does): SendAcknowledgements (0x604e70),
 //     +0x248 = now.
-// - The locals destroyed (0x602190 twice, 0x6014b0); the vector's elements
-//   by their slot 0 (0), its block freed (operator delete 0x61e4ef; EAX:
-//   its result, 0 without a block).
-// Unwinding (EH map 0x68cee8) by stage; the copies of the first and third
-// block are not in it (not destroyed when their callees throw).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
-#include "game/net/lobby_frames.h"
-#include "game/net/lobby_handlers_test.h"
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/clock.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/error_hook.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -71,87 +56,12 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// The functions called here.
-// The destructors pushed on the unwind stack here.
-namespace s3re::watcom {
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10
-}  // namespace s3re::watcom
-
-namespace s3re::watcom {
-struct VectorBase;
-void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620
-std::uint32_t __fastcall ElementVectorDestructor_609d10(s3re::watcom::VectorBase* self, void*);  // 0x609d10
-}  // namespace s3re::watcom
-
-namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
-}  // namespace s3re::game
-
-namespace s3re::game {
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self,
-                                                                void*);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
-    s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void*,
-                                                          s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
-void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void*);        // game/net/protocol_messages.cpp
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
-                                                      const s3re::game::framework::CLMMessageBlock* other);  // game/net/protocol_messages.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct SkipListIterBase;
-std::uint32_t __fastcall LobbyMessageBlockVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                            std::int32_t index);  // watcom/protocol_vectors.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(
-    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);  // watcom/list_iterators.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_609ff0(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
-std::uint32_t __fastcall LobbyMessageBlockVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
-                                                          std::int32_t index,
-                                                          const ::s3re::game::framework::CLMMessageBlock* value);  // watcom/protocol_vectors.cpp
-}  // namespace s3re::watcom
-namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);  // msvc6/crt_heap.cpp
-}  // namespace s3re::msvc6
-
 namespace s3re::game {
 
 namespace {
 
-using namespace lobby_frames;
 using lobby_protocol::PlayerProtocol;
-using watcom::VectorBase;
 
-constexpr std::uintptr_t kIteratorNext = 0x00499df0;        // WCSkipListIterBase::operator++
-S3RE_CODE_CONSTANT std::uintptr_t kIteratorNoNode = S3RE_CODE(0x0059f200, NoOp);      // NoOp
-constexpr std::uintptr_t kIteratorValue = 0x0060acf0;       // Lobby_MessageBlockIterator_Value (out)
-constexpr std::uintptr_t kResendIndexCheck = 0x0060ae10;    // WCValOrderedVector<CLMMessageBlock>::IndexCheck
-constexpr std::uintptr_t kResendInsertAt = 0x0060aea0;      // WCValOrderedVector<CLMMessageBlock>::insertAt
-constexpr std::uintptr_t kBlockConstruct = 0x00601370;      // CLMMessageBlock(a, b)
-S3RE_CODE_CONSTANT std::uintptr_t kBlockDestroy = S3RE_CODE(0x006014b0, Lobby_CLMMessageBlock_Destroy);        // ~CLMMessageBlock
-constexpr std::uintptr_t kBlockAssign = 0x00601510;         // CLMMessageBlock::operator=
-constexpr std::uintptr_t kBlockResendAt = 0x006017a0;       // CLMMessageBlock::GetResendAt(out)
-constexpr std::uintptr_t kBlockScheduleResend = 0x006017c0;  // CLMMessageBlock::ScheduleResend(now)
-constexpr std::uintptr_t kBlockAppend = 0x006017f0;         // CLMMessageBlock::AppendMessage
-constexpr std::uintptr_t kBlockFirstId = 0x00601d70;        // CLMMessageBlock::FirstMessageId
-constexpr std::uintptr_t kAcknowledgeConstruct = 0x00603560;  // CLMAcknowledgeMessages()
-constexpr std::uintptr_t kMinMissingConstruct = 0x00603880;   // CLMMinMissingAcknowledge(value)
-constexpr std::uintptr_t kWriteDword = 0x006038e0;          // CLMGeneric::WriteDword
-S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThunk_434680);       // the messages' destructor (the EH map's)
-constexpr std::uintptr_t kMessageDestroy = 0x00602190;      // CLMGeneric::~CLMGeneric
-constexpr std::uintptr_t kIdsIndexCheck = 0x00428ee0;       // watcom::PtrVector::IndexCheck
-constexpr std::uintptr_t kCountFind = 0x0060bab0;           // WCSkipNonTempBase::base_find
-constexpr std::uintptr_t kCountInsert = 0x0060bbe0;         // WCSkipNonTempBase::base_insert
-constexpr std::uintptr_t kSendQueued = 0x00604ff0;          // CPlayerProtocol::SendQueuedMessages
-constexpr std::uintptr_t kIsClosedOrIdle = 0x00604980;      // CPlayerProtocol::IsClosedOrIdle
-constexpr std::uintptr_t kSendAcknowledgements = 0x00604e70;  // CPlayerProtocol::SendAcknowledgements
-
-constexpr std::uint32_t kResendCapacity = 10;
-constexpr std::uint32_t kResendGrow = 5;
-constexpr std::uint32_t kBlockBytes = 0x24;        // CLMMessageBlock
 constexpr std::uint32_t kFirstBlockKey = 1;
 constexpr std::int32_t kStateOpening = 1;
 constexpr std::int32_t kStateAnswered = 2;   // an incoming open answered (protocol_player_state.cpp lists the states)
@@ -161,363 +71,102 @@ constexpr std::int32_t kStateNone = 0;
 constexpr std::int32_t kResendSteps = 3;          // resends only on the first three idle steps
 constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 
-// The counting skip list's entry for the block's first message id (found
-// or inserted), counted up.
-void CountResend(PlayerProtocol* p, framework::CLMMessageBlock* block) {
-    int* const count = p->sends.ValueOf(block->FirstMessageId());
-    *count = *count + 1;
-}
-
-// The checked element (the check first, then the block read).
-framework::CLMMessageBlock* ResendAt(VectorBase* resend, std::uint32_t index) {
-    const std::uint32_t at = S3RE_CALL(kResendIndexCheck, watcom::LobbyMessageBlockVector_IndexCheck)(resend, nullptr, index);
-    return static_cast<framework::CLMMessageBlock*>(resend->data) + at;
+void CountResend(PlayerProtocol* p, framework::CLMMessageBlock& block) {
+    ++*p->sends.ValueOf(block.FirstMessageId());
 }
 
 }  // namespace
 
-using UpdateFn = std::uint32_t(__fastcall*)(PlayerProtocol* self, void* edx, std::uint32_t now);
-void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* self, void* edx, std::uint32_t now);
-
-S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, decltype(&Lobby_CPlayerProtocol_Update), Original_Lobby_CPlayerProtocol_Update,
-          Lobby_CPlayerProtocol_Update);
+S3RE_METHOD(0x006049c0, lobby_protocol::PlayerProtocol::Update);
 
 // Purpose: the per-player protocol tick: sends queued messages, resends
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
-void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
-    watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(p->sentBlocks);
-    watcom::SkipListIterBase& it = *walk.Plain();
-    watcom::WCValOrderedVector<framework::CLMMessageBlock> due_blocks(kResendCapacity, kResendGrow);
-    VectorBase& resend = *due_blocks.Plain();
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block{};
-    msvc6::ObjectBytes<framework::CLMGeneric> acknowledge{};
-    msvc6::ObjectBytes<framework::CLMGeneric> minMissing{};
-    Cleanups c;
-    Guarded(c, [&] {
-        block->Construct(0, 0);
-        c.Push(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), block.get());
-        S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(acknowledge.get(), nullptr);
-        c.Push(MessageUnwind(), acknowledge.get());
-        S3RE_CALL(kMinMissingConstruct, Lobby_CLMMinMissingAcknowledge_Construct)(minMissing.get(), nullptr, 0);
-        c.Push(MessageUnwind(), minMissing.get());
+void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
+    bool idle = false;
+    if (sendQueue.length != 0) {
+        SendQueuedMessages(now);
+    }
+    if (sentBlocks.count == 0 && pending.length == 0 && acknowledged == nextReceived + 1) {
+        idle = true;
+    }
 
-        bool idle = false;
-        if (p->sendQueue.length != 0) {
-            p->SendQueuedMessages(now);
+    // The idle steps and the timeout.
+    const std::int32_t quiet = static_cast<std::int32_t>(now - timer);
+    const std::int32_t step = g_protocolIdleSteps[unk24c];
+    if (quiet >= step) {
+        if (step != 0) {
+            unk24c = unk24c + 1;
         }
-        if (p->sentBlocks.count == 0 && p->pending.length == 0 && p->acknowledged == p->nextReceived + 1) {
-            idle = true;
+        if (g_protocolIdleSteps[unk24c] == 0 && quiet >= static_cast<std::int32_t>(timeout)) {
+            state = kStateTimedOut;
         }
+    }
 
-        // The idle steps and the timeout.
-        const std::int32_t quiet = static_cast<std::int32_t>(now - p->timer);
-        const std::int32_t step = g_protocolIdleSteps[p->unk24c];
-        if (quiet >= step) {
-            if (step != 0) {
-                p->unk24c = p->unk24c + 1;
+    bool stamp = false;
+    if (static_cast<std::int32_t>(now - sinceStamp.ms) >= static_cast<std::int32_t>(stamp250) &&
+        static_cast<std::uint8_t>(IsClosedOrIdle()) == 0) {
+        bool resent = false;
+        watcom::WCValOrderedVector<framework::CLMMessageBlock> resend;
+        if (static_cast<std::int32_t>(unk24c) < kResendSteps) {
+            watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(sentBlocks);
+            while (watcom::SkipListIter_Increment(walk.Plain()) != 0) {
+                if ((state == kStateOpening || state == kStateAnswered) && walk.Entry().key != kFirstBlockKey) {
+                    continue;
+                }
+                if (static_cast<std::int32_t>(now - Milliseconds()) < 0) {
+                    continue;
+                }
+                // (The original schedules the next resend on a copy of the
+                // block: the block itself keeps its times.)
+                resend.Append(*walk.Entry().Value());
             }
-            if (g_protocolIdleSteps[p->unk24c] == 0 && quiet >= static_cast<std::int32_t>(p->timeout)) {
-                p->state = kStateTimedOut;
-            }
+            resent = resend.length != 0;
         }
-
-        bool stamp = false;
-        if (static_cast<std::int32_t>(now - p->sinceStamp.ms) >= static_cast<std::int32_t>(p->stamp250) &&
-            static_cast<std::uint8_t>(p->IsClosedOrIdle()) == 0) {
-            bool resent = false;
-            if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
-                while (S3RE_CALL(kIteratorNext, watcom::SkipListIter_Increment)(&it, nullptr) != 0) {
-                    if (p->state == kStateOpening || p->state == kStateAnswered) {
-                        if (it.current == nullptr) {
-                            watcom::ErrorHook(&it);
-                            continue;
-                        }
-                        if (watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(it.current)->pair.key !=
-                            kFirstBlockKey) {
-                            continue;
-                        }
-                    }
-                    msvc6::ObjectBytes<framework::CLMMessageBlock> copy;
-                    std::uint32_t resendAt;
-                    S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, copy.get())
-                        ->GetResendAt(&resendAt);
-                    const bool due = static_cast<std::int32_t>(now - Milliseconds()) >= 0;
-                    copy->Destroy();
-                    if (!due) {
-                        continue;
-                    }
-                    msvc6::ObjectBytes<framework::CLMMessageBlock> second;
-                    const framework::CLMMessageBlock* const value =
-                        S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, second.get());
-                    c.Push(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), second.get());
-                    S3RE_CALL(kResendInsertAt, watcom::LobbyMessageBlockVector_InsertAt)(&resend, nullptr, resend.length, value);
-                    c.Pop();
-                    second->Destroy();
-                    msvc6::ObjectBytes<framework::CLMMessageBlock> third;
-                    S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, third.get())
-                        ->ScheduleResend(now);
-                    third->Destroy();
+        if (resent) {
+            framework::CLMMessageBlock first(resend[0]);
+            if (pending.length != 0) {
+                lobby::CLMAcknowledgeMessages acknowledge;
+                for (const std::uint32_t id : pending) {
+                    acknowledge.WriteDword(id);
                 }
-                resent = resend.length != 0;
+                first.AppendMessage(&acknowledge);
             }
-            if (resent) {
-                block->Assign(ResendAt(&resend, 0));
-                if (p->pending.length != 0) {
-                    for (std::uint32_t i = 0; i < p->pending.length; ++i) {
-                        const std::uint32_t at =
-                            p->pending.Plain()->Index(i);
-                        acknowledge->WriteDword(p->pending[at]);
-                    }
-                    block->AppendMessage(acknowledge.get());
-                }
-                minMissing->WriteDword(p->acknowledgedInOrder + 1);
-                block->AppendMessage(minMissing.get());
-                auto send = [&](const framework::CLMMessageBlock* what) { p->connection->Send(what); };
-                send(block.get());
-                CountResend(p, block.get());
-                for (std::uint32_t i = 1; i < resend.length; ++i) {
-                    send(ResendAt(&resend, i));
-                    CountResend(p, ResendAt(&resend, i));
-                }
+            lobby::CLMMinMissingAcknowledge minMissing(0);
+            minMissing.WriteDword(acknowledgedInOrder + 1);
+            first.AppendMessage(&minMissing);
+            connection->Send(&first);
+            CountResend(this, first);
+            for (std::uint32_t i = 1; i < resend.length; ++i) {
+                connection->Send(&resend[i]);
+                CountResend(this, resend[i]);
+            }
+            stamp = true;
+        }
+        if (!resent) {
+            bool sendAcknowledgements = false;
+            bool done = false;
+            if (state == kStateClosed && idle && closeRequested != 0) {
+                state = kStateNone;
+                closeRequested = 0;
+                done = true;
+            }
+            if (!done) {
+                const std::int32_t since = static_cast<std::int32_t>(now - sinceStamp.ms);
+                // Steps 5 and 6 read past the five delays, as the original.
+                const std::int32_t* const delays = g_messageResendDelays.get();
+                sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[unk24c];
+            }
+            if (sendAcknowledgements) {
+                SendAcknowledgements();
                 stamp = true;
             }
-            if (!resent) {
-                bool sendAcknowledgements = false;
-                bool done = false;
-                if (p->state == kStateClosed && idle && p->closeRequested != 0) {
-                    p->state = kStateNone;
-                    p->closeRequested = 0;
-                    done = true;
-                }
-                if (!done) {
-                    const std::int32_t since = static_cast<std::int32_t>(now - p->sinceStamp.ms);
-                    // Steps 5 and 6 read past the five delays, as the original.
-                    const std::int32_t* const delays = g_messageResendDelays.get();
-                    sendAcknowledgements = idle ? since >= kIdleAcknowledgeDelay : since >= delays[p->unk24c];
-                }
-                if (sendAcknowledgements) {
-                    p->SendAcknowledgements();
-                    stamp = true;
-                }
-            }
-        }
-        if (stamp) {
-            p->sinceStamp.ms = now;
-        }
-
-        c.Pop();
-        minMissing->Destroy();
-        c.Pop();
-        acknowledge->Destroy();
-        c.Pop();
-        block->Destroy();
-    });
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random CPlayerProtocol in the scene kit's scene (state, step,
-// counters and times near their thresholds); every callee stubbed: the
-// iterator (its increment runs 0..4 times, the node null, in the scene with
-// a key of 1 or random), the resend vector's constructor (a block from the
-// fake heap of 0..4 elements with the kit's logging vtable, filled and
-// length random), insertAt (length + 1), the counting skip list (found, or
-// inserted, or neither), the message members; the connection is an object
-// with the kit's logging vtable; timeGetTime is a fake clock near `now`.
-// Any stub may throw (one throw per run). Compared: EAX, the exception, the
-// stub and slot calls, the heap log and arena, the scene.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kNodeKeyOffset = 0x28;  // a dictionary node's key lies before it
-
-using namespace lobby_handlers::testing;
-
-constexpr std::uint32_t kNodeAt = 0x2000;  // a sent block's node (its key 0x28 bytes before)
-constexpr std::uint32_t kCountAt = 0x2100;  // the counting entries
-constexpr std::uint32_t kIdsAt = 0x2200;    // the ids to acknowledge
-constexpr std::uint32_t kConnectionAt = 0x2300;
-constexpr std::uint32_t kElementsMax = 4;
-
-std::uint32_t g_iterations = 0;  // the iterator's increments that find a node
-std::uint32_t g_clock = 0;
-std::uint32_t g_elements = 0;    // the resend vector's allocated elements
-
-std::uint32_t __stdcall FakeClock() { return g_clock; }
-
-void InstallStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    auto self = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        return Address(w) + s;
-    };
-    stubs.Install<0, kIteratorNext>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        auto* const it = static_cast<watcom::SkipListIterBase*>(Pointer(Address(w) + s));
-        if (g_iterations == 0) {
-            it->current = nullptr;
-            return 0u;
-        }
-        g_iterations = g_iterations - 1;
-        it->current = rng.Chance(1, 6)
-                          ? nullptr
-                          : reinterpret_cast<watcom::SkipLinks*>(test::scene::ScenePtr(kNodeAt + 0x40 * rng.Below(3)));
-        return rng.Next32() | 1;
-    });
-    stubs.Install<0, kIteratorNoNode>(plain);
-    stubs.Install<1, kIteratorValue>(plain);
-    stubs.Install<1, kResendIndexCheck>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        return g_elements == 0 ? 0u : a[0] % g_elements;
-    });
-    stubs.Install<2, kResendInsertAt>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        auto* const v = static_cast<VectorBase*>(Pointer(Address(w) + s));
-        if (v->data != nullptr && v->length < v->capacity) {  // an element with the logging vtable
-            *static_cast<std::uint32_t*>(Pointer(reinterpret_cast<std::uintptr_t>(v->data) + v->length * kBlockBytes)) =
-                test::scene::ThisVtableAddress();
-            v->filled = static_cast<std::int32_t>(v->length + 1);
-        }
-        v->length = v->length + 1;
-        return test::scene::Current().rng.Next32();
-    });
-    stubs.Install<2, kBlockConstruct>(self);
-    stubs.Install<0, kBlockDestroy>(plain);
-    stubs.Install<1, kBlockAssign>(self);
-    stubs.Install<1, kBlockResendAt>(plain);
-    stubs.Install<1, kBlockScheduleResend>(plain);
-    stubs.Install<1, kBlockAppend>(plain);
-    stubs.Install<0, kBlockFirstId>(plain);
-    stubs.Install<0, kAcknowledgeConstruct>(self);
-    stubs.Install<1, kMinMissingConstruct>(self);
-    stubs.Install<1, kWriteDword>(plain);
-    stubs.Install<0, kMessageUnwind>(plain);
-    stubs.Install<0, kMessageDestroy>(plain);
-    stubs.Install<1, kIdsIndexCheck>([](CGameData*, std::uint32_t, A a) {
-        MaybeThrow();
-        return a[0] % 8;
-    });
-    auto entry = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        return rng.Chance(1, 3) ? 0u : test::scene::SceneAt(kCountAt + 4 + 4 * rng.Below(8));
-    };
-    stubs.Install<1, kCountFind>(entry);
-    stubs.Install<1, kCountInsert>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::SceneAt(kCountAt + 4 + 4 * test::scene::Current().rng.Below(8));
-    });
-    stubs.Install<1, kSendQueued>(plain);
-    stubs.Install<0, kIsClosedOrIdle>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        return (rng.Next32() & ~0xFFu) | (rng.Chance(1, 6) ? 1u + rng.Below(255) : 0u);
-    });
-    stubs.Install<0, kSendAcknowledgements>(plain);
-}
-
-// A value near `base`: equal, just below or above, or random.
-std::uint32_t Near(test::Rng& rng, std::uint32_t base) {
-    switch (rng.Below(5)) {
-        case 0: return base;
-        case 1: return base - 1;
-        case 2: return base + 1 + rng.Below(100);
-        case 3: return base - 1 - rng.Below(100);
-        default: return rng.Next32();
-    }
-}
-
-void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
-    test::scene::ThisSlot(0, 1);
-    test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t*) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    const std::int32_t* const steps = g_protocolIdleSteps.get();
-    const std::int32_t* const delays = g_messageResendDelays.get();  // read past its end, as Update
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        auto* const p = reinterpret_cast<PlayerProtocol*>(initial.data());
-        const std::uint32_t now = rng.Next32();
-        p->sendQueue.length = rng.Chance(1, 2) ? 0 : 1 + rng.Below(3);
-        p->sentBlocks.count = rng.Chance(1, 2) ? 0 : rng.Next32();
-        p->pending.length = rng.Chance(1, 2) ? 0 : rng.Below(4);
-        p->pending.data = reinterpret_cast<unsigned*>(test::scene::ScenePtr(kIdsAt));
-        p->nextReceived = rng.Next32();
-        p->acknowledged = rng.Chance(2, 3) ? p->nextReceived + 1 : rng.Next32();
-        p->unk24c = rng.Below(7);
-        p->timer = now - Near(rng, static_cast<std::uint32_t>(steps[p->unk24c]));
-        p->timeout = rng.Chance(1, 2) ? now - p->timer - rng.Below(2) : rng.Next32();
-        p->state = static_cast<std::int32_t>(rng.Below(8));
-        p->closeRequested = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(rng.Next32());
-        p->stamp250 = rng.Below(2000);
-        p->sinceStamp.ms =
-            now - (rng.Chance(1, 2)
-                       ? Near(rng, p->stamp250)
-                       : Near(rng, rng.Chance(1, 2) ? 5000u : static_cast<std::uint32_t>(delays[p->unk24c])));
-        p->connection = reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::SceneAt(kConnectionAt));
-        const std::uint32_t vtable = test::scene::ThisVtableAddress();
-        std::memcpy(initial.data() + kConnectionAt, &vtable, 4);
-        for (std::uint32_t k = 0; k < 3; ++k) {
-            const std::uint32_t key = rng.Chance(1, 2) ? kFirstBlockKey : rng.Next32();
-            std::memcpy(initial.data() + kNodeAt + 0x40 * k - kNodeKeyOffset, &key, 4);
-        }
-        const std::uint32_t iterations = rng.Below(5);
-        const std::uint32_t elements = rng.Below(kElementsMax + 1);
-        const std::uint32_t clock = now - Near(rng, 0);
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        auto run = [&](UpdateFn f) {
-            g_calls = 0;
-            g_throwAt = throwAt;
-            g_iterations = iterations;
-            g_elements = elements;
-            g_clock = clock;
-            test::CalleeStubs stubs;
-            InstallStubs(stubs);
-            const void* fake = reinterpret_cast<const void*>(&FakeClock);
-            test::PatchBytes(g_importTimeGetTime.address(), &fake, sizeof(fake));
-            test::scene::Result result = test::scene::Run(initial.data(), options, [&] {
-                return f(reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(0)), nullptr, now);
-            }, &stubs);
-            test::UnpatchBytes(g_importTimeGetTime.address());
-            return result;
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "player protocol update", i)) {
-            return;
         }
     }
-}
+    if (stamp) {
+        sinceStamp.ms = now;
+    }
 
-// Wrong: a clock one millisecond later.
-std::uint32_t __fastcall WrongUpdate(PlayerProtocol* self, void* edx, std::uint32_t now) {
-    Lobby_CPlayerProtocol_Update(self, edx, now + 1);
-    return 0;
 }
-
-}  // namespace
-
-S3RE_TEST(LobbyProtocolUpdate_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(Original_Lobby_CPlayerProtocol_Update), test::AnyFunction(&Lobby_CPlayerProtocol_Update), 4000);
-}
-
-S3RE_TEST(LobbyProtocolUpdate_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_Lobby_CPlayerProtocol_Update), &WrongUpdate, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

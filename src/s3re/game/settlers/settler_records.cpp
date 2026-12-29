@@ -47,9 +47,7 @@
 #include "game/tables.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,7 +58,6 @@ namespace {
 
 using layout::Settler;
 
-constexpr std::uint32_t kSettlerBytes = sizeof(Settler);
 constexpr std::uint32_t kLastSettler = layout::kMaxSettler + 1;  // 0x7cff, never handed out
 constexpr std::uint8_t kFreeSettler = 0xff;
 
@@ -71,15 +68,11 @@ constexpr std::int32_t kAmazonSoldierHealthMalus = 20;
 // A new settler's counter: Random() & 31.
 constexpr std::uint32_t kCounterMask = 0x1f;
 
-CGameData* WorldAddress(CGameData* world) {
-    return world;
-}
-
 }  // namespace
 
 // Purpose: The health a new settler starts with, by its type (soldiers of one race start a little weaker).
-std::uint32_t __fastcall CGameData_SettlerStartHealth(CGameData* world, void*, std::uint32_t settler) {
-    const Settler& record = world->settlers[settler];
+std::uint32_t CGameData::SettlerStartHealth(std::uint32_t settler) {
+    const Settler& record = settlers[settler];
     const std::uint32_t type = Value(record.art);
     // The upper half of EAX: what the original's register held before the word load.
     std::uint32_t upper = (settler << 6) & 0xffff0000u;
@@ -96,10 +89,10 @@ std::uint32_t __fastcall CGameData_SettlerStartHealth(CGameData* world, void*, s
 
 // Purpose: Creates a new settler (or ship) of a type for a player on a tile: takes a free settler record,
 // fills in its starting values and puts it on the map.
-std::uint32_t __fastcall CGameData_CreateSettler(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
-                                                 std::uint32_t type, std::uint32_t player) {
+std::uint32_t CGameData::CreateSettler(std::uint32_t x, std::uint32_t y,
+                                       std::uint32_t type, std::uint32_t player) {
     std::uint32_t settler = 1;
-    while (world->settlers[settler].owner != kFreeSettler) {
+    while (settlers[settler].owner != kFreeSettler) {
         if (settler == kLastSettler) {
             return 0;
         }
@@ -108,20 +101,20 @@ std::uint32_t __fastcall CGameData_CreateSettler(CGameData* world, void*, std::u
     if (settler == kLastSettler) {
         return 0;
     }
-    if (settler > world->settler_high_water) {
-        world->settler_high_water = settler;
+    if (settler > settler_high_water) {
+        settler_high_water = settler;
     }
-    Settler& record = world->settlers[settler];
+    Settler& record = settlers[settler];
     // Low byte of the int32 player race.
-    record.race = world->players[player].race;
+    record.race = players[player].race;
     record.x = static_cast<std::uint16_t>(x);
     record.y = static_cast<std::uint16_t>(y);
     record.art = Truncated<SettlerType>(type);
-    record.health = static_cast<std::uint8_t>(CGameData_SettlerStartHealth(world, nullptr, settler));
+    record.health = static_cast<std::uint8_t>(SettlerStartHealth(settler));
     record.owner = static_cast<std::uint8_t>(player);
     record.job = SettlerJob::New;
-    record.direction = CGameData_RandomBelow6(world, nullptr);
-    record.counter = static_cast<std::uint16_t>(CGameData_Random(world, nullptr) & kCounterMask);
+    record.direction = RandomBelow6();
+    record.counter = static_cast<std::uint16_t>(Random() & kCounterMask);
     record.next = 0;
     record.prev = 0;
     // Bytes +0x15..+0x1a, in this order.
@@ -137,14 +130,14 @@ std::uint32_t __fastcall CGameData_CreateSettler(CGameData* world, void*, std::u
     record.flags = 0;
     record.path_mode = 0;
     // The original's 32-bit tile arithmetic (x, y are not range-checked).
-    TileAtOffset(world, TileOffset(x, y)).settler = static_cast<std::uint16_t>(settler);
+    TileAtOffset(this, TileOffset(x, y)).settler = static_cast<std::uint16_t>(settler);
     return settler;
 }
 
 // Purpose: Clears what a settler is doing (its job, its counter and the building it belongs to), probably
 // when it becomes idle.
-void __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t settler) {
-    Settler& record = world->settlers[settler];
+void CGameData::ClearSettlerJob(std::uint32_t settler) {
+    Settler& record = settlers[settler];
     record.job = SettlerJob::New;
     record.counter = 0;
     record.building = 0;
@@ -152,164 +145,24 @@ void __fastcall CGameData_ClearSettlerJob(CGameData* world, void*, std::uint32_t
 
 // Purpose: Gives a settler back the animation and counter it saved earlier (probably after an
 // interruption).
-void __fastcall CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler) {
-    Settler& record = world->settlers[settler];
+void CGameData::RestoreSettlerAnimation(std::uint32_t settler) {
+    Settler& record = settlers[settler];
     record.animation = record.saved_animation;
     record.counter = record.saved_counter;
 }
 
-using SettlerFn = decltype(&CGameData_SettlerStartHealth);
-S3RE_HOOK(0x00510470, CGameData_SettlerStartHealth, SettlerFn, Original_CGameData_SettlerStartHealth,
-          CGameData_SettlerStartHealth);
-using CreateSettlerFn = decltype(&CGameData_CreateSettler);
-S3RE_HOOK(0x0050c9e0, CGameData_CreateSettler, CreateSettlerFn, Original_CGameData_CreateSettler,
-          CGameData_CreateSettler);
-S3RE_HOOK(0x00510440, CGameData_ClearSettlerJob, decltype(&CGameData_ClearSettlerJob), Original_CGameData_ClearSettlerJob,
-          CGameData_ClearSettlerJob);
-S3RE_HOOK(0x0050e380, CGameData_RestoreSettlerAnimation, decltype(&CGameData_RestoreSettlerAnimation), Original_CGameData_RestoreSettlerAnimation,
-          CGameData_RestoreSettlerAnimation);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, settlers) + (kLastSettler + 1) * kSettlerBytes;
-
-std::uint32_t Relative(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    const std::uint32_t offset = value - reinterpret_cast<std::uintptr_t>(WorldAddress(world));
-    return offset < kTestWorld ? offset : value;
-}
-
-// Compares a settler function on random settlers: EAX (relative to the
-// world when it points into it) and the whole world every 256 cases.
-template <typename Setup>
-void CompareSettlerFn(test::Context& ctx, SettlerFn original, SettlerFn candidate, int cases, Setup setup) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t settler = ctx.rng().Below(kLastSettler + 1);
-        setup(worlds, settler);
-        const std::uint32_t expected = Relative(original(worlds.original(), nullptr, settler), worlds.original());
-        const std::uint32_t actual = Relative(candidate(worlds.ours(), nullptr, settler), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 256 == 255 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 255 before it): settler %u", i, settler);
-            return;
-        }
-    }
-}
-
-void SetUpHealthCase(test::Context& ctx, test::WorldPair& worlds, std::uint32_t settler) {
-    const auto race = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? Value(Race::Amazon) : ctx.rng().Below(256));
-    worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<Race>(race); });
-    const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(3, 4) ? ctx.rng().Below(0x50) : ctx.rng().Below(256));
-    worlds.Both([&](CGameData* w) { w->settlers[settler].art = static_cast<SettlerType>(type); });
-}
-
-// Wrong: no health malus for Amazons.
-std::uint32_t __fastcall WrongSettlerStartHealth(CGameData* world, void* edx, std::uint32_t settler) {
-    const std::uint8_t race = Value(world->settlers[settler].race);
-    world->settlers[settler].race = Race::Roman;
-    const std::uint32_t result = CGameData_SettlerStartHealth(world, edx, settler);
-    world->settlers[settler].race = static_cast<Race>(race);
-    return result;
-}
-
-// Settlers 1..first-1 in use, `first` free (sometimes 0x7cfe, 0x7cff or
-// none: all in use).
-void SetUpFreeSettler(test::Context& ctx, test::WorldPair& worlds) {
-    std::uint32_t first = 1 + ctx.rng().Below(200);
-    if (ctx.rng().Chance(1, 40)) {
-        static constexpr std::uint32_t kEdges[] = {kLastSettler - 1, kLastSettler, kLastSettler + 1};
-        first = kEdges[ctx.rng().Below(3)];
-    }
-    for (std::uint32_t s = 1; s < first && s <= kLastSettler; ++s) {
-        if (worlds.original()->settlers[s].owner == kFreeSettler) {
-            const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(20));
-            worlds.Both([&](CGameData* w) { w->settlers[s].owner = owner; });
-        }
-    }
-    if (first <= kLastSettler) {
-        worlds.Both([&](CGameData* w) { w->settlers[first].owner = kFreeSettler; });
-    }
-    const std::uint32_t mark = ctx.rng().Chance(1, 2) ? first - 1 + ctx.rng().Below(3) : ctx.rng().Next32();
-    worlds.Both([&](CGameData* w) { w->settler_high_water = mark; });
-}
-
-// Wrong: does not raise the high-water mark.
-std::uint32_t __fastcall WrongCreateSettler(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t type, std::uint32_t player) {
-    const std::uint32_t mark = world->settler_high_water;
-    const std::uint32_t result = CGameData_CreateSettler(world, edx, x, y, type, player);
-    world->settler_high_water = mark;
-    return result;
-}
-
-void CompareCreateSettler(test::Context& ctx, CreateSettlerFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        SetUpFreeSettler(ctx, worlds);
-        const std::uint32_t x = ctx.rng().Below(384);
-        const std::uint32_t y = ctx.rng().Below(384);
-        const std::uint32_t type = ctx.rng().Chance(3, 4) ? ctx.rng().Below(0x50) : ctx.rng().Next32();
-        const std::uint32_t player = ctx.rng().Below(20);
-        const auto race = static_cast<std::int32_t>(
-            ctx.rng().Chance(1, 2) ? Value(Race::Amazon)
-                                   : ctx.rng().Chance(1, 2) ? ctx.rng().Below(kRaces) : ctx.rng().Next32());
-        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
-        const std::uint32_t expected = Original_CGameData_CreateSettler(worlds.original(), nullptr, x, y, type, player);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y, type, player);
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): (%u, %u) type %u player %u", i, x, y,
-                     type, player);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_SettlerStartHealth_MatchesOriginal) {
-    CompareSettlerFn(ctx, Original_CGameData_SettlerStartHealth, &CGameData_SettlerStartHealth, 100000,
-                     [&](test::WorldPair& worlds, std::uint32_t settler) { SetUpHealthCase(ctx, worlds, settler); });
-}
-S3RE_TEST(CGameData_SettlerStartHealth_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSettlerFn(probe, Original_CGameData_SettlerStartHealth, &WrongSettlerStartHealth, 10000,
-                     [&](test::WorldPair& worlds, std::uint32_t settler) { SetUpHealthCase(probe, worlds, settler); });
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_CreateSettler_MatchesOriginal) {
-    CompareCreateSettler(ctx, &CGameData_CreateSettler, 2000);
-}
-S3RE_TEST(CGameData_CreateSettler_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareCreateSettler(probe, &WrongCreateSettler, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_ClearSettlerJob_MatchesOriginal) {
-    CompareSettlerFn(ctx, test::AnyFunction(Original_CGameData_ClearSettlerJob), test::AnyFunction(&CGameData_ClearSettlerJob), 20000,
-                     [](test::WorldPair&, std::uint32_t) {});
-}
-S3RE_TEST(CGameData_RestoreSettlerAnimation_MatchesOriginal) {
-    CompareSettlerFn(ctx, test::AnyFunction(Original_CGameData_RestoreSettlerAnimation), test::AnyFunction(&CGameData_RestoreSettlerAnimation), 20000,
-                     [](test::WorldPair&, std::uint32_t) {});
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00510470, CGameData::SettlerStartHealth);
+S3RE_METHOD(0x0050c9e0, CGameData::CreateSettler);
+S3RE_METHOD(0x00510440, CGameData::ClearSettlerJob);
+S3RE_METHOD(0x0050e380, CGameData::RestoreSettlerAnimation);
 
 // ---------------------------------------------------------------------------
 // Job helpers
 // ---------------------------------------------------------------------------
 
-using JobFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t job);
-
 // Purpose: Whether a settler's job is one of two (Nothing 1 or UnitIdle 55, 0x37) that are probably
 // "standing around" states, which the settler update and the path finder treat specially.
-std::uint32_t __fastcall CGameData_IsSettlerJob01Or37(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData::IsSettlerJob01Or37(std::uint32_t job) {
     // Full 32-bit compares; AL holds the result, the rest of EAX is the argument's.
     const bool idle = job == Value(SettlerJob::Nothing) || job == Value(SettlerJob::UnitIdle);
     return (job & 0xffffff00u) | (idle ? 1u : 0u);
@@ -317,7 +170,7 @@ std::uint32_t __fastcall CGameData_IsSettlerJob01Or37(CGameData*, void*, std::ui
 
 // Purpose: The job that follows job Nothing (StepAside) or UnitIdle (UnitWalk), probably when the settler
 // has to make room; 0 for other jobs.
-std::uint32_t __fastcall CGameData_JobAfter01Or37(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData::JobAfter01Or37(std::uint32_t job) {
     if (job == Value(SettlerJob::Nothing)) {
         return Value(SettlerJob::StepAside);
     }
@@ -327,44 +180,7 @@ std::uint32_t __fastcall CGameData_JobAfter01Or37(CGameData*, void*, std::uint32
     return 0;
 }
 
-S3RE_HOOK(0x004fa6b0, CGameData_IsSettlerJob01Or37, decltype(&CGameData_IsSettlerJob01Or37), Original_CGameData_IsSettlerJob01Or37,
-          CGameData_IsSettlerJob01Or37);
-S3RE_HOOK(0x004faa40, CGameData_JobAfter01Or37, decltype(&CGameData_JobAfter01Or37), Original_CGameData_JobAfter01Or37, CGameData_JobAfter01Or37);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Jobs 0..0x3ff and random 32-bit values; EAX must match exactly.
-void CompareJobFn(test::Context& ctx, JobFn original, JobFn candidate) {
-    for (std::uint32_t i = 0; i < 8192; ++i) {
-        const std::uint32_t job = i < 1024 ? i : (ctx.rng().Chance(1, 2) ? ctx.rng().Next32()
-                                                                            : (ctx.rng().Next32() & ~0xffu) | Value(SettlerJob::UnitIdle));
-        if (!S3RE_EXPECT_EQ(original(nullptr, nullptr, job), candidate(nullptr, nullptr, job))) {
-            ctx.Fail(__FILE__, __LINE__, "  job 0x%x", job);
-            return;
-        }
-    }
-}
-
-// Wrong: compares only the low byte.
-std::uint32_t __fastcall WrongIsSettlerJob01Or37(CGameData*, void*, std::uint32_t job) {
-    const std::uint32_t low = job & 0xff;
-    return (job & 0xffffff00u) | ((low == Value(SettlerJob::Nothing) || low == Value(SettlerJob::UnitIdle)) ? 1u : 0u);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_IsSettlerJob01Or37_MatchesOriginal) {
-    CompareJobFn(ctx, Original_CGameData_IsSettlerJob01Or37, &CGameData_IsSettlerJob01Or37);
-}
-S3RE_TEST(CGameData_IsSettlerJob01Or37_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareJobFn(probe, Original_CGameData_IsSettlerJob01Or37, &WrongIsSettlerJob01Or37);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_JobAfter01Or37_MatchesOriginal) {
-    CompareJobFn(ctx, Original_CGameData_JobAfter01Or37, &CGameData_JobAfter01Or37);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004fa6b0, CGameData::IsSettlerJob01Or37);
+S3RE_METHOD(0x004faa40, CGameData::JobAfter01Or37);
 
 }  // namespace s3re::game

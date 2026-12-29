@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(s3re::game::CGameStatsDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
-void __fastcall CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self, void* edx);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline s3re::game::CGameStatsDialog* CGameStatsDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00491820, CGameStatsDialog_Construct)(this, nullptr, graphicsData, mostDerived);
-}
-__forceinline void CGameStatsDialog::Destroy() {
-    return S3RE_CALL(0x00492270, CGameStatsDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
-}
 
 }  // namespace s3re::game

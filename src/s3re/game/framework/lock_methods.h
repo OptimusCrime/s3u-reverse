@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CLock* __fastcall Win32_CLock_Construct(s3re::game::framework::CLock* self, void* edx, s3re::game::framework::CCriticalSection* section);
-void __fastcall Win32_CLock_Destroy(s3re::game::framework::CLock* self, void* edx);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CLock* CLock::Lock(s3re::game::framework::CCriticalSection* section) {
-    return S3RE_CALL(0x0060da00, s3re::game::Win32_CLock_Construct)(this, nullptr, section);
-}
-__forceinline void CLock::Unlock() {
-    return S3RE_CALL(0x0060da20, s3re::game::Win32_CLock_Destroy)(this, nullptr);
-}
 
 }  // namespace s3re::game::framework

@@ -2,7 +2,7 @@
 
 // The lobby protocol's message classes: each is a CLMGeneric whose
 // constructor writes the message's fields. Real C++ virtual classes
-// (docs/virtual_classes_plan.md); none has a destructor of its own (they
+// (docs/history/virtual_classes_plan.md); none has a destructor of its own (they
 // share the original's slot 0, 0x49cb50). The hooked constructors are in
 // lobby_messages.cpp, protocol_messages.cpp, lobby_client_objects.cpp,
 // lobby_game_description.cpp and net_help_types.cpp.

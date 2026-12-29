@@ -110,61 +110,49 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 #include "msvc6/format.h"
-#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
-std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+// Our replacements called here.
+std::uint32_t AI_CountSitesOfType(const std::uint8_t* player, const std::uint8_t* type, const std::uint16_t* area);  // ai/ai_building_queries.cpp
+std::uint32_t AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a, std::uint32_t b);  // ai/ai_helpers.cpp
+std::uint32_t AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);  // ai/ai_helpers.cpp
+std::uint32_t AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 
 namespace {
 
 using B = BuildingType;
 using Agent = EconomyAgent;
 
-// Callees, called through their S3.EXE addresses (verified replacements;
-// the tests and emulator specs run the same callees for both sides).
-constexpr std::uintptr_t kRecordBestCandidate = 0x0058ec50;  // AI::RecordBestCandidate
-constexpr std::uintptr_t kCountBuildings = 0x0059dac0;       // AI_CountBuildings
-constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;      // AI_AreaGoodsAmount
-
 constexpr std::uint32_t kAnyPlace = 0xffffffff;  // the position arguments (-1, -1)
 constexpr std::size_t kStages = 4;               // population stages 0..3
 
 // Asks for a building type with a priority (the agent doesn't choose a place).
 void Request(B type, std::uint32_t priority) {
-    S3RE_CALL(kRecordBestCandidate, AI_RecordBestCandidate)(Value(type), priority, kAnyPlace, kAnyPlace);
+    AI_RecordBestCandidate(Value(type), priority, kAnyPlace, kAnyPlace);
 }
 
 // The computer player's finished buildings of a type in the agent's area
 // (AX of AI_CountBuildings).
 std::uint16_t FinishedInArea(const Agent& agent, B type) {
     return static_cast<std::uint16_t>(
-        S3RE_CALL(kCountBuildings, AI_CountBuildings)(g_aiPlayerNumber, Value(type), agent.area));
+        AI_CountBuildings(g_aiPlayerNumber, Value(type), agent.area));
 }
 
 // Units of a goods type on the piles of the agent's area.
 std::uint32_t GoodsInArea(const Agent& agent, Good good) {
     const std::uint8_t goods = Value(good);
-    return S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, &agent.area);
+    return AI_AreaGoodsAmount(&goods, &agent.area);
 }
 
 std::uint16_t PopulationStage(std::uint16_t population) {
@@ -260,99 +248,67 @@ void RequestMine(Agent& agent, B type, std::uint16_t supply, std::int32_t users,
 
 }  // namespace
 
-using ConditionFn = void(__fastcall*)(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderForester(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderFishery(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderFarm(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderMill(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderBakery(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderHospital(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderApiary(Agent* agent);
+void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent);
 
-void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* edx);
-void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* edx);
-
-S3RE_HOOK(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter, decltype(&T_ECONOMY_AGENT_ConsiderWoodcutter), Original_T_ECONOMY_AGENT_ConsiderWoodcutter,
-          T_ECONOMY_AGENT_ConsiderWoodcutter);
-S3RE_HOOK(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter, decltype(&T_ECONOMY_AGENT_ConsiderStonecutter), Original_T_ECONOMY_AGENT_ConsiderStonecutter,
-          T_ECONOMY_AGENT_ConsiderStonecutter);
-S3RE_HOOK(0x00568250, T_ECONOMY_AGENT_ConsiderSawmill, decltype(&T_ECONOMY_AGENT_ConsiderSawmill), Original_T_ECONOMY_AGENT_ConsiderSawmill,
-          T_ECONOMY_AGENT_ConsiderSawmill);
-S3RE_HOOK(0x005682b0, T_ECONOMY_AGENT_ConsiderForester, decltype(&T_ECONOMY_AGENT_ConsiderForester), Original_T_ECONOMY_AGENT_ConsiderForester,
-          T_ECONOMY_AGENT_ConsiderForester);
-S3RE_HOOK(0x00568bc0, T_ECONOMY_AGENT_ConsiderCoalMine, decltype(&T_ECONOMY_AGENT_ConsiderCoalMine), Original_T_ECONOMY_AGENT_ConsiderCoalMine,
-          T_ECONOMY_AGENT_ConsiderCoalMine);
-S3RE_HOOK(0x00568d80, T_ECONOMY_AGENT_ConsiderIronMine, decltype(&T_ECONOMY_AGENT_ConsiderIronMine), Original_T_ECONOMY_AGENT_ConsiderIronMine,
-          T_ECONOMY_AGENT_ConsiderIronMine);
-S3RE_HOOK(0x00568f40, T_ECONOMY_AGENT_ConsiderIronSmelter, decltype(&T_ECONOMY_AGENT_ConsiderIronSmelter), Original_T_ECONOMY_AGENT_ConsiderIronSmelter,
-          T_ECONOMY_AGENT_ConsiderIronSmelter);
-S3RE_HOOK(0x00569160, T_ECONOMY_AGENT_ConsiderToolsmith, decltype(&T_ECONOMY_AGENT_ConsiderToolsmith), Original_T_ECONOMY_AGENT_ConsiderToolsmith,
-          T_ECONOMY_AGENT_ConsiderToolsmith);
-S3RE_HOOK(0x005691b0, T_ECONOMY_AGENT_ConsiderWeaponsmith, decltype(&T_ECONOMY_AGENT_ConsiderWeaponsmith), Original_T_ECONOMY_AGENT_ConsiderWeaponsmith,
-          T_ECONOMY_AGENT_ConsiderWeaponsmith);
-S3RE_HOOK(0x00569330, T_ECONOMY_AGENT_ConsiderRiceFarm, decltype(&T_ECONOMY_AGENT_ConsiderRiceFarm), Original_T_ECONOMY_AGENT_ConsiderRiceFarm,
-          T_ECONOMY_AGENT_ConsiderRiceFarm);
-S3RE_HOOK(0x005693c0, T_ECONOMY_AGENT_ConsiderFishery, decltype(&T_ECONOMY_AGENT_ConsiderFishery), Original_T_ECONOMY_AGENT_ConsiderFishery,
-          T_ECONOMY_AGENT_ConsiderFishery);
-S3RE_HOOK(0x00569430, T_ECONOMY_AGENT_ConsiderFarm, decltype(&T_ECONOMY_AGENT_ConsiderFarm), Original_T_ECONOMY_AGENT_ConsiderFarm,
-          T_ECONOMY_AGENT_ConsiderFarm);
-S3RE_HOOK(0x00569490, T_ECONOMY_AGENT_ConsiderMill, decltype(&T_ECONOMY_AGENT_ConsiderMill), Original_T_ECONOMY_AGENT_ConsiderMill,
-          T_ECONOMY_AGENT_ConsiderMill);
-S3RE_HOOK(0x005694f0, T_ECONOMY_AGENT_ConsiderBakery, decltype(&T_ECONOMY_AGENT_ConsiderBakery), Original_T_ECONOMY_AGENT_ConsiderBakery,
-          T_ECONOMY_AGENT_ConsiderBakery);
-S3RE_HOOK(0x00569520, T_ECONOMY_AGENT_ConsiderPigFarm, decltype(&T_ECONOMY_AGENT_ConsiderPigFarm), Original_T_ECONOMY_AGENT_ConsiderPigFarm,
-          T_ECONOMY_AGENT_ConsiderPigFarm);
-S3RE_HOOK(0x00569590, T_ECONOMY_AGENT_ConsiderSlaughterhouse, decltype(&T_ECONOMY_AGENT_ConsiderSlaughterhouse), Original_T_ECONOMY_AGENT_ConsiderSlaughterhouse,
-          T_ECONOMY_AGENT_ConsiderSlaughterhouse);
-S3RE_HOOK(0x005695e0, T_ECONOMY_AGENT_ConsiderWaterworks, decltype(&T_ECONOMY_AGENT_ConsiderWaterworks), Original_T_ECONOMY_AGENT_ConsiderWaterworks,
-          T_ECONOMY_AGENT_ConsiderWaterworks);
-S3RE_HOOK(0x00569640, T_ECONOMY_AGENT_ConsiderBarracks, decltype(&T_ECONOMY_AGENT_ConsiderBarracks), Original_T_ECONOMY_AGENT_ConsiderBarracks,
-          T_ECONOMY_AGENT_ConsiderBarracks);
-S3RE_HOOK(0x005696d0, T_ECONOMY_AGENT_ConsiderGoldMine, decltype(&T_ECONOMY_AGENT_ConsiderGoldMine), Original_T_ECONOMY_AGENT_ConsiderGoldMine,
-          T_ECONOMY_AGENT_ConsiderGoldMine);
-S3RE_HOOK(0x00569860, T_ECONOMY_AGENT_ConsiderGoldSmelter, decltype(&T_ECONOMY_AGENT_ConsiderGoldSmelter), Original_T_ECONOMY_AGENT_ConsiderGoldSmelter,
-          T_ECONOMY_AGENT_ConsiderGoldSmelter);
-S3RE_HOOK(0x00569900, T_ECONOMY_AGENT_ConsiderStorehouse, decltype(&T_ECONOMY_AGENT_ConsiderStorehouse), Original_T_ECONOMY_AGENT_ConsiderStorehouse,
-          T_ECONOMY_AGENT_ConsiderStorehouse);
-S3RE_HOOK(0x005699d0, T_ECONOMY_AGENT_ConsiderHospital, decltype(&T_ECONOMY_AGENT_ConsiderHospital), Original_T_ECONOMY_AGENT_ConsiderHospital,
-          T_ECONOMY_AGENT_ConsiderHospital);
-S3RE_HOOK(0x00569a00, T_ECONOMY_AGENT_ConsiderGemMine, decltype(&T_ECONOMY_AGENT_ConsiderGemMine), Original_T_ECONOMY_AGENT_ConsiderGemMine,
-          T_ECONOMY_AGENT_ConsiderGemMine);
-S3RE_HOOK(0x00569a30, T_ECONOMY_AGENT_ConsiderSulfurMine, decltype(&T_ECONOMY_AGENT_ConsiderSulfurMine), Original_T_ECONOMY_AGENT_ConsiderSulfurMine,
-          T_ECONOMY_AGENT_ConsiderSulfurMine);
-S3RE_HOOK(0x00569aa0, T_ECONOMY_AGENT_ConsiderPowderMaker, decltype(&T_ECONOMY_AGENT_ConsiderPowderMaker), Original_T_ECONOMY_AGENT_ConsiderPowderMaker,
-          T_ECONOMY_AGENT_ConsiderPowderMaker);
-S3RE_HOOK(0x00569b00, T_ECONOMY_AGENT_ConsiderCharcoalBurner, decltype(&T_ECONOMY_AGENT_ConsiderCharcoalBurner), Original_T_ECONOMY_AGENT_ConsiderCharcoalBurner,
-          T_ECONOMY_AGENT_ConsiderCharcoalBurner);
-S3RE_HOOK(0x00569b30, T_ECONOMY_AGENT_ConsiderSmallTemple, decltype(&T_ECONOMY_AGENT_ConsiderSmallTemple), Original_T_ECONOMY_AGENT_ConsiderSmallTemple,
-          T_ECONOMY_AGENT_ConsiderSmallTemple);
-S3RE_HOOK(0x00569c00, T_ECONOMY_AGENT_ConsiderLargeTemple, decltype(&T_ECONOMY_AGENT_ConsiderLargeTemple), Original_T_ECONOMY_AGENT_ConsiderLargeTemple,
-          T_ECONOMY_AGENT_ConsiderLargeTemple);
-S3RE_HOOK(0x00569c90, T_ECONOMY_AGENT_ConsiderApiary, decltype(&T_ECONOMY_AGENT_ConsiderApiary), Original_T_ECONOMY_AGENT_ConsiderApiary,
-          T_ECONOMY_AGENT_ConsiderApiary);
-S3RE_HOOK(0x00569d20, T_ECONOMY_AGENT_ConsiderDrinkBuilding, decltype(&T_ECONOMY_AGENT_ConsiderDrinkBuilding), Original_T_ECONOMY_AGENT_ConsiderDrinkBuilding,
-          T_ECONOMY_AGENT_ConsiderDrinkBuilding);
+S3RE_FUNCTION(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter);
+S3RE_FUNCTION(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter);
+S3RE_FUNCTION(0x00568250, T_ECONOMY_AGENT_ConsiderSawmill);
+S3RE_FUNCTION(0x005682b0, T_ECONOMY_AGENT_ConsiderForester);
+S3RE_FUNCTION(0x00568bc0, T_ECONOMY_AGENT_ConsiderCoalMine);
+S3RE_FUNCTION(0x00568d80, T_ECONOMY_AGENT_ConsiderIronMine);
+S3RE_FUNCTION(0x00568f40, T_ECONOMY_AGENT_ConsiderIronSmelter);
+S3RE_FUNCTION(0x00569160, T_ECONOMY_AGENT_ConsiderToolsmith);
+S3RE_FUNCTION(0x005691b0, T_ECONOMY_AGENT_ConsiderWeaponsmith);
+S3RE_FUNCTION(0x00569330, T_ECONOMY_AGENT_ConsiderRiceFarm);
+S3RE_FUNCTION(0x005693c0, T_ECONOMY_AGENT_ConsiderFishery);
+S3RE_FUNCTION(0x00569430, T_ECONOMY_AGENT_ConsiderFarm);
+S3RE_FUNCTION(0x00569490, T_ECONOMY_AGENT_ConsiderMill);
+S3RE_FUNCTION(0x005694f0, T_ECONOMY_AGENT_ConsiderBakery);
+S3RE_FUNCTION(0x00569520, T_ECONOMY_AGENT_ConsiderPigFarm);
+S3RE_FUNCTION(0x00569590, T_ECONOMY_AGENT_ConsiderSlaughterhouse);
+S3RE_FUNCTION(0x005695e0, T_ECONOMY_AGENT_ConsiderWaterworks);
+S3RE_FUNCTION(0x00569640, T_ECONOMY_AGENT_ConsiderBarracks);
+S3RE_FUNCTION(0x005696d0, T_ECONOMY_AGENT_ConsiderGoldMine);
+S3RE_FUNCTION(0x00569860, T_ECONOMY_AGENT_ConsiderGoldSmelter);
+S3RE_FUNCTION(0x00569900, T_ECONOMY_AGENT_ConsiderStorehouse);
+S3RE_FUNCTION(0x005699d0, T_ECONOMY_AGENT_ConsiderHospital);
+S3RE_FUNCTION(0x00569a00, T_ECONOMY_AGENT_ConsiderGemMine);
+S3RE_FUNCTION(0x00569a30, T_ECONOMY_AGENT_ConsiderSulfurMine);
+S3RE_FUNCTION(0x00569aa0, T_ECONOMY_AGENT_ConsiderPowderMaker);
+S3RE_FUNCTION(0x00569b00, T_ECONOMY_AGENT_ConsiderCharcoalBurner);
+S3RE_FUNCTION(0x00569b30, T_ECONOMY_AGENT_ConsiderSmallTemple);
+S3RE_FUNCTION(0x00569c00, T_ECONOMY_AGENT_ConsiderLargeTemple);
+S3RE_FUNCTION(0x00569c90, T_ECONOMY_AGENT_ConsiderApiary);
+S3RE_FUNCTION(0x00569d20, T_ECONOMY_AGENT_ConsiderDrinkBuilding);
 
 namespace {
 
@@ -425,7 +381,7 @@ void ConsiderCutters(Agent& agent, B type, const CutterCurves& curves, std::uint
 
 // Purpose: Asks for woodcutters by the population (per race and stage) and
 // by the wood in stock.
-void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent) {
     const CutterCurves curves{g_aiWoodcutterSlopes.get(), &g_aiWantedWoodcutters.get()[0][0],
                               &g_aiWantedWoodStock.get()[0][0], Race::Asian, true};
     ConsiderCutters(*agent, B::Woodcutter, curves, agent->woodcutters, agent->boards + agent->logs);
@@ -433,7 +389,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(Agent* agent, void* /*edx*/) 
 
 // Purpose: Asks for a stonecutter (at once if the area has none), else by
 // the population (per race and stage) and by the stones in stock.
-void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent) {
     if (agent->stonecutters == 0) {
         Request(B::Stonecutter, 65000);
         return;
@@ -446,7 +402,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(Agent* agent, void* /*edx*/)
 
 // Purpose: Asks for a sawmill when the area has none or too few for its
 // woodcutters (one per three).
-void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent) {
     if (agent->sawmills == 0) {
         Request(B::Sawmill, 65000);
         return;
@@ -456,9 +412,12 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(Agent* agent, void* /*edx*/) {
     }
 }
 
+// What the original's leftover address is as a number: large.
+constexpr std::int32_t kAddressAsSurplus = 1000000;
+
 // Purpose: Asks for a forester, the more urgently the more the woodcutters
 // outnumber the foresters (and the less wood is in stock).
-void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderForester(Agent* agent) {
     const std::int32_t woodcutters = agent->woodcutters;
     const std::int32_t foresters = agent->foresters;
     std::int32_t surplus;
@@ -468,9 +427,9 @@ void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
     case Race::Asian:
     case Race::Amazon: surplus = (woodcutters - 2 * foresters) * 100; break;
     default:
-        // Quirk: past the jump table the original reads its stack slot that
-        // holds the pushed ECX, i.e. it grades the agent's address.
-        surplus = static_cast<std::int32_t>(msvc6::PointerLeftover(agent));
+        // Quirk (no such race): the original grades the agent's address, which is
+        // more than any threshold below.
+        surplus = kAddressAsSurplus;
         break;
     }
     if (static_cast<std::uint32_t>(agent->race) <= 3) {
@@ -496,7 +455,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for coal mines, the more urgently the fewer there are for
 // the population and the less coal is left for the smelters and smiths.
-void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent) {
     // The gold mine tables serve all mines.
     const std::uint32_t wanted =
         WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
@@ -508,7 +467,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for iron mines, the more urgently the fewer there are for
 // the population and the less iron is left for the smiths.
-void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent) {
     agent->ore = static_cast<std::uint16_t>(GoodsInArea(*agent, Good::Iron));
     const std::uint32_t wanted =
         WantedForPopulation(*agent, g_aiWantedGoldMineSlopes.get(), g_aiWantedGoldMines.get());
@@ -519,7 +478,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for iron smelters once coal and iron ore are there: the
 // first at once, more by the population and by the number of smiths.
-void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent) {
     constexpr std::uint16_t kEnoughStock = 10;
     const auto ore = static_cast<std::uint16_t>(GoodsInArea(*agent, Good::IronOre));
     agent->ore = ore;
@@ -555,7 +514,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* /*edx*/)
 
 // Purpose: Asks for the first toolsmith once coal and iron are available
 // (and none is already being built).
-void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent) {
     if (g_aiPlayerData.get()->value.best[kOrderedCandidates + Value(B::Toolsmith)].score != 0 ||
         agent->toolsmiths != 0) {
         return;
@@ -571,7 +530,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for weaponsmiths: the first once coal, iron and a
 // toolsmith are there, more as the population grows.
-void __fastcall T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderWeaponsmith(Agent* agent) {
     if (agent->coal_mines == 0 && agent->coal == 0) {
         return;
     }
@@ -623,7 +582,7 @@ bool WantsMore(Crowd crowd, std::uint16_t have, const std::uint16_t (&limits)[3]
 }  // namespace
 
 // Purpose: Asks for rice farms (Asian) as the population grows: up to 6.
-void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent) {
     std::size_t level = 0;
     if (WantsMore(CrowdOf(agent->population), agent->rice_farms, {6, 4, 2}, &level)) {
         Request(B::RiceFarm, 35000);
@@ -631,7 +590,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for apiaries (Amazon) as the population grows: up to 6.
-void __fastcall T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderApiary(Agent* agent) {
     std::size_t level = 0;
     if (WantsMore(CrowdOf(agent->population), agent->apiaries, {6, 4, 2}, &level)) {
         Request(B::Apiary, 35000);
@@ -641,7 +600,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderApiary(Agent* agent, void* /*edx*/) {
 // Purpose: Asks for the race's drink building (wine, beer, rice liquor,
 // mead; the offerings for the temples) as the population grows, when the
 // farms that feed it are there.
-void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent) {
     constexpr std::uint32_t kPriorities[3] = {15000, 25000, 35000};
     const Crowd crowd = CrowdOf(agent->population);
     std::size_t level = 0;
@@ -678,7 +637,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*
 
 // Purpose: Asks for fisheries (food for the mines): one at least, then one
 // per two mines.
-void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderFishery(Agent* agent) {
     if (g_aiPlayerData.get()->value.site_trees[kFishSiteTree].size == 0) {
         return;
     }
@@ -692,7 +651,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for farms (grain for the mines' food): one per three mines.
-void __fastcall T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderFarm(Agent* agent) {
     const std::int32_t mines =
         agent->gem_mines + agent->sulfur_mines + agent->gold_mines + agent->iron_mines + agent->coal_mines;
     if ((mines + 1) / 3 - agent->farms > 0) {
@@ -702,7 +661,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderFarm(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a mill when the area's farms have grain left over
 // (more finished farms than buildings that use grain).
-void __fastcall T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderMill(Agent* agent) {
     const std::int32_t farms = FinishedInArea(*agent, B::Farm);
     if (farms - agent->donkey_farms - agent->breweries - agent->pig_farms - agent->mills > 0) {
         Request(B::Mill, 25000);
@@ -710,7 +669,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderMill(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for bakeries: two per mill.
-void __fastcall T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderBakery(Agent* agent) {
     if (2 * agent->mills - agent->bakeries > 0) {
         Request(B::Bakery, 20000);
     }
@@ -718,7 +677,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBakery(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a pig farm when there are iron mines to feed and the
 // area's farms have grain left over (a pig farm counts twice).
-void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent) {
     if (agent->iron_mines == 0) {
         return;
     }
@@ -729,7 +688,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(Agent* agent, void* /*edx*/) {
 }
 
 // Purpose: Asks for slaughterhouses: one per two finished pig farms.
-void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent) {
     const std::int32_t pigFarms = FinishedInArea(*agent, B::PigFarm);
     if ((pigFarms + 1) / 2 - agent->slaughterhouses > 0) {
         Request(B::Slaughterhouse, 30000);
@@ -737,7 +696,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(Agent* agent, void* /*edx
 }
 
 // Purpose: Asks for waterworks: one per two buildings that use water.
-void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent) {
     const std::int32_t users =
         agent->meaderies + agent->donkey_farms + agent->breweries + agent->pig_farms + agent->bakeries;
     if ((users + 1) / 2 - agent->waterworks > 0) {
@@ -747,7 +706,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(Agent* agent, void* /*edx*/) 
 
 // Purpose: Asks for barracks: one per three weaponsmiths, or the first one
 // once more than 5 weapons of a kind lie in stock.
-void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent) {
     constexpr std::uint32_t kWeaponsInStock = 5;
     if ((agent->weaponsmiths + 2) / 3 - agent->barracks <= 0) {
         if (agent->barracks != 0) {
@@ -763,7 +722,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for gold mines once the military economy runs (barracks,
 // coal and iron mines), more as the population grows.
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent) {
     if (agent->barracks == 0 || agent->coal_mines == 0 || agent->iron_mines == 0) {
         return;
     }
@@ -783,7 +742,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for gold smelters when iron smelting runs and coal and gold
 // are there: the first, then one per three gold mines.
-void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent) {
     if (agent->iron_smelters == 0) {
         return;
     }
@@ -808,7 +767,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* /*edx*/)
 // Purpose: Asks for a storehouse: the first one once the economy has
 // valuable goods (gold, gems, weapons), another when the area's
 // storehouses have few piles.
-void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent) {
     constexpr std::uint16_t kFewPiles = 3;
     const std::uint16_t storehouses = g_aiPlayerData.get()->value.building_counts[Value(B::Storehouse)];
     const std::uint16_t finished = FinishedInArea(*agent, B::Storehouse);
@@ -836,7 +795,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) 
 }
 
 // Purpose: Asks for a hospital once there are barracks.
-void __fastcall T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderHospital(Agent* agent) {
     if (agent->hospitals == 0 && agent->barracks != 0) {
         Request(B::Hospital, 20000);
     }
@@ -844,7 +803,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderHospital(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for a gem mine once barracks, coal and iron mines are
 // there.
-void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent) {
     if (agent->barracks != 0 && agent->coal_mines != 0 && agent->iron_mines != 0) {
         Request(B::GemMine, 20000);
     }
@@ -852,7 +811,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(Agent* agent, void* /*edx*/) {
 
 // Purpose: Asks for sulfur mines (Asian: two per cannon workshop; Amazon:
 // two per laboratory).
-void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent) {
     switch (agent->race) {
     case Race::Asian:
         if (2 * agent->war_workshops - agent->sulfur_mines > 0) {
@@ -870,7 +829,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(Agent* agent, void* /*edx*/) 
 
 // Purpose: Asks for powder makers (Asian; gunpowder for the cannons): one
 // per two cannon workshops, when sulfur and coal are there.
-void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent) {
     if (agent->race != Race::Asian) {
         return;
     }
@@ -890,7 +849,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(Agent* agent, void* /*edx*/)
 }
 
 // Purpose: Asks for a charcoal burner when logs pile up and coal is short.
-void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent) {
     constexpr std::uint16_t kManyLogs = 50;
     constexpr std::uint16_t kLittleCoal = 20;
     if (agent->logs > kManyLogs && agent->coal < kLittleCoal) {
@@ -900,7 +859,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(Agent* agent, void* /*edx
 
 // Purpose: Asks for the race's small temple: one per drink building (whose
 // drink is its offering).
-void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent) {
     const std::int32_t temples = agent->small_temples;
     switch (agent->race) {
     case Race::Roman:
@@ -927,7 +886,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(Agent* agent, void* /*edx*/)
 }
 
 // Purpose: Asks for the race's large temple once a small one stands.
-void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent) {
     if (agent->small_temples == 0 || agent->large_temples != 0) {
         return;
     }
@@ -943,397 +902,16 @@ void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/)
     }
 }
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Both sides get the same random agent (0xa0 bytes plus guard bytes), the
-// same random AiAreaNode (g_aiPlayerData) and a world pair (g_aiWorld)
-// with a few buildings for AI_CountBuildings and short pile lists in the
-// agent's area for AI_AreaGoodsAmount and the storehouse count. The
-// callees are the hooked S3.EXE addresses for both sides.
-
-namespace {
-
-constexpr std::size_t kConditions = 30;
-constexpr std::size_t kAgentBytes = sizeof(Agent) + 16;
-constexpr std::size_t kDataBytes = sizeof(AiAreaNode);
-constexpr std::uint32_t kMapSize = 400;
-
-struct Conditions {
-    ConditionFn fn[kConditions];
-};
-
-Conditions OriginalConditions() {
-    return {{Original_T_ECONOMY_AGENT_ConsiderSawmill,       Original_T_ECONOMY_AGENT_ConsiderForester,
-             Original_T_ECONOMY_AGENT_ConsiderToolsmith,     Original_T_ECONOMY_AGENT_ConsiderWeaponsmith,
-             Original_T_ECONOMY_AGENT_ConsiderRiceFarm,      Original_T_ECONOMY_AGENT_ConsiderFishery,
-             Original_T_ECONOMY_AGENT_ConsiderFarm,          Original_T_ECONOMY_AGENT_ConsiderMill,
-             Original_T_ECONOMY_AGENT_ConsiderBakery,        Original_T_ECONOMY_AGENT_ConsiderPigFarm,
-             Original_T_ECONOMY_AGENT_ConsiderSlaughterhouse, Original_T_ECONOMY_AGENT_ConsiderWaterworks,
-             Original_T_ECONOMY_AGENT_ConsiderBarracks,      Original_T_ECONOMY_AGENT_ConsiderGoldMine,
-             Original_T_ECONOMY_AGENT_ConsiderGoldSmelter,   Original_T_ECONOMY_AGENT_ConsiderStorehouse,
-             Original_T_ECONOMY_AGENT_ConsiderHospital,      Original_T_ECONOMY_AGENT_ConsiderGemMine,
-             Original_T_ECONOMY_AGENT_ConsiderSulfurMine,    Original_T_ECONOMY_AGENT_ConsiderPowderMaker,
-             Original_T_ECONOMY_AGENT_ConsiderCharcoalBurner, Original_T_ECONOMY_AGENT_ConsiderSmallTemple,
-             Original_T_ECONOMY_AGENT_ConsiderLargeTemple,   Original_T_ECONOMY_AGENT_ConsiderApiary,
-             Original_T_ECONOMY_AGENT_ConsiderDrinkBuilding, Original_T_ECONOMY_AGENT_ConsiderCoalMine,
-             Original_T_ECONOMY_AGENT_ConsiderIronMine,      Original_T_ECONOMY_AGENT_ConsiderIronSmelter,
-             Original_T_ECONOMY_AGENT_ConsiderWoodcutter,    Original_T_ECONOMY_AGENT_ConsiderStonecutter}};
-}
-
-Conditions OurConditions() {
-    return {{&T_ECONOMY_AGENT_ConsiderSawmill,       &T_ECONOMY_AGENT_ConsiderForester,
-             &T_ECONOMY_AGENT_ConsiderToolsmith,     &T_ECONOMY_AGENT_ConsiderWeaponsmith,
-             &T_ECONOMY_AGENT_ConsiderRiceFarm,      &T_ECONOMY_AGENT_ConsiderFishery,
-             &T_ECONOMY_AGENT_ConsiderFarm,          &T_ECONOMY_AGENT_ConsiderMill,
-             &T_ECONOMY_AGENT_ConsiderBakery,        &T_ECONOMY_AGENT_ConsiderPigFarm,
-             &T_ECONOMY_AGENT_ConsiderSlaughterhouse, &T_ECONOMY_AGENT_ConsiderWaterworks,
-             &T_ECONOMY_AGENT_ConsiderBarracks,      &T_ECONOMY_AGENT_ConsiderGoldMine,
-             &T_ECONOMY_AGENT_ConsiderGoldSmelter,   &T_ECONOMY_AGENT_ConsiderStorehouse,
-             &T_ECONOMY_AGENT_ConsiderHospital,      &T_ECONOMY_AGENT_ConsiderGemMine,
-             &T_ECONOMY_AGENT_ConsiderSulfurMine,    &T_ECONOMY_AGENT_ConsiderPowderMaker,
-             &T_ECONOMY_AGENT_ConsiderCharcoalBurner, &T_ECONOMY_AGENT_ConsiderSmallTemple,
-             &T_ECONOMY_AGENT_ConsiderLargeTemple,   &T_ECONOMY_AGENT_ConsiderApiary,
-             &T_ECONOMY_AGENT_ConsiderDrinkBuilding, &T_ECONOMY_AGENT_ConsiderCoalMine,
-             &T_ECONOMY_AGENT_ConsiderIronMine,      &T_ECONOMY_AGENT_ConsiderIronSmelter,
-             &T_ECONOMY_AGENT_ConsiderWoodcutter,    &T_ECONOMY_AGENT_ConsiderStonecutter}};
-}
-
-struct SavedState {
-    CGameData* world = g_aiWorld;
-    AiAreaNode* data = g_aiPlayerData;
-    std::uint8_t number = g_aiPlayerNumber;
-    std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    float weaponsmithSlopes[kStages];
-    float goldMineSlopes[kStages];
-    float stonecutterSlopes[8][kStages];
-    float woodcutterSlopes[8][kStages];
-    SavedState() {
-        std::memcpy(weaponsmithSlopes, g_aiWantedWeaponsmithSlopes.get(), sizeof(weaponsmithSlopes));
-        std::memcpy(goldMineSlopes, g_aiWantedGoldMineSlopes.get(), sizeof(goldMineSlopes));
-        std::memcpy(stonecutterSlopes, g_aiStonecutterSlopes.get(), sizeof(stonecutterSlopes));
-        std::memcpy(woodcutterSlopes, g_aiWoodcutterSlopes.get(), sizeof(woodcutterSlopes));
-    }
-    ~SavedState() {
-        g_aiWorld = world;
-        g_aiPlayerData = data;
-        g_aiPlayerNumber = number;
-        g_aiMapSizeX = sizeX;
-        g_aiMapSizeY = sizeY;
-        std::memcpy(g_aiWantedWeaponsmithSlopes.get(), weaponsmithSlopes, sizeof(weaponsmithSlopes));
-        std::memcpy(g_aiWantedGoldMineSlopes.get(), goldMineSlopes, sizeof(goldMineSlopes));
-        std::memcpy(g_aiStonecutterSlopes.get(), stonecutterSlopes, sizeof(stonecutterSlopes));
-        std::memcpy(g_aiWoodcutterSlopes.get(), woodcutterSlopes, sizeof(woodcutterSlopes));
-    }
-};
-
-std::uint16_t SmallCount(test::Rng& rng) {
-    if (rng.Chance(1, 3)) {
-        return 0;
-    }
-    return static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() : rng.Below(9));
-}
-
-// A chain of `length` distinct piles starting at pile ids from `base` (each
-// list its own range, as the lists share Pile::next); returns the head.
-std::uint16_t BuildChain(test::Context& ctx, test::WorldPair& worlds, std::uint32_t base, int length,
-                         bool storehouseKinds) {
-    std::uint16_t next = 0;
-    const std::uint32_t stride = 1 + ctx.rng().Below(3);
-    for (int k = 0; k < length; ++k) {
-        const auto pile = static_cast<std::uint16_t>(base + static_cast<std::uint32_t>(k) * stride);
-        const auto amount = static_cast<std::uint8_t>(ctx.rng().Below(5));
-        const auto art = static_cast<std::uint8_t>(storehouseKinds && ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(256));
-        worlds.Both([&](CGameData* w) {
-            w->piles[pile].next = next;
-            w->piles[pile].amount = amount;
-            w->piles[pile].art = static_cast<PileKind>(art);
-        });
-        next = pile;
-    }
-    return next;
-}
-
-constexpr std::uint16_t kAreas = 4;  // the agent's area is one of 0..3
-
-void SetUpWorld(test::Context& ctx, test::WorldPair& worlds) {
-    // Buildings for AI_CountBuildings: players 0..2, the types the
-    // conditions count, on the AI's 400 x 400 map.
-    constexpr std::uint8_t kTypes[] = {Value(B::Toolsmith), Value(B::Farm), Value(B::PigFarm), Value(B::Storehouse)};
-    const std::uint32_t count = ctx.rng().Below(40);
-    worlds.Both([&](CGameData* w) { w->building_high_water = count; });
-    for (std::uint32_t id = 1; id <= count; ++id) {
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 6) ? 0xff : ctx.rng().Below(3));
-        const std::uint8_t art = kTypes[ctx.rng().Below(4)];
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(1, 4));
-        const auto x = static_cast<std::uint16_t>(ctx.rng().Below(kMapSize));
-        const auto y = static_cast<std::uint16_t>(ctx.rng().Below(kMapSize));
-        const auto tileArea = static_cast<std::uint16_t>(ctx.rng().Below(kAreas));
-        worlds.Both([&](CGameData* w) {
-            layout::Building& record = w->buildings[id];
-            record.owner = owner;
-            record.art = static_cast<BuildingType>(art);
-            record.buildup = buildup;
-            record.door_x = x;
-            record.door_y = y;
-            w->tiles[x][y].area = tileArea;
-        });
-    }
-    // Pile lists of each area: goods 6, 7, 11 and 18..20, and the area's
-    // own list.
-    constexpr Good kGoods[] = {Good::GoldOre, Good::Sword, Good::Bow, Good::Spear, Good::IronOre, Good::Iron};
-    std::uint32_t base = 1 + ctx.rng().Below(1000);
-    for (std::uint16_t area = 0; area < kAreas; ++area) {
-        for (Good good : kGoods) {
-            const std::uint16_t head = BuildChain(ctx, worlds, base, static_cast<int>(ctx.rng().Below(9)), false);
-            worlds.Both([&](CGameData* w) { w->areas[area].piles_by_goods[Value(good)] = head; });
-            base += 40;
-        }
-        const std::uint16_t head = BuildChain(ctx, worlds, base, static_cast<int>(ctx.rng().Below(8)), true);
-        worlds.Both([&](CGameData* w) { w->areas[area].pile_list = head; });
-        base += 40;
-    }
-}
-
-void RandomAgent(test::Context& ctx, std::uint8_t* bytes, std::uint16_t area) {
-    ctx.rng().Fill(bytes, kAgentBytes);
-    auto* agent = reinterpret_cast<Agent*>(bytes);
-    agent->race = static_cast<Race>(ctx.rng().Chance(1, 12) ? ctx.rng().Next32() : ctx.rng().Below(4));
-    agent->area = area;
-    // Counts and stocks: mostly small, often 0.
-    for (std::size_t offset = offsetof(Agent, logs); offset < sizeof(Agent); offset += 2) {
-        const std::uint16_t value = SmallCount(ctx.rng());
-        std::memcpy(bytes + offset, &value, 2);
-    }
-    if (ctx.rng().Chance(1, 4)) {
-        agent->logs = static_cast<std::uint16_t>(ctx.rng().Below(100));
-        agent->coal = static_cast<std::uint16_t>(ctx.rng().Below(40));
-        agent->iron = static_cast<std::uint16_t>(ctx.rng().Below(12));
-    }
-    agent->population = static_cast<std::uint16_t>(ctx.rng().Chance(1, 10) ? ctx.rng().Next32()
-                                                                            : ctx.rng().Below(2500));
-}
-
-void RandomCutterSlopes(test::Context& ctx, float (*table)[kStages]) {
-    // Slopes like the real ones (wanted increase / stage width), sometimes
-    // a value whose product lands on a rounding edge, sometimes any bits.
-    for (std::size_t row = 0; row < 8; ++row) {
-        for (std::size_t s = 0; s < kStages; ++s) {
-            switch (ctx.rng().Below(8)) {
-            case 0: {
-                const std::uint32_t bits = ctx.rng().Next32();
-                std::memcpy(&table[row][s], &bits, 4);
-                break;
-            }
-            case 1: table[row][s] = static_cast<float>(1 + ctx.rng().Below(20)) / static_cast<float>(1 + ctx.rng().Below(500)); break;
-            case 2: table[row][s] = 1.0f / 3.0f; break;
-            default: table[row][s] = static_cast<float>(ctx.rng().Below(1000)) / 997.0f; break;
-            }
-        }
-    }
-}
-
-void RandomSlopes(test::Context& ctx) {
-    RandomCutterSlopes(ctx, g_aiStonecutterSlopes.get());
-    RandomCutterSlopes(ctx, g_aiWoodcutterSlopes.get());
-    float* slopes[2] = {g_aiWantedWeaponsmithSlopes.get(), g_aiWantedGoldMineSlopes.get()};
-    for (float* table : slopes) {
-        for (std::size_t s = 0; s < kStages; ++s) {
-            if (ctx.rng().Chance(1, 10)) {
-                const std::uint32_t bits = ctx.rng().Next32();
-                std::memcpy(&table[s], &bits, 4);
-            } else {
-                table[s] = static_cast<float>(ctx.rng().Below(1000)) / 997.0f;
-            }
-        }
-    }
-}
-
-void CompareConditions(test::Context& ctx, const Conditions& candidate, int cases) {
-    const Conditions original = OriginalConditions();
-    SavedState saved;
-    g_aiMapSizeX = static_cast<std::uint16_t>(kMapSize);
-    g_aiMapSizeY = static_cast<std::uint16_t>(kMapSize);
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    std::vector<std::uint8_t> agentA(kAgentBytes), agentB(kAgentBytes), dataA(kDataBytes), dataB(kDataBytes);
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        const auto op = static_cast<std::size_t>(ctx.rng().Below(kConditions));
-        const auto area = static_cast<std::uint16_t>(ctx.rng().Below(kAreas));
-        if (i % 16 == 0) {
-            SetUpWorld(ctx, worlds);
-        }
-        RandomAgent(ctx, agentA.data(), area);
-        if (op >= 28) {  // woodcutter, stonecutter: race * 5 + stage indexes a table (not range-checked)
-            auto* agent = reinterpret_cast<Agent*>(agentA.data());
-            if (static_cast<std::uint32_t>(agent->race) > 7) {
-                agent->race = static_cast<Race>(ctx.rng().Below(8));
-            }
-        }
-        agentB = agentA;
-        ctx.rng().Fill(dataA.data(), dataA.size());
-        auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
-        if (ctx.rng().Chance(1, 2)) {
-            data->value.best[kOrderedCandidates + Value(B::Toolsmith)].score = 0;
-        }
-        if (ctx.rng().Chance(1, 4)) {
-            data->value.site_trees[kFishSiteTree].size = 0;
-        }
-        data->value.building_counts[Value(B::Storehouse)] = static_cast<std::uint16_t>(ctx.rng().Below(3));
-        dataB = dataA;
-        g_aiPlayerNumber = static_cast<std::uint8_t>(ctx.rng().Below(3));
-        RandomSlopes(ctx);
-
-        g_aiWorld = worlds.original();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
-        original.fn[op](reinterpret_cast<Agent*>(agentA.data()), nullptr);
-        g_aiWorld = worlds.ours();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
-        candidate.fn[op](reinterpret_cast<Agent*>(agentB.data()), nullptr);
-
-        bool same = S3RE_EXPECT_MEM_EQ(agentA.data(), agentB.data(), agentA.size());
-        same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, condition %u", i, static_cast<unsigned>(op));
-        }
-    }
-}
-
-void __fastcall WrongForester(Agent* agent, void* /*edx*/) {
-    // Wrong: ignores the wood in stock.
-    const std::uint16_t boards = agent->boards, logs = agent->logs;
-    agent->boards = 0;
-    agent->logs = 0;
-    T_ECONOMY_AGENT_ConsiderForester(agent, nullptr);
-    agent->boards = boards;
-    agent->logs = logs;
-}
-
-void __fastcall WrongWeaponsmith(Agent* agent, void* edx) {
-    // Wrong: the stages in forward order.
-    float* slopes = g_aiWantedWeaponsmithSlopes.get();
-    std::swap(slopes[0], slopes[3]);
-    std::swap(slopes[1], slopes[2]);
-    T_ECONOMY_AGENT_ConsiderWeaponsmith(agent, edx);
-    std::swap(slopes[0], slopes[3]);
-    std::swap(slopes[1], slopes[2]);
-}
-
-void __fastcall WrongStorehouse(Agent* agent, void* /*edx*/) {
-    // Wrong: the second storehouse already at 4 piles.
-    const std::uint16_t storehouses = g_aiPlayerData.get()->value.building_counts[Value(B::Storehouse)];
-    const std::uint16_t finished = FinishedInArea(*agent, B::Storehouse);
-    if (storehouses > finished || finished == 0 ||
-        ((agent->gold_smelters != 0 || agent->gem_mines != 0 || agent->weaponsmiths != 0) && storehouses == 0)) {
-        T_ECONOMY_AGENT_ConsiderStorehouse(agent, nullptr);
-        return;
-    }
-    const CGameData* world = g_aiWorld;
-    std::uint16_t piles = 0;
-    for (std::uint16_t pile = world->areas[agent->area].pile_list; pile != 0; pile = world->piles[pile].next) {
-        piles += world->piles[pile].art == PileKind::Storehouse ? 1 : 0;
-    }
-    if (piles <= 4) {
-        Request(B::Storehouse, 40000);
-    }
-}
-
-void __fastcall WrongDrink(Agent* agent, void* /*edx*/) {
-    // Wrong: the Egyptian breweries need only 6 farms at the top.
-    if (agent->race == Race::Egyptian && CrowdOf(agent->population) == Crowd::Huge &&
-        agent->breweries < 4 && agent->farms == 6) {
-        Request(B::Brewery, 15000);
-        return;
-    }
-    T_ECONOMY_AGENT_ConsiderDrinkBuilding(agent, nullptr);
-}
-
-void __fastcall WrongCoalMine(Agent* agent, void* /*edx*/) {
-    // Wrong: the distilleries don't burn coal.
-    const std::uint16_t distilleries = agent->distilleries;
-    agent->distilleries = 0;
-    T_ECONOMY_AGENT_ConsiderCoalMine(agent, nullptr);
-    agent->distilleries = distilleries;
-}
-
-void __fastcall WrongWoodcutter(Agent* agent, void* /*edx*/) {
-    // Wrong: the Romans' surplus lowering per cutter too.
-    const std::int32_t race = Value(agent->race);
-    if (race == Value(Race::Roman)) {
-        agent->race = Race::Asian;
-        const std::int32_t stage = PopulationStage(agent->population);
-        float (*slopes)[kStages] = g_aiWoodcutterSlopes.get();
-        const float cutter = slopes[3 - 2][3 - stage], stock = slopes[7 - 2][3 - stage];
-        slopes[3 - 2][3 - stage] = slopes[3][3 - stage];
-        slopes[7 - 2][3 - stage] = slopes[7][3 - stage];
-        T_ECONOMY_AGENT_ConsiderWoodcutter(agent, nullptr);  // (the table row of race 2 differs too)
-        slopes[3 - 2][3 - stage] = cutter;
-        slopes[7 - 2][3 - stage] = stock;
-        agent->race = static_cast<Race>(race);
-        return;
-    }
-    T_ECONOMY_AGENT_ConsiderWoodcutter(agent, nullptr);
-}
-
-void __fastcall WrongStonecutter(Agent* agent, void* /*edx*/) {
-    // Wrong: divides by the wanted stock's low word (as the woodcutter).
-    if (agent->stonecutters == 0) {
-        Request(B::Stonecutter, 65000);
-        return;
-    }
-    const CutterCurves curves{g_aiStonecutterSlopes.get(), g_aiWantedGoldMines.get(), &g_aiWantedStoneStock.get()[0][0],
-                              Race::Egyptian, true};
-    ConsiderCutters(*agent, B::Stonecutter, curves, agent->stonecutters, agent->stones);
-}
-
-void __fastcall WrongIronSmelter(Agent* agent, void* /*edx*/) {
-    // Wrong: one smelter per smith.
-    const std::uint16_t toolsmiths = agent->toolsmiths;
-    agent->toolsmiths = static_cast<std::uint16_t>(toolsmiths + agent->weaponsmiths + 1);
-    T_ECONOMY_AGENT_ConsiderIronSmelter(agent, nullptr);
-    agent->toolsmiths = toolsmiths;
-}
-
-}  // namespace
-
-S3RE_TEST(AiEconomyConditions_MatchOriginal) {
-    CompareConditions(ctx, OurConditions(), 40000);
-}
-
-S3RE_TEST(AiEconomyConditions_ComparisonDetectsWrongImplementation) {
-    const auto probe = [&](std::size_t index, ConditionFn wrong) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        Conditions conditions = OurConditions();
-        conditions.fn[index] = wrong;
-        CompareConditions(quiet, conditions, 20000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    };
-    probe(1, &WrongForester);
-    probe(3, &WrongWeaponsmith);
-    probe(15, &WrongStorehouse);
-    probe(24, &WrongDrink);
-    probe(21, &T_ECONOMY_AGENT_ConsiderLargeTemple);  // swapped small and large temple
-    probe(25, &WrongCoalMine);
-    probe(27, &WrongIronSmelter);
-    probe(28, &WrongWoodcutter);
-    probe(29, &WrongStonecutter);
-}
-#endif  // S3RE_WITH_TESTS
-
 // ---------------------------------------------------------------------------
 // 0x568890: the residences
 // ---------------------------------------------------------------------------
 
-void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* edx);
+void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent);
 
-S3RE_HOOK(0x00568890, T_ECONOMY_AGENT_ConsiderResidences, decltype(&T_ECONOMY_AGENT_ConsiderResidences), Original_T_ECONOMY_AGENT_ConsiderResidences,
-          T_ECONOMY_AGENT_ConsiderResidences);
+S3RE_FUNCTION(0x00568890, T_ECONOMY_AGENT_ConsiderResidences);
 
 namespace {
 
-constexpr std::uintptr_t kCountSitesOfType = 0x0059db30;  // AI::CountSitesOfType (fastcall)
-constexpr std::uintptr_t kDebugLog = 0x00428720;          // DebugLog (cdecl)
 constexpr std::size_t kTextBytes = 256;                   // the original's stack buffer (0x100 bytes)
 
 constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
@@ -1341,7 +919,7 @@ constexpr B kResidences[] = {B::SmallResidence, B::MediumResidence, B::LargeResi
 // AI::CountSitesOfType(&g_aiPlayerNumber, &type, &agent.area) != 0 (AX).
 bool HasSiteOfType(Agent& agent, B type) {
     const std::uint8_t typeByte = Value(type);
-    return static_cast<std::uint16_t>(S3RE_CALL(kCountSitesOfType, AI_CountSitesOfType)(
+    return static_cast<std::uint16_t>(AI_CountSitesOfType(
                &g_aiPlayerNumber.get(), &typeByte, &agent.area)) != 0;
 }
 
@@ -1365,15 +943,15 @@ std::uint16_t WantedCarriers(Agent& agent) {
 // stages 0..2 log their number.
 B ResidenceFor(std::uint16_t population, std::uint32_t draw) {
     if (population < g_aiPopulationStages[1]) {
-        GameDebugLog(texts::kAiResidentialStage1);
+        DebugLog(texts::kAiResidentialStage1);
         return B::MediumResidence;
     }
     if (population < g_aiPopulationStages[2]) {
-        GameDebugLog(texts::kAiResidentialStage2);
+        DebugLog(texts::kAiResidentialStage2);
         return draw < 15 ? B::SmallResidence : B::MediumResidence;
     }
     if (population < g_aiPopulationStages[3]) {
-        GameDebugLog(texts::kAiResidentialStage3);
+        DebugLog(texts::kAiResidentialStage3);
         return draw < 10 ? B::SmallResidence : draw < 60 ? B::MediumResidence : B::LargeResidence;
     }
     return draw < 5 ? B::SmallResidence : draw < 15 ? B::MediumResidence : B::LargeResidence;
@@ -1384,7 +962,7 @@ B ResidenceFor(std::uint16_t population, std::uint32_t draw) {
 // Purpose: Asks for a residence (for more carriers) when the area has fewer
 // carriers than its population wants, or the player has surplus carriers;
 // the size is drawn at random, larger ones as the population grows.
-void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) {
+void T_ECONOMY_AGENT_ConsiderResidences(Agent* agent) {
     for (B type : kResidences) {
         if (HasSiteOfType(*agent, type)) {
             return;
@@ -1415,167 +993,9 @@ void __fastcall T_ECONOMY_AGENT_ConsiderResidences(Agent* agent, void* /*edx*/) 
         static_cast<std::uint32_t>(g_aiWorld->Random() & 0xffff) % 100;
     char text[kTextBytes];
     msvc6::Sprintf(text, texts::kAiResidentialRandom.c_str(), draw);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(text);
+    DebugLog(text);
     const B type = ResidenceFor(agent->population, draw);
     Request(type, static_cast<std::uint16_t>(agent->last_priority));
 }
-
-#if S3RE_WITH_TESTS
-// Tests: the agent (its population around the stage limits), random
-// residence slopes (also rounding edges and any bits), construction sites
-// of the residences and other types in the agent's area or others, the
-// players' surplus carriers, and the world's random state. Compared: the
-// agent, the player data, the random state and the DebugLog calls.
-
-namespace {
-
-struct SavedResidenceState {
-    CGameData* world = g_aiWorld;
-    AiAreaNode* data = g_aiPlayerData;
-    std::uint8_t number = g_aiPlayerNumber;
-    std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    float slopes[kStages];
-    SavedResidenceState() { std::memcpy(slopes, g_aiResidenceSlopes.get(), sizeof(slopes)); }
-    ~SavedResidenceState() {
-        g_aiWorld = world;
-        g_aiPlayerData = data;
-        g_aiPlayerNumber = number;
-        g_aiMapSizeX = sizeX;
-        g_aiMapSizeY = sizeY;
-        std::memcpy(g_aiResidenceSlopes.get(), slopes, sizeof(slopes));
-    }
-};
-
-void SetUpResidenceSites(test::Context& ctx, test::WorldPair& worlds) {
-    constexpr std::uint8_t kTypes[] = {Value(B::SmallResidence), Value(B::MediumResidence), Value(B::LargeResidence),
-                                       Value(B::Farm), Value(B::Woodcutter)};
-    const std::uint32_t count = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(12);
-    worlds.Both([&](CGameData* w) { w->building_high_water = count; });
-    for (std::uint32_t id = 1; id <= count; ++id) {
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 6) ? 0xff : ctx.rng().Below(3));
-        const std::uint8_t art = kTypes[ctx.rng().Below(5)];
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? 0 : 1 + ctx.rng().Below(200));
-        const auto x = static_cast<std::uint16_t>(ctx.rng().Below(kMapSize));
-        const auto y = static_cast<std::uint16_t>(ctx.rng().Below(kMapSize));
-        const auto tileArea = static_cast<std::uint16_t>(ctx.rng().Below(kAreas));
-        worlds.Both([&](CGameData* w) {
-            layout::Building& record = w->buildings[id];
-            record.owner = owner;
-            record.art = static_cast<BuildingType>(art);
-            record.buildup = buildup;
-            record.door_x = x;
-            record.door_y = y;
-            w->tiles[x][y].area = tileArea;
-        });
-    }
-    for (std::uint32_t p = 0; p < 3; ++p) {
-        const std::uint32_t surplus = ctx.rng().Chance(1, 2)   ? 0
-                                      : ctx.rng().Chance(1, 4) ? ctx.rng().Next32()
-                                                               : 1 + ctx.rng().Below(30);
-        worlds.Both([&](CGameData* w) { w->players[p].surplus_carriers = surplus; });
-    }
-}
-
-void RandomResidenceSlopes(test::Context& ctx) {
-    float* slopes = g_aiResidenceSlopes.get();
-    constexpr float kReal[kStages] = {0.2f, 0.375f, 0.5f, 0.5f};
-    for (std::size_t s = 0; s < kStages; ++s) {
-        switch (ctx.rng().Below(6)) {
-        case 0: {
-            const std::uint32_t bits = ctx.rng().Next32();
-            std::memcpy(&slopes[s], &bits, 4);
-            break;
-        }
-        case 1: slopes[s] = 1.0f / 3.0f; break;
-        case 2:
-            slopes[s] = static_cast<float>(1 + ctx.rng().Below(20)) / static_cast<float>(1 + ctx.rng().Below(500));
-            break;
-        default: slopes[s] = kReal[s]; break;
-        }
-    }
-}
-
-std::uint16_t RandomPopulation(test::Rng& rng) {
-    constexpr std::uint16_t kEdges[] = {0, 39, 40, 41, 99, 100, 101, 499, 500, 501, 1999, 2000, 2001};
-    switch (rng.Below(4)) {
-    case 0: return kEdges[rng.Below(sizeof(kEdges) / sizeof(kEdges[0]))];
-    case 1: return static_cast<std::uint16_t>(rng.Next32());
-    default: return static_cast<std::uint16_t>(rng.Below(2500));
-    }
-}
-
-void CompareResidences(test::Context& ctx, ConditionFn candidate, int cases) {
-    SavedResidenceState saved;
-    g_aiMapSizeX = static_cast<std::uint16_t>(kMapSize);
-    g_aiMapSizeY = static_cast<std::uint16_t>(kMapSize);
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    std::vector<std::uint8_t> agentA(kAgentBytes), agentB(kAgentBytes), dataA(kDataBytes), dataB(kDataBytes);
-    DebugLogRecorder logs;
-    int drawn = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        if (i % 8 == 0) {
-            SetUpResidenceSites(ctx, worlds);
-        }
-        const auto area = static_cast<std::uint16_t>(ctx.rng().Below(kAreas));
-        RandomAgent(ctx, agentA.data(), area);
-        auto* agent = reinterpret_cast<Agent*>(agentA.data());
-        agent->population = RandomPopulation(ctx.rng());
-        agent->carriers =
-            static_cast<std::uint16_t>(ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(600));
-        agentB = agentA;
-        ctx.rng().Fill(dataA.data(), dataA.size());
-        dataB = dataA;
-        g_aiPlayerNumber = static_cast<std::uint8_t>(ctx.rng().Below(3));
-        RandomResidenceSlopes(ctx);
-        const auto seed = static_cast<std::uint16_t>(ctx.rng().Next32());
-        worlds.Both([&](CGameData* w) { w->random_state[0] = seed; });
-
-        g_aiWorld = worlds.original();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
-        Original_T_ECONOMY_AGENT_ConsiderResidences(reinterpret_cast<Agent*>(agentA.data()), nullptr);
-        const std::vector<DebugLogCall> logsA = logs.Take();
-        g_aiWorld = worlds.ours();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
-        candidate(reinterpret_cast<Agent*>(agentB.data()), nullptr);
-        const std::vector<DebugLogCall> logsB = logs.Take();
-
-        bool same = S3RE_EXPECT_MEM_EQ(agentA.data(), agentB.data(), agentA.size());
-        same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        same &= worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->random_state; });
-        same &= S3RE_EXPECT(logsA == logsB);
-        drawn += worlds.original()->random_state[0] != seed ? 1 : 0;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, population %u", i, static_cast<unsigned>(agent->population));
-        }
-    }
-    if (cases >= 1000 && !S3RE_EXPECT(drawn >= cases / 10)) {
-        ctx.Fail(__FILE__, __LINE__, "  only %d cases drew a random number", drawn);
-    }
-}
-
-void __fastcall WrongResidences(Agent* agent, void* /*edx*/) {
-    // Wrong: stage 2 never picks a large residence (it draws as stage 1).
-    const std::uint16_t population = agent->population;
-    if (population >= g_aiPopulationStages[2] && population < g_aiPopulationStages[3]) {
-        agent->population = static_cast<std::uint16_t>(g_aiPopulationStages[2] - 1);
-        T_ECONOMY_AGENT_ConsiderResidences(agent, nullptr);
-        agent->population = population;
-        return;
-    }
-    T_ECONOMY_AGENT_ConsiderResidences(agent, nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(AiConsiderResidences_MatchOriginal) {
-    CompareResidences(ctx, &T_ECONOMY_AGENT_ConsiderResidences, 6000);
-}
-
-S3RE_TEST(AiConsiderResidences_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareResidences(quiet, &WrongResidences, 6000);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

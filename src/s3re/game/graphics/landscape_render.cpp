@@ -53,8 +53,7 @@
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "msvc6/try_finally.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -63,7 +62,6 @@ namespace s3re::game {
 
 using framework::CLandscapeSurface;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
@@ -311,7 +309,7 @@ std::int32_t Shade(const DrawCell& cell) {
 
 void LogZero(std::int32_t divisor, std::int32_t triangle, std::int32_t row) {
     if (divisor == 0) {
-        GameDebugLog(texts::kLandscapeDivisionByZero, triangle, row);
+        DebugLog(texts::kLandscapeDivisionByZero, triangle, row);
     }
 }
 
@@ -632,27 +630,24 @@ void Unlock(CLandscapeSurface* self, void* pixels) {
 }
 
 void DrawRowsUnlockingOnException(const Frame& f) {
-    S3RE_TRY {
+    try {
         DrawRows(f);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Unlock(f.self, f.pixels);
-        }
-    } S3RE_END;
+    } catch (...) {
+        Unlock(f.self, f.pixels);
+        throw;
+    }
 }
 
 }  // namespace
 
-void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* edx, const DrawDataView* data);
-using RenderTerrainFn = decltype(&CLandscapeSurface_RenderTerrain);
+void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data);
 
-S3RE_HOOK(0x0054cbd0, CLandscapeSurface_RenderTerrain, RenderTerrainFn, Original_CLandscapeSurface_RenderTerrain,
-          CLandscapeSurface_RenderTerrain);
+S3RE_FUNCTION(0x0054cbd0, CLandscapeSurface_RenderTerrain);
 
 // Purpose: draws the map's terrain (textured, lit triangles between the
 // cell heights) into the landscape surface: the parts that scrolled into
 // view and the cells that changed.
-void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /*edx*/, const DrawDataView* data) {
+void CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, const DrawDataView* data) {
     ddraw::SurfaceDesc desc;
     desc.size = sizeof(desc);
     self->Lock(nullptr, &desc, kLockFlags);

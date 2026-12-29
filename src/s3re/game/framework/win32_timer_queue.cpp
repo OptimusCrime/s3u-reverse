@@ -14,26 +14,19 @@
 //   callback at +0x20: handle = callback(a, b, c) (stdcall) and
 //   CWin32Handle::Set(this + 4, handle, 1); else CEvent::Create(a, b, 0, c)
 //   on the event +0x1c and Set(this + 4, the event's handle (its +4 part's
-//   +4, Folded_GetMember4), 0). EAX: Set's.
+//   +4, LobbyIdObject::GetId), 0). EAX: Set's.
 // Win32::CTimer::StartPeriodic (0x0060d3a0): (ms) ret 4 -> CTimer::Start
 //   0x60d0a0(&due, ms, 0) with due = ms * 10000 (a 32-bit product, sign
 //   extended to 64 bits: 100 ns units).
 
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/handles.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/leftover_register.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -42,62 +35,45 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
-                                            std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
+// Our replacements called here.
+std::uint32_t Win32_CTimer_Start(framework::CTimer* self, const std::int64_t* due,
+                                 std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
 
 namespace {
 
-constexpr std::uintptr_t kProcessMessage = 0x0060d740;  // Win32::CMessageQueue::ProcessMessage (original)
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;       // Win32::CWin32Handle::Set (verified)
-constexpr std::uintptr_t kEventCreate = 0x0060c530;     // Win32::CEvent::Create (verified)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;      // Folded_GetMember4 (the handle of a CWin32Handle)
-constexpr std::uintptr_t kTimerStart = 0x0060d0a0;      // Win32::CTimer::Start (original)
 constexpr std::uint32_t kQuit = 1;                      // ProcessMessage's result that ends the loop
 constexpr std::uint32_t kHundredNsPerMs = 10000;
-
-#if S3RE_WITH_TESTS
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace
 
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
-std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*) {
-    std::uint32_t result = msvc6::PointerLeftover(self);
-    while (self->ProcessMessage(&result) != kQuit) {
+std::uint32_t framework::CMessageQueue::Run() {
+    std::uint32_t result = 0;
+    while (ProcessMessage(&result) != kQuit) {
     }
     return result;
 }
 
 // Purpose: The message loop of a thread with idle work: runs the idle work
 // whenever no message is waiting.
-std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self, void*) {
+std::uint32_t framework::CMessageQueue::RunWithIdle() {
     std::uint32_t result = 0;
     for (;;) {
         QueuedMessage message;
         if (LookForMessage(&message, nullptr, 0, 0, kLeaveInQueue) != 0) {
-            if (self->ProcessMessage(&result) == kQuit) {
+            if (ProcessMessage(&result) == kQuit) {
                 return result;
             }
         } else {
-            self->OnIdle();
+            OnIdle();
         }
     }
 }
 
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
-void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, SecurityAttributes* security,
+void* Win32_CTimer_Create(s3re::game::framework::CTimer* self, SecurityAttributes* security,
                                              std::uint32_t manualReset, char* name) {
     framework::CWin32Handle* const handlePart = self;
     if (self->create_waitable_timer != nullptr) {
@@ -110,235 +86,15 @@ void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*,
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time
 // after `ms`).
-std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms) {
+std::uint32_t Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
-    return S3RE_CALL(kTimerStart, Win32_CTimer_Start)(self, nullptr, &due, ms, 0);
+    return Win32_CTimer_Start(self, &due, ms, 0);
 }
 
-using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-S3RE_HOOK(0x0060d6b0, Win32_CMessageQueue_Run, decltype(&Win32_CMessageQueue_Run), Original_Win32_CMessageQueue_Run, Win32_CMessageQueue_Run);
-S3RE_HOOK(0x0060d6d0, Win32_CMessageQueue_RunWithIdle, decltype(&Win32_CMessageQueue_RunWithIdle), Original_Win32_CMessageQueue_RunWithIdle,
-          Win32_CMessageQueue_RunWithIdle);
-using TimerCreateFn = decltype(&Win32_CTimer_Create);
-S3RE_HOOK(0x0060d040, Win32_CTimer_Create, TimerCreateFn, Original_Win32_CTimer_Create, Win32_CTimer_Create);
-using StartPeriodicFn = decltype(&Win32_CTimer_StartPeriodic);
-S3RE_HOOK(0x0060d3a0, Win32_CTimer_StartPeriodic, StartPeriodicFn, Original_Win32_CTimer_StartPeriodic,
-          Win32_CTimer_StartPeriodic);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// On a fake object (a buffer): ProcessMessage, Start, CWin32Handle::Set,
-// CEvent::Create and the handle getter are recording stubs (ProcessMessage
-// writes a value into its out slot and returns 1 after a random number of
-// calls; Start records the due time it is passed by value), PeekMessageA's
-// import slot points at a fake that answers from a script, the idle slot
-// and the creator callback record. Compared: EAX, the buffer, the stub
-// calls (out-slot and due-time pointers left out) and the fake calls. Run's
-// original is called at its address with its bytes put back (see
-// OriginalRunBytes).
-
-namespace {
-
-// Run's loop jumps back to 0x60d6b4, inside the five bytes the hook's jump
-// overwrote, so its Detours trampoline can't run the original: for the
-// test the original eight bytes (push ecx; push esi; mov esi, ecx; lea eax,
-// [esp+4]) are put back and the function is called at its address.
-class OriginalRunBytes {
-public:
-    OriginalRunBytes() {
-        std::memcpy(saved_, reinterpret_cast<const void*>(kRunAddress), sizeof(saved_));
-        test::WriteCode(kRunAddress, kOriginal, sizeof(kOriginal));
-    }
-    ~OriginalRunBytes() { test::WriteCode(kRunAddress, saved_, sizeof(saved_)); }
-    OriginalRunBytes(const OriginalRunBytes&) = delete;
-    OriginalRunBytes& operator=(const OriginalRunBytes&) = delete;
-    static LoopFn Function() { return reinterpret_cast<LoopFn>(kRunAddress); }
-
-private:
-    static constexpr std::uintptr_t kRunAddress = 0x0060d6b0;
-    static constexpr std::uint8_t kOriginal[8] = {0x51, 0x56, 0x8b, 0xf1, 0x8d, 0x44, 0x24, 0x04};
-    std::uint8_t saved_[8] = {};
-};
-
-std::vector<std::uint32_t>* g_timerLog = nullptr;
-std::uint32_t g_peekScript = 0;  // bit n: the n-th PeekMessageA sees a message
-std::uint32_t g_peekCount = 0;
-std::uint32_t g_processLeft = 0;
-
-int __stdcall FakePeek(void* message, void* window, std::uint32_t first, std::uint32_t last, std::uint32_t remove) {
-    g_timerLog->insert(g_timerLog->end(), {0x9eeu, AddressOf(window), first, last, remove, message != nullptr});
-    const std::uint32_t n = g_peekCount++;
-    return (n >= 31 || (g_peekScript >> n & 1) != 0) ? TRUE : FALSE;
-}
-std::uint32_t __fastcall FakeIdle(void*, void*) {
-    g_timerLog->push_back(0x1d1eu);
-    return 0;
-}
-std::uint32_t __stdcall FakeCreator(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    g_timerLog->insert(g_timerLog->end(), {0xc7eu, a, b, c});
-    return a ^ b ^ c ^ 0x5a5a;
-}
-const std::uintptr_t kFakeQueueVtable[2] = {0, reinterpret_cast<std::uintptr_t>(&FakeIdle)};
-
-struct TimerOutcome {
-    std::uint32_t eax = 0;
-    std::vector<std::uint8_t> image;
-    std::vector<std::uint32_t> log;
-    std::vector<test::StubCall> calls;
-};
-
-TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t which, std::uint32_t processCalls,
-                      const std::uint32_t* args, LoopFn run, LoopFn runIdle, TimerCreateFn create,
-                      StartPeriodicFn periodic) {
-    TimerOutcome out;
-    out.image = start;
-    std::uint8_t* image = out.image.data();
-    const auto base = reinterpret_cast<std::uintptr_t>(image);
-    g_timerLog = &out.log;
-    g_peekCount = 0;
-    g_processLeft = processCalls;
-    auto* timer = reinterpret_cast<framework::CTimer*>(image);
-    msvc6::StoreVtableWord(timer, AddressOf(kFakeQueueVtable));
-    if (timer->create_waitable_timer != nullptr) {
-        timer->create_waitable_timer = reinterpret_cast<framework::CTimer::CreateWaitableTimerFn>(&FakeCreator);
-    }
-    const PeekMessageAImport fake = &FakePeek;
-    test::PatchBytes(g_importPeekMessageA.address(), &fake, sizeof(fake));
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(image));
-        std::vector<std::uint32_t>* log = &out.log;
-        stubs.Install<1, kProcessMessage>([log](CGameData*, std::uint32_t, const std::uint32_t* a) {
-            auto* slot = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(a[0]));
-            if (g_processLeft == 0) {
-                *slot = 0x51075107u;
-                return 1u;
-            }
-            --g_processLeft;
-            log->push_back(0x9900u + g_processLeft);
-            return g_processLeft % 3 == 0 ? 2u : 0u;
-        });
-        stubs.Install<3, kTimerStart>([log](CGameData*, std::uint32_t, const std::uint32_t* a) {
-            std::uint32_t due[2];
-            std::memcpy(due, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(a[0])), sizeof(due));
-            log->insert(log->end(), {0x57a7u, due[0], due[1]});
-            return 0x57a7u;
-        });
-        stubs.Install<2, kHandleSet>([](CGameData*, std::uint32_t, const std::uint32_t* a) { return a[0] + 1; });
-        stubs.Install<4, kEventCreate>();
-        stubs.Install<0, kGetMember4>([](CGameData* world, std::uint32_t self, const std::uint32_t*) {
-            return (AddressOf(world) + self) * 3 + 7;  // from the absolute ECX (the event is outside the buffer)
-        });
-        switch (which) {
-        case 0:
-            if (run == nullptr) {
-                OriginalRunBytes original;
-                out.eax = OriginalRunBytes::Function()(image, nullptr);
-            } else {
-                out.eax = run(image, nullptr);
-            }
-            break;
-        case 1:
-            out.eax = runIdle(image, nullptr);
-            break;
-        case 2:
-            out.eax = AddressOf(create(timer, nullptr, test::AnyPointer(args[0]), args[1], test::AnyPointer(args[2])));
-            break;
-        default:
-            out.eax = periodic(timer, nullptr, args[0]);
-            break;
-        }
-        out.calls = stubs.Take();
-    }
-    test::UnpatchBytes(g_importPeekMessageA.address());
-    for (test::StubCall& c : out.calls) {
-        if (c.callee == kProcessMessage || c.callee == kTimerStart) {
-            c.args[0] = 0;  // a local's address (its contents are in the log)
-        }
-        const std::uintptr_t self = base + c.self;
-        if (self < base || self >= base + out.image.size()) {
-            c.self = static_cast<std::uint32_t>(self);
-        }
-    }
-    if (which == 0 && out.eax == static_cast<std::uint32_t>(base)) {
-        out.eax = 0x7415;  // `this` (each run's own buffer)
-    }
-    std::uint32_t vtable = 0;
-    std::memcpy(image, &vtable, 4);
-    std::memcpy(image + offsetof(framework::CTimer, create_waitable_timer), &vtable, 4);
-    g_timerLog = nullptr;
-    return out;
-}
-
-int CompareTimers(test::Context& ctx, LoopFn run, LoopFn runIdle, TimerCreateFn create, StartPeriodicFn periodic,
-                  int cases) {
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        std::vector<std::uint8_t> start(0x40);
-        rng.Fill(start.data(), start.size());
-        auto* timer = reinterpret_cast<framework::CTimer*>(start.data());
-        timer->create_waitable_timer = reinterpret_cast<framework::CTimer::CreateWaitableTimerFn>(
-            static_cast<std::uintptr_t>(rng.Chance(1, 2) ? 0 : 1));
-        timer->event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(rng.Next32() | 0x80000000u));
-        const std::uint32_t which = rng.Below(4);
-        const std::uint32_t processCalls = rng.Below(6);
-        g_peekScript = rng.Next32();
-        const std::uint32_t ms = rng.Chance(1, 2) ? rng.Below(2000) : rng.Next32();
-        const std::uint32_t args[3] = {which == 3 ? ms : rng.Next32(), rng.Next32(), rng.Next32()};
-        const TimerOutcome expected =
-            RunTimer(start, which, processCalls, args, nullptr,
-                     test::AnyFunction(Original_Win32_CMessageQueue_RunWithIdle), Original_Win32_CTimer_Create,
-                     Original_Win32_CTimer_StartPeriodic);
-        const TimerOutcome actual = RunTimer(start, which, processCalls, args, run, runIdle, create, periodic);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same = S3RE_EXPECT(expected.image == actual.image) && same;
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: function %u", i, which);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: the due time without the sign extension.
-std::uint32_t __fastcall WrongStartPeriodic(framework::CTimer* self, void*, std::uint32_t ms) {
-    const std::int64_t due = static_cast<std::uint32_t>(ms * kHundredNsPerMs);
-    return CallThis(kTimerStart, AddressOf(self), AddressOf(&due), ms, 0);
-}
-
-// Wrong: Set's last argument always 1.
-void* __fastcall WrongCreate(framework::CTimer* self, void* edx, SecurityAttributes* a, std::uint32_t b, char* c) {
-    if (self->create_waitable_timer != nullptr) {
-        return Win32_CTimer_Create(self, edx, a, b, c);
-    }
-    CallThis(kEventCreate, AddressOf(self->event), AddressOf(a), b, 0, AddressOf(c));
-    return test::AnyPointer(CallThis(
-        kHandleSet, AddressOf(static_cast<framework::CWin32Handle*>(self)),
-        CallThis(kGetMember4, AddressOf(self->event) + 4), 1));
-}
-
-}  // namespace
-
-S3RE_TEST(Win32TimerQueue_MatchOriginal) {
-    CompareTimers(ctx, test::AnyFunction(&Win32_CMessageQueue_Run), test::AnyFunction(&Win32_CMessageQueue_RunWithIdle), &Win32_CTimer_Create,
-                  &Win32_CTimer_StartPeriodic, 2000);
-}
-
-S3RE_TEST(Win32TimerQueue_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareTimers(probe, test::AnyFunction(&Win32_CMessageQueue_Run), test::AnyFunction(&Win32_CMessageQueue_RunWithIdle), test::AnyFunction(&WrongCreate),
-                              test::AnyFunction(&WrongStartPeriodic), 400) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0060d6b0, framework::CMessageQueue::Run);
+S3RE_METHOD(0x0060d6d0, framework::CMessageQueue::RunWithIdle);
+S3RE_FUNCTION(0x0060d040, Win32_CTimer_Create);
+S3RE_FUNCTION(0x0060d3a0, Win32_CTimer_StartPeriodic);
 
 }  // namespace s3re::game

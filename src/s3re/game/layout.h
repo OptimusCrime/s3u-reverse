@@ -600,15 +600,21 @@ struct MapEffect {  // constructors 0x543830 / 0x543880 (argument a<i>)
     std::uint32_t previous;          // 0x44 previous slot in that list
     std::uint32_t next;              // 0x48 next slot (0 = end)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::layout::MapEffect* Construct(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14, std::uint32_t a15, std::uint32_t a16, std::uint32_t a17, std::uint32_t a18, std::uint32_t a19, std::uint32_t a20);
-    s3re::game::layout::MapEffect* DefaultConstruct();
-    std::uint32_t IsExpired(std::uint32_t tick);
+    MapEffect* Construct(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                         std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
+                         std::uint32_t a11, std::uint32_t a12, std::uint32_t a13, std::uint32_t a14,
+                         std::uint32_t a15, std::uint32_t a16, std::uint32_t a17, std::uint32_t a18,
+                         std::uint32_t a19, std::uint32_t a20);
+    MapEffect* DefaultConstruct();
     bool IsVisibleIn(std::int32_t tick, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
     void PositionAt(std::int32_t tick, std::int32_t* x, std::int32_t* y);
-    std::uint32_t Reset();
     std::uint32_t SetLinks(std::uint32_t list, std::uint32_t previous, std::uint32_t next);
     std::int32_t TileAt(std::uint32_t tick, std::int32_t* x, std::int32_t* y);
+
+    std::uint32_t IsExpired(std::uint32_t tick);
+    std::uint32_t Reset();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(MapEffect) == 0x4c);
@@ -643,30 +649,47 @@ struct MapEffectTable {  // records 1..4999 (0 unused)
     std::int32_t width;              // 0x668b4 map width in pixels + margin
     std::int32_t height;             // 0x668b8 map height in pixels + margin
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Add(const s3re::game::layout::MapEffect* effect);
     std::int32_t CellOfPosition(std::int32_t x, std::int32_t y);
     void ExpireSome(std::uint32_t tick);
     std::uint32_t FindFreeSlot();
     std::uint32_t LinkIntoCell(std::uint32_t cell, std::uint32_t slot);
     void RemoveMatching(std::uint32_t kind, std::uint32_t id, std::uint32_t x, std::uint32_t y);
     void SetMapSize(std::int32_t a, std::int32_t b);
-    void SpawnArrow(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-    std::uint32_t SpawnProjectile(std::uint32_t a1, std::uint32_t kind, std::uint32_t b3, std::uint32_t b4, std::uint32_t b5, std::uint32_t b6, std::uint32_t b7, std::uint32_t b8, std::uint32_t b9, std::uint32_t b10);
-    std::uint32_t SpawnProjectile0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-    std::uint32_t SpawnProjectile1(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-    std::uint32_t SpawnProjectile2(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
-    void Spawn_544630(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
-    void Spawn_5449f0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
-    void Spawn_544dc0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
-    std::uint32_t Spawn_544e70(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
+    void SpawnArrow(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                    std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+    std::uint32_t SpawnProjectile(std::uint32_t a1, std::uint32_t kind, std::uint32_t b3, std::uint32_t b4,
+                                  std::uint32_t b5, std::uint32_t b6, std::uint32_t b7, std::uint32_t b8,
+                                  std::uint32_t b9, std::uint32_t b10);
+    std::uint32_t SpawnProjectile0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
+                                   std::uint32_t a9);
+    std::uint32_t SpawnProjectile1(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
+                                   std::uint32_t a9);
+    std::uint32_t SpawnProjectile2(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                                   std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8,
+                                   std::uint32_t a9);
+    void Spawn_544630(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                      std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
+    void Spawn_5449f0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                      std::uint32_t a6, std::uint32_t a7, std::uint32_t a8);
+    void Spawn_544dc0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                      std::uint32_t a6, std::uint32_t a7);
+    std::uint32_t Spawn_544e70(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                               std::uint32_t a5, std::uint32_t a6, std::uint32_t a7);
     void Spawn_544f20(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     void Spawn_544f80(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     void Spawn_545070(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
     void Spawn_5450d0(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-    void Spawn_545120(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6);
-    std::uint32_t Spawn_545860(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8, std::uint32_t arg9, std::uint32_t arg10);
+    void Spawn_545120(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg4, std::uint32_t arg5);
+    std::uint32_t Spawn_545860(std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t arg4,
+                               std::uint32_t arg5, std::uint32_t arg6, std::uint32_t arg7, std::uint32_t arg8,
+                               std::uint32_t arg9);
+
+    std::uint32_t Add(const MapEffect* effect);
     std::uint32_t Unlink(std::uint32_t slot);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(MapEffectTable) == 0x668bc);
@@ -800,7 +823,7 @@ struct CGameDataFields : framework::CObject {
 // The world object. All fields are in layout::CGameDataFields (same size and
 // offsets); CGameData adds its methods, defined in game/world_methods.h
 // (include game/world.h to call them). A real C++ virtual class
-// (docs/virtual_classes_plan.md) whose bodies are in world/game_data_ctor.cpp
+// (docs/history/virtual_classes_plan.md) whose bodies are in world/game_data_ctor.cpp
 // and world/world_object.cpp. Tests, the emulator harness and copies of a
 // world use raw memory of its size, never a C++ object: building one clears
 // the whole world and the globals that belong to it.
@@ -809,9 +832,8 @@ struct CGameData : layout::CGameDataFields {
     CGameData(const CGameData&) = delete;
     virtual ~CGameData() noexcept(false);  // 0x4fce80; slot 0: 0x4fce60
 
-    // <generated methods: python tools/class_methods.py gen>
-    void AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount, std::uint32_t condition);
-    std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);
+    void AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount,
+                                 std::uint32_t condition);
     void AddGoodsToPile(std::uint32_t pile);
     void AddPileClaim(std::uint32_t settler, std::uint32_t pile);
     void AddPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);
@@ -819,61 +841,45 @@ struct CGameData : layout::CGameDataFields {
     void AddStatistic(std::uint32_t player, std::uint32_t category, std::uint32_t amount);
     void AddTilePileToArea(std::uint32_t x, std::uint32_t y);
     void AddTileTraffic(std::uint32_t x, std::uint32_t y);
-    void AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
     std::uint32_t AllocArea(std::uint32_t player);
     std::uint32_t AllocBuildingExtra(std::uint32_t value);
     std::uint32_t AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count);
     std::uint32_t AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area);
     void AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y);
-    void BlockBuildingLine(std::uint32_t number);
     void BlockTile(std::uint32_t x, std::uint32_t y);
     void BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y);
-    std::uint32_t BuildMinimap();
     void BuildOffsetTable();
     void BuildRegionsAndAreas();
     std::uint32_t BuildStatisticsChart(std::uint32_t player, std::uint32_t category);
-    void BuildingDone(std::uint32_t buildingId);
     std::uint32_t BuildingInputWord24(std::uint32_t building, std::uint32_t goods);
     std::uint32_t BuildingInputWord2A(std::uint32_t building, std::uint32_t goods);
     std::uint32_t BuildingPileHasGoods(std::uint32_t building, std::uint32_t slot);
-    std::uint32_t CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t settlerType);
-    std::uint32_t CanTerrainsBorder(const s3re::game::TerrainGrid* arg2, std::uint32_t a, std::uint32_t b);
-    std::uint32_t CenterCameraOnLocalPlayer();
-    std::uint32_t CenterCameraOnTile(std::uint32_t x, std::uint32_t y);
-    void ChangePileGood(std::uint32_t pile, std::uint32_t good);
-    std::uint32_t CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t mode);
+    std::uint32_t CanSettlerEnterTile(std::uint32_t x, std::uint32_t y, std::uint32_t player,
+                                      std::uint32_t settlerType);
+    std::uint32_t CanTerrainsBorder(const TerrainGrid* arg1, std::uint32_t a, std::uint32_t b);
     void ChooseNewGameObjectives();
-    std::uint32_t ClampCamera();
-    void ClearAreaGoodsSettings1D2(std::uint32_t area);
-    void ClearBuildingFlag02(std::uint32_t b);
-    void ClearBuildingFlag04(std::uint32_t b);
-    void ClearBuildingFlag08(std::uint32_t b);
-    void ClearBuildingFlag10(std::uint32_t b);
     void ClearBuildingFootprint(std::uint32_t number);
     void ClearDiagonalTileByteB(std::uint32_t flags);
     void ClearPlayerListLengths();
     void ClearSettlerJob(std::uint32_t settler);
     void ClearSightSlice(std::uint32_t first);
     void ClearTileOwner(std::uint32_t x, std::uint32_t y);
-    s3re::game::CGameData* Construct();
     std::uint32_t CountAreaSettlersOfClass0(std::uint32_t area);
     std::uint32_t CountAreaSettlersOfType(std::uint32_t area, std::uint32_t type);
     std::uint32_t CountBuildings(std::uint32_t player, std::uint32_t type);
     std::uint32_t CountBuildingsWithFlag21Clear(std::uint32_t player, std::uint32_t type);
     std::uint32_t CountBuildingsWithWord8(std::uint32_t player, std::uint32_t type);
     std::uint32_t CountDownTimers();
-    std::uint32_t CountListSettlersNear(std::uint32_t first, std::uint32_t maxDistance, std::uint32_t x, std::uint32_t y, std::uint32_t value);
+    std::uint32_t CountListSettlersNear(std::uint32_t first, std::uint32_t maxDistance, std::uint32_t x,
+                                        std::uint32_t y, std::uint32_t value);
     std::uint32_t CountOtherPileClaims(std::uint32_t settler, std::uint32_t pile);
     std::uint32_t CountSettlers(std::uint32_t player, std::uint32_t type);
     std::uint32_t CountSettlersWithJob(std::uint32_t player, std::uint32_t job);
-    std::uint32_t CreatePile(std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount, std::uint32_t kind);
-    std::uint32_t CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player);
-    void CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+    std::uint32_t CreatePile(std::uint32_t x, std::uint32_t y, std::uint32_t goods, std::uint32_t amount,
+                             std::uint32_t kind);
     std::uint32_t CrushBuilding(std::uint32_t number);
     void DecayTraffic(std::uint32_t x, std::uint32_t y);
     std::uint32_t DecideNgoOutcome();
-    s3re::game::CGameData* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     void DestroyBuildingAt(std::uint32_t x, std::uint32_t y);
     void DispatchPileCarrier(std::uint32_t number);
     void DropGoodNear(std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y);
@@ -899,7 +905,6 @@ struct CGameData : layout::CGameDataFields {
     void FloodSetByte10MarkedTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void FloodSetWord16RoomyTiles(std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void GenerateRandomMap(std::uint32_t seed, std::int32_t mapSize, std::uint32_t symmetry);
-    std::uint32_t GoToNotification(std::uint32_t list);
     std::uint32_t GoodsRequestPriority(std::uint32_t amount, std::uint32_t coming);
     std::uint32_t GrowTerrain(std::uint32_t from, std::uint32_t into, std::uint32_t percent);
     std::uint32_t HasAtMostTwoType70Neighbours(std::uint32_t x, std::uint32_t y);
@@ -913,13 +918,12 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t IsClearOfType70Nearby(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsFreeOfCatapultsNearby(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsFreeSmallTowerSite(std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    std::uint32_t IsGameOutcome1(std::uint32_t arg2);
+    std::uint32_t IsGameOutcome1(std::uint32_t arg1);
     std::uint32_t IsGoodStartPosition(std::uint32_t player, std::uint32_t x, std::uint32_t y, std::uint32_t attempts);
     std::uint32_t IsInsideMapBorder(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsNeighbourhoodByte9Clear(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsNeighbourhoodTerrain(std::uint32_t x, std::uint32_t y, std::uint32_t terrain);
     bool IsNgoObjectiveChosen(std::uint32_t id);
-    std::uint32_t IsOnMap(std::uint32_t x, std::uint32_t y);
     std::uint32_t IsOtherPlayerNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t player);
     std::uint32_t IsSettlerJob01Or37(std::uint32_t job);
     std::uint32_t IsSpellTarget(std::uint32_t settler);
@@ -934,7 +938,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t JobAfter01Or37(std::uint32_t job);
     void JoinAreasAtTile(std::uint32_t x, std::uint32_t y);
     void LeaveBuildingSlot(std::uint32_t settlerId);
-    void LoadMap(s3re::game::fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);
+    void LoadMap(fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);
     void LogPlayerLandResources(std::uint32_t player);
     void LosePileOnTile(std::uint32_t x, std::uint32_t y);
     void MakeFieldTile(std::uint32_t x, std::uint32_t y);
@@ -949,26 +953,22 @@ struct CGameData : layout::CGameDataFields {
     void MinerJobDig(std::uint32_t settler);
     void MinerJobEnter(std::uint32_t settler);
     void MinerJobFood(std::uint32_t settler);
-    std::uint32_t MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1);
     void MoveAreaContents(std::uint32_t oldArea, std::uint32_t newArea);
     void MoveSettlerToBuildingTileA(std::uint32_t settler);
     void MoveSettlerToBuildingTileB(std::uint32_t settler);
     void MoveTileToAreaAndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t oldArea, std::uint32_t newArea);
-    void NextSearchGeneration();
-    std::uint32_t NextTransformTerrain(const s3re::game::TerrainGrid* grid, std::uint32_t from, std::uint32_t arg4);
+    std::uint32_t NextTransformTerrain(const TerrainGrid* grid, std::uint32_t from, std::uint32_t arg3);
     std::uint32_t NotifyLocalPlayer(std::uint32_t player, std::uint32_t type, std::uint32_t x, std::uint32_t y);
     void OpenDockLineTile(std::uint32_t x, std::uint32_t y, std::uint32_t player);
     void PayForSpell(std::uint32_t player, std::uint32_t spell);
-    std::uint32_t PickHitArea(std::int32_t x, std::int32_t y);
     void PileDecAmountComing(std::uint32_t pile);
     void PileDecAmountLeaving(std::uint32_t pile);
     void PileIncAmountComing(std::uint32_t pile);
     void PileIncAmountLeaving(std::uint32_t pile);
     std::uint32_t PileNeighbourBuildingByteE(std::uint32_t pile);
-    void PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y);
-    std::uint32_t PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y);
     void PlaceTown(std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    std::uint32_t PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player, std::uint32_t height);
+    std::uint32_t PlanSiteLevelling(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
+                                    std::uint32_t height);
     std::int32_t PlayerOfColour(std::uint32_t colour);
     void PrepareLoadedTerrain();
     std::uint32_t PushUiFeedback(std::uint32_t value);
@@ -978,13 +978,8 @@ struct CGameData : layout::CGameDataFields {
     void QueueMarkedTileTerrain5To7(std::uint32_t x, std::uint32_t y);
     void QueueMarkedTileWithRoom(std::uint32_t x, std::uint32_t y);
     void QueuePendingEvent(std::uint32_t type, std::uint32_t a, std::uint32_t b);
-    std::uint16_t Random();
     std::uint32_t RandomBelow6();
     void RebuildFogOfWar();
-    void RecalculateTerritory(std::uint32_t x, std::uint32_t y);
-    void RecallBuildingCarriers(std::uint32_t building);
-    void RecallCarriersOfOtherSites(std::uint32_t building);
-    void RecallSiteCarriers(std::uint32_t building);
     void RecountPlayerGoods();
     void RecountPlayerPopulation();
     void ReleaseBuildingExtraTiles(std::uint32_t building);
@@ -1002,32 +997,27 @@ struct CGameData : layout::CGameDataFields {
     void ReplaceTileByte10AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
     void ReplaceTileWord16AndQueue(std::uint32_t x, std::uint32_t y, std::uint32_t expected, std::uint32_t value);
     std::uint32_t RequestSettlerForBuilding(std::uint32_t number, std::uint32_t type);
-    void ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind);
     void ResetCivilianOnTile(std::uint32_t x, std::uint32_t y);
     void ResetSettlerToIdle(std::uint32_t settlerNumber);
     void RestoreSettlerAnimation(std::uint32_t settler);
-    void ScatterObjectGroups(std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra);
-    std::uint32_t ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density, std::uint32_t blockMode, std::uint32_t extra);
+    void ScatterObjectGroups(std::uint32_t required, std::uint32_t low, std::uint32_t high, std::uint32_t density,
+                             std::uint32_t blockMode, std::uint32_t extra);
+    std::uint32_t ScatterObjects(std::uint32_t required, std::uint32_t object, std::uint32_t density,
+                                 std::uint32_t blockMode, std::uint32_t extra);
     void ScatterTerrainNear(std::uint32_t required, std::uint32_t terrain, std::uint32_t density);
     void ScatterTileByte11(std::uint32_t base, std::uint32_t density);
     std::uint32_t ScreenCenterTileX();
     std::uint32_t ScreenCenterTileY();
-    std::uint32_t SeenObjectAt(std::uint32_t x, std::uint32_t y);
     void SendNearestSettlerToBuilding(std::uint32_t building);
     void SendNearestSettlerToPile(std::uint32_t pile, std::uint32_t player, std::uint32_t building);
     std::uint32_t SendNearestWorkerToBuilding(std::uint32_t building, std::uint32_t list, std::uint32_t maxDistance);
     void SetAreaBuildingSlotA(std::uint32_t building, std::uint32_t slot);
     void SetAreaBuildingSlotB(std::uint32_t building, std::uint32_t slot);
-    void SetBuildingFlag02(std::uint32_t b);
-    void SetBuildingFlag04(std::uint32_t b);
-    void SetBuildingFlag08(std::uint32_t b);
-    void SetBuildingFlag10(std::uint32_t b);
     void SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
     void SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
     void SetDiagonalTileByteB(std::uint32_t flags);
     void SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner);
     void SetPileGood(std::uint32_t pile, std::uint32_t good);
-    void SetPromotionCost(std::uint32_t player);
     void SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind);
     void SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind);
     void SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y);
@@ -1035,11 +1025,13 @@ struct CGameData : layout::CGameDataFields {
     void SetTileAreaMarked(std::uint32_t x, std::uint32_t y, std::uint32_t value);
     void SetTowerSoldierAnimation(std::uint32_t settler);
     std::uint32_t SettlerGroup(std::uint32_t settler);
-    std::uint32_t SettlerStartHealth(std::uint32_t settler);
     void ShiftStatistics();
-    void SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    void SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
-    void SpawnSpellEffects(std::uint32_t arg2, std::int32_t x, std::int32_t y, std::uint32_t arg5, std::uint32_t spell);
+    void SpawnSettlersAround(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
+                             std::uint32_t y);
+    void SpawnSettlersOnWater(std::uint32_t count, std::uint32_t type, std::uint32_t player, std::uint32_t x,
+                              std::uint32_t y);
+    void SpawnSpellEffects(std::uint32_t arg1, std::int32_t x, std::int32_t y, std::uint32_t arg4,
+                           std::uint32_t spell);
     void SpellAddFish(std::uint32_t player, std::int32_t x, std::int32_t y);
     void SpellBurnTrees(std::uint32_t player, std::int32_t x, std::int32_t y);
     void SpellConvertGoods(std::uint32_t player, std::uint32_t x, std::uint32_t y);
@@ -1062,16 +1054,13 @@ struct CGameData : layout::CGameDataFields {
     void SplitTileByte10Region(std::uint32_t x, std::uint32_t y);
     void SplitTileWord16Region(std::uint32_t x, std::uint32_t y);
     std::uint32_t SplitWord16RegionsAround(std::uint32_t x, std::uint32_t y);
-    std::uint32_t SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to, std::uint32_t percent);
-    void SpreadTerrainTransform(s3re::game::TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
+    std::uint32_t SpreadTerrainRandomly(std::uint32_t from, std::uint32_t neighbour, std::uint32_t to,
+                                        std::uint32_t percent);
+    void SpreadTerrainTransform(TerrainGrid* grid, std::uint32_t gx, std::uint32_t gy);
     void StartTutorialWait();
     std::uint32_t StealGoodFromPile(std::uint32_t pile);
-    std::uint32_t SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);
     void TakeBuildingExtraTiles(std::uint32_t building);
     void TakeGoodFromPile(std::uint32_t pile);
-    void TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY);
-    std::uint32_t TileScreenX(std::uint32_t x, std::uint32_t y);
-    std::uint32_t TileScreenY(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileShade(std::uint32_t x, std::uint32_t y);
     std::uint32_t TileSlope(std::uint32_t x, std::uint32_t y);
     std::uint32_t TransformTerrainAround(std::uint32_t kind, std::int32_t x, std::int32_t y);
@@ -1089,6 +1078,52 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t UpdateSoldier(std::uint32_t settler);
     std::uint32_t WalkSettler(std::uint32_t settler);
     void WearPath(std::uint32_t x, std::uint32_t y);
+
+    std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);
+    void AddTimer(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
+                  std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);
+    void BlockBuildingLine(std::uint32_t number);
+    std::uint32_t BuildMinimap();
+    void BuildingDone(std::uint32_t buildingId);
+    std::uint32_t CenterCameraOnLocalPlayer();
+    std::uint32_t CenterCameraOnTile(std::uint32_t x, std::uint32_t y);
+    void ChangePileGood(std::uint32_t pile, std::uint32_t good);
+    std::uint32_t CheckBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player,
+                                    std::uint32_t mode);
+    std::uint32_t ClampCamera();
+    void ClearAreaGoodsSettings1D2(std::uint32_t area);
+    void ClearBuildingFlag02(std::uint32_t b);
+    void ClearBuildingFlag04(std::uint32_t b);
+    void ClearBuildingFlag08(std::uint32_t b);
+    void ClearBuildingFlag10(std::uint32_t b);
+    std::uint32_t CreateSettler(std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t player);
+    void CreateSevenTileUnit(std::uint32_t type, std::uint32_t player, std::uint32_t x, std::uint32_t y);
+    std::uint32_t GoToNotification(std::uint32_t list);
+    std::uint32_t IsOnMap(std::uint32_t x, std::uint32_t y);
+    std::uint32_t MinimapPixel(std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1);
+    void NextSearchGeneration();
+    std::uint32_t PickHitArea(std::int32_t x, std::int32_t y);
+    void PlaceDockLine(std::uint32_t number, std::uint32_t x, std::uint32_t y);
+    std::uint32_t PlaceSettlerNear(std::uint32_t settler, std::uint32_t x, std::uint32_t y);
+    std::uint16_t Random();
+    void RecalculateTerritory(std::uint32_t x, std::uint32_t y);
+    void RecallBuildingCarriers(std::uint32_t building);
+    void RecallCarriersOfOtherSites(std::uint32_t building);
+    void RecallSiteCarriers(std::uint32_t building);
+    void ResetAreaConditionCounters(std::uint32_t area, std::uint32_t kind);
+    std::uint32_t SeenObjectAt(std::uint32_t x, std::uint32_t y);
+    void SetBuildingFlag02(std::uint32_t b);
+    void SetBuildingFlag04(std::uint32_t b);
+    void SetBuildingFlag08(std::uint32_t b);
+    void SetBuildingFlag10(std::uint32_t b);
+    void SetPromotionCost(std::uint32_t player);
+    std::uint32_t SettlerStartHealth(std::uint32_t settler);
+    std::uint32_t SubtractPlayerCounter(std::uint32_t player, std::uint32_t index, std::uint32_t amount);
+    void TileAtScreenPoint(std::int32_t screenX, std::int32_t screenY);
+    std::uint32_t TileScreenX(std::uint32_t x, std::uint32_t y);
+    std::uint32_t TileScreenY(std::uint32_t x, std::uint32_t y);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

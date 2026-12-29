@@ -40,16 +40,13 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
@@ -69,8 +66,8 @@ std::uint8_t* NgoObjectives(CGameData* world) {
 
 // Purpose: Whether an objective has already been chosen for this game's "new game objectives" (used while
 // drawing the seven objectives at random, so none is picked twice).
-bool __fastcall CGameData_IsNgoObjectiveChosen(CGameData* world, void*, std::uint32_t id) {
-    const std::uint8_t* chosen = NgoObjectives(world);
+bool CGameData::IsNgoObjectiveChosen(std::uint32_t id) {
+    const std::uint8_t* chosen = NgoObjectives(this);
     for (std::uint32_t i = 0; i < kNgoObjectiveCount; ++i) {
         if (chosen[i] == static_cast<std::uint8_t>(id)) {
             return true;
@@ -87,21 +84,21 @@ constexpr std::uint32_t kNgoDraw = 2;
 // Purpose: Decides a "new game objectives" game when its time is up: the local player's team wins an
 // objective if its players together hold more of that good than everyone else, and the game is won if the
 // team wins more objectives than it loses (drawn if as many).
-std::uint32_t __fastcall CGameData_DecideNgoOutcome(CGameData* world, void*) {
+std::uint32_t CGameData::DecideNgoOutcome() {
     std::uint32_t won = 0;
     std::uint32_t lost = 0;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount; ++k) {
-        const std::uint8_t good = NgoObjectives(world)[k];
+        const std::uint8_t good = NgoObjectives(this)[k];
         std::uint32_t team = 0;
         std::uint32_t others = 0;
         for (std::uint32_t player = 0; player < layout::kPlayers; ++player) {
-            const layout::Player& record = world->players[player];
+            const layout::Player& record = players[player];
             if (record.active == 0) {
                 continue;
             }
             // Indexed by the objective byte without a bound check, as the original.
             const std::uint16_t amount = record.goods[good];
-            if (world->players[world->local_player].team == record.team) {
+            if (players[local_player].team == record.team) {
                 team += amount;
             } else {
                 others += amount;
@@ -121,11 +118,11 @@ std::uint32_t __fastcall CGameData_DecideNgoOutcome(CGameData* world, void*) {
 
 // Purpose: Finds the player who plays a given colour (maps use colours to name players in their victory
 // conditions); 0 if no active player has it.
-std::int32_t __fastcall CGameData_PlayerOfColour(CGameData* world, void*, std::uint32_t colour) {
+std::int32_t CGameData::PlayerOfColour(std::uint32_t colour) {
     std::int32_t found = -1;
     std::uint32_t player = 0;
     while (player != layout::kPlayers) {
-        if (world->players[player].active != 0 && g_playerColourIndex[player] == colour) {
+        if (players[player].active != 0 && g_playerColourIndex[player] == colour) {
             found = static_cast<std::int32_t>(player);
         }
         ++player;
@@ -144,11 +141,6 @@ constexpr std::int32_t kEndWarningMinutes = 10;
 // Drawn ids that are never used as objectives.
 constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 34, 35};
 
-// CGameData::Random through its address.
-std::uint32_t Random(CGameData* world) {
-    return world->Random();
-}
-
 bool IsExcludedObjective(std::uint8_t id) {
     for (const std::uint8_t excluded : kExcludedObjectives) {
         if (id == excluded) {
@@ -160,234 +152,30 @@ bool IsExcludedObjective(std::uint8_t id) {
 
 }  // namespace
 
-void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void* edx);
-
 // Purpose: At the start of a game with "new game objectives", sets their
 // time limit and draws the seven goods the teams compete for.
-void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
-    if (NgoEnabled(world) == 0) {
+void CGameData::ChooseNewGameObjectives() {
+    if (NgoEnabled(this) == 0) {
         return;
     }
     const std::uint32_t timeout = g_gameSettings->NgoTimeout();
-    world->objective_timeout = static_cast<std::int32_t>(timeout);
-    GameDebugLog(texts::kNgoTimeoutNew, timeout);
-    world->end_warning_minutes = kEndWarningMinutes;
+    objective_timeout = static_cast<std::int32_t>(timeout);
+    DebugLog(texts::kNgoTimeoutNew, timeout);
+    end_warning_minutes = kEndWarningMinutes;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount;) {
-        const auto id = static_cast<std::uint8_t>(Random(world) % kNgoObjectiveIds + 1);
-        if (world->IsNgoObjectiveChosen(id) || IsExcludedObjective(id)) {
+        const auto id = static_cast<std::uint8_t>(Random() % kNgoObjectiveIds + 1);
+        if (IsNgoObjectiveChosen(id) || IsExcludedObjective(id)) {
             continue;
         }
-        NgoObjectives(world)[k] = id;
+        NgoObjectives(this)[k] = id;
         ++k;
     }
     g_victoryProtectActive = 1;
 }
 
-using ChooseObjectivesFn = decltype(&CGameData_ChooseNewGameObjectives);
-S3RE_HOOK(0x004ffbc0, CGameData_ChooseNewGameObjectives, ChooseObjectivesFn,
-          Original_CGameData_ChooseNewGameObjectives, CGameData_ChooseNewGameObjectives);
-using IsChosenFn = decltype(&CGameData_IsNgoObjectiveChosen);
-S3RE_HOOK(0x004ffb90, CGameData_IsNgoObjectiveChosen, IsChosenFn, Original_CGameData_IsNgoObjectiveChosen,
-          CGameData_IsNgoObjectiveChosen);
-using DecideNgoOutcomeFn = decltype(&CGameData_DecideNgoOutcome);
-S3RE_HOOK(0x004ffc80, CGameData_DecideNgoOutcome, DecideNgoOutcomeFn, Original_CGameData_DecideNgoOutcome,
-          CGameData_DecideNgoOutcome);
-using PlayerOfColourFn = decltype(&CGameData_PlayerOfColour);
-S3RE_HOOK(0x004ffe00, CGameData_PlayerOfColour, PlayerOfColourFn, Original_CGameData_PlayerOfColour,
-          CGameData_PlayerOfColour);
+S3RE_METHOD(0x004ffbc0, CGameData::ChooseNewGameObjectives);
+S3RE_METHOD(0x004ffb90, CGameData::IsNgoObjectiveChosen);
+S3RE_METHOD(0x004ffc80, CGameData::DecideNgoOutcome);
+S3RE_METHOD(0x004ffe00, CGameData::PlayerOfColour);
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// 0x100 bytes past the start of the chosen objectives.
-constexpr std::size_t kTestWorld = offsetof(CGameData, objectives) + 0x100;
-
-void CompareIsChosen(test::Context& ctx, IsChosenFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        for (std::uint32_t k = 0; k < kNgoObjectiveCount + 1; ++k) {  // one byte past the list too
-            const auto value = static_cast<std::uint8_t>(ctx.rng().Below(40));
-            // k == 7 is the byte after the list (the first byte of pile_claims).
-            worlds.Both([&](CGameData* w) { NgoObjectives(w)[k] = value; });
-        }
-        const auto enabled = static_cast<std::uint8_t>(ctx.rng().Below(2));
-        worlds.Both([&](CGameData* w) { NgoEnabled(w) = enabled; });
-        const std::uint32_t id = (ctx.rng().Chance(1, 4) ? ctx.rng().Next32() & ~0xffu : 0) | ctx.rng().Below(40);
-        const bool expected = Original_CGameData_IsNgoObjectiveChosen(worlds.original(), nullptr, id);
-        const bool actual = candidate(worlds.ours(), nullptr, id);
-        if (!S3RE_EXPECT_EQ(expected, actual) || (i % 1024 == 1023 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: id 0x%x", i, id);
-            return;
-        }
-    }
-}
-
-// Wrong: looks at the first six objectives only.
-bool __fastcall WrongIsNgoObjectiveChosen(CGameData* world, void*, std::uint32_t id) {
-    const std::uint8_t* chosen = NgoObjectives(world);
-    for (std::uint32_t i = 0; i < kNgoObjectiveCount - 1; ++i) {
-        if (chosen[i] == static_cast<std::uint8_t>(id)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-}  // namespace
-
-namespace {
-
-// ChooseNewGameObjectives on random worlds (objectives on or off, random
-// RNG states and objective bytes), with a random NGO time in g_gameSettings
-// (restored). Compared: the world up past the objectives, the DebugLog
-// calls and g_victoryProtectActive.
-void CompareChooseObjectives(test::Context& ctx, ChooseObjectivesFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    const std::uint32_t savedTimeout = g_gameSettings->ngo_timeout;
-    const std::uint8_t savedFlag = g_victoryProtectActive;
-    for (int i = 0; i < cases; ++i) {
-        const auto enabled = static_cast<std::uint8_t>(ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(255));
-        worlds.Both([&](CGameData* w) { NgoEnabled(w) = enabled; });
-        g_gameSettings->ngo_timeout = ctx.rng().Next32();
-        const auto flag = static_cast<std::uint8_t>(ctx.rng().Below(2));
-        std::vector<DebugLogCall> logA, logB;
-        std::uint8_t flagA, flagB;
-        {
-            DebugLogRecorder recorder;
-            g_victoryProtectActive = flag;
-            Original_CGameData_ChooseNewGameObjectives(worlds.original(), nullptr);
-            flagA = g_victoryProtectActive;
-            logA = recorder.Take();
-            g_victoryProtectActive = flag;
-            candidate(worlds.ours(), nullptr);
-            flagB = g_victoryProtectActive;
-            logB = recorder.Take();
-        }
-        if (!S3RE_EXPECT_EQ(flagA, flagB) || !S3RE_EXPECT(logA == logB) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            break;
-        }
-    }
-    g_gameSettings->ngo_timeout = savedTimeout;
-    g_victoryProtectActive = savedFlag;
-}
-
-// Wrong: id 32 is excluded too.
-void __fastcall WrongChooseNewGameObjectives(CGameData* world, void* edx) {
-    CGameData_ChooseNewGameObjectives(world, edx);
-    for (std::uint32_t k = 0; k < kNgoObjectiveCount; ++k) {
-        if (NgoObjectives(world)[k] == 32) {
-            NgoObjectives(world)[k] = 20;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_ChooseNewGameObjectives_MatchesOriginal) {
-    CompareChooseObjectives(ctx, &CGameData_ChooseNewGameObjectives, 300);
-}
-S3RE_TEST(CGameData_ChooseNewGameObjectives_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareChooseObjectives(probe, &WrongChooseNewGameObjectives, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_IsNgoObjectiveChosen_MatchesOriginal) {
-    CompareIsChosen(ctx, &CGameData_IsNgoObjectiveChosen, 20000);
-}
-S3RE_TEST(CGameData_IsNgoObjectiveChosen_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareIsChosen(probe, &WrongIsNgoObjectiveChosen, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-// The players, the local player's team and the objectives, from a few values
-// so that teams and sums often tie.
-void SetUpNgo(test::Context& ctx, test::WorldPair& worlds) {
-    for (std::uint32_t player = 0; player < layout::kPlayers; ++player) {
-        const std::int32_t active = ctx.rng().Chance(1, 3) ? 0 : static_cast<std::int32_t>(ctx.rng().Next32() | 1);
-        const std::int32_t team = static_cast<std::int32_t>(ctx.rng().Below(3));
-        worlds.Both([&](CGameData* w) {
-            w->players[player].active = active;
-            w->players[player].team = team;
-        });
-        // The goods counters and the bytes after them (objective bytes up to 255 read on).
-        for (std::uint32_t word = 0; word < 0x148 / 2 - 0xdc / 2; ++word) {  // noqa-style: offsets
-            const auto amount = static_cast<std::uint16_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32()
-                                                                                  : ctx.rng().Below(4));
-            worlds.Both([&](CGameData* w) { w->players[player].goods[word] = amount; });
-        }
-    }
-    const std::int32_t local = static_cast<std::int32_t>(ctx.rng().Below(layout::kPlayers));
-    worlds.Both([&](CGameData* w) { w->local_player = local; });
-    for (std::uint32_t k = 0; k < kNgoObjectiveCount; ++k) {
-        const auto good = static_cast<std::uint8_t>(ctx.rng().Chance(1, 10) ? ctx.rng().Below(256) : ctx.rng().Below(36));
-        worlds.Both([&](CGameData* w) { NgoObjectives(w)[k] = good; });
-    }
-}
-
-// Wrong: a tie on an objective counts as lost.
-std::uint32_t __fastcall WrongDecideNgoOutcome(CGameData* world, void* edx) {
-    const std::uint32_t result = CGameData_DecideNgoOutcome(world, edx);
-    return result == kNgoDraw ? kNgoLost : result;
-}
-
-void CompareDecideNgoOutcome(test::Context& ctx, DecideNgoOutcomeFn candidate, int cases) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, site_cache));  // goods[255] of player 19 reads up to 0x1195f7e
-    for (int i = 0; i < cases; ++i) {
-        SetUpNgo(ctx, worlds);
-        const std::uint32_t expected = Original_CGameData_DecideNgoOutcome(worlds.original(), nullptr);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr);
-        if (!S3RE_EXPECT_EQ(expected, actual) || (i % 256 == 255 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_DecideNgoOutcome_MatchesOriginal) {
-    CompareDecideNgoOutcome(ctx, &CGameData_DecideNgoOutcome, 5000);
-}
-S3RE_TEST(CGameData_DecideNgoOutcome_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDecideNgoOutcome(probe, &WrongDecideNgoOutcome, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_PlayerOfColour_MatchesOriginal) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, per_player_1195d7c));
-    std::uint16_t saved[layout::kPlayers];
-    for (std::uint32_t player = 0; player < layout::kPlayers; ++player) {
-        saved[player] = g_playerColourIndex[player];
-    }
-    for (int i = 0; i < 20000; ++i) {
-        for (std::uint32_t player = 0; player < layout::kPlayers; ++player) {
-            const std::int32_t active = ctx.rng().Chance(1, 3) ? 0 : static_cast<std::int32_t>(ctx.rng().Next32() | 1);
-            worlds.Both([&](CGameData* w) { w->players[player].active = active; });
-            g_playerColourIndex[player] = static_cast<std::uint16_t>(ctx.rng().Below(24));
-        }
-        const std::uint32_t colour = ctx.rng().Chance(1, 10) ? (ctx.rng().Next32() & ~0xffu) | ctx.rng().Below(24)
-                                                             : ctx.rng().Below(24);
-        const std::int32_t expected = Original_CGameData_PlayerOfColour(worlds.original(), nullptr, colour);
-        const std::int32_t actual = CGameData_PlayerOfColour(worlds.ours(), nullptr, colour);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: colour 0x%x", i, colour);
-            break;
-        }
-    }
-    for (std::uint32_t player = 0; player < layout::kPlayers; ++player) {
-        g_playerColourIndex[player] = saved[player];
-    }
-    worlds.Checkpoint(ctx);
-}
-#endif  // S3RE_WITH_TESTS
 }  // namespace s3re::game

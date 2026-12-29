@@ -23,59 +23,38 @@
 //
 // Strings of the throws: the overflow's text and VERIFY's location are ""
 // (0x7a7868) built through temporaries, exactly as the original (no
-// allocation; the bytes are only on the stack). The allocator bytes: the
-// overflow's three strings get the low byte of the new object's address
-// (the compiler reused the stack slot of the `signal` argument for it), the
-// location strings the `signal` byte itself.
+// allocation; the bytes are only on the stack).
 
+#include "game/framework/exception_strings.h"
 #include "game/logic/event_queue_overflow.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/logic/message_queue.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "test/difftest.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "system/compiler.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-s3re::game::CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+// Our replacements called here.
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kOverflowConstruct = 0x00430410;  // CEventQueueOverflow::CEventQueueOverflow
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-
-constexpr std::uint32_t kOverflowBytes = sizeof(CEventQueueOverflow);  // 0x18
-constexpr std::uint32_t kOverflowFlag = 1;         // the constructor's second argument
 constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
-constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the temporaries
-
 
 void Enter(const MessageQueue* queue) {
     (queue->lock)->Enter();
@@ -85,73 +64,37 @@ void Leave(const MessageQueue* queue) {
     (queue->lock)->Leave();
 }
 
-// The empty string of the compiler: allocator byte, _Tidy(false).
-void MakeEmpty(String* s, std::uint8_t allocator) {
-    s->allocator = allocator;
-    msvc6::String_Tidy(s, nullptr, 0);
-}
-
 // The queue is full: throw new CEventQueueOverflow(string(""), 1).
 [[noreturn]] void ThrowOverflow() {
-    void* object = msvc6::GameOperatorNew(kOverflowBytes);
-    if (object != nullptr) {
-        const auto allocator = msvc6::AllocatorByteFrom(object);
-        String text;
-        MakeEmpty(&text, allocator);
-        String fromText;
-        MakeEmpty(&fromText, allocator);
-        const char* empty = texts::kEmpty.c_str();
-        msvc6::String_AssignChars(&fromText, nullptr, empty, static_cast<std::uint32_t>(std::strlen(empty)));
-        String copy;
-        MakeEmpty(&copy, allocator);
-        msvc6::String_AssignSubstr(&copy, nullptr, &fromText, 0, kStringNpos);
-        msvc6::String_AssignSubstr(&text, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&fromText, nullptr, 1);
-        S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(static_cast<CEventQueueOverflow*>(object), nullptr, &text, kOverflowFlag);
-    }
-    msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
-    S3RE_UNREACHABLE();
+    throw new CEventQueueOverflow(framework::TextMessage(texts::kEmpty.c_str()).get());
 }
 
 // The inlined Win32::CEvent::Set: VERIFY(SetEvent(hHandle)).
-void SetEventVerified(const framework::CEvent* event, std::uint8_t signal) {
+void SetEventVerified(const framework::CEvent* event) {
     if (RaiseSignal(event->handle) != 0) {
         return;
     }
     String location;
-    MakeEmpty(&location, signal);
     String fromText;
-    MakeEmpty(&fromText, signal);
     const char* empty = texts::kEmpty.c_str();
-    msvc6::String_AssignChars(&fromText, nullptr, empty, static_cast<std::uint32_t>(std::strlen(empty)));
-    String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, kStringNpos, &signal);
-    msvc6::String_AssignSubstr(&location, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    fromText = empty;
+    location = fromText;
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifySetEvent.c_str(),
-                                                          texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
-                                                          &location);
+    Win32_ThrowWin32Error(texts::kVerifySetEvent.c_str(),
+                             texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
+                             &location);
     // Not reached: ThrowWin32Error throws (the original destroys the
     // location after it).
 }
 
 }  // namespace
 
-using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                                 std::uint32_t signal);
-
-using PopFn = decltype(&MessageQueue_Pop);
-S3RE_HOOK(0x00430980, MessageQueue_Pop, PopFn, Original_MessageQueue_Pop, MessageQueue_Pop);
-// Push: no hook here; the command recorder's S3RE_HOOK_ALWAYS on 0x4309c0
-// (tooling/replay/command_log.cpp) calls MessageQueue_Push outside original
-// mode.
+S3RE_FUNCTION(0x00430980, MessageQueue_Pop);
+// Push (0x4309c0): with the command recorder around it, tooling/replay/command_log.cpp.
 
 // Purpose: takes the next dword out of a logic/network message queue (the
 // caller reads it through the returned address).
-std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
+std::uint32_t* MessageQueue_Pop(MessageQueue* self) {
     Enter(self);
     const std::uint32_t index = self->read;
     self->read = (self->capacity - 1) & (index + 1);
@@ -162,8 +105,8 @@ std::uint32_t* __fastcall MessageQueue_Pop(MessageQueue* self, void* /*edx*/) {
 
 // Purpose: appends a message (a few dwords) to a logic/network message
 // queue and, if asked, wakes the thread waiting for it.
-void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void* data, std::int32_t count,
-                                  std::uint32_t signal) {
+void MessageQueue_Push(MessageQueue* self, const void* data, std::int32_t count,
+                       std::uint32_t signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
     Enter(self);
     if (self->count + count > static_cast<std::int32_t>(self->capacity)) {
@@ -181,168 +124,10 @@ void __fastcall MessageQueue_Push(MessageQueue* self, void* /*edx*/, const void*
     }
     const auto signalByte = static_cast<std::uint8_t>(signal);
     if (signalByte != 0) {
-        SetEventVerified(self->event, signalByte);
+        SetEventVerified(self->event);
     }
     Leave(self);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: two identical queues (random indexes, counts and peaks, a ring of
-// 2^k dwords with random contents), each with its own real critical section
-// and an event object whose handle is a real event; random sequences of
-// pushes (never overflowing; the overflow and the SetEvent failure throw
-// and are covered by the emulator specs) and pops. Compared: the queue
-// fields, the ring, the popped addresses (relative to the ring) and whether
-// the event got signalled.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct QueueSide {
-    msvc6::ObjectBytes<MessageQueue> queue{};
-    std::vector<std::uint32_t> ring;
-    CRITICAL_SECTION section{};
-    msvc6::ObjectBytes<game::framework::CEvent> event{};  // only its handle (+8) is used
-    HANDLE handle = nullptr;
-
-    QueueSide() {
-        InitializeCriticalSection(&section);
-        handle = CreateEventA(nullptr, TRUE, FALSE, nullptr);
-    }
-    ~QueueSide() {
-        DeleteCriticalSection(&section);
-        CloseHandle(handle);
-    }
-    QueueSide(const QueueSide&) = delete;
-    QueueSide& operator=(const QueueSide&) = delete;
-
-    void Reset(const MessageQueue& image, const std::vector<std::uint32_t>& contents) {
-        ring = contents;
-        queue = msvc6::BytesOf(image);
-        queue->buffer = ring.data();
-        queue->lock = reinterpret_cast<game::framework::CCriticalSection*>(&section);
-        event->handle = handle;
-        queue->event = event.get();
-        ResetEvent(handle);
-    }
-    bool Signalled() const { return WaitForSingleObject(handle, 0) == WAIT_OBJECT_0; }
-};
-
-// The original Push: the trampoline of the recorder's hook.
-PushFn OriginalPush() {
-    std::uintptr_t address = 0;
-    const void* original = nullptr;
-    if (!hooks::FindHook("MessageQueue_Push", &address, &original)) {
-        return reinterpret_cast<PushFn>(0x004309c0);
-    }
-    return reinterpret_cast<PushFn>(const_cast<void*>(original));
-}
-
-void CompareQueues(test::Context& ctx, PopFn pop, PushFn push, int sequences) {
-    const PushFn originalPush = OriginalPush();
-    QueueSide a, b;
-    for (int sequence = 0; sequence < sequences; ++sequence) {
-        const std::uint32_t capacity = 1u << (2 + ctx.rng().Below(6));
-        msvc6::ObjectBytes<MessageQueue> image{};
-        ctx.rng().Fill(image.get(), sizeof(image));
-        image->capacity = capacity;
-        image->read = ctx.rng().Below(capacity);
-        image->count = static_cast<std::int32_t>(ctx.rng().Below(capacity + 1));
-        image->write = (image->read + static_cast<std::uint32_t>(image->count)) & (capacity - 1);
-        if (ctx.rng().Chance(1, 4)) {
-            image->write = ctx.rng().Below(capacity);  // inconsistent indexes are copied all the same
-        }
-        image->peak = ctx.rng().Chance(1, 4) ? -1 - static_cast<std::int32_t>(ctx.rng().Below(4))
-                                            : static_cast<std::int32_t>(ctx.rng().Below(capacity + 4));
-        std::vector<std::uint32_t> contents(capacity);
-        for (auto& word : contents) {
-            word = ctx.rng().Next32();
-        }
-        a.Reset(*image.get(), contents);
-        b.Reset(*image.get(), contents);
-        for (int step = 0; step < 30; ++step) {
-            std::uint32_t poppedA = 0, poppedB = 0;
-            std::uint32_t words[16];
-            ctx.rng().Fill(words, sizeof(words));
-            const std::int32_t room = static_cast<std::int32_t>(capacity) - a.queue->count;
-            const bool doPush = ctx.rng().Chance(1, 2) && room >= 0;
-            std::int32_t count = 0;
-            std::uint32_t signal = 0;
-            if (doPush) {
-                count = ctx.rng().Chance(1, 8) ? -static_cast<std::int32_t>(ctx.rng().Below(3))
-                                               : static_cast<std::int32_t>(ctx.rng().Below(
-                                                     static_cast<std::uint32_t>(room < 16 ? room : 16) + 1));
-                signal = (ctx.rng().Next32() & 0xFFFFFF00u) | (ctx.rng().Chance(1, 2) ? ctx.rng().Below(256) : 0);
-                originalPush(a.queue.get(), nullptr, words, count, signal);
-                push(b.queue.get(), nullptr, words, count, signal);
-            } else {
-                poppedA = static_cast<std::uint32_t>(Original_MessageQueue_Pop(a.queue.get(), nullptr) - a.ring.data());
-                poppedB = static_cast<std::uint32_t>(pop(b.queue.get(), nullptr) - b.ring.data());
-            }
-            bool same = S3RE_EXPECT_EQ(poppedA, poppedB);
-            same &= S3RE_EXPECT_EQ(a.queue->read, b.queue->read);
-            same &= S3RE_EXPECT_EQ(a.queue->write, b.queue->write);
-            same &= S3RE_EXPECT_EQ(a.queue->count, b.queue->count);
-            same &= S3RE_EXPECT_EQ(a.queue->peak, b.queue->peak);
-            same &= S3RE_EXPECT_EQ(a.queue->capacity, b.queue->capacity);
-            same &= S3RE_EXPECT_EQ(a.queue->handle, b.queue->handle);
-            same &= S3RE_EXPECT_EQ(a.queue->owned, b.queue->owned);
-            same &= S3RE_EXPECT_EQ(a.queue->bag, b.queue->bag);
-            same &= S3RE_EXPECT(a.ring == b.ring);
-            same &= S3RE_EXPECT_EQ(a.Signalled(), b.Signalled());
-            if (!same) {
-                ctx.Fail(__FILE__, __LINE__, "  sequence %d, step %d: %s count %d signal 0x%x", sequence, step,
-                         doPush ? "push" : "pop", count, signal);
-                return;
-            }
-            ResetEvent(a.handle);
-            ResetEvent(b.handle);
-        }
-    }
-}
-
-// Wrong: the peak is compared unsigned.
-void __fastcall WrongPush(MessageQueue* self, void* edx, const void* dwords, std::int32_t count,
-                          std::uint32_t signal) {
-    const std::int32_t peak = self->peak;
-    MessageQueue_Push(self, edx, dwords, count, signal);
-    if (static_cast<std::uint32_t>(peak) > static_cast<std::uint32_t>(self->count)) {
-        self->peak = peak;
-    }
-}
-
-// Wrong: the read index does not wrap.
-std::uint32_t* __fastcall WrongPop(MessageQueue* self, void* edx) {
-    std::uint32_t* result = MessageQueue_Pop(self, edx);
-    if (self->read == 0) {
-        self->read = self->capacity;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MessageQueue_MatchOriginal) {
-    std::uintptr_t address = 0;
-    const void* original = nullptr;
-    S3RE_EXPECT(hooks::FindHook("MessageQueue_Push", &address, &original) && address == 0x004309c0);
-    CompareQueues(ctx, &MessageQueue_Pop, &MessageQueue_Push, 400);
-}
-
-S3RE_TEST(MessageQueue_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareQueues(probe, &MessageQueue_Pop, &WrongPush, 200);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-    {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareQueues(probe, &WrongPop, &MessageQueue_Push, 200);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 // ---------------------------------------------------------------------------
 // CEventQueue::Wait (0x00430ca0, vtable slot 3; console-r11, was
@@ -354,19 +139,10 @@ S3RE_TEST(MessageQueue_ComparisonDetectsWrongImplementation) {
 // with the flag clear it doesn't wait at all.
 // ---------------------------------------------------------------------------
 
-
-std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
-
-using WaitFn = decltype(&CEventQueue_Wait);
-S3RE_HOOK(0x00430ca0, CEventQueue_Wait, WaitFn, Original_CEventQueue_Wait, CEventQueue_Wait);
+S3RE_METHOD(0x00430ca0, MessageQueue::WaitForMessage);
 
 // Purpose: blocks until a message queue holds something (the logic and
 // network threads wait on their queues this way).
-std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout,
-                                         std::uint32_t flag) {
-    return self->MessageQueue::WaitForMessage(timeout, flag);
-}
-
 std::int32_t MessageQueue::WaitForMessage(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     if (count != 0 || static_cast<std::uint8_t>(throwOnTimeout) == 0) {
         return count;
@@ -376,87 +152,5 @@ std::int32_t MessageQueue::WaitForMessage(std::uint32_t timeout, std::uint32_t t
     }
     return count;
 }
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Tests: a queue whose vtable slot 0 is a recording fake: it logs its
-// arguments and sets the count on a random call (from a script).
-struct WaitScript {
-    test::Rng rng{1};
-    std::vector<std::uint32_t> log;
-};
-WaitScript* g_waitScript = nullptr;
-
-std::int32_t __fastcall FakeEventWait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout, std::uint32_t flag) {
-    g_waitScript->log.insert(g_waitScript->log.end(), {timeout, flag});
-    if (g_waitScript->rng.Chance(1, 3)) {
-        self->count = g_waitScript->rng.Chance(1, 4) ? -1 : static_cast<std::int32_t>(g_waitScript->rng.Below(9));
-    }
-    return static_cast<std::int32_t>(g_waitScript->rng.Next32());
-}
-
-struct WaitOutcome {
-    std::int32_t eax = 0;
-    msvc6::ObjectBytes<MessageQueue> queue{};
-    std::vector<std::uint32_t> log;
-};
-
-WaitOutcome RunWait(WaitFn fn, const MessageQueue& image, std::uint32_t timeout, std::uint32_t flag,
-                    std::uint64_t seed) {
-    static void* const vtable[4] = {reinterpret_cast<void*>(&FakeEventWait), nullptr, nullptr, nullptr};
-    WaitOutcome out;
-    WaitScript script;
-    script.rng = test::Rng(seed);
-    g_waitScript = &script;
-    out.queue = msvc6::BytesOf(image);
-    msvc6::StoreVtableWord(out.queue.get(), reinterpret_cast<std::uint32_t>(vtable));
-    out.eax = fn(out.queue.get(), nullptr, timeout, flag);
-    out.log = std::move(script.log);
-    g_waitScript = nullptr;
-    return out;
-}
-
-int CompareWait(test::Context& ctx, WaitFn fn, int cases) {
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        msvc6::ObjectBytes<MessageQueue> image{};
-        rng.Fill(image.get(), sizeof(image));
-        image->count = rng.Chance(2, 3) ? 0 : static_cast<std::int32_t>(rng.Next32() % 5) - 1;
-        const std::uint32_t timeout = rng.Next32();
-        const std::uint32_t flag = (rng.Next32() & 0xFFFFFF00u) | (rng.Chance(1, 3) ? 0 : rng.Below(256));
-        const std::uint64_t seed = rng.Next64();
-        const WaitOutcome expected = RunWait(Original_CEventQueue_Wait, *image.get(), timeout, flag, seed);
-        const WaitOutcome actual = RunWait(fn, *image.get(), timeout, flag, seed);
-        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT_MEM_EQ(expected.queue.get(), actual.queue.get(), sizeof(MessageQueue)) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: count %d flag 0x%x", i, image->count, flag);
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: tests the whole flag dword instead of its low byte.
-std::int32_t __fastcall WrongWait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag) {
-    return CEventQueue_Wait(self, edx, timeout, flag != 0 ? 1 : 0);
-}
-
-}  // namespace
-
-S3RE_TEST(CEventQueueWait_MatchOriginal) {
-    CompareWait(ctx, &CEventQueue_Wait, 3000);
-}
-
-S3RE_TEST(CEventQueueWait_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareWait(probe, &WrongWait, 1000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

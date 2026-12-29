@@ -45,11 +45,8 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/sound/sound_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/crt_thread_data.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -57,14 +54,12 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
+// Our replacements called here.
+std::uint32_t Crt_rand();  // msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
 
 namespace {
 
@@ -90,11 +85,9 @@ constexpr std::int32_t kVolumeSpan = 1500;  // AmbientSoundVolume: count low..hi
 
 }  // namespace
 
-using ModeFn = std::uint32_t(__stdcall*)(std::uint32_t mode);
-
 // Purpose: Sets up the screen layout (screen size, view, sidebar, minimap and
 // cell sizes) for the chosen display resolution.
-std::uint32_t __stdcall Render_SetScreenLayout(std::uint32_t mode) {
+std::uint32_t Render_SetScreenLayout(std::uint32_t mode) {
     if (mode >= sizeof(kLayouts) / sizeof(kLayouts[0])) {
         return mode;
     }
@@ -120,7 +113,7 @@ std::uint32_t __stdcall Render_SetScreenLayout(std::uint32_t mode) {
 
 // Purpose: Whether a screen position is on or just around the visible part
 // of the map (e.g. to count the sources of ambient sounds).
-std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y) {
+std::uint32_t Render_IsNearView(std::int32_t x, std::int32_t y) {
     const auto left = static_cast<std::int32_t>(g_drawOriginX.get()) - kViewMargin;
     if (x < left || x >= g_displayWidth + kViewMargin) {
         return 0;
@@ -133,9 +126,9 @@ std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y) {
 
 // Purpose: Where between the left and right speaker an ambient sound plays,
 // from where on the screen its sources are.
-std::int32_t __fastcall CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint32_t kind) {
-    const std::int32_t left = self->ambient_left[kind];
-    const std::int32_t right = self->ambient_right[kind];
+std::int32_t CDrawer::AmbientSoundPan(std::uint32_t kind) {
+    const std::int32_t left = ambient_left[kind];
+    const std::int32_t right = ambient_right[kind];
     // (32-bit wrapping products, as the original's lea chain computes them.)
     const auto total = static_cast<std::int32_t>(static_cast<std::uint32_t>(left) + static_cast<std::uint32_t>(right));
     if (left > right) {
@@ -148,9 +141,9 @@ std::int32_t __fastcall CDrawer_AmbientSoundPan(CDrawer* self, void*, std::uint3
 
 // Purpose: How loud an ambient sound plays, from how many of its sources are
 // on the screen.
-std::int32_t __fastcall CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::uint32_t kind, std::int32_t low,
-                                                   std::int32_t high, std::int32_t offset) {
-    std::int32_t count = self->ambient_count[kind];
+std::int32_t CDrawer::AmbientSoundVolume(std::uint32_t kind, std::int32_t low,
+                                         std::int32_t high, std::int32_t offset) {
+    std::int32_t count = ambient_count[kind];
     if (count > high) {
         count = high;
     }
@@ -168,10 +161,6 @@ std::int32_t __fastcall CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::ui
 
 namespace {
 
-constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;  // CSoundData::IsEnabled
-constexpr std::uintptr_t kSoundGetEffect = 0x005ff4f0;  // CSoundData::GetEffect(id, variant)
-constexpr std::uintptr_t kEffectPlay = 0x005c2fc0;      // DirectX::CSoundEffect::Play(volume, pan, flags)
-constexpr std::uintptr_t kCrtRand = 0x0061f802;         // the C runtime's rand()
 constexpr std::int32_t kAnyVariant = -1;
 
 // One ambient sound: the source kind, the count it needs, the rand()
@@ -211,333 +200,42 @@ void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, st
 // Purpose: Plays the sounds of the surroundings (birds, sea, ...) now and
 // then, louder the more of their sources are on the screen, and the sound
 // effects the game logic queued for this frame.
-std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView* data) {
-    if (data->sound_level != -1 && SoundOn(self)) {
+std::uint32_t CDrawer::PlayAmbientSounds(const DrawDataView* data) {
+    if (data->sound_level != -1 && SoundOn(this)) {
         for (const AmbientSound& sound : kAmbientSounds) {
-            if (self->ambient_count[sound.kind] <= sound.minimum) {
+            if (ambient_count[sound.kind] <= sound.minimum) {
                 continue;
             }
-            if (static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()) <= sound.chance) {
+            if (static_cast<std::int32_t>(msvc6::Crt_rand()) <= sound.chance) {
                 continue;
             }
-            const std::int32_t pan = self->AmbientSoundPan(sound.kind);
-            const std::int32_t volume = self->AmbientSoundVolume(sound.kind, sound.minimum, sound.full, sound.offset);
-            PlayEffect(self, sound.effect, volume, pan);
+            const std::int32_t pan = AmbientSoundPan(sound.kind);
+            const std::int32_t volume = AmbientSoundVolume(sound.kind, sound.minimum, sound.full, sound.offset);
+            PlayEffect(this, sound.effect, volume, pan);
         }
     }
-    if (SoundOn(self) && data->ui_feedback_count != 0) {
+    if (SoundOn(this) && data->ui_feedback_count != 0) {
         for (std::uint32_t i = 0; i < data->ui_feedback_count; ++i) {
-            PlayEffect(self, data->ui_feedback[i], 0, 0);
+            PlayEffect(this, data->ui_feedback[i], 0, 0);
         }
     }
     return 0;
 }
 
-using PlayAmbientFn = decltype(&CDrawer_PlayAmbientSounds);
-S3RE_HOOK(0x004c7730, CDrawer_PlayAmbientSounds, PlayAmbientFn, Original_CDrawer_PlayAmbientSounds,
-          CDrawer_PlayAmbientSounds);
-
-using ApplyLayoutFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx);
+S3RE_METHOD(0x004c7730, CDrawer::PlayAmbientSounds);
 
 // Purpose: Sets up the screen layout (sizes of the map view and panels) for
 // the display mode chosen in the configuration.
-void __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
-    self->unk0f0 = -1;
+void CDrawer::ApplyScreenLayout() {
+    unk0f0 = -1;
     const std::uint32_t mode = g_config->GetScreenLayout();
-    S3RE_CALL(0x004c6d70, Render_SetScreenLayout)(mode);  // Render::SetScreenLayout
+    Render_SetScreenLayout(mode);  // Render::SetScreenLayout
 }
 
-S3RE_HOOK(0x004c6d40, CDrawer_ApplyScreenLayout, decltype(&CDrawer_ApplyScreenLayout), Original_CDrawer_ApplyScreenLayout,
-          CDrawer_ApplyScreenLayout);
-S3RE_HOOK(0x004c6d70, Render_SetScreenLayout, decltype(&Render_SetScreenLayout), Original_Render_SetScreenLayout, Render_SetScreenLayout);
-using NearViewFn = decltype(&Render_IsNearView);
-S3RE_HOOK(0x004c7b50, Render_IsNearView, NearViewFn, Original_Render_IsNearView, Render_IsNearView);
-using PanFn = decltype(&CDrawer_AmbientSoundPan);
-S3RE_HOOK(0x004c79f0, CDrawer_AmbientSoundPan, PanFn, Original_CDrawer_AmbientSoundPan, CDrawer_AmbientSoundPan);
-using VolumeFn = decltype(&CDrawer_AmbientSoundVolume);
-S3RE_HOOK(0x004c7a50, CDrawer_AmbientSoundVolume, VolumeFn, Original_CDrawer_AmbientSoundVolume,
-          CDrawer_AmbientSoundVolume);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// The layout globals g_displayMode (0x730f08) .. g_drawOriginY (0x730f40)
-// as one block, and g_layout7dfd58.
-constexpr std::size_t kLayoutBytes = 0x3c;
-
-class SavedLayout {
-public:
-    SavedLayout() : extra_(g_layout7dfd58) { std::memcpy(saved_, Block(), kLayoutBytes); }
-    ~SavedLayout() {
-        std::memcpy(Block(), saved_, kLayoutBytes);
-        g_layout7dfd58 = extra_;
-    }
-    static void* Block() { return &g_displayMode.get(); }
-
-private:
-    std::uint8_t saved_[kLayoutBytes];
-    std::int32_t extra_;
-};
-
-void CompareScreenLayout(test::Context& ctx, ModeFn candidate, int cases) {
-    const SavedLayout saved;
-    std::uint8_t start[kLayoutBytes], expected[kLayoutBytes];
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(start, sizeof(start));
-        const std::int32_t extra = static_cast<std::int32_t>(ctx.rng().Next32());
-        const std::uint32_t mode = ctx.rng().Chance(1, 5) ? ctx.rng().Next32() : ctx.rng().Below(4);
-        std::memcpy(SavedLayout::Block(), start, kLayoutBytes);
-        g_layout7dfd58 = extra;
-        const std::uint32_t expectedResult = Original_Render_SetScreenLayout(mode);
-        std::memcpy(expected, SavedLayout::Block(), kLayoutBytes);
-        const std::int32_t expectedExtra = g_layout7dfd58;
-        std::memcpy(SavedLayout::Block(), start, kLayoutBytes);
-        g_layout7dfd58 = extra;
-        const std::uint32_t actualResult = candidate(mode);
-        bool same = S3RE_EXPECT_EQ(expectedResult, actualResult);
-        same &= S3RE_EXPECT_MEM_EQ(expected, SavedLayout::Block(), kLayoutBytes);
-        same &= S3RE_EXPECT_EQ(expectedExtra, g_layout7dfd58.get());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: mode %u", i, mode);
-            return;
-        }
-    }
-}
-
-// Wrong: 800x600 gets the cell size of 640x480.
-std::uint32_t __stdcall WrongScreenLayout(std::uint32_t mode) {
-    const std::uint32_t r = Render_SetScreenLayout(mode);
-    if (mode == 1) {
-        g_uiCellSize = 3;
-    }
-    return r;
-}
-
-std::int32_t Edge(test::Context& ctx, std::int32_t around) {
-    return ctx.rng().Chance(1, 2) ? around + ctx.rng().Range(-2, 2) : static_cast<std::int32_t>(ctx.rng().Next32());
-}
-
-}  // namespace
-
-S3RE_TEST(Render_SetScreenLayout_MatchesOriginal) {
-    CompareScreenLayout(ctx, test::AnyFunction(&Render_SetScreenLayout), 500);
-}
-S3RE_TEST(Render_SetScreenLayout_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareScreenLayout(probe, &WrongScreenLayout, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-// ApplyScreenLayout on random drawers and configured modes; compared: EAX,
-// the drawer, the layout globals.
-void CompareApplyLayout(test::Context& ctx, ApplyLayoutFn candidate, int cases) {
-    const SavedLayout saved;
-    const std::uint32_t savedMode = g_config->screen_layout;
-    test::WorldPair drawers(ctx, sizeof(CDrawer));
-    std::uint8_t start[kLayoutBytes], expected[kLayoutBytes];
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(start, sizeof(start));
-        const std::uint32_t mode = ctx.rng().Chance(1, 5) ? ctx.rng().Next32() : ctx.rng().Below(4);
-        g_config->screen_layout = mode;
-        drawers.Both([&](CGameData* w) { DrawerOf(w)->unk0f0 = static_cast<std::int32_t>(i); });
-        std::memcpy(SavedLayout::Block(), start, kLayoutBytes);
-        Original_CDrawer_ApplyScreenLayout(DrawerOf(drawers.original()), nullptr);
-        const std::uint32_t a = 0;
-        std::memcpy(expected, SavedLayout::Block(), kLayoutBytes);
-        std::memcpy(SavedLayout::Block(), start, kLayoutBytes);
-        const std::uint32_t b = candidate(DrawerOf(drawers.ours()), nullptr);
-        bool same = S3RE_EXPECT_EQ(a, b);
-        same &= S3RE_EXPECT_MEM_EQ(expected, SavedLayout::Block(), kLayoutBytes);
-        same &= drawers.Same(ctx, 0, sizeof(CDrawer));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: mode %u", i, mode);
-            break;
-        }
-    }
-    g_config->screen_layout = savedMode;
-}
-
-// Wrong: +0xf0 is left alone.
-std::uint32_t __fastcall WrongApplyLayout(CDrawer* self, void*) {
-    return Render_SetScreenLayout(g_config->screen_layout);
-}
-
-}  // namespace
-
-namespace {
-
-// PlayAmbientSounds on random drawers (source counts around the minimums)
-// and draw data (ticks -1 or not, up to 10 queued effects); IsEnabled,
-// GetEffect and Play are recording stubs (IsEnabled scripted, GetEffect
-// returns a fake effect), Pan and Volume run (verified), the CRT's rand
-// state is the same for both. Compared: the calls (with the computed pan
-// and volume) and the rand state afterwards.
-std::uint8_t g_fakeEffect[16];
-
-void ComparePlayAmbient(test::Context& ctx, PlayAmbientFn candidate, int cases) {
-    std::uint32_t& randState = msvc6::CrtGetPtd()->holdrand;  // _getptd: rand()'s state
-    const std::uint32_t savedRand = randState;
-    test::WorldPair drawers(ctx, sizeof(CDrawer));
-    std::vector<std::uint8_t> data(offsetof(DrawDataView, selected_column));  // (what the function reads)
-    static const std::int32_t kCounts[] = {0, 199, 200, 201, 400, 401, 800, 801, 2000, 2001, 8000, 8001, 30000};
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(data.data(), data.size());
-        auto* d = reinterpret_cast<DrawDataView*>(data.data());
-        d->sound_level = ctx.rng().Chance(1, 4) ? -1 : ctx.rng().Range(0, 10);
-        d->ui_feedback_count = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(11);
-        drawers.Both([&](CGameData* w) { DrawerOf(w)->sound = reinterpret_cast<game::sound::CSoundData*>(0x1234); });
-        for (std::size_t k = 0; k < kAmbientKinds; ++k) {
-            const std::int32_t count = kCounts[ctx.rng().Below(13)];
-            const std::int32_t side = static_cast<std::int32_t>(ctx.rng().Below(40)) + 1;
-            drawers.Both([&](CGameData* w) {
-                DrawerOf(w)->ambient_count[k] = count;
-                DrawerOf(w)->ambient_left[k] = side;
-                DrawerOf(w)->ambient_right[k] = side + 3;
-            });
-        }
-        const std::uint32_t seed = ctx.rng().Next32();
-        const std::uint64_t script = ctx.rng().Next64();
-        std::vector<test::StubCall> calls[2];
-        std::uint32_t randAfter[2];
-        for (int run = 0; run < 2; ++run) {
-            test::Rng enabled(script);
-            test::CalleeStubs stubs;
-            stubs.SetWorld(nullptr);
-            stubs.Install<0, kSoundIsEnabled>(
-                [&enabled](CGameData*, std::uint32_t, const std::uint32_t*) { return enabled.Chance(4, 5) ? 1u : 0u; });
-            // GetEffect: (id, variant) ret 8.
-            stubs.Install<2, kSoundGetEffect>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_fakeEffect));
-            });
-            stubs.Install<3, kEffectPlay>();  // (volume, pan, flags) ret 0Ch
-            randState = seed;
-            CDrawer* drawer = DrawerOf(run == 0 ? drawers.original() : drawers.ours());
-            (run == 0 ? Original_CDrawer_PlayAmbientSounds : candidate)(drawer, nullptr, d);
-            calls[run] = stubs.Take();
-            randAfter[run] = randState;
-        }
-        bool same = S3RE_EXPECT(calls[0] == calls[1]);
-        same &= S3RE_EXPECT_EQ(randAfter[0], randAfter[1]);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            break;
-        }
-    }
-    randState = savedRand;
-}
-
-// Wrong: the birds (kind 4) already play at exactly 400 sources.
-std::uint32_t __fastcall WrongPlayAmbient(CDrawer* self, void* edx, const DrawDataView* data) {
-    const std::int32_t count = self->ambient_count[4];
-    if (count == 400) {
-        self->ambient_count[4] = 401;
-    }
-    const std::uint32_t r = CDrawer_PlayAmbientSounds(self, edx, data);
-    self->ambient_count[4] = count;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_PlayAmbientSounds_MatchesOriginal) {
-    ComparePlayAmbient(ctx, &CDrawer_PlayAmbientSounds, 3000);
-}
-S3RE_TEST(CDrawer_PlayAmbientSounds_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePlayAmbient(probe, &WrongPlayAmbient, 3000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CDrawer_ApplyScreenLayout_MatchesOriginal) {
-    CompareApplyLayout(ctx, test::AnyFunction(&CDrawer_ApplyScreenLayout), 300);
-}
-S3RE_TEST(CDrawer_ApplyScreenLayout_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareApplyLayout(probe, &WrongApplyLayout, 50);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(Render_IsNearView_MatchesOriginal) {
-    const std::uint32_t savedX = g_drawOriginX;
-    const std::int32_t savedW = g_displayWidth, savedH = g_displayHeight;
-    for (int i = 0; i < 20000; ++i) {
-        g_drawOriginX = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(200);
-        g_displayWidth = ctx.rng().Chance(1, 8) ? static_cast<std::int32_t>(ctx.rng().Next32()) : 640 + static_cast<std::int32_t>(ctx.rng().Below(400));
-        g_displayHeight = ctx.rng().Chance(1, 8) ? static_cast<std::int32_t>(ctx.rng().Next32()) : 480 + static_cast<std::int32_t>(ctx.rng().Below(300));
-        const std::int32_t x = ctx.rng().Chance(1, 2) ? Edge(ctx, static_cast<std::int32_t>(g_drawOriginX.get()) - 30)
-                                                      : Edge(ctx, g_displayWidth + 30);
-        const std::int32_t y = ctx.rng().Chance(1, 2) ? Edge(ctx, -30) : Edge(ctx, g_displayHeight + 30);
-        if (!S3RE_EXPECT_EQ(Original_Render_IsNearView(x, y), Render_IsNearView(x, y))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%d, %d)", i, x, y);
-            break;
-        }
-    }
-    g_drawOriginX = savedX;
-    g_displayWidth = savedW;
-    g_displayHeight = savedH;
-}
-
-namespace {
-
-// Small source counts (left + right never 0, no overflowing quotient) and
-// random volume ranges (high > low).
-void CompareAmbient(test::Context& ctx, PanFn pan, VolumeFn volume, int cases) {
-    test::WorldPair drawers(ctx, sizeof(CDrawer));
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t kind = ctx.rng().Below(kAmbientKinds);
-        const std::int32_t left = static_cast<std::int32_t>(ctx.rng().Chance(1, 4) ? ctx.rng().Below(100000) : ctx.rng().Below(40));
-        const std::int32_t right = static_cast<std::int32_t>(ctx.rng().Chance(1, 4) ? ctx.rng().Below(100000) : ctx.rng().Below(40)) +
-                                   (left == 0 ? 1 : 0);
-        const std::int32_t count = static_cast<std::int32_t>(ctx.rng().Below(3000)) - 100;
-        drawers.Both([&](CGameData* w) {
-            DrawerOf(w)->ambient_left[kind] = left;
-            DrawerOf(w)->ambient_right[kind] = right;
-            DrawerOf(w)->ambient_count[kind] = count;
-        });
-        const std::int32_t low = static_cast<std::int32_t>(ctx.rng().Below(1000));
-        const std::int32_t high = low + 1 + static_cast<std::int32_t>(ctx.rng().Below(3000));
-        const std::int32_t offset = ctx.rng().Range(-12000, 3000);
-        bool same = S3RE_EXPECT_EQ(Original_CDrawer_AmbientSoundPan(DrawerOf(drawers.original()), nullptr, kind),
-                                   pan(DrawerOf(drawers.ours()), nullptr, kind));
-        same &= S3RE_EXPECT_EQ(Original_CDrawer_AmbientSoundVolume(DrawerOf(drawers.original()), nullptr, kind, low,
-                                                                   high, offset),
-                               volume(DrawerOf(drawers.ours()), nullptr, kind, low, high, offset));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: kind %u, %d/%d, count %d (%d..%d, %d)", i, kind, left, right,
-                     count, low, high, offset);
-            return;
-        }
-    }
-    drawers.Checkpoint(ctx);
-}
-
-// Wrong: the volume is clamped at -10000 only.
-std::int32_t __fastcall WrongAmbientSoundVolume(CDrawer* self, void*, std::uint32_t kind, std::int32_t low,
-                                                std::int32_t high, std::int32_t offset) {
-    std::int32_t count = DrawerOf(self)->ambient_count[kind];
-    if (count > high) {
-        count = high;
-    }
-    const std::int32_t v = (count - low) * kVolumeSpan / (high - low) + offset - kVolumeSpan;
-    return v < kSilence ? kSilence : v;
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_AmbientSound_MatchesOriginal) {
-    CompareAmbient(ctx, &CDrawer_AmbientSoundPan, &CDrawer_AmbientSoundVolume, 20000);
-}
-S3RE_TEST(CDrawer_AmbientSound_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAmbient(probe, &CDrawer_AmbientSoundPan, &WrongAmbientSoundVolume, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004c6d40, CDrawer::ApplyScreenLayout);
+S3RE_FUNCTION(0x004c6d70, Render_SetScreenLayout);
+S3RE_FUNCTION(0x004c7b50, Render_IsNearView);
+S3RE_METHOD(0x004c79f0, CDrawer::AmbientSoundPan);
+S3RE_METHOD(0x004c7a50, CDrawer::AmbientSoundVolume);
 
 }  // namespace s3re::game

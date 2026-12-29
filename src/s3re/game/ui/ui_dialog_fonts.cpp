@@ -5,13 +5,12 @@
 //   argument) ret 4: the dialog surface's DC (Dialog::Surface 0x416870, the
 //   GetDC retry loop), SelectObject of Dialog::Font(2) (VERIFY line 0x25e;
 //   the old font is not put back), GetTextMetricsA (0x260), ReleaseDC on a
-//   second Dialog::Surface() (repeated once on DDERR_SURFACELOST). Both
-//   messages' allocator byte is an uninitialized stack byte. EAX =
+//   second Dialog::Surface() (repeated once on DDERR_SURFACELOST). EAX =
 //   tmAscent + tmDescent + tmExternalLeading.
 
 #include "game/call.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/drawing.h"
 #include "system/fonts.h"
 
@@ -19,9 +18,8 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // ui/screen_element.cpp
-framework::CSurface* __cdecl Dialog_Surface();
+framework::CSurface* Dialog_Surface();
 
 namespace {
 
@@ -31,30 +29,27 @@ constexpr std::uint32_t kLineHeightFont = 2;  // the list box font (iFontTypeLis
 constexpr std::uint32_t kLineSelectListBoxFont = 0x25e;
 constexpr std::uint32_t kLineTextMetrics = 0x260;
 
-framework::CSurface* DialogSurface() { return S3RE_CALL(kDialogSurface, Dialog_Surface)(); }
+framework::CSurface* DialogSurface() { return Dialog_Surface(); }
 
 }  // namespace
 
 // Purpose: The height of one line of list box text (rows of text views,
 // list views and the game launch dialog).
-std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement*, void*, std::uint32_t) {
+std::int32_t ui::CScreenElement::GetLineHeight(std::uint32_t) {
     DeviceContext dc = nullptr;
     SurfaceGetDC(DialogSurface(), &dc);
     if (UseForDrawing(dc, Font(kLineHeightFont)) == nullptr) {
-        ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont, 0);
+        ThrowVerify(texts::kSelectListBoxFont, kLineSelectListBoxFont);
     }
     FontMetrics metrics;
     if (MeasureFont(dc, &metrics) == 0) {
-        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
+        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics);
     }
     const std::int32_t height = metrics.external_leading + metrics.descent + metrics.ascent;
     SurfaceReleaseDC(DialogSurface(), dc);
     return height;
 }
 
-using GetLineHeightFn = decltype(&CScreenElement_GetLineHeight);
-
-S3RE_HOOK(0x004168d0, CScreenElement_GetLineHeight, GetLineHeightFn, Original_CScreenElement_GetLineHeight,
-          CScreenElement_GetLineHeight);
+S3RE_METHOD(0x004168d0, ui::CScreenElement::GetLineHeight);
 
 }  // namespace s3re::game

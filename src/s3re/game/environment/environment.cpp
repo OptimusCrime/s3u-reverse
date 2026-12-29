@@ -56,10 +56,7 @@
 #include "game/replacements.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -68,15 +65,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// buildings/building_crush.cpp
-// spells/spells.cpp
-// world/players.cpp
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
-// map/map.cpp
-// map/map.cpp
-// environment/map_effect_expiry.cpp
 
 using layout::Tile;
 
@@ -90,8 +78,8 @@ constexpr std::uint8_t kFootprintTraffic = 8;
 }  // namespace
 
 // Purpose: Lets the foot traffic on a tile fade, so that paths nobody walks any more grow back into grass.
-void __fastcall CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = TileAtOffset(world, TileOffset(x, y));
+void CGameData::DecayTraffic(std::uint32_t x, std::uint32_t y) {
+    Tile& tile = TileAtOffset(this, TileOffset(x, y));
     const std::uint8_t traffic = tile.traffic;
     if (traffic == 0) {
         return;
@@ -110,8 +98,7 @@ void __fastcall CGameData_DecayTraffic(CGameData* world, void*, std::uint32_t x,
     }
 }
 
-using TileFn = decltype(&CGameData_DecayTraffic);
-S3RE_HOOK(0x00503980, CGameData_DecayTraffic, TileFn, Original_CGameData_DecayTraffic, CGameData_DecayTraffic);
+S3RE_METHOD(0x00503980, CGameData::DecayTraffic);
 
 // ---------------------------------------------------------------------------
 // CGameData::UpdateEnvironment
@@ -126,30 +113,6 @@ using layout::Pile;
 using layout::Player;
 using layout::Settler;
 using U = std::uint32_t;
-
-// Callees' S3.EXE addresses, called through S3RE_CALL (in the injected build
-// Detours sends a call to our replacement; tests can stub them).
-constexpr std::uintptr_t kDispatchPileCarrier = 0x005052c0;
-constexpr std::uintptr_t kSpawnSpellEffects = 0x005474e0;
-constexpr std::uintptr_t kExecuteSpell = 0x005480b0;
-constexpr std::uintptr_t kQueuePendingEvent = 0x004e8ba0;
-constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;
-constexpr std::uintptr_t kCrushBuilding = 0x004d9250;
-constexpr std::uintptr_t kSpawnCatapultHit = 0x00544f80;  // MapEffects::Spawn_544f80
-constexpr std::uintptr_t kSpawnShipHit = 0x00545070;      // MapEffects::Spawn_545070
-constexpr std::uintptr_t kSubtractPlayerCounter = 0x004ffb40;
-constexpr std::uintptr_t kClearSightSlice = 0x00518ec0;
-constexpr std::uintptr_t kMarkBuildingSight = 0x00519fa0;
-constexpr std::uintptr_t kMarkSettlerSight = 0x0051a150;
-constexpr std::uintptr_t kUpdateFogSlice = 0x00519010;
-constexpr std::uintptr_t kUpdateMinimapSlice = 0x004fb520;
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;
-constexpr std::uintptr_t kRandom = 0x004feb70;
-constexpr std::uintptr_t kSpellOnArea = 0x00548380;
-constexpr std::uintptr_t kNeighbourX = 0x00503700;
-constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kExpireSome = 0x00545d40;
-constexpr std::uintptr_t kDebugLogFn = 0x00428720;
 
 using S = SettlerType;
 
@@ -189,14 +152,6 @@ U Tick() {
 
 Tile& TileAt(CGameData* world, U x, U y) {
     return TileAtOffset(world, TileOffset(x, y));
-}
-
-void DebugLog(const GameText& format) {
-    S3RE_CALL(kDebugLogFn, Hooked_DebugLog)(format.c_str());
-}
-
-void DebugLog(const GameText& format, U value) {
-    S3RE_CALL(kDebugLogFn, Hooked_DebugLog)(format.c_str(), value);
 }
 
 // Removes a settler from its owner's list of its type (prev/next links;
@@ -295,18 +250,17 @@ void ShipHit(CGameData* world, const Timer& e) {
             if (s.art == S::TradeShip) {
                 // Cargo: up to four (good, count) pairs, counts in nibbles
                 // of +0x17 / +0x18, goods in the low bytes of +0x1c / +0x20.
-                const auto subtract = S3RE_CALL(kSubtractPlayerCounter, CGameData_SubtractPlayerCounter);
                 if ((s.cargo_amounts01 & 0x0f) != 0) {
-                    subtract(world, nullptr, s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
+                    world->SubtractPlayerCounter(s.owner, s.saved_animation & 0xff, s.cargo_amounts01 & 0x0fu);
                 }
                 if ((s.cargo_amounts01 & 0xf0) != 0) {
-                    subtract(world, nullptr, s.owner, (s.saved_animation >> 8) & 0xff, static_cast<U>(s.cargo_amounts01) >> 4);
+                    world->SubtractPlayerCounter(s.owner, (s.saved_animation >> 8) & 0xff, static_cast<U>(s.cargo_amounts01) >> 4);
                 }
                 if ((s.cargo_amounts23 & 0x0f) != 0) {
-                    subtract(world, nullptr, s.owner, s.saved_counter & 0xffu, s.cargo_amounts23 & 0x0fu);
+                    world->SubtractPlayerCounter(s.owner, s.saved_counter & 0xffu, s.cargo_amounts23 & 0x0fu);
                 }
                 if ((s.cargo_amounts23 & 0xf0) != 0) {
-                    subtract(world, nullptr, s.owner, static_cast<U>(s.saved_counter) >> 8, static_cast<U>(s.cargo_amounts23) >> 4);
+                    world->SubtractPlayerCounter(s.owner, static_cast<U>(s.saved_counter) >> 8, static_cast<U>(s.cargo_amounts23) >> 4);
                 }
             }
             world->NotifyLocalPlayer(s.owner, kNoticeShipSunk, s.x, s.y);
@@ -422,7 +376,6 @@ void UpdateLandscapeTile(CGameData* world) {
     auto x = [world] { return world->landscape_x; };
     auto y = [world] { return world->landscape_y; };
     auto object = [&]() -> std::uint8_t& { return TileAt(world, x(), y()).object; };
-    const auto random = S3RE_CALL(kRandom, CGameData_Random);
 
     // A field (terrain 0x16) without crops (0x55..0x6f) around turns back into grass.
     if (TileAt(world, x(), y()).terrain == kTerrainField &&
@@ -457,7 +410,7 @@ void UpdateLandscapeTile(CGameData* world) {
     // bit wraps into 0x44..0x53.
     if (object() >= g_ruleNumbers.get().object_age_start && object() <= kObjectLastGrowingTree) {
         std::uint8_t& o = object();
-        const U r = random(world, nullptr);
+        const U r = world->Random();
         o = static_cast<std::uint8_t>((r & 1) + ((o + 0x4a) << 1));
     }
     if (object() >= kObjectFirstYoungTree && object() <= kObjectLastYoungTree) {
@@ -465,7 +418,7 @@ void UpdateLandscapeTile(CGameData* world) {
     }
     // A sapling becomes a young tree of a random stage (0xe0..0xe4, 0xe6).
     if (object() == kObjectSapling) {
-        U stage = (random(world, nullptr) & 0xffff) % 6;
+        U stage = (world->Random() & 0xffff) % 6;
         if (stage == 5) {
             stage = 6;
         }
@@ -499,7 +452,7 @@ void UpdateLandscapeTile(CGameData* world) {
             }
         } else if (object() < kObjectHiveFull) {
             const U chance = trees < 10 ? trees * 10 : 100;
-            const U roll = (random(world, nullptr) & 0xffff) % 0x63;
+            const U roll = (world->Random() & 0xffff) % 0x63;
             if (chance >= roll) {
                 ++object();
             }
@@ -527,7 +480,7 @@ void UpdateLandscapeTile(CGameData* world) {
         }
         // Fire spreads to trees (0x44..0x53) at ring offsets 19..60.
         for (U i = 19; i < 19 + 0x2a; ++i) {
-            if ((random(world, nullptr) & 0xffff) <= 40000) {
+            if ((world->Random() & 0xffff) <= 40000) {
                 continue;
             }
             const U tx = static_cast<U>(world->offsets[i].dx) + x();
@@ -549,8 +502,8 @@ void UpdateLandscapeTile(CGameData* world) {
     const std::uint8_t fish = TileAt(world, x(), y()).resources;
     if (fish <= kResourceMaxAmount && fish != 0) {
         const U direction = world->RandomBelow6();
-        const U nx = S3RE_CALL(kNeighbourX, NeighbourX)(x(), direction);
-        const U ny = S3RE_CALL(kNeighbourY, NeighbourY)(y(), direction);
+        const U nx = NeighbourX(x(), direction);
+        const U ny = NeighbourY(y(), direction);
         if (nx < world->map_size && ny < world->map_size) {
             Tile& to = TileAt(world, nx, ny);
             if ((to.terrain & kTerrainClassMask) == kTerrainClassWater &&
@@ -560,7 +513,7 @@ void UpdateLandscapeTile(CGameData* world) {
             }
         }
     }
-    if ((random(world, nullptr) & 0xffff) > 50000) {
+    if ((world->Random() & 0xffff) > 50000) {
         if (object() >= kObjectSignNothing && object() <= kObjectLastSign) {
             object() = kObjectNone;
         }
@@ -572,371 +525,88 @@ void UpdateLandscapeTile(CGameData* world) {
 // Purpose: The first part of every simulation step: due timed events (spell effects, spells, catapult
 // and ship hits, ...), the soldiers' strength, the fog of war and minimap cycles, and the slow life of the
 // landscape (trees growing, spreading and burning, fields returning to grass, fish moving).
-void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
+void CGameData::UpdateEnvironment() {
     if (g_worldUpdateDisabled != 0) {
         return;
     }
     // Every 64th pile: goods lying on the ground whose area wants that good
     // carried away get a carrier.
-    for (U n = Tick() & (kPileStride - 1); n <= world->pile_high_water; n += kPileStride) {
-        const Pile& pile = world->piles[n];
+    for (U n = Tick() & (kPileStride - 1); n <= pile_high_water; n += kPileStride) {
+        const Pile& pile = piles[n];
         if (pile.art != PileKind::Dropped) {
             continue;
         }
-        const Area& area = world->areas[TileAt(world, pile.x, pile.y).area];
+        const Area& area = areas[TileAt(this, pile.x, pile.y).area];
         if ((&area.settings5[0])[Value(pile.good)] == 1 && pile.amount > pile.leaving) {
-            world->DispatchPileCarrier(n);
+            DispatchPileCarrier(n);
         }
     }
-    RunTimedEvents(world);
-    UpdateSoldierStrength(world);
+    RunTimedEvents(this);
+    UpdateSoldierStrength(this);
     // Reveal points run out.
     U i = 0;
     do {
-        layout::RevealPoint& point = world->reveal_points[i];
+        layout::RevealPoint& point = reveal_points[i];
         if (point.countdown > 0 && --point.countdown == 0) {
             point.active = 0;
         }
         ++i;
-    } while (i <= static_cast<U>(world->reveal_point_high_water));
+    } while (i <= static_cast<U>(reveal_point_high_water));
     const auto fastForwarding = [] { return g_fastForwarding != 0; };
     // Fog of war, 56 steps (unsigned compares: each range test is one compare).
     bool resetFog = true;
     if (!fastForwarding()) {
-        const U step = world->fog_cycle;
+        const U step = fog_cycle;
         if (step < kFogClearSteps) {
-            world->ClearSightSlice(step);
+            ClearSightSlice(step);
         } else if (step - kFogBuildingStep < kFogMarkSteps) {
-            world->MarkBuildingSight(step - kFogBuildingStep);
+            MarkBuildingSight(step - kFogBuildingStep);
             if (step - kFogBuildingStep == 0) {
-                world->MarkRevealPointsSight();
+                MarkRevealPointsSight();
             }
         } else if (step - kFogSettlerStep < kFogMarkSteps) {
-            world->MarkSettlerSight(step - kFogSettlerStep);
+            MarkSettlerSight(step - kFogSettlerStep);
         } else {
-            world->UpdateFogSlice(step - kFogUpdateStep);
+            UpdateFogSlice(step - kFogUpdateStep);
         }
-        resetFog = ++world->fog_cycle == kFogCycle;
+        resetFog = ++fog_cycle == kFogCycle;
     }
     if (resetFog) {
-        world->fog_cycle = 0;
+        fog_cycle = 0;
     }
     // Minimap, 64 steps.
     if (!fastForwarding()) {
-        if (++world->minimap_cycle >= kMinimapCycle) {
-            world->minimap_cycle = 0;
+        if (++minimap_cycle >= kMinimapCycle) {
+            minimap_cycle = 0;
         }
-        world->UpdateMinimapSlice(world->minimap_cycle);
+        UpdateMinimapSlice(minimap_cycle);
     }
     // Landscape: size * size / 2000 tiles per step.
-    auto tilesPerStep = [world] {
-        const auto cells = static_cast<std::int32_t>(world->map_size * world->map_size);
+    auto tilesPerStep = [this] {
+        const auto cells = static_cast<std::int32_t>(map_size * map_size);
         return static_cast<U>(cells / kTilesPerLandscapeStep);
     };
     if (tilesPerStep() != 0) {
         U done = 0;
         do {
-            const U size = world->map_size;
-            world->landscape_x += world->landscape_step;
-            if (world->landscape_x >= size) {
-                world->landscape_x -= size;
-                if (++world->landscape_y >= size) {
-                    world->landscape_y -= size;
+            const U size = map_size;
+            landscape_x += landscape_step;
+            if (landscape_x >= size) {
+                landscape_x -= size;
+                if (++landscape_y >= size) {
+                    landscape_y -= size;
                 }
             }
-            UpdateLandscapeTile(world);
+            UpdateLandscapeTile(this);
             ++done;
         } while (done < tilesPerStep());
     }
     if (Tick() % kStatisticsInterval == 0) {
-        world->ShiftStatistics();
+        ShiftStatistics();
     }
-    world->map_effects.ExpireSome(Tick());
+    map_effects.ExpireSome(Tick());
 }
 
-using UpdateFn = decltype(&CGameData_UpdateEnvironment);
-S3RE_HOOK(0x004e7810, CGameData_UpdateEnvironment, UpdateFn, Original_CGameData_UpdateEnvironment,
-          CGameData_UpdateEnvironment);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, tiles) + 0x40 * kTileRowBytes;
-
-// Wrong: a footprint tile keeps 7.
-void __fastcall WrongDecayTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    CGameData_DecayTraffic(world, nullptr, x, y);
-    Tile& tile = world->tiles[x][y];
-    if (tile.traffic == 8 && (tile.flags & layout::kTileBuildingFootprint) != 0) {
-        tile.traffic = 7;
-    }
-}
-
-void CompareDecay(test::Context& ctx, TileFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t x = ctx.rng().Below(0x40);
-        const std::uint32_t y = ctx.rng().Below(0x300);
-        const auto traffic = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 7 + ctx.rng().Below(3) : ctx.rng().Below(256));
-        const auto terrain = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0x1c : ctx.rng().Below(256));
-        const auto flags = static_cast<std::uint8_t>(ctx.rng().Next32());
-        worlds.Both([&](CGameData* w) {
-            w->tiles[x][y].traffic = traffic;
-            w->tiles[x][y].terrain = terrain;
-            w->tiles[x][y].flags = flags;
-        });
-        Original_CGameData_DecayTraffic(worlds.original(), nullptr, x, y);
-        candidate(worlds.ours(), nullptr, x, y);
-        if (!worlds.Same(ctx, TileOffset(x, y), sizeof(Tile))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u) traffic %u", i, x, y, traffic);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_DecayTraffic_MatchesOriginal) {
-    CompareDecay(ctx, &CGameData_DecayTraffic, 50000);
-}
-
-S3RE_TEST(CGameData_DecayTraffic_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDecay(probe, &WrongDecayTraffic, 5000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// ---------------------------------------------------------------------------
-// UpdateEnvironment tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kFullWorld = sizeof(CGameData);
-
-// Callees whose own tests cover them and which would need a consistent
-// world: recorded instead of run (both versions must make the same calls).
-void InstallEnvironmentStubs(test::CalleeStubs& stubs) {
-    stubs.Install<1, kDispatchPileCarrier>();
-    stubs.Install<5, kSpawnSpellEffects>();
-    stubs.Install<5, kExecuteSpell>();
-    stubs.Install<3, kQueuePendingEvent>();
-    stubs.Install<4, kNotifyLocalPlayer>();
-    stubs.Install<1, kCrushBuilding>();
-    stubs.Install<5, kSpawnCatapultHit>();
-    stubs.Install<5, kSpawnShipHit>();
-    stubs.Install<3, kSubtractPlayerCounter>();
-    stubs.Install<1, kClearSightSlice>();
-    stubs.Install<1, kMarkBuildingSight>();
-    stubs.Install<1, kMarkSettlerSight>();
-    stubs.Install<1, kUpdateFogSlice>();
-    stubs.Install<1, kUpdateMinimapSlice>();
-    stubs.Install<2, kUnblockTile>();
-    stubs.Install<3, kSpellOnArea>();
-    stubs.Install<1, kExpireSome>();
-}
-
-struct Globals {
-    U tick, fast, base;
-    std::uint8_t disabled;
-    static Globals Save() {
-        return {g_gameTick, static_cast<U>(g_fastForwarding), g_activePlayerCount, g_worldUpdateDisabled};
-    }
-    void Restore() const {
-        g_gameTick = tick;
-        g_fastForwarding = static_cast<std::int32_t>(fast);
-        g_activePlayerCount = base;
-        g_worldUpdateDisabled = disabled;
-    }
-};
-
-// A small consistent world: ring table, piles, timed events, areas with
-// short pile lists, settlers for the hit events, reveal points, landscape.
-void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
-    auto& rng = ctx.rng();
-    CGameData* w = worlds.original();
-    const U size = rng.Chance(1, 8) ? rng.Below(44) : 64 + rng.Below(321);
-    w->map_size = size;
-    // Ring table: every distance 0..64, offsets within the ring.
-    U n = 0;
-    for (std::int32_t d = 0; d <= 64; ++d) {
-        const U count = d == 0 ? 1 : 1 + rng.Below(4 * static_cast<U>(d));
-        for (U k = 0; k < count && n < 20000; ++k, ++n) {
-            w->offsets[n].dx = d == 0 ? 0 : rng.Range(-d, d);
-            w->offsets[n].dy = d == 0 ? 0 : rng.Range(-d, d);
-            w->offsets[n].distance = d;
-        }
-    }
-    // Landscape tiles: interesting objects, terrain and fish.
-    const U span = size + 2 < layout::kMapRowTiles ? size + 2 : layout::kMapRowTiles;
-    for (U x = 0; x < span; ++x) {
-        for (U y = 0; y < span; ++y) {
-            Tile& t = w->tiles[x][y];
-            static constexpr std::uint8_t kObjects[] = {0, 0, 0x44, 0x4a, 0x52, 0x53, 0x54, 0x55, 0x5c, 0x5d, 0x5e,
-                                                       0x66, 0x6e, 0x6f, 0xb8, 0xcf, 0xd0, 0xd7, 0xd8, 0xdf, 0xe0,
-                                                       0xe7, 0xe8, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7, 0xfc, 0xfd,
-                                                       0xfe};
-            t.object = rng.Chance(1, 4) ? static_cast<std::uint8_t>(rng.Next32())
-                                        : kObjects[rng.Below(sizeof(kObjects))];
-            t.terrain = rng.Chance(1, 3) ? 0x16 : static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(16) : rng.Next32());
-            t.resources = static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(17) : rng.Next32());
-            t.settler = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(31999));
-            t.area = static_cast<std::uint16_t>(rng.Below(300));
-        }
-    }
-    w->landscape_x = size != 0 ? rng.Below(size) : 0;
-    w->landscape_y = size != 0 ? rng.Below(size) : 0;
-    w->landscape_step = 1 + rng.Below(size + 1);  // (the game uses a step below the map size)
-    // Piles (building piles, art 0xfe, on the map).
-    w->pile_high_water = rng.Below(1500);
-    for (U p = 0; p <= w->pile_high_water; ++p) {
-        Pile& pile = w->piles[p];
-        pile.art = Truncated<PileKind>(rng.Chance(1, 2) ? 0xfe : static_cast<std::uint8_t>(rng.Next32()));
-        pile.good = static_cast<Good>(rng.Below(36));
-        pile.x = static_cast<std::uint16_t>(rng.Below(span));
-        pile.y = static_cast<std::uint16_t>(rng.Below(span));
-        pile.next = 0;
-    }
-    // Areas: settings5 values 0..2, short pile lists of gold and gems.
-    w->area_high_water = rng.Below(300);
-    U nextListPile = 2000;  // distinct piles, so that no list loops
-    for (U a = 0; a < 300; ++a) {
-        Area& area = w->areas[a];
-        area.player = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0xff : rng.Below(20));
-        for (auto& s : area.settings5) {
-            s = static_cast<std::uint8_t>(rng.Below(3));
-        }
-        for (U good : {U{Value(Good::Gold)}, U{Value(Good::Gems)}}) {
-            U head = 0;
-            for (U k = rng.Below(4); k > 0; --k) {
-                const U pile = nextListPile++;
-                w->piles[pile].next = static_cast<std::uint16_t>(head);
-                head = pile;
-            }
-            area.piles_by_goods[good] = static_cast<std::uint16_t>(head);
-        }
-    }
-    for (U p = 0; p < layout::kPlayers; ++p) {
-        w->players[p].race = static_cast<Race>(rng.Below(5));
-    }
-    w->objectives_enabled = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 1 : 0);
-    // Settler links stay inside the record array (the hit events follow them).
-    for (Settler& s : w->settlers) {
-        s.prev = static_cast<std::uint16_t>(rng.Below(32000));
-        s.next = static_cast<std::uint16_t>(rng.Below(32000));
-    }
-    // Timed events.
-    w->timer_high_water = rng.Below(300);
-    U nextPassenger = 30000;  // passengers come from their own range, so that no chain loops
-    for (U e = 1; e <= w->timer_high_water; ++e) {
-        Timer& effect = w->timers[e];
-        effect.type = static_cast<std::uint16_t>(rng.Below(9));
-        effect.countdown = static_cast<std::uint16_t>(rng.Below(3));
-        effect.params[0] = static_cast<std::uint16_t>(effect.type == 4 || effect.type == 5 ? rng.Below(4000)
-                                                                                           : 1 + rng.Below(29999));
-        effect.params[1] = static_cast<std::uint16_t>(rng.Chance(1, 2) ? rng.Below(300) : rng.Next32());
-        effect.params[2] = static_cast<std::uint16_t>(rng.Next32());
-        for (U k = 3; k < 8; ++k) {
-            effect.params[k] = static_cast<std::uint16_t>(rng.Next32());
-        }
-        if (effect.type == 6 || effect.type == 7) {
-            // A unit on the map; ferries carry a chain of passengers.
-            Settler& s = w->settlers[effect.params[0]];
-            static constexpr std::uint8_t kArts[] = {Value(S::Catapult), Value(S::TradeShip), Value(S::Ferry),
-                                                     Value(S::Digger)};
-            s.art = static_cast<SettlerType>(kArts[rng.Below(4)]);
-            s.owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(20));
-            s.x = static_cast<std::uint16_t>(1 + rng.Below(span > 3 ? span - 2 : 1));
-            s.y = static_cast<std::uint16_t>(1 + rng.Below(span > 3 ? span - 2 : 1));
-            s.health = static_cast<std::uint8_t>(rng.Next32());
-            U chain = 0;
-            for (U k = rng.Below(4); k > 0; --k) {
-                const U p = nextPassenger < 32000 ? nextPassenger++ : 0;
-                if (p == 0) {
-                    break;
-                }
-                w->settlers[p].next = static_cast<std::uint16_t>(chain);
-                chain = p;
-            }
-            s.next = static_cast<std::uint16_t>(s.art == S::Ferry ? chain : rng.Below(32000));
-        }
-    }
-    // Reveal points.
-    w->reveal_point_high_water = static_cast<std::int32_t>(rng.Below(50));
-    for (auto& point : w->reveal_points) {
-        point.countdown = rng.Range(-2, 3);
-        point.x = static_cast<std::int32_t>(rng.Below(span));
-        point.y = static_cast<std::int32_t>(rng.Below(span));
-    }
-    w->fog_cycle = rng.Below(0x38);
-    w->minimap_cycle = rng.Chance(1, 8) ? rng.Next32() : rng.Below(0x40);
-    std::memcpy(worlds.oursBytes(), worlds.originalBytes(), kFullWorld);
-    g_gameTick = rng.Chance(1, 4) ? 220 * rng.Below(1000) : rng.Next32();
-    g_fastForwarding = rng.Chance(1, 5) ? 1 : 0;
-    g_activePlayerCount = rng.Below(20);
-    g_worldUpdateDisabled = static_cast<std::uint8_t>(rng.Chance(1, 20) ? 1 : 0);
-}
-
-void CompareEnvironment(test::Context& ctx, UpdateFn candidate, int cases) {
-    const Globals saved = Globals::Save();
-    test::WorldPair worlds(ctx, kFullWorld);
-    test::CalleeStubs stubs;
-    InstallEnvironmentStubs(stubs);
-    DebugLogRecorder logs;
-    for (int i = 0; i < cases; ++i) {
-        SetUpEnvironment(ctx, worlds);
-        logs.Take();
-        stubs.SetWorld(worlds.original());
-        Original_CGameData_UpdateEnvironment(worlds.original(), nullptr);
-        const std::vector<test::StubCall> expectedCalls = stubs.Take();
-        const std::vector<DebugLogCall> expectedLogs = logs.Take();
-        stubs.SetWorld(worlds.ours());
-        candidate(worlds.ours(), nullptr);
-        const std::vector<test::StubCall> actualCalls = stubs.Take();
-        const std::vector<DebugLogCall> actualLogs = logs.Take();
-        if (!S3RE_EXPECT(expectedCalls == actualCalls) || !S3RE_EXPECT(expectedLogs == actualLogs) ||
-            !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: size %u, calls %u/%u, logs %u/%u", i,
-                     worlds.original()->map_size, static_cast<U>(expectedCalls.size()),
-                     static_cast<U>(actualCalls.size()), static_cast<U>(expectedLogs.size()),
-                     static_cast<U>(actualLogs.size()));
-            break;
-        }
-    }
-    saved.Restore();
-}
-
-// Wrong: the Egyptians' soldiers ignore the gems.
-void __fastcall WrongUpdateEnvironment(CGameData* world, void*) {
-    std::int32_t races[layout::kPlayers];
-    for (U p = 0; p < layout::kPlayers; ++p) {
-        races[p] = Value(world->players[p].race);
-        if (races[p] == Value(Race::Egyptian)) {
-            world->players[p].race = Race::Roman;
-        }
-    }
-    CGameData_UpdateEnvironment(world, nullptr);
-    for (U p = 0; p < layout::kPlayers; ++p) {
-        world->players[p].race = static_cast<Race>(races[p]);
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateEnvironment_MatchesOriginal) {
-    CompareEnvironment(ctx, &CGameData_UpdateEnvironment, 150);
-}
-
-S3RE_TEST(CGameData_UpdateEnvironment_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareEnvironment(probe, &WrongUpdateEnvironment, 60);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004e7810, CGameData::UpdateEnvironment);
 
 }  // namespace s3re::game

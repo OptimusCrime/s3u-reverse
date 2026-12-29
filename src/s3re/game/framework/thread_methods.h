@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall Win32_CThread_Equal(s3re::game::framework::CThread* self, void* edx, const void* other);
-std::uint32_t __fastcall Win32_CThread_SetPriority(s3re::game::framework::CThread* self, void* edx, std::uint32_t priority);
-std::uint32_t __fastcall Win32_CThread_Start(s3re::game::framework::CThread* self, void* edx, s3re::game::framework::CThread* parameter);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CThread* CThread::Construct(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x0060df70, s3re::game::Win32_CThread_Construct)(this, nullptr, a, b);
-}
-__forceinline std::uint32_t CThread::Equal(const void* other) {
-    return S3RE_CALL(0x0060ec00, s3re::game::Win32_CThread_Equal)(this, nullptr, other);
-}
-__forceinline std::uint32_t CThread::SetPriority(std::uint32_t priority) {
-    return S3RE_CALL(0x0060e9d0, s3re::game::Win32_CThread_SetPriority)(this, nullptr, priority);
-}
-__forceinline std::uint32_t CThread::Start(s3re::game::framework::CThread* parameter) {
-    return S3RE_CALL(0x0060e060, s3re::game::Win32_CThread_Start)(this, nullptr, parameter);
-}
 
 }  // namespace s3re::game::framework

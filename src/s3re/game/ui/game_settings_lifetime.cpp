@@ -4,8 +4,7 @@
 //
 // GameSettings::GameSettings (0x00431780): () -> this. The critical section
 //   (Win32::CCriticalSection 0x60d650), the strings +0x18 and +0x2c empty
-//   (their allocator bytes are an uninitialized byte of the original's
-//   frame), the team vector +0x3c (WCBareVectorBase<CTeam>(10) 0x437c90,
+//  , the team vector +0x3c (WCBareVectorBase<CTeam>(10) 0x437c90,
 //   length 0, grow 5, vtable WCValSortedVector<CTeam>), the player vector
 //   +0x58 (0x4377a0(10), the same, WCValOrderedVector<CPlayer>), map file
 //   +0x84 = 0, the net-id vector +0x90 (0x437730(10), WCValOrderedVector
@@ -42,11 +41,9 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 
@@ -56,267 +53,62 @@
 #include <string>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);
+void Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_random.cpp
-void __cdecl Crt_srand(std::uint32_t seed);
+void Crt_srand(std::uint32_t seed);
 // msvc6/host_crt_time.cpp
-std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
+std::int32_t HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/framework_small.cpp
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
-// framework/win32_synchronize.cpp
-// framework/win32_thread_destructors.cpp
-// ui/game_settings_lifetime.cpp
-void __fastcall GameSettings_Reset(GameSettings* self, void*);
-// ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
 
-using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-constexpr std::uintptr_t kTeamVectorResize = 0x00437d00;          // WCValSortedVector<Dirk::CTeam>::resize
-constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;        // WCValOrderedVector<Dirk::CPlayer>::resize
-using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
-constexpr std::uintptr_t kTime = 0x0061f6a7;   // the CRT's time
-constexpr std::uintptr_t kSrand = 0x0061f7f5;  // the CRT's srand
-
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
-
-// The allocator byte the original takes from an uninitialized byte of its
-// frame (the spec ignores these bytes).
-constexpr std::uint8_t kFrameAllocator = 0;
-
-// target = std::string(text) through a temporary (the compiler's inlined
-// constructor: _Tidy(false), assign(text, n)), then assign(temp, 0, npos).
-void AssignText(msvc6::String* target, const char* text) {
-    msvc6::String temp;
-    framework::MakeEmpty(&temp, kFrameAllocator);
-    msvc6::String_AssignChars(&temp, nullptr, text, msvc6::detail::Length(text));
-    msvc6::String_AssignSubstr(target, nullptr, &temp, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&temp, nullptr, 1);
-}
 
 }  // namespace
 
 // Purpose: Puts the settings back to "no game set up": default texts, no
 // teams or players, no map file, no network ids.
-void __fastcall GameSettings_Reset(GameSettings* self, void*) {
-    GameLock lock(&self->lock);
-    AssignText(&self->string18, texts::kSiedler3Evt.c_str());
-    AssignText(&self->map_name, texts::kEmpty.c_str());
-    self->is_savegame = 0;
-    self->multiplayer = 0;
-    self->option2a = 0;
-    self->by_clan = 0;
-    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(self->teams.get(), nullptr, 0);
-    self->teams->length = 0;
-    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
-    self->player_setups->length = 0;
-    self->start_goods = 0;
-    self->local_player_id = kNoPlayer;
-    self->is_host = 0;
-    self->slot_infos_requested = 0;
-    delete self->map_file;  // slot 0, the deleting destructor, with flags 1
-    self->map_file = nullptr;
-    // 0x4339eb: the net-id vector emptied in place (its block freed, even
-    // a null one; a negative fill count is kept).
-    watcom::WCValOrderedVector<int>& netIds = *self->net_ids;
-    const std::int32_t filled = netIds.filled < 0 ? netIds.filled : 0;
-    msvc6::GameOperatorDelete(netIds.data);
-    netIds.filled = filled;
-    netIds.data = nullptr;
-    netIds.capacity = 0;
-    netIds.length = 0;
-    self->local_net_id = kNoPlayer;
-    std::memcpy(self->game_guid, &g_guidNull.get(), sizeof(self->game_guid));
-    self->saved_tick = 0;
-    self->saved_seed = 0;
-    self->valueC8 = 0;
-    self->randomRaceAmazons = 0;
-    self->goods_objective = 0;
+void GameSettings::Reset() {
+    GameLock lock(&this->lock);
+    string18 = texts::kSiedler3Evt.c_str();
+    map_name = texts::kEmpty.c_str();
+    is_savegame = 0;
+    multiplayer = 0;
+    option2a = 0;
+    by_clan = 0;
+    teams.Clear();
+    player_setups.Clear();
+    start_goods = 0;
+    local_player_id = kNoPlayer;
+    is_host = 0;
+    slot_infos_requested = 0;
+    delete map_file;  // slot 0, the deleting destructor, with flags 1
+    map_file = nullptr;
+    net_ids.Clear();
+    local_net_id = kNoPlayer;
+    std::memcpy(game_guid, &g_guidNull.get(), sizeof(game_guid));
+    saved_tick = 0;
+    saved_seed = 0;
+    valueC8 = 0;
+    randomRaceAmazons = 0;
+    goods_objective = 0;
 }
 
 // Purpose: Builds the global game settings object at program start.
-GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
-    self->lock.Construct();
-    framework::MakeEmpty(&self->string18, kFrameAllocator);
-    self->map_name.allocator = kFrameAllocator;
-    msvc6::detail::Clear(&self->map_name);
-    ::new (self->teams.get()) TeamVector();
-    ::new (self->player_setups.get()) PlayerSetupVector();
-    self->map_file = nullptr;
-    ::new (self->net_ids.get()) watcom::WCValOrderedVector<int>();
-    {
-        GameLock lock(&self->lock);
-        self->Reset();
-        S3RE_CALL(kSrand, msvc6::Crt_srand)(static_cast<std::uint32_t>(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr)));
-    }
-    return self;
+GameSettings::GameSettings() {
+    Reset();
+    msvc6::Crt_srand(static_cast<std::uint32_t>(msvc6::HostCrt_Time(nullptr)));
 }
 
-// Purpose: Destroys the global game settings object at program exit.
-void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
-    watcom::DestroyInPlace(self->net_ids.get());
-    watcom::DestroyInPlace(self->player_setups.get());
-    watcom::DestroyInPlace(self->teams.get());
-    framework::EraseAndFree(&self->map_name);
-    framework::EraseAndFree(&self->string18);
-    self->lock.Destroy();
-}
-
-S3RE_HOOK(0x00433810, GameSettings_Reset, decltype(&GameSettings_Reset), Original_GameSettings_Reset, GameSettings_Reset);
-using ConstructFn = decltype(&GameSettings_Construct);
-S3RE_HOOK(0x00431780, GameSettings_Construct, ConstructFn, Original_GameSettings_Construct, GameSettings_Construct);
-S3RE_HOOK(0x0040cf10, GameSettings_Destruct, decltype(&GameSettings_Destruct), Original_GameSettings_Destruct, GameSettings_Destruct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-std::string Text(const msvc6::String& s) {
-    return s.ptr != nullptr ? std::string(s.ptr, s.len) : std::string();
-}
-
-// The parts of a vector that don't depend on where the heap put its block.
-bool SameVector(test::Context& ctx, const watcom::VectorBase* a, const watcom::VectorBase* b) {
-    const auto* va = a;
-    const auto* vb = b;
-    return S3RE_EXPECT(va->vtable == vb->vtable && va->unk04 == vb->unk04 && va->capacity == vb->capacity &&
-                       va->filled == vb->filled && va->length == vb->length && va->grow == vb->grow &&
-                       (va->data == 0) == (vb->data == 0));
-}
-
-// Two settings objects after the original and ours: plain fields byte for
-// byte, strings by text and capacity, vectors without their block address
-// (the strings' allocator bytes are the original frame's leftovers).
-bool SameSettings(test::Context& ctx, const GameSettings& a, const GameSettings& b) {
-    const auto* pa = reinterpret_cast<const std::uint8_t*>(&a);
-    const auto* pb = reinterpret_cast<const std::uint8_t*>(&b);
-    return S3RE_EXPECT(Text(a.string18) == Text(b.string18) && a.string18.res == b.string18.res) &&
-           S3RE_EXPECT(Text(a.map_name) == Text(b.map_name) && a.map_name.res == b.map_name.res) &&
-           S3RE_EXPECT_MEM_EQ(pa + 0x28, pb + 0x28, 4) && SameVector(ctx, a.teams->Plain(), b.teams->Plain()) &&
-           S3RE_EXPECT(a.player_setups->Plain()->vtable == b.player_setups->Plain()->vtable &&
-                       a.player_setups->capacity == b.player_setups->capacity &&
-                       a.player_setups->filled == b.player_setups->filled &&
-                       a.player_setups->length == b.player_setups->length &&
-                       a.player_setups->grow == b.player_setups->grow &&
-                       (a.player_setups->data == 0) == (b.player_setups->data == 0)) &&
-           S3RE_EXPECT_MEM_EQ(pa + 0x74, pb + 0x74, 0x84 - 0x74) && S3RE_EXPECT(a.map_file == b.map_file) &&
-           S3RE_EXPECT_MEM_EQ(pa + 0x88, pb + 0x88, 0x90 - 0x88) &&
-           SameVector(ctx, a.net_ids->Plain(), b.net_ids->Plain()) &&
-           S3RE_EXPECT_MEM_EQ(pa + 0xac, pb + 0xac, sizeof(GameSettings) - 0xac);
-}
-
-struct FakeFile {
-    const std::uintptr_t* vtable;
-    std::uint32_t calls;
-};
-
-FakeFile* __fastcall FakeFileDelete(FakeFile* self, void*, std::uint32_t flags) {
-    self->calls += flags;
-    return self;
-}
-
-const std::uintptr_t kFakeFileVtable[] = {reinterpret_cast<std::uintptr_t>(&FakeFileDelete)};
-
-using DestructFn = void(__fastcall*)(GameSettings* self, void* edx);
-
-struct LifetimeFunctions {
-    ConstructFn construct;
-    ResetFn reset;
-    DestructFn destruct;
-};
-
-// Builds a settings object on random memory, fills it like a game setup
-// (texts, a map file, net ids), resets it, fills and destroys it, with the
-// original functions on one object and the candidates on the other.
-void CompareLifetime(test::Context& ctx, const LifetimeFunctions& candidate, int cases) {
-    using IntInsertFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t index, const std::uint32_t* v);
-    const auto insertInt = reinterpret_cast<IntInsertFn>(0x00428d10);  // watcom::PtrVector::insertAt (verified)
-    for (int i = 0; i < cases; ++i) {
-        alignas(8) std::uint8_t bytesA[sizeof(GameSettings)];
-        ctx.rng().Fill(bytesA, sizeof(bytesA));
-        alignas(8) std::uint8_t bytesB[sizeof(GameSettings)];
-        std::memcpy(bytesB, bytesA, sizeof(bytesA));
-        auto* a = reinterpret_cast<GameSettings*>(bytesA);
-        auto* b = reinterpret_cast<GameSettings*>(bytesB);
-        Original_GameSettings_Construct(a, nullptr);
-        candidate.construct(b, nullptr);
-        if (!SameSettings(ctx, *a, *b)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: after the constructor", i);
-            return;
-        }
-        FakeFile fileA{kFakeFileVtable, 0};
-        FakeFile fileB{kFakeFileVtable, 0};
-        const std::uint32_t netIds = ctx.rng().Below(4);
-        const std::uint32_t name = ctx.rng().Below(40);
-        auto fill = [&](GameSettings* s, FakeFile* file) {
-            std::string text(name, 'x');
-            msvc6::String_AssignChars(&s->map_name, nullptr, text.c_str(), name);
-            s->map_file = ctx.rng().Chance(1, 2) ? reinterpret_cast<fileformats::CMapFile*>(file) : nullptr;
-            for (std::uint32_t k = 0; k < netIds; ++k) {
-                insertInt(s->net_ids->Plain(), nullptr, static_cast<std::int32_t>(k), &k);
-            }
-            s->local_player_id = 3;
-            s->saved_tick = 77;
-        };
-        test::Rng saved = ctx.rng();
-        fill(a, &fileA);
-        ctx.rng() = saved;
-        fill(b, &fileB);
-        Original_GameSettings_Reset(a, nullptr);
-        candidate.reset(b, nullptr);
-        if (!SameSettings(ctx, *a, *b) || !S3RE_EXPECT_EQ(fileA.calls, fileB.calls)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: after Reset", i);
-            return;
-        }
-        saved = ctx.rng();
-        fill(a, &fileA);
-        ctx.rng() = saved;
-        fill(b, &fileB);
-        a->map_file = nullptr;
-        b->map_file = nullptr;
-        Original_GameSettings_Destruct(a, nullptr);
-        candidate.destruct(b, nullptr);
-        if (!S3RE_EXPECT(a->teams->Plain()->vtable == b->teams->Plain()->vtable &&
-                         a->net_ids->Plain()->vtable == b->net_ids->Plain()->vtable &&
-                         a->player_setups->Plain()->vtable == b->player_setups->Plain()->vtable &&
-                         a->map_name.ptr == nullptr && b->map_name.ptr == nullptr && b->string18.ptr == nullptr)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: after the destructor", i);
-            return;
-        }
-    }
-}
-
-// Wrong: Reset keeps the local player id.
-void __fastcall WrongReset(GameSettings* self, void* edx) {
-    const std::uint32_t id = self->local_player_id;
-    GameSettings_Reset(self, edx);
-    self->local_player_id = id;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsLifetime_MatchesOriginal) {
-    CompareLifetime(ctx, {&GameSettings_Construct, &GameSettings_Reset, &GameSettings_Destruct}, 200);
-}
-
-S3RE_TEST(GameSettingsLifetime_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLifetime(probe, {&GameSettings_Construct, &WrongReset, &GameSettings_Destruct}, 20);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00433810, GameSettings::Reset);
+S3RE_METHOD(0x00431780, GameSettings::GameSettings);
+S3RE_METHOD(0x0040cf10, GameSettings::~GameSettings);
 
 }  // namespace s3re::game

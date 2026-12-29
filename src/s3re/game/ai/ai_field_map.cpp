@@ -48,10 +48,9 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/lockit.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <map>
@@ -63,25 +62,15 @@ namespace s3re::game {
 using namespace ai;
 using msvc6::GameLockit;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall AI_FieldMap_iterator_Inc(ai::SiteTreeNode** self, void*);  // below
-void __fastcall AI_FieldMap_iterator_Dec(ai::SiteTreeNode** self, void*);  // below
-ai::SiteTreeInsertResult* __fastcall AI_Pair5_Construct(ai::SiteTreeInsertResult* self, void*, ai::SiteTreeNode* const* where, const std::uint8_t* inserted);  // ai/ai_agents.cpp
-void __fastcall AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
+// Our replacements called here.
+void AI_FieldMap_iterator_Inc(ai::SiteTreeNode** self);  // below
+void AI_FieldMap_iterator_Dec(ai::SiteTreeNode** self);  // below
+ai::SiteTreeInsertResult* AI_Pair5_Construct(ai::SiteTreeInsertResult* self, ai::SiteTreeNode* const* where, const std::uint8_t* inserted);  // ai/ai_agents.cpp
+void AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
 
 namespace {
 
 constexpr std::uint32_t kNodeBytes = sizeof(SiteTreeNode);
-
-// The other tree functions, called through their S3.EXE addresses.
-constexpr std::uintptr_t kErase = 0x0059c5c0;
-constexpr std::uintptr_t kEraseSubtree = 0x0059cae0;
-constexpr std::uintptr_t kEraseRange = 0x0059c470;
-constexpr std::uintptr_t kInsertBelow = 0x0059cc20;
-constexpr std::uintptr_t kDecrement = 0x0059cf40;
-constexpr std::uintptr_t kIncrement = 0x0059d000;
-constexpr std::uintptr_t kMakeResult = 0x0059c5a0;    // AI::Pair5(const u32*, const u8*) thiscall
-constexpr std::uintptr_t kCopySixBytes = 0x0055a420;  // AI::CopySixBytes (fastcall dst, src)
 
 SiteTreeNode* Nil() { return g_aiFieldMapNil; }
 SiteTreeNode*& Root(SiteTree* map) { return map->head->parent; }
@@ -91,11 +80,11 @@ SiteTreeNode*& Rightmost(SiteTree* map) { return map->head->right; }
 SiteTreeNode* NewNode() { return static_cast<SiteTreeNode*>(msvc6::GameOperatorNew(kNodeBytes)); }
 
 void Increment(SiteTreeNode** it) {
-    S3RE_CALL(kIncrement, AI_FieldMap_iterator_Inc)(it, nullptr);
+    AI_FieldMap_iterator_Inc(it);
 }
 
 void Decrement(SiteTreeNode** it) {
-    S3RE_CALL(kDecrement, AI_FieldMap_iterator_Dec)(it, nullptr);
+    AI_FieldMap_iterator_Dec(it);
 }
 
 // greater<u8>: the map's order.
@@ -215,48 +204,32 @@ void FixAfterErase(SiteTree* map, SiteTreeNode* x) {
 
 }  // namespace
 
-using FieldMapVoidFn = void(__fastcall*)(SiteTree* self, void* edx);
-using FieldMapIteratorFn = void(__fastcall*)(SiteTreeNode** self, void* edx);
+void AI_FieldMap_Init(SiteTree* self);
+SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* out,
+                                         const SiteValue* value);
+SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, SiteTreeNode** out, SiteTreeNode* first,
+                                       SiteTreeNode* last);
+SiteTreeNode** AI_FieldMap_erase(SiteTree* self, SiteTreeNode** out, SiteTreeNode* where);
+void AI_FieldMap_EraseSubtree(SiteTree* self, SiteTreeNode* node);
+SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x,
+                                       SiteTreeNode* y, const SiteValue* value);
+SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* self, SiteTreeNode* parent, std::uint32_t color);
+void AI_FieldMap_iterator_Dec(SiteTreeNode** self);
+void AI_FieldMap_iterator_Inc(SiteTreeNode** self);
 
-void __fastcall AI_FieldMap_Init(SiteTree* self, void* edx);
-SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                    const SiteValue* value);
-SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* first,
-                                                  SiteTreeNode* last);
-SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* where);
-void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* edx, SiteTreeNode* node);
-SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* x,
-                                                  SiteTreeNode* y, const SiteValue* value);
-SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* self, void* edx, SiteTreeNode* parent, std::uint32_t color);
-void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* edx);
-void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* edx);
-void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* edx);
-
-S3RE_HOOK(0x0059cb70, AI_FieldMap_Init, decltype(&AI_FieldMap_Init), Original_AI_FieldMap_Init, AI_FieldMap_Init);
-using FieldMapInsertFn = decltype(&AI_FieldMap_insert);
-S3RE_HOOK(0x0059c330, AI_FieldMap_insert, FieldMapInsertFn, Original_AI_FieldMap_insert, AI_FieldMap_insert);
-using FieldMapEraseRangeFn = decltype(&AI_FieldMap_erase_range);
-S3RE_HOOK(0x0059c470, AI_FieldMap_erase_range, FieldMapEraseRangeFn, Original_AI_FieldMap_erase_range,
-          AI_FieldMap_erase_range);
-using FieldMapEraseFn = decltype(&AI_FieldMap_erase);
-S3RE_HOOK(0x0059c5c0, AI_FieldMap_erase, FieldMapEraseFn, Original_AI_FieldMap_erase, AI_FieldMap_erase);
-using FieldMapEraseSubtreeFn = decltype(&AI_FieldMap_EraseSubtree);
-S3RE_HOOK(0x0059cae0, AI_FieldMap_EraseSubtree, FieldMapEraseSubtreeFn, Original_AI_FieldMap_EraseSubtree,
-          AI_FieldMap_EraseSubtree);
-using FieldMapInsertBelowFn = decltype(&AI_FieldMap_InsertBelow);
-S3RE_HOOK(0x0059cc20, AI_FieldMap_InsertBelow, FieldMapInsertBelowFn, Original_AI_FieldMap_InsertBelow,
-          AI_FieldMap_InsertBelow);
-using FieldMapBuyNodeFn = decltype(&AI_FieldMap_BuyNode);
-S3RE_HOOK(0x0059cf20, AI_FieldMap_BuyNode, FieldMapBuyNodeFn, Original_AI_FieldMap_BuyNode, AI_FieldMap_BuyNode);
-S3RE_HOOK(0x0059cf40, AI_FieldMap_iterator_Dec, decltype(&AI_FieldMap_iterator_Dec), Original_AI_FieldMap_iterator_Dec,
-          AI_FieldMap_iterator_Dec);
-S3RE_HOOK(0x0059d000, AI_FieldMap_iterator_Inc, decltype(&AI_FieldMap_iterator_Inc), Original_AI_FieldMap_iterator_Inc,
-          AI_FieldMap_iterator_Inc);
-S3RE_HOOK(0x0059b030, AI_FieldMap_Destruct, decltype(&AI_FieldMap_Destruct), Original_AI_FieldMap_Destruct, AI_FieldMap_Destruct);
+S3RE_FUNCTION(0x0059cb70, AI_FieldMap_Init);
+S3RE_FUNCTION(0x0059c330, AI_FieldMap_insert);
+S3RE_FUNCTION(0x0059c470, AI_FieldMap_erase_range);
+S3RE_FUNCTION(0x0059c5c0, AI_FieldMap_erase);
+S3RE_FUNCTION(0x0059cae0, AI_FieldMap_EraseSubtree);
+S3RE_FUNCTION(0x0059cc20, AI_FieldMap_InsertBelow);
+S3RE_FUNCTION(0x0059cf20, AI_FieldMap_BuyNode);
+S3RE_FUNCTION(0x0059cf40, AI_FieldMap_iterator_Dec);
+S3RE_FUNCTION(0x0059d000, AI_FieldMap_iterator_Inc);
 
 // Purpose: Gives a work-area finder's field map its head node (and makes
 // the shared nil node on first use).
-void __fastcall AI_FieldMap_Init(SiteTree* self, void* /*edx*/) {
+void AI_FieldMap_Init(SiteTree* self) {
     GameLockit lock;
     if (Nil() == nullptr) {
         SiteTreeNode* nil = NewNode();
@@ -278,8 +251,8 @@ void __fastcall AI_FieldMap_Init(SiteTree* self, void* /*edx*/) {
 
 // Purpose: Adds a scored cell to a work-area finder's map (best score
 // first; std::_Tree::insert).
-SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*/, SiteTreeInsertResult* out,
-                                                    const SiteValue* value) {
+SiteTreeInsertResult* AI_FieldMap_insert(SiteTree* self, SiteTreeInsertResult* out,
+                                         const SiteValue* value) {
     SiteTreeNode* y = self->head;
     SiteTreeNode* x = Root(self);
     bool goLeft = true;
@@ -293,7 +266,7 @@ SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*
     }
     const auto insertBelow = [&]() {
         SiteTreeNode* node;
-        S3RE_CALL(kInsertBelow, AI_FieldMap_InsertBelow)(self, nullptr, &node, x, y, value);
+        AI_FieldMap_InsertBelow(self, &node, x, y, value);
         return node;
     };
     // Bytes 5..7 of the result: the original's stack leftovers (ours 0).
@@ -320,7 +293,7 @@ SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*
     // 0x59c439: the existing node, through pair(iterator, bool) 0x59c5a0.
     const std::uint8_t inserted = 0;
     SiteTreeInsertResult made{};
-    S3RE_CALL(kMakeResult, AI_Pair5_Construct)(&made, nullptr, &p, &inserted);
+    AI_Pair5_Construct(&made, &p, &inserted);
     out->where = made.where;
     out->inserted = made.inserted;
     return out;
@@ -328,14 +301,14 @@ SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*
 
 // Purpose: Erases a finder map's entries from first up to last (all at once
 // when the range is the whole map).
-SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* /*edx*/, SiteTreeNode** out,
-                                                  SiteTreeNode* first, SiteTreeNode* last) {
+SiteTreeNode** AI_FieldMap_erase_range(SiteTree* self, SiteTreeNode** out,
+                                       SiteTreeNode* first, SiteTreeNode* last) {
     if (self->size == 0 || first != Leftmost(self) || last != self->head) {
         while (first != last) {
             SiteTreeNode* where = first;
             Increment(&first);
             SiteTreeNode* next;
-            S3RE_CALL(kErase, AI_FieldMap_erase)(self, nullptr, &next, where);
+            AI_FieldMap_erase(self, &next, where);
         }
         *out = first;
         return out;
@@ -347,7 +320,7 @@ SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* /*edx*/,
         GameLockit eraseLock;
         SiteTreeNode* node = Root(self);
         while (node != Nil()) {
-            S3RE_CALL(kEraseSubtree, AI_FieldMap_EraseSubtree)(self, nullptr, node->right);
+            AI_FieldMap_EraseSubtree(self, node->right);
             SiteTreeNode* left = node->left;
             msvc6::GameOperatorDelete(node);
             node = left;
@@ -363,7 +336,7 @@ SiteTreeNode** __fastcall AI_FieldMap_erase_range(SiteTree* self, void* /*edx*/,
 
 // Purpose: Takes one entry out of a finder map (erase(first, last) erases
 // one by one); returns the next one.
-SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* where) {
+SiteTreeNode** AI_FieldMap_erase(SiteTree* self, SiteTreeNode** out, SiteTreeNode* where) {
     SiteTreeNode* const z = where;
     Increment(&where);
     GameLockit lock;
@@ -427,10 +400,10 @@ SiteTreeNode** __fastcall AI_FieldMap_erase(SiteTree* self, void* /*edx*/, SiteT
 
 // Purpose: Frees a subtree of a finder map without rebalancing (the
 // whole-map erase).
-void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTreeNode* node) {
+void AI_FieldMap_EraseSubtree(SiteTree* self, SiteTreeNode* node) {
     GameLockit lock;
     while (node != Nil()) {
-        S3RE_CALL(kEraseSubtree, AI_FieldMap_EraseSubtree)(self, nullptr, node->right);
+        AI_FieldMap_EraseSubtree(self, node->right);
         SiteTreeNode* left = node->left;
         msvc6::GameOperatorDelete(node);
         node = left;
@@ -439,15 +412,15 @@ void __fastcall AI_FieldMap_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTree
 
 // Purpose: Links a new finder map node with the value below y (insert has
 // found the place) and rebalances the map.
-SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* x,
-                                                  SiteTreeNode* y, const SiteValue* value) {
+SiteTreeNode** AI_FieldMap_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x,
+                                       SiteTreeNode* y, const SiteValue* value) {
     GameLockit lock;
     SiteTreeNode* const z = NewNode();
     z->parent = y;
     z->color = kTreeRed;
     z->left = Nil();
     z->right = Nil();
-    S3RE_CALL(kCopySixBytes, AI_CopySixBytes)(&z->value, value);
+    AI_CopySixBytes(&z->value, value);
     ++self->size;
     // 0x59cca6: the original compares the keys as ints (the same here).
     if (y == self->head || x != Nil() || Before(value->key, y->value.key)) {
@@ -507,7 +480,7 @@ SiteTreeNode** __fastcall AI_FieldMap_InsertBelow(SiteTree* self, void* /*edx*/,
 
 // Purpose: The library's _Buynode: a new tree node with its parent and
 // colour set (the rest is left as the heap gives it).
-SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, void* /*edx*/, SiteTreeNode* parent, std::uint32_t color) {
+SiteTreeNode* AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, SiteTreeNode* parent, std::uint32_t color) {
     SiteTreeNode* const node = NewNode();
     node->parent = parent;
     node->color = color;
@@ -516,7 +489,7 @@ SiteTreeNode* __fastcall AI_FieldMap_BuyNode(ai::SiteTree* /*self*/, void* /*edx
 
 // Purpose: Steps a finder map iterator back (from the head: to the last
 // entry).
-void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
+void AI_FieldMap_iterator_Dec(SiteTreeNode** self) {
     GameLockit lock;
     SiteTreeNode* node = *self;
     if (node->color == kTreeRed && node->parent->parent == node) {
@@ -534,7 +507,7 @@ void __fastcall AI_FieldMap_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
 }
 
 // Purpose: Steps a finder map iterator on to the next entry.
-void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
+void AI_FieldMap_iterator_Inc(SiteTreeNode** self) {
     GameLockit lock;
     SiteTreeNode* node = *self;
     if (node->right != Nil()) {
@@ -550,286 +523,5 @@ void __fastcall AI_FieldMap_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
         *self = parent;
     }
 }
-
-// Purpose: Destroys a finder map: frees its nodes and head, and the shared
-// nil node with the last map.
-void __fastcall AI_FieldMap_Destruct(SiteTree* self, void* /*edx*/) {
-    SiteTreeNode* result;
-    S3RE_CALL(kEraseRange, AI_FieldMap_erase_range)(self, nullptr, &result, Leftmost(self), self->head);
-    msvc6::GameOperatorDelete(self->head);
-    self->head = nullptr;
-    self->size = 0;
-    GameLockit lock;
-    if (--g_aiFieldMapNilRefs == 0) {
-        msvc6::GameOperatorDelete(Nil());
-        g_aiFieldMapNil = nullptr;
-    }
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Two maps in the game's heap, A worked on by the original functions and B
-// by ours, go through the same random operations (insert with small keys,
-// unique or multi, erase, erase of a range or of everything, ++ / --);
-// after each one the maps must have the same shape, colours, values, parent
-// links, leftmost / rightmost and size, and the results must point at the
-// same in-order positions. In-process the maps' inner calls reach our
-// replacements on both sides; the emulator specs compare the pure original
-// code, including the order of the _Lockit calls.
-
-namespace {
-
-struct FieldMapFns {
-    FieldMapVoidFn init;
-    FieldMapVoidFn destruct;
-    FieldMapInsertFn insert;
-    FieldMapEraseRangeFn eraseRange;
-    FieldMapEraseFn erase;
-    FieldMapIteratorFn increment;
-    FieldMapIteratorFn decrement;
-    FieldMapBuyNodeFn buyNode;
-};
-
-FieldMapFns OriginalFieldMapFns() {
-    return {Original_AI_FieldMap_Init,         Original_AI_FieldMap_Destruct,     Original_AI_FieldMap_insert,
-            Original_AI_FieldMap_erase_range,  Original_AI_FieldMap_erase,        Original_AI_FieldMap_iterator_Inc,
-            Original_AI_FieldMap_iterator_Dec, Original_AI_FieldMap_BuyNode};
-}
-
-FieldMapFns OurFieldMapFns() {
-    return {&AI_FieldMap_Init,         &AI_FieldMap_Destruct, &AI_FieldMap_insert,       &AI_FieldMap_erase_range,
-            &AI_FieldMap_erase,        &AI_FieldMap_iterator_Inc, &AI_FieldMap_iterator_Dec, &AI_FieldMap_BuyNode};
-}
-
-// The nodes in order; index -1 is the head, -2 the nil node, -3 others.
-struct MapIndex {
-    std::vector<SiteTreeNode*> nodes;
-    std::map<const SiteTreeNode*, int> position;
-
-    explicit MapIndex(const SiteTree& map) {
-        position[map.head] = -1;
-        Walk(map.head->parent);
-    }
-    void Walk(SiteTreeNode* node) {
-        if (node == Nil()) {
-            return;
-        }
-        Walk(node->left);
-        position[node] = static_cast<int>(nodes.size());
-        nodes.push_back(node);
-        Walk(node->right);
-    }
-    int Of(const SiteTreeNode* node) const {
-        if (node == Nil()) {
-            return -2;
-        }
-        const auto it = position.find(node);
-        return it == position.end() ? -3 : it->second;
-    }
-    SiteTreeNode* At(const SiteTree& map, int index) const {
-        return index < 0 || index >= static_cast<int>(nodes.size()) ? map.head : nodes[index];
-    }
-};
-
-bool SameSubtree(test::Context& ctx, const MapIndex& ia, const MapIndex& ib, const SiteTreeNode* a,
-                 const SiteTreeNode* b) {
-    if ((a == Nil()) != (b == Nil())) {
-        ctx.Fail(__FILE__, __LINE__, "  shape differs at position %d / %d", ia.Of(a), ib.Of(b));
-        return false;
-    }
-    if (a == Nil()) {
-        return true;
-    }
-    bool same = S3RE_EXPECT_EQ(ia.Of(a), ib.Of(b));
-    same &= S3RE_EXPECT_EQ(a->color, b->color);
-    same &= S3RE_EXPECT_MEM_EQ(&a->value, &b->value, sizeof(SiteValue));
-    same &= S3RE_EXPECT_EQ(ia.Of(a->parent), ib.Of(b->parent));
-    return same && SameSubtree(ctx, ia, ib, a->left, b->left) && SameSubtree(ctx, ia, ib, a->right, b->right);
-}
-
-bool SameMap(test::Context& ctx, const SiteTree& a, const SiteTree& b) {
-    const MapIndex ia(a);
-    const MapIndex ib(b);
-    bool same = S3RE_EXPECT_EQ(a.size, b.size);
-    same &= S3RE_EXPECT_EQ(a.size, static_cast<std::uint32_t>(ia.nodes.size()));
-    same &= S3RE_EXPECT_EQ(a.head->color, b.head->color);
-    same &= S3RE_EXPECT_EQ(ia.Of(a.head->left), ib.Of(b.head->left));
-    same &= S3RE_EXPECT_EQ(ia.Of(a.head->right), ib.Of(b.head->right));
-    return same && SameSubtree(ctx, ia, ib, a.head->parent, b.head->parent);
-}
-
-void CompareFieldMaps(test::Context& ctx, const FieldMapFns& ours, int cases) {
-    const FieldMapFns original = OriginalFieldMapFns();
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t refs = g_aiFieldMapNilRefs;
-        SiteTree a{};
-        SiteTree b{};
-        a.multi = b.multi = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 1 : 0);
-        original.init(&a, nullptr);
-        ours.init(&b, nullptr);
-        bool same = SameMap(ctx, a, b);
-        const int steps = static_cast<int>(rng.Below(80));
-        for (int step = 0; step < steps && same; ++step) {
-            const MapIndex ia(a);
-            const MapIndex ib(b);
-            const int n = static_cast<int>(ia.nodes.size());
-            const int op = static_cast<int>(rng.Below(n == 0 ? 4 : 10));
-            int resultA = 0;
-            int resultB = 0;
-            int nilA = 0;
-            int nilB = 0;
-            if (op <= 3) {
-                SiteValue value;
-                value.key = static_cast<std::uint8_t>(rng.Chance(1, 8) ? rng.Next32() : rng.Below(8));
-                value.pad = static_cast<std::uint8_t>(rng.Next32());
-                value.x = static_cast<std::uint16_t>(rng.Next32());
-                value.y = static_cast<std::uint16_t>(rng.Next32());
-                SiteTreeInsertResult ra{};
-                SiteTreeInsertResult rb{};
-                S3RE_EXPECT_EQ(original.insert(&a, nullptr, &ra, &value), &ra);
-                S3RE_EXPECT_EQ(ours.insert(&b, nullptr, &rb, &value), &rb);
-                same &= S3RE_EXPECT_EQ(ra.inserted, rb.inserted);
-                resultA = MapIndex(a).Of(ra.where);
-                resultB = MapIndex(b).Of(rb.where);
-            } else if (op <= 5) {
-                const int k = static_cast<int>(rng.Below(n));
-                SiteTreeNode* oa = nullptr;
-                SiteTreeNode* ob = nullptr;
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ(original.erase(&a, nullptr, &oa, ia.nodes[k]), &oa);
-                nilA = Nil()->parent == nullptr ? -4 : MapIndex(a).Of(Nil()->parent);
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ(ours.erase(&b, nullptr, &ob, ib.nodes[k]), &ob);
-                nilB = Nil()->parent == nullptr ? -4 : MapIndex(b).Of(Nil()->parent);
-                resultA = MapIndex(a).Of(oa);
-                resultB = MapIndex(b).Of(ob);
-            } else if (op == 6) {
-                int first = static_cast<int>(rng.Below(n + 1));
-                int last = first + static_cast<int>(rng.Below(n + 1 - first));
-                if (rng.Chance(1, 3)) {
-                    first = 0;
-                    last = n;
-                }
-                SiteTreeNode* oa = nullptr;
-                SiteTreeNode* ob = nullptr;
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ(original.eraseRange(&a, nullptr, &oa, ia.At(a, first), ia.At(a, last)), &oa);
-                nilA = Nil()->parent == nullptr ? -4 : MapIndex(a).Of(Nil()->parent);
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ(ours.eraseRange(&b, nullptr, &ob, ib.At(b, first), ib.At(b, last)), &ob);
-                nilB = Nil()->parent == nullptr ? -4 : MapIndex(b).Of(Nil()->parent);
-                resultA = MapIndex(a).Of(oa);
-                resultB = MapIndex(b).Of(ob);
-            } else if (op <= 8) {
-                const int k = static_cast<int>(rng.Below(n + 1)) - 1;  // -1: the head
-                SiteTreeNode* ita = ia.At(a, k);
-                SiteTreeNode* itb = ib.At(b, k);
-                if (op == 7) {
-                    original.increment(&ita, nullptr);
-                    ours.increment(&itb, nullptr);
-                } else {
-                    original.decrement(&ita, nullptr);
-                    ours.decrement(&itb, nullptr);
-                }
-                resultA = ia.Of(ita);
-                resultB = ib.Of(itb);
-            } else {
-                const std::uint32_t color = rng.Chance(1, 2) ? kTreeRed : kTreeBlack;
-                SiteTreeNode* const na = original.buyNode(nullptr, nullptr, ia.nodes[0], color);
-                SiteTreeNode* const nb = ours.buyNode(nullptr, nullptr, ib.nodes[0], color);
-                same &= S3RE_EXPECT_EQ(ia.Of(na->parent), ib.Of(nb->parent));
-                same &= S3RE_EXPECT_EQ(na->color, nb->color);
-                msvc6::GameOperatorDelete(na);
-                msvc6::GameOperatorDelete(nb);
-            }
-            same &= S3RE_EXPECT_EQ(resultA, resultB);
-            same &= S3RE_EXPECT_EQ(nilA, nilB);
-            same &= S3RE_EXPECT_EQ(Nil()->color, kTreeBlack);
-            same &= SameMap(ctx, a, b);
-            if (!same) {
-                ctx.Fail(__FILE__, __LINE__, "  case %d, step %d, operation %d", i, step, op);
-            }
-        }
-        original.destruct(&a, nullptr);
-        ours.destruct(&b, nullptr);
-        S3RE_EXPECT_EQ(g_aiFieldMapNilRefs.get(), refs);
-    }
-}
-
-// The nil node's creation by the first map and release by the last one.
-void CompareFieldMapNil(test::Context& ctx, const FieldMapFns& ours) {
-    SiteTreeNode* const savedNil = g_aiFieldMapNil;
-    const std::uint32_t savedRefs = g_aiFieldMapNilRefs;
-    const FieldMapFns original = OriginalFieldMapFns();
-    struct Seen {
-        std::uint32_t refs;
-        SiteTreeNode nil;
-        std::uint32_t headColor;
-        std::uint32_t size;
-        std::uint32_t refsAfter;
-        bool released;
-    };
-    const auto run = [&](const FieldMapFns& f) {
-        g_aiFieldMapNil = nullptr;
-        g_aiFieldMapNilRefs = 0;
-        SiteTree map{};
-        map.size = 77;
-        f.init(&map, nullptr);
-        Seen seen{};
-        seen.refs = g_aiFieldMapNilRefs;
-        seen.nil = *g_aiFieldMapNil.get();
-        seen.headColor = map.head->color;
-        seen.size = map.size;
-        S3RE_EXPECT(map.head->left == map.head && map.head->right == map.head);
-        S3RE_EXPECT(map.head->parent == g_aiFieldMapNil.get());
-        f.destruct(&map, nullptr);
-        seen.refsAfter = g_aiFieldMapNilRefs;
-        seen.released = g_aiFieldMapNil.get() == nullptr;
-        return seen;
-    };
-    const Seen a = run(original);
-    const Seen b = run(ours);
-    S3RE_EXPECT_EQ(a.refs, b.refs);
-    S3RE_EXPECT_EQ(a.nil.left, b.nil.left);
-    S3RE_EXPECT_EQ(a.nil.parent, b.nil.parent);
-    S3RE_EXPECT_EQ(a.nil.right, b.nil.right);
-    S3RE_EXPECT_EQ(a.nil.color, b.nil.color);
-    S3RE_EXPECT_EQ(a.headColor, b.headColor);
-    S3RE_EXPECT_EQ(a.size, b.size);
-    S3RE_EXPECT_EQ(a.refsAfter, b.refsAfter);
-    S3RE_EXPECT_EQ(a.released, b.released);
-    g_aiFieldMapNil = savedNil;
-    g_aiFieldMapNilRefs = savedRefs;
-}
-
-// Wrong: equal keys go to the left in the unique-key check.
-SiteTreeInsertResult* __fastcall WrongFieldMapInsert(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                     const SiteValue* value) {
-    SiteValue changed = *value;
-    if (changed.key > 0 && changed.key < 8) {
-        changed.key = static_cast<std::uint8_t>(changed.key - 1);
-    }
-    return AI_FieldMap_insert(self, edx, out, &changed);
-}
-
-}  // namespace
-
-S3RE_TEST(AiFieldMap_MatchOriginal) {
-    CompareFieldMaps(ctx, OurFieldMapFns(), 400);
-    CompareFieldMapNil(ctx, OurFieldMapFns());
-}
-
-S3RE_TEST(AiFieldMap_ComparisonDetectsWrongImplementation) {
-    FieldMapFns wrong = OurFieldMapFns();
-    wrong.insert = &WrongFieldMapInsert;
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFieldMaps(probe, wrong, 40);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

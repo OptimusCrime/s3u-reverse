@@ -14,19 +14,16 @@ namespace s3re::msvc6 {
 
 // Our replacements (msvc6/crt_heap.cpp; operator delete is a naked
 // function with its real type).
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-
-inline S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
-inline S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
+void* Crt_OperatorNew(std::uint32_t size);
+std::uint32_t Crt_OperatorDelete(void* block);
 
 inline void* GameOperatorNew(std::uint32_t size) {
-    return S3RE_CALL(kOperatorNew, Crt_OperatorNew)(size);
+    return Crt_OperatorNew(size);
 }
 
 // EAX after the call (some originals return it unchanged).
 inline std::uint32_t GameOperatorDelete(void* block) {
-    return S3RE_CALL(kOperatorDelete, Crt_OperatorDelete)(block);
+    return Crt_OperatorDelete(block);
 }
 
 }  // namespace s3re::msvc6

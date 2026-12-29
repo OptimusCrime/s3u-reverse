@@ -66,7 +66,7 @@ Channels ChannelsOf(std::uint32_t colour) {
 }  // namespace
 
 // The objects there are, by their handles. The game drops its pens twice when it is closed
-// during the intro (PlayIntroVideo and MenuDrawThread_OnExit both call Dialog_Shutdown);
+// during the intro (PlayIntroVideo and CDrawThread::OnExit both call Dialog_Shutdown);
 // Windows knows that the second handle is of nothing any more, so we have to know it too.
 namespace {
 

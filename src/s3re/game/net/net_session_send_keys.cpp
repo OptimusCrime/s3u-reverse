@@ -32,11 +32,8 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/net/net_session_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
@@ -69,23 +66,13 @@ static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, type) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, keys) == 0x20);
 static_assert(offsetof(KeysMessage, keys) == offsetof(KeysMessage, type) + kHeaderBytes);  // the sent part
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace
 
-void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void* edx, const VectorBase* keys);
-using SendTypedKeysFn = decltype(&CNetSession_SendTypedKeys);
-
-S3RE_HOOK(0x00471ed0, CNetSession_SendTypedKeys, decltype(&CNetSession_SendTypedKeys), Original_CNetSession_SendTypedKeys,
-          CNetSession_SendTypedKeys);
+S3RE_METHOD(0x00471ed0, net::NetSession::SendTypedKeys);
 
 // Purpose: Sends the keys the local player typed in the network game setup
 // (its chat line) to the other players as a message of type 0x1b.
-void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const VectorBase* keys) {
+void net::NetSession::SendTypedKeys(const VectorBase* keys) {
     KeysMessage message{};
     message.type = kMessageTypedKeys;
     message.size = static_cast<std::uint8_t>((static_cast<std::uint8_t>(keys->length) + 2) * 2);
@@ -94,109 +81,7 @@ void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const Ve
         message.keys[i] = static_cast<const std::uint16_t*>(keys->data)[i];
     }
     const std::uint32_t count = keys->length;
-    self->local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
+    local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the session at kThis in a random
-// buffer, the keys vector and its block in the buffer, operator new/delete
-// recording stubs (new: a block in the buffer, or null), the send a
-// recording stub that hashes the packet without its two unwritten bytes.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kSendSlot = 4;    // DirectX::CLocalPlayer: send
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kKeys = 0x2000;        // the keys vector
-constexpr std::size_t kKeyBlock = 0x2100;    // its block (up to 200 keys)
-constexpr std::size_t kNewBlock = 0x2300;    // operator new's block (40 bytes)
-constexpr std::size_t kPlayer = 0x2c00;      // the local player
-constexpr std::size_t kSendVtable = 0x3b00;  // its vtable (slot 4: SendStub)
-constexpr std::size_t kFlags = 0x2f00;       // per-case choices
-
-std::uint32_t BufferAddress(std::size_t offset) {
-    return static_cast<std::uint32_t>(kit::Current().base + offset);
-}
-
-std::uint32_t __fastcall SendStub(std::uint32_t self, void*, std::uint32_t to, std::uint32_t flags,
-                                  std::uint32_t data, std::uint32_t size) {
-    std::uint32_t hash = 0x811c9dc5u;
-    for (std::uint32_t i = 0; i < size; ++i) {
-        const std::uint8_t byte =
-            (i == 1 || i == 3) ? 0 : reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(data))[i];
-        hash = (hash ^ byte) * 16777619u;
-    }
-    const std::uint32_t args[4] = {to, flags, hash, size};
-    return kit::Record(0xf1000010u, self, args, 4, false);
-}
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t*) {
-    if (call.callee == msvc6::kOperatorNew) {
-        const bool fails = (*reinterpret_cast<const std::uint32_t*>(kit::Current().base + kFlags) & 7) == 0;
-        return fails ? 0 : BufferAddress(kNewBlock);
-    }
-    return call.callee ^ call.self;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kFlags, r.Next32());
-    kit::Link(b, kThis + 0xf8, kPlayer);
-    kit::Link(b, kPlayer, kSendVtable);
-    kit::Put(b, kSendVtable + 4 * kSendSlot, Word(reinterpret_cast<const void*>(&SendStub)));
-    kit::Link(b, kKeys + offsetof(VectorBase, data), kKeyBlock);
-    const std::uint32_t length = r.Chance(1, 6) ? 0 : (r.Chance(1, 4) ? r.Range(120, 200) : r.Below(20));
-    kit::Put(b, kKeys + offsetof(VectorBase, length), length);
-}
-
-using Fn = SendTypedKeysFn;
-
-void CompareAll(test::Context& ctx, Fn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Cdecl<msvc6::kOperatorNew, 1>().Cdecl<msvc6::kOperatorDelete, 1>();
-    kit::Compare(
-        ctx, "CNetSession::SendTypedKeys", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetSession_SendTypedKeys(reinterpret_cast<net::NetSession*>(base + kThis), nullptr,
-                                                      reinterpret_cast<const VectorBase*>(base + kKeys));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return ours(test::AnyPointer(base + kThis), nullptr, reinterpret_cast<const VectorBase*>(base + kKeys));
-        },
-        0xffffffffu, Effects);
-}
-
-// Wrong: the last key changed.
-std::uint32_t __fastcall WrongSend(net::NetSession* self, void* edx, const VectorBase* keys) {
-    VectorBase shorter = *keys;
-    if (shorter.length != 0) {
-        auto* const block = static_cast<std::uint16_t*>(shorter.data);
-        const std::uint16_t last = block[shorter.length - 1];
-        block[shorter.length - 1] = static_cast<std::uint16_t>(last ^ 1);
-        CNetSession_SendTypedKeys(self, edx, keys);
-        const std::uint32_t result = 0;
-        block[shorter.length - 1] = last;
-        return result;
-    }
-    CNetSession_SendTypedKeys(self, edx, keys);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionSendKeys_MatchOriginal) {
-    CompareAll(ctx, test::AnyFunction(&CNetSession_SendTypedKeys), 400);
-}
-
-S3RE_TEST(NetSessionSendKeys_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongSend), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

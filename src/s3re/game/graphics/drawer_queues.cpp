@@ -43,9 +43,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -53,8 +51,8 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+// Our replacements called here.
+std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
 
 namespace {
 
@@ -62,10 +60,8 @@ constexpr std::uint32_t kFullFraction = 0x10000;  // 16.16: draw all of the imag
 constexpr std::int32_t kHitAreasPerHalf = 10000;
 constexpr std::uint32_t kGlyphWidth = 8;
 
-constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour, stdcall (c1, c2, c3)
-
 std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
-    return S3RE_CALL(kPackColour, Render_PackColour)(c1, c2, c3);
+    return Render_PackColour(c1, c2, c3);
 }
 
 bool IsDrawRow(std::int32_t row) {
@@ -91,16 +87,11 @@ bool HasRoom(const Queue& queue, std::uint32_t capacity) {
 
 }  // namespace
 
-using HitAreaFn = std::uint32_t(__stdcall*)(std::uint32_t kind, std::uint32_t x, std::uint32_t y,
-                                            std::uint32_t value1, std::uint32_t value2);
-using DrawerPixelsFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t a1, std::uint32_t a2,
-                                                  std::uint32_t a3);
-
 // Purpose: Queues the shadow of an object for drawing in its screen row
 // (drawn before the objects themselves).
-void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueShadow(std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, gfx::GfxDword sprite) {
-    auto& queue = self->shadows;
+    auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -113,9 +104,9 @@ void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std:
 
 // Purpose: Queues a partly visible shadow (e.g. of a building under
 // construction).
-void __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueShadowPart(std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, gfx::GfxDword sprite, std::uint32_t fraction) {
-    auto& queue = self->shadows;
+    auto& queue = shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
@@ -149,32 +140,32 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
 
 // Purpose: Queues an object's image (a settler, building, tree, ...) for
 // drawing in its screen row.
-void __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueSprite(std::int32_t row, std::uint32_t x,
                                              std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param) {
-    QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, 0);
+    QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, 0);
 }
 
 // Purpose: Queues a partly visible image (probably a building growing out of
 // its construction site).
-void __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueSpritePart(std::int32_t row, std::uint32_t x,
                                                  std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                  std::uint32_t fraction) {
-    QueueSpriteRecord(self, row, x, y, sprite, param, fraction, 0);
+    QueueSpriteRecord(this, row, x, y, sprite, param, fraction, 0);
 }
 
 // Purpose: Queues an image together with its player-colour layer (queued
 // before with QueueColourLayer), drawn right after it.
-void __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
+void CDrawer::QueueSpriteWithColour(std::int32_t row, std::uint32_t x,
                                                        std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                        std::uint32_t colourLayer) {
-    QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, colourLayer);
+    QueueSpriteRecord(this, row, x, y, sprite, param, kFullFraction, colourLayer);
 }
 
 // Purpose: Queues the player-colour layer of an image and returns its record,
 // which the image's queue entry then refers to.
-std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                                  std::uint32_t y, gfx::GfxDword sprite, const std::uint16_t* palette) {
-    auto& queue = self->colour_layers;
+std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x,
+                                        std::uint32_t y, gfx::GfxDword sprite, const std::uint16_t* palette) {
+    auto& queue = colour_layers;
     // (Read before the row check, as in the original.)
     const std::uint32_t record = queue.tails[row];
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
@@ -190,8 +181,8 @@ std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int
 
 // Purpose: Remembers where an object was drawn so that a click on the screen
 // can be matched to it (CGameData::PickHitArea).
-std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y,
-                                           std::uint32_t value1, std::uint32_t value2) {
+std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t value1, std::uint32_t value2) {
     const std::int32_t count = g_hitAreaDrawCount;
     if (count == kHitAreasPerHalf) {
         return 0;
@@ -211,9 +202,9 @@ std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, 
 
 // Purpose: Draws one bar of the statistics screen (probably a player's
 // value), `length` cells long.
-void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
+void CDrawer::DrawStatisticsBar(std::uint32_t column, std::uint32_t row,
                                                    std::uint32_t length) {
-    CDrawer* drawer = self;
+    CDrawer* drawer = this;
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
     const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;  // in pixels
     const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
@@ -235,9 +226,9 @@ void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t co
 
 // Purpose: Draws one pixel row of a character of the debug text font, with a
 // shadow.
-void __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column, std::uint32_t row,
+void CDrawer::DrawGlyphRow(std::uint32_t column, std::uint32_t row,
                                               std::uint32_t bits) {
-    CDrawer* drawer = self;
+    CDrawer* drawer = this;
     const auto colour = static_cast<std::uint16_t>(PackColour(230, 230, 230));
     const bool lastRow = row == static_cast<std::uint32_t>(g_displayHeight.get()) - 1u;
     std::uint32_t mask = 0x80;
@@ -255,253 +246,14 @@ void __fastcall CDrawer_DrawGlyphRow(CDrawer* self, void*, std::uint32_t column,
     }
 }
 
-S3RE_HOOK(0x004d7c90, CDrawer_QueueShadow, decltype(&CDrawer_QueueShadow), Original_CDrawer_QueueShadow, CDrawer_QueueShadow);
-S3RE_HOOK(0x004d7d50, CDrawer_QueueShadowPart, decltype(&CDrawer_QueueShadowPart), Original_CDrawer_QueueShadowPart, CDrawer_QueueShadowPart);
-S3RE_HOOK(0x004d7e10, CDrawer_QueueSprite, decltype(&CDrawer_QueueSprite), Original_CDrawer_QueueSprite, CDrawer_QueueSprite);
-S3RE_HOOK(0x004d7f30, CDrawer_QueueSpritePart, decltype(&CDrawer_QueueSpritePart), Original_CDrawer_QueueSpritePart, CDrawer_QueueSpritePart);
-S3RE_HOOK(0x004d8050, CDrawer_QueueSpriteWithColour, decltype(&CDrawer_QueueSpriteWithColour), Original_CDrawer_QueueSpriteWithColour,
-          CDrawer_QueueSpriteWithColour);
-using Queue5Fn = decltype(&CDrawer_QueueColourLayer);
-S3RE_HOOK(0x004d8170, CDrawer_QueueColourLayer, Queue5Fn, Original_CDrawer_QueueColourLayer,
-          CDrawer_QueueColourLayer);
-S3RE_HOOK(0x004d8240, CDrawer_AddHitArea,decltype(&CDrawer_AddHitArea), Original_CDrawer_AddHitArea, CDrawer_AddHitArea);
-S3RE_HOOK(0x004d7bd0, CDrawer_DrawStatisticsBar, decltype(&CDrawer_DrawStatisticsBar), Original_CDrawer_DrawStatisticsBar,
-          CDrawer_DrawStatisticsBar);
-S3RE_HOOK(0x004d6950, CDrawer_DrawGlyphRow, decltype(&CDrawer_DrawGlyphRow), Original_CDrawer_DrawGlyphRow, CDrawer_DrawGlyphRow);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// Picks a row (mostly valid), points its tail at a valid record and puts the
-// pool near its limit sometimes.
-template <typename Queue>
-std::int32_t PrepareQueue(test::Context& ctx, test::WorldPair& drawers, Queue CDrawer::*queue,
-                          std::uint32_t capacity) {
-    const std::int32_t row = ctx.rng().Chance(1, 8) ? ctx.rng().Range(-5, 260) : static_cast<std::int32_t>(ctx.rng().Below(250));
-    const std::uint32_t used = ctx.rng().Chance(1, 4) ? capacity - ctx.rng().Below(3) : 250 + ctx.rng().Below(capacity - 250);
-    const std::uint32_t tail = ctx.rng().Below(capacity);
-    drawers.Both([&](CGameData* w) {
-        Queue& q = DrawerOf(w)->*queue;
-        q.used = used;
-        if (row >= -5 && row < 260) {
-            // (rows -5..259 index inside the drawer: tails sits between the
-            // records and the counts)
-            q.tails[row] = tail;
-        }
-    });
-    return row;
-}
-
-// A random image reference (stored, never read).
-gfx::GfxDword Image(std::uint32_t address) { return {test::AnyPointer(address)}; }
-
-using QueueCall = std::uint32_t (*)(CDrawer* drawer, std::int32_t row, const std::uint32_t* a, bool original);
-
-template <typename Queue>
-void CompareQueue(test::Context& ctx, Queue CDrawer::*queue, std::uint32_t capacity, QueueCall call, int cases) {
-    test::WorldPair drawers(ctx, sizeof(CDrawer));
-    for (int i = 0; i < cases; ++i) {
-        const std::int32_t row = PrepareQueue(ctx, drawers, queue, capacity);
-        std::uint32_t a[5];
-        for (std::uint32_t& value : a) {
-            value = ctx.rng().Next32();
-        }
-        const std::uint32_t expected = call(DrawerOf(drawers.original()), row, a, true);
-        const std::uint32_t actual = call(DrawerOf(drawers.ours()), row, a, false);
-        if (!S3RE_EXPECT_EQ(expected, actual) || (i % 64 == 63 && !drawers.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: row %d", i, row);
-            return;
-        }
-    }
-    drawers.Checkpoint(ctx);
-}
-
-#define S3RE_QUEUE_CALL(name, ...)                                                                \
-    [](CDrawer* d, std::int32_t row, const std::uint32_t* a, bool original) -> std::uint32_t {    \
-        (original ? Original_##name : &name)(d, nullptr, row, __VA_ARGS__);                       \
-        return 0;                                                                                 \
-    }
-
-// Wrong: the record links to itself instead of the fresh empty record.
-std::uint32_t WrongQueueSprite(CDrawer* d, std::int32_t row, const std::uint32_t* a, bool original) {
-    if (original) {
-        Original_CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], Image(a[2]), a[3]);
-        return 0;
-    }
-    const std::uint32_t tail = IsDrawRow(row) ? d->sprites.tails[row] : 0;
-    const std::uint32_t used = d->sprites.used;
-    CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], Image(a[2]), a[3]);
-    const std::uint32_t result = 0;
-    if (IsDrawRow(row) && used != 8000) {
-        d->sprites.records[tail].next = tail;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_QueueShadow_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::shadows, 4000, S3RE_QUEUE_CALL(CDrawer_QueueShadow, a[0], a[1], Image(a[2])), 3000);
-}
-S3RE_TEST(CDrawer_QueueShadowPart_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::shadows, 4000, S3RE_QUEUE_CALL(CDrawer_QueueShadowPart, a[0], a[1], Image(a[2]), a[3]), 3000);
-}
-S3RE_TEST(CDrawer_QueueSprite_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::sprites, 8000, S3RE_QUEUE_CALL(CDrawer_QueueSprite, a[0], a[1], Image(a[2]), a[3]), 3000);
-}
-S3RE_TEST(CDrawer_QueueSprite_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareQueue(probe, &CDrawer::sprites, 8000, &WrongQueueSprite, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CDrawer_QueueSpritePart_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::sprites, 8000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueSpritePart, a[0], a[1], Image(a[2]), a[3], a[4]), 3000);
-}
-S3RE_TEST(CDrawer_QueueSpriteWithColour_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::sprites, 8000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueSpriteWithColour, a[0], a[1], Image(a[2]), a[3], a[4]), 3000);
-}
-S3RE_TEST(CDrawer_QueueColourLayer_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::colour_layers, 4000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueColourLayer, a[0], a[1], Image(a[2]), test::AnyPointer(a[3])), 3000);
-}
-
-#undef S3RE_QUEUE_CALL
-
-namespace {
-
-constexpr std::size_t kHitAreaBytes = sizeof(HitArea) * 20000;
-
-void CompareAddHitArea(test::Context& ctx, HitAreaFn candidate, int cases) {
-    static std::uint8_t saved[kHitAreaBytes], originalAreas[kHitAreaBytes];
-    std::memcpy(saved, &g_hitAreas.get(), kHitAreaBytes);
-    const std::int32_t savedCount = g_hitAreaDrawCount, savedHalf = g_hitAreaReadHalf;
-    for (int i = 0; i < cases; ++i) {
-        const std::int32_t count = ctx.rng().Chance(1, 4) ? kHitAreasPerHalf - static_cast<std::int32_t>(ctx.rng().Below(3))
-                                                          : static_cast<std::int32_t>(ctx.rng().Below(10000));
-        const std::int32_t half = static_cast<std::int32_t>(ctx.rng().Below(2));
-        std::uint32_t a[5];
-        for (std::uint32_t& value : a) {
-            value = ctx.rng().Next32();
-        }
-        g_hitAreaDrawCount = count;
-        g_hitAreaReadHalf = half;
-        Original_CDrawer_AddHitArea(a[0], a[1], a[2], a[3], a[4]);
-        std::memcpy(originalAreas, &g_hitAreas.get(), kHitAreaBytes);
-        const std::int32_t originalCount = g_hitAreaDrawCount;
-        std::memcpy(&g_hitAreas.get(), saved, kHitAreaBytes);
-        g_hitAreaDrawCount = count;
-        candidate(a[0], a[1], a[2], a[3], a[4]);
-        bool same = S3RE_EXPECT_EQ(originalCount, g_hitAreaDrawCount.get());
-        same &= S3RE_EXPECT_MEM_EQ(originalAreas, &g_hitAreas.get(), kHitAreaBytes);
-        std::memcpy(&g_hitAreas.get(), saved, kHitAreaBytes);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: count %d, half %d", i, count, half);
-            break;
-        }
-    }
-    g_hitAreaDrawCount = savedCount;
-    g_hitAreaReadHalf = savedHalf;
-}
-
-// Wrong: writes into the half the UI reads.
-std::uint32_t __stdcall WrongAddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t v1,
-                                        std::uint32_t v2) {
-    g_hitAreaReadHalf = 1 - g_hitAreaReadHalf;
-    const std::uint32_t r = CDrawer_AddHitArea(kind, x, y, v1, v2);
-    g_hitAreaReadHalf = 1 - g_hitAreaReadHalf;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_AddHitArea_MatchesOriginal) {
-    CompareAddHitArea(ctx, test::AnyFunction(&CDrawer_AddHitArea), 300);
-}
-S3RE_TEST(CDrawer_AddHitArea_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAddHitArea(probe, &WrongAddHitArea, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-constexpr std::size_t kSurfaceBytes = 256 * 1024;
-
-// A drawer with the two surface pointers aimed at its own pixel buffer;
-// the pitch, the cell size, the origin and the screen height are random
-// within ranges that keep the pixels inside the buffer.
-void ComparePixels(test::Context& ctx, DrawerPixelsFn original, DrawerPixelsFn candidate, bool glyph, int cases) {
-    test::WorldPair drawers(ctx, sizeof(CDrawer));
-    static std::uint8_t surfaceA[kSurfaceBytes], surfaceB[kSurfaceBytes];
-    const std::int32_t savedCell = g_uiCellSize, savedHeight = g_displayHeight;
-    const std::uint32_t savedX = g_drawOriginX, savedY = g_drawOriginY;
-    for (int i = 0; i < cases; ++i) {
-        ctx.rng().Fill(surfaceA, sizeof(surfaceA));
-        std::memcpy(surfaceB, surfaceA, sizeof(surfaceB));
-        const std::int32_t pitch = static_cast<std::int32_t>(ctx.rng().Range(0, 300)) * 2 + (ctx.rng().Chance(1, 4) ? 1 : 0);
-        g_uiCellSize = static_cast<std::int32_t>(ctx.rng().Below(6));
-        g_drawOriginX = ctx.rng().Below(16);
-        g_drawOriginY = ctx.rng().Below(16);
-        std::uint32_t a1, a2, a3;
-        if (glyph) {
-            a2 = ctx.rng().Below(200);
-            g_displayHeight = static_cast<std::int32_t>(ctx.rng().Chance(1, 3) ? a2 + 1 : ctx.rng().Below(400));
-            a1 = ctx.rng().Below(30);
-            a3 = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : ctx.rng().Below(256);
-        } else {
-            a1 = ctx.rng().Below(12);
-            a2 = ctx.rng().Below(12);
-            a3 = ctx.rng().Below(12);
-        }
-        drawers.Both([&](CGameData* w) { DrawerOf(w)->surface_descriptor.pitch = pitch; });
-        DrawerOf(drawers.original())->surface_descriptor.surface = reinterpret_cast<void*>(surfaceA);
-        DrawerOf(drawers.original())->pixels_ec = reinterpret_cast<std::uint16_t*>(surfaceA);
-        DrawerOf(drawers.ours())->surface_descriptor.surface = reinterpret_cast<void*>(surfaceB);
-        DrawerOf(drawers.ours())->pixels_ec = reinterpret_cast<std::uint16_t*>(surfaceB);
-        const std::uint32_t expected = original(DrawerOf(drawers.original()), nullptr, a1, a2, a3);
-        const std::uint32_t actual = candidate(DrawerOf(drawers.ours()), nullptr, a1, a2, a3);
-        bool same = glyph || S3RE_EXPECT_EQ(expected, actual);
-        same &= S3RE_EXPECT_MEM_EQ(surfaceA, surfaceB, sizeof(surfaceA));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u, %#x), pitch %d", i, a1, a2, a3, pitch);
-            break;
-        }
-    }
-    g_uiCellSize = savedCell;
-    g_displayHeight = savedHeight;
-    g_drawOriginX = savedX;
-    g_drawOriginY = savedY;
-}
-
-// Wrong: the glyph's shadow is also drawn on the last row.
-std::uint32_t __fastcall WrongGlyphRow(CDrawer* self, void* edx, std::uint32_t column, std::uint32_t row,
-                                       std::uint32_t bits) {
-    const std::int32_t height = g_displayHeight;
-    g_displayHeight = 0;
-    const std::uint32_t r = (CDrawer_DrawGlyphRow(self, edx, column, row, bits), 0u);
-    g_displayHeight = height;
-    return r;
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_DrawStatisticsBar_MatchesOriginal) {
-    ComparePixels(ctx, test::AnyFunction(Original_CDrawer_DrawStatisticsBar), test::AnyFunction(&CDrawer_DrawStatisticsBar), false, 500);
-}
-S3RE_TEST(CDrawer_DrawGlyphRow_MatchesOriginal) {
-    ComparePixels(ctx, test::AnyFunction(Original_CDrawer_DrawGlyphRow), test::AnyFunction(&CDrawer_DrawGlyphRow), true, 1000);
-}
-S3RE_TEST(CDrawer_DrawGlyphRow_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePixels(probe, test::AnyFunction(Original_CDrawer_DrawGlyphRow), &WrongGlyphRow, true, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004d7c90, CDrawer::QueueShadow);
+S3RE_METHOD(0x004d7d50, CDrawer::QueueShadowPart);
+S3RE_METHOD(0x004d7e10, CDrawer::QueueSprite);
+S3RE_METHOD(0x004d7f30, CDrawer::QueueSpritePart);
+S3RE_METHOD(0x004d8050, CDrawer::QueueSpriteWithColour);
+S3RE_METHOD(0x004d8170, CDrawer::QueueColourLayer);
+S3RE_FUNCTION(0x004d8240, CDrawer_AddHitArea);
+S3RE_METHOD(0x004d7bd0, CDrawer::DrawStatisticsBar);
+S3RE_METHOD(0x004d6950, CDrawer::DrawGlyphRow);
 
 }  // namespace s3re::game

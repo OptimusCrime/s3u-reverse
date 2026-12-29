@@ -33,52 +33,31 @@
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/drawing.h"
 #include "system/program.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/fake_win32.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/skip_list.h"
 #include "watcom/dictionary_lifetime.h"
 
-#if S3RE_WITH_TESTS
-#include <excpt.h>
-#endif
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
-SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
-                                                const void* createStruct);                // framework/win32_windows.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+// Our replacements called here.
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using msvc6::String;
 using Self = CSiedlerMainWindow;
-
-constexpr std::uint32_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear
-constexpr std::uint32_t kCreateEx = 0x0060ff00;           // Win32::CWindow::CreateEx
-constexpr std::uint32_t kBaseWindowClass = 0x0060ffa0;    // Win32::CWindow::GetWindowClass
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
 constexpr std::uint32_t kCacheProbability = 3;  // the skip list's (3, 8, 0)
 constexpr std::uint32_t kCacheMaxLevel = 8;
@@ -95,13 +74,7 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
 // Purpose: Constructs the game's main window object (before the window
 // itself exists).
-Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::CConsoleThread* consoleThread,
-                                              s3re::game::MessageQueue* consoleQueue) {
-    return ::new (self) Self(consoleThread, consoleQueue);
-}
-
 CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue) {
-    S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
     console_thread = consoleThread;
     console_queue = consoleQueue;
     mouse = nullptr;
@@ -122,29 +95,21 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
 // the game is active.
-void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*, framework::CDIMouse* mouse) {
+void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, framework::CDIMouse* mouse) {
     self->mouse = mouse;
-}
-S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
-
-// Purpose: Destroys the main window object: its cursor cache, then the
-// base window.
-void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
-    self->CSiedlerMainWindow::~CSiedlerMainWindow();
 }
 
 CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
     watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
-void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const String* title) {
+void CSiedlerMainWindow::Create(const String* title) {
     WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
     create.extended_style = kExStyleTopmost;
     create.title = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
-    create.style = self->unk18;
+    create.style = unk18;
     create.x = 0;
     create.y = 0;
     create.width = SystemMeasure(kScreenWidthMetric);
@@ -152,7 +117,7 @@ void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const
     create.parent = nullptr;
     create.menu = nullptr;
     create.parameter = nullptr;
-    S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
+    CreateEx(&create);
     if (g_optionDemo.get() != 0) {
         CountPointerShown(0);
     }
@@ -160,255 +125,30 @@ void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const
 
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
-WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, void*, WindowClass* result) {
-    self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
-    if (self->cursor == nullptr) {
-        String location;
-        framework::MakeEmpty(&location, msvc6::AllocatorByteFrom(result));
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(),
-                                        msvc6::AllocatorByteFrom(result));
+WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
+    cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
+    if (cursor == nullptr) {
+        String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-                texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
-                &location);
-        });
+        Win32_ThrowWin32Error(
+            texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
+            &location);
     }
     WindowClass windowClass;
     const auto* base =
-        self->CWindow::GetWindowClass(&windowClass);
+        CWindow::GetWindowClass(&windowClass);
     std::memcpy(&windowClass, base, sizeof(windowClass));
     windowClass.name = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;
     windowClass.background = SystemDrawingObject(kNullBrush);
-    windowClass.cursor = self->cursor;
+    windowClass.cursor = cursor;
     windowClass.icon = LoadIconPicture(g_app.get()->instance, kIconId);
     std::memcpy(result, &windowClass, sizeof(windowClass));
     return result;
 }
 
-using ConstructFn = decltype(&CSiedlerMainWindow_Construct);
-S3RE_HOOK(0x0045aca0, CSiedlerMainWindow_Construct, ConstructFn, Original_CSiedlerMainWindow_Construct,
-          CSiedlerMainWindow_Construct);
-S3RE_HOOK(0x0045ad60, CSiedlerMainWindow_Destroy, decltype(&CSiedlerMainWindow_Destroy), Original_CSiedlerMainWindow_Destroy,
-          CSiedlerMainWindow_Destroy);
-using CreateFn = decltype(&CSiedlerMainWindow_Create);
-S3RE_HOOK(0x0045ade0, CSiedlerMainWindow_Create, CreateFn, Original_CSiedlerMainWindow_Create,
-          CSiedlerMainWindow_Create);
-using WindowClassFn = decltype(&CSiedlerMainWindow_GetWindowClass);
-S3RE_HOOK(0x0045aeb0, CSiedlerMainWindow_GetWindowClass, WindowClassFn, Original_CSiedlerMainWindow_GetWindowClass,
-          CSiedlerMainWindow_GetWindowClass);
-
-#if S3RE_WITH_TESTS
-// ---- tests
-//
-// The member test kit (game/ui/member_test_kit.h): the window at kThis in
-// a random buffer, the callees recording stubs, the imports recording
-// stdcall stubs (patched into the import table; LoadCursorA returns 0 in a
-// third of the calls); CreateEx records only the CREATESTRUCT's defined
-// fields; the base GetWindowClass returns a WNDCLASS in the buffer. The
-// VERIFY's throw (the real ThrowWin32Error) is caught; the thrown object's
-// record lands in the buffer, which is compared.
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kTitle = 0x100;
-constexpr std::size_t kTitleText = 0x140;
-constexpr std::size_t kBaseClass = 0x200;
-constexpr std::size_t kResult = 0x300;
-constexpr std::size_t kCaught = 0x380;
-constexpr std::size_t kFakeApp = 0x3a0;
-constexpr std::uint32_t kImportId = 0xa0000000u;
-
-std::uint32_t __fastcall FakeCreateEx(std::uintptr_t self, void*, const WindowCreation* cs) {
-    const std::uint32_t fields[] = {
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->parameter)),
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->menu)),
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->parent)),
-        static_cast<std::uint32_t>(cs->height), static_cast<std::uint32_t>(cs->width), static_cast<std::uint32_t>(cs->y),
-        static_cast<std::uint32_t>(cs->x), static_cast<std::uint32_t>(cs->style),
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->title)), cs->extended_style,
-    };
-    return kit::Record(kCreateEx, static_cast<std::uint32_t>(self), fields, 8, false) ^
-           kit::Record(kCreateEx + 1, 0, fields + 8, 2, false);
-}
-
-std::uint32_t __fastcall FakeBaseWindowClass(std::uintptr_t self, void*, std::uint32_t local) {
-    kit::Record(kBaseWindowClass, static_cast<std::uint32_t>(self), &local, 1, false);
-    return static_cast<std::uint32_t>(kit::Current().base + kBaseClass);
-}
-
-// LoadCursorA fails in a third of the calls.
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t hash = 0x9e3779b9u ^ call.callee;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = hash * 31 + call.args[i];
-    }
-    hash ^= hash >> 11;
-    return call.callee == kImportId + 1 && hash % 3 == 0 ? 0 : hash;
-}
-
-struct ImportPatch {
-    std::uintptr_t slot;
-    std::uint32_t stub;
-};
-
-void PatchImports() {
-    const ImportPatch patches[] = {
-        {g_importGetSystemMetrics.address(), reinterpret_cast<std::uint32_t>(&kit::StdStub<kImportId + 0, 0>)},
-        {g_importLoadCursorA.address(), reinterpret_cast<std::uint32_t>(&kit::StdStub<kImportId + 1, 0, 1>)},
-        {g_importShowCursor.address(), reinterpret_cast<std::uint32_t>(&kit::StdStub<kImportId + 2, 0>)},
-        {g_importGetLastError.address(), reinterpret_cast<std::uint32_t>(&kit::StdStub<kImportId + 3>)},
-        {g_importGetStockObject.address(), reinterpret_cast<std::uint32_t>(&kit::StdStub<kImportId + 4, 0>)},
-        {g_importLoadIconA.address(), reinterpret_cast<std::uint32_t>(&kit::StdStub<kImportId + 5, 0, 1>)},
-    };
-    for (const ImportPatch& p : patches) {
-        test::PatchBytes(p.slot, &p.stub, 4);
-    }
-}
-
-void UnpatchImports() {
-    for (std::uintptr_t slot : {g_importLoadIconA.address(), g_importGetStockObject.address(),
-                                g_importGetLastError.address(), g_importShowCursor.address(),
-                                g_importLoadCursorA.address(), g_importGetSystemMetrics.address()}) {
-        test::UnpatchBytes(slot);
-    }
-}
-
-void NoSetup(test::Rng&, std::uint8_t*) {}
-
-void CreateSetup(test::Rng& rng, std::uint8_t* b) {
-    if (rng.Below(3) == 0) {
-        kit::Put(b, kTitle + 4, 0);
-    } else {
-        kit::Link(b, kTitle + 4, kTitleText);
-    }
-    g_optionDemo.get() = static_cast<std::uint8_t>(rng.Below(2));
-}
-
-void ClassSetup(test::Rng&, std::uint8_t* b) {
-    std::memset(b + kCaught, 0, sizeof(test::CaughtException));
-    g_app.get() = test::AnyPointer(b + kFakeApp);
-}
-
-WindowClass* RunWindowClass(WindowClassFn fn, std::uintptr_t base) {
-    auto* caught = reinterpret_cast<test::CaughtException*>(base + kCaught);
-    __try {
-        return fn(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<WindowClass*>(base + kResult));
-    } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
-        return nullptr;
-    }
-}
-
-struct Members {
-    ConstructFn construct = &CSiedlerMainWindow_Construct;
-    CreateFn create = &CSiedlerMainWindow_Create;
-    WindowClassFn windowClass = &CSiedlerMainWindow_GetWindowClass;
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kSkipListClear, 0>();
-    test::PatchJump(kCreateEx, reinterpret_cast<const void*>(&FakeCreateEx));
-    test::PatchJump(kBaseWindowClass, reinterpret_cast<const void*>(&FakeBaseWindowClass));
-    PatchImports();
-    const std::uint8_t savedDemo = g_optionDemo.get();
-    framework::CApplication* const savedApp = g_app.get();
-    // (the base classes' constructor and destructor run: they set and clear it)
-    framework::CGameMainWindow* const savedWindow = g_gameMainWindow.get();
-
-    kit::Compare(
-        ctx, "Construct", cases, NoSetup,
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t a = r.Next32();
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                Original_CSiedlerMainWindow_Construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<CConsoleThread*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t a = r.Next32();
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                ours.construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<CConsoleThread*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
-        },
-        0xffffffffu, &Effect);
-    kit::Compare(
-        ctx, "Destroy", cases, NoSetup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CSiedlerMainWindow_Destroy(reinterpret_cast<Self*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return CSiedlerMainWindow_Destroy(reinterpret_cast<Self*>(base + kThis), nullptr);
-        },
-        0xffffffffu, &Effect);
-    kit::Compare(
-        ctx, "Create", cases, CreateSetup,
-        [&](std::uintptr_t base, test::Rng&) {
-            Original_CSiedlerMainWindow_Create(reinterpret_cast<Self*>(base + kThis), nullptr,
-                                                      reinterpret_cast<const String*>(base + kTitle));
-            return 0u;
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            ours.create(reinterpret_cast<Self*>(base + kThis), nullptr,
-                        reinterpret_cast<const String*>(base + kTitle));
-            return 0u;
-        },
-        0xffffffffu, &Effect);
-    kit::Compare(
-        ctx, "GetWindowClass", cases, ClassSetup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return static_cast<std::uint32_t>(
-                reinterpret_cast<std::uintptr_t>(RunWindowClass(Original_CSiedlerMainWindow_GetWindowClass, base)));
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(RunWindowClass(ours.windowClass, base)));
-        },
-        0xffffffffu, &Effect);
-
-    g_gameMainWindow = savedWindow;
-    g_app.get() = savedApp;
-    g_optionDemo.get() = savedDemo;
-    UnpatchImports();
-    test::UnpatchJump(kBaseWindowClass);
-    test::UnpatchJump(kCreateEx);
-}
-
-// Wrong implementations.
-Self* __fastcall WrongConstruct(Self* self, void* edx, CConsoleThread* thread, MessageQueue* queue) {
-    CSiedlerMainWindow_Construct(self, edx, thread, queue);
-    self->signal_queue = 0;
-    return self;
-}
-void __fastcall WrongCreate(Self* self, void* edx, const String* title) {
-    g_optionDemo.get() = 0;  // the cursor never hidden
-    CSiedlerMainWindow_Create(self, edx, title);
-}
-WindowClass* __fastcall WrongWindowClass(Self* self, void* edx, WindowClass* result) {
-    CSiedlerMainWindow_GetWindowClass(self, edx, result);
-    result->style &= ~kStyleDoubleClicks;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MainWindowMembers_MatchOriginal) {
-    CompareAll(ctx, Members{}, 300);
-}
-
-S3RE_TEST(MainWindowMembers_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 3; ++k) {
-        Members wrong;
-        switch (k) {
-        case 0: wrong.construct = &WrongConstruct; break;
-        case 1: wrong.create = &WrongCreate; break;
-        default: wrong.windowClass = &WrongWindowClass; break;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 60);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0045aca0, CSiedlerMainWindow::CSiedlerMainWindow);
+S3RE_METHOD(0x0045ade0, CSiedlerMainWindow::Create);
+S3RE_METHOD(0x0045aeb0, CSiedlerMainWindow::GetWindowClass);
 
 }  // namespace s3re::game

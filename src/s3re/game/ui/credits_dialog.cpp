@@ -28,24 +28,21 @@
 #include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_lookup.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/credits_text.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "registration.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
 namespace s3re::game::credits {
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall Credits_CreditsView_Init(CreditsView* self, void*, game::framework::CSurface* surface);  // ui/credits_view.cpp
+// Our replacement called here.
+void Credits_CreditsView_Init(CreditsView* self, game::framework::CSurface* surface);  // ui/credits_view.cpp
 }  // namespace s3re::game::credits
 
 namespace s3re::game {
-framework::CSurface* __cdecl Dialog_Surface();  // ui/screen_element.cpp
+framework::CSurface* Dialog_Surface();  // ui/screen_element.cpp
 
 namespace {
 
@@ -57,16 +54,13 @@ constexpr std::uint32_t kTrackDefault = 12;
 
 }  // namespace
 
+// Purpose: Builds the credits screen: a full-screen background with the
+// scrolling credits view, one invisible button over the whole screen that
+// closes it, and starts the credits music on the CD audio.
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCreditsDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreditsDialog))),
-      CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
+    : CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
       close_button(kScreen, 0) {
-    S3RE_PART_FUNCTION(CCreditsDialog_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
-    S3RE_CALL(0x005a3fc0, credits::Credits_CreditsView_Init)(&view, nullptr, S3RE_CALL(0x00416870, Dialog_Surface)());
+    credits::Credits_CreditsView_Init(&view, Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);
     SetCancelButton(&close_button);
@@ -77,68 +71,6 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     g_cdAudio.get().Play(track, track);
 }
 
-S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    std::uint32_t mostDerived);
-
-// Purpose: Builds the credits screen: a full-screen background with the
-// scrolling credits view, one invisible button over the whole screen that
-// closes it, and starts the credits music on the CD audio.
-s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                   std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreditsDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x004923d0, CCreditsDialog_Construct, decltype(&CCreditsDialog_Construct), Original_CCreditsDialog_Construct,
-          CCreditsDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CCreditsDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.Cdecl<0x00416870, 0>()  // Dialog::Surface
-        .This<0x005a3fc0, 1>()    // Credits::CreditsView::Init
-        .This<0x00413be0, 0>()    // GameConfig::GfxGroup61
-        .This<0x00615ea0, 2>()    // Win32::CCDAudio::Play
-        .This<0x005a19a0, 0>();   // Credits::TextStueck::~TextStueck
-    const auto with = [](decltype(&CCreditsDialog_Construct) fn) {
-        return [fn](CCreditsDialog* dialog, test::Rng&, std::uint32_t mostDerived) {
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CCreditsDialog>(
-        ctx, "CCreditsDialog", cases, 12, vbtables::kCCreditsDialog, vbtables::kCCreditsDialog_group,
-        with(Original_CCreditsDialog_Construct), with(ours), [](CCreditsDialog*) {});
-}
-
-// Wrong: the button's result not 1.
-CCreditsDialog* __fastcall WrongConstruct(CCreditsDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                          std::uint32_t mostDerived) {
-    CCreditsDialog* const result = CCreditsDialog_Construct(self, edx, graphics, mostDerived);
-    self->close_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CCreditsDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CCreditsDialog_Construct, 400);
-    S3RE_EXPECT(kit::g_dialogsThrown > 40);
-}
-
-S3RE_TEST(CCreditsDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004923d0, CCreditsDialog::CCreditsDialog);
 
 }  // namespace s3re::game

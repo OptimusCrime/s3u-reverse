@@ -16,20 +16,12 @@
 
 namespace s3re::game {
 // framework/framework_small.cpp
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, PixelRect rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::build {
-
-#if S3RE_WITH_TESTS
-inline std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 // A picture of the menus' graphics file.
 inline gfx::GfxDword GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {

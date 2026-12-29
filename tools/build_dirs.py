@@ -1,8 +1,7 @@
-"""Where a build's binaries are: `--build Debug` / `Release` is
-build/x86/bin/<config>; `--build x86-direct/Release` is
-build/x86-direct/bin/Release (the direct-call build of standalone stage 3,
-game/call.h; CMake preset x86-direct); `--build x64/Release` is the 64-bit
-one (docs/64bit_plan.md), `--build x64-clang-undefined/` one of tools/build_clang.py's."""
+"""Where a build's binaries are: `--build x64/Release` is build/x64/bin/Release (the program with Windows'
+own functions; also what `Release` alone means), `--build x64-clang-undefined/` one of tools/build_clang.py's.
+S3.EXE itself is run by the launcher and DLL kept in evidence/programs (tools/evidence.py), whose sources
+ended with the 32-bit build (docs/cleanup_plan.md, step 5)."""
 
 import glob
 import os
@@ -42,33 +41,26 @@ def checkouts():
 
 
 def bin_dir(build):
-    folder = _folder(build)
-    if build.startswith("x64"):
-        _provide_launcher(build, folder)
+    """The folder of our program, with the launcher in it."""
+    preset, _, config = build.rpartition("/")
+    folder = os.path.normpath(os.path.join(ROOT, "build", preset or "x64", "bin", config))
+    if os.path.isdir(folder):
+        _keep_copy(folder, "s3re_launcher.exe")
     return folder
 
 
-def _folder(build):
-    preset, _, config = build.rpartition("/")
-    return os.path.normpath(os.path.join(ROOT, "build", preset or "x86", "bin", config))
+def original_bin_dir(_build=None):
+    """Where runs of the original come from (--original): a copy, because the runs write beside the programs."""
+    folder = os.path.join(ROOT, "build", "original")
+    os.makedirs(folder, exist_ok=True)
+    for name in ("s3re_launcher.exe", "s3re.dll", "s3re.map"):
+        _keep_copy(folder, name)
+    return folder
 
 
-def original_bin_dir(build):
-    """Where runs of the original (--original) come from: the direct build
-    has no hooks and can't run inside S3.EXE, so it is the normal build of
-    the same configuration there."""
-    preset, _, config = build.rpartition("/")
-    own_only = preset.startswith(("x86-direct", "x64"))
-    return os.path.join(ROOT, "build", "x86" if own_only else preset or "x86", "bin", config or "Release")
-
-
-def _provide_launcher(build, folder):
-    """The launcher is a 32-bit program (it also starts S3.EXE); a 64-bit
-    build has none of its own, so the normal build's is copied next to it."""
-    source = os.path.join(original_bin_dir(build), "s3re_launcher.exe")
-    target = os.path.join(folder, "s3re_launcher.exe")
-    if os.path.exists(source) and os.path.isdir(folder) and (
-            not os.path.exists(target) or os.path.getmtime(target) < os.path.getmtime(source)):
+def _keep_copy(folder, name):
+    source, target = os.path.join(main_checkout(), "evidence", "programs", name), os.path.join(folder, name)
+    if os.path.exists(source) and (not os.path.exists(target) or os.path.getmtime(target) != os.path.getmtime(source)):
         shutil.copy2(source, target)
 
 

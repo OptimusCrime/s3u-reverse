@@ -34,52 +34,25 @@
 #include "game/framework/game_new.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_base.h"
-#include "msvc6/throw.h"
-#include "msvc6/try_finally.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-// Our replacement called here (S3RE_CALL, game/call.h).
-// The functions called here.
-namespace s3re::game {
-void __cdecl NoOp();  // 0x59f200
-std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* edx,
-                                                  const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
-}  // namespace s3re::game
-
-namespace s3re::msvc6 {
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kMinActivePlayerStep = S3RE_CODE(0x0046dc60, CNetThread_MinActivePlayerStep);  // CNetThread::MinActivePlayerStep
-S3RE_CODE_CONSTANT std::uintptr_t kReadEvent = S3RE_CODE(0x0049de10, CEventFile_ReadEvent);            // CEventFile::ReadEvent -> packet or null
-S3RE_CODE_CONSTANT std::uintptr_t kPendingPacket = S3RE_CODE(0x0049d820, CAnnounceType_Construct);        // CAnnounceType(packet, now, active flags)
-S3RE_CODE_CONSTANT std::uintptr_t kOnNetAnnounce = S3RE_CODE(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce);        // CNetThread::OnNetAnnounce(packet)
-S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);            // the Watcom containers' (empty) error hook
-S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);      // watcom::PtrVector::resize
-constexpr std::uint32_t kPendingPacketBytes = sizeof(net::CAnnounceType);  // 0x30
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
-constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindMode = watcom::FindMode::AfterLast;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     std::uint32_t step;
@@ -88,24 +61,6 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 }
 
 using PendingVector = net::AnnounceVector;
-
-// operator new + CAnnounceType(packet, now, flags); the block deleted
-// when the constructor throws.
-net::CAnnounceType* NewPendingPacket(net::NetThread* thread, std::uint8_t* packet) {
-    net::CAnnounceType* const block = framework::AllocateObject<net::CAnnounceType>(kPendingPacketBytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    net::CAnnounceType* element = nullptr;
-    S3RE_TRY {
-        element = block->Construct(packet, thread->now, thread->player_active);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return element;
-}
 
 // The inlined insert of the sorted pointer vector.
 void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
@@ -156,213 +111,39 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
 
 }  // namespace
 
-using PlayEventsFn = void(__fastcall*)(net::NetThread* self, void* edx);
-
-void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void* edx);
-
-S3RE_HOOK(0x0046b080, CNetThread_PlayEventsFromFile, decltype(&CNetThread_PlayEventsFromFile), Original_CNetThread_PlayEventsFromFile,
-          CNetThread_PlayEventsFromFile);
+S3RE_METHOD(0x0046b080, net::NetThread::PlayEventsFromFile);
 
 // Purpose: The -play option: replays the packets recorded by -record, each
 // handed to the network code as if it had just arrived, up to 300 steps
 // ahead of the slowest player.
-void __fastcall CNetThread_PlayEventsFromFile(net::NetThread* self, void*) {
-    if (self->playing == 0) {
+void net::NetThread::PlayEventsFromFile() {
+    if (playing == 0) {
         return;
     }
-    if (self->play_next_step != 0) {
-        const std::uint32_t step = self->MinActivePlayerStep();
-        if (self->play_next_step - step <= kLookAheadSteps) {
+    if (play_next_step != 0) {
+        const std::uint32_t step = MinActivePlayerStep();
+        if (play_next_step - step <= kLookAheadSteps) {
             return;
         }
     }
     for (;;) {
-        std::uint8_t* const packet = self->event_file->ReadEvent();
+        std::uint8_t* const packet = event_file->ReadEvent();
         if (packet == nullptr) {
             return;
         }
-        self->play_next_step = ExecuteStepOf(packet);
-        if (self->debug_log != 0) {
-            GameDebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
+        play_next_step = ExecuteStepOf(packet);
+        if (debug_log != 0) {
+            DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
-        InsertSorted(self->pending, NewPendingPacket(self, packet));
-        S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
-            self, nullptr, packet);
-        self->step_changed = 1;
-        const std::uint32_t limit = self->MinActivePlayerStep() + kLookAheadSteps;
+        InsertSorted(pending, new net::CAnnounceType(packet, now, player_active));
+        Hooked_CNetThread_OnNetAnnounce(
+            this, packet);
+        step_changed = 1;
+        const std::uint32_t limit = MinActivePlayerStep() + kLookAheadSteps;
         if (ExecuteStepOf(packet) > limit) {
             return;
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The thread at the scene's start (playing set 7 times in 8, debug log,
-// +0x90 0 or a step near the current one); the pending vector's block at
-// kBlockAt (capacity 2..8 with room for 16, length up to the capacity,
-// grow 0 or not) and its vtable a table of our own whose slot 3 writes a
-// random index (-1..length+1); MinActivePlayerStep, ReadEvent (packets at
-// kPacketsAt with steps around the current one; null after 0..5),
-// CAnnounceType, OnNetAnnounce, resize (sets the capacity, keeps the
-// block) and the error hook are recording stubs; any of them may throw.
-// operator new comes from the scene (fails now and then). Compared
-// (scene::Same): the exception, the stub calls, the heap log, the DebugLog
-// calls, the scene.
-
-namespace {
-
-constexpr std::size_t kBlockAt = 0x2000;
-constexpr std::size_t kPacketsAt = 0x2100;
-constexpr std::size_t kPacketBytes = 0x20;
-constexpr std::size_t kVtableAt = 0x2300;
-
-struct PlayTest {
-    std::uint32_t calls = 0;
-    std::uint32_t throwAt = 0;
-    std::uint32_t packetsLeft = 0;
-    std::uint32_t packetIndex = 0;
-    std::uint32_t current = 0;
-};
-PlayTest g_play;
-
-void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
-
-void MaybeThrow() {
-    if (++g_play.calls != g_play.throwAt) {
-        return;
-    }
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = object;
-    msvc6::ThrowObject(&thrown, throw_info::kCHResultPointer);
-}
-
-std::uint32_t __fastcall FakeFind(std::uint32_t self, void*, std::uint32_t element, std::uint32_t mode,
-                                  std::uint32_t out) {
-    test::scene::Log({0xf14d0000u, test::scene::Norm(self), *reinterpret_cast<const std::uint32_t*>(
-                                                                 static_cast<std::uintptr_t>(element)),
-                      mode});
-    MaybeThrow();
-    test::Rng& rng = test::scene::Current().rng;
-    const auto* const v = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(self));
-    const std::int32_t index = static_cast<std::int32_t>(rng.Below(v->length + 3)) - 1;
-    std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), &index, 4);
-    return rng.Next32();
-}
-
-void InstallPlayStubs(test::CalleeStubs& stubs) {
-    using A = const std::uint32_t*;
-    auto plain = [](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return test::scene::Current().rng.Next32();
-    };
-    stubs.Install<0, kMinActivePlayerStep>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        return g_play.current + test::scene::Current().rng.Below(3);
-    });
-    stubs.Install<0, kReadEvent>([](CGameData*, std::uint32_t, A) {
-        MaybeThrow();
-        if (g_play.packetsLeft == 0) {
-            return 0u;
-        }
-        --g_play.packetsLeft;
-        return test::scene::SceneAt(kPacketsAt + (g_play.packetIndex++ % 8) * kPacketBytes);
-    });
-    stubs.Install<3, kPendingPacket>([](CGameData*, std::uint32_t self, A) {
-        MaybeThrow();
-        return self + test::scene::SceneAt(0);
-    });
-    stubs.Install<1, kOnNetAnnounce>(plain);
-    stubs.Install<0, kErrorHook>(plain);
-    stubs.Install<1, kPtrVectorResize>([](CGameData*, std::uint32_t self, A a) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        if (rng.Chance(1, 4) || a[0] > 16) {
-            return 0u;
-        }
-        reinterpret_cast<watcom::VectorBase*>(test::scene::ScenePtr(0) + self)->capacity = a[0];
-        return 1u;
-    });
-}
-
-void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(initial.data(), initial.size());
-        auto* const thread = reinterpret_cast<net::NetThread*>(initial.data());
-        const std::uint32_t current = rng.Chance(1, 2) ? rng.Below(1000) : rng.Next32();
-        thread->playing = static_cast<std::uint8_t>(rng.Chance(7, 8) ? 1 + rng.Below(255) : 0);
-        thread->debug_log = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-        thread->play_next_step = rng.Chance(1, 3) ? 0 : current + rng.Below(700) - 200;
-        for (std::uint32_t p = 0; p < 8; ++p) {
-            const std::uint32_t step = current + rng.Below(700) - 100;
-            std::memcpy(initial.data() + kPacketsAt + p * kPacketBytes + kExecuteStepAt, &step, 4);
-        }
-        watcom::VectorBase& v = *thread->pending.Plain();
-        v.capacity = 2 + rng.Below(7);
-        v.length = rng.Below(v.capacity + 1);
-        v.filled = static_cast<std::int32_t>(v.length);
-        v.grow = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
-        v.data = test::scene::ScenePtr(kBlockAt);
-        const std::uint32_t packets = rng.Below(6);
-        test::scene::RunOptions options;
-        options.seed = rng.Next32();
-        options.failSize = rng.Chance(1, 8) ? kPendingPacketBytes : 0;
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(30) : 0;
-        auto run = [&](PlayEventsFn fn) {
-            g_play = PlayTest{0, throwAt, packets, 0, current};
-            test::CalleeStubs stubs;
-            InstallPlayStubs(stubs);
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    auto* const t = reinterpret_cast<net::NetThread*>(test::scene::ScenePtr(0));
-                    auto* const table = reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kVtableAt));
-                    for (std::uint32_t s = 0; s < 8; ++s) {
-                        table[s] = 0;
-                    }
-                    table[kFindSlot] = Address(reinterpret_cast<const void*>(&FakeFind));
-                    msvc6::StoreVtableWord(&t->pending, Address(table));
-                    fn(t, nullptr);
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_CNetThread_PlayEventsFromFile);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "play events", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the look-ahead off by one.
-void __fastcall WrongPlay(net::NetThread* self, void* edx) {
-    auto* const thread = self;
-    if (thread->play_next_step != 0) {
-        ++thread->play_next_step;
-    }
-    CNetThread_PlayEventsFromFile(self, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(NetPlayEvents_MatchOriginal) {
-    ComparePlay(ctx, &CNetThread_PlayEventsFromFile, 4000);
-}
-
-S3RE_TEST(NetPlayEvents_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePlay(probe, &WrongPlay, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

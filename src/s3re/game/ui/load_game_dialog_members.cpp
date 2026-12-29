@@ -19,192 +19,51 @@
 
 #include "game/ui/load_game_dialog_methods.h"
 #include "game/call.h"
-#include "msvc6/dynamic_cast.h"
-#include "game/ui/member_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_rtti.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/load_game_dialog_members.cpp
-void __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*);
-// ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
 
 namespace {
 
-using Member0 = void(__fastcall*)(std::uintptr_t self, void* edx);
+using Member0 = void (*)(std::uintptr_t);
 
-S3RE_CODE_CONSTANT std::uintptr_t kFillCampaignList = S3RE_CODE(0x0047ad90, CLoadGameDialog_FillCampaignList);  // CLoadGameDialog::FillCampaignList
-S3RE_CODE_CONSTANT std::uintptr_t kFillSaveGameList = S3RE_CODE(0x0047b1d0, CLoadGameDialog_FillSaveGameList);  // CLoadGameDialog::FillSaveGameList
-constexpr std::uintptr_t kFillList = 0x0047a7b0;          // CLoadGameDialog::FillList (ours)
-constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;       // __RTDynamicCast (CRT, cdecl)
-constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;   // CButton::IsChecked (ours)
-constexpr std::uintptr_t kButtonSetChecked = 0x0041aa20;  // CButton::SetChecked (ours)
-
-using Member1 = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
+using Member1 = void (*)(std::uintptr_t, std::uint32_t argument);
 
 }  // namespace
 
 // Purpose: Fills the load game dialog's list with the campaigns or the
 // savegames, whichever tab is active.
-void __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
-    if (self->campaign_tab != 0) {
-        self->FillCampaignList();
+void CLoadGameDialog::FillList() {
+    if (campaign_tab != 0) {
+        FillCampaignList();
     } else {
-        self->FillSaveGameList();
+        FillSaveGameList();
     }
 }
 
-S3RE_HOOK(0x0047a7b0, CLoadGameDialog_FillList, decltype(&CLoadGameDialog_FillList), Original_CLoadGameDialog_FillList, CLoadGameDialog_FillList);
+S3RE_METHOD(0x0047a7b0, CLoadGameDialog::FillList);
 
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
-void __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, ui::CScreenElement* sender) {
-    auto* dialog = self;
-    CButton* const button = msvc6::DynamicCast<CButton>(sender, type_descriptor::kCScreenElement, type_descriptor::kCButton);
+void CLoadGameDialog::OnTabButton(ui::CScreenElement* sender) {
+    auto* dialog = this;
+    CButton* const button = dynamic_cast<CButton*>(sender);
     if (button->IsChecked() == 0) {
         return;
     }
     dialog->campaign_tab = sender == dialog->campaigns_button.Element() ? 1 : 0;
     dialog->saved_games_button.SetChecked(dialog->campaign_tab == 0 ? 1 : 0);
     dialog->campaigns_button.SetChecked(dialog->campaign_tab);
-    self->FillList();
+    FillList();
 }
 
-S3RE_HOOK(0x0047a7d0, CLoadGameDialog_OnTabButton, decltype(&CLoadGameDialog_OnTabButton), Original_CLoadGameDialog_OnTabButton,
-          CLoadGameDialog_OnTabButton);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the dialog at kThis in a random buffer,
-// the tab flag 0, 1 or random; both fill members recording stubs.
-// Compared: the calls, the buffer (no results).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    b[kit::kThis + 0x11c] = r.Chance(1, 2) ? 0 : r.Chance(1, 2) ? 1 : static_cast<std::uint8_t>(r.Next32());
-}
-
-void Compare(test::Context& ctx, Member0 ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kFillCampaignList, 0>().This<kFillSaveGameList, 0>();
-    kit::Compare(
-        ctx, "FillList", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) { Original_CLoadGameDialog_FillList(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr); return 0u; },
-        [&](std::uintptr_t base, test::Rng&) { ours(base + kit::kThis, nullptr); return 0u; });
-}
-
-// Wrong: the flag's lowest bit only.
-void __fastcall WrongFillList(std::uintptr_t self, void*) {
-    const std::uintptr_t fill = (reinterpret_cast<const CLoadGameDialog*>(self)->campaign_tab & 1) != 0
-                                    ? kFillCampaignList
-                                    : kFillSaveGameList;
-    reinterpret_cast<Member0>(fill)(self, nullptr);
-}
-
-// OnTabButton: the dialog's Campaigns button with a vbptr leading into the
-// buffer; the sender that element, another buffer address or random.
-// Stubs: the cast (returns a hash: random button), IsChecked (a hash: its
-// low byte decides), SetChecked recording only its argument's low byte
-// (see the header), FillList.
-std::uint32_t __fastcall SetCheckedStub(std::uint32_t self, void*, std::uint32_t checked) {
-    const std::uint32_t values[1] = {checked & 0xffu};
-    return kit::Record(static_cast<std::uint32_t>(kButtonSetChecked), self, values, 1);
-}
-
-std::uint32_t IsCheckedEffect(const kit::Call& call, const std::uint32_t*) {
-    // Alternates checked / not checked with the case (via `this`).
-    return (call.self & 0x10) != 0 ? 0x12345600u : 0x12345601u;
-}
-
-void SetupTab(test::Rng& r, std::uint8_t* b) {
-    kit::VbPtr(b, kit::kThis + 0x84c, -0x200 + static_cast<std::int32_t>(r.Below(64)) * 4, 0);
-}
-
-std::uint32_t TabSender(std::uintptr_t base, test::Rng& args) {
-    const std::uint32_t pick = args.Below(3);
-    if (pick == 0) {
-        const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(base + kit::kThis + 0x84c);
-        return static_cast<std::uint32_t>(base + kit::kThis + 0x84c + vbtable[1]);
-    }
-    return pick == 1 ? static_cast<std::uint32_t>(base + args.Below(kit::kBytes)) : args.Next32();
-}
-
-std::uintptr_t __cdecl CastStub(std::uint32_t object, std::uint32_t delta, std::uint32_t source, std::uint32_t target,
-                                std::uint32_t reference) {
-    const std::uint32_t values[5] = {object, delta, source, target, reference};
-    kit::Record(static_cast<std::uint32_t>(kDynamicCast), 0, values, 5, false);
-    // A "button" inside the buffer whose bit 4 varies with the sender.
-    return kit::Current().base + 0x100 + (object & 0x30);
-}
-
-void CompareTab(test::Context& ctx, Member1 ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kFillList, 0>().This<kButtonIsChecked, 0>();
-    test::ScopedJump setChecked(kButtonSetChecked, reinterpret_cast<const void*>(&SetCheckedStub));
-    test::ScopedJump cast(kDynamicCast, reinterpret_cast<const void*>(&CastStub));
-    kit::Compare(
-        ctx, "OnTabButton", cases, SetupTab,
-        [&](std::uintptr_t base, test::Rng& args) {
-            Original_CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr,
-                                                 reinterpret_cast<ui::CScreenElement*>(TabSender(base, args)));
-            return 0u;
-        },
-        [&](std::uintptr_t base, test::Rng& args) { ours(base + kit::kThis, nullptr, TabSender(base, args)); return 0u; },
-        0, [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {
-            if (call.callee == kButtonIsChecked) {
-                return IsCheckedEffect(call, raw);
-            }
-            return call.callee * 7 + call.self;
-        });
-}
-
-// Wrong: the tab flag inverted.
-void __fastcall WrongOnTabButton(std::uintptr_t self, void*, std::uintptr_t sender) {
-    CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(self), nullptr,
-                                reinterpret_cast<ui::CScreenElement*>(sender));
-    reinterpret_cast<CLoadGameDialog*>(self)->campaign_tab ^= 1;
-}
-
-}  // namespace
-
-S3RE_TEST(LoadGameDialogMembers_MatchOriginal) {
-    Compare(ctx, reinterpret_cast<Member0>(&CLoadGameDialog_FillList), 200);
-    CompareTab(ctx, reinterpret_cast<Member1>(&CLoadGameDialog_OnTabButton), 400);
-}
-
-S3RE_TEST(LoadGameDialogMembers_TabComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTab(probe, &WrongOnTabButton, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(LoadGameDialogMembers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFillList, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0047a7d0, CLoadGameDialog::OnTabButton);
 
 }  // namespace s3re::game

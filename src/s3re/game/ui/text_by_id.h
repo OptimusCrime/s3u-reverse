@@ -13,20 +13,17 @@
 namespace s3re::game {
 
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 
 inline constexpr std::uint32_t kAllTextIds = 0xffffffffu;  // TextAddress's second argument
 
-// The text with this id from the graphics data the element `element` sees
-// (null when there is none).
-inline const char* TextById(const ui::CScreenElement* element, std::uint32_t textId) {
-    auto* graphics = S3RE_CALL(0x004168c0, Dialog_GraphicsData)();
+// The text with this id from the graphics data (null when there is none).
+inline const char* TextById(std::uint32_t textId) {
+    auto* graphics = Dialog_GraphicsData();
     return (graphics)->TextAddress(textId, kAllTextIds);
 }
 
-// An empty string member whose allocator byte is `allocator`.
-inline void EmptyString(msvc6::String& text, std::uint8_t allocator) {
-    text.allocator = allocator;  // (the compiler's shared stack slot)
+inline void EmptyString(msvc6::String& text) {
     text.ptr = nullptr;
     text.len = 0;
     text.res = 0;

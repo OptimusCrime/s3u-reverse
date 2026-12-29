@@ -64,14 +64,10 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -79,45 +75,26 @@
 #include <vector>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+// Our replacements called here.
+void Bitset_Xran(const void*);  // msvc6/exceptions.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // ai/ai_site_tree.cpp
-ai::SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, void*, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
-std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
-std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
-std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
-std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
-s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
-s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+// Our replacements called here.
+void AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self);  // ai/ai_site_tree.cpp
+ai::SiteTreeNode** AI_SiteTree_iterator_PostDecrement(ai::SiteTreeNode** self, ai::SiteTreeNode** out, std::uint32_t);  // ai/ai_site_tree.cpp
+std::uint32_t AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area);  // ai/ai_site_queries.cpp
+std::uint32_t AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
+std::uint32_t AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
+std::uint16_t AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
+s3re::game::layout::Building* AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kMakeBuildOrders = 0x0057ce90;
-constexpr std::uintptr_t kIsAllowedBeforeBasicEconomy = 0x005721a0;  // fastcall (type)
-constexpr std::uintptr_t kRefillAreaSiteList = 0x005579d0;  // CEvaLand (thiscall player, area, type); not ours yet
-constexpr std::uintptr_t kTreeDec = 0x0055a260;             // AI::SiteTree::iterator::_Dec (thiscall)
-constexpr std::uintptr_t kTreeErase = 0x005599b0;           // AI::SiteTree::erase (thiscall out, where)
-constexpr std::uintptr_t kTreePostDecrement = 0x00580270;   // AI::SiteTree::iterator::PostDecrement (thiscall out, 0)
-constexpr std::uintptr_t kTreeEraseIterator = 0x00580240;   // AI::SiteTree::erase_580240 (thiscall out, where)
-constexpr std::uintptr_t kHasSiteNoteInArea = 0x00571d00;   // fastcall (const u16* type, const u16* area)
-constexpr std::uintptr_t kHasSiteNoteNear = 0x00571c40;     // fastcall (type, x; y, distance)
-constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;     // fastcall (type, x; y, distance, player)
-constexpr std::uintptr_t kHasBuildingTypeNear = 0x00558f00;  // CEvaLand (thiscall cell x, cell y, type, radius)
-constexpr std::uintptr_t kNextGarrisonedMilitaryBuilding = 0x00571ee0;  // fastcall (start, player)
-constexpr std::uintptr_t kBuildingIfUsed = 0x0058e1c0;      // fastcall (id)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kAddNote = 0x00551270;             // CComputerPlayer::AddNote (thiscall)
 
 constexpr std::uint8_t kRunsPerWork = 14;
 constexpr std::uint16_t kNoPlace = 0xffff;
@@ -259,7 +236,7 @@ AiArea& CurrentArea() { return g_aiPlayerData.get()->value; }
 // erased from it.
 Site TakeLastSite(SiteTree* tree) {
     SiteTreeNode* it = tree->head;
-    S3RE_CALL(kTreeDec, AI_SiteTree_iterator_Dec)(&it, nullptr);
+    AI_SiteTree_iterator_Dec(&it);
     const Site site{it->value.x, it->value.y};
     SiteTreeNode* next = nullptr;
     tree->erase(&next, it);
@@ -271,7 +248,7 @@ Site TakeLastSite(SiteTree* tree) {
 Site TakeLastSiteWrapped(SiteTree* tree) {
     SiteTreeNode* it = tree->head;  // end() 0x580220
     SiteTreeNode* before = nullptr;
-    S3RE_CALL(kTreePostDecrement, AI_SiteTree_iterator_PostDecrement)(&it, nullptr, &before, 0);
+    AI_SiteTree_iterator_PostDecrement(&it, &before, 0);
     const Site site{it->value.x, it->value.y};  // *it 0x580260
     SiteTreeNode* next = nullptr;
     tree->EraseIterator(&next, it);
@@ -297,13 +274,13 @@ bool Passes(const SiteCheck& check, Site site) {
     case Check::NoOrderInArea: {
         const std::uint16_t type = check.type;
         const auto area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-        return S3RE_CALL(kHasSiteNoteInArea, AI_HasSiteNoteInArea)(&type, &area) == 0;
+        return AI_HasSiteNoteInArea(&type, &area) == 0;
     }
     case Check::NoOrderNear: {
-        return S3RE_CALL(kHasSiteNoteNear, AI_HasSiteNoteNear)(check.type, site.x, site.y, check.distance) == 0;
+        return AI_HasSiteNoteNear(check.type, site.x, site.y, check.distance) == 0;
     }
     case Check::NoBuildingNear: {
-        return S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(check.type, site.x, site.y, check.distance,
+        return AI_HasBuildingNear(check.type, site.x, site.y, check.distance,
                                                       g_aiPlayerNumber) == 0;
     }
     case Check::NoTypeInCells: {
@@ -336,7 +313,7 @@ void OrderBuilding(const BuildOrderRule& rule, std::uint32_t type, SiteFn siteAf
         const Site site = siteAfterNew();
         note = ::new (memory) DoBuildHouseNote(type, site.x, site.y, rule.value);
     } else {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
+        Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), texts::kMapWorkerSourceFile.c_str(),
                                                      rule.line);
     }
     g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
@@ -361,7 +338,7 @@ void OrderFromTree(const BuildOrderRule& rule, std::uint32_t type) {
 }
 
 bool IsAllowed(const BuildOrderRule& rule) {
-    return S3RE_CALL(kIsAllowedBeforeBasicEconomy, AI_IsAllowedBeforeBasicEconomy)(rule.allowed_type, g_aiPlayer.get()->area) != 0;
+    return AI_IsAllowedBeforeBasicEconomy(rule.allowed_type, g_aiPlayer.get()->area) != 0;
 }
 
 // 0x57da85 / 0x57db41: the large tower and the castle, at the taken
@@ -390,10 +367,9 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
         return;
     }
     const std::uint16_t id =
-        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->residence_cursor, g_aiPlayerNumber);
+        AI_NextGarrisonedMilitaryBuilding(self->residence_cursor, g_aiPlayerNumber);
     self->residence_cursor = id;
-    using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
-    const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
+    const layout::Building* building = AI_BuildingIfUsed_58e1c0(id);
     if (building == nullptr) {
         return;
     }
@@ -430,7 +406,6 @@ void OrderFromFarmTree(const BuildOrderRule& rule) {
 // order) passes a tile position, not a cell position.
 
 namespace {
-constexpr std::uintptr_t kBitsetXran = 0x00559550;   // std::bitset::_Xran (throws)
 constexpr std::uint32_t kSidesPerRing = 4;
 // The step per side (0x558f8a..0x558fb4, jump table 0x55908c).
 constexpr std::int32_t kSideStepX[kSidesPerRing] = {-1, 0, 1, 0};
@@ -444,23 +419,19 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
     AiGridCell* cell = land->GridCell(cellX, cellY);
     std::uint32_t* bits = cell->building_types[g_aiPlayerNumber].words;
     if (type >= kBuildingTypeCount) {
-        S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);
+        msvc6::Bitset_Xran(bits);
     }
     return (bits[type >> 5] & (1u << (type & 31))) != 0;
 }
 }  // namespace
 
-std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* edx, std::uint32_t x,
-                                                         std::uint32_t y, std::uint32_t type, std::uint32_t radius);
-using HasTypeNearFn = decltype(&AI_CEvaLand_HasBuildingTypeNear);
-S3RE_HOOK(0x00558f00, AI_CEvaLand_HasBuildingTypeNear, HasTypeNearFn, Original_AI_CEvaLand_HasBuildingTypeNear,
-          AI_CEvaLand_HasBuildingTypeNear);
+S3RE_METHOD(0x00558f00, ai::AiLandEvaluation::HasBuildingTypeNear);
 
 // Purpose: Whether the computer player has a building of a type in the
 // land-grid cells around a cell (the map worker asks it before ordering a
 // forester).
-std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self, void* /*edx*/, std::uint32_t x,
-                                                         std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
+std::uint32_t ai::AiLandEvaluation::HasBuildingTypeNear(std::uint32_t x,
+                                                        std::uint32_t y, std::uint32_t type, std::uint32_t radius) {
     const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
     if (rings < 1) {
         return 0;
@@ -474,7 +445,7 @@ std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self,
         std::uint32_t cellY = y - 1;
         for (std::uint32_t side = 0; side < kSidesPerRing; ++side) {
             for (std::int32_t step = 0; step < sideLength; step = static_cast<std::int16_t>(step + 1)) {
-                if (CellHasType(self, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
+                if (CellHasType(this, static_cast<std::int16_t>(cellX), static_cast<std::int16_t>(cellY),
                                 buildingType)) {
                     return 1;
                 }
@@ -493,35 +464,16 @@ std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self,
 //   0x00580290 std::list<CEvaLand::Area>::iterator::operator*: EAX = the
 //              node + 8 (its value). The callers pass &g_aiPlayerData.
 //   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
-AiArea* __fastcall std_list_iterator_Deref_580290(AiAreaNode* const* self, void* edx);
-SiteValue* __fastcall std_multimap_iterator_Deref_580260(SiteTreeNode* const* self, void* edx);
 
-S3RE_HOOK(0x00580290, std_list_iterator_Deref_580290, decltype(&std_list_iterator_Deref_580290), Original_std_list_iterator_Deref_580290,
-          std_list_iterator_Deref_580290);
-S3RE_HOOK(0x00580260, std_multimap_iterator_Deref_580260, decltype(&std_multimap_iterator_Deref_580260), Original_std_multimap_iterator_Deref_580260,
-          std_multimap_iterator_Deref_580260);
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
+                                        const std::uint16_t* x, const std::uint16_t* y);
 
-// Purpose: The area record an iterator of the computer player's area list
-// points at (*it).
-AiArea* __fastcall std_list_iterator_Deref_580290(AiAreaNode* const* self, void* /*edx*/) {
-    return &(*self)->value;
-}
+S3RE_METHOD(0x0057cde0, MapWorkerAgent::Run);
+S3RE_FUNCTION(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders);
 
-// Purpose: The site value a site-tree iterator points at (*it).
-SiteValue* __fastcall std_multimap_iterator_Deref_580260(SiteTreeNode* const* self, void* /*edx*/) {
-    return &(*self)->value;
-}
-
-void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
-void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type,
-                                                   const std::uint16_t* x, const std::uint16_t* y);
-
-using MapWorkerRunFn = decltype(&T_MAP_WORKER_AGENT_Run);
-S3RE_HOOK(0x0057cde0, T_MAP_WORKER_AGENT_Run, MapWorkerRunFn, Original_T_MAP_WORKER_AGENT_Run, T_MAP_WORKER_AGENT_Run);
-using MapWorkerOrdersFn = decltype(&T_MAP_WORKER_AGENT_MakeBuildOrders);
-S3RE_HOOK(0x0057ce90, T_MAP_WORKER_AGENT_MakeBuildOrders, MapWorkerOrdersFn,
-          Original_T_MAP_WORKER_AGENT_MakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders);
-
+// Purpose: Every 14th run the map worker turns each building type the
+// computer player has taken for building into a build order, and clears
+// the taken candidate.
 void MapWorkerAgent::Run() {
     ++run_count;
     if (run_count < kRunsPerWork) {
@@ -536,7 +488,7 @@ void MapWorkerAgent::Run() {
         }
         const std::uint16_t x = taken.a;
         const std::uint16_t y = taken.b;
-        S3RE_CALL(kMakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders)(this, nullptr, type, &x, &y);
+        T_MAP_WORKER_AGENT_MakeBuildOrders(this, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].score = 0;
         g_aiPlayerData.get()->value.best[kOrderedCandidates + type].a = kNoPlace;
@@ -545,20 +497,13 @@ void MapWorkerAgent::Run() {
     }
 }
 
-// Purpose: Every 14th run the map worker turns each building type the
-// computer player has taken for building into a build order, and clears
-// the taken candidate.
-void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* /*edx*/) {
-    self->MapWorkerAgent::Run();
-}
-
 // Purpose: The map worker's build order for one building type: takes the
 // best remaining site the land evaluation listed for the type in the
 // current economy area (asking for the list to be refilled when it is
 // empty), checks that no order or building of the kind is already near,
 // and posts a T_DO_BUILD_HOUSE_NOTE for it.
-void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* /*edx*/, std::uint32_t type,
-                                                   const std::uint16_t* x, const std::uint16_t* y) {
+void T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, std::uint32_t type,
+                                        const std::uint16_t* x, const std::uint16_t* y) {
     const std::uint32_t index = type & 0xffff;  // the jump table covers 1..55
     if (index == 0 || index >= kRuleCount) {
         return;
@@ -582,410 +527,3 @@ void __fastcall T_MAP_WORKER_AGENT_MakeBuildOrders(MapWorkerAgent* self, void* /
 }
 
 }  // namespace s3re::game
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// MakeBuildOrders: the callees with their own evidence are stubbed and
-// recorded (IsAllowedBeforeBasicEconomy, RefillAreaSiteList, the tree's
-// _Dec / erase / it-- / erase wrappers on fake nodes, HasSiteNoteNear,
-// HasBuildingNear, HasBuildingTypeNear, NextGarrisonedMilitaryBuilding,
-// BuildingIfUsed, AddNote with the new note's bytes); HasSiteNoteInArea runs
-// on a few notes and a small map, the note constructors run, and
-// OutputDebugStringA's import goes to a recorder. The stubs' arguments are
-// compared by their low words (the original pushes register leftovers in the
-// upper halves) and stack addresses are left out. Run: MakeBuildOrders
-// stubbed (it records the type and the two words it is given); compared the
-// agent, the area node and the calls. HasBuildingTypeNear and the two
-// dereferences: direct comparisons on a small grid / random nodes.
-
-namespace s3re::game {
-namespace {
-
-constexpr std::uint16_t kWorkerMap = 64;
-constexpr std::size_t kFakeNodes = 6;
-constexpr std::size_t kWorkerNotes = 8;
-constexpr std::size_t kWorkerNoteBytes = 0x28;
-
-struct SavedWorkerGlobals {
-    CGameData* world = g_aiWorld;
-    ComputerPlayer* player = g_aiPlayer;
-    AiAreaNode* data = g_aiPlayerData;
-    std::uint8_t number = g_aiPlayerNumber;
-    std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    ai::AiLandEvaluation* land = g_aiLandEvaluation;
-    ~SavedWorkerGlobals() {
-        g_aiWorld = world;
-        g_aiPlayer = player;
-        g_aiPlayerData = data;
-        g_aiPlayerNumber = number;
-        g_aiMapSizeX = sizeX;
-        g_aiMapSizeY = sizeY;
-        g_aiLandEvaluation = land;
-    }
-};
-
-std::vector<std::uint32_t>* g_debugTexts = nullptr;
-void __stdcall RecordDebugText(const char* text) {
-    if (g_debugTexts != nullptr) {
-        g_debugTexts->push_back(reinterpret_cast<std::uint32_t>(text));
-    }
-}
-
-struct WorkerNote {
-    std::uint32_t self, parent, requester;
-    std::uint8_t bytes[kWorkerNoteBytes];
-};
-
-struct WorkerScene {
-    test::WorldBuffer worldBuffer{sizeof(CGameData)};
-    std::vector<std::uint8_t> playerBytes = std::vector<std::uint8_t>(sizeof(ComputerPlayer));
-    std::vector<msvc6::ObjectBytes<DoBuildHouseNote>> notes = std::vector<msvc6::ObjectBytes<DoBuildHouseNote>>(kWorkerNotes);
-    std::vector<std::uint8_t> dataBytes = std::vector<std::uint8_t>(sizeof(AiAreaNode));
-    std::vector<SiteTreeNode> nodes = std::vector<SiteTreeNode>(kFakeNodes);
-    SiteTree farmTree{};
-    layout::Building building{};
-    AiLandEvaluation land{};
-
-    ComputerPlayer* player() { return reinterpret_cast<ComputerPlayer*>(playerBytes.data()); }
-    AiAreaNode* node() { return reinterpret_cast<AiAreaNode*>(dataBytes.data()); }
-
-    void Randomize(test::Rng& rng) {
-        CGameData* world = worldBuffer.world();
-        g_aiWorld = world;
-        g_aiMapSizeX = kWorkerMap;
-        g_aiMapSizeY = kWorkerMap;
-        g_aiPlayer = player();
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataBytes.data());
-        g_aiLandEvaluation = &land;
-        g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
-        std::memset(playerBytes.data(), 0, playerBytes.size());
-        player()->player_number = g_aiPlayerNumber;
-        player()->unk273 = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(256) : 0);
-        const std::uint32_t area = 1 + rng.Below(3);
-        player()->area = area | (rng.Chance(1, 3) ? rng.Next32() & 0xffff0000u : 0);
-        rng.Fill(notes.data(), notes.size() * sizeof(DoBuildHouseNote));
-        for (msvc6::ObjectBytes<DoBuildHouseNote>& note : notes) {
-            note->type = static_cast<std::uint16_t>(rng.Chance(2, 3) ? Value(NoteType::DoBuildHouse) : rng.Below(5));
-            note->building_type = static_cast<std::uint16_t>(rng.Below(57));
-            note->x = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
-            note->y = static_cast<std::uint16_t>(rng.Below(kWorkerMap));
-            world->tiles[note->x][note->y].area = static_cast<std::uint16_t>(rng.Chance(1, 2) ? area : rng.Below(4));
-            if (rng.Chance(1, 2)) {
-                player()->notes[rng.Below(kMaxNotes)] = note.get();
-            }
-        }
-        rng.Fill(dataBytes.data(), dataBytes.size());
-        for (SiteTree& tree : node()->value.site_trees) {
-            tree.size = rng.Chance(1, 4) ? 0 : 1 + rng.Below(5);
-        }
-        farmTree.size = rng.Chance(1, 4) ? 0 : 1 + rng.Below(5);
-        node()->value.site_tree_of_type[kResidenceSiteTreeType] = &farmTree;
-        rng.Fill(nodes.data(), nodes.size() * sizeof(SiteTreeNode));
-        rng.Fill(&building, sizeof(building));
-    }
-};
-
-void CompareMakeBuildOrders(test::Context& ctx, MapWorkerOrdersFn candidate, int cases) {
-    SavedWorkerGlobals saved;
-    WorkerScene scene;
-    test::Rng* stubRng = nullptr;
-    std::vector<std::uint32_t> answers;
-    std::size_t answerIndex = 0;
-    const auto answer = [&](std::uint32_t odds) -> std::uint32_t {
-        if (answerIndex == answers.size()) {
-            answers.push_back(stubRng->Chance(1, odds) ? 1 + stubRng->Below(3) : 0);
-        }
-        return answers[answerIndex++];
-    };
-    std::vector<WorkerNote>* notes = nullptr;
-    const auto fakeNode = [&](std::uint32_t pick) { return &scene.nodes[pick % kFakeNodes]; };
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<0, kIsAllowedBeforeBasicEconomy>(
-        [&](CGameData*, std::uint32_t, const std::uint32_t*) { return answer(8) == 0 ? 1u : 0u; });
-    stubs.Install<3, kRefillAreaSiteList>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0u; });
-    stubs.Install<0, kTreeDec>([&](CGameData*, std::uint32_t self, const std::uint32_t*) {
-        *reinterpret_cast<SiteTreeNode**>(self) = fakeNode(answer(2) + answer(2));
-        return 0u;
-    });
-    stubs.Install<2, kTreeErase>([](CGameData*, std::uint32_t, const std::uint32_t* args) { return args[0]; });
-    stubs.Install<2, kTreePostDecrement>([&](CGameData*, std::uint32_t self, const std::uint32_t* args) {
-        *reinterpret_cast<SiteTreeNode**>(args[0]) = *reinterpret_cast<SiteTreeNode**>(self);
-        *reinterpret_cast<SiteTreeNode**>(self) = fakeNode(answer(2) + answer(2));
-        return args[0];
-    });
-    stubs.Install<2, kTreeEraseIterator>([](CGameData*, std::uint32_t, const std::uint32_t* args) { return args[0]; });
-    stubs.Install<2, kHasSiteNoteNear>([&](CGameData*, std::uint32_t, const std::uint32_t*) { return answer(4); });
-    stubs.Install<3, kHasBuildingNear>([&](CGameData*, std::uint32_t, const std::uint32_t*) { return answer(3); });
-    stubs.Install<4, kHasBuildingTypeNear>([&](CGameData*, std::uint32_t, const std::uint32_t*) { return answer(4); });
-    stubs.Install<0, kNextGarrisonedMilitaryBuilding>(
-        [&](CGameData*, std::uint32_t, const std::uint32_t*) { return answer(8) != 0 ? 0xffffu : 0x12340000u + answer(1); });
-    stubs.Install<0, kBuildingIfUsed>([&](CGameData*, std::uint32_t, const std::uint32_t*) {
-        return answer(5) == 0 ? reinterpret_cast<std::uint32_t>(&scene.building) : 0u;
-    });
-    stubs.Install<3, kAddNote>([&](CGameData*, std::uint32_t self, const std::uint32_t* args) {
-        WorkerNote note{self, args[1], args[2], {}};
-        std::memcpy(note.bytes, reinterpret_cast<const void*>(args[0]), kWorkerNoteBytes);
-        reinterpret_cast<RequestNote*>(note.bytes)->unk1a = 0;  // (never written: heap bytes)
-        notes->push_back(note);
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(args[0]));
-        return 0u;
-    });
-    std::vector<std::uint32_t> textsA, textsB;
-    const auto recorder = reinterpret_cast<std::uint32_t>(&RecordDebugText);
-    test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()), &recorder, sizeof(recorder));
-    // Stack addresses (iterators, results) are left out; values are compared
-    // by their low words.
-    const auto normalize = [](std::vector<test::StubCall> calls) {
-        for (test::StubCall& call : calls) {
-            const bool iterator = call.callee == kTreeDec || call.callee == kTreePostDecrement;
-            const bool erase = call.callee == kTreeErase || call.callee == kTreeEraseIterator;
-            call.self = iterator ? 0 : call.self & 0xffff;
-            for (std::uint32_t& arg : call.args) {
-                arg &= 0xffff;
-            }
-            if (iterator || erase) {
-                call.args[0] = 0;
-            }
-            if (call.callee == kHasBuildingNear) {
-                call.args[2] &= 0xff;  // the player: `mov cl, [g_aiPlayerNumber]; push ecx`
-            }
-        }
-        return calls;
-    };
-    int ordered = 0, refills = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        stubRng = &rng;
-        answers.clear();
-        scene.Randomize(rng);
-        const std::uint32_t type = rng.Chance(1, 30) ? rng.Next32() : (1 + rng.Below(55)) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
-        const std::uint16_t x = static_cast<std::uint16_t>(rng.Next32());
-        const std::uint16_t y = static_cast<std::uint16_t>(rng.Next32());
-        msvc6::ObjectBytes<MapWorkerAgent> agentA{}, agentB{};
-        rng.Fill(agentA.get(), sizeof(agentA));
-        agentB = agentA;
-        std::vector<WorkerNote> notesA, notesB;
-        notes = &notesA;
-        g_debugTexts = &textsA;
-        answerIndex = 0;
-        Original_T_MAP_WORKER_AGENT_MakeBuildOrders(agentA.get(), nullptr, type, &x, &y);
-        const std::vector<test::StubCall> callsA = normalize(stubs.Take());
-        notes = &notesB;
-        g_debugTexts = &textsB;
-        answerIndex = 0;
-        candidate(agentB.get(), nullptr, type, &x, &y);
-        const std::vector<test::StubCall> callsB = normalize(stubs.Take());
-        g_debugTexts = nullptr;
-        ordered += notesA.empty() ? 0 : 1;
-        for (const test::StubCall& call : callsA) {
-            refills += call.callee == kRefillAreaSiteList ? 1 : 0;
-        }
-        bool same = S3RE_EXPECT(callsA == callsB);
-        same &= S3RE_EXPECT_EQ(notesA.size(), notesB.size());
-        for (std::size_t k = 0; same && k < notesA.size(); ++k) {
-            same &= S3RE_EXPECT_EQ(notesA[k].self, notesB[k].self);
-            same &= S3RE_EXPECT_EQ(notesA[k].parent, notesB[k].parent);
-            same &= S3RE_EXPECT_EQ(notesA[k].requester, notesB[k].requester);
-            same &= S3RE_EXPECT_MEM_EQ(notesA[k].bytes, notesB[k].bytes, kWorkerNoteBytes);
-        }
-        same &= S3RE_EXPECT(textsA == textsB);
-        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, type %u (%u vs %u calls)", i, type & 0xffff,
-                     static_cast<unsigned>(callsA.size()), static_cast<unsigned>(callsB.size()));
-            for (std::size_t k = 0; k < callsA.size() && k < callsB.size(); ++k) {
-                if (!(callsA[k] == callsB[k])) {
-                    ctx.Fail(__FILE__, __LINE__, "  call %u: %08x self %08x %08x %08x %08x vs self %08x %08x %08x %08x",
-                             static_cast<unsigned>(k), static_cast<unsigned>(callsA[k].callee), callsA[k].self,
-                             callsA[k].args[0], callsA[k].args[1], callsA[k].args[2], callsB[k].self,
-                             callsB[k].args[0], callsB[k].args[1], callsB[k].args[2]);
-                    break;
-                }
-            }
-        }
-        textsA.clear();
-        textsB.clear();
-    }
-    test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importOutputDebugStringA.get()));
-    if (cases >= 1000) {
-        S3RE_EXPECT(ordered > cases / 10);
-        S3RE_EXPECT(refills > cases / 20);
-    }
-}
-
-void __fastcall WrongMakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint32_t type, const std::uint16_t* x,
-                                     const std::uint16_t* y) {
-    // Wrong: the mill checks for other mills instead of waterworks.
-    if ((type & 0xffff) == Value(BuildingType::Mill)) {
-        BuildOrderRule rule = kRules[Value(BuildingType::Mill)];
-        rule.checks[1].type = Value(BuildingType::Mill);
-        if (IsAllowed(rule)) {
-            OrderFromTree(rule, type);
-        }
-        return;
-    }
-    T_MAP_WORKER_AGENT_MakeBuildOrders(self, edx, type, x, y);
-}
-
-void CompareMapWorkerRun(test::Context& ctx, MapWorkerRunFn candidate, int cases) {
-    SavedWorkerGlobals saved;
-    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    struct OrderCall {
-        std::uint32_t type, x, y;
-        bool operator==(const OrderCall& other) const { return type == other.type && x == other.x && y == other.y; }
-    };
-    std::vector<OrderCall>* orders = nullptr;
-    stubs.Install<3, kMakeBuildOrders>([&](CGameData*, std::uint32_t, const std::uint32_t* args) {
-        orders->push_back({args[0], *reinterpret_cast<const std::uint16_t*>(args[1]),
-                           *reinterpret_cast<const std::uint16_t*>(args[2])});
-        return 0u;
-    });
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(dataA.data(), dataA.size());
-        for (std::size_t type = 0; type < kBuildingTypeCount; ++type) {
-            if (rng.Chance(2, 3)) {
-                reinterpret_cast<AiAreaNode*>(dataA.data())->value.best[kOrderedCandidates + type].score = 0;
-            }
-        }
-        dataB = dataA;
-        msvc6::ObjectBytes<MapWorkerAgent> agentA{}, agentB{};
-        rng.Fill(agentA.get(), sizeof(agentA));
-        agentA->run_count = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 12 + rng.Below(3) : rng.Below(256));
-        agentB = agentA;
-        std::vector<OrderCall> ordersA, ordersB;
-        orders = &ordersA;
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
-        Original_T_MAP_WORKER_AGENT_Run(agentA.get(), nullptr);
-        orders = &ordersB;
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
-        candidate(agentB.get(), nullptr);
-        stubs.Take();
-        bool same = S3RE_EXPECT(ordersA == ordersB);
-        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
-        same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        }
-    }
-}
-
-void __fastcall WrongMapWorkerRun(MapWorkerAgent* self, void* edx) {
-    // Wrong: works every 13th run.
-    if (self->run_count == kRunsPerWork - 2) {
-        ++self->run_count;
-    }
-    T_MAP_WORKER_AGENT_Run(self, edx);
-}
-
-void CompareHasBuildingTypeNear(test::Context& ctx, HasTypeNearFn candidate, int cases) {
-    const std::uint8_t savedNumber = g_aiPlayerNumber;
-    constexpr std::uint32_t kGrid = 12;
-    std::vector<AiGridCell> cells(kGrid * kGrid);
-    AiLandEvaluation land{};
-    int found = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(20));
-        land.width = rng.Below(kGrid + 1);
-        land.height = rng.Below(kGrid + 1);
-        land.cells = cells.data();
-        const std::uint32_t type = rng.Below(57) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
-        for (AiGridCell& cell : cells) {
-            std::uint32_t* bits = cell.building_types[g_aiPlayerNumber].words;
-            bits[0] = rng.Chance(1, 50) ? rng.Next32() : 0;
-            bits[1] = rng.Chance(1, 50) ? rng.Next32() : 0;
-            if (rng.Chance(1, 15)) {  // (about 14 % of the cases find one; at 1 in 30 it was 10.2 %, on the check below)
-                bits[(type & 0xffff) >> 5] |= 1u << (type & 31);
-            }
-        }
-        const auto coordinate = [&rng]() {
-            return (static_cast<std::uint32_t>(rng.Range(-3, 14)) & 0xffff) | (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
-        };
-        const std::uint32_t x = coordinate();
-        const std::uint32_t y = coordinate();
-        const std::uint32_t radius = rng.Below(7) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
-        const std::uint32_t ra = Original_AI_CEvaLand_HasBuildingTypeNear(&land, nullptr, x, y, type, radius);
-        const std::uint32_t rb = candidate(&land, nullptr, x, y, type, radius);
-        found += ra != 0 ? 1 : 0;
-        if (!S3RE_EXPECT_EQ(ra, rb)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        }
-    }
-    if (cases >= 1000) {
-        S3RE_EXPECT(found > cases / 10 && found < cases * 9 / 10);
-    }
-    g_aiPlayerNumber = savedNumber;
-}
-
-std::uint32_t __fastcall WrongHasBuildingTypeNear(AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y,
-                                                  std::uint32_t type, std::uint32_t radius) {
-    // Wrong: proper rings around (x, y) (each starting at (x + ring, y - ring)).
-    const std::int32_t rings = static_cast<std::int32_t>(radius & 0xffff);
-    for (std::int32_t ring = 1; ring <= rings; ++ring) {
-        if (AI_CEvaLand_HasBuildingTypeNear(self, edx, x + ring - 1, y - ring + 1, type, 1) != 0) {
-            return 1;
-        }
-    }
-    return 0;
-}
-
-void CompareDereferences(test::Context& ctx, decltype(&std_list_iterator_Deref_580290) listCandidate,
-                         decltype(&std_multimap_iterator_Deref_580260) treeCandidate, int cases) {
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        const std::uint32_t address = ctx.rng().Next32();
-        AiAreaNode* const area = test::AnyPointer(address);
-        SiteTreeNode* const site = test::AnyPointer(address);
-        bool same = S3RE_EXPECT_EQ(Original_std_list_iterator_Deref_580290(&area, nullptr), listCandidate(&area, nullptr));
-        same &= S3RE_EXPECT_EQ(Original_std_multimap_iterator_Deref_580260(&site, nullptr), treeCandidate(&site, nullptr));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        }
-    }
-}
-
-SiteValue* __fastcall WrongDeref(SiteTreeNode* const* self, void* edx) {
-    // Wrong: a byte before the value's start.
-    return test::AnyPointer(reinterpret_cast<std::uint8_t*>(std_multimap_iterator_Deref_580260(self, edx)) - 1);
-}
-
-}  // namespace
-
-S3RE_TEST(AiMapWorkerAgent_MatchOriginal) {
-    CompareMakeBuildOrders(ctx, &T_MAP_WORKER_AGENT_MakeBuildOrders, 6000);
-    CompareMapWorkerRun(ctx, &T_MAP_WORKER_AGENT_Run, 2000);
-    CompareHasBuildingTypeNear(ctx, &AI_CEvaLand_HasBuildingTypeNear, 4000);
-    CompareDereferences(ctx, &std_list_iterator_Deref_580290, &std_multimap_iterator_Deref_580260, 200);
-}
-
-S3RE_TEST(AiMapWorkerAgent_ComparisonDetectsWrongImplementation) {
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareMakeBuildOrders(quiet, &WrongMakeBuildOrders, 6000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareMapWorkerRun(quiet, &WrongMapWorkerRun, 2000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareHasBuildingTypeNear(quiet, &WrongHasBuildingTypeNear, 4000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareDereferences(quiet, &std_list_iterator_Deref_580290, &WrongDeref, 200);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-
-}  // namespace s3re::game
-#endif  // S3RE_WITH_TESTS

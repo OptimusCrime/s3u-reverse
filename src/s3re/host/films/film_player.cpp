@@ -8,8 +8,6 @@
 
 #include "host/films/film_player.h"
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
-
 #include "game/globals.h"
 #include "host/display_screen.h"
 #include "host/films/avi_file.h"
@@ -220,7 +218,7 @@ std::string_view NextWord(std::string_view& rest) {
 
 }  // namespace
 
-std::uint32_t __stdcall SendStringA(const char* command, char* answer, std::uint32_t size, void* window) {
+std::uint32_t SendStringA(const char* command, char* answer, std::uint32_t size, void* window) {
     if (answer != nullptr && size != 0) {
         answer[0] = '\0';
     }
@@ -248,7 +246,7 @@ std::uint32_t __stdcall SendStringA(const char* command, char* answer, std::uint
     return 0;
 }
 
-int __stdcall GetErrorStringA(std::uint32_t error, char* text, std::uint32_t size) {
+int GetErrorStringA(std::uint32_t error, char* text, std::uint32_t size) {
     const char* const said = error == kFileNotFound    ? "The film or sound file was not found."
                              : error == kFileNotUsable ? "The film or sound file cannot be played."
                                                        : "The film or sound cannot be played.";
@@ -263,5 +261,3 @@ bool UseOwnFilms() {
 }
 
 }  // namespace s3re::films
-
-#endif  // S3RE_DIRECT_CALLS

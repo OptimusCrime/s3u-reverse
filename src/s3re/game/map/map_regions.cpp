@@ -36,16 +36,13 @@
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
@@ -110,7 +107,7 @@ void MarkSurroundingsOfWaterObjects(CGameData* world) {
         for (std::uint32_t entry = 0; entry < kWaterMarkEntries; ++entry) {
             const std::uint32_t nx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
             const std::uint32_t ny = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
-            if (CGameData_IsOnMap(world, nullptr, nx, ny) != 0) {
+            if (world->IsOnMap(nx, ny) != 0) {
                 Flags(world, nx, ny) |= kFlagNearHarbourWater;
             }
         }
@@ -143,177 +140,57 @@ bool HasRoomAround(CGameData* world, std::uint32_t tile) {
 
 }  // namespace
 
-using BuildRegionsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
 // Purpose: After a map was loaded or generated, numbers its connected walkable regions, splits the
 // players' land into economy areas, numbers the lakes and seas, and numbers the wide open regions used by
 // path finding.
-void __fastcall CGameData_BuildRegionsAndAreas(CGameData* world, void*) {
-    MarkAllTiles(world);
-    ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
-        std::uint8_t& flags = Flags(world, x, y);
+void CGameData::BuildRegionsAndAreas() {
+    MarkAllTiles(this);
+    ForEachTile(this, [&](std::uint32_t x, std::uint32_t y) {
+        std::uint8_t& flags = Flags(this, x, y);
         if (!IsMarkedAndFree(flags)) {
             return;
         }
-        const std::uint32_t id = CGameData_FindFreeId256(world, nullptr);
-        world->walk_region_used[id] = 1;
+        const std::uint32_t id = FindFreeId256();
+        walk_region_used[id] = 1;
         flags &= static_cast<std::uint8_t>(~kFlagMark);
-        CGameData_FloodSetByte10MarkedTiles(world, nullptr, x, y, id);
+        FloodSetByte10MarkedTiles(x, y, id);
     });
 
-    MarkSurroundingsOfWaterObjects(world);
+    MarkSurroundingsOfWaterObjects(this);
 
-    ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
-        Tile& tile = TileAt(world, x, y);
+    ForEachTile(this, [&](std::uint32_t x, std::uint32_t y) {
+        Tile& tile = TileAt(this, x, y);
         std::uint8_t& flags = tile.flags;
         const std::uint8_t owner = tile.owner;
         if (IsMarkedAndFree(flags) && owner != kNoOwner) {
-            const std::uint32_t area = CGameData_AllocArea(world, nullptr, owner);
+            const std::uint32_t area = AllocArea(owner);
             flags &= static_cast<std::uint8_t>(~kFlagMark);
-            CGameData_FloodAssignMarkedTiles(world, nullptr, x, y, area, owner);
+            FloodAssignMarkedTiles(x, y, area, owner);
         }
         const std::uint8_t terrain = tile.terrain;
         if ((flags & kFlagMark) != 0 && terrain >= 5 && terrain <= 7 && (flags & kFlagNearHarbourWater) == 0) {
-            const std::uint32_t id = CGameData_FindFreeId4096(world, nullptr);
-            world->ids4096_used[id] = 1;
+            const std::uint32_t id = FindFreeId4096();
+            ids4096_used[id] = 1;
             flags &= static_cast<std::uint8_t>(~kFlagMark);
-            CGameData_FloodMarkAreaTerrain5To7(world, nullptr, x, y, id);
+            FloodMarkAreaTerrain5To7(x, y, id);
         }
     });
 
-    MarkAllTiles(world);
-    ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
+    MarkAllTiles(this);
+    ForEachTile(this, [&](std::uint32_t x, std::uint32_t y) {
         const std::uint32_t tile = TileOffset(x, y);
-        std::uint8_t& flags = TileAtOffset(world, tile).flags;
-        if (!IsMarkedAndFree(flags) || !HasRoomAround(world, tile)) {
+        std::uint8_t& flags = TileAtOffset(this, tile).flags;
+        if (!IsMarkedAndFree(flags) || !HasRoomAround(this, tile)) {
             return;
         }
-        const std::uint32_t id = CGameData_FindFreeId8192(world, nullptr);
-        world->wide_region_used[id] = 1;
+        const std::uint32_t id = FindFreeId8192();
+        wide_region_used[id] = 1;
         flags &= static_cast<std::uint8_t>(~kFlagMark);
-        CGameData_FloodSetWord16RoomyTiles(world, nullptr, x, y, id);
+        FloodSetWord16RoomyTiles(x, y, id);
     });
-    MapSize(world);
+    MapSize(this);
 }
 
-S3RE_HOOK(0x0051a580, CGameData_BuildRegionsAndAreas, decltype(&CGameData_BuildRegionsAndAreas), Original_CGameData_BuildRegionsAndAreas,
-          CGameData_BuildRegionsAndAreas);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kWorldSize = sizeof(CGameData);
-// The three id tables with their marks (walk_region_high_water up to the
-// area records; includes area_high_water).
-constexpr std::size_t kIdTables = offsetof(CGameData, walk_region_high_water);
-constexpr std::size_t kIdTablesEnd = offsetof(CGameData, areas);
-constexpr std::uint32_t kAreaCount = 4096;
-
-// Builds the offset table with the game's own builder (0x516530, run by the
-// world constructor).
-void BuildOffsetTable(CGameData* world) {
-    world->BuildOffsetTable();
-}
-
-void Zero(test::WorldPair& worlds, std::size_t offset, std::size_t size) {
-    std::memset(worlds.originalBytes() + offset, 0, size);
-    std::memset(worlds.oursBytes() + offset, 0, size);
-}
-
-// A map of grass, water patches with some harbour objects, mountains
-// (class 0x20), blocked tiles and owned land of a few players; areas mostly
-// free, races 0..3. Everything else keeps the random fill.
-void SetUpRegionMap(test::Context& ctx, test::WorldPair& worlds) {
-    const std::uint32_t size = ctx.rng().Chance(1, 2) ? 64 + 64 * ctx.rng().Below(6) : 8 + ctx.rng().Below(120);
-    worlds.Both([&](CGameData* w) {
-        w->map_size = size;
-        w->tile_ring_index = {};      // tile ring read/write index
-        w->pending_event_index = {};  // pending-event ring read/write index
-        w->event_index.write = 0;     // event ring write index
-    });
-    Zero(worlds, kIdTables, kIdTablesEnd - kIdTables);
-    for (std::uint32_t area = 0; area < kAreaCount; ++area) {
-        const auto player = static_cast<std::uint8_t>(ctx.rng().Chance(1, 20) ? 0 : kNoOwner);
-        worlds.Both([&](CGameData* w) { w->areas[area].player = player; });
-    }
-    for (std::uint32_t player = 0; player < 20; ++player) {
-        const auto race = static_cast<std::int32_t>(ctx.rng().Below(5));
-        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
-    }
-    const std::uint32_t owners = ctx.rng().Below(5);
-    const std::uint32_t limit = size < 768 ? size : 768;
-    for (std::uint32_t x = 0; x < limit; ++x) {
-        for (std::uint32_t y = 0; y < limit; ++y) {
-            const std::uint32_t patch = ((x / 9) * 7 + (y / 11) * 3) % 8;
-            std::uint8_t terrain = patch < 4 ? 0x10 : patch < 6 ? static_cast<std::uint8_t>(5 + patch % 3)
-                                                     : patch == 6 ? 0x20 : 0x30;
-            if (ctx.rng().Chance(1, 30)) {
-                terrain = static_cast<std::uint8_t>(ctx.rng().Next32());
-            }
-            const bool water = terrain <= 7;
-            const auto object = static_cast<std::uint8_t>(water && ctx.rng().Chance(1, 200)
-                                                              ? 0x0d + ctx.rng().Below(4)
-                                                              : ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : 0);
-            const std::uint32_t quarter = (x * 2 / size) * 2 + y * 2 / size;
-            const auto owner = static_cast<std::uint8_t>(quarter < owners ? quarter : kNoOwner);
-            std::uint8_t flags = static_cast<std::uint8_t>(ctx.rng().Next32() & 0x6e);
-            if (water || ctx.rng().Chance(1, 15)) {
-                flags |= kFlagBlocked;
-            }
-            worlds.Both([&](CGameData* w) {
-                Tile& tile = w->tiles[x][y];
-                tile.terrain = terrain;
-                tile.object = object;
-                tile.owner = owner;
-                tile.flags = flags;
-                // No area yet (as after loading or generating; a garbage area
-                // number would index past the area records).
-                tile.area = 0;
-            });
-        }
-    }
-}
-
-void CompareBuildRegions(test::Context& ctx, BuildRegionsFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kWorldSize);
-    BuildOffsetTable(worlds.original());
-    BuildOffsetTable(worlds.ours());
-    for (int i = 0; i < cases; ++i) {
-        SetUpRegionMap(ctx, worlds);
-        const std::uint32_t expected = (Original_CGameData_BuildRegionsAndAreas(worlds.original(), nullptr), 0u);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr);
-        if (!S3RE_EXPECT_EQ(expected, actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: map %u", i, MapSize(worlds.original()));
-            return;
-        }
-    }
-}
-
-// Wrong: water bodies ignore flag 0x80 (the surroundings of harbour objects).
-std::uint32_t __fastcall WrongBuildRegions(CGameData* world, void*) {
-    ForEachTile(world, [&](std::uint32_t x, std::uint32_t y) {
-        Tile& tile = TileAt(world, x, y);
-        if (tile.terrain <= kLastWaterTerrain && tile.object >= kFirstWaterObject && tile.object <= kLastWaterObject) {
-            tile.object = 0;
-        }
-    });
-    return (CGameData_BuildRegionsAndAreas(world, nullptr), 0u);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_BuildRegionsAndAreas_MatchesOriginal) {
-    CompareBuildRegions(ctx, test::AnyFunction(&CGameData_BuildRegionsAndAreas), 12);
-}
-S3RE_TEST(CGameData_BuildRegionsAndAreas_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBuildRegions(probe, &WrongBuildRegions, 6);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0051a580, CGameData::BuildRegionsAndAreas);
 
 }  // namespace s3re::game

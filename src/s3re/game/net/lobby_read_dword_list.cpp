@@ -23,11 +23,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/try_finally.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_lifetime.h"
@@ -36,174 +32,41 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);           // game/framework/framework_small.cpp
-}  // namespace s3re::game
+// Our replacements called here.
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce10(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
+std::uint32_t WordVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
+                                 const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
-
-constexpr std::uintptr_t kResultUnwind = 0x005de2d0;         // the result's destructor (unwinding)
-constexpr std::uintptr_t kListUnwind = 0x00457a10;           // the local's destructor (unwinding)
-
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
-constexpr std::uint32_t kSortedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
-constexpr std::uint32_t kFindMode = 3;
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
-std::uint32_t GetSize(framework::CLMGeneric* message) {
-    return (message)->GetSize();
-}
 
 }  // namespace
-
-using ReadDwordListFn = VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx, VectorBase* result);
 
 // Purpose: Reads a lobby message whose payload is a list of dwords (ids,
 // probably) into a sorted vector.
-VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
-    watcom::IntVector list;
-    bool resultBegun = false;
-    bool done = false;
-    watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
-    list.unk04 = kSortedTag;
-    S3RE_TRY {
-        if ((GetSize(self) & 3) != 0) {
-            protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
-        }
-        GetSize(self);
-        for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize(self));
-             pos += 4) {
-            std::uint32_t value;
-            std::memcpy(&value, self->GetData()->CheckedAt(pos), sizeof(value));
-            std::uint32_t index = 0;
-            if (list.length != 0) {
-                list.Find(&value, kFindMode, &index);
-            }
-            list.InsertAt(index, &value);
-        }
-        resultBegun = true;
-        watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(result, 0, 0);
-        watcom::IntVectorOf(result)->Assign(&list);
-        done = true;
-    } S3RE_FINALLY {
-        if (done) {
-            watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
-        } else {
-            if (resultBegun) {
-                S3RE_CALL(kResultUnwind, watcom::VectorDestructor_5de2d0)(
-                    result, nullptr);
-            }
-            S3RE_CALL(kListUnwind, watcom::VectorDestructor_457a10)(&list,
-                                                                    nullptr);
-        }
-    } S3RE_END;
-    return result;
-}
-
-S3RE_HOOK(0x00603580, Lobby_CLMGeneric_ReadDwordList, decltype(&Lobby_CLMGeneric_ReadDwordList), Original_Lobby_CLMGeneric_ReadDwordList,
-          Lobby_CLMGeneric_ReadDwordList);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLMGeneric message at scene 0x100 whose block
-// (+4: CMemoryBlock {vtable, data, reserved, used}) holds a buffer at 0x400:
-// the header (id, 0, the size word) and 0..12 dwords (often small and
-// repeated, so the sorted insert sees equal values); sometimes the block is
-// shorter than the header's size (CheckedAt throws). Compared: EAX
-// (relative), the scene and heap (the result at 0x200), the heap log and a
-// thrown exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kMessage = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, ReadDwordListFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
-        const std::uint32_t count = rng.Below(13);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            const std::uint32_t v = rng.Chance(1, 2) ? rng.Below(5) : rng.Next32();
-            for (int k = 0; k < 4; ++k) {
-                bytes.push_back(static_cast<std::uint8_t>(v >> (8 * k)));
-            }
-        }
-        bytes[2] = static_cast<std::uint8_t>(bytes.size());
-        bytes[3] = static_cast<std::uint8_t>(bytes.size() >> 8);
-        std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (count > 0 && rng.Chance(1, 8)) {
-            used -= 1 + rng.Below(4);  // the last dword runs past the block
-        }
-        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        auto run = [&](ReadDwordListFn f) {
-            test::scene::RunOptions options;
-            return test::scene::Run(initial.data(), options, [&] {
-                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kMessage + 0xc, used);
-                test::scene::Put32(kMessage + 0x10, used);
-                return Word(f(test::AnyPointer(test::scene::ScenePtr(kMessage)), nullptr,
-                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMGeneric_ReadDwordList);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "ReadDwordList", n)) {
-            return;
-        }
+watcom::WCValSortedVector<std::uint32_t> framework::CLMGeneric::ReadDwordList() {
+    watcom::WCValSortedVector<std::uint32_t> list;
+    if ((GetSize() & 3) != 0) {
+        protocol::CheckFailed(texts::kSizeIsDwords, kLineSizeIsDwords);
     }
+    for (std::uint32_t pos = kHeaderBytes; static_cast<std::int32_t>(pos) < static_cast<std::int32_t>(GetSize());
+         pos += 4) {
+        std::uint32_t value;
+        std::memcpy(&value, GetData()->CheckedAt(pos), sizeof(value));
+        std::int32_t index = 0;
+        if (list.length != 0) {
+            list.Find(&value, watcom::FindMode::AfterLast, &index);
+        }
+        watcom::WordVectorInsertAt(list.Plain(), index, &value);
+    }
+    return list;
 }
 
-// Wrong: the result's +4 differs.
-VectorBase* __fastcall WrongReadDwordList(framework::CLMGeneric* self, void* edx, VectorBase* result) {
-    Lobby_CLMGeneric_ReadDwordList(self, edx, result);
-    result->unk04 ^= 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyReadDwordList_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMGeneric_ReadDwordList, 2000);
-}
-
-S3RE_TEST(LobbyReadDwordList_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReadDwordList, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00603580, framework::CLMGeneric::ReadDwordList);
 
 }  // namespace s3re::game

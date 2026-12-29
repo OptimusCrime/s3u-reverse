@@ -18,11 +18,7 @@
 //   the caption is empty, made as the compiler wrote string(""): an empty
 //   caption, a temporary assigned "" (0x7a7868; assign 0x4021c0), a copy of
 //   it (string(x, 0, npos, allocator) 0x4078a0) assigned to the caption
-//   (0x401d60), both temporaries freed (_Tidy(true) 0x402170). The caption's
-//   and the first temporary's allocator bytes are the low byte of `a` (their
-//   empty allocators share its argument slot); the copy's comes from an
-//   uninitialized byte of the original's frame, ours 0 (freed before the
-//   return; docs/reimplementation_notes.md, case b).
+//   (0x401d60), both temporaries freed (_Tidy(true) 0x402170).
 // CListView::AddColumnWithTextId (0x00423d30): (textId, type, width, a,
 //   listener) ret 0x14: the caption is CGraphicsData::TextAddress 0x5faaa0
 //   (textId, -1) (on Dialog::GraphicsData 0x4168c0 of the element) through a
@@ -40,69 +36,39 @@
 #include "watcom/vector_base.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/graphics_helpers.cpp
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
-// ui/ui_group_members.cpp
+gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
-                                                             ListColumn* value);
+std::uint32_t WCValOrderedVector_CColumn_insertAt(ColumnVector* self, std::int32_t index,
+                                                  ListColumn* value);
 // ui/ui_list_parts.cpp
-ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
-                                                 std::uint32_t type, std::uint32_t width, std::uint32_t image);
-// ui/ui_list_view_cell_create.cpp
-// ui/ui_list_view_cells.cpp
-// ui/ui_list_view_setters.cpp
+ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, const msvc6::String* text,
+                                      std::uint32_t type, std::uint32_t width, std::uint32_t image);
 
 namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kColumnConstruct = S3RE_CODE(0x004274c0, CListView_CColumn_CColumn);  // CListView::CColumn::CColumn (ours)
-constexpr std::uintptr_t kColumnInsertAt = 0x00429210;   // WCValOrderedVector<CColumn>::insertAt (ours)
-constexpr std::uintptr_t kColumnDestroy = 0x004275e0;    // CColumn::~CColumn (ours)
-constexpr std::uintptr_t kCreateCell = 0x00425ca0;       // CListView::CreateCell
-constexpr std::uintptr_t kLayoutColumns = 0x00425150;    // CListView::LayoutColumns (ours)
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;      // CListView::LayoutCells (ours)
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData (ours, no arguments)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
-
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
 
-String EmptyString(std::uint32_t allocatorFrom) {
-    String s{};
-    s.allocator = static_cast<std::uint8_t>(allocatorFrom);
-    msvc6::String_Tidy(&s, nullptr, 0);
+String EmptyString() {
+    String s;
     return s;
 }
 
 void AssignText(String* s, const char* text) {
-    msvc6::String_AssignChars(s, nullptr, text, msvc6::detail::Length(text));
-}
-
-// The caption's destructor as inlined (split, erase(0, npos), _Tidy(true)).
-void DestroyCaption(String* caption) {
-    msvc6::detail::Erase(caption, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(caption);
+    *s = text;
 }
 
 // From the temporary column to the column's listener.
@@ -110,10 +76,10 @@ std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t t
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
     ListColumn temporary;  // built by CColumn's constructor
-    ListColumn* const column = S3RE_CALL(kColumnConstruct, CListView_CColumn_CColumn)(&temporary, nullptr, index, caption,
-                                                                                      type, width, a);
-    S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(&self->columns, nullptr, self->columns.length,
-                                                                    column);
+    ListColumn* const column = CListView_CColumn_CColumn(&temporary, index, caption,
+                                                         type, width, a);
+    WCValOrderedVector_CColumn_insertAt(&self->columns, self->columns.length,
+                                        column);
     temporary.Destroy();
     return index;
 }
@@ -136,197 +102,34 @@ void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* li
 
 // Purpose: Appends a column without a caption to a list view (a cell in
 // every line, its header if headers are shown).
-void __fastcall CListView_AddColumn(ui::CListView* self, void*, std::uint32_t type, std::uint32_t width,
-                                    std::uint32_t a, s3re::game::ui::CellCallback* listener) {
-    String caption = EmptyString(a);
-    String empty = EmptyString(a);
+void ui::CListView::AddColumn(std::uint32_t type, std::uint32_t width,
+                              std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+    String caption = EmptyString();
+    String empty = EmptyString();
     AssignText(&empty, texts::kEmpty.c_str());
-    String copy{};
-    const std::uint8_t copyAllocator = 0;
-    copy.FromSubstr(&empty, 0, 0xffffffffu, &copyAllocator);
-    msvc6::String_AssignSubstr(&caption, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&empty, nullptr, 1);
-    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
-    DestroyCaption(&caption);
-    FinishColumn(self, index, listener);
+    caption = empty;
+    const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
+    FinishColumn(this, index, listener);
 }
 
 // Purpose: Appends a column with a caption (a text id) to a list view.
-void __fastcall CListView_AddColumnWithTextId(ui::CListView* self, void*, std::uint32_t textId, std::uint32_t type,
-                                              std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
-    String caption = EmptyString(textId);
-    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+void ui::CListView::AddColumnWithTextId(std::uint32_t textId, std::uint32_t type,
+                                        std::uint32_t width, std::uint32_t a, s3re::game::ui::CellCallback* listener) {
+    String caption = EmptyString();
+    auto* graphics = Dialog_GraphicsData();
     const auto* text = (graphics)->TextAddress(textId, kAnyLanguage);
     if (text != nullptr) {
-        String temporary = EmptyString(textId);
+        String temporary = EmptyString();
         AssignText(&temporary, text);
-        msvc6::String_AssignSubstr(&caption, nullptr, &temporary, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&temporary, nullptr, 1);
+        caption = temporary;
     } else {
         AssignText(&caption, texts::kEmpty.c_str());
     }
-    const std::uint32_t index = InsertColumn(self, &caption, type, width, a);
-    FinishColumn(self, index, listener);
-    DestroyCaption(&caption);
+    const std::uint32_t index = InsertColumn(this, &caption, type, width, a);
+    FinishColumn(this, index, listener);
 }
 
-using AddColumnFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width,
-                                      std::uint32_t a, ui::CellCallback* listener);
-using AddColumnWithTextIdFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t textId,
-                                                std::uint32_t type, std::uint32_t width, std::uint32_t a,
-                                                ui::CellCallback* listener);
-
-S3RE_HOOK(0x00423ab0, CListView_AddColumn, decltype(&CListView_AddColumn), Original_CListView_AddColumn, CListView_AddColumn);
-S3RE_HOOK(0x00423d30, CListView_AddColumnWithTextId, decltype(&CListView_AddColumnWithTextId), Original_CListView_AddColumnWithTextId,
-          CListView_AddColumnWithTextId);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the list view at kThis with its column
-// vector (fake vtable, data in the buffer), the element behind the vbptr
-// +4, the header group a fake object. The list view's callees are
-// recording stubs (the CColumn constructor records the caption by its
-// text and writes the column's fields; TextAddress returns a text in the
-// buffer or null); the string members run for real on the game's heap.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-// A random listener: only stored, never called.
-ui::CellCallback* RandomListener(test::Rng& r) {
-    return reinterpret_cast<ui::CellCallback*>(static_cast<std::uintptr_t>(r.Next32()));
-}
-
-constexpr std::size_t kColumnData = 0x0200;
-constexpr std::size_t kText = 0x0400;  // TextAddress' text
-constexpr std::uint32_t kConstructId = kColumnConstruct;
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    const auto base = static_cast<std::uint32_t>(kit::Current().base);
-    if (call.callee == kTextAddress) {
-        return hash % 3 == 0 ? 0 : base + static_cast<std::uint32_t>(kText);
-    }
-    if (call.callee == kColumnBareResize) {
-        return hash % 3 == 0 ? 0 : 1;
-    }
-    if (call.callee == kColumnIndexCheck) {
-        return hash % 8;
-    }
-    return hash ^ (hash >> 9);
-}
-
-// The CColumn constructor: records its arguments and the caption's text
-// (not its heap buffer's address), writes the fields it would.
-std::uint32_t __fastcall ConstructStub(std::uint32_t self, void*, std::uint32_t index, const String* caption,
-                                       std::uint32_t type, std::uint32_t width, std::uint32_t a) {
-    std::uint32_t values[8] = {index, type, width, a, caption->len, caption->allocator, 0, 0};
-    std::memcpy(&values[6], msvc6::detail::CStr(caption), caption->len < 8 ? caption->len : 8);
-    kit::Record(kConstructId, self, values, 8, false);
-    auto* column = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(self));
-    std::memset(column, 0, kColumnBytes);
-    std::memcpy(column, &index, 4);
-    std::memcpy(column + off::kColumnType, &type, 4);
-    std::memcpy(column + off::kColumnWidth, &width, 4);
-    return self;
-}
-
-void ListView(test::Rng& r, std::uint8_t* b) {
-    const std::size_t columns = kThis + off::kColumns;
-    kit::FakeObject(b, columns);
-    kit::Link(b, columns + off::kVectorData, kColumnData);
-    kit::Put(b, columns + off::kVectorCapacity, r.Chance(1, 2) ? 0 : r.Below(8));
-    kit::Put(b, columns + off::kVectorLength, r.Chance(1, 3) ? 0 : r.Below(8));
-    kit::Put(b, kThis + off::kLineCount, r.Below(4));
-    b[kThis + off::kHeadersShown] = static_cast<std::uint8_t>(r.Below(3));
-    kit::FakeObject(b, kThis + offsetof(ui::CListView, header_group));
-    kit::VbPtr(b, kThis + off::kElementVbPtr, 0x600, 0);
-    const char* texts[] = {"", "Name", "a much longer column caption"};
-    std::strcpy(reinterpret_cast<char*>(b + kText), texts[r.Below(3)]);
-}
-
-struct Members {
-    AddColumnFn add = &CListView_AddColumn;
-    AddColumnWithTextIdFn addWithText = &CListView_AddColumnWithTextId;
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kColumnInsertAt, 2>()
-        .This<kColumnDestroy, 0>()
-        .This<kColumnIndexCheck, 1>()
-        .This<kColumnBareResize, 1>()
-        .This<kCreateCell, 2>()
-        .This<kLayoutColumns, 0>()
-        .This<kLayoutCells, 0>()
-        .Std<kGraphicsData, 0>()
-        .This<kTextAddress, 2>();
-    test::ScopedJump construct(kColumnConstruct, reinterpret_cast<const void*>(&ConstructStub));
-    kit::Compare(
-        ctx, "AddColumn", cases, ListView,
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t type = r.Below(9), width = r.Next32(), a = r.Next32();
-            Original_CListView_AddColumn(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, type, width, a, RandomListener(r));
-            return 0u;
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t type = r.Below(9), width = r.Next32(), a = r.Next32();
-            ours.add(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, type, width, a, RandomListener(r));
-            return 0u;
-        },
-        0, &Effect);
-    kit::Compare(
-        ctx, "AddColumnWithTextId", cases, ListView,
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t id = r.Next32(), type = r.Below(9), width = r.Next32(), a = r.Next32();
-            Original_CListView_AddColumnWithTextId(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, id, type, width, a, RandomListener(r));
-            return 0u;
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t id = r.Next32(), type = r.Below(9), width = r.Next32(), a = r.Next32();
-            ours.addWithText(reinterpret_cast<ui::CListView*>(base + kThis), nullptr, id, type, width, a, RandomListener(r));
-            return 0u;
-        },
-        0, &Effect);
-}
-
-void __fastcall WrongAdd(ui::CListView* self, void* edx, std::uint32_t type, std::uint32_t width, std::uint32_t a,
-                         ui::CellCallback* listener) {
-    CListView_AddColumn(self, edx, type, width, a ^ 1, listener);  // another allocator byte
-}
-void __fastcall WrongAddWithText(ui::CListView* self, void* edx, std::uint32_t textId, std::uint32_t type,
-                                 std::uint32_t width, std::uint32_t a, ui::CellCallback* listener) {
-    CListView_AddColumnWithTextId(self, edx, textId, width, type, a, listener);  // type and width swapped
-}
-
-}  // namespace
-
-S3RE_TEST(UiListViewColumns_MatchOriginal) {
-    CompareAll(ctx, Members{}, 500);
-}
-
-S3RE_TEST(UiListViewColumns_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        Members wrong;
-        if (k == 0) {
-            wrong.add = &WrongAdd;
-        } else {
-            wrong.addWithText = &WrongAddWithText;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 200);
-        if (probe.failures() == 0) {
-            ctx.Fail(__FILE__, __LINE__, "  wrong member %d not caught", k);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00423ab0, ui::CListView::AddColumn);
+S3RE_METHOD(0x00423d30, ui::CListView::AddColumnWithTextId);
 
 }  // namespace s3re::game

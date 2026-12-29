@@ -50,11 +50,7 @@
 //   the version: sprintf 0x61f27e("Version %i.%2i", g_versionNumber / 100,
 //     g_versionNumber % 100), built into a string by value (in the
 //     original over sprintf's argument area) for CStaticText::SetText
-//     0x41c810 on +0x84c.
-// The local strings' allocator byte is an unwritten byte of the original's
-// frame (esp+0x13); ours 0 (docs/reimplementation_notes.md, "Uninitialized
-// stack data in general"): the strings are locals or passed to SetText,
-// which takes over the text; the byte is never read. The original builds
+//     0x41c810 on +0x84c. The original builds
 // the strings from constant texts with a branch for a null text that is
 // never taken; ours leaves it out.
 // Unwinding (funcinfo 0x676aa8): the local strings, the members in reverse
@@ -65,32 +61,24 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/format.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <array>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void __cdecl NoOp_ret4();
 
 // Purpose: The handler of the main menu's quit button: nothing (the button's
-// result ends the menu): NoOp_ret4 (0x582530) under this type (S3RE_FOLDED,
-// game/call.h).
-void __fastcall CMainMenu_OnQuitButton(CMainMenu* /*self*/, void* /*edx*/, ui::CScreenElement* /*sender*/) {}
-S3RE_FOLDED(0x00582530, NoOp_ret4, CMainMenu_OnQuitButton);
+// result ends the menu): NoOp_ret4 (0x582530) under this type.
+void CMainMenu_OnQuitButton(CMainMenu* /*self*/, ui::CScreenElement* /*sender*/) {}
 
 namespace {
 
@@ -148,10 +136,12 @@ void SetGraphics(CMainMenu* menu, std::uint32_t file) {
 
 }  // namespace
 
+// Purpose: Builds the game's main menu: the column of menu buttons
+// (tutorial, campaigns, single player, LAN, options, help, credits, quit and
+// others; the Amazon add-on or another graphics set re-skins them), the
+// handlers behind them and the version text.
 CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCMainMenu_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCMainMenu))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       tutorial_button(ButtonAt(5), 0x900e9, 0, kButtonGfx),
@@ -168,19 +158,15 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       quit_button(ButtonAt(135), 0x90003, 0, kButtonGfx),
       load_game_button(ButtonAt(85), 0x900d5, 0, kButtonGfx),
       version_text(Place{Scaled(8, 143, 195, 149)}, &kNoCaption, kStaticTextFlags),
-      tutorial_functor(this, S3RE_CALL(0x004753c0, CMainMenu_OnTutorialButton)),
-      campaign_functor(this, S3RE_CALL(0x00475a20, CMainMenu_OnCampaignButton)),
-      option_functor(this, S3RE_CALL(0x00475640, CMainMenu_OnOptionButton)),
-      help_functor(this, S3RE_CALL(0x004763c0, CMainMenu_OnHelpButton)),
-      credits_functor(this, S3RE_CALL(0x00476770, CMainMenu_OnCredits)),
-      single_player_functor(this, S3RE_CALL(0x00475e40, CMainMenu_OnSinglePlayerButton)),
-      lan_functor(this, S3RE_CALL(0x00475e70, CMainMenu_OnLanButton)),
-      internet_functor(this, S3RE_CALL(0x004760b0, CMainMenu_OnInternetButton)),
-      quit_functor(this, S3RE_CALL(0x00582530, CMainMenu_OnQuitButton)) {
-    S3RE_PART_FUNCTION(CMainMenu_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMainMenu_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMainMenu);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMainMenu_element);
+      tutorial_functor(this, ui::On<&CMainMenu::OnTutorialButton>),
+      campaign_functor(this, ui::On<&CMainMenu::OnCampaignButton>),
+      option_functor(this, ui::On<&CMainMenu::OnOptionButton>),
+      help_functor(this, ui::On<&CMainMenu::OnHelpButton>),
+      credits_functor(this, ui::On<&CMainMenu::OnCredits>),
+      single_player_functor(this, ui::On<&CMainMenu::OnSinglePlayerButton>),
+      lan_functor(this, ui::On<&CMainMenu::OnLanButton>),
+      internet_functor(this, ui::On<&CMainMenu::OnInternetButton>),
+      quit_functor(this, ui::On<&CMainMenu_OnQuitButton>) {
     GameConfig& config = g_config.get();
     option_button.SetChecked(config.GetByte189());
     // 0x474818 / 0x474a2c: the option button's text.
@@ -253,74 +239,6 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     SetLabel(version_text, version);
 }
 
-S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::uint32_t mostDerived);
-
-// Purpose: Builds the game's main menu: the column of menu buttons
-// (tutorial, campaigns, single player, LAN, options, help, credits, quit and
-// others; the Amazon add-on or another graphics set re-skins them), the
-// handlers behind them and the version text.
-s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                              menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMainMenu_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x00474010, CMainMenu_Construct, decltype(&CMainMenu_Construct), Original_CMainMenu_Construct, CMainMenu_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-
-void Compare(test::Context& ctx, decltype(&CMainMenu_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00414030, 0>()   // GetMemberByte189
-        .This<0x004120a0, 0>()    // GameConfig::Dword28
-        .This<0x00413bc0, 0>()    // GameConfig::HasMissionCD
-        .This<0x00413bd0, 0>()    // GameConfig::HasAmazons
-        .This<0x00413be0, 0>()    // GameConfig::GfxGroup61
-        .This<0x00414020, 0>()    // GameConfig::Byte15A
-        .This<0x00417090, 2>();   // CScreenGroup::ShowChild
-    const auto with = [](decltype(&CMainMenu_Construct) fn) {
-        return [fn](CMainMenu* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            g_versionNumber = static_cast<std::int32_t>(r.Chance(1, 4) ? r.Next32() : 100 + r.Below(1000));
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), mostDerived);
-        };
-    };
-    const std::int32_t savedVersion = g_versionNumber;
-    kit::CompareDialogConstructors<CMainMenu>(ctx, "CMainMenu", cases, 90, vbtables::kCMainMenu,
-                                              vbtables::kCMainMenu_group, with(Original_CMainMenu_Construct),
-                                              with(ours),
-                                              [](CMainMenu* dialog) { dialog->version_text.text.allocator = 0; });
-    g_versionNumber = savedVersion;
-}
-
-// Wrong: the quit button's result 2.
-CMainMenu* __fastcall WrongConstruct(CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                     menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    CMainMenu* const result = CMainMenu_Construct(self, edx, graphicsData, drawThread, mostDerived);
-    self->quit_button.command_id = 2;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CMainMenu_Construct, 600);
-    S3RE_EXPECT(kit::g_dialogsThrown > 60);
-}
-
-S3RE_TEST(MainMenuConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00474010, CMainMenu::CMainMenu);
 
 }  // namespace s3re::game

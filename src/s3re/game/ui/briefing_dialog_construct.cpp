@@ -30,15 +30,12 @@
 
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/call.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -65,21 +62,18 @@ void FillView(ui::CTextView& view, const msvc6::String* text) {
 
 }  // namespace
 
+// Purpose: Builds the mission briefing screen: the briefing text and its
+// title in two text views over the briefing background, with two buttons
+// (start and back, probably).
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  const msvc6::String* text, const msvc6::String* title)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCBriefingDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCBriefingDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
       graphics(graphicsData),
       text_view(Place{Scaled(21, 15, 175, 72)}, 1),
       title_view(Place{Scaled(83, 83, 175, 135)}, 0),
       ok_button(Place{Scaled(170, 139, 195, 145)}, kOkText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle) {
-    S3RE_PART_FUNCTION(CBriefingDialog_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCBriefingDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCBriefingDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCBriefingDialog_element);
     FillView(text_view, text);
     FillView(title_view, title);
     back_button.command_id = kBackResult;
@@ -92,76 +86,6 @@ CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     SetCancelButton(&back_button);
 }
 
-S3RE_CONSTRUCT_PART(CBriefingDialog, CBriefingDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
-                    std::uint32_t mostDerived);
-
-// Purpose: Builds the mission briefing screen: the briefing text and its
-// title in two text views over the briefing background, with two buttons
-// (start and back, probably).
-s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, const msvc6::String* text,
-                                                    const msvc6::String* title, std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CBriefingDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, text, title, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, decltype(&CBriefingDialog_Construct), Original_CBriefingDialog_Construct,
-          CBriefingDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // these two are only passed on
-constexpr std::size_t kThread = 0x0110;
-constexpr std::size_t kText = 0x0120;  // the two strings; their texts in kit::MakeString's slots 0 and 1
-constexpr std::size_t kTitle = 0x0140;
-
-void Compare(test::Context& ctx, decltype(&CBriefingDialog_Construct) ours, int cases) {
-    const auto with = [](decltype(&CBriefingDialog_Construct) fn) {
-        return [fn](CBriefingDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            auto* const text = reinterpret_cast<msvc6::String*>(base + kText);
-            auto* const title = reinterpret_cast<msvc6::String*>(base + kTitle);
-            kit::MakeString(r, buffer, *text, 0);
-            kit::MakeString(r, buffer, *title, 1);
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kThread), text, title, mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CBriefingDialog>(
-        ctx, "CBriefingDialog", cases, 60, vbtables::kCBriefingDialog, vbtables::kCBriefingDialog_group,
-        with(Original_CBriefingDialog_Construct), with(ours), [](CBriefingDialog*) {});
-}
-
-// Wrong: the two button results swapped.
-CBriefingDialog* __fastcall WrongConstruct(CBriefingDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                           menus::CDrawThread* drawThread, const msvc6::String* text,
-                                           const msvc6::String* title, std::uint32_t mostDerived) {
-    CBriefingDialog* const result =
-        CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived);
-    self->back_button.command_id = kOkResult;
-    self->ok_button.command_id = kBackResult;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CBriefingDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CBriefingDialog_Construct, 400);
-    S3RE_EXPECT(kit::g_dialogsThrown > 40);
-}
-
-S3RE_TEST(CBriefingDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00479de0, CBriefingDialog::CBriefingDialog);
 
 }  // namespace s3re::game

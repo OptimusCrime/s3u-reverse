@@ -35,22 +35,19 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+// Our replacement called here.
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -79,27 +76,24 @@ namespace build = ui::build;
 // ASSERT(object): operator new gave no memory.
 void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line) {
     if (!allocated) {
-        S3RE_CALL(0x00610960, Win32_ThrowOutOfMemory)(expression, texts::kNetdialogsFile, line);
+        Win32_ThrowOutOfMemory(expression, texts::kNetdialogsFile, line);
     }
 }
 
 }  // namespace
 
+// Purpose: Builds the menus' message box: a title text, optionally an OK
+// and a Cancel button and an input field whose text OK writes back into
+// the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
 CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* callersText,
                          std::uint32_t flags)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCMessageBox_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCMessageBox))),
-      CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
+    : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
       text(callersText),
       text_control(nullptr),
       ok_button(nullptr),
       cancel_button(nullptr),
       input_field(nullptr),
-      ok_functor(this, S3RE_CALL(0x00492d40, CMessageBox_OnOk)) {
-    S3RE_PART_FUNCTION(CMessageBox_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMessageBox);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMessageBox_element);
+      ok_functor(this, ui::On<&CMessageBox::OnOk>) {
     if ((flags & kFlagOk) != 0) {  // 0x492909
         ok_button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonFile);
         ok_button->click_functor = &ok_functor;
@@ -140,84 +134,6 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
     }
 }
 
-S3RE_CONSTRUCT_PART(CMessageBox, CMessageBox_ConstructPart, gfx::CGraphicsData* graphics, const msvc6::String* title,
-                    msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
-
-// Purpose: Builds the menus' message box: a title text, optionally an OK
-// and a Cancel button and an input field whose text OK writes back into
-// the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, void*, gfx::CGraphicsData* graphics,
-                                                const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
-                                                std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMessageBox_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, title, text, flags, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x004927e0, CMessageBox_Construct, decltype(&CMessageBox_Construct), Original_CMessageBox_Construct,
-          CMessageBox_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data (only passed on)
-constexpr std::size_t kTitle = 0x0110;     // the two strings; their texts in kit::MakeString's slots 0 and 1
-constexpr std::size_t kCallersText = 0x0120;
-
-void Compare(test::Context& ctx, decltype(&CMessageBox_Construct) ours, int cases) {
-    const auto with = [](decltype(&CMessageBox_Construct) fn) {
-        return [fn](CMessageBox* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            auto* const title = reinterpret_cast<msvc6::String*>(base + kTitle);
-            auto* const text = reinterpret_cast<msvc6::String*>(base + kCallersText);
-            kit::MakeString(r, buffer, *title, 0);
-            kit::MakeString(r, buffer, *text, 1);
-            const std::uint32_t flags = r.Chance(1, 8) ? r.Next32() : r.Below(64);
-            if (r.Chance(1, 6)) {  // the two controls whose memory is checked
-                kit::g_dialogRun.failingSize = r.Chance(1, 2) ? sizeof(ui::CEditControl) : sizeof(ui::CStaticText);
-            }
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics), title, text, flags,
-                      mostDerived);
-        };
-    };
-    // The label is the last block made: its text's allocator byte.
-    const auto normalize = [](CMessageBox* dialog) {
-        if (kit::InBuffer(dialog->text_control)) {
-            dialog->text_control->text.allocator = 0;
-        }
-    };
-    kit::CompareDialogConstructors<CMessageBox>(
-        ctx, "CMessageBox", cases, 40, vbtables::kCMessageBox, vbtables::kCMessageBox_group,
-        with(Original_CMessageBox_Construct), with(ours), normalize);
-}
-
-// Wrong: the cancel button's result not 2.
-CMessageBox* __fastcall WrongConstruct(CMessageBox* self, void* edx, gfx::CGraphicsData* graphics,
-                                       const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
-                                       std::uint32_t mostDerived) {
-    CMessageBox* const result = CMessageBox_Construct(self, edx, graphics, title, text, flags, mostDerived);
-    if (self->cancel_button != nullptr) {
-        self->cancel_button->command_id = 3;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MessageBoxDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CMessageBox_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(MessageBoxDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004927e0, CMessageBox::CMessageBox);
 
 }  // namespace s3re::game

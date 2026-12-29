@@ -23,12 +23,8 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -42,152 +38,53 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-
 constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is overdue
 constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 }  // namespace
 
-using CheckPlayersOverdueFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
-
-std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, void* edx);
-
-S3RE_HOOK(0x0046bd40, CNetThread_CheckPlayersOverdue, decltype(&CNetThread_CheckPlayersOverdue), Original_CNetThread_CheckPlayersOverdue,
-          CNetThread_CheckPlayersOverdue);
+S3RE_METHOD(0x0046bd40, net::NetThread::CheckPlayersOverdue);
 
 // Purpose: Probably decides whether some player has not been heard from
 // for five seconds (at most once every five seconds), so the net thread can
 // react to a stalled game.
-std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, void*) {
+std::uint32_t net::NetThread::CheckPlayersOverdue() {
     watcom::WCValSortedVector<int> ids;
     bool overdue = false;
-    const std::uint32_t now = self->now;
-    if (self->is_host != 0) {
-        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    const std::uint32_t now = this->now;
+    if (is_host != 0) {
+        ids = g_gameSettings->SortedPlayerIdsOfType1();
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const auto id = static_cast<std::uint32_t>(ids[ids.Plain()->Index(static_cast<std::int32_t>(i))]);
-            if (self->player_active[id] == 0) {
+            if (player_active[id] == 0) {
                 continue;
             }
-            if (static_cast<std::uint32_t>(ids[i]) == self->local_index) {
+            if (static_cast<std::uint32_t>(ids[i]) == local_index) {
                 continue;
             }
-            if (self->now - self->player_times[ids[i]] >= kSilenceMs) {
+            if (this->now - player_times[ids[i]] >= kSilenceMs) {
                 overdue = true;
             }
         }
-        if (static_cast<std::int32_t>(self->now - self->last_overdue - kRepeatMs) >= 0) {
+        if (static_cast<std::int32_t>(this->now - last_overdue - kRepeatMs) >= 0) {
             overdue = true;
         }
-    } else if (self->ttp_refused != 0) {
-        if (static_cast<std::int32_t>(now - self->new_host_time) >= static_cast<std::int32_t>(kSilenceMs)) {
+    } else if (ttp_refused != 0) {
+        if (static_cast<std::int32_t>(now - new_host_time) >= static_cast<std::int32_t>(kSilenceMs)) {
             overdue = true;
         }
-    } else if (now - self->player_times[self->host_index] >= kSilenceMs) {
+    } else if (now - player_times[host_index] >= kSilenceMs) {
         overdue = true;
     }
-    const std::uint32_t at = self->now;
-    if (static_cast<std::int32_t>(at - self->last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
+    const std::uint32_t at = this->now;
+    if (static_cast<std::int32_t>(at - last_overdue) <= static_cast<std::int32_t>(kSilenceMs)) {
         overdue = false;
     } else if (overdue) {
-        self->last_overdue = at;
+        last_overdue = at;
     }
     return overdue ? 1 : 0;  // (AL; the callers test only that)
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdSource = 0x3200;  // count byte, then up to 12 id bytes for the stub
-
-// GameSettings::SortedPlayerIdsOfType1: a sorted vector of the ids listed at
-// kIdSource (0..19), in a heap block.
-std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t resultAddress) {
-    const std::uint32_t args[2] = {resultAddress, 0};
-    kit::Record(static_cast<std::uint32_t>(kSortedIds), self, args, 1, false);
-    const auto* const source = reinterpret_cast<const std::uint8_t*>(kit::Current().base + kIdSource);
-    auto& v = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(resultAddress));
-    const std::uint32_t count = source[0] % 13;
-    int values[12] = {};
-    for (std::uint32_t i = 0; i < count; ++i) {
-        values[i] = source[1 + i] % 20;
-    }
-    std::sort(values, values + count);
-    v.vtable = vtables::kWCValSortedVector_int;
-    v.unk04 = 0;
-    v.capacity = 12;
-    v.filled = static_cast<std::int32_t>(count);
-    v.length = count;
-    v.grow = 5;
-    v.data = msvc6::GameOperatorNew(12 * 4);
-    std::memcpy(v.data, values, sizeof(values));
-    return resultAddress;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::uint32_t now = r.Next32();
-    kit::Put(b, kThis + 0x378, now);
-    const auto recent = [&](void) { return now - r.Below(12000) + (r.Chance(1, 8) ? 0x80000000u : 0); };
-    kit::Put(b, kThis + 0xe70, r.Chance(1, 2) ? now - r.Below(40000) : recent());
-    kit::Put(b, kThis + 0x310, recent());
-    kit::Put(b, kThis + 0x9c, r.Below(20));
-    kit::Put(b, kThis + 0xa8, r.Below(20));
-    for (std::uint32_t i = 0; i < 20; ++i) {
-        kit::Put(b, kThis + 0x268 + 4 * i, recent());
-        if (r.Chance(1, 3)) {
-            b[kThis + 0x23d + i] = 0;
-        }
-    }
-    for (const std::size_t flag : {kThis + 0xa4, kThis + 0x30c}) {
-        if (r.Chance(1, 2)) {
-            b[flag] = 0;
-        }
-    }
-}
-
-int CompareAll(test::Context& ctx, CheckPlayersOverdueFn ours, int cases) {
-    const int before = ctx.failures();
-    test::ScopedJump ids(kSortedIds, reinterpret_cast<const void*>(&SortedIdsStub));
-    kit::Compare(
-        ctx, "CheckPlayersOverdue", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_CheckPlayersOverdue(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr); },
-        /*eaxMask=*/0xff);
-    return ctx.failures() - before;
-}
-
-// Wrong: the local player counts too.
-std::uint32_t __fastcall WrongSelf(net::NetThread* self, void* edx) {
-    auto* const thread = self;
-    const std::uint32_t slot = thread->local_index;
-    thread->local_index = 0xffffffffu;
-    const std::uint32_t result = CNetThread_CheckPlayersOverdue(self, edx);
-    thread->local_index = slot;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetCheckPlayersOverdue_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_CheckPlayersOverdue, 5000), 0);
-}
-
-S3RE_TEST(NetCheckPlayersOverdue_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongSelf, 5000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

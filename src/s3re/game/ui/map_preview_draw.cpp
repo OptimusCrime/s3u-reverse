@@ -44,10 +44,7 @@
 #include "game/texts.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 #include "game/ui/game_settings_layout.h"
 
 #include <cstddef>
@@ -57,23 +54,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// fileformats/map_file.cpp
-// framework/directx_draw.cpp
 // framework/framework_small.cpp
-PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+PixelRect* Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// framework/game_config_fields.cpp
-// graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
-// ui/screen_element.cpp
 
 namespace {
-
-
-constexpr std::uintptr_t kScaleBy4 = 0x0044c450;       // Lobby_ScaleBy4_44c450 (ours, stdcall)
-constexpr std::uintptr_t kGetMapFile = 0x00412340;     // GetMemberDword84 (ours): GameSettings' map file
-
 
 constexpr std::uint32_t kTabNoPreview1 = 0;        // tabs without a preview (probably: none / random)
 constexpr std::uint32_t kTabNoPreview2 = 4;
@@ -89,11 +74,10 @@ using ddraw::kSurfaceLost;
 constexpr std::uint32_t kMapSelectRect[4] = {70, 35, 166, 99};
 constexpr std::uint32_t kBriefingRect[4] = {20, 87, 80, 127};
 
-
 // The ScaleBy4 rectangle (copied from its result, as the original does).
 PixelRect ScaledRect(const std::uint32_t (&r)[4]) {
     PixelRect scaled;
-    const PixelRect* const result = S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450)(&scaled, r[0], r[1], r[2], r[3]);
+    const PixelRect* const result = Lobby_ScaleBy4_44c450(&scaled, r[0], r[1], r[2], r[3]);
     return *result;
 }
 
@@ -114,30 +98,21 @@ std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std:
 
 }  // namespace
 
-std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
-                                               const PixelRect* b);
-std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
-                                              const PixelRect* b);
-using PreviewDrawFn = decltype(&CMapSelectDialog_Draw);
-
-S3RE_HOOK(0x00484260, CMapSelectDialog_Draw, PreviewDrawFn, Original_CMapSelectDialog_Draw,
-                     CMapSelectDialog_Draw);
-S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, decltype(&CBriefingDialog_Draw), Original_CBriefingDialog_Draw,
-                     CBriefingDialog_Draw);
+S3RE_METHOD(0x00484260, CMapSelectDialog::Draw);
+S3RE_METHOD(0x0047a0c0, CBriefingDialog::Draw);
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
 // preview picture as a diamond next to the list.
-std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
-                                               const PixelRect* b) {
-    auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
+std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect* a,
+                                     const PixelRect* b) {
     PixelRect rect = ScaledRect(kMapSelectRect);
-    dialog->CScreenGroup::Draw(surface, a, b);
-    const auto tab = static_cast<std::uint32_t>(dialog->map_type);
+    CScreenGroup::Draw(surface, a, b);
+    const auto tab = static_cast<std::uint32_t>(map_type);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
     const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
-        dialog->map_file->GetChunk(kPreviewChunk, 0));
+        map_file->GetChunk(kPreviewChunk, 0));
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         ddraw::SurfaceDesc desc;
         surface->Lock(&rect, &desc, 0);
@@ -150,17 +125,16 @@ std::uint32_t __fastcall CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>
         }
         ddraw::UnlockChecked(surface, desc.surface);
     }
-    return dialog->map_file
+    return map_file
         ->ReleaseChunk(kPreviewChunk, 0);
 }
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
 // of the mission's map (black when the map has none).
-std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, void*, framework::CSurface* surface, const PixelRect* a,
-                                              const PixelRect* b) {
-    auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
+std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect* a,
+                                    const PixelRect* b) {
     PixelRect rect = ScaledRect(kBriefingRect);
-    dialog->CScreenGroup::Draw(surface, a, b);
+    CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();
     const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));
@@ -186,196 +160,5 @@ std::uint32_t __fastcall CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* 
     return static_cast<std::uint32_t>(
         ddraw::UnlockChecked(surface, desc.surface));
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): `this` and the fields in the scene; the map file,
-// the chunk (128 KB) and the surface pixels in static buffers. Every
-// callee except ScaleBy4 (ours, run) is a recording stub: Lock fills the
-// description (pitch small, odd or negative sometimes; red mask 0xf800 or
-// 0x7c00; the pixels a fixed buffer), the fake surface's Unlock records a
-// hash of the pixel buffer, CheckResult returns DDERR_SURFACELOST
-// sometimes. The pixel buffers of the two runs are compared at the end.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-std::uint32_t Field(std::uintptr_t at) { return *reinterpret_cast<const std::uint32_t*>(at); }  // raw-ok: the dialog's fields
-
-constexpr std::size_t kChunkPixels = 0xc;      // the pixels follow the 12-byte header
-
-constexpr std::size_t kChunkWidth = 8;         // the chunk header's width dword
-
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock (ours)
-
-constexpr std::uintptr_t kReleaseChunk = 0x004a6310;   // Dirk::CMapFile::ReleaseChunk (ours)
-
-constexpr std::uintptr_t kGetChunk = 0x004a60f0;       // Dirk::CMapFile::GetChunk (ours)
-
-constexpr std::uintptr_t kGroupDraw = 0x00417480;      // CScreenGroup::Draw (ours)
-
-// Relative to the element of the map select dialog.
-constexpr std::size_t kMapSelectTab = sizeof(CMapSelectDialog) - sizeof(ui::CScreenElement) - offsetof(CMapSelectDialog, map_type);
-constexpr std::size_t kMapSelectFile = sizeof(CMapSelectDialog) - sizeof(ui::CScreenElement) - offsetof(CMapSelectDialog, map_file);
-static_assert(kMapSelectTab == 0x84 && kMapSelectFile == 0x4c);
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x3000;          // the Draw subobject (fields below it)
-constexpr std::size_t kSurfaceAt = 0x100;      // the CSurface
-constexpr std::size_t kInterfaceAt = 0x140;    // its IDirectDrawSurface (fake vtable)
-constexpr std::size_t kMapFileAt = 0x200;      // a CMapFile stand-in (never read)
-
-constexpr std::size_t kChunkBytes = kChunkPixels + 2 * kPreviewWidth * kPreviewWidth;
-constexpr std::size_t kPixelWords = 196608;   // the surface (words), the drawing starts in the middle
-constexpr std::size_t kPixelOrigin = kPixelWords / 2;
-
-std::uint8_t g_chunk[kChunkBytes];
-std::uint16_t g_pixels[kPixelWords];
-std::int32_t g_pitch = 0;
-std::uint32_t g_redMask = 0;
-bool g_chunkNull = false;
-
-std::uint32_t N(std::uintptr_t v) { return scene::Norm(static_cast<std::uint32_t>(v)); }
-
-std::uint32_t PixelHash() {
-    std::uint32_t hash = 0x811c9dc5u;
-    const auto* bytes = reinterpret_cast<const std::uint8_t*>(g_pixels);
-    for (std::size_t i = 0; i < sizeof(g_pixels); ++i) {
-        hash = (hash ^ bytes[i]) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t __fastcall GroupDrawStub(std::uintptr_t self, void*, std::uint32_t surface, std::uint32_t a,
-                                       std::uint32_t b) {
-    scene::Log({static_cast<std::uint32_t>(kGroupDraw), N(self), N(surface), a, b});
-    return scene::Current().rng.Next32();
-}
-std::uint32_t __fastcall GetMapFileStub(std::uintptr_t self, void*) {
-    scene::Log({static_cast<std::uint32_t>(kGetMapFile), static_cast<std::uint32_t>(self)});
-    return scene::SceneAt(kMapFileAt);
-}
-std::uint32_t __fastcall GetChunkStub(std::uintptr_t self, void*, std::uint32_t id, std::uint32_t index) {
-    scene::Log({static_cast<std::uint32_t>(kGetChunk), N(self), id, index});
-    return g_chunkNull ? 0 : scene::Address(g_chunk);
-}
-std::uint32_t __fastcall ReleaseChunkStub(std::uintptr_t self, void*, std::uint32_t id, std::uint32_t index) {
-    scene::Log({static_cast<std::uint32_t>(kReleaseChunk), N(self), id, index});
-    return scene::Current().rng.Next32();
-}
-std::uint32_t __fastcall LockStub(std::uintptr_t self, void*, PixelRect* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags) {
-    scene::Log({static_cast<std::uint32_t>(kSurfaceLock), N(self), static_cast<std::uint32_t>(rect->left),
-                static_cast<std::uint32_t>(rect->top), static_cast<std::uint32_t>(rect->right),
-                static_cast<std::uint32_t>(rect->bottom), flags});
-    std::memset(desc, 0, sizeof(*desc));
-    desc->size = sizeof(*desc);
-    desc->pitch = g_pitch;
-    desc->surface = g_pixels + kPixelOrigin;
-    desc->pixel_format.red_mask = g_redMask;
-    return scene::Current().rng.Next32();
-}
-std::int32_t __fastcall CheckResultStub(framework::CSurface* self, void*, std::int32_t hr, const char* where) {
-    scene::Log({static_cast<std::uint32_t>(ui::gdi::kSurfaceCheckResult), N(scene::Address(self)),
-                static_cast<std::uint32_t>(hr), scene::Address(where)});
-    test::Rng& rng = scene::Current().rng;
-    return rng.Chance(1, 3) ? kSurfaceLost : static_cast<std::int32_t>(rng.Below(3));
-}
-std::int32_t __stdcall UnlockStub(std::uint32_t self, void* pixels) {
-    scene::Log({0xc0800000u, N(self), N(scene::Address(pixels)) - scene::Address(g_pixels), PixelHash()});
-    return scene::SometimesFails(scene::Current().rng);
-}
-
-void* g_unlockVtable[0x80 / 4 + 1];
-
-// Both dialogs' Draw, with the object as a number (the scene's address).
-using AnyDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface, const PixelRect* a,
-                                             const PixelRect* b);
-
-void Compare(test::Context& ctx, AnyDrawFn ours, AnyDrawFn original, bool briefing, int cases) {
-    test::ScopedJump j1(kGroupDraw, reinterpret_cast<const void*>(&GroupDrawStub));
-    test::ScopedJump j2(kGetMapFile, reinterpret_cast<const void*>(&GetMapFileStub));
-    test::ScopedJump j3(kGetChunk, reinterpret_cast<const void*>(&GetChunkStub));
-    test::ScopedJump j4(kReleaseChunk, reinterpret_cast<const void*>(&ReleaseChunkStub));
-    test::ScopedJump j5(kSurfaceLock, reinterpret_cast<const void*>(&LockStub));
-    test::ScopedJump j6(ui::gdi::kSurfaceCheckResult, reinterpret_cast<const void*>(&CheckResultStub));
-    g_unlockVtable[0x80 / 4] = reinterpret_cast<void*>(&UnlockStub);
-    static std::uint8_t initial[scene::kSceneBytes];
-    static std::uint16_t initialPixels[kPixelWords];
-    static std::vector<std::uint16_t> pixelsA(kPixelWords);
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        fill.Fill(g_chunk, sizeof(g_chunk));
-        fill.Fill(initialPixels, sizeof(initialPixels));
-        g_chunkNull = fill.Chance(1, 6);
-        std::uint32_t width = fill.Chance(5, 6) ? kPreviewWidth : fill.Next32();
-        std::memcpy(g_chunk + kChunkWidth, &width, 4);
-        const std::int32_t pitches[] = {0, 1, 2, 3, 7, 16, 64, 255, 320, -2, -5, -64};
-        g_pitch = fill.Chance(1, 2) ? pitches[fill.Below(12)] : static_cast<std::int32_t>(fill.Below(330));
-        g_redMask = fill.Chance(1, 2) ? kRed565 : 0x7c00;
-        scene::Put32(kSurfaceAt + 8, scene::SceneAt(kInterfaceAt));
-        scene::Put32(kInterfaceAt, scene::Address(g_unlockVtable));
-        const std::uint32_t tabs[] = {0, 4, 1, 2, 3, 5};
-        scene::Put32(kThis - kMapSelectTab, fill.Chance(1, 2) ? tabs[fill.Below(6)] : fill.Next32());
-        scene::Put32(kThis - kMapSelectFile, scene::SceneAt(kMapFileAt));
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t surface = scene::SceneAt(kSurfaceAt);
-        const std::uint32_t a = fill.Next32();
-        const std::uint32_t b = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result ra = scene::Run(initial, options, [&] {
-            std::memcpy(g_pixels, initialPixels, sizeof(g_pixels));
-            return original(self, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<const PixelRect*>(a), reinterpret_cast<const PixelRect*>(b));
-        });
-        std::memcpy(pixelsA.data(), g_pixels, sizeof(g_pixels));
-        const scene::Result rb = scene::Run(initial, options, [&] {
-            std::memcpy(g_pixels, initialPixels, sizeof(g_pixels));
-            return ours(self, nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface), reinterpret_cast<const PixelRect*>(a), reinterpret_cast<const PixelRect*>(b));
-        });
-        if (!scene::Same(ctx, ra, rb, 0xffffffffu, briefing ? "CBriefingDialog_Draw" : "CMapSelectDialog_Draw", i) ||
-            !S3RE_EXPECT_MEM_EQ(pixelsA.data(), g_pixels, sizeof(g_pixels))) {
-            return;
-        }
-    }
-}
-
-// Wrong: the RGB565 conversion shifted by one more bit.
-std::uint32_t __fastcall WrongMapSelectDraw(ui::ElementThis<CMapSelectDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
-                                            const PixelRect* b) {
-    const std::uint32_t result = CMapSelectDialog_Draw(self, edx, surface, a, b);
-    if (g_redMask == kRed565 && Field(reinterpret_cast<std::uintptr_t>(self) - kMapSelectTab) != 0 &&
-        Field(reinterpret_cast<std::uintptr_t>(self) - kMapSelectTab) != 4) {
-        g_pixels[kPixelOrigin] ^= 1;
-    }
-    return result;
-}
-// Wrong: the black diamond one pixel too small.
-std::uint32_t __fastcall WrongBriefingDraw(ui::ElementThis<CBriefingDialog>* self, void* edx, framework::CSurface* surface, const PixelRect* a,
-                                           const PixelRect* b) {
-    const std::uint32_t result = CBriefingDialog_Draw(self, edx, surface, a, b);
-    g_pixels[kPixelOrigin + 79] ^= 0x8000;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MapPreviewDraw_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CMapSelectDialog_Draw), test::AnyFunction(Original_CMapSelectDialog_Draw), false, 120);
-    Compare(ctx, test::AnyFunction(&CBriefingDialog_Draw), test::AnyFunction(Original_CBriefingDialog_Draw), true, 120);
-}
-
-S3RE_TEST(MapPreviewDraw_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(&WrongMapSelectDraw), test::AnyFunction(Original_CMapSelectDialog_Draw), false, 60);
-    S3RE_EXPECT(probe.failures() > 0);
-    test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    Compare(probe2, test::AnyFunction(&WrongBriefingDraw), test::AnyFunction(Original_CBriefingDialog_Draw), true, 60);
-    S3RE_EXPECT(probe2.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

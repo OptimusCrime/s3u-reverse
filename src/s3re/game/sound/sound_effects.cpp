@@ -38,10 +38,6 @@
 //   Then for every collected key other than `keep`: ~CSoundEffect and
 //   operator delete of effects[key] (if not null), remove the key from both
 //   dictionaries (0x60be20).
-//
-// GetEffect's catch (...) goes through msvc6::CatchAllCleanUpRethrow: the
-// inner frames unwind first, then the log, then the same exception goes on,
-// as in the original (b2-part4; was an SEH filter that logged first).
 
 #include "game/sound/sound_layout.h"
 
@@ -49,9 +45,7 @@
 #include "game/file_view.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
@@ -68,26 +62,14 @@
 #include <cstddef>
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // ../watcom/vector_insert.cpp
-VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/vectors_values.cpp
-}  // namespace s3re::watcom
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
+std::uint32_t Crt_rand();  // ../msvc6/crt_random.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/);          // framework/framework_small.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -97,18 +79,11 @@ using sound::SndSample;
 using sound::SndSound;
 using sound::SndTable;
 
-constexpr std::uintptr_t kCrtRand = 0x0061f802;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-
 constexpr std::uint32_t kEffectSize = sizeof(CSoundEffect);  // 0xc0
 static_assert(sizeof(void*) != 4 || kEffectSize == 0xc0);
-constexpr std::uint32_t kSoundFileSize = sizeof(framework::CMemorySoundFile);  // 0x38
-constexpr std::uint32_t kLineNewEffect = 457;
 constexpr std::uint32_t kAnyVariant = 0xffffffff;
 constexpr std::uint32_t kPurgeInterval = 60000;       // ms between full purges
 constexpr std::uint32_t kKeepPlayedAgo = 300000;      // the "exactly 300 s ago" exception (quirk)
-constexpr std::uint32_t kKeyVectorCapacity = 10;
-constexpr std::uint32_t kKeyVectorGrowth = 5;
 
 const SndSound* SoundOf(const CSoundData* sound, std::uint32_t file, std::uint32_t index) {
     return AtFileOffset<SndSound>(sound->views[file], sound->tables[file]->sounds[index]);
@@ -119,7 +94,7 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
 }
 
 // The collection pass over every effect (id -1).
-void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint32_t now) {
+void CollectStoppedEffects(CSoundData* sound, watcom::WCValOrderedVector<unsigned>* keys, std::uint32_t now) {
     watcom::WCValSkipListDictIter<unsigned, CSoundEffect*> iter(sound->effects);
     while (++iter != 0) {
         if (!PurgeStoppedDuplicates(iter.Entry().value)) {
@@ -128,14 +103,13 @@ void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint
         const std::uint32_t key = iter.Entry().key;
         const std::uint32_t* const lastUse = sound->lastUse.ValueOf(key);
         if (now - *lastUse != kKeepPlayedAgo) {
-            std::uint32_t value = key;  // the original passes its own stack slot
-            keys->AppendFrom(&value);
+            keys->Append(key);
         }
     }
 }
 
 // The collection pass over one sound's variants.
-void CollectStoppedVariants(CSoundData* sound, watcom::IntVector* keys, std::uint32_t id, std::uint32_t variant) {
+void CollectStoppedVariants(CSoundData* sound, watcom::WCValOrderedVector<unsigned>* keys, std::uint32_t id, std::uint32_t variant) {
     const std::int32_t file = static_cast<std::int32_t>(id) >> 16;  // sar in this function
     const SndSound* const entry = SoundOf(sound, static_cast<std::uint32_t>(file), id & 0xffff);
     for (std::uint32_t v = 0; v < entry->count; ++v) {
@@ -145,62 +119,44 @@ void CollectStoppedVariants(CSoundData* sound, watcom::IntVector* keys, std::uin
         const std::uint32_t key = (id << 24) | v;
         CSoundEffect* const effect = *sound->effects.ValueOf(key);
         if (PurgeStoppedDuplicates(effect)) {
-            std::uint32_t value = key;
-            keys->AppendFrom(&value);
+            keys->Append(key);
         }
     }
 }
 
-std::uint32_t KeyAt(watcom::IntVector* keys, std::uint32_t i) {
-    return static_cast<std::uint32_t>(keys->At(static_cast<std::int32_t>(i)));
-}
-
 }  // namespace
 
-framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant);
-void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std::uint32_t id, std::uint32_t variant,
-                                        std::uint32_t keep);
-
-using SndGetEffectFn = decltype(&CSoundData_GetEffect);
-using SndPurgeEffectsFn = decltype(&CSoundData_PurgeEffects);
-
-S3RE_HOOK(0x005ff700, CSoundData_PurgeEffects, SndPurgeEffectsFn, Original_CSoundData_PurgeEffects,
-          CSoundData_PurgeEffects);
+S3RE_METHOD(0x005ff700, sound::CSoundData::PurgeEffects);
 
 // Purpose: deletes sound effects that have stopped playing (all of them
 // about once a minute, or the variants of one sound), to free the memory of
 // their DirectSound buffers.
-void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant,
-                                        std::uint32_t keep) {
-    CSoundData* const sound = self;
+void sound::CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t variant,
+                                     std::uint32_t keep) {
+    CSoundData* const sound = this;
     const std::uint32_t now = Milliseconds();
     if (id == kAnyVariant && static_cast<std::int32_t>(now - sound->createdTime - kPurgeInterval) <= 0) {
         return;
     }
-    watcom::IntVector keys;
-    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys, kKeyVectorCapacity, kKeyVectorGrowth);
+    watcom::WCValOrderedVector<unsigned> keys;
     sound->createdTime = now;
     if (id == kAnyVariant) {
         CollectStoppedEffects(sound, &keys, now);
     } else {
         CollectStoppedVariants(sound, &keys, id, variant);
     }
-    for (std::uint32_t i = 0; i < keys.length; ++i) {
-        if (KeyAt(&keys, i) == keep) {
+    for (const unsigned key : keys) {
+        if (key == keep) {
             continue;
         }
         framework::CSoundEffect* const effect =
-            *sound->effects.ValueOf(KeyAt(&keys, i));
-        if (effect != nullptr) {
-            effect->Destroy();
-            msvc6::GameOperatorDelete(effect);
-        }
-        sound->effects.last.key = KeyAt(&keys, i);
+            *sound->effects.ValueOf(key);
+        delete effect;
+        sound->effects.last.key = key;
         sound->effects.Plain()->BaseRemove(&sound->effects.last);
-        sound->lastUse.last.key = KeyAt(&keys, i);
+        sound->lastUse.last.key = key;
         sound->lastUse.Plain()->BaseRemove(&sound->lastUse.last);
     }
-    watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys);
 }
 
 namespace {
@@ -214,7 +170,7 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     const std::uint32_t file = id >> 16;
     const SndSound* const entry = SoundOf(sound, file, id & 0xffff);
     if (variant == kAnyVariant) {
-        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kCrtRand, msvc6::Crt_rand)()));
+        const auto random = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
         variant = random % entry->count;
     }
     const std::uint32_t key = (id << 24) | variant;
@@ -223,18 +179,9 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     if (sound->effects.Plain()->BaseFind(&sound->effects.last) == nullptr) {
         const auto* const sample =
             AtFileOffset<SndSample>(sound->views[file], entry->variants[variant]);
-        CSoundEffect* effect = framework::AllocateObject<CSoundEffect>(kEffectSize);
-        if (effect != nullptr) {
-            effect = effect->Construct();
-        }
-        if (effect == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEffectBuffer,
-                                                                               texts::kSoundDataFile, kLineNewEffect);
-        }
-        auto* soundFile = framework::AllocateObject<framework::CMemorySoundFile>(kSoundFileSize);
-        if (soundFile != nullptr) {
-            soundFile = soundFile->Construct(sample->format, sample->data, sample->size - 0x16, sound->format);
-        }
+        auto* const effect = new framework::CSoundEffect();
+        auto* const soundFile =
+            new framework::CMemorySoundFile(sample->format, sample->data, sample->size - 0x16, sound->format);
         effect->Load(soundFile, 1);
         *sound->effects.ValueOf(key) = effect;
     }
@@ -247,17 +194,18 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
 
 }  // namespace
 
-S3RE_HOOK(0x005ff4f0, CSoundData_GetEffect, SndGetEffectFn, Original_CSoundData_GetEffect, CSoundData_GetEffect);
+S3RE_METHOD(0x005ff4f0, sound::CSoundData::GetEffect);
 
 // Purpose: the sound effect object of a sound (and variant) for playing,
 // created from the SND file on first use and cached.
-framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
+framework::CSoundEffect* sound::CSoundData::GetEffect(std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
-    CSoundEffect* effect = nullptr;
-    msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
-        [&] { effect = GetEffectBody(self, id, variant, &logged); },
-        [&] { GameDebugLog(texts::kGetEffectException, logged); });
-    return effect;
+    try {
+        return GetEffectBody(this, id, variant, &logged);
+    } catch (...) {
+        DebugLog(texts::kGetEffectException, logged);
+        throw;
+    }
 }
 
 }  // namespace s3re::game

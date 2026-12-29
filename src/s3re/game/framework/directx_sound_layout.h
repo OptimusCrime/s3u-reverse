@@ -30,7 +30,6 @@ struct CSoundFile {
     virtual void Close() = 0;                                                          // slot 2
     virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;              // slot 3
     virtual void* Read(std::uint32_t count, void* dest) = 0;                           // slot 4
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
     msvc6::String name;    // +0x04
@@ -58,9 +57,9 @@ struct CMemorySoundFile : CSoundFile {
     std::uint32_t position;   // +0x30 bytes of `data` already read
     std::uint32_t mode;       // +0x34 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CMemorySoundFile* Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
     void Rewind();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 #pragma pack(pop)
@@ -83,7 +82,6 @@ struct CSoundEffect {
     CSoundEffect& operator=(const CSoundEffect&) = delete;
     ~CSoundEffect() noexcept(false);               // 0x5c2b00 (not virtual)
     virtual void Unload();                         // slot 0 (0x5c2ce0)
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)                 // +0x00
     EffectBufferDict duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
@@ -94,13 +92,13 @@ struct CSoundEffect {
     std::uint32_t bytes;          // +0xb8 the sample's size in the buffer
     std::uint32_t lastPurge;      // +0xbc timeGetTime of the last duplicate purge
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CSoundEffect* Construct();
     void Destroy();
-    void Load(s3re::game::framework::CSoundFile* file, std::uint32_t unused);
+    void Load(CSoundFile* file, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 #pragma pack(pop)

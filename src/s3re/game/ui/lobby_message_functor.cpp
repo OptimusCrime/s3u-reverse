@@ -13,190 +13,48 @@
 //   the local is destroyed inline (_Split, erase(0, npos), release). EAX:
 //   what the inlined release leaves (0, the decremented count over the
 //   buffer address, or operator delete's).
-//   The allocator bytes of the local and the temporaries are uninitialized
-//   stack bytes in the original (0 in ours); they never leave the function
-//   (ShowMessageBox gets the string by reference and does not read the
-//   allocator; docs/reimplementation_notes.md, "Uninitialized stack data in
-//   general").
 
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/graphics_helpers.cpp
-// ui/menu_thread_members.cpp
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
 constexpr std::uint32_t kMessageText = 0x90159;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kAll = 0xffffffffu;             // the literal -1 the original pushes as n
 constexpr std::uint32_t kShowFlag = 1;                  // ShowMessageBox's second argument
-constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack bytes in the original
-
-void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
-
-void Empty(String* s) {
-    s->allocator = kAllocator;
-    Tidy(s, false);
-}
 
 }  // namespace
 
 // Purpose: Probably a lobby dialog button that shows a fixed message box
 // (text 0x90159) through the menu thread.
-void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* /*sender*/) {
+void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* /*sender*/) {
     auto* owner = self;
     const char* text =
         (owner->graphics)
                                           ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
     String message;
-    Empty(&message);
     if (text != nullptr) {
-        String first;
-        Empty(&first);
-        first.AssignChars(text, msvc6::detail::Length(text));
-        String second;
-        Empty(&second);
-        second.AssignSubstr(&first, 0, kAll);
-        message.AssignSubstr(&second, 0, msvc6::detail::Npos());
-        Tidy(&second, true);
-        msvc6::detail::TidyFreeReturningEax(&first);
+        message = text;
     }
     (owner->draw_thread)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&message);
 }
 
-using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x00439f40, Lobby_ShowMessage90159, decltype(&Lobby_ShowMessage90159), Original_Lobby_ShowMessage90159, Lobby_ShowMessage90159);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the owner in the scene, TextAddress a stub
-// returning null or a random text in the scene (empty or not),
-// ShowMessageBox a recording stub (the string's length and text; it may
-// share or freeze the buffer: count byte changed at random). Compared: EAX,
-// the scene, the heap and the call log.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kGraphics = 0x200;
-constexpr std::size_t kThread = 0x300;
-constexpr std::size_t kText = 0x600;
-
-const char* __fastcall TextStub(std::uintptr_t graphics, void*, std::uint32_t id, std::int32_t variant) {
-    scene::Log({static_cast<std::uint32_t>(kTextAddress), scene::Norm(static_cast<std::uint32_t>(graphics)), id,
-                static_cast<std::uint32_t>(variant)});
-    if (scene::Current().rng.Chance(1, 5)) {
-        return nullptr;
-    }
-    return reinterpret_cast<const char*>(scene::SceneAt(kText));
-}
-
-std::uint32_t __fastcall ShowStub(std::uintptr_t thread, void*, String* text, std::uint32_t flag) {
-    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), scene::Norm(static_cast<std::uint32_t>(thread)),
-                scene::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text))), flag, text->len,
-                text->ptr == nullptr ? 0u : 1u});
-    for (std::uint32_t i = 0; text->ptr != nullptr && i < text->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(text->ptr[i])});
-    }
-    test::Rng& rng = scene::Current().rng;
-    if (text->ptr != nullptr && rng.Chance(1, 3)) {
-        // As if the box kept a copy (shared) or froze the buffer.
-        text->ptr[-1] = static_cast<char>(rng.Chance(1, 2) ? 0xff : 1 + rng.Below(3));
-    }
-    return 0x5b0c0000u ^ flag;
-}
-
-void Compare(test::Context& ctx, FunctorFn ours, int cases) {
-    test::ScopedJump textAddress(kTextAddress, reinterpret_cast<const void*>(&TextStub));
-    test::ScopedJump show(kShowMessageBox, reinterpret_cast<const void*>(&ShowStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0xc4, scene::SceneAt(kGraphics));
-        scene::Put32(kThis + 0xc8, scene::SceneAt(kThread));
-        if (fill.Chance(1, 5)) {
-            s[kText] = 0;
-        } else {
-            scene::PutText(fill, kText);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_Lobby_ShowMessage90159(reinterpret_cast<game::CLogonDialog*>(self), nullptr,
-                                            reinterpret_cast<ui::CScreenElement*>(sender)); return 0u;
-        });
-        const scene::Result b =
-            scene::Run(initial, options, [&] { ours(self, nullptr, sender); return 0u; });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_ShowMessage90159", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the message shown with flag 0.
-std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t) {
-    auto* owner = reinterpret_cast<CLogonDialog*>(self);
-    const char* text =
-        (owner->graphics)
-                                          ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
-    String message;
-    Empty(&message);
-    if (text != nullptr) {
-        message.AssignChars(text, msvc6::detail::Length(text));
-    }
-    (owner->draw_thread)
-        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)), 0);
-    msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
-    return msvc6::detail::TidyFreeReturningEax(&message);
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyMessageFunctor_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&Lobby_ShowMessage90159), 1000);
-}
-
-S3RE_TEST(LobbyMessageFunctor_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongFunctor, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x00439f40, Lobby_ShowMessage90159);
 
 }  // namespace s3re::game

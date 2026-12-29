@@ -4,13 +4,13 @@ Decided 2026-11-22 (session 45). Applies to all new code and, step by
 step, to existing code (the readability pass). `CLAUDE.md` points here.
 
 Our code has two jobs: behave **exactly** like the original (proven by the
-differential tests, the emulator specs and the whole-game replays) and be
+whole-game checks; until 2026-12-29 also function by function) and be
 **readable C++** that a person can follow without the disassembly. The
 first job always wins; within it, write the code a human would write.
 
 ## 1. Behaviour is fixed, the shape is free
 
-The tests compare results, memory and side effects, not instructions. So
+What counts are results and side effects, not instructions. So
 control flow, expressions, helper functions and local variables can be
 rewritten freely. What must stay exactly as the original has it:
 
@@ -21,16 +21,13 @@ rewritten freely. What must stay exactly as the original has it:
   counter in a byte, ours does too (`std::uint8_t`, wrapping); a signed
   compare stays signed. Use the field's own type from `layout.h`; cast
   explicitly where the original truncates. The original's `long` is `std::int32_t`
-  (8 bytes on macOS and Linux); "64-bit build" is `#if S3RE_64BIT()`, never `_WIN64`.
+  (8 bytes on macOS and Linux); every build has 64 bits, so `_WIN64` is never asked for.
 - **Reproduced quirks**: reads past a table, uninitialized values that we
   replicate, the exact rounding of x87 code (`double`, original operation
   order, `_ftol` = truncation). Each gets a short comment saying it is
   deliberate.
-- **Calls of other replaced functions through their S3.EXE address**
-  (so tests can stub them and the counting thunk sees them).
 
-After a restructuring, rerun the function's in-process tests and emulator
-spec; a batch also reruns a fast replay against the original.
+After a restructuring: `python tools/simulate.py`, and the pictures and menus it touches (`CLAUDE.md`, "Workflow").
 
 ## 2. Traceability to the original
 
@@ -128,13 +125,12 @@ The category fields of `layout.h` have their enum types: `settler.art`
 - References to records (`Settler& settler = world->settlers[id];`)
   instead of repeated indexing.
 - `const` wherever a value doesn't change; `constexpr` for compile-time
-  constants; no macros except the hook/test registration macros and the
-  exception blocks (`S3RE_TRY`, `S3RE_TRY_CATCH`: standard C++ in 64-bit).
-- Calling conventions stay as the original needs them (`__fastcall` with
-  the dummy EDX for `__thiscall`, see `hooks.h`); wrap the convention at
-  the boundary and write the body in plain C++.
-- No reliance on DLL startup code (the emulator doesn't run it): no
-  globals with dynamic initializers in code the emulator runs.
+  constants; no macros except the registration macros.
+- Objects are built by constructors and freed by destructors, also members and globals; locks are taken with
+  `const GameLock locked(section);`. `try` / `catch` only where something else has to happen. A real object is never also
+  released by hand: its destructor would do it twice.
+- No calling conventions (`__fastcall`, ...) and no unused second argument (the original's EDX): everything is
+  64-bit, where they mean nothing (removed 2026-12-29).
 - Formatting: 4 spaces, braces on the same line, ~110 columns (as the
   existing code).
 
@@ -143,23 +139,19 @@ The category fields of `layout.h` have their enum types: `settler.art`
 in `tools/class_methods.py` (CLASSES). After adding or renaming a
 replacement of such a class: `python tools/class_methods.py gen`
 (`inventory.py check` tells). Constructors, destructors and the other
-classes: `S3RE_CALL` (`game/call.h`).
+classes: the function by its name.
 
 **Folded functions with several types** (user decision 2026-12-19): when
 the linker merged identical code (`NoOp`, `NoOp_retN`, the jump and
 adjustor thunks, the shared field getters such as 0x412340), each
 signature gets a typed alias, a function of its own with the trivial body
-the shared code amounts to, registered with
-`S3RE_FOLDED(address, SharedFunction, Alias);` (`game/call.h`), and is
-called as `S3RE_CALL(address, Alias)(...)`: no `S3RE_CALL_AS`, no cast at
-the call. The injected build still calls the original address, the direct
-build the alias. A jump thunk's alias is its target (registered by
-`tools/thunks.py gen`). The Watcom containers' exception hook is
+the shared code amounts to, and is called by its own name, without
+a cast at the call; its comment names the address. The Watcom containers' exception hook is
 `watcom::ErrorHook(&container)`; a shared getter of a class in
 `class_methods.py` gets an alias per class (`GameConfig_SoundFormat`,
 `GameSettings_MapFile`) named in `SHARED_GETTERS`. DebugLog's bare `ret`
 (0x428720), which also serves as an empty destructor, is
-`S3RE_CALL(0x00428720, EmptyDestructor)(object, nullptr)` (or
+`EmptyDestructor(object)` (or
 `EmptyCleanup`, game/debug_log.h).
 
 - **Sizes of controls and dialogs:** `sizeof(CSomeDialog)` leaves out the
@@ -258,13 +250,6 @@ workshops), see `re/enums.md`.
   `// noqa-style: <why>` on its line; everything else is decimal or a
   named enum value (`--list RULE` lists the hits).
 
-- `python tools/original_capture_lint.py` (2026-11-28, part of
-  `inventory.py check`): no namespace-scope initializer may copy an
-  `Original_X` pointer. Such tables are built before `hooks::InstallAll`
-  (DllMain) sets the trampolines, so they hold the hooked address and a
-  test "against the original" runs ours twice; 18 test tables did that
-  until wip/small-r9. Use `&Original_X` or a function-local table.
-
 ## Typed access and globals (decided 2026-11-09 / 2026-11-22)
 
 Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
@@ -297,13 +282,12 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   table, also `T[]`: `S3RE_CONSTANT(g_x, 0x..., const std::uint32_t[4]);`,
   then the same gen; a text: `S3RE_TEXT(kX, 0x..., "...");`, then
   `python tools/game_texts.py gen`); give a
-  variable the size of the whole object, the direct build has no slack),
+  variable the size of the whole object, there is no slack),
   `game/tables.h` (constant tables), `game/texts.h` (strings, `GameText`,
-  passed to `GameDebugLog`) or `game/vtables.h` (vtables, vbtables, throw
-  info), and recorded in `re/globals.csv`. `GameGlobal`
-  (`game/global_access.h`) is constant-initialized (works in the emulator)
+  passed to `GameDebugLog`), and recorded in `re/globals.csv`. `GameGlobal`
+  (`game/global_access.h`) is constant-initialized
   and used like a variable (`g_gameTick & 0x3f`, `g_settlerTypeClass[t]`,
   `g_config->unk189`, `&g_playerTallies`); write `.get()` for variadic or
   deducing calls (it is not copyable, so a mistake fails to compile). The
   lint rejects data-address literals anywhere else; code addresses
-  (function calls, hooks) stay allowed.
+  (`S3RE_FUNCTION`) stay allowed.

@@ -26,14 +26,9 @@
 #include "game/framework/framework_layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "game/ui/member_test_kit.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
-#include "test/fake_win32.h"
 #include "game/framework/thread_layout.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -41,67 +36,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
-s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
-void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
-
-namespace {
-
-constexpr std::uintptr_t kHandleClose = 0x0060bf20;        // Win32::CWin32Handle::Close (ours)
-constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;    // Win32::CWin32Waitable::~CWin32Waitable (ours)
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;     // Win32::CEvent::CEvent (ours)
-constexpr std::uintptr_t kEventCreate = 0x0060c530;        // Win32::CEvent::Create (ours)
-constexpr std::uintptr_t kGetMember4 = 0x00618250;         // the folded getter of +4 (`mov eax,[ecx+4]; ret`)
-constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handle::Set (ours)
-constexpr std::uintptr_t kLockConstruct = 0x0060d650;      // Win32::CCriticalSection::CCriticalSection (ours)
-constexpr std::uintptr_t kLockDestroy = 0x0060d660;        // Win32::CCriticalSection::~CCriticalSection (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (ours)
-
-constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kLockBytes = sizeof(framework::CCriticalSection);  // 0x18
-static_assert(sizeof(void*) != 4 || kLockBytes == 0x18);
-constexpr std::uint32_t kLineBuffer = 14;
-constexpr std::uint32_t kLineEvent = 17;
-constexpr std::uint32_t kLineLock = 23;
-constexpr std::ptrdiff_t kHandlePart = 4;  // the CWin32Handle part (the destructor's `this`)
-
-void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
-    if (p == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what, texts::kEventQueueFile, line);
-    }
-}
-
-// operator new + a constructor, the block freed when the constructor
-// throws (the unwind state of the original's new expression). The object
-// is what the constructor returns (EAX).
-template <typename Object, typename Result>
-Object* NewObject(std::uint32_t bytes, Result* (__fastcall* constructor)(Object* self, void* edx)) {
-    void* volatile block = msvc6::GameOperatorNew(bytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    Result* object = nullptr;
-    S3RE_TRY {
-        object = constructor(static_cast<Object*>(block), nullptr);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return static_cast<Object*>(object);
-}
-
-}  // namespace
 
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
-MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::uint32_t capacity) {
-    return ::new (self) MessageQueue(capacity);
-}
-
 MessageQueue::MessageQueue(std::uint32_t capacity_)
     : CWin32Waitable(nullptr, 0),
       buffer(nullptr),
@@ -112,180 +49,20 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
       event(nullptr),
       lock(nullptr),
       peak(0) {
-    CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCEventQueue);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
-    buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
-    ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
-    event = NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct));
-    ThrowIfNull(event, texts::kLpEvent, kLineEvent);
+    buffer = new std::uint32_t[capacity_];
+    event = new framework::CEvent();
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);
-    lock = NewObject(kLockBytes, S3RE_CALL(kLockConstruct, Win32_CCriticalSection_Construct));
-    ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
-}
-
-// Purpose: Destroys a message queue: logs its peak fill, frees the lock,
-// the event and the ring.
-void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    framework::ObjectOfHandle<MessageQueue>(part)->MessageQueue::~MessageQueue();
+    lock = new framework::CCriticalSection();
 }
 
 MessageQueue::~MessageQueue() noexcept(false) {
-    CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCEventQueue);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
-    GameDebugLog(texts::kQueueMaxQueued, peak);
-    if (lock != nullptr) {
-        lock->Destroy();
-        msvc6::GameOperatorDelete(lock);
-    }
-    if (event != nullptr) {
-        delete event;
-    }
-    msvc6::GameOperatorDelete(buffer);
+    DebugLog(texts::kQueueMaxQueued, peak);
+    delete lock;
+    delete event;
+    delete[] buffer;
 }
 
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx);
-
-using ConstructFn = decltype(&CEventQueue_Construct);
-S3RE_HOOK(0x00430780, CEventQueue_Construct, ConstructFn, Original_CEventQueue_Construct, CEventQueue_Construct);
-S3RE_HOOK(0x004308e0, CEventQueue_Destroy, decltype(&CEventQueue_Destroy), Original_CEventQueue_Destroy, CEventQueue_Destroy);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (the UI's game/ui/member_test_kit.h): the queue at kThis (random
-// bytes), every callee a recording stub (operator new null now and then:
-// the out-of-memory throws, real, are caught), the event's +4 part a fake
-// object; one case in three makes the n-th recorded call throw a game
-// exception (the unwinding is compared through the destructor stubs).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
-template <typename Fn = Thiscall0>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
-
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
-constexpr std::uint32_t kOperatorNewId = 0x0061efb9;
-constexpr std::uint32_t kDebugLogAddress = 0x00428720;
-
-struct ThrowPlan {
-    int calls = 0;
-    int throwAt = -1;
-};
-ThrowPlan g_plan;
-int g_thrown = 0;
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    if (g_plan.calls++ == g_plan.throwAt) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpaQueue, texts::kEventQueueFile, 1);
-    }
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    hash ^= hash >> 9;
-    if (call.callee == kOperatorNewId) {
-        return (hash & 7) == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + 0x3000 + (hash & 0x3f0));
-    }
-    return hash & 0xffff;
-}
-
-template <typename Fn>
-std::uint32_t Catching(test::Rng& r, int calls, Fn fn) {
-    g_plan = ThrowPlan{};
-    g_plan.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(static_cast<std::uint32_t>(calls))) : -1;
-    test::CaughtException caught;
-    __try {
-        return fn();
-    } __except (test::CatchGameException(GetExceptionInformation(), &caught)) {
-        ++g_thrown;
-        return 0xdead;
-    }
-}
-
-void SetUpQueue(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kThis + offsetof(MessageQueue, bag), 0);
-    for (const std::size_t at : {std::size_t{0x28}, std::size_t{0x2c}}) {  // the event and the lock
-        if (r.Chance(1, 4)) {
-            kit::Put(b, kThis + at, 0);
-        } else {
-            kit::Link(b, kThis + at, 0x0800 + 0x40 * at);
-            kit::FakeObject(b, 0x0800 + 0x40 * at + 4);
-        }
-    }
-}
-
-void Stub(kit::Stubs& stubs) {
-    stubs.This<kHandleClose, 0>()  // (by ~CWin32Handle)
-        .This<kEventConstruct, 0>()
-        .This<kEventCreate, 4>()
-        .This<kGetMember4, 0>()
-        .This<kHandleSet, 2>()
-        .This<kLockConstruct, 0>()
-        .This<kLockDestroy, 0>()
-        .Cdecl<kOperatorNewId, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>()
-        .Cdecl<kDebugLogAddress, 2>();
-}
-
-void CompareAll(test::Context& ctx, ConstructFn construct, DestroyFn destroy, int cases) {
-    kit::Stubs stubs;
-    Stub(stubs);
-    auto build = [](ConstructFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t capacity = r.Chance(1, 8) ? r.Next32() : 1u << r.Below(12);
-            return Catching(r, 12, [&] {
-                return static_cast<std::uint32_t>(
-                    Address(fn(reinterpret_cast<MessageQueue*>(base + kThis), nullptr, capacity)));
-            });
-        };
-    };
-    kit::Compare(ctx, "CEventQueue::CEventQueue", cases, [](test::Rng&, std::uint8_t*) {},
-                 build(Original_CEventQueue_Construct), build(construct), 0xffffffffu, &Effect);
-    auto tear = [](DestroyFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            return Catching(r, 7, [&] { return fn(base + kThis + kHandlePart, nullptr); });
-        };
-    };
-    kit::Compare(ctx, "CEventQueue::~CEventQueue", cases, &SetUpQueue, tear(test::AnyFunction(Original_CEventQueue_Destroy)),
-                 tear(destroy), 0, &Effect);  // (EAX: not used by the callers)
-}
-
-MessageQueue* __fastcall WrongConstruct(MessageQueue* self, void* edx, std::uint32_t capacity) {
-    return CEventQueue_Construct(self, edx, capacity + 1);
-}
-std::uint32_t __fastcall WrongDestroy(std::uintptr_t part, void*) {
-    return CallAt(kWaitableDestroy)(part, nullptr);  // leaks everything
-}
-
-}  // namespace
-
-S3RE_TEST(EventQueueLifetime_MatchOriginal) {
-    g_thrown = 0;
-    CompareAll(ctx, &CEventQueue_Construct, test::AnyFunction(&CEventQueue_Destroy), 2000);
-    S3RE_EXPECT(g_thrown > 500);
-}
-
-S3RE_TEST(EventQueueLifetime_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, k == 0 ? &WrongConstruct : &CEventQueue_Construct,
-                   k == 1 ? &WrongDestroy : test::AnyFunction(&CEventQueue_Destroy), 300);
-        if (probe.failures() == 0) {
-            ctx.Fail(__FILE__, __LINE__, "  wrong queue function %d not caught", k);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00430780, MessageQueue::MessageQueue);
 
 }  // namespace s3re::game

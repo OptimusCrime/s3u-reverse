@@ -97,8 +97,7 @@ HOOKS = ("none", "passthrough", "replaced", "unverified")
 
 ADDRESS_RE = re.compile(r"0x[0-9a-f]{8}")
 NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)*")
-HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED|HOOK_UNVERIFIED_ALWAYS|PASSTHROUGH)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)")
-TEST_RE = re.compile(r"S3RE_TEST\(\s*(\w+)\s*\)")
+HOOK_RE = re.compile(r"S3RE_(FUNCTION|METHOD)\(\s*(0x[0-9a-fA-F]+)\s*,\s*([\w:]+)")
 
 
 def load_baseline() -> dict[int, tuple[str, str]]:
@@ -138,21 +137,25 @@ def load_inventory() -> tuple[list[str], list[dict[str, str]]]:
         return list(reader.fieldnames or []), list(reader)
 
 
-def scan_sources() -> tuple[dict[int, tuple[str, str]], dict[str, str]]:
-    """Returns ({address: (hook kind, file)}, {test name: file})."""
+# Parts of the 1998 compiler's dynamic_cast, which only the 32-bit programs had (the compiler's own is used now).
+ONLY_32_BIT = {0x61fb53, 0x61fb6d, 0x61fbc7, 0x61fcc0, 0x61fdf8}
+
+
+def dropped_functions() -> set[int]:
+    """Verified functions deleted since, as nothing needs them (re/dropped_functions.txt)."""
+    lines = (ROOT / "re" / "dropped_functions.txt").read_text(encoding="utf-8").splitlines()
+    return {int(line.split()[0], 16) for line in lines if line and not line.startswith("#")}
+
+
+def scan_sources() -> dict[int, tuple[str, str]]:
+    """Returns {address: (hook kind, file)}. (The tests verified_by names are in the history: docs/cleanup_plan.md, step 5.)"""
     hooks: dict[int, tuple[str, str]] = {}
-    tests: dict[str, str] = {}
     for path in sorted(SOURCE_DIR.rglob("*.cpp")):
         text = path.read_text(encoding="utf-8")
         rel = path.relative_to(ROOT).as_posix()
-        for kind, address, _name in HOOK_RE.findall(text):
-            kind = {"PASSTHROUGH": "passthrough", "HOOK_UNVERIFIED": "unverified",
-                    "HOOK_UNVERIFIED_ALWAYS": "unverified"}.get(
-                kind, "replaced")
-            hooks[int(address, 16)] = (kind, rel)
-        for test in TEST_RE.findall(text):
-            tests[test] = rel
-    return hooks, tests
+        for _macro, address, _name in HOOK_RE.findall(text):
+            hooks[int(address, 16)] = ("replaced", rel)
+    return hooks
 
 
 def inventory_rows_addresses(rows) -> list[int]:
@@ -164,7 +167,7 @@ def check() -> int:
     errors: list[str] = []
     baseline = load_baseline()
     columns, rows = load_inventory()
-    code_hooks, code_tests = scan_sources()
+    code_hooks = scan_sources()
 
     if columns != COLUMNS:
         errors.append(f"header must be {','.join(COLUMNS)}")
@@ -173,6 +176,7 @@ def check() -> int:
     seen_names: dict[str, str] = {}
     previous = -1
     inventory_hooks: dict[int, str] = {}
+    dropped = dropped_functions()
     for line, row in enumerate(rows, start=2):
         where = f"functions.csv:{line}"
         # A row with too many fields (DictReader puts the rest under None)
@@ -222,16 +226,15 @@ def check() -> int:
                 errors.append(f"{where}: status 'platform' requires hook 'none' and no verified_by")
         if row["status"] == "verified" and not tests:
             errors.append(f"{where}: status 'verified' requires verified_by test names")
-        for test in tests:
-            if test not in code_tests:
-                errors.append(f"{where}: verified_by test '{test}' not found in src/")
 
         if row["hook"] != "none":
             inventory_hooks[address] = row["hook"]
             code = code_hooks.get(address)
+            if code is None and (address in ONLY_32_BIT or address in dropped):
+                continue
             if code is None:
-                errors.append(f"{where}: hook '{row['hook']}' but no S3RE_HOOK/"
-                              f"S3RE_PASSTHROUGH for {address_text} in src/")
+                errors.append(f"{where}: hook '{row['hook']}' but no S3RE_FUNCTION "
+                              f"for {address_text} in src/")
             elif code[0] != row["hook"]:
                 errors.append(f"{where}: hook is '{row['hook']}' but {code[1]} installs "
                               f"a '{code[0]}' hook")
@@ -271,16 +274,6 @@ def check() -> int:
     import windows_names  # no Windows names in the finished folders (docs/windows_free_plan.md)
     errors.extend(windows_names.findings(windows_names.survey()))
 
-    import call_lint  # S3RE_CALL names the function registered at its address (game/call.h)
-    errors.extend(call_lint.findings())
-
-    import code_addresses  # the declarations behind S3RE_CODE (game/code_addresses.h)
-    if not code_addresses.up_to_date():
-        errors.append("src/s3re/game/code_addresses.h is out of date: python tools/code_addresses.py gen")
-
-    import class_data  # msvc6/class_data.cpp from game/vtables.h
-    if not class_data.up_to_date():
-        errors.append("src/s3re/msvc6/class_data.cpp is out of date: python tools/class_data.py gen")
     import class_methods  # the classes' methods (game/world_methods.h, ...) from the replacements
     errors.extend(class_methods.errors())
     import game_texts  # game/texts.h against S3.EXE
@@ -289,14 +282,11 @@ def check() -> int:
     if not game_variables.up_to_date():
         errors.append("src/s3re/host/game_variables.cpp is out of date: python tools/game_variables.py gen")
 
-    import original_capture_lint  # tables that copy Original_ before the hooks are installed
-    errors.extend(original_capture_lint.findings())
-
     for error in errors:
         print(f"error: {error}")
     print(f"inventory check: {len(rows)} rows, {len(load_not_functions())} not-functions, "
           f"{len(code_hooks)} hooks, "
-          f"{len(code_tests)} tests, {len(errors)} error(s)")
+          f"{len(errors)} error(s)")
     return 1 if errors else 0
 
 

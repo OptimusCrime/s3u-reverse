@@ -33,151 +33,32 @@
 // (same effect).
 
 #include "game/call.h"
-#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
-#include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
-#include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
-#include "watcom/error_hook.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// The functions called here.
-namespace s3re::msvc6 {
-void __cdecl AdjustorThunk_422110();  // 0x422110
-}  // namespace s3re::msvc6
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
-String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/ptr_vector.cpp
-// watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t __fastcall CDropdown_GetSelection(CDropdown* self, void*);  // ui/ui_dialog_setters.cpp
+std::uint32_t CDropdown_GetSelection(CDropdown* self);  // ui/ui_dialog_setters.cpp
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// ui/menu_dialog_members.cpp
-// ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
-// ui/ui_list_selection.cpp
-// ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using watcom::PtrVector;
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetSelectionThunk = S3RE_CODE(0x00422110, AdjustorThunk_422110);  // adjustor thunk to CListBox::GetSelection
-constexpr std::uintptr_t kIsChecked = 0x0041a9a0;          // CButton::IsChecked
-constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
 
 // The controls (elements of the dialog; only passed on as `this`).
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;
-
-std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
-
-// The inlined clear of B (0x488c1d).
-void ClearInline(PtrVector* v) {
-    const std::int32_t keep = v->filled < 0 ? v->filled : 0;
-    msvc6::GameOperatorDelete(v->Words());
-    v->filled = keep;
-    v->data = 0;
-    v->capacity = 0;
-    v->length = 0;
-}
-
-// The inlined append of B (0x488cb0), as OnTeamCountChanged's 0x48711f.
-void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) {
-    std::int32_t at = static_cast<std::int32_t>(v->length);
-    if (at < 0) {
-        watcom::ErrorHook(v);
-        at = 0;
-    }
-    if (v->length == v->capacity) {
-        watcom::ErrorHook(v);
-        if (step == 0) {
-            return;
-        }
-        const std::uint32_t grown = v->capacity + step;
-        if (v->Resize(grown) == 0) {
-            return;
-        }
-        if (v->length > grown) {
-            v->length = grown;
-        }
-    }
-    const std::int32_t length = static_cast<std::int32_t>(v->length);
-    if (at == length) {
-        std::uint32_t* const to = Entry(v, at);
-        if (to != nullptr) {
-            *to = value;
-        }
-    } else {
-        std::uint32_t* const last = Entry(v, length);
-        if (last != nullptr) {
-            *last = last[-1];
-        }
-        for (std::int32_t k = length - 2; k >= at; --k) {
-            *Entry(v, k + 1) = *Entry(v, k);
-        }
-        *Entry(v, at) = value;
-    }
-    v->length += 1;
-    v->filled += 1;
-}
-
-// The game name (0x488b77), with the original's EH states (funcinfo
-// 0x679188): an exception in the assign (state 0) destroys the local
-// (~string 0x401b60), one in the inlined erase (state 1) frees it
-// (_Tidy(true) 0x401d20).
-void ReadGameName(CGameSetupDialog* self, CGameSetupDialog* dialog) {
-    String text;
-    std::memset(&text, 0, sizeof(text));
-    volatile int state = -1;
-    S3RE_TRY {
-        const msvc6::String* const got = self->name_edit.GetText(&text);
-        state = 0;
-        dialog->game_name.AssignSubstr(got, 0u, msvc6::detail::Npos());
-        state = 1;
-        msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-        state = -1;
-        text.Tidy(1u);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (state == 0) {
-                text.Destroy();  // 0x63e780
-            } else if (state == 1) {
-                text.TidyFree();  // 0x63e788
-            }
-        }
-    } S3RE_END;
-}
 
 std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t column) {
     const std::uint32_t row = self->TeamRow(team);
@@ -188,165 +69,37 @@ std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t
 
 }  // namespace
 
-void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
-using ReadControlsFn = decltype(&CGameSetupDialog_ReadControls);
-
-S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
-          CGameSetupDialog_ReadControls);
+S3RE_METHOD(0x00488ac0, CGameSetupDialog::ReadControls);
 
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
-void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
-    auto* dialog = self;
-    dialog->goods_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->goods_dropdown, nullptr);
-    dialog->timeout_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->timeout_dropdown, nullptr);
-    dialog->random_amazons =
-        static_cast<std::uint8_t>(self->amazons_button.IsChecked());
-    dialog->goods_objective =
-        static_cast<std::uint8_t>(self->goods_objective_button.IsChecked());
-    dialog->team_setup = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->team_setup_dropdown, nullptr);
-    dialog->team_variant = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->team_variant_dropdown, nullptr);
-    dialog->team_count = static_cast<std::uint32_t>(self->team_count_updown.GetValue());
-    dialog->humans_default = static_cast<std::uint32_t>(self->humans_updown.GetValue());
-    dialog->computers_default = static_cast<std::uint32_t>(self->computers_updown.GetValue());
+void CGameSetupDialog::ReadControls() {
+    goods_choice = CDropdown_GetSelection(&goods_dropdown);
+    timeout_choice = CDropdown_GetSelection(&timeout_dropdown);
+    random_amazons =
+        static_cast<std::uint8_t>(amazons_button.IsChecked());
+    goods_objective =
+        static_cast<std::uint8_t>(goods_objective_button.IsChecked());
+    team_setup = CDropdown_GetSelection(&team_setup_dropdown);
+    team_variant = CDropdown_GetSelection(&team_variant_dropdown);
+    team_count = static_cast<std::uint32_t>(team_count_updown.GetValue());
+    humans_default = static_cast<std::uint32_t>(humans_updown.GetValue());
+    computers_default = static_cast<std::uint32_t>(computers_updown.GetValue());
 
-    ReadGameName(self, dialog);
+    name_edit.GetText(&game_name);
 
     // The per-team values (0x488c0c).
-    dialog->humans_per_team.Plain()->Resize(0u);
-    dialog->humans_per_team.length = 0;
-    ClearInline(dialog->computers_per_team.Plain());
-    for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
-        std::uint32_t valueA = CellValue(self, team, kColumnA);
-        watcom::IntVectorOf(dialog->humans_per_team.Plain())->InsertAt(dialog->humans_per_team.length, &valueA);
-        AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow,
-                     CellValue(self, team, kColumnB));
+    humans_per_team.Clear();
+    computers_per_team.Clear();
+    for (std::int32_t team = 0; team < shown_team_count; ++team) {
+        humans_per_team.Append(static_cast<int>(CellValue(this, team, kColumnA)));
+        computers_per_team.Append(static_cast<int>(CellValue(this, team, kColumnB)));
     }
-
-    // The two check boxes (0x488d63).
-    const bool either = static_cast<std::uint8_t>(self->duel_button.IsChecked()) != 0 ||
-                        static_cast<std::uint8_t>(self->clan_button.IsChecked()) != 0;
-    dialog->ladder = either ? 1 : 0;
-    dialog->by_clan = self->clan_button.IsChecked();
+    const bool either = static_cast<std::uint8_t>(duel_button.IsChecked()) != 0 ||
+                        static_cast<std::uint8_t>(clan_button.IsChecked()) != 0;
+    ladder = either ? 1 : 0;
+    by_clan = clan_button.IsChecked();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's settings fields, the two vectors and the name
-// string in the scene; every control getter, TeamRow and GetCellUpDown are
-// recording stubs (hash results), GetText fills its result with a scene
-// text (empty, or letters with reference count 0, 1..3 or frozen); resize,
-// insertAt and the string functions run for real on the fake heap.
-// Compared: the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
-
-constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);            // CEditControl::GetText(result)
-
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownGetValue = S3RE_CODE(0x00422b80, CUpDown_GetValue);     // CUpDown::GetValue
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;  // the fields +0x31b8..+0x3250: scene 0x32b8..0x3350
-constexpr std::size_t kBlockA = 0x3600;
-constexpr std::size_t kBlockB = 0x3700;
-constexpr std::size_t kTextBuffers = 0x3d00;  // four 32-byte buffers
-
-void PutVector(test::Rng& fill, std::size_t at, std::size_t block) {
-    scene::Put32(at, scene::ThisVtableAddress());
-    const std::uint32_t capacity = fill.Below(6);
-    scene::Put32(at + 8, fill.Chance(1, 8) ? 0 : scene::SceneAt(block));
-    scene::Put32(at + 0xc, capacity);
-    scene::Put32(at + 0x10, fill.Chance(1, 8) ? fill.Next32() : fill.Below(capacity + 1));
-    scene::Put32(at + 0x14, fill.Chance(1, 3) ? capacity : fill.Below(capacity + 1));
-    scene::Put32(at + 0x18, fill.Chance(1, 4) ? 0 : fill.Below(4));
-}
-
-void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kGetSelectionThunk, 0>().This<kIsChecked, 0>().This<kUpDownGetValue, 0>().This<kGetText, 1>();
-    stubs.This<kTeamRow, 1>().This<kGetCellUpDown, 2>().This<kVectorError, 0>();
-    dt::Ctl().outputArgs[kGetText] = 1;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kGetText) {
-            auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-            std::memset(s, 0, sizeof(String));
-            const std::uint32_t length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(11);
-            if (length != 0) {
-                std::uint8_t* buffer = scene::ScenePtr(kTextBuffers + 0x20 * rng.Below(4));
-                buffer[0] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Chance(1, 4) ? 0xff : 1 + rng.Below(3));
-                for (std::uint32_t k = 0; k < length; ++k) {
-                    buffer[1 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
-                }
-                buffer[1 + length] = 0;
-                s->ptr = reinterpret_cast<char*>(buffer + 1);
-                s->len = length;
-                s->res = length + rng.Below(3);
-            }
-            *eax = args[0];
-            return true;
-        }
-        if (id == kIsChecked) {
-            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 1u : 0u);
-            return true;
-        }
-        return false;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0x31cc, fill.Chance(1, 10) ? fill.Below(3) - 2 : fill.Below(6));
-        PutVector(fill, kThis + 0x31e8, kBlockA);
-        PutVector(fill, kThis + 0x3204, kBlockB);
-        std::memset(s + kThis + 0x3240, 0, sizeof(String));  // the game name: empty
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
-        const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(30)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            Original_CGameSetupDialog_ReadControls(self, nullptr);
-            return 0u;
-        });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { ours(self, nullptr); return 0u; });
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "ReadControls", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            break;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-}
-
-// Wrong: +0x31c4 from the second check box only.
-void __fastcall WrongReadControls(CGameSetupDialog* self, void* edx) {
-    CGameSetupDialog_ReadControls(self, edx);
-    auto* dialog = self;
-    dialog->ladder = dialog->by_clan;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupReadControls_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_ReadControls, 3000);
-}
-
-S3RE_TEST(GameSetupReadControls_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongReadControls, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -7,7 +7,6 @@
 #include "system/c_library.h"
 #include "system/memory.h"
 #include "msvc6/system_c.h"
-#include "msvc6/vtable_tables.h"
 #include "system/environment_variables.h"
 #include "tooling/shutdown.h"
 
@@ -203,19 +202,17 @@ bool DumpHeadersEnabled() {
 }
 
 // The world's first word, its vtable pointer, as the original's address: in
-// the direct build (S3RE_DIRECT_CALLS) the world is a real C++ object with
+// our program the world is a real C++ object with
 // the compiler's vtable, which a trace of the original can't contain. Only a
 // vtable of CGameData itself is translated (by its type, so a world with a
 // wrong one still shows; the table is searched by the low 32 bits). Unchanged otherwise (original mode included).
 std::uint32_t WorldVtable(const std::uint8_t* world) {
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     if (typeid(*reinterpret_cast<const CGameData*>(world)) == typeid(CGameData)) {
-        return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(game::vtables::kCGameData));
+        return 0x00658c18;  // raw-ok: CGameData's vtable in S3.EXE
     }
-#endif
     std::uintptr_t vtable;
     std::memcpy(&vtable, world, sizeof(vtable));
-    return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(vtable));
+    return static_cast<std::uint32_t>(vtable);
 }
 
 // The world's bytes in the trace are S3.EXE's: there its first word is a 32-bit

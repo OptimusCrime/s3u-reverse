@@ -4,7 +4,7 @@
 // that tools/check_lobby.py can drive the lobby features the original and
 // our build handle, and compare the results.
 //
-// Tooling, not a reimplementation: it runs in original mode too and only
+// Tooling, not a reimplementation: it only
 // calls the game's own code through its addresses (the lobby dialog's
 // buttons and handlers, the lobby client's calls), as a player would; it
 // reads the lobby session's and the dialog's fields for the dumps.
@@ -57,10 +57,10 @@
 //                   change functor (CLobbyDialog::OnEditActivated 0x443d10)
 //   option K        Click on the games page's option check box K (0..8,
 //                   +0x4d28 + 0x80 K), "option none" (+0x51a8) / "option
-//                   all" (+0x5228); their functor CLobbyDialog_OnOptionBox
+//                   all" (+0x5228); their functor CLobbyDialog::OnOptionBox
 //                   0x444b40 (the manager's SetOptionMask, the game
 //                   configuration's +0x68 in memory)
-//   leave           CLobbyDialog_OnLeaveButton 0x4427e0 (the manager one
+//   leave           CLobbyDialog::OnLeaveButton 0x4427e0 (the manager one
 //                   state back). No button calls it in S3.EXE: its functor
 //                   (+0x5ef0) is built by the constructor but never
 //                   attached (no SetAction to it, no other reference)
@@ -93,6 +93,7 @@
 // lists and private chat slots); "lobby-script: step N: ..." for each step
 // and "lobby-script: done" at the end.
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "system/environment_variables.h"
 #include "tooling/lobby_script.h"
@@ -108,17 +109,16 @@
 #include "game/net/lobby_client_methods.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/net/menu_shared_methods.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/create_group_dialog_methods.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_dialog_methods.h"
-#include "game/ui/lobby_manager_methods.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/static_surface_methods.h"
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
@@ -138,16 +138,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-using Thiscall0 = void(__fastcall*)(void* self, void* edx);
-using LockConstructFn = void*(__fastcall*)(void* self, void* edx, game::framework::CCriticalSection* section);
-using PlayerFromIdFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id);
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);    // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerFromId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);     // LobbyClient::CPlayer::CPlayer(id)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);    // ~CPlayer
-S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);     // ~CGroup
-
 constexpr std::uint32_t kStateLobby = 7;  // menu state of the lobby dialog
 
 // The lobby dialog (constructor 0x43e800, lobby_dialog_construct.cpp).
@@ -161,8 +151,8 @@ constexpr ButtonName kButtons[] = {
     {"private", offsetof(game::CLobbyDialog, private_chat_button)}, {"invite", offsetof(game::CLobbyDialog, private_button)},
     // OnMoveSelectionButton 0x445f90's three senders (masks 1, 2, 4)
     {"move1", offsetof(game::CLobbyDialog, previous_button)}, {"move2", offsetof(game::CLobbyDialog, next_button)}, {"move4", offsetof(game::CLobbyDialog, last_button)},
-    // the side menu (CLobbyDialog_OnZoneButton 0x4424a0: the manager's
-    // states) and the room page's create button (CLobbyDialog_CreateGroup)
+    // the side menu (CLobbyDialog::OnZoneButton 0x4424a0: the manager's
+    // states) and the room page's create button (CLobbyDialog::CreateGroup)
     {"menu1", offsetof(game::CLobbyDialog, zone_buttons[0])}, {"menu2", offsetof(game::CLobbyDialog, zone_buttons[1])}, {"menu3", offsetof(game::CLobbyDialog, zone_buttons[2])}, {"menu4", offsetof(game::CLobbyDialog, zone_buttons[3])}, {"create", offsetof(game::CLobbyDialog, create_group_button)},
     // the side menu's fifth button (OnExitButton: leaves the lobby)
     {"exit", offsetof(game::CLobbyDialog, exit_button)},
@@ -267,46 +257,46 @@ Script g_script;  // only touched by the menu thread
 
 void DumpPlayer(const char* indent, const game::lobby::Player& p) {
     S3RE_LOG("lobby-dump: %splayer %u %s %s count=%u flags50=%u at %s", indent, p.id, Quote(p.name).c_str(),
-             Quote(p.text1c).c_str(), p.clan, p.unk50, AddressText(*p.address).c_str());
+             Quote(p.text1c).c_str(), p.clan, p.unk50, AddressText(p.address).c_str());
 }
 
 void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
     const std::uint32_t* const record = &g.entry.version;
     S3RE_LOG("lobby-dump: %sgroup %u %s %s b28=%u flags=0x%x at %s guid=%s record=%s settings=%s numbers=%s", indent,
              g.id, Quote(g.name).c_str(), Quote(g.description).c_str(), g.joined, g.flags,
-             AddressText(*g.entry.address).c_str(), Hex(g.entry.guid, 16).c_str(),
+             AddressText(g.entry.address).c_str(), Hex(g.entry.guid, 16).c_str(),
              // without a record (flag 0x400) its dwords are what the heap held
              (g.flags & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(&g.player_count, 3).c_str(),
              Dwords(g.server_numbers, 6).c_str());
-    if (g.user_data->data != nullptr && g.user_data->used != 0 && g.user_data->used < kMaxDataDump) {
+    if (g.user_data.data != nullptr && g.user_data.used != 0 && g.user_data.used < kMaxDataDump) {
         S3RE_LOG("lobby-dump: %s  data=%s", indent,
-                 Hex(g.user_data->data, g.user_data->used).c_str());
+                 Hex(g.user_data.data, g.user_data.used).c_str());
     }
     if (!deep) {
         return;
     }
-    const VectorBase& ids = g.text_ids;
+    const VectorBase& ids = *g.text_ids.Plain();
     if (ids.length > 0) {
         S3RE_LOG("lobby-dump: %s  ids=%s", indent,
                  Dwords(static_cast<const std::uint32_t*>(ids.data), ids.length).c_str());
     }
-    const VectorBase& images = *g.images->Plain();
+    const VectorBase& images = *g.images.Plain();
     for (std::uint32_t i = 0; i < images.length; ++i) {
         const auto& image = Element<game::lobby::ImageDescription>(images, i, sizeof(game::lobby::ImageDescription));
         S3RE_LOG("lobby-dump: %s  image %u %u %s", indent, image.id, image.second, Quote(image.name).c_str());
     }
-    const VectorBase& players = g.players;
+    const VectorBase& players = *g.players.Plain();
     for (std::uint32_t i = 0; i < players.length; ++i) {
         DumpPlayer("  ", Element<game::lobby::Player>(players, i, kPlayerBytes));
     }
-    const VectorBase& subgroups = g.groups;
+    const VectorBase& subgroups = *g.groups.Plain();
     for (std::uint32_t i = 0; i < subgroups.length; ++i) {
         DumpGroup("  sub", Element<game::lobby::Group>(subgroups, i, kGroupBytes), false);
     }
 }
 
 void DumpSession(game::lobby::LobbySession* session) {
-    const VectorBase& chat = session->chatMessages;
+    const VectorBase& chat = *session->chatMessages.Plain();
     S3RE_LOG("lobby-dump: chat lines %u", chat.length);
     if (g_script.chatDumped > chat.length) {
         g_script.chatDumped = 0;
@@ -320,7 +310,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     // The backlog: the formatted lines (CChatMessage) the chat log gets;
     // the new ones since the last dump (it is emptied into the file when
     // the log is switched on).
-    const VectorBase& backlog = session->chatBacklog;
+    const VectorBase& backlog = *session->chatBacklog.Plain();
     S3RE_LOG("lobby-dump: chat log %s, backlog %u", session->chatLogEnabled ? "on" : "off", backlog.length);
     if (g_script.backlogDumped > backlog.length) {
         g_script.backlogDumped = 0;
@@ -331,18 +321,18 @@ void DumpSession(game::lobby::LobbySession* session) {
                  Quote(line.text).c_str());
     }
     g_script.backlogDumped = backlog.length;
-    const VectorBase& groups = session->groups;
+    const VectorBase& groups = *session->groups.Plain();
     for (std::uint32_t i = 0; i < groups.length; ++i) {
         DumpGroup("", Element<game::lobby::Group>(groups, i, kGroupBytes), true);
     }
-    const VectorBase& ignored = session->ignoredPlayers;
+    const VectorBase& ignored = *session->ignoredPlayers.Plain();
     S3RE_LOG("lobby-dump: ignored [%s]",
              Dwords(static_cast<const std::uint32_t*>(ignored.data), ignored.length).c_str());
-    const VectorBase& chats = session->privateChats;
+    const VectorBase& chats = *session->privateChats.Plain();
     for (std::uint32_t i = 0; i < chats.length; ++i) {
         const auto& c = Element<game::lobby::PrivateChat>(chats, i, kPrivateChatBytes);
-        S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner->id,
-                 Quote(c.partner->name).c_str(), c.group->id, c.flag174, c.flag175);
+        S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner.id,
+                 Quote(c.partner.name).c_str(), c.group.id, c.flag174, c.flag175);
     }
     S3RE_LOG("lobby-dump: text %d %s", static_cast<std::int32_t>(session->textId), Quote(session->text).c_str());
 }
@@ -379,12 +369,8 @@ void Dump(const game::CLobbyDialog* dialog, const char* when) {
         S3RE_LOG("lobby-dump: no session");
         return;
     }
-    session->lock->Enter();
-    S3RE_TRY {
-        DumpSession(session);
-    } S3RE_FINALLY {
-        session->lock->Leave();
-    } S3RE_END;
+    const game::GameLock locked(session->lock);
+    DumpSession(session);
 }
 
 bool LoadScript(Script& s) {
@@ -433,7 +419,7 @@ std::uint32_t SlotArgument(std::string* rest) {
 // for the selected player once its slot checks pass (0x4452df..): under the
 // shared data's lock the lobby client's OpenPrivateChat (the manager's
 // state group, CPlayer(id), 0), then the dialog's chat slot
-// (CLobbyDialog_OpenPrivateChat (id, 0): "waiting"). S3.EXE reaches it only
+// (CLobbyDialog::OpenPrivateChat (id, 0): "waiting"). S3.EXE reaches it only
 // when the third slot is in use (sic) and a player is selected (which no
 // code does, see "pick").
 void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
@@ -446,15 +432,11 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
         Element<game::lobby::Player>(*dialog->players.Plain(), static_cast<std::uint32_t>(index), kPlayerBytes).id;
     game::MenuSharedData* const shared = dialog->shared;
     game::framework::CLock lock{};
-    msvc6::ObjectBytes<game::lobby::Player> player{};
-    msvc6::ObjectBytes<game::lobby::Group> group{};
-    reinterpret_cast<LockConstructFn>(kLockConstruct)(&lock, nullptr, shared->GetLock());
-    reinterpret_cast<PlayerFromIdFn>(kPlayerFromId)(player.get(), nullptr, id);
-    shared->lobby_manager->GetStateGroup(group.get(), 0);
-    shared->lobby_client->OpenPrivateChat(group.get(), player.get(), 0);
-    reinterpret_cast<Thiscall0>(kGroupDestroy)(group.get(), nullptr);
-    reinterpret_cast<Thiscall0>(kPlayerDestroy)(player.get(), nullptr);
-    reinterpret_cast<Thiscall0>(kLockDestroy)(&lock, nullptr);
+    lock.Lock(shared->GetLock());
+    game::lobby::Player player(id);
+    const game::lobby::Group group = shared->lobby_manager->GetStateGroup(0);
+    shared->lobby_client->OpenPrivateChat(&group, &player, 0);
+    lock.Unlock();
     dialog->OpenPrivateChat(id, 0);
 }
 

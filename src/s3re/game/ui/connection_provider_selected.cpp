@@ -35,11 +35,10 @@
 // the lock (5), the local shortcut (6), the location string and its two
 // temporaries (7..9 _Tidy_free; 10 ~string when built; 11 _Tidy_free while
 // erased).
-// Known differences: the strings' allocator bytes are uninitialized frame
-// bytes in the original, ours 0.
 
+#include "game/framework/critical_section.h"
 #include "game/framework/running_session.h"
-#include "game/net/session_lists.h"
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -48,16 +47,13 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/program.h"
 #include "system/threads.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 
@@ -65,69 +61,17 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/directx_netsession.cpp
-// framework/win32_locks.cpp
-// framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
-std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_resize(watcom::VectorBase* self, void*,
-                                                                       std::uint32_t n);
-// ui/ui_group_members.cpp
 
 namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using ui::message::CopyBy;
-using ui::message::MessageForm;
-
-constexpr std::uintptr_t kSameConnection = 0x005ba970;       // CConnectionShortcut::SameConnection
-constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the containers' error hook (`ret`)
-constexpr std::uintptr_t kShortcutResize = 0x004685b0;       // WCValOrderedVector<CConnectionShortcut>::resize
-constexpr std::uintptr_t kShortcutAssign = 0x005ba9c0;       // CConnectionShortcut::operator=
-S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);      // Win32::ThrowWin32Error
 
 constexpr std::uint32_t kTextBusy = 0x900b3;  // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
-constexpr std::uint32_t kAllChars = 0xffffffffu;
-constexpr std::uint32_t kLinePulseEvent = 289;  // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::int32_t kRequestedState = 1;     // probably "close / pick a connection"
-
-watcom::VectorBase* Addr(watcom::VectorBase* p) { return p; }
-
-// The inlined WCValOrderedVector<CConnectionShortcut>::operator[](index)
-// (0x47dd1a..0x47dd72): the element's index.
-std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
-    const auto lastIndex = static_cast<std::int32_t>(list.length - 1);
-    if (index >= 0 && index <= lastIndex) {
-        return static_cast<std::uint32_t>(index);
-    }
-    watcom::VectorBase* const self = Addr(&list);
-    if (list.length != 0) {
-        const std::int32_t clamped = index < 0 ? 0 : lastIndex;
-        watcom::ErrorHook(self);
-        return static_cast<std::uint32_t>(clamped);
-    }
-    watcom::ErrorHook(self);
-    watcom::ErrorHook(self);
-    if (list.capacity == 0 &&
-        S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(self, nullptr, 1u) == 0) {
-        return 0;
-    }
-    self->Virtual().LengthChanged(0);
-    list.length = 1;
-    return 0;
-}
 
 bool IsTcpIp(framework::CConnectionShortcut& shortcut) {
     return std::memcmp(shortcut.GetServiceProvider(), g_dpspGuidTcpip.get(), 16) == 0;
@@ -140,99 +84,17 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
     self->ShowChild(flag, self->address_label);
 }
 
-// The current shortcut = a default one (states 6 / 5).
-void ResetCurrentShortcut(MenuSharedData& shared) {
-    msvc6::ObjectBytes<framework::CConnectionShortcut> local;
-    const auto* const made = local->ConstructEmpty();
-    S3RE_TRY {
-        shared.shortcut->Assign(made);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            local->Destroy();
-        }
-    } S3RE_END;
-    local->Destroy();
-}
-
-// location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
-// and the copy by string(x, 0, -1) (states 8, 9).
-void BuildLocation(String* location) {
-    const std::uint8_t allocator = 0;  // uninitialized frame bytes in the original
-    const char* const empty = texts::kEmpty.c_str();
-    if (empty == nullptr) {  // never (a static text)
-        return;
-    }
-    String text;
-    ui::message::StartEmpty(&text, allocator);
-    msvc6::String_AssignChars(&text, nullptr, empty, msvc6::detail::Length(empty));
-    S3RE_TRY {
-        String copy;
-        msvc6::String_FromSubstr(&copy, nullptr, &text, 0, kAllChars, &allocator);
-        S3RE_TRY {
-            msvc6::String_AssignSubstr(location, nullptr, &copy, 0, msvc6::detail::Npos());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&copy);
-            }
-        } S3RE_END;
-        msvc6::String_Tidy(&copy, nullptr, 1);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            ui::message::TidyFree(&text);
-        }
-    } S3RE_END;
-    msvc6::String_Tidy(&text, nullptr, 1);
-}
-
-// VERIFY(PulseEvent(lpNetToEvent->hHandle)) (0x47de22..0x47df3b).
-void PulseNetThread(MenuSharedData& shared) {
-    std::uint32_t flags = 0;  // bit 0: the location is built
-    String location;
-    void* const handle = shared.net_to_event->handle;
-    if (PulseSignal(handle) == 0) {
-        ui::message::StartEmpty(&location, 0);
-        S3RE_TRY {
-            BuildLocation(&location);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&location);
-            }
-        } S3RE_END;
-        flags = 1;
-        S3RE_TRY {
-            const std::uint32_t error = LastSystemError();
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-                texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error, &location);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING && (flags & 1) != 0) {
-                location.Destroy();
-            }
-        } S3RE_END;
-    }
-    if ((flags & 1) != 0) {  // only after ThrowWin32Error returned
-        S3RE_TRY {
-            msvc6::String_Erase(&location, nullptr, 0, msvc6::detail::Npos());
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                ui::message::TidyFree(&location);
-            }
-        } S3RE_END;
-        msvc6::String_Tidy(&location, nullptr, 1);
-    }
-}
-
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
-    const framework::CConnectionShortcut& chosen = ShortcutAt(*shared.shortcuts, static_cast<std::uint32_t>(index));
-    if (shared.shortcut->SameConnection(&chosen)) {
+    framework::CConnectionShortcut chosen = shared.shortcuts.Nearest(index);
+    if (shared.shortcut.SameConnection(chosen)) {
         return;
     }
-    const std::uint32_t element = ShortcutIndex(*shared.shortcuts->Plain(), index);
-    ShowAddressControls(self, IsTcpIp((*shared.shortcuts)[element]));
-    ResetCurrentShortcut(shared);
+    ShowAddressControls(self, IsTcpIp(chosen));
+    shared.shortcut = framework::CConnectionShortcut();
     shared.requested_state = kRequestedState;
-    PulseNetThread(shared);
+    shared.net_to_event->Pulse();
 }
 
 }  // namespace
@@ -241,180 +103,15 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // connection type is picked, shows the IP address field only for TCP/IP and
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
-void __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
-                                                              std::uintptr_t /*sender*/, std::int32_t index) {
-    if (self->shared->busy != 0) {
-        MessageForm form;
-        form.copy = CopyBy::kConstruct;
-        ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextBusy, kAnyRace, 0, form);
+void CConnectionDialog::OnProviderSelected(ui::CScreenElement*/*sender*/, std::int32_t index) {
+    if (shared->busy != 0) {
+        ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy);
         return;
     }
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
-    S3RE_TRY {
-        SelectProvider(self, index);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(shared->GetLock());
+    SelectProvider(this, index);
 }
 
-using ProviderSelectedFn = std::uint32_t(__fastcall*)(CConnectionDialog* self, void* edx, std::uint32_t sender,
-                                                      std::int32_t index);
-S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected,decltype(&CConnectionDialog_OnProviderSelected),
-          Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; as
-// connection_search_new_game.cpp): the dialog and its shared data in the
-// scene (busy now and then; the shortcut list with 1..4 elements, the index
-// -2..5 so that it gets clamped; lpNetToEvent a scene event with a null
-// handle, so PulseEvent fails and ThrowWin32Error (stubbed) is reached).
-// Recording stubs: IndexCheck, SameConnection, the error hook,
-// GetServiceProvider (DPSPGUID_TCPIP or a scene GUID), ShowChild, the
-// shortcut's constructor / operator= / destructor, ThrowWin32Error,
-// TextAddress, ShowMessageBox, the locks; any stub may throw. Compared:
-// EAX, the scene, the heap and the calls. Written in b3-part8, run in t5.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kEventHandle = 8;       // CEvent::hHandle
-
-constexpr std::size_t kAddressEdit = 0x154;   // CEditControl*
-
-constexpr std::size_t kShared = 0xc0;
-
-constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;      // CConnectionShortcut::~CConnectionShortcut
-
-constexpr std::uintptr_t kShortcutConstruct = 0x005ba300;    // CConnectionShortcut::CConnectionShortcut
-
-constexpr std::uintptr_t kShowChild = 0x00417090;            // CScreenGroup::ShowChild
-
-constexpr std::uintptr_t kGetServiceProvider = 0x005bac80;   // CConnectionShortcut::GetServiceProvider
-
-constexpr std::uintptr_t kIndexCheck = 0x004684c0;           // WCValOrderedVector<CConnectionShortcut>::IndexCheck
-
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::uint32_t kAccessViolation = 0xc0000005;
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kSharedAt = 0x800;
-constexpr std::size_t kEventAt = 0x3600;
-constexpr std::size_t kGuidAt = 0x3700;
-constexpr std::size_t kText = 0x3c00;
-constexpr std::size_t kEditAt = 0x3900;
-constexpr std::size_t kEditVbTable = 0x3980;
-constexpr std::size_t kEditElement = 0x3a00;
-
-void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kIndexCheck, 1>().This<kSameConnection, 1>().This<kErrorHook, 0>().This<kGetServiceProvider, 0>();
-    stubs.This<kShowChild, 2>().This<kShortcutConstruct, 0>().This<kShortcutAssign, 1>().This<kShortcutDestroy, 0>();
-    stubs.This<kThrowWin32Error, 3>();
-    stubs.This<ui::message::kTextAddress, 2>().This<ui::message::kShowMessageBox, 2>();
-    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>();
-    dt::Ctl().stringArgs[ui::message::kShowMessageBox] = 1;
-    // ThrowWin32Error's location string (argument 2): its contents, not its
-    // allocator byte, which the original takes from the uninitialized frame
-    // byte [esp+0x13] (0x47de3c; docs/reimplementation_notes.md, ours 0).
-    dt::Ctl().stringArgs[kThrowWin32Error] = 1u << 2;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kIndexCheck) {
-            *eax = args[0] & 3;
-        } else if (id == kSameConnection) {
-            *eax = rng.Chance(1, 4) ? 1u : 0u;
-        } else if (id == kGetServiceProvider) {
-            *eax = rng.Chance(1, 2) ? g_dpspGuidTcpip.address() : scene::SceneAt(kGuidAt);
-        } else if (id == ui::message::kTextAddress) {
-            const std::uint32_t pick = rng.Below(4);
-            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kText);
-        }
-        return true;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + kShared, scene::SceneAt(kSharedAt));
-        auto* shared = reinterpret_cast<MenuSharedData*>(s + kSharedAt);
-        shared->busy = fill.Chance(1, 5) ? 1 : 0;
-        shared->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEventAt)));
-        scene::Put32(kEventAt + kEventHandle, 0);
-        shared->shortcuts->length = 1 + fill.Below(4);
-        shared->shortcuts->data = reinterpret_cast<framework::CConnectionShortcut*>(scene::SceneAt(0x1000));
-        // The address edit: null or a scene object whose vbptr leads to its
-        // element (a random pointer only made both runs fault on it).
-        if (fill.Chance(1, 4)) {
-            scene::Put32(kThis + kAddressEdit, 0);
-        } else {
-            scene::Put32(kThis + kAddressEdit, scene::SceneAt(kEditAt));
-            dt::SceneVbPtr(kEditAt + 4, kEditVbTable, static_cast<std::int32_t>(kEditElement - (kEditAt + 4)));
-        }
-        const std::uint32_t length = fill.Below(30);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
-        }
-        s[kText + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CConnectionDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t sender = fill.Next32();
-        const auto index = static_cast<std::int32_t>(fill.Below(8)) - 2;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(4)) : -1;
-        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(10)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CConnectionDialog_OnProviderSelected(self, nullptr, sender, index);
-        });
-        const scene::Result r2 =
-            dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender, index); });
-        if (options.failAllocation >= 0 &&
-            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
-            continue;  // a failed fake allocation (see connection_search_new_game.cpp)
-        }
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "CConnectionDialog_OnProviderSelected", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            ++failures;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-}
-
-// Wrong: the address controls are always shown.
-std::uint32_t __fastcall WrongOnProviderSelected(CConnectionDialog* self, void* edx, std::uint32_t sender,
-                                                 std::int32_t index) {
-    CConnectionDialog_OnProviderSelected(self, edx, sender, index);
-    const std::uint32_t result = 0;
-    ShowAddressControls(self, true);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(ConnectionProviderSelected_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnProviderSelected), 3000);
-}
-
-S3RE_TEST(ConnectionProviderSelected_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnProviderSelected, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0047db90, CConnectionDialog::OnProviderSelected);
 
 }  // namespace s3re::game

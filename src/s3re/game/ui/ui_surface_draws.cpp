@@ -30,10 +30,7 @@
 //   CheckResult). Otherwise CScreenGroup::FillBackground 0x417460 on
 //   this-0xc (EAX: its).
 //
-// Both wrap the drawing in catch (...) { unlock; throw; }: ours through
-// msvc6::CatchAllCleanUpRethrow (the frames inside unwind first, then the
-// unlock, then the same exception goes on, as in the original; b2-part4,
-// was an SEH filter that unlocked in the search phase).
+// Both wrap the drawing in catch (...) { unlock; throw; }.
 
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
@@ -45,51 +42,20 @@
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
-#include "test/difftest.h"
-#include "test/fake_win32.h"
-#include "test/unwind_marker.h"
-
-#if S3RE_WITH_TESTS
-#include <excpt.h>
-#endif
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos,
-                                     gfx::ClipRect clip, std::uint32_t brightness);
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-// framework/directx_draw.cpp
-// framework/framework_small.cpp
-// graphics/directx_surface.cpp
-// graphics/gfx_images.cpp
-std::uint32_t __fastcall GfxDword_IsValid(s3re::game::gfx::GfxDword* self, void*);
-// graphics/graphics_helpers.cpp
-s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void*, std::uint32_t x, std::uint32_t y);
 // ui/screen_element.cpp
-gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
+gfx::CGraphicsData* Dialog_GraphicsData();
 
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
-
-constexpr std::uintptr_t kGroupDraw = 0x00417480;            // CScreenGroup::Draw (ours)
-constexpr std::uintptr_t kGroupFillBackground = 0x00417460;  // CScreenGroup::FillBackground (ours)
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;          // DirectX::CSurface::Lock (ours)
-constexpr std::uintptr_t kCheckResult = 0x005bf2e0;          // DirectX::CSurface::CheckResult (ours)
-constexpr std::uintptr_t kGraphicsData = 0x004168c0;         // Dialog::GraphicsData (ours)
-constexpr std::uintptr_t kGuiImagePointer = 0x005fac70;      // CGraphicsData::GuiImagePointer (ours)
-constexpr std::uintptr_t kDrawGuiImage = 0x005f64c0;         // GfxDword::DrawGuiImage (ours)
-constexpr std::uintptr_t kImageIsValid = 0x005f6460;         // GfxDword::IsValid (ours)
 
 constexpr std::uint32_t kOpaque = 0xff;        // DrawGuiImage's alpha
 
@@ -99,8 +65,6 @@ constexpr std::uint32_t kThumbBottom = 0x20004;
 constexpr std::int32_t kThumbCap = 8;  // the top and bottom images' height
 
 using ddraw::SurfaceDesc;
-
-using GraphicsDataFn = std::uint32_t(__stdcall*)();
 
 // The CRT's _ftol (0x61fe98): truncation through a 64-bit integer, EAX is
 // the low dword (0 for NaN and out of range).
@@ -132,7 +96,7 @@ void DrawPart(SurfaceDesc* desc, const PixelRect* clip, const PixelRect& part, s
     Intersect(&clipped, *clip, part);
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(part.left), static_cast<std::uint32_t>(part.top));
     gfx::GfxDword found{};  // GuiImagePointer's out value (unused here)
-    gfx::GfxDword* const picture = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)()->GuiImagePointer(&found, image);
+    gfx::GfxDword* const picture = Dialog_GraphicsData()->GuiImagePointer(&found, image);
     picture->DrawGuiImage(desc, point, AsClip(clipped), kOpaque);
 }
 
@@ -167,14 +131,13 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, void*, framework::CSurface* surface, const PixelRect* clip,
-                                         const PixelRect* rect) {
-    auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
-    const PixelRect thumb = ThumbRect(*bar);
-    bar->CScreenGroup::Draw(surface, clip, rect);
+std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* clip,
+                              const PixelRect* rect) {
+    const PixelRect thumb = ThumbRect(*this);
+    CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
     Lock(surface, &desc);
-    msvc6::CatchAllCleanUpRethrow([&] {
+    try {
         const PixelRect top{thumb.left, thumb.top, thumb.right,
                             Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
         DrawPart(&desc, clip, top, kThumbTop);
@@ -184,287 +147,37 @@ std::int32_t __fastcall CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, voi
         DrawPart(&desc, clip, PixelRect{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
         const std::int32_t bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
-    }, [&] { Unlock(surface, desc); });
-    return Unlock(surface, desc);
+    } catch (...) {
+        Unlock(surface, desc);
+        throw;
+    }
+    return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t __fastcall CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface,
-                                                const PixelRect* clip) {
-    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
-    const std::int32_t top = dialog->Element()->Rect()->top;
-    const std::int32_t left = dialog->Element()->Rect()->left;
+std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface,
+                                          const PixelRect* clip) {
+    const std::int32_t top = Element()->Rect()->top;
+    const std::int32_t left = Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
-    gfx::GfxDword* const image = &dialog->background;
+    gfx::GfxDword* const image = &background;
     if (static_cast<std::uint8_t>(
             image->IsValid()) == 0) {
-        return dialog->CScreenGroup::FillBackground(surface, clip);
+        return CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
-        },
-        [&] { Unlock(surface, desc); });
-    return static_cast<std::uint32_t>(Unlock(surface, desc));
-}
-
-using ScrollBarDrawFn = decltype(&CVScrollBar_Draw);
-S3RE_HOOK(0x0041e580, CVScrollBar_Draw, ScrollBarDrawFn, Original_CVScrollBar_Draw, CVScrollBar_Draw);
-using DialogFillBackgroundFn = decltype(&CDialog_FillBackground);
-S3RE_HOOK(0x00427b80, CDialog_FillBackground, DialogFillBackgroundFn, Original_CDialog_FillBackground,
-          CDialog_FillBackground);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): `this` at kThis (random bytes), the
-// surface a CSurface in the buffer with a fake COM interface (Unlock
-// recorded), every callee a recording stub except Point16 and
-// CScreenElement::Rect (ours, real: their results are dereferenced) and
-// IntersectRect. GuiImagePointer's out argument is a dead stack slot in the
-// original: its stub records only the id. One case in three makes the n-th
-// recorded call throw a game exception from a frame whose unwinding is
-// recorded too (test::ThrowUnwinding): the unlock in the catch block must
-// come after that frame unwound.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kSurfaceAt = 0x3000;
-constexpr std::size_t kIfaceAt = 0x3040;
-constexpr std::size_t kClipAt = 0x0100;
-constexpr std::size_t kRectArgAt = 0x0120;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-
-struct ThrowPlan {
-    int calls = 0;
-    int throwAt = -1;
-    bool imageValid = false;
-};
-ThrowPlan g_plan;
-int g_thrown = 0;
-
-constexpr std::uint32_t kUnwindMarker = 0xf1f1f1f1u;  // recorded when the throwing frame unwinds
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    if (g_plan.calls++ == g_plan.throwAt) {
-        test::ThrowUnwinding(
-            [] {
-                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kDDUnlock.c_str(), texts::kDialogFile.c_str(),
-                                                             1);
-            },
-            [] { kit::Record(kUnwindMarker, 0, nullptr, 0); });
-    }
-    std::uint32_t hash = call.callee * 2654435761u;
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    hash ^= hash >> 9;
-    if (call.callee == kCheckResult) {
-        return (hash & 3) == 0 ? static_cast<std::uint32_t>(ddraw::kSurfaceLost) : hash & 0xff;
-    }
-    if (call.callee == kImageIsValid) {
-        return g_plan.imageValid ? 0x101 : 0x100;  // AL 1 or 0 (picked per case)
-    }
-    return hash & 0xffff;
-}
-
-std::uint32_t __fastcall GuiImagePointerStub(std::uint32_t self, void*, std::uint32_t, std::uint32_t id) {
-    const std::uint32_t args[1] = {id};
-    return kit::Record(kGuiImagePointer, self, args, 1, false);
-}
-
-template <typename Fn>
-std::uint32_t Catching(test::Rng& r, int calls, Fn fn) {
-    g_plan = ThrowPlan{};
-    g_plan.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(static_cast<std::uint32_t>(calls))) : -1;
-    g_plan.imageValid = r.Chance(1, 2);
-    test::CaughtException caught;
-    __try {
-        return fn();
-    } __except (test::CatchGameException(GetExceptionInformation(), &caught)) {
-        ++g_thrown;
-        return 0xdead;
-    }
-}
-
-std::int32_t Coordinate(test::Rng& r) {
-    return r.Chance(1, 12) ? static_cast<std::int32_t>(r.Next32()) : r.Range(-40, 600);
-}
-
-void PutRect(test::Rng& r, std::uint8_t* b, std::size_t at) {
-    const std::int32_t left = Coordinate(r), top = Coordinate(r);
-    kit::Put(b, at, static_cast<std::uint32_t>(left));
-    kit::Put(b, at + 4, static_cast<std::uint32_t>(top));
-    kit::Put(b, at + 8, static_cast<std::uint32_t>(r.Chance(1, 8) ? Coordinate(r) : left + r.Range(0, 40)));
-    kit::Put(b, at + 12, static_cast<std::uint32_t>(r.Chance(1, 8) ? Coordinate(r) : top + r.Range(0, 400)));
-}
-
-void SetUpSurface(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kSurfaceAt + 8, kIfaceAt);
-    kit::FakeComObject(b, kIfaceAt);
-    PutRect(r, b, kClipAt);
-    PutRect(r, b, kRectArgAt);
-}
-
-// A scroll bar's element at kThis: the track, range, position and page
-// (often values whose thumb lands on .5: range 4 and an odd height).
-void SetUpScrollBar(test::Rng& r, std::uint8_t* b) {
-    SetUpSurface(r, b);
-    PutRect(r, b, kThis - 0x24);
-    const std::uint32_t pick = r.Below(8);
-    std::int32_t range = 0, position = 0, page = 0;
-    if (pick == 0) {
-        range = 0;
-    } else if (pick < 4) {
-        range = 4;
-        position = r.Range(-1, 5);
-        page = r.Range(0, 5);
-        const std::int32_t top = r.Range(0, 300);
-        kit::Put(b, kThis - 0x20, static_cast<std::uint32_t>(top));
-        kit::Put(b, kThis - 0x18, static_cast<std::uint32_t>(top + 2 * r.Range(0, 60) + 1));
-    } else if (pick < 7) {
-        range = r.Range(1, 200);
-        position = r.Range(-5, range + 5);
-        page = r.Range(-3, range + 5);
-    } else {
-        range = static_cast<std::int32_t>(r.Next32());
-        position = static_cast<std::int32_t>(r.Next32());
-        page = static_cast<std::int32_t>(r.Next32());
-        if (range == 0) {
-            range = 1;
-        }
-    }
-    kit::Put(b, kThis - 0x14, static_cast<std::uint32_t>(range));
-    kit::Put(b, kThis - 0x10, static_cast<std::uint32_t>(position));
-    kit::Put(b, kThis - 0x0c, static_cast<std::uint32_t>(page));
-    kit::VbPtr(b, kThis - 0x2f0, 0x2f0, 3);
-}
-
-// A dialog's element at kThis: the vbptr (at this-0xc0) back to it, its rect.
-void SetUpDialog(test::Rng& r, std::uint8_t* b) {
-    SetUpSurface(r, b);
-    kit::VbPtr(b, kThis - 0xc0, 0xc0, 3);
-    PutRect(r, b, kThis + 8);
-}
-
-struct Members {
-    ScrollBarDrawFn draw = &CVScrollBar_Draw;
-    DialogFillBackgroundFn fill = &CDialog_FillBackground;
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, const Members& original, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kGroupDraw, 3>()
-        .This<kGroupFillBackground, 2>()
-        .This<kSurfaceLock, 3>()
-        .This<kCheckResult, 2>()
-        .Std<kGraphicsData, 0>()
-        .This<kDrawGuiImage, 7>()
-        .This<kImageIsValid, 0>();
-    test::ScopedJump guiImage(kGuiImagePointer, reinterpret_cast<const void*>(&GuiImagePointerStub));
-    auto draw = [](ScrollBarDrawFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            return Catching(r, 9, [&] {
-                return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(base + kThis), nullptr,
-                                                     reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
-                                                     reinterpret_cast<const PixelRect*>(base + kClipAt),
-                                                     reinterpret_cast<const PixelRect*>(base + kRectArgAt)));
-            });
-        };
-    };
-    kit::Compare(ctx, "CVScrollBar::Draw", cases, &SetUpScrollBar, draw(original.draw), draw(ours.draw),
-                 0xffffffffu, &Effect);
-    auto fill = [](DialogFillBackgroundFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            return Catching(r, 4, [&] {
-                return fn(reinterpret_cast<ui::ElementThis<ui::CDialog>*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurfaceAt),
-                          reinterpret_cast<const PixelRect*>(base + kClipAt));
-            });
-        };
-    };
-    kit::Compare(ctx, "CDialog::FillBackground", cases, &SetUpDialog, fill(original.fill), fill(ours.fill),
-                 0xffffffffu, &Effect);
-}
-
-// A track one pixel shorter.
-std::int32_t __fastcall WrongDraw(ui::ElementThis<CVScrollBar>* self, void* edx, framework::CSurface* surface, const PixelRect* clip,
-                                  const PixelRect* rect) {
-    ui::ObjectFromElement<CVScrollBar>(self)->track.bottom -= 1;
-    const std::int32_t result = CVScrollBar_Draw(self, edx, surface, clip, rect);
-    ui::ObjectFromElement<CVScrollBar>(self)->track.bottom += 1;
-    return result;
-}
-
-// Draws the image even when it is not valid.
-std::uint32_t __fastcall WrongFill(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const PixelRect* clip) {
-    SurfaceDesc desc;
-    Lock(surface, &desc);
-    ui::ObjectFromElement<ui::CDialog>(self)->background.DrawGuiImage(&desc, gfx::Point16{}, AsClip(*clip), kOpaque);
-    return static_cast<std::uint32_t>(Unlock(surface, desc));
-}
-
-// Wrong (the old version): the catch (...)'s unlock in an SEH filter, i.e.
-// before the throwing frame unwinds.
-int UnlockInFilter(framework::CSurface* surface, const SurfaceDesc* desc) {
-    Unlock(surface, *desc);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-std::uint32_t __fastcall WrongFillFilterOrder(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const PixelRect* clip) {
-    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
-    const std::int32_t top = dialog->Element()->Rect()->top;
-    const std::int32_t left = dialog->Element()->Rect()->left;
-    const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
-    gfx::GfxDword* const image = &dialog->background;
-    if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
-        return dialog->CScreenGroup::FillBackground(surface, clip);
-    }
-    SurfaceDesc desc;
-    Lock(surface, &desc);
-    __try {
+    try {
         image->DrawGuiImage(&desc, point, AsClip(*clip), kOpaque);
-    } __except (UnlockInFilter(surface, &desc)) {
+    } catch (...) {
+        Unlock(surface, desc);
+        throw;
     }
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
-Members OriginalMembers() {
-    Members original;
-    original.draw = Original_CVScrollBar_Draw;
-    original.fill = Original_CDialog_FillBackground;
-    return original;
-}
-
-}  // namespace
-
-S3RE_TEST(UiSurfaceDraws_MatchOriginal) {
-    g_thrown = 0;
-    CompareAll(ctx, Members{}, OriginalMembers(), 2000);
-    S3RE_EXPECT(g_thrown > 500);  // the catch (...) blocks ran
-}
-
-S3RE_TEST(UiSurfaceDraws_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 3; ++k) {
-        Members wrong;
-        if (k == 0) {
-            wrong.draw = &WrongDraw;
-        } else if (k == 1) {
-            wrong.fill = &WrongFill;
-        } else {
-            wrong.fill = &WrongFillFilterOrder;  // only the unlock's order differs
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, OriginalMembers(), 300);
-        if (probe.failures() == 0) {
-            ctx.Fail(__FILE__, __LINE__, "  wrong draw %d not caught", k);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0041e580, CVScrollBar::Draw);
+S3RE_METHOD(0x00427b80, ui::CDialog::FillBackground);
 
 }  // namespace s3re::game

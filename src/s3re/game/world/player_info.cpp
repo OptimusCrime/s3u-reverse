@@ -27,10 +27,6 @@
 //
 // Status: verified (in-process test; emulator spec with the setups, lobby
 // names and texts probed, wip/logic-r4).
-//
-// Known difference: the local strings' allocator bytes are uninitialized
-// stack bytes of the original's frame; ours are 0 (the strings are freed
-// in the function, docs/reimplementation_notes.md case b).
 
 #include "game/call.h"
 #include "game/globals.h"
@@ -42,23 +38,15 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacement called here (S3RE_CALL, game/call.h; msvc6/string.cpp).
-String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// world/player_queries.cpp
-// graphics/graphics_helpers.cpp
-// ui/game_settings_players.cpp
 
 namespace {
 
@@ -72,13 +60,12 @@ constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
 
-
 std::uint32_t Npos() {
     return g_stringNpos;
 }
 
 void AssignString(String* name, const String* from) {
-    name->AssignSubstr(from, 0, Npos());
+    *name = *from;
 }
 
 // std::string::operator=(const char*) as inlined here: a null text assigns
@@ -88,12 +75,8 @@ void AssignText(String* name, const char* text) {
         name->AssignChars(texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
         return;
     }
-    String local{};
-    local.Tidy(0);
-    local.AssignChars(text,
-                                                             static_cast<std::uint32_t>(std::strlen(text)));
+    String local = text;
     AssignString(name, &local);
-    local.Tidy(1);
 }
 
 // ~std::string as compiled here: erase(0, npos), then _Tidy(true).
@@ -143,14 +126,12 @@ void SetName(String* name, std::uint32_t player) {
 
 }  // namespace
 
-void __fastcall CGameData_InitPlayerInfo(CGameData* world, void* edx);
-using WorldFn = decltype(&CGameData_InitPlayerInfo);
-S3RE_HOOK(0x004fd0d0, CGameData_InitPlayerInfo, WorldFn, Original_CGameData_InitPlayerInfo, CGameData_InitPlayerInfo);
+S3RE_METHOD(0x004fd0d0, CGameData::InitPlayerInfo);
 
 // Purpose: Fills the table of player names and values that the statistics
 // and the end-of-game screen show (human, lobby or computer names), and
 // counts the players taking part.
-void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*) {
+void CGameData::InitPlayerInfo() {
     g_activePlayerCount = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];
@@ -158,14 +139,14 @@ void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*) {
         info.rank = 0;
         AssignText(&info.name, texts::kEmpty.c_str());
         SetName(&info.name, p);
-        layout::Player& player = world->players[p];
+        layout::Player& player = players[p];
         info.stats.team = player.team;
         info.stats.player = static_cast<std::int32_t>(p);
         for (std::int32_t* counter = &info.stats.score; counter <= &info.stats.kills; ++counter) {
             *counter = 0;
         }
         if (player.active != 0) {
-            world->LogPlayerLandResources(p);
+            LogPlayerLandResources(p);
             player.chat_recipient = 1;
             g_activePlayerCount = g_activePlayerCount + 1;
         } else {

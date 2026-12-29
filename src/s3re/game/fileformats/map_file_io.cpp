@@ -70,8 +70,7 @@
 
 #include "game/debug_log.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
@@ -79,23 +78,12 @@
 #include <cstring>
 #include <new>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-struct SkipNonTempBase;
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-fileformats::CMapFileStream* __fastcall CMapFileStream_Construct(fileformats::CMapFileStream* self, void*,
-                                                                 std::uint32_t rethrow);    // map_file_stream.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);           // framework/win32_errors.cpp
-void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // below
+// Our replacements called here.
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);           // framework/win32_errors.cpp
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -118,9 +106,6 @@ void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end,
 }  // namespace fileformats
 
 namespace {
-
-constexpr std::uintptr_t kStreamConstruct = 0x004a55e0;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
 
 constexpr std::int32_t kWriteChunkLine = 494;          // 0x1ee
 constexpr std::int32_t kWriteChunkWithTailLine = 529;  // 0x211
@@ -186,8 +171,8 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
 std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
     auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (buffer == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(),
-                                                             line);
+        Win32_ThrowOutOfMemory(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(),
+                               line);
     }
     return buffer;
 }
@@ -197,61 +182,38 @@ std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
 namespace fileformats {
 
 // The constructor (0x4a5a70).
-CMapFile::CMapFile(std::uint32_t rethrow) {
-    S3RE_ORIGINAL_VTABLE(this, kCMapFile);
-    memory_only = 0;
-    open = 0;
-    S3RE_CALL(kStreamConstruct, CMapFileStream_Construct)(&stream, nullptr, rethrow);
-    path.allocator = static_cast<std::uint8_t>(rethrow);  // the argument's stack slot
-    path.ptr = nullptr;
-    path.len = 0;
-    path.res = 0;
-    ::new (chunks.get()) ChunkDict(kDictProbability, kDictMaxLevels);
-    ::new (references.get()) ReferenceDict(kDictProbability, kDictMaxLevels);
-    checksum = 0;
+CMapFile::CMapFile(std::uint32_t rethrow)
+    : memory_only(0),
+      open(0),
+      stream(rethrow),
+      chunks(kDictProbability, kDictMaxLevels),
+      references(kDictProbability, kDictMaxLevels),
+      checksum(0) {
 }
 
 // The destructor (0x4a5b50).
 CMapFile::~CMapFile() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCMapFile);
     if (open != 0) {
-        // Through its S3.EXE address (our Close, hooked there).
         Close();
     }
-    watcom::DestroyInPlace(references.get());  // 0x4a5b8d..0x4a5bb7
-    watcom::DestroyInPlace(chunks.get());      // 0x4a5bbd..0x4a5be4
-    msvc6::String_Destroy(&path, nullptr);
-    stream.file->Destroy();
 }
 
 }  // namespace fileformats
 
-// Purpose: sets up an empty map or savegame file object (the menus and the
-// savegame code create one before opening a file).
-CMapFile* __fastcall CMapFile_Construct(CMapFile* self, void* /*edx*/, std::uint32_t rethrow) {
-    return ::new (self) CMapFile(rethrow);
-}
-
-// Purpose: destroys a map or savegame file object (closing the file if it
-// is still open); every CMapFile ends here.
-void __fastcall CMapFile_Destruct(CMapFile* self, void* /*edx*/) {
-    self->CMapFile::~CMapFile();
-}
-
 // Purpose: opens a map or savegame for reading (checking its file type and
 // checksum) or creates a savegame for writing.
-void __fastcall CMapFile_Open(CMapFile* self, void* /*edx*/, const msvc6::String* path, std::uint32_t mode) {
-    self->path.AssignSubstr(path, 0, msvc6::detail::Npos());
-    self->open = 1;
-    self->mode = mode;
-    CMapFileStream* stream = &self->stream;
+void fileformats::CMapFile::Open(const msvc6::String* path, std::uint32_t mode) {
+    this->path = *path;
+    open = 1;
+    this->mode = mode;
+    CMapFileStream* stream = &this->stream;
     if ((mode & fileformats::kOpenRead) != 0) {
         stream->Open(path, mode);
-        StreamRead(stream, &self->checksum, 4);
+        StreamRead(stream, &checksum, 4);
         std::uint32_t fileType = 0;  // the original's is uninitialized (see the file header)
         StreamRead(stream, &fileType, 4);
         if (fileType != fileformats::kFileTypeMap && fileType != fileformats::kFileTypeSaveGame) {
-            GameDebugLog(texts::kInvalidFileType, fileType, fileformats::kFileTypeSaveGame);
+            DebugLog(texts::kInvalidFileType, fileType, fileformats::kFileTypeSaveGame);
             StreamClose(stream);
             SetStreamError(stream, kInvalidArgument);
         }
@@ -260,7 +222,7 @@ void __fastcall CMapFile_Open(CMapFile* self, void* /*edx*/, const msvc6::String
         }
         static_assert(kChecksumBlock % 4 == 0);
         std::uint32_t buffer[kChecksumBlock / 4] = {};  // the original's holds stack leftovers
-        if (ChecksumFile(stream, buffer) != self->checksum) {
+        if (ChecksumFile(stream, buffer) != checksum) {
             StreamClose(stream);
             SetStreamError(stream, kInvalidArgument);
         }
@@ -269,91 +231,82 @@ void __fastcall CMapFile_Open(CMapFile* self, void* /*edx*/, const msvc6::String
     if ((mode & fileformats::kOpenWrite) != 0) {
         stream->Open(path, kStreamModeReadWrite);
         const std::uint32_t fileType = fileformats::kFileTypeSaveGame;
-        StreamWrite(stream, &self->checksum, 4);
+        StreamWrite(stream, &checksum, 4);
         StreamWrite(stream, &fileType, 4);
     }
 }
 
 // Purpose: closes a map or savegame file: drops the cached chunks and, for
 // a savegame being written, stores its checksum.
-void __fastcall CMapFile_Close(CMapFile* self, void* /*edx*/) {
+void fileformats::CMapFile::Close() {
     // 0x4a5f94..0x4a5fc9: free every cached chunk buffer (node value).
-    for (const watcom::SkipLinks* node = self->chunks->header->next[0]; node != nullptr; node = node->next[0]) {
+    for (const watcom::SkipLinks* node = chunks.header->next[0]; node != nullptr; node = node->next[0]) {
         msvc6::GameOperatorDelete(fileformats::ChunkDict::Node::Of(node)->pair.value);
     }
-    self->chunks->Clear();
-    self->references->Clear();
-    if (self->mode == fileformats::kOpenWrite) {
+    chunks.Clear();
+    references.Clear();
+    if (mode == fileformats::kOpenWrite) {
         std::uint32_t buffer[kChecksumBlock / 4] = {};
-        const std::uint32_t checksum = ChecksumFile(&self->stream, buffer);
-        StreamWrite(&self->stream, &checksum, 4);
+        const std::uint32_t checksum = ChecksumFile(&stream, buffer);
+        StreamWrite(&stream, &checksum, 4);
     }
-    StreamClose(&self->stream);
-    self->memory_only = 0;
-    self->checksum = 0;
-    self->open = 0;
+    StreamClose(&stream);
+    memory_only = 0;
+    this->checksum = 0;
+    open = 0;
 }
 
 // Purpose: appends a chunk the caller built (header included) to a
 // savegame being written.
-void __fastcall CMapFile_WriteChunk(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t /*subIndex*/,
-                                    const ChunkHeader* chunk) {
+void fileformats::CMapFile::WriteChunk(std::uint32_t type, std::uint32_t /*subIndex*/,
+                                       const ChunkHeader* chunk) {
     const std::uint32_t size = chunk->size;
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkLine);
     std::memcpy(buffer, chunk, size);
     fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
-    StreamSeek(&self->stream, 0, kSeekFromEnd);
-    StreamWrite(&self->stream, buffer, size);
+    StreamSeek(&stream, 0, kSeekFromEnd);
+    StreamWrite(&stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
 
 // Purpose: appends a chunk made of a header part and a separate tail
 // (probably for chunks whose last part lives elsewhere) to a savegame.
-void __fastcall CMapFile_WriteChunkWithTail(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                            std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
-                                            std::uint32_t tailSize, const std::uint8_t* tail) {
+void fileformats::CMapFile::WriteChunkWithTail(std::uint32_t type,
+                                               std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
+                                               std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
-    StreamSeek(&self->stream, 0, kSeekFromEnd);
+    StreamSeek(&stream, 0, kSeekFromEnd);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkWithTailLine);
     const std::uint32_t head = size - tailSize;
     std::memcpy(buffer, chunk, head);
     std::memcpy(buffer + head, tail, tailSize);
     fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
-    StreamWrite(&self->stream, buffer, size);
+    StreamWrite(&stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
 
 // Purpose: appends raw data as a chunk to a savegame (the tile rows and
 // the computer players' state are saved this way).
-void __fastcall CMapFile_WriteChunkData(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t subIndex,
-                                        std::uint32_t size, const std::uint8_t* data) {
+void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t subIndex,
+                                           std::uint32_t size, const std::uint8_t* data) {
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex),
                              size + static_cast<std::uint32_t>(sizeof(ChunkHeader))};
-    StreamSeek(&self->stream, 0, kSeekFromEnd);
-    StreamWrite(&self->stream, &header.key, 4);
-    StreamWrite(&self->stream, &header.size, 4);
+    StreamSeek(&stream, 0, kSeekFromEnd);
+    StreamWrite(&stream, &header.key, 4);
+    StreamWrite(&stream, &header.size, 4);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkDataLine);
     std::memcpy(buffer, data, size);
     fileformats::EncodeChunkData(buffer, 0, size, static_cast<std::uint8_t>(type), kDataEncodeCounter);
-    StreamWrite(&self->stream, buffer, size);
+    StreamWrite(&stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
 
-using CloseFn = void(__fastcall*)(CMapFile* self, void* edx);
-
-using ConstructFn = decltype(&CMapFile_Construct);
-S3RE_HOOK(0x004a5a70, CMapFile_Construct, ConstructFn, Original_CMapFile_Construct, CMapFile_Construct);
-using OpenFn = decltype(&CMapFile_Open);
-S3RE_HOOK(0x004a5c80, CMapFile_Open, OpenFn, Original_CMapFile_Open, CMapFile_Open);
-S3RE_HOOK(0x004a5b50, CMapFile_Destruct, decltype(&CMapFile_Destruct), Original_CMapFile_Destruct, CMapFile_Destruct);
-S3RE_HOOK(0x004a5f40, CMapFile_Close, decltype(&CMapFile_Close), Original_CMapFile_Close, CMapFile_Close);
-using WriteChunkFn = decltype(&CMapFile_WriteChunk);
-S3RE_HOOK(0x004a6540, CMapFile_WriteChunk, WriteChunkFn, Original_CMapFile_WriteChunk, CMapFile_WriteChunk);
-using WriteChunkWithTailFn = decltype(&CMapFile_WriteChunkWithTail);
-S3RE_HOOK(0x004a6600, CMapFile_WriteChunkWithTail, WriteChunkWithTailFn, Original_CMapFile_WriteChunkWithTail,
-          CMapFile_WriteChunkWithTail);
-using WriteChunkDataFn = decltype(&CMapFile_WriteChunkData);
-S3RE_HOOK(0x004a66d0, CMapFile_WriteChunkData, WriteChunkDataFn, Original_CMapFile_WriteChunkData,
-          CMapFile_WriteChunkData);
+S3RE_METHOD(0x004a5a70, fileformats::CMapFile::CMapFile);
+S3RE_METHOD(0x004a5c80, fileformats::CMapFile::Open);
+S3RE_METHOD(0x004a5b50, fileformats::CMapFile::~CMapFile);
+S3RE_METHOD(0x004a5f40, fileformats::CMapFile::Close);
+S3RE_METHOD(0x004a6540, fileformats::CMapFile::WriteChunk);
+S3RE_METHOD(0x004a6600, fileformats::CMapFile::WriteChunkWithTail);
+S3RE_METHOD(0x004a66d0, fileformats::CMapFile::WriteChunkData);
 
 }  // namespace s3re::game

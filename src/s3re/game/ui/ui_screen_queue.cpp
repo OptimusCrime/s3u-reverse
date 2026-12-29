@@ -27,34 +27,26 @@
 #include "watcom/isv_slist.h"
 #include "game/call.h"
 #include "game/ui/ui_message.h"
-#include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 struct IsvSList;
 struct SLink;
-// watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
-constexpr std::uintptr_t kHasQueuedMessages = 0x00417f50;  // CScreen::HasQueuedMessages (ours)
-constexpr std::uintptr_t kListGet = 0x0060b500;            // WCIsvSListBase::get(index)
-constexpr std::uintptr_t kElementOnMessage = 0x00415850;   // CScreenElement::OnMessage (ours)
-
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -90,230 +82,64 @@ std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
 
 }  // namespace
 
-using ProcessFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using PopModalFn = std::uint32_t(__fastcall*)(ui::CScreenGroup* self, void* edx, std::uint32_t child);
-
 // Purpose: Handles one message the screen's elements posted (one per call
 // from the UI loop).
-void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
+void ui::CScreen::ProcessQueuedMessage() {
     const std::uint32_t queued =
-        self->HasQueuedMessages();
+        HasQueuedMessages();
     if (static_cast<std::uint8_t>(queued) == 0) {
         return;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
-    TakeMessage(*self->messages.get(), message);
-    Dispatch(self->Element(), message);
+    TakeMessage(this->messages, message);
+    Dispatch(Element(), message);
 }
 
 // Purpose: A screen's message handler: first the messages its elements
 // posted, then the new one.
-std::uintptr_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
-    ui::CScreen* const screen = ui::ObjectFromElement(self);  // the element place - 0x98
+std::uint32_t ui::CScreen::OnMessage(Message message) {
     std::uint32_t result = 0;
-    while (HasQueued(screen) != 0) {
+    while (HasQueued(this) != 0) {
         Message queued = message;  // a null link hands over the argument
-        TakeMessage(*screen->messages.get(), queued);
-        result = Dispatch(screen->Element(), queued);
+        TakeMessage(this->messages, queued);
+        result = Dispatch(Element(), queued);
     }
-    result = Dispatch(screen->Element(), message);
-    return result;
+    result = Dispatch(Element(), message);
+    return static_cast<std::uint32_t>(result);
 }
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
 // focus saved by PushModal and removes the child if PushModal added it.
-void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
+void ui::CScreenGroup::PopModal(s3re::game::ui::CScreenElement* child) {
     ui::CScreenElement* captured = nullptr;
-    if (watcom::SLink* const link = TakeFirst(*self->saved_captured.get()); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(this->saved_captured); link != nullptr) {
         captured = static_cast<ui::CScreenElement*>(link->element);
-        DeleteLink(*self->saved_captured.get(), link);
+        DeleteLink(this->saved_captured, link);
     }
-    self->captured = captured;
+    this->captured = captured;
 
-    if (watcom::SLink* const link = TakeFirst(*self->saved_added.get()); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(this->saved_added); link != nullptr) {
         const auto added = static_cast<std::uint8_t>(link->data);
-        DeleteLink(*self->saved_added.get(), link);
+        DeleteLink(this->saved_added, link);
         if (added != 0) {
-            self->RemoveChild(child);
+            RemoveChild(child);
         }
     }
 
-    watcom::SLink* const link = TakeFirst(*self->saved_focus.get());
+    watcom::SLink* const link = TakeFirst(this->saved_focus);
     if (link == nullptr) {
         return;
     }
     auto* const focus = static_cast<ui::CScreenElement*>(link->element);
-    DeleteLink(*self->saved_focus.get(), link);
+    DeleteLink(this->saved_focus, link);
     if (focus == nullptr) {
         return;
     }
     focus->SetFocus(nullptr);
 }
 
-S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, decltype(&CScreen_ProcessQueuedMessage), Original_CScreen_ProcessQueuedMessage,
-          CScreen_ProcessQueuedMessage);
-using OnMessageFn = decltype(&CScreen_OnMessage);
-S3RE_HOOK(0x00417e70, CScreen_OnMessage, OnMessageFn, Original_CScreen_OnMessage, CScreen_OnMessage);
-S3RE_HOOK(0x00417a30, CScreenGroup_PopModal,decltype(&CScreenGroup_PopModal), Original_CScreenGroup_PopModal, CScreenGroup_PopModal);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h)
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::int32_t kGroupSavedAdded = 0x64;          // bools: the child was added by PushModal
-
-constexpr std::int32_t kGroupSavedFocus = 0x4c;
-
-constexpr std::int32_t kGroupSavedCaptured = 0x34;
-
-constexpr std::int32_t kGroupCaptured = 0x30;
-
-constexpr std::int32_t kScreenQueue = 0x7c;              // from the screen
-
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: Watcom list links and fields before a virtual base
-    return *reinterpret_cast<T*>(self + offset);
-}
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kLinks = 0x2c00;
-int g_queued = 0;  // HasQueuedMessages answers true this many more times
-
-// get(0): a link in the buffer (or 0 now and then, except for the screen
-// queue after HasQueuedMessages); HasQueuedMessages: g_queued; the rest a hash.
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t hash = call.callee * 2654435761u + static_cast<std::uint32_t>(g_queued);
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        hash = (hash ^ call.args[i]) * 16777619u;
-    }
-    hash ^= call.self * 7;
-    if (call.callee == kHasQueuedMessages) {
-        return (hash & 0xffffff00u) | (g_queued-- > 0 ? 1u : 0u);
-    }
-    if (call.callee == kListGet) {
-        return hash % 4 == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kLinks + 0x20 * (hash % 8));
-    }
-    return hash ^ (hash >> 11);
-}
-
-// Screen-queue variant: get(0) never 0 (the uninitialized message).
-std::uint32_t QueueEffect(const kit::Call& call, const std::uint32_t* raw) {
-    if (call.callee == kListGet) {
-        return static_cast<std::uint32_t>(kit::Current().base + kLinks + 0x20 * ((call.self + g_queued) % 8));
-    }
-    return Effect(call, raw);
-}
-
-struct Members {
-    ProcessFn process = test::AnyFunction(&CScreen_ProcessQueuedMessage);
-    OnMessageFn onMessage = &CScreen_OnMessage;
-    PopModalFn popModal = test::AnyFunction(&CScreenGroup_PopModal);
-};
-
-Message RandomMessage(test::Rng& r) {
-    Message m{};
-    for (auto& w : ui::MessageWords(m)) {
-        w = r.Next32();
-    }
-    return m;
-}
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kHasQueuedMessages, 0>().This<kListGet, 1>().This<kElementOnMessage, 5>();
-    // The queue's and the link's vtables are fake ones; the screen's element
-    // behind its vbptr (+4).
-    auto screen = [](test::Rng& r, std::uint8_t* b) {
-        kit::VbPtr(b, kThis + 4, 0x100, 0);
-        kit::FakeObject(b, kThis + kScreenQueue);
-        g_queued = static_cast<int>(r.Below(4));
-    };
-    kit::Compare(
-        ctx, "ProcessQueuedMessage", cases, screen,
-        [](std::uintptr_t base, test::Rng&) { return Original_CScreen_ProcessQueuedMessage(reinterpret_cast<game::ui::CScreen*>(base + kThis), nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours.process(base + kThis, nullptr); }, 0xffffffffu,
-        &QueueEffect);
-    // OnMessage: `this` = the element part; the screen 0x98 before it.
-    auto element = [](test::Rng& r, std::uint8_t* b) {
-        kit::VbPtr(b, kThis - 0x98 + 4, 0x100, 0);
-        kit::FakeObject(b, kThis - 0x98 + kScreenQueue);
-        g_queued = static_cast<int>(r.Below(4));
-    };
-    kit::Compare(
-        ctx, "ScreenOnMessage", cases, element,
-        [](std::uintptr_t base, test::Rng& r) {
-            return Original_CScreen_OnMessage(test::AnyPointer(base + kThis), nullptr, RandomMessage(r));
-        },
-        [&](std::uintptr_t base, test::Rng& r) { return ours.onMessage(test::AnyPointer(base + kThis), nullptr, RandomMessage(r)); },
-        0xffffffffu, &Effect);
-    // PopModal: the group and its three lists with fake vtables; the links'
-    // values random (sometimes 0); a saved focus element at 0x2400.
-    auto group = [](test::Rng& r, std::uint8_t* b) {
-        kit::FakeObject(b, kThis);
-        for (std::int32_t list : {kGroupSavedCaptured, kGroupSavedFocus, kGroupSavedAdded}) {
-            kit::FakeObject(b, kThis + list);
-        }
-        // The values: 0 or a focus element (at 0x2400 or 0x2501, so the
-        // bool list's byte is 0 or 1).
-        kit::FakeObject(b, 0x2400);
-        kit::FakeObject(b, 0x2501);
-        for (int k = 0; k < 8; ++k) {
-            const std::size_t value = kLinks + 0x20 * k + 4;
-            switch (r.Below(3)) {
-            case 0: kit::Put(b, value, 0); break;
-            case 1: kit::Link(b, value, 0x2400); break;
-            default: kit::Link(b, value, 0x2501); break;
-            }
-        }
-    };
-    kit::Compare(
-        ctx, "PopModal", cases, group,
-        [](std::uintptr_t base, test::Rng& r) { return Original_CScreenGroup_PopModal(test::AnyPointer(reinterpret_cast<ui::CScreenGroup*>(base + kThis)), nullptr, reinterpret_cast<s3re::game::ui::CScreenElement*>(r.Next32())); },
-        [&](std::uintptr_t base, test::Rng& r) { return ours.popModal(test::AnyPointer(base + kThis), nullptr, r.Next32()); },
-        0xffffffffu, &Effect);
-}
-
-std::uint32_t __fastcall WrongOnMessage(ui::ElementThis<ui::CScreen>* self, void* edx, Message message) {
-    ui::CScreen* const screen = ui::ObjectFromElement(self);
-    if (HasQueued(screen) != 0) {  // only one queued message
-        Message queued = message;
-        TakeMessage(*screen->messages.get(), queued);
-        Dispatch(screen->Element(), queued);
-    }
-    (void)edx;
-    return Dispatch(screen->Element(), message);
-}
-std::uint32_t __fastcall WrongPopModal(std::uintptr_t self, void* edx, s3re::game::ui::CScreenElement* child) {
-    CScreenGroup_PopModal(test::AnyPointer(self), edx, child);
-    const std::uint32_t result = 0;
-    Field<std::uint32_t>(self, kGroupCaptured) = 0;  // the capture not restored
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(UiScreenQueue_MatchOriginal) {
-    CompareAll(ctx, Members{}, 500);
-}
-
-S3RE_TEST(UiScreenQueue_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        Members wrong;
-        if (k == 0) {
-            wrong.onMessage = test::AnyFunction(&WrongOnMessage);
-        } else {
-            wrong.popModal = test::AnyFunction(&WrongPopModal);
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 200);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00417df0, ui::CScreen::ProcessQueuedMessage);
+S3RE_METHOD(0x00417e70, ui::CScreen::OnMessage);
+S3RE_METHOD(0x00417a30, ui::CScreenGroup::PopModal);
 
 }  // namespace s3re::game

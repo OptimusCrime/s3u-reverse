@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
-std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(s3re::game::framework::CWin32Waitable* self, void* edx, void* other);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CWin32Waitable* CWin32Waitable::Construct(void* handle, std::uint32_t b) {
-    return S3RE_CALL(0x0060bf50, s3re::game::Win32_CWin32Waitable_Construct)(this, nullptr, handle, b);
-}
-__forceinline std::uint32_t CWin32Waitable::IsSame(void* other) {
-    return S3RE_CALL(0x0060c500, s3re::game::Win32_CWin32Waitable_IsSame)(this, nullptr, other);
-}
 
 }  // namespace s3re::game::framework

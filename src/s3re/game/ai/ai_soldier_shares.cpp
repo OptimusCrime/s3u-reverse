@@ -20,10 +20,7 @@
 #include "game/layout.h"
 #include "game/tables.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -35,12 +32,11 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+// Our replacements called here.
+void AI_SendChangeToolSettings(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
 
 namespace {
 
-constexpr std::uintptr_t kSendChangeToolSettings = 0x0058e740;  // fastcall (player*, area*; kind*, up*)
 constexpr std::uint8_t kNoStage = 0xff;
 constexpr std::size_t kShares = 3;
 constexpr std::int32_t kShareStep = 5;  // one command moves a share by 5
@@ -64,17 +60,14 @@ std::int32_t NewStage(std::uint16_t population, std::uint8_t current) {
 
 }  // namespace
 
-void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* edx);
-using AdjustFn = decltype(&T_ECONOMY_AGENT_AdjustSoldierShares);
-S3RE_HOOK(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares, AdjustFn, Original_T_ECONOMY_AGENT_AdjustSoldierShares,
-          T_ECONOMY_AGENT_AdjustSoldierShares);
+S3RE_METHOD(0x0056a840, ai::EconomyAgent::AdjustSoldierShares);
 
 // Purpose: The economy agent's weapon split: as the area's population grows
 // through the stages, the computer player sends ChangeToolSettings commands
 // that move the area's three weapon shares towards the stage's split.
-void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*edx*/) {
+void ai::EconomyAgent::AdjustSoldierShares() {
     AiAreaNode* data = g_aiPlayerData;
-    const std::int32_t stage = NewStage(self->population, data->value.share_stage);
+    const std::int32_t stage = NewStage(population, data->value.share_stage);
     if (stage < 0) {
         return;
     }
@@ -82,7 +75,7 @@ void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*
     const std::uint8_t* targets = g_aiWeaponShares[g_aiPlayerData.get()->value.share_stage];
     for (std::size_t k = 0; k < kShares; ++k) {
         // The area is not range-checked (the original's address arithmetic).
-        const layout::Area* area = g_aiWorld.get()->areas + self->area;
+        const layout::Area* area = g_aiWorld.get()->areas + this->area;
         const std::uint8_t current = area->settings_extra[k];
         if (current == targets[k]) {
             continue;
@@ -91,105 +84,9 @@ void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*
         std::uint8_t up = steps > 0 ? 1 : 0;
         for (std::int32_t n = std::abs(steps); n > 0; --n) {
             std::uint8_t kind = static_cast<std::uint8_t>(k + 1);
-            S3RE_CALL(kSendChangeToolSettings, AI_SendChangeToolSettings)(&g_aiPlayerNumber.get(), &self->area, &kind, &up);
+            AI_SendChangeToolSettings(&g_aiPlayerNumber.get(), &this->area, &kind, &up);
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: SendChangeToolSettings stubbed (it records the four bytes it is
-// given); the area records in a zeroed world.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct ShareCall {
-    std::uint8_t player, kind, up;
-    std::uint16_t area;
-    bool operator==(const ShareCall& other) const {
-        return player == other.player && kind == other.kind && up == other.up && area == other.area;
-    }
-};
-
-void CompareShares(test::Context& ctx, AdjustFn candidate, int cases) {
-    CGameData* const savedWorld = g_aiWorld;
-    AiAreaNode* const savedData = g_aiPlayerData;
-    const std::uint8_t savedNumber = g_aiPlayerNumber;
-    test::WorldBuffer world(sizeof(CGameData));
-    g_aiWorld = world.world();
-    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
-    std::vector<ShareCall>* log = nullptr;
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<2, kSendChangeToolSettings>([&](CGameData*, std::uint32_t self, const std::uint32_t* args) {
-        // fastcall: ECX = &player; EDX (the area) is the agent's +0xc, read from the agent.
-        log->push_back({*reinterpret_cast<const std::uint8_t*>(self), *reinterpret_cast<const std::uint8_t*>(args[0]),
-                        *reinterpret_cast<const std::uint8_t*>(args[1]), 0});
-        return 0u;
-    });
-    int sent = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(20));
-        rng.Fill(dataA.data(), dataA.size());
-        auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
-        data->value.share_stage = static_cast<std::uint8_t>(rng.Chance(1, 4) ? kNoStage : rng.Below(5));
-        dataB = dataA;
-        msvc6::ObjectBytes<EconomyAgent> agentA{};
-        rng.Fill(agentA.get(), sizeof(agentA));
-        const std::uint16_t thresholds[] = {39, 40, 41, 99, 100, 101, 249, 250, 251};
-        agentA->population = rng.Chance(1, 2) ? thresholds[rng.Below(9)] : static_cast<std::uint16_t>(rng.Below(400));
-        agentA->area = static_cast<std::uint16_t>(rng.Below(4096));
-        for (std::uint8_t& share : g_aiWorld.get()->areas[agentA->area].settings_extra) {
-            share = static_cast<std::uint8_t>(rng.Chance(1, 3) ? rng.Below(256) : rng.Below(60));
-        }
-        msvc6::ObjectBytes<EconomyAgent> agentB = agentA;
-        std::vector<ShareCall> logA, logB;
-        log = &logA;
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
-        Original_T_ECONOMY_AGENT_AdjustSoldierShares(agentA.get(), nullptr);
-        log = &logB;
-        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
-        candidate(agentB.get(), nullptr);
-        stubs.Take();
-        sent += logA.empty() ? 0 : 1;
-        bool same = S3RE_EXPECT(logA == logB);
-        same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (%u vs %u commands)", i, static_cast<unsigned>(logA.size()),
-                     static_cast<unsigned>(logB.size()));
-        }
-    }
-    if (cases >= 1000) {
-        S3RE_EXPECT(sent > cases / 10);
-    }
-    g_aiWorld = savedWorld;
-    g_aiPlayerData = savedData;
-    g_aiPlayerNumber = savedNumber;
-}
-
-void __fastcall WrongShares(EconomyAgent* self, void* edx) {
-    // Wrong: exactly 40 counts as stage 1.
-    if (self->population == 40) {
-        ++self->population;
-        T_ECONOMY_AGENT_AdjustSoldierShares(self, edx);
-        --self->population;
-        return;
-    }
-    T_ECONOMY_AGENT_AdjustSoldierShares(self, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(AiSoldierShares_MatchOriginal) { CompareShares(ctx, &T_ECONOMY_AGENT_AdjustSoldierShares, 4000); }
-
-S3RE_TEST(AiSoldierShares_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareShares(quiet, &WrongShares, 4000);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

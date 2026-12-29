@@ -29,7 +29,7 @@
 //   0 when a message arrived (r == count), else the same checks and the
 //   element r (one wait only).
 // The CTimeout: new 0x18 bytes; when that works, a message string
-//   (allocator byte: wakeMask's high byte) assigned from two temporaries
+//   assigned from two temporaries
 //   (string("CWin32Waitable::WaitForXYZ") 0x407a50 and string(that, 0,
 //   npos) 0x4078a0; allocators: timeout's and queue's high bytes, in
 //   MsgWaitFor timeout's and an uninitialized byte of the frame, ours 0),
@@ -42,9 +42,8 @@
 //   passthrough of --fast until s5): (timeout, throwOnTimeout) ret 8 ->
 //   the signalled waitable. WaitForMultipleObjects(count, handles, FALSE,
 //   timeout) = r (no message case). r == WAIT_TIMEOUT: when the low byte of
-//   throwOnTimeout is set, throws the CTimeout (allocators: throwOnTimeout's
-//   and timeout's high bytes, the copy's an uninitialized frame byte, ours
-//   0), else returns null. Otherwise the same checks as MsgWaitFor: r >=
+//   throwOnTimeout is set, throws the CTimeout,
+// else returns null. Otherwise the same checks as MsgWaitFor: r >=
 //   count checks the last error, then the element r (this copy names the
 //   file "Win32\synchronize.ipp", 0x698fa0, not the full path). The array is deleted
 //   at the end (catch(...): deleted, rethrown). CLogicThread::Step waits
@@ -55,12 +54,12 @@
 //   element of the link WCIsvSListBase::find 0x60b4e0 gives, null without
 //   one. Was Menu_sub_463db0.
 
+#include "game/framework/exceptions.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
@@ -72,36 +71,23 @@
 #include "watcom/value_slist_iter.h"
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
-#include "msvc6/allocator_byte.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstdint>
+#include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::watcom {
 struct SLink;
-struct IsvSListIter;
-struct SkipListIterBase;
-SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
-                                         std::int32_t steps);      // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void NoOp();  // ai/ai_constant_slots.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);      // framework/win32_errors.cpp
-s3re::game::framework::CTimeout* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, void* /*edx*/, const msvc6::String* msg,
-                                          std::uint32_t mostDerived);  // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-framework::CWin32Waitable* __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void*,
+// Our replacements called here.
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
+framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self,
                                                         std::uint32_t index);  // framework/win32_waitable_bag.cpp
-std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
-                                                            std::uint32_t* quitCode);  // framework/win32_timer.cpp
 
 using framework::CWin32Waitable;
 using framework::CWaitableBag;
@@ -110,14 +96,7 @@ using msvc6::String;
 
 namespace {
 
-constexpr std::uintptr_t kListFind = 0x00463db0;        // WCPtrSList<CWin32Waitable>::find (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (verified)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;   // Win32::ThrowWin32Error (verified)
-constexpr std::uintptr_t kTimeoutConstruct = 0x00615120;  // Win32::CTimeout::CTimeout (verified)
-
-constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
-constexpr std::uint32_t kLineHandles = 229;    // Win32\synchronize.ipp
 constexpr std::uint32_t kLineErrorCheck = 260;
 constexpr std::uint32_t kProcessMessageQuit = 1;  // ProcessMessage: WM_QUIT came
 
@@ -125,49 +104,18 @@ using Link = watcom::SLink;
 
 // 0x60da61..0x60daf8: the array of the waitables' handles.
 // `file`: the source file name the inlined copy names (two copies).
-Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
+std::vector<Win32Handle> CollectHandles(CWaitableBag* bag) {
+    std::vector<Win32Handle> handles;
     watcom::WCPtrConstSListIter<CWin32Waitable> iterator(bag);
-    Win32Handle* const handles = static_cast<Win32Handle*>(
-        msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->count) * sizeof(Win32Handle)));
-    if (handles == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpHandles.c_str(), file, kLineHandles);
-    }
-    Win32Handle* out = handles;
     while (iterator.Advance(1) != nullptr) {
-        *out++ = iterator.Current()->GetHandle();
+        handles.push_back(iterator.Current()->GetHandle());
     }
     return handles;
 }
 
-// 0x60db66..0x60dc0e: throws a CTimeout ("CWin32Waitable::WaitForXYZ"); the
-// message string is destroyed while the throw unwinds.
-[[noreturn]] void ThrowWaitTimeout(std::uint8_t messageAllocator, std::uint8_t textAllocator,
-                                   std::uint8_t copyAllocator) {
-    void* const block = msvc6::GameOperatorNew(kTimeoutBytes);
-    void* thrown = nullptr;
-    String message;
-    bool messageLive = false;
-    S3RE_TRY {
-        if (block != nullptr) {
-            msvc6::String_Default(&message, nullptr, &messageAllocator);
-            String text;
-            msvc6::String_FromText(&text, nullptr, texts::kWaitForXYZ.c_str(), &textAllocator);
-            String copy;
-            msvc6::String_FromSubstr(&copy, nullptr, &text, 0, 0xFFFFFFFFu, &copyAllocator);
-            msvc6::String_AssignSubstr(&message, nullptr, &copy, 0, msvc6::detail::Npos());
-            msvc6::String_Tidy(&copy, nullptr, 1);
-            msvc6::String_Tidy(&text, nullptr, 1);
-            messageLive = true;
-            using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* message, std::uint32_t most);
-            thrown = S3RE_CALL(kTimeoutConstruct, Win32_CTimeout_Construct)(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
-        }
-        msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
-    } S3RE_FINALLY {
-        if (messageLive) {
-            msvc6::String_Destroy(&message, nullptr);
-        }
-    } S3RE_END;
-    S3RE_UNREACHABLE();
+// 0x60db66..0x60dc0e
+[[noreturn]] void ThrowWaitTimeout() {
+    throw new framework::CTimeout(framework::TextMessage(texts::kWaitForXYZ.c_str()).get());
 }
 
 // 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last
@@ -176,29 +124,21 @@ void CheckLastError(const char* file) {
     if (LastSystemError() == 0) {
         return;
     }
-    String location{};  // (its padding bytes are compared by the emulator spec)
-    msvc6::String_FromChars(&location, nullptr, texts::kEmpty.c_str(), 0xFFFFFFFFu);
-    S3RE_TRY {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
-                                          const String* location);
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-            texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
-    } S3RE_FINALLY {
-        msvc6::String_Destroy(&location, nullptr);
-    } S3RE_END;
+    String location(texts::kEmpty.c_str());
+    Win32_ThrowWin32Error(
+        texts::kErrorCheck.c_str(), file, kLineErrorCheck, LastSystemError(), &location);
 }
 
 // The checks after a wait that was not a message: the element r, or null.
-CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t messageAllocator,
-                         std::uint8_t textAllocator, std::uint8_t copyAllocator,
+CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r,
                          const char* file = texts::kSynchronizeIppFile.c_str()) {
     if (r == kWaitTimeout) {
-        ThrowWaitTimeout(messageAllocator, textAllocator, copyAllocator);
+        ThrowWaitTimeout();
     }
     if (r >= static_cast<std::uint32_t>(bag->count)) {
         CheckLastError(file);
     }
-    return S3RE_CALL(kListFind, WCPtrSList_CWin32Waitable_Find)(bag, nullptr, r);
+    return WCPtrSList_CWin32Waitable_Find(bag, r);
 }
 
 std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uint32_t timeout,
@@ -207,43 +147,31 @@ std::uint32_t WaitForAny(CWaitableBag* bag, const Win32Handle* handles, std::uin
                                                    wakeMask);
 }
 
-std::uint8_t HighByte(std::uint32_t value) {
-    return static_cast<std::uint8_t>(value >> 24);
-}
-
 }  // namespace
 
 // Purpose: Waits until one of the waitables in the bag is signalled while
 // handing the window messages that arrive meanwhile to the message queue;
 // returns that waitable.
-CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag* self, void*, framework::CMessageQueue* queue,
+CWin32Waitable* Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag* self, framework::CMessageQueue* queue,
                                                                             std::uint32_t timeout,
                                                                             std::uint32_t wakeMask) {
-    Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
+    const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
     bool quit = false;
     std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
-    S3RE_TRY {
-        while (result == nullptr) {
-            const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
-            if (r == static_cast<std::uint32_t>(self->count)) {
-                GameDebugLog(texts::kMsgWaitForMessageDetected);
-                std::uint32_t code = 0;
-                if (queue->ProcessMessage(&code) == kProcessMessageQuit) {
-                    quit = true;
-                    exitCode = static_cast<std::int32_t>(code);
-                }
-                continue;
+    while (result == nullptr) {
+        const std::uint32_t r = WaitForAny(self, handles.data(), timeout, wakeMask);
+        if (r == static_cast<std::uint32_t>(self->count)) {
+            DebugLog(texts::kMsgWaitForMessageDetected);
+            std::uint32_t code = 0;
+            if (queue->ProcessMessage(&code) == kProcessMessageQuit) {
+                quit = true;
+                exitCode = static_cast<std::int32_t>(code);
             }
-            result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout),
-                                msvc6::AllocatorByteFrom(queue, msvc6::LeftoverByte::High));
+            continue;
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(handles);
-        }
-    } S3RE_END;
-    msvc6::GameOperatorDelete(handles);
+        result = WaitableAt(self, r);
+    }
     if (quit) {
         PostQuit(exitCode);
     }
@@ -252,66 +180,46 @@ CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(CW
 
 // Purpose: Waits once until one of the waitables in the bag is signalled
 // (returns it) or a window message arrives (returns 0).
-CWin32Waitable* __fastcall Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, void*, std::uint32_t timeout,
+CWin32Waitable* Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, std::uint32_t timeout,
                                                             std::uint32_t wakeMask) {
-    Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
+    const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
-    S3RE_TRY {
-        const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
-        if (r != static_cast<std::uint32_t>(self->count)) {
-            result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout), 0);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(handles);
-        }
-    } S3RE_END;
-    msvc6::GameOperatorDelete(handles);
+    const std::uint32_t r = WaitForAny(self, handles.data(), timeout, wakeMask);
+    if (r != static_cast<std::uint32_t>(self->count)) {
+        result = WaitableAt(self, r);
+    }
     return result;
 }
 
 // Purpose: Waits until one of the waitables in the bag is signalled and
 // returns it; on a timeout throws a CTimeout or returns null. The logic
 // thread waits for its next tick with it.
-CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, void*, std::uint32_t timeout,
+CWin32Waitable* Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, std::uint32_t timeout,
                                                          std::uint32_t throwOnTimeout) {
-    Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
+    const std::vector<Win32Handle> handles = CollectHandles(self);
     CWin32Waitable* result = nullptr;
-    S3RE_TRY {
-        const std::uint32_t r = WaitForSeveral(
-            static_cast<std::uint32_t>(self->count), handles, 0, timeout);
-        if (r == kWaitTimeout) {
-            if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
-                ThrowWaitTimeout(HighByte(throwOnTimeout), HighByte(timeout), 0);
-            }
-        } else {
-            result = WaitableAt(self, r, 0, 0, 0, texts::kSynchronizeIpp.c_str());
+    const std::uint32_t r = WaitForSeveral(
+        static_cast<std::uint32_t>(self->count), handles.data(), 0, timeout);
+    if (r == kWaitTimeout) {
+        if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
+            ThrowWaitTimeout();
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(handles);
-        }
-    } S3RE_END;
-    msvc6::GameOperatorDelete(handles);
+    } else {
+        result = WaitableAt(self, r, texts::kSynchronizeIpp.c_str());
+    }
     return result;
 }
 
 // Purpose: The waitable at a position of the bag's list (null when there is
 // none).
-framework::CWin32Waitable* __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void*, std::uint32_t index) {
+framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, std::uint32_t index) {
     const Link* const link = self->Find(index);
     return link != nullptr ? static_cast<CWin32Waitable*>(link->element) : nullptr;
 }
 
-using WaitDispatchingFn = decltype(&Win32_CWin32WaitableBag_WaitForDispatchingMessages);
-S3RE_HOOK(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages, WaitDispatchingFn,
-          Original_Win32_CWin32WaitableBag_WaitForDispatchingMessages,
-          Win32_CWin32WaitableBag_WaitForDispatchingMessages);
-using MsgWaitForFn = decltype(&Win32_CWin32WaitableBag_MsgWaitFor);
-S3RE_HOOK(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor, MsgWaitForFn, Original_Win32_CWin32WaitableBag_MsgWaitFor,
-          Win32_CWin32WaitableBag_MsgWaitFor);
-using FindFn = decltype(&WCPtrSList_CWin32Waitable_Find);
-S3RE_HOOK(0x00463db0, WCPtrSList_CWin32Waitable_Find, FindFn, Original_WCPtrSList_CWin32Waitable_Find,
-          WCPtrSList_CWin32Waitable_Find);
+S3RE_FUNCTION(0x00463100, Win32_CWin32WaitableBag_WaitFor);
+S3RE_FUNCTION(0x0060da30, Win32_CWin32WaitableBag_WaitForDispatchingMessages);
+S3RE_FUNCTION(0x0060dcd0, Win32_CWin32WaitableBag_MsgWaitFor);
+S3RE_FUNCTION(0x00463db0, WCPtrSList_CWin32Waitable_Find);
 
 }  // namespace s3re::game

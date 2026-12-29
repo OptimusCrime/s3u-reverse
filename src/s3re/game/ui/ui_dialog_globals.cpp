@@ -17,11 +17,8 @@
 #include "system/drawing.h"
 #include "watcom/ptr_vector.h"
 #include "game/globals.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -29,44 +26,12 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/ptr_vector.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
 
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
-
-
-using FontVector = watcom::PointerVector<void>;
-FontVector* Fonts() { return &g_dialogFontHandles; }
-
-// The inlined operator[] check (see the header).
-std::uint32_t CheckedIndex(FontVector* fonts, std::int32_t index) {
-    const auto last = static_cast<std::int32_t>(fonts->length - 1);
-    if (index >= 0 && index <= last) {
-        return static_cast<std::uint32_t>(index);
-    }
-    if (fonts->length != 0) {
-        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (fonts->capacity == 0) {
-        if (fonts->Resize(1) == 0) {
-            return 0;
-        }
-        if (fonts->length > 1) {
-            fonts->length = 1;
-        }
-    }
-    fonts->LengthChanged();
-    fonts->length = 1;
-    return 0;
-}
 
 std::uint32_t DeleteGdiObject(void* handle) {
     return static_cast<std::uint32_t>(DropDrawingObject(handle));
@@ -75,122 +40,14 @@ std::uint32_t DeleteGdiObject(void* handle) {
 }  // namespace
 
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
-std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* /*element*/, void* /*edx*/) {
-    FontVector* fonts = Fonts();
-    for (std::uint32_t i = 0; i < fonts->length; ++i) {
-        const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));
-        DeleteGdiObject((*fonts)[index]);
+std::uint32_t Dialog_Shutdown(ui::CScreenElement* /*element*/) {
+    for (void* const font : g_dialogFontHandles.get()) {
+        DeleteGdiObject(font);
     }
-    const std::int32_t filled = fonts->filled < 0 ? fonts->filled : 0;
-    msvc6::GameOperatorDelete(fonts->data);
-    fonts->filled = filled;
-    fonts->data = 0;
-    fonts->capacity = 0;
-    fonts->length = 0;
+    g_dialogFontHandles->Clear();
     return DeleteGdiObject(g_dialogPen);
 }
 
-using ShutdownFn = decltype(&Dialog_Shutdown);
-S3RE_HOOK(0x00416760, Dialog_Shutdown, ShutdownFn, Original_Dialog_Shutdown, Dialog_Shutdown);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the real globals (saved and restored) set up per case: the vector
-// with the kit's fake vtable, its data in the kit's buffer, small lengths
-// (an empty vector too) and the pen random; DeleteObject's import slot,
-// operator delete and the resize are recording stubs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kData = 0x2000;
-constexpr std::uint32_t kDeleteObjectId = 0xc0000300u;
-
-std::uint32_t __stdcall DeleteObjectStub(std::uint32_t object) {
-    const std::uint32_t args[1] = {object};
-    return kit::Record(kDeleteObjectId, 0, args, 1, false);
-}
-
-struct Snapshot {
-    std::uint32_t fonts[7];
-    void* pen;
-};
-
-Snapshot Save() {
-    Snapshot s{};
-    std::memcpy(s.fonts, &g_dialogFontHandles, sizeof(s.fonts));
-    s.pen = g_dialogPen;
-    return s;
-}
-
-void Restore(const Snapshot& s) {
-    std::memcpy(&g_dialogFontHandles, s.fonts, sizeof(s.fonts));
-    g_dialogPen.get() = s.pen;
-}
-
-void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
-    static std::uint8_t buffer[kit::kBytes], afterOriginal[kit::kBytes];
-    const Snapshot saved = Save();
-    kit::Stubs stubs;
-    stubs.Cdecl<msvc6::kOperatorDelete, 1>().This<kPtrVectorResize, 1>();
-    const auto stub = reinterpret_cast<std::uint32_t>(&DeleteObjectStub);
-    const auto slot = reinterpret_cast<std::uintptr_t>(&g_importDeleteObject);
-    test::PatchBytes(slot, &stub, 4);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint64_t seed = ctx.rng().Next64();
-        Snapshot before{};
-        auto prepare = [&] {
-            test::Rng fill(seed);
-            fill.Fill(buffer, kit::kBytes);
-            kit::FakeVtable(buffer);
-            const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer));
-            const std::uint32_t length = fill.Chance(1, 4) ? 0 : fill.Below(9);
-            before.fonts[0] = base + static_cast<std::uint32_t>(kit::kVtable);
-            before.fonts[1] = fill.Next32();
-            before.fonts[2] = base + static_cast<std::uint32_t>(kData);
-            before.fonts[3] = fill.Chance(1, 3) ? 0 : fill.Below(10);
-            before.fonts[4] = static_cast<std::uint32_t>(fill.Range(-3, 9));
-            before.fonts[5] = length;
-            before.fonts[6] = fill.Next32();
-            before.pen = test::AnyPointer(fill.Next32());
-            Restore(before);
-        };
-        prepare();
-        const kit::Run a = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return Original_Dialog_Shutdown(nullptr, nullptr); });
-        const Snapshot afterA = Save();
-        std::memcpy(afterOriginal, buffer, kit::kBytes);
-        prepare();
-        const kit::Run b = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return ours(nullptr, nullptr); });
-        const Snapshot afterB = Save();
-        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
-            !S3RE_EXPECT_MEM_EQ(afterA.fonts, afterB.fonts, sizeof(afterA.fonts)) ||
-            !S3RE_EXPECT(afterA.pen == afterB.pen) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  Shutdown case %d", i);
-            break;
-        }
-    }
-    test::UnpatchBytes(slot);
-    Restore(saved);
-}
-
-std::uint32_t __fastcall WrongShutdown(ui::CScreenElement*, void*) {
-    Fonts()->length = Fonts()->length > 0 ? Fonts()->length - 1 : 0;  // the last font is kept
-    return Dialog_Shutdown(nullptr, nullptr);
-}
-
-}  // namespace
-
-S3RE_TEST(UiDialogGlobals_MatchOriginal) {
-    CompareShutdown(ctx, &Dialog_Shutdown, 1000);
-}
-
-S3RE_TEST(UiDialogGlobals_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareShutdown(probe, &WrongShutdown, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x00416760, Dialog_Shutdown);
 
 }  // namespace s3re::game

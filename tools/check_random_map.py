@@ -25,7 +25,7 @@ compared: the whole-game check for the random map generator and everything
 else the game calls. If they are identical, the call counts are merged into
 re/whole_game_calls.csv as source "random:SIZE,SYM seed N"
 (tools/whole_game.py). Call counts per map also go to
-build/x86/bin/<build>/random-map-check/.
+<our program's folder>/random-map-check/.
 
 --skip-hooks NAMES (with --against-original) leaves these replacements out
 of the run with our code (s3re_launcher --skip-hooks): to find which
@@ -123,10 +123,10 @@ def main():
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--host", action="store_true", default=True,
                         help="with --against-original: our run in s3re_host.exe (s3re_launcher --host: none "
-                             "of S3.EXE's code runs; docs/standalone_plan.md)")
-    parser.add_argument("--build", default="Debug")
+                             "of S3.EXE's code runs; docs/history/standalone_plan.md)")
+    parser.add_argument("--build", default="x64/Release")
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
 

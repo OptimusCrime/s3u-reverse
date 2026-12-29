@@ -17,7 +17,7 @@
 //
 // It changes the game (the tutorial step, world +0x2d308, and its texts),
 // identically in original and ours mode: it runs on the logic thread after
-// a step (logic step hook), in original mode too, and reads only the
+// a step (the logic step), and reads only the
 // deterministic world, once per game tick (a logic step that does not
 // advance the tick, which depends on timing, is skipped). "tutorial-walk:"
 // lines in s3re.log.
@@ -42,7 +42,6 @@ namespace {
 
 using U = std::uint32_t;
 
-S3RE_CODE_CONSTANT std::uintptr_t kAdvanceTutorialStep = S3RE_CODE(0x0053f950, CLogicThread_AdvanceTutorialStep);  // CLogicThread::AdvanceTutorialStep
 constexpr std::int32_t kTutorialMission = 99;
 constexpr U kTutorialStepEntries = 58;  // g_tutorialSteps: steps 0 .. 600
 
@@ -111,8 +110,7 @@ void TutorialWalkIfDue(game::CLogicThread* self) {
         return;
     }
     S3RE_LOG("tutorial-walk: tick %u: step %d not reached in %u ticks; AdvanceTutorialStep", tick, step, ticks);
-    using AdvanceFn = void(__fastcall*)(game::CLogicThread*, void*);
-    reinterpret_cast<AdvanceFn>(kAdvanceTutorialStep)(self, nullptr);
+    self->AdvanceTutorialStep();
 }
 
 }  // namespace s3re::tooling

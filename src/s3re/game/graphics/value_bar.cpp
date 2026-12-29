@@ -28,22 +28,18 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall Render_PutPixel16(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+// Our replacements called here.
+std::uint32_t Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+std::uint32_t Render_PutPixel16(CDrawer* self, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
 
 namespace {
-
-constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour (verified)
-constexpr std::uintptr_t kPutPixel = 0x004c7ac0;    // Render::PutPixel16 (verified)
 
 constexpr std::uint32_t kDarkShade = 180;     // 0xb4
 constexpr std::uint32_t kLightShade = 220;    // 0xdc
@@ -52,11 +48,11 @@ constexpr std::uint32_t kGradientStart = 40;  // 0x28
 constexpr std::uint32_t kGradientRange = 180;  // 0xb4 added per column, divided by the width
 
 std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
-    return S3RE_CALL(kPackColour, Render_PackColour)(c1, c2, c3);
+    return Render_PackColour(c1, c2, c3);
 }
 
 void PutPixel(CDrawer* target, std::uint32_t x, std::uint32_t y, std::uint32_t colour) {
-    S3RE_CALL(kPutPixel, Render_PutPixel16)(target, nullptr, x, y, colour);
+    Render_PutPixel16(target, x, y, colour);
 }
 
 void DrawColumn(CDrawer* target, std::uint32_t x, std::uint32_t top, std::uint32_t bottom, std::uint32_t colour) {
@@ -67,19 +63,18 @@ void DrawColumn(CDrawer* target, std::uint32_t x, std::uint32_t top, std::uint32
 
 }  // namespace
 
-void __fastcall Render_DrawValueBar(CDrawer* target, void* edx, std::uint32_t left, std::uint32_t top,
-                                    std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                                    std::uint32_t limit);
+void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
+                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
+                         std::uint32_t limit);
 
-using DrawValueBarFn = decltype(&Render_DrawValueBar);
-S3RE_HOOK(0x004d79c0, Render_DrawValueBar, DrawValueBarFn, Original_Render_DrawValueBar, Render_DrawValueBar);
+S3RE_FUNCTION(0x004d79c0, Render_DrawValueBar);
 
 // Purpose: Draws a framed bar for a value against a limit: a gradient filled
 // in proportion when the value is above the limit, otherwise stripes
 // (probably one bar of a statistics screen).
-void __fastcall Render_DrawValueBar(CDrawer* target, void* /*edx*/, std::uint32_t left, std::uint32_t top,
-                                    std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                                    std::uint32_t limit) {
+void Render_DrawValueBar(CDrawer* target, std::uint32_t left, std::uint32_t top,
+                         std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
+                         std::uint32_t limit) {
     const std::uint32_t dark = PackColour(0, kDarkShade, kDarkShade);
     const std::uint32_t light = PackColour(0, kLightShade, kLightShade);
     const std::uint32_t white = PackColour(kWhite, kWhite, kWhite);
@@ -126,95 +121,5 @@ void __fastcall Render_DrawValueBar(CDrawer* target, void* /*edx*/, std::uint32_
         DrawColumn(target, innerLeft + i, innerTop, innerBottom, colour);
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the original and ours draw the same bar into two pixel buffers
-// (drawing objects of their own, the drawing origin and pixel format set
-// per case, the buffers prefilled with random pixels); the buffers must be
-// the same.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestWidth = 160;
-constexpr std::uint32_t kTestHeight = 96;
-
-struct BarCase {
-    std::uint32_t left, top, right, bottom, value, limit;
-};
-
-std::vector<std::uint16_t> Draw(DrawValueBarFn fn, const BarCase& c, std::uint64_t fillSeed) {
-    std::vector<std::uint16_t> pixels(kTestWidth * kTestHeight);
-    test::Rng fill(fillSeed);
-    fill.Fill(pixels.data(), pixels.size() * 2);
-    static std::uint8_t drawerBytes[sizeof(CDrawer)];  // (zeros but for the surface)
-    auto* const target = reinterpret_cast<CDrawer*>(drawerBytes);
-    target->surface_descriptor.pitch = kTestWidth * 2;
-    target->surface_descriptor.surface = pixels.data();
-    fn(target, nullptr, c.left, c.top, c.right, c.bottom, c.value, c.limit);
-    return pixels;
-}
-
-std::uint32_t ValueAround(test::Rng& rng, std::uint32_t limit) {
-    switch (rng.Below(5)) {
-    case 0: return limit;
-    case 1: return limit + 1;
-    case 2: return rng.Below(limit + 1);
-    case 3: return limit + 1 + rng.Below(4 * limit + 10);
-    default: return rng.Next32();
-    }
-}
-
-void CompareBars(test::Context& ctx, DrawValueBarFn candidate, int cases) {
-    const std::uint32_t savedX = g_drawOriginX, savedY = g_drawOriginY;
-    const PixelFormat savedFormat = g_pixelFormat;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        g_drawOriginX = rng.Below(16);
-        g_drawOriginY = rng.Below(16);
-        rng.Fill(&g_pixelFormat.get(), sizeof(PixelFormat));
-        BarCase c{};
-        c.left = rng.Below(60);
-        c.right = c.left + 2 + rng.Below(kTestWidth - 16 - 2 - c.left);  // width >= 1
-        c.top = 1 + rng.Below(30);  // (bottom 0 would make the inner rows run to 0xffffffff)
-        c.bottom = rng.Chance(1, 10) ? c.top + rng.Below(2) : c.top + rng.Below(kTestHeight - 16 - c.top);
-        c.limit = rng.Chance(1, 3) ? rng.Below(20) : rng.Chance(1, 2) ? rng.Below(5000) : rng.Next32() >> 15;
-        c.value = ValueAround(rng, c.limit);
-        const std::uint64_t seed = rng.Next64();
-        const std::vector<std::uint16_t> a = Draw(Original_Render_DrawValueBar, c, seed);
-        const std::vector<std::uint16_t> b = Draw(candidate, c, seed);
-        if (!S3RE_EXPECT(a == b)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: %u,%u..%u,%u value %u limit %u", i, c.left, c.top, c.right,
-                     c.bottom, c.value, c.limit);
-            break;
-        }
-    }
-    g_drawOriginX = savedX;
-    g_drawOriginY = savedY;
-    g_pixelFormat = savedFormat;
-}
-
-// Wrong: the stripes' step grows by a third instead of a quarter.
-void __fastcall WrongDrawValueBar(CDrawer* target, void* edx, std::uint32_t left, std::uint32_t top,
-                                  std::uint32_t right, std::uint32_t bottom, std::uint32_t value,
-                                  std::uint32_t limit) {
-    Render_DrawValueBar(target, edx, left, top, right, bottom, value, limit);
-    if (value <= limit && value > 2) {
-        Render_DrawValueBar(target, edx, left, top, right, bottom, value + value / 3, limit);
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(Render_DrawValueBar_MatchesOriginal) {
-    CompareBars(ctx, &Render_DrawValueBar, 3000);
-}
-S3RE_TEST(Render_DrawValueBar_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBars(probe, &WrongDrawValueBar, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

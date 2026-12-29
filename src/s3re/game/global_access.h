@@ -4,8 +4,7 @@
 // strings). S3.EXE always loads at 0x400000, so every such object has a
 // fixed address. Each one is declared exactly once, with its type, in
 // game/globals.h (variables), game/tables.h (constant tables),
-// game/texts.h (strings) or game/vtables.h (vtables and other
-// compiler-generated class data); re/globals.csv records what is known
+// game/texts.h (strings); re/globals.csv records what is known
 // about it. tools/typed_access_lint.py rejects data addresses anywhere
 // else.
 //
@@ -21,22 +20,15 @@
 // They are used like variables: `g_gameTick & 0x3f`, `g_gameTick = 0`,
 // `g_settlerTypeClass[type]`, `g_aiWorld->tiles`, `&g_playerInfo`.
 //
-// In the injected build each is a GameGlobal: it only holds the address in
-// S3.EXE's memory and is constant-initialized (no dynamic initializer), so
-// it works in code the emulator runs, which never runs the DLL's startup
-// code.
-//
-// In the direct build (s3re.exe; standalone stage 3, steps 8 to 11) each
-// has storage of its own in our program, defined in the generated files
+// Each has storage of its own in our program, defined in the generated files
 // host/game_variables.cpp, game_constants.cpp, game_imports.cpp (`python
 // tools/game_variables.py gen` after a change) and game_texts.cpp (`python
 // tools/game_texts.py gen`), which do not compile if two objects overlap.
 // Variables and constants are filled from the user's own game at startup
 // (host/our_data.cpp): the game's numbers are not in our source. The
-// pointers in them are rewritten when the host starts
-// (host/data_relocation.cpp). Raw data addresses elsewhere (the generated
-// static-initializer stubs) go through S3RE_DATA(address). Nothing reads
-// S3.EXE's address range, which the host keeps inaccessible.
+// pointers in them are rewritten when the program starts
+// (host/data_relocation.cpp). Nothing reads S3.EXE's address range, which is
+// kept inaccessible.
 
 #include <cstddef>
 #include <cstdint>
@@ -44,10 +36,8 @@
 
 namespace s3re::game {
 
-inline constexpr std::uintptr_t kDataBegin = 0x00692000;   // raw-ok: S3.EXE's .data
 inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .rdata (import slots first)
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 // Where the object at S3.EXE's `address` is in our program: one of our
 // variables (S3RE_GLOBAL), constants (S3RE_CONSTANT) or texts
 // (game/texts.h), or a string only our tables point to. Looks it up: for
@@ -60,20 +50,9 @@ std::uintptr_t VariableAddress(std::uintptr_t address);  // host/our_data.cpp
 bool CopiedAsItIs(std::uintptr_t address);  // host/our_data.cpp
 
 // Whether `address` (not S3.EXE's) is inside one of those.
-bool InOurData(std::uintptr_t address);  // host/our_data.cpp
 #define S3RE_DATA_CONSTEXPR
-#else
-constexpr std::uintptr_t VariableAddress(std::uintptr_t address) {
-    return address;
-}
-inline bool InOurData(std::uintptr_t) {
-    return false;
-}
-#define S3RE_DATA_CONSTEXPR constexpr
-#endif
 
-// A raw data address of S3.EXE in our code (the generated stubs): ours in
-// the direct build, see above.
+// A raw data address of S3.EXE in our code: where ours is.
 #define S3RE_DATA(address) (::s3re::game::VariableAddress(address))
 
 template <typename T>
@@ -87,11 +66,11 @@ public:
     GameGlobal(const GameGlobal&) = delete;
     GameGlobal& operator=(const GameGlobal&) = delete;
 
-    // The object (in S3.EXE's memory; in the direct build our copy of it).
+    // The object.
     T& get() const { return *reinterpret_cast<T*>(VariableAddress(address_)); }
     operator T&() const { return get(); }
     T* operator&() const { return reinterpret_cast<T*>(VariableAddress(address_)); }
-    // Where the object is (not constexpr in the direct build).
+    // Where the object is.
     S3RE_DATA_CONSTEXPR std::uintptr_t address() const { return VariableAddress(address_); }
     // Its address in S3.EXE.
     constexpr std::uintptr_t original() const { return address_; }
@@ -140,8 +119,6 @@ public:
 private:
     std::uintptr_t address_;
 };
-
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 
 // After each variable: bytes nobody may touch, checked when the game ends
 // (host/our_data.cpp), because a global whose type here is smaller than the
@@ -344,13 +321,6 @@ public:
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name{}
 #define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) \
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address, offset> name{}
-#else
-#define S3RE_GLOBAL(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_CONSTANT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_IMPORT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_GLOBAL_PART(name, address, whole, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
-#endif
 
 // The strings of S3.EXE's data (DebugLog formats, texts, file names),
 // declared in game/texts.h:
@@ -359,15 +329,11 @@ public:
 //   S3RE_WIDE_TEXT(kWideName, address, u"the text");
 //   S3RE_TEXT_FROM_GAME(kName, address, bytes);
 //
-// In the injected build only the address matters: the game passes these
-// pointers around, and our replacements pass the same pointers. In the
-// direct build the text is ours; tools/game_texts.py compares them with
-// S3.EXE. The last form is for a text that does not belong in our source
-// (the patch server's logon): the direct build reads it from the game.
+// The text is ours; tools/game_texts.py compares them with S3.EXE. The last form is for a text that does not
+// belong in our source (the patch server's logon): it is read from the user's game.
 template <typename Char>
 class BasicGameText {
 public:
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     // A text given by its address: S3.EXE's, or already ours.
     explicit BasicGameText(std::uintptr_t address)
         : address_(address), text_(reinterpret_cast<const Char*>(VariableAddress(address))) {}
@@ -375,26 +341,17 @@ public:
 
     constexpr const Char* c_str() const { return text_; }
     std::uintptr_t address() const { return reinterpret_cast<std::uintptr_t>(text_); }
-#else
-    explicit constexpr BasicGameText(std::uintptr_t address) : address_(address) {}
-
-    const Char* c_str() const { return reinterpret_cast<const Char*>(address_); }
-    constexpr std::uintptr_t address() const { return address_; }
-#endif
     operator const Char*() const { return c_str(); }
     // Its address in S3.EXE.
     constexpr std::uintptr_t original() const { return address_; }
 
 private:
     std::uintptr_t address_;
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     const Char* text_;
-#endif
 };
 using GameText = BasicGameText<char>;
 using GameWideText = BasicGameText<char16_t>;
 
-#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_TEXT(name, address, text) inline constexpr GameText name{address, text}
 #define S3RE_WIDE_TEXT(name, address, text) inline constexpr GameWideText name{address, text}
 #define S3RE_TEXT_FROM_GAME(name, address, bytes) \
@@ -408,10 +365,5 @@ struct GameTextRow {
     std::size_t bytes;  // with its closing zero
     char* fill;         // S3RE_TEXT_FROM_GAME: where the game's text goes
 };
-#else
-#define S3RE_TEXT(name, address, text) inline constexpr GameText name{address}
-#define S3RE_WIDE_TEXT(name, address, text) inline constexpr GameWideText name{address}
-#define S3RE_TEXT_FROM_GAME(name, address, bytes) inline constexpr GameText name{address}
-#endif
 
 }  // namespace s3re::game

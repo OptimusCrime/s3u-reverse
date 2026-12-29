@@ -1,7 +1,7 @@
 // The confirm functors of the lobby's create-group and create-player dialogs
 // (Dirk\LobbyDialogs.cpp; r18-part1).
 //
-// CCreateGroupDialog_OnConfirm (0x0043e510, was Lobby_sub_43e510): (sender)
+// CCreateGroupDialog::OnConfirm (0x0043e510, was Lobby_sub_43e510): (sender)
 //   ret 4, thiscall; registered as a functor by the constructor
 //   (0x43e0be). The group name (the edit control at +0xc8,
 //   CEditControl::GetText 0x418a10 into a local) is compared with ""
@@ -19,11 +19,8 @@
 //   - Otherwise: PostCommand(2, 0) (0x416140) to the dialog's element (the
 //     virtual base: this + 4 + vbtable[1]).
 //   EAX: what the last call left (_Tidy's, or PostCommand's).
-//   The allocator bytes of the locals are uninitialized stack bytes in the
-//   original (0 in ours); they never leave the function
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 //
-// CCreatePlayerDialog_OnConfirm (0x0043c670, was Lobby_sub_43c670): (sender)
+// CCreatePlayerDialog::OnConfirm (0x0043c670, was Lobby_sub_43c670): (sender)
 //   ret 4, thiscall; the same for the player account dialog. The name edit
 //   (+0xc8) and then the password edit (+0x158) are read (GetText into a
 //   local) and compared with "" (compare(const char*) 0x40a0e0); the local
@@ -36,8 +33,6 @@
 //   password); both locals destroyed (password first). Equal: PostCommand
 //   (2, 0) to the virtual base; different: message 0x90072 into a local
 //   made by string(alloc) 0x407880, shown, destroyed (~string 0x401b60).
-//   The allocator arguments are uninitialized stack bytes in the original
-//   (a 0 byte in ours), copied only into locals that never leave.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -46,55 +41,25 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-// msvc6/string_search.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/graphics_helpers.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_group_children.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kEditGetText = 0x00418a10;    // CEditControl::GetText(result) (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50; // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;    // CScreenElement::PostCommand (ours)
 constexpr std::uint32_t kEmptyNameText = 0x90020;  // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::int32_t kAllVariants = -1;
-constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n
 constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
 constexpr std::uint32_t kConfirmCommand = 2;  // PostCommand(2, 0): the dialog's OK result
-constexpr std::uint8_t kAllocator = 0;        // uninitialized stack bytes in the original
-
-void Tidy(String* s, bool built) {
-    s->Tidy(static_cast<std::uint32_t>(built ? 1 : 0));
-}
-
-void Empty(String* s) {
-    s->allocator = kAllocator;
-    Tidy(s, false);
-}
 
 // Whether the name typed into the edit control is empty (the local copy
 // destroyed inline: erase(0, npos), _Tidy(true)).
@@ -103,8 +68,6 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) {
     String* text = dialog->name_edit.GetText(&name);
     const char* empty = texts::kEmpty.c_str();
     const bool isEmpty = text->CompareChars(0, text->len, empty, msvc6::detail::Length(empty)) == 0;
-    msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
-    Tidy(&name, true);
     return isEmpty;
 }
 
@@ -113,8 +76,8 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby group: with no
 // group name typed it shows a message (probably "enter a name"), otherwise
 // it closes the dialog with the OK result.
-void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uintptr_t) {
-    CCreateGroupDialog* const dialog = self;
+void CCreateGroupDialog::OnConfirm(ui::CScreenElement*) {
+    CCreateGroupDialog* const dialog = this;
     if (!NameIsEmpty(dialog)) {
         dialog->Element()->PostCommand(kConfirmCommand, 0);
         return;
@@ -123,23 +86,12 @@ void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, st
         (dialog->graphics)
                                           ->TextAddress(kEmptyNameText, static_cast<std::uint32_t>(kAllVariants));
     String message;
-    Empty(&message);
     if (text != nullptr) {
-        String first;
-        Empty(&first);
-        first.AssignChars(text, msvc6::detail::Length(text));
-        String second;
-        Empty(&second);
-        second.AssignSubstr(&first, 0, kAll);
-        message.AssignSubstr(&second, 0, msvc6::detail::Npos());
-        Tidy(&second, true);
-        Tidy(&first, true);
+        message = text;
     }
     (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    message.Erase(0, msvc6::detail::Npos());
-    Tidy(&message, true);
 }
 
 namespace {
@@ -148,8 +100,6 @@ constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (C
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
 constexpr std::uint32_t kPasswordMismatchText = 0x90072; // raw-ok: a text id
 
-const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an uninitialized stack byte)
-
 // Whether the edit control's text is empty (compare(""); the local
 // destroyed with erase(0, npos) and _Tidy(true)).
 bool EditIsEmpty(ui::CEditControl* edit) {
@@ -157,20 +107,12 @@ bool EditIsEmpty(ui::CEditControl* edit) {
     String* text =
         edit->GetText(&local);
     const bool isEmpty = text->CompareText(texts::kEmpty.c_str()) == 0;
-    local.Erase(0, msvc6::detail::Npos());
-    Tidy(&local, true);
     return isEmpty;
 }
 
 // `text` copied into `message` through two constructed temporaries.
 void CopyTextInto(String* message, const char* text) {
-    String first;
-    first.FromText(text, &kAllocatorByte);
-    String second;
-    second.FromSubstr(&first, 0, kAll, &kAllocatorByte);
-    message->AssignSubstr(&second, 0, msvc6::detail::Npos());
-    Tidy(&second, true);
-    Tidy(&first, true);
+    *message = text;
 }
 
 const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
@@ -183,15 +125,12 @@ const char* PlayerText(CCreatePlayerDialog* dialog, std::uint32_t id) {
 void ShowEmptyFieldMessage(CCreatePlayerDialog* dialog, std::uint32_t id) {
     const char* text = PlayerText(dialog, id);
     String message;
-    Empty(&message);
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
     (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    message.Erase(0, msvc6::detail::Npos());
-    Tidy(&message, true);
 }
 
 // Whether the password and its repetition differ (repetition read first).
@@ -201,10 +140,6 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
     String password;
     String* passwordText = dialog->password_edit.GetText(&password);
     const bool differ = passwordText->Compare(repeatText) != 0;
-    password.Erase(0, msvc6::detail::Npos());
-    Tidy(&password, true);
-    repeat.Erase(0, msvc6::detail::Npos());
-    Tidy(&repeat, true);
     return differ;
 }
 
@@ -213,8 +148,8 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby player account:
 // complains about an empty name, an empty password or a mistyped password
 // repetition, otherwise closes the dialog with the OK result.
-void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uintptr_t) {
-    CCreatePlayerDialog* const dialog = self;
+void CCreatePlayerDialog::OnConfirm(ui::CScreenElement*) {
+    CCreatePlayerDialog* const dialog = this;
     if (EditIsEmpty(&dialog->name_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
         return;
@@ -229,172 +164,15 @@ void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, 
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
-    message.Default(&kAllocatorByte);
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
     (dialog->owner)
         ->ShowMessageBox(&message,
                          kShowFlag);
-    message.Destroy();
 }
 
-using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK(0x0043e510, CCreateGroupDialog_OnConfirm,decltype(&CCreateGroupDialog_OnConfirm), Original_CCreateGroupDialog_OnConfirm,
-          CCreateGroupDialog_OnConfirm);
-S3RE_HOOK(0x0043c670, CCreatePlayerDialog_OnConfirm,decltype(&CCreatePlayerDialog_OnConfirm), Original_CCreatePlayerDialog_OnConfirm,
-          CCreatePlayerDialog_OnConfirm);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in the scene (vbptr to a vbtable in the
-// scene), GetText a stub handing out a name of the scene (empty or not,
-// with a random count byte: shared, unshared or frozen), TextAddress a stub
-// returning null or a text of the scene, ShowMessageBox and PostCommand
-// recording stubs. Compared: EAX, the scene, the heap and the call log.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTable = 0x100;
-constexpr std::size_t kGraphics = 0x200;
-constexpr std::size_t kThread = 0x300;
-constexpr std::size_t kNameChars = 0x500;  // count byte at 0x4ff
-constexpr std::size_t kText = 0x600;
-
-// Each edit control has its own buffer (its offset picks one of three), so
-// two texts alive at once can differ; short texts over "ab" so that the
-// password and its repetition often match.
-String* __fastcall GetTextStub(void* edit, void*, String* result) {
-    scene::Log({static_cast<std::uint32_t>(kEditGetText), scene::Norm(scene::Address(edit)),
-                scene::Norm(scene::Address(result))});
-    test::Rng& rng = scene::Current().rng;
-    if (rng.Chance(1, 4)) {
-        result->ptr = nullptr;
-        result->len = 0;
-        result->res = 0;
-        return result;
-    }
-    static constexpr std::uint8_t kCounts[] = {0, 1, 2, 0xff};
-    const std::uint32_t slot = ((scene::Address(edit) - scene::SceneAt(0)) >> 4) % 3;
-    std::uint8_t* chars = scene::ScenePtr(kNameChars + 0x40 * slot);
-    chars[-1] = kCounts[rng.Below(4)];
-    const std::uint32_t length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(3);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        chars[i] = static_cast<std::uint8_t>('a' + rng.Below(2));
-    }
-    chars[length] = 0;
-    result->ptr = reinterpret_cast<char*>(chars);
-    result->len = length;
-    result->res = length + rng.Below(4);
-    return result;
-}
-
-const char* __fastcall TextStub(std::uintptr_t graphics, void*, std::uint32_t id, std::int32_t variant) {
-    scene::Log({static_cast<std::uint32_t>(kTextAddress), scene::Norm(static_cast<std::uint32_t>(graphics)), id,
-                static_cast<std::uint32_t>(variant)});
-    if (scene::Current().rng.Chance(1, 5)) {
-        return nullptr;
-    }
-    return reinterpret_cast<const char*>(scene::SceneAt(kText));
-}
-
-std::uint32_t __fastcall ShowStub(std::uintptr_t thread, void*, String* text, std::uint32_t flag) {
-    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), scene::Norm(static_cast<std::uint32_t>(thread)),
-                scene::Norm(scene::Address(text)), flag, text->len, text->ptr == nullptr ? 0u : 1u});
-    for (std::uint32_t i = 0; text->ptr != nullptr && i < text->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(text->ptr[i])});
-    }
-    test::Rng& rng = scene::Current().rng;
-    if (text->ptr != nullptr && rng.Chance(1, 3)) {
-        // As if the box kept a copy (shared) or froze the buffer.
-        text->ptr[-1] = static_cast<char>(rng.Chance(1, 2) ? 0xff : 1 + rng.Below(3));
-    }
-    return 0x5b0c0000u ^ flag;
-}
-
-std::uint32_t __fastcall PostStub(std::uintptr_t element, void*, std::uint32_t command, std::uint32_t value) {
-    scene::Log({static_cast<std::uint32_t>(kPostCommand), scene::Norm(static_cast<std::uint32_t>(element)), command,
-                value});
-    return 0x9057c000u ^ command ^ (value << 8);
-}
-
-void Compare(test::Context& ctx, FunctorFn original, FunctorFn ours, const char* name, int cases) {
-    test::ScopedJump getText(kEditGetText, reinterpret_cast<const void*>(&GetTextStub));
-    test::ScopedJump textAddress(kTextAddress, reinterpret_cast<const void*>(&TextStub));
-    test::ScopedJump show(kShowMessageBox, reinterpret_cast<const void*>(&ShowStub));
-    test::ScopedJump post(kPostCommand, reinterpret_cast<const void*>(&PostStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0x04, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, 0x40 + 4 * fill.Below(16));
-        scene::Put32(kThis + 0xc0, scene::SceneAt(kThread));
-        scene::Put32(kThis + 0xc4, scene::SceneAt(kGraphics));
-        if (fill.Chance(1, 5)) {
-            s[kText] = 0;
-        } else {
-            scene::PutText(fill, kText);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            return scene::Norm(original(self, nullptr, sender));
-        });
-        const scene::Result b =
-            scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, sender)); });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, name, i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: an empty name closes the dialog too (the message never shown).
-std::uint32_t __fastcall WrongGroupConfirm(std::uintptr_t self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CCreateGroupDialog*>(self);
-    NameIsEmpty(dialog);
-    return dialog->Element()->PostCommand(kConfirmCommand, 0);
-}
-
-// Wrong: the password repetition is not checked.
-std::uint32_t __fastcall WrongPlayerConfirm(std::uintptr_t self, void*, std::uint32_t) {
-    auto* dialog = reinterpret_cast<CCreatePlayerDialog*>(self);
-    if (EditIsEmpty(&dialog->name_edit)) {
-        ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);
-        return 0;
-    }
-    if (EditIsEmpty(&dialog->password_edit)) {
-        ShowEmptyFieldMessage(dialog, kEmptyPasswordText);
-        return 0;
-    }
-    return dialog->Element()->PostCommand(kConfirmCommand, 0);
-}
-
-}  // namespace
-
-S3RE_TEST(CreateDialogConfirm_MatchOriginal) {
-    Compare(ctx, static_cast<FunctorFn>(test::AnyFunction(Original_CCreateGroupDialog_OnConfirm)), static_cast<FunctorFn>(test::AnyFunction(&CCreateGroupDialog_OnConfirm)), "CCreateGroupDialog_OnConfirm",
-            2000);
-    Compare(ctx, static_cast<FunctorFn>(test::AnyFunction(Original_CCreatePlayerDialog_OnConfirm)), static_cast<FunctorFn>(test::AnyFunction(&CCreatePlayerDialog_OnConfirm)),
-            "CCreatePlayerDialog_OnConfirm", 3000);
-}
-
-S3RE_TEST(CreateDialogConfirm_ComparisonDetectsWrongImplementation) {
-    test::Context group(ctx.name(), 1, /*quiet=*/true);
-    Compare(group, static_cast<FunctorFn>(test::AnyFunction(Original_CCreateGroupDialog_OnConfirm)), &WrongGroupConfirm, "group", 300);
-    S3RE_EXPECT(group.failures() > 0);
-    test::Context player(ctx.name(), 2, /*quiet=*/true);
-    Compare(player, static_cast<FunctorFn>(test::AnyFunction(Original_CCreatePlayerDialog_OnConfirm)), &WrongPlayerConfirm, "player", 300);
-    S3RE_EXPECT(player.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0043e510, CCreateGroupDialog::OnConfirm);
+S3RE_METHOD(0x0043c670, CCreatePlayerDialog::OnConfirm);
 
 }  // namespace s3re::game

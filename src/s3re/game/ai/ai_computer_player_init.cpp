@@ -37,14 +37,8 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
-#include "game/ai/ai_area_test_world.h"
+#include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "msvc6/leftover_register.h"
 
 #include <algorithm>
 #include <array>
@@ -59,40 +53,30 @@ namespace s3re::game {
 
 using namespace ai;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CComputerPlayer_Destroy(s3re::game::ai::ComputerPlayer* self, void* edx);  // ai/ai_computer_player.cpp
-void __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
-void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
-void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
-void __fastcall AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
-ai::BlackBoardAgent* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
-ai::AiLandEvaluation* __cdecl AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
-std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.cpp
+// Our replacements called here.
+void AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
+void AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
+void AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+void AI_SetCurrentPlayer(ai::ComputerPlayer* player);  // ai/ai_helpers.cpp
+ai::BlackBoardAgent* AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
+ai::AiLandEvaluation* AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
+std::uint32_t AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.cpp
 
 namespace {
-
-constexpr std::uintptr_t kSetCurrentPlayer = 0x00551a30;       // AI::SetCurrentPlayer (fastcall)
-constexpr std::uintptr_t kCreateAgent = 0x0056f6d0;            // AI::CreateAgent (fastcall)
-constexpr std::uintptr_t kAcquire = 0x00553d30;                // CEvaLand::Acquire (cdecl)
-constexpr std::uintptr_t kToolSetting10 = 0x0058eb40;          // AI::SendToolSetting10 (fastcall)
-constexpr std::uintptr_t kChangeTransportOrder = 0x0058ebc0;   // AI::SendChangeTransportOrder (fastcall)
-constexpr std::uintptr_t kSetAreaCondition = 0x0058ea30;       // AI::SendSetAreaCondition (fastcall)
-constexpr std::uintptr_t kMarkBuildingTypes = 0x005723a0;      // AI::MarkBuildingTypesInLandGrid (cdecl)
 
 constexpr std::uint16_t kEndOfKinds = 0xffff;
 constexpr std::uint32_t kNoArea = 0xffffffff;
 
 void SendToolSetting(std::uint8_t player, const std::uint32_t* area, std::uint8_t value) {
-    S3RE_CALL(kToolSetting10, AI_SendToolSetting10)(&player, area, &value);
+    AI_SendToolSetting10(&player, area, &value);
 }
 
 void SendTransportOrder(std::uint8_t player, const std::uint32_t* area, std::uint8_t first, std::uint8_t second) {
-    S3RE_CALL(kChangeTransportOrder, AI_SendChangeTransportOrder)(&player, area, &first, &second);
+    AI_SendChangeTransportOrder(&player, area, &first, &second);
 }
 
 void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint8_t kind, std::uint8_t value) {
-    S3RE_CALL(kSetAreaCondition, AI_SendSetAreaCondition)(&player, area, &kind, &value);
+    AI_SendSetAreaCondition(&player, area, &kind, &value);
 }
 
 // 0x550b77..0x550ecb: the records and starting settings of an area the
@@ -130,20 +114,13 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 
 }  // namespace
 
-ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* edx, s3re::game::CGameData* world,
-                                                     s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);
-void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* edx);
+S3RE_METHOD(0x00550900, ai::ComputerPlayer::ComputerPlayer);
+S3RE_METHOD(0x00550a30, ai::ComputerPlayer::Init);
 
-using ComputerPlayerConstructFn = decltype(&CComputerPlayer_Construct);
-S3RE_HOOK(0x00550900, CComputerPlayer_Construct, ComputerPlayerConstructFn, Original_CComputerPlayer_Construct,
-          CComputerPlayer_Construct);
-using ComputerPlayerInitFn = decltype(&CComputerPlayer_Init);
-S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComputerPlayer_Init,
-          CComputerPlayer_Init);
-
+// Purpose: Makes a computer player at the start of a game (or when a human
+// player drops out of a network game).
 ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
                                    std::uint32_t first) {
-    S3RE_ORIGINAL_VTABLE(this, kCComputerPlayer);
     world = gameData;
     message_queue = queue;
     steps = 0;
@@ -162,306 +139,54 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
     Init();
 }
 
-// Purpose: Makes a computer player at the start of a game (or when a human
-// player drops out of a network game).
-ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
-                                                     s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
-    return ::new (self) ComputerPlayer(world, queue, player, first);
-}
-
 // Purpose: Sets a computer player up: empty blackboard, its agents, the
 // shared land evaluation with a record per economy area it owns, and the
 // starting transport and production settings of those areas.
-void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
-    const auto playerWord = static_cast<std::uint16_t>(self->player);
-    self->timer274 = 0;
+void ai::ComputerPlayer::Init() {
+    const auto playerWord = static_cast<std::uint16_t>(player);
+    timer274 = 0;
     // A word store: the player number and the byte after it.
-    self->player_number = static_cast<std::uint8_t>(playerWord);
-    self->unk273 = static_cast<std::uint8_t>(playerWord >> 8);
-    self->unk276 = 0;
-    self->timer278 = 0;
-    self->unk27a = 0;
-    self->timer27c = 0;
-    S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
-    std::fill(std::begin(self->handlers), std::end(self->handlers), kNoAgent);
-    std::fill(std::begin(self->notes), std::end(self->notes), nullptr);
-    std::fill(std::begin(self->agents), std::end(self->agents), nullptr);
-    std::fill(std::begin(self->root_notes), std::end(self->root_notes), kNoNote);
-    self->root_note_count = 0;
-    std::fill(std::begin(self->pending_notes), std::end(self->pending_notes), kNoNote);
-    self->pending_note_count = 0;
-    std::fill(std::begin(self->active_notes), std::end(self->active_notes), kNoNote);
-    self->active_note_count = 0;
-    self->active_cursor = 0;
-    std::fill(std::begin(self->doomed_notes), std::end(self->doomed_notes), kNoNote);
-    self->doomed_note_count = 0;
+    player_number = static_cast<std::uint8_t>(playerWord);
+    unk273 = static_cast<std::uint8_t>(playerWord >> 8);
+    unk276 = 0;
+    timer278 = 0;
+    unk27a = 0;
+    timer27c = 0;
+    AI_SetCurrentPlayer(this);
+    std::fill(std::begin(handlers), std::end(handlers), kNoAgent);
+    std::fill(std::begin(notes), std::end(notes), nullptr);
+    std::fill(std::begin(agents), std::end(agents), nullptr);
+    std::fill(std::begin(root_notes), std::end(root_notes), kNoNote);
+    root_note_count = 0;
+    std::fill(std::begin(pending_notes), std::end(pending_notes), kNoNote);
+    pending_note_count = 0;
+    std::fill(std::begin(active_notes), std::end(active_notes), kNoNote);
+    active_note_count = 0;
+    active_cursor = 0;
+    std::fill(std::begin(doomed_notes), std::end(doomed_notes), kNoNote);
+    doomed_note_count = 0;
 
-    // 0x550b01: the agents. CX holds the kind; the register's upper half is
-    // the table's second word after the first (dword) read, then `this`'s
-    // (ECX was reloaded with it for AddAgent).
-    std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
+    // 0x550b01: the agents.
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
-        ai::BlackBoardAgent* const agent = S3RE_CALL(kCreateAgent, AI_CreateAgent)(upper | g_aiAgentKinds[k]);
-        upper = msvc6::WordOverLeftover(self, 0);
-        self->AddAgent(agent);
+        ai::BlackBoardAgent* const agent = AI_CreateAgent(g_aiAgentKinds[k]);
+        AddAgent(agent);
     }
-    self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL(kAcquire, AI_CEvaLand_Acquire)());
+    land_evaluation = static_cast<ai::AiLandEvaluation*>(AI_CEvaLand_Acquire());
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
     for (std::uint32_t area = 0; g_aiWorld.get()->area_high_water != kNoArea &&
                                  area < g_aiWorld.get()->area_high_water + 1;
          ++area) {
-        if (g_aiWorld.get()->areas[area].player == self->player) {
-            StartArea(*self, area);
+        if (g_aiWorld.get()->areas[area].player == player) {
+            StartArea(*this, area);
         }
     }
     if (g_aiMarkBuildingTypesPending == 1) {
-        S3RE_CALL(kMarkBuildingTypes, AI_MarkBuildingTypesInLandGrid)();
+        AI_MarkBuildingTypesInLandGrid();
         g_aiMarkBuildingTypesPending = 0;
     }
-    self->area = kNoArea;
+    this->area = kNoArea;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The site-list test map (ai_area_test_world.h) with areas 0..high-water
-// owned by players 0..2 or nobody, player races 0..3 (sometimes others).
-// The shared CEvaLand exists already (a test land with empty lists,
-// reference count 1..3): Acquire hands it out; MessageQueue::Push and the
-// host check are stubbed (commands recorded); MarkBuildingTypesInLandGrid
-// is stubbed (its calls counted). Compared after Init / the constructor on
-// two ComputerPlayer objects with the same random bytes: the object (the
-// agent pointers as the agents' vtables and kinds), the land's lists (area
-// ids and counts of the new records), the commands, the reference count
-// and the globals the functions set. The agents are deleted afterwards
-// through the destructor 0x5509d0 (which also releases the land).
-
-namespace {
-
-using namespace ai_test;
-
-constexpr std::uintptr_t kIsHost = 0x004318a0;
-constexpr std::uintptr_t kPush = 0x004309c0;
-constexpr std::uintptr_t kDestructor = 0x005509d0;  // CComputerPlayer::~CComputerPlayer (thiscall)
-constexpr std::uint32_t kQueue = 0x5152a000;
-
-using Message = std::array<std::uint8_t, 12>;
-
-struct Outcome {
-    std::vector<std::uint8_t> object;
-    std::vector<std::uint32_t> lists;
-    std::vector<Message> messages;
-    std::uint32_t refs = 0;
-    std::uint32_t markPending = 0;
-    std::uint8_t militaryReset = 0;
-    std::uint32_t marks = 0;
-    std::vector<std::uint32_t> globals;
-    bool operator==(const Outcome& o) const {
-        return object == o.object && lists == o.lists && messages == o.messages && refs == o.refs &&
-               markPending == o.markPending && militaryReset == o.militaryReset && marks == o.marks &&
-               globals == o.globals;
-    }
-};
-
-std::vector<std::uint8_t> ObjectBytes(const ComputerPlayer& player) {
-    std::vector<std::uint8_t> out(reinterpret_cast<const std::uint8_t*>(&player),
-                                  reinterpret_cast<const std::uint8_t*>(&player) + sizeof(ComputerPlayer));
-    std::memset(out.data() + offsetof(ComputerPlayer, agents), 0, sizeof(player.agents));
-    for (const BlackBoardAgent* agent : player.agents) {
-        out.push_back(agent == nullptr ? 0xee : static_cast<std::uint8_t>(agent->kind));
-        const std::uint32_t vtable = agent == nullptr ? 0 : msvc6::VtableWord(agent);
-        out.insert(out.end(), reinterpret_cast<const std::uint8_t*>(&vtable),
-                   reinterpret_cast<const std::uint8_t*>(&vtable) + 4);
-    }
-    return out;
-}
-
-std::vector<std::uint32_t> ListSummary(const AiLandEvaluation& land) {
-    std::vector<std::uint32_t> out;
-    for (const AiList& list : land.lists) {
-        out.push_back(list.count);
-        const auto* head = list.head;
-        for (const AiAreaNode* node = head->next; node != head; node = node->next) {
-            out.push_back(node->value.area);
-            out.push_back(node->value.sites);
-            out.push_back(node->value.force_production);
-        }
-    }
-    return out;
-}
-
-// The AI globals SetCurrentPlayer writes.
-std::vector<std::uint32_t> AiGlobals() {
-    return {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_aiPlayer.get())),
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_aiPlayerData.get())),
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_aiPlayerSetup.get())), g_aiPlayerNumber};
-}
-
-struct InitFns {
-    ComputerPlayerConstructFn construct;
-    ComputerPlayerInitFn init;
-};
-
-void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
-    const InitFns original{Original_CComputerPlayer_Construct, Original_CComputerPlayer_Init};
-    SavedGlobals saved;
-    ComputerPlayer* const savedPlayer = g_aiPlayer;
-    AiAreaNode* const savedData = g_aiPlayerData;
-    AiPlayerSetup* const savedSetup = g_aiPlayerSetup;
-    const std::uint8_t savedNumber = g_aiPlayerNumber;
-    const std::uint32_t savedRefs = g_aiEvaLandRefCount;
-    AiLandEvaluation* const savedLand = g_aiEvaLand;
-    const std::uint32_t savedPending = g_aiMarkBuildingTypesPending;
-    const std::uint8_t savedReset = g_aiMilitaryResetRequest;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    std::vector<AiGridCell> cells(kGridSide * kGridSide);
-    g_aiWorld = world;
-    g_aiMapSizeX = static_cast<std::uint16_t>(kTestMap);
-    g_aiMapSizeY = static_cast<std::uint16_t>(kTestMap);
-
-    std::vector<Message>* log = nullptr;
-    std::uint32_t marks = 0;
-    test::CalleeStubs stubs;
-    stubs.SetWorld(nullptr);
-    stubs.Install<0, kIsHost>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 1u; });
-    stubs.Install<3, kPush>([&](CGameData*, std::uint32_t self, const std::uint32_t* args) {
-        Message message{};
-        std::memcpy(message.data(), reinterpret_cast<const void*>(args[0]), 4 * (args[1] < 3 ? args[1] : 3));
-        message[3] = 0;  // (an unwritten header byte)
-        message[11] ^= static_cast<std::uint8_t>(self == kQueue ? 0 : 0xff);
-        log->push_back(message);
-        return 0u;
-    });
-    stubs.Install<0, kMarkBuildingTypes>([&](CGameData*, std::uint32_t, const std::uint32_t*) {
-        ++marks;
-        return 0u;
-    });
-    int areas = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 10 == 0) {
-            SetUpMap(rng, world, cells);
-        }
-        world->area_high_water = rng.Chance(1, 20) ? 0xffffffffu : rng.Below(8);
-        for (std::uint32_t a = 0; a < 9; ++a) {
-            world->areas[a].player = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0xff : rng.Below(3));
-        }
-        for (layout::Player& p : world->players) {
-            p.race = static_cast<Race>(rng.Chance(1, 10) ? rng.Below(8) : rng.Below(4));
-        }
-        const bool construct = rng.Chance(1, 2);
-        const std::uint32_t player = rng.Chance(1, 10) ? rng.Below(3) | 0x10000u : rng.Below(3);
-        const std::uint32_t first = rng.Chance(1, 2) ? 0 : rng.Next32();
-        const std::uint32_t refs = 1 + rng.Below(3);
-        const std::uint32_t pending = rng.Chance(1, 2) ? 1 : rng.Below(3);
-        const std::uint8_t reset = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
-        std::vector<std::uint8_t> start(sizeof(ComputerPlayer));
-        rng.Fill(start.data(), start.size());
-        Outcome outcome[2];
-        const InitFns* fns[2] = {&original, &ours};
-        for (int side = 0; side < 2; ++side) {
-            TestLand land(cells);
-            land.land.width = land.land.height = kGridSide;
-            land.land.cell_count = kGridSide * kGridSide;
-            land.land.tiles_per_cell = 64;
-            g_aiEvaLand = &land.land;
-            g_aiEvaLandRefCount = refs;
-            g_aiLandEvaluation = &land.land;
-            g_aiMarkBuildingTypesPending = pending;
-            g_aiMilitaryResetRequest = reset;
-            marks = 0;
-            std::vector<std::uint8_t> bytes = start;
-            auto* object = reinterpret_cast<ComputerPlayer*>(bytes.data());
-            object->world = reinterpret_cast<CGameData*>(world);
-            object->player = player;
-            object->setup_index = start[0] % 3u;
-            object->message_queue = test::AnyPointer(kQueue);
-            Outcome& out = outcome[side];
-            log = &out.messages;
-            if (construct) {
-                if (!S3RE_EXPECT_EQ(fns[side]->construct(object, nullptr, test::AnyPointer(world),
-                                                         test::AnyPointer(kQueue), player, first),
-                                    object)) {
-                    ctx.Fail(__FILE__, __LINE__, "  case %d: EAX", i);
-                }
-            } else {
-                fns[side]->init(object, nullptr);
-            }
-            out.object = ObjectBytes(*object);
-            // (each side's own land: compared as "is the land")
-            const std::uint32_t isLand = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object->land_evaluation)) == reinterpret_cast<std::uint32_t>(&land.land) ? 1 : 0;
-            std::memcpy(out.object.data() + offsetof(ComputerPlayer, land_evaluation), &isLand, 4);
-            out.lists = ListSummary(land.land);
-            out.refs = g_aiEvaLandRefCount;
-            out.markPending = g_aiMarkBuildingTypesPending;
-            out.militaryReset = g_aiMilitaryResetRequest;
-            out.marks = marks;
-            out.globals = AiGlobals();
-            out.globals[0] = g_aiPlayer.get() == object ? 1 : 0;  // (each side's own object)
-            stubs.Take();
-            // Agents and notes go with the destructor (which releases the
-            // land: one reference more than before, so it stays).
-            S3RE_CALL(kDestructor, CComputerPlayer_Destroy)(object, nullptr);
-            g_aiEvaLand = savedLand;
-        }
-        areas += static_cast<int>(outcome[0].lists.size());
-        if (!(outcome[0] == outcome[1])) {
-            ctx.Fail(__FILE__, __LINE__, "  pending %u/%u reset %u/%u marks %u/%u globals %u %u %u %u / %u %u %u %u",
-                     outcome[0].markPending, outcome[1].markPending, outcome[0].militaryReset,
-                     outcome[1].militaryReset, outcome[0].marks, outcome[1].marks, outcome[0].globals[0],
-                     outcome[0].globals[1], outcome[0].globals[2], outcome[0].globals[3], outcome[1].globals[0],
-                     outcome[1].globals[1], outcome[1].globals[2], outcome[1].globals[3]);
-        }
-        if (outcome[0].object != outcome[1].object) {
-            std::size_t k = 0;
-            while (k < outcome[0].object.size() && outcome[0].object[k] == outcome[1].object[k]) {
-                ++k;
-            }
-            ctx.Fail(__FILE__, __LINE__, "  object byte %u: %02x / %02x", static_cast<unsigned>(k),
-                     outcome[0].object[k], outcome[1].object[k]);
-        }
-        if (!S3RE_EXPECT(outcome[0] == outcome[1])) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, %s, player %08x: object %d lists %d messages %d (%u/%u) refs %d",
-                     i, construct ? "constructor" : "Init", player, outcome[0].object == outcome[1].object ? 1 : 0,
-                     outcome[0].lists == outcome[1].lists ? 1 : 0, outcome[0].messages == outcome[1].messages ? 1 : 0,
-                     static_cast<unsigned>(outcome[0].messages.size()),
-                     static_cast<unsigned>(outcome[1].messages.size()), outcome[0].refs == outcome[1].refs ? 1 : 0);
-        }
-    }
-    g_aiPlayer = savedPlayer;
-    g_aiPlayerData = savedData;
-    g_aiPlayerSetup = savedSetup;
-    g_aiPlayerNumber = savedNumber;
-    g_aiEvaLandRefCount = savedRefs;
-    g_aiEvaLand = savedLand;
-    g_aiMarkBuildingTypesPending = savedPending;
-    g_aiMilitaryResetRequest = savedReset;
-    S3RE_EXPECT(areas > cases * 20);
-}
-
-void __fastcall WrongInit(ComputerPlayer* self, void* edx) {
-    // Wrong: the area pointer stays as it was.
-    const std::uint32_t area = self->area;
-    CComputerPlayer_Init(self, edx);
-    self->area = area;
-}
-
-}  // namespace
-
-S3RE_TEST(AiComputerPlayerInit_MatchOriginal) {
-    CompareInit(ctx, {&CComputerPlayer_Construct, &CComputerPlayer_Init}, 300);
-}
-
-S3RE_TEST(AiComputerPlayerInit_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareInit(quiet, {&CComputerPlayer_Construct, &WrongInit}, 100);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

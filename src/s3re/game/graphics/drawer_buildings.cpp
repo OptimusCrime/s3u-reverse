@@ -43,9 +43,7 @@
 #include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,38 +52,11 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
-std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked_4b19c0(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
+// Our replacements called here.
+std::uint32_t Render_Entry204(CDrawer* self, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 
 namespace {
-
-constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
-constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
-constexpr std::uintptr_t kColorIndexedAnimationPointer = 0x005fab50;
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
-constexpr std::uintptr_t kPalettePointer = 0x005fac10;
-constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;
-constexpr std::uintptr_t kGetSequenceFrame = 0x005fad50;
-constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
-constexpr std::uintptr_t kQueueShadowPart = 0x004d7d50;
-constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
-constexpr std::uintptr_t kQueueSpritePart = 0x004d7f30;
-constexpr std::uintptr_t kQueueColourLayer = 0x004d8170;
-constexpr std::uintptr_t kQueueSpriteWithColour = 0x004d8050;
-constexpr std::uintptr_t kAddHitArea = 0x004d8240;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
-
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d, std::uint32_t e);
 
 constexpr std::uint32_t kParamMask = 0x3f;
 constexpr std::int32_t kDetailParam = 0x48;      // hit areas, smoke and sequences only above this
@@ -217,8 +188,8 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         return;
     }
     if (type < Value(BuildingType::Woodcutter) || type > Value(BuildingType::AmazonSulfurMine)) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kBuildingPhaseUndefinedLog, type);
-        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kBuildingPhaseUndefined,
+        DebugLog(texts::kBuildingPhaseUndefinedLog, type);
+        Win32_ThrowAssertmentFailed(texts::kBuildingPhaseUndefined,
                                                            texts::kDrawBuildingFile, kAssertLine);
         // (the original continues with an uninitialized slot; the assertion throws)
         return;
@@ -272,12 +243,12 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
         const std::uint16_t* const palette = d.Palette();
-        const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
+        const std::uint32_t k = Render_Entry204(d.self, owner);
         const gfx::GfxDword colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
         const gfx::GfxDword colourImage = Drawing::ImageAt(colour, static_cast<std::uint32_t>(entry[2]));
         const std::uint32_t layer =
             d.self->QueueColourLayer(d.Row2(), sx, sy, colourImage, palette);
-        const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
+        const std::uint32_t k2 = Render_Entry204(d.self, owner);
         const gfx::GfxDword sprite =
             Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]), static_cast<std::uint32_t>(entry[2]));
         d.self->QueueSpriteWithColour(d.Row2(), sx, sy, sprite, d.param, layer);
@@ -437,26 +408,23 @@ void QueueFinished(const Drawing& d) {
 
 }  // namespace
 
-void __fastcall CDrawer_QueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                      std::uint32_t row, std::uint32_t x, std::uint32_t y);
-using QueueBuildingFn = decltype(&CDrawer_QueueBuilding);
-S3RE_HOOK(0x004a9960, CDrawer_QueueBuilding, QueueBuildingFn, Original_CDrawer_QueueBuilding, CDrawer_QueueBuilding);
+S3RE_METHOD(0x004a9960, CDrawer::QueueBuilding);
 
 // Purpose: Queues a building of a visible map cell (finished or under
 // construction, with its workers, smoke and stock) and its hit areas for
 // drawing in the frame.
-void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
-                                      std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+void CDrawer::QueueBuilding(const DrawDataView* data, std::uint32_t column,
+                            std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
-    const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
+    const Drawing d{this, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
     if (cell->pile_or_building == static_cast<std::uint32_t>(g_selectedBuilding)) {
-        self->QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0),
-                          kParamMenuMarker);
+        QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0),
+                    kParamMenuMarker);
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {
-            S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kHitAreaKind, x + area[0], d.ScreenY() + area[1],
-                                                       cell->pile_or_building, 0);
+            CDrawer_AddHitArea(kHitAreaKind, x + area[0], d.ScreenY() + area[1],
+                               cell->pile_or_building, 0);
         }
     }
     const std::uint32_t progress = cell->building_progress;
@@ -467,182 +435,5 @@ void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* 
         QueueFinished(d);
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random cells (types 1..0x38, progress 0, 1 or a part), draw-data
-// fields and arguments; the animation getters stubbed to return a random
-// image list (the frame lookups then run ours / the original on it), the
-// queue functions, the palette and the sequence getters recorded.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct Log {
-    std::vector<std::uint32_t> values;
-    std::uint8_t* list = nullptr;
-    std::uint8_t* record = nullptr;
-};
-
-std::uint32_t Mix(std::uint32_t v) {
-    v ^= v >> 13;
-    v *= 0x9e3779b1u;
-    return v ^ (v >> 16);
-}
-
-void RunQueueBuilding(QueueBuildingFn fn, CDrawer* drawer, const DrawDataView* data, std::uint32_t column,
-                      std::uint32_t row, std::uint32_t x, std::uint32_t y, Log& log) {
-    test::CalleeStubs stubs;
-    stubs.SetWorld(reinterpret_cast<CGameData*>(drawer));
-    const std::uint32_t list = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(log.list));
-    auto relative = [list](std::uint32_t image) { return image - list; };
-    auto out = [](std::uint32_t address, std::uint32_t value) {
-        *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address)) = value;
-        return address;
-    };
-    stubs.Install<1, kEntry204>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {1, self, a[0]});
-        return Mix(a[0]) & 3;
-    });
-    stubs.Install<2, kShadowAnimationPointer>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {2, self, a[1]});
-        return out(a[0], list);
-    });
-    stubs.Install<2, kColorIndexedAnimationPointer>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {3, self, a[1]});
-        return out(a[0], list);
-    });
-    stubs.Install<2, kAnimationPointer>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {4, self, a[1]});
-        return out(a[0], list);
-    });
-    stubs.Install<2, kPalettePointer>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {5, self, a[0], a[1]});
-        return Mix(a[0] ^ a[1]);
-    });
-    stubs.Install<1, kSequenceFrameCount>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {6, self, a[0]});
-        return 0xabcd0000u | (1 + Mix(a[0]) % 50);
-    });
-    stubs.Install<3, kGetSequenceFrame>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {7, self, a[1], a[2]});
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(a[0])), log.record, 20);
-        reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(a[0]))[1] += a[2];
-        return a[0];
-    });
-    stubs.Install<4, kQueueShadow>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {8, self, a[0], a[1], a[2], relative(a[3])});
-        return a[0];
-    });
-    stubs.Install<5, kQueueShadowPart>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {9, self, a[0], a[1], a[2], relative(a[3]), a[4]});
-        return a[0];
-    });
-    stubs.Install<5, kQueueSprite>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {10, self, a[0], a[1], a[2], relative(a[3]), a[4]});
-        return a[0];
-    });
-    stubs.Install<6, kQueueSpritePart>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {11, self, a[0], a[1], a[2], relative(a[3]), a[4], a[5]});
-        return a[0];
-    });
-    stubs.Install<5, kQueueColourLayer>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {12, self, a[0], a[1], a[2], a[3], a[4]});
-        return Mix(a[0] + a[3]);
-    });
-    stubs.Install<6, kQueueSpriteWithColour>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {13, self, a[0], a[1], a[2], a[3], a[4], a[5]});
-        return a[0];
-    });
-    // Only words are stored by the hit area function.
-    stubs.Install<5, kAddHitArea>([&](CGameData*, std::uint32_t, const std::uint32_t* a) {
-        log.values.insert(log.values.end(), {14, a[0] & 0xffff, a[1] & 0xffff, a[2] & 0xffff, a[3] & 0xffff,
-                                             a[4] & 0xffff});
-        return 0;
-    });
-    fn(drawer, nullptr, data, column, row, x, y);
-}
-
-void CompareQueueBuilding(test::Context& ctx, QueueBuildingFn candidate, int cases) {
-    std::vector<std::uint8_t> dataBytes(sizeof(DrawDataView));
-    std::vector<std::uint8_t> drawerBytes(sizeof(CDrawer));
-    std::uint8_t list[8 + 4 * 256];
-    std::uint8_t record[20];
-    auto* const data = reinterpret_cast<DrawDataView*>(dataBytes.data());
-    auto* const drawer = reinterpret_cast<CDrawer*>(drawerBytes.data());
-    const std::int32_t savedSelected = g_selectedBuilding;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 200 == 0) {
-            rng.Fill(dataBytes.data(), dataBytes.size());
-            rng.Fill(drawerBytes.data(), drawerBytes.size());
-        }
-        const std::uint32_t column = rng.Below(kDrawCellRows);
-        const std::uint32_t row = rng.Below(kDrawCellRows);
-        auto& cell = data->cells[column][row];
-        rng.Fill(&cell, sizeof(cell));
-        cell.race_or_resources = static_cast<std::uint8_t>(rng.Below(4));
-        cell.building_type = static_cast<std::uint8_t>(1 + rng.Below(0x38));
-        const std::uint32_t r = rng.Below(4);
-        cell.building_progress = static_cast<std::uint8_t>(r == 0 ? 0 : r == 1 ? rng.Below(3) : rng.Below(256));
-        if (rng.Chance(1, 2)) {
-            cell.direction = static_cast<std::uint8_t>(19 + rng.Below(45));
-        }
-        if (rng.Chance(1, 2)) {
-            cell.sequences = static_cast<std::uint8_t>(rng.Below(4));
-        }
-        if (rng.Chance(1, 3)) {
-            cell.workers[1] = static_cast<std::uint8_t>(rng.Below(40));
-        }
-        cell.owner = static_cast<std::uint8_t>(rng.Below(20));
-        data->clock = rng.Next32();
-        data->origin_column = static_cast<std::int32_t>(rng.Below(1024));
-        data->origin_row = static_cast<std::int32_t>(rng.Below(1024));
-        g_selectedBuilding = rng.Chance(1, 4) ? cell.pile_or_building : static_cast<std::int32_t>(rng.Next32());
-        rng.Fill(list, sizeof(list));
-        list[7] = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(8) : rng.Below(256));
-        for (std::uint32_t k = 0; k < 256; ++k) {
-            const std::uint32_t offset = rng.Below(0x10000);
-            std::memcpy(list + 8 + 4 * k, &offset, 4);
-        }
-        rng.Fill(record, sizeof(record));
-        const std::uint32_t x = rng.Next32();
-        const std::uint32_t y = rng.Chance(1, 2) ? rng.Below(600) : rng.Next32();
-        Log a, b;
-        a.list = b.list = list;
-        a.record = b.record = record;
-        RunQueueBuilding(Original_CDrawer_QueueBuilding, drawer, data, column, row, x, y, a);
-        RunQueueBuilding(candidate, drawer, data, column, row, x, y, b);
-        if (!S3RE_EXPECT(a.values == b.values)) {
-            std::size_t k = 0;
-            while (k < a.values.size() && k < b.values.size() && a.values[k] == b.values[k]) {
-                ++k;
-            }
-            ctx.Fail(__FILE__, __LINE__, "  case %d, type 0x%x, progress %u, sizes %zu / %zu, first difference %zu",
-                     i, cell.building_type, cell.building_progress, a.values.size(), b.values.size(), k);
-            break;
-        }
-    }
-    g_selectedBuilding = savedSelected;
-}
-
-// Wrong: one pixel lower.
-void __fastcall WrongQueueBuilding(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
-                                   std::uint32_t row, std::uint32_t x, std::uint32_t y) {
-    CDrawer_QueueBuilding(self, edx, data, column, row, x, y + 1);
-}
-
-}  // namespace
-
-S3RE_TEST(CDrawer_QueueBuilding_MatchesOriginal) {
-    CompareQueueBuilding(ctx, &CDrawer_QueueBuilding, 40000);
-}
-
-S3RE_TEST(CDrawer_QueueBuilding_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareQueueBuilding(probe, &WrongQueueBuilding, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

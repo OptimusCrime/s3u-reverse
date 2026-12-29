@@ -4,23 +4,20 @@
 // thread vtable, called repeatedly by DirectX::CGameThread::Main. thiscall,
 // no stack arguments, plain `ret` (EAX is not meaningful to the caller).
 //
-// The hook provides tooling, so it is S3RE_HOOK_ALWAYS (installed in
-// original mode too): the determinism trace, the command recorder (it
+// The tooling goes around the step: the determinism trace, the command recorder (it
 // registers the logic thread object) and S3RE_EXIT_AFTER_TICKS
-// (`s3re_launcher --exit-after-ticks N`), which shuts the game down once the
+// (`--exit-after-ticks N`), which shuts the game down once the
 // game tick reaches N (when the game was loaded from a savegame with
 // `--load-save` or started by `--menu-script`, N ticks after the first tick), and
 // --give-up-at (tooling/give_up.cpp), --spell-test (tooling/spell_test.cpp)
-// and --save-at (tooling/save_at.cpp). It runs the
-// original Step in original mode and ours (CLogicThread_Step_Impl,
-// logic_step.cpp, wip/logic-r8) otherwise.
+// and --save-at (tooling/save_at.cpp). The step itself: CLogicThread_Step_Impl
+// (logic_step.cpp).
 
-#include "common/word_size.h"
 #include "crash_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_step.h"
 #include "game/logic/logic_thread_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "system/environment_variables.h"
 #include "tooling/shutdown.h"
@@ -30,12 +27,12 @@
 #include "tooling/save_at.h"
 #include "tooling/spell_test.h"
 #include "tooling/trade_test.h"
-#include "tooling/desync_test.h"
 #include "tooling/workshop_test.h"
 #include "tooling/tutorial_walk.h"
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
 #include "tooling/windowed.h"
+#include "tooling/wrapped.h"
 
 #include <atomic>
 #include <cstdint>
@@ -48,16 +45,11 @@ namespace s3re::game {
 
 namespace {
 
-using StepFn = void(__fastcall*)(CLogicThread* self, void* edx);
-
 }  // namespace
-
-void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx);
 
 namespace {
 
-S3RE_HOOK_ALWAYS(0x0053db30, CLogicThread_Step, StepFn, Original_CLogicThread_Step,
-                 Hooked_CLogicThread_Step);
+S3RE_FUNCTION(0x0053db30, Hooked_CLogicThread_Step);
 
 std::atomic<bool> g_loggedFirstStep{false};
 
@@ -85,13 +77,9 @@ std::uint32_t ExitTickBase(std::uint32_t tick) {
     return base;
 }
 
-// The x87 control word of the logic thread (fnstcw only reads it). The
-// floating-point rule (docs/reimplementation_notes.md) assumes 0x27f (53-bit
-// precision, round to nearest, all exceptions masked): logged at the first
-// step and whenever it changes, in original mode too. The 64-bit build
-// calculates with SSE2, always at 53 bits: there it is MXCSR's control bits
-// (0x1f80: round to nearest, all exceptions masked).
-#if S3RE_64BIT()
+// The floating-point control word of the logic thread, logged at the first step and whenever it changes. The
+// original's x87 ran at 53 bits, round to nearest (docs/reimplementation_notes.md); SSE2 always calculates at 53
+// bits, and this is MXCSR's control bits (0x1f80: round to nearest, all exceptions masked).
 #define S3RE_CONTROL_WORD "SSE"
 std::uint16_t X87ControlWord() {
     constexpr unsigned kStatusFlags = 0x3f;  // (set by calculations)
@@ -101,14 +89,6 @@ std::uint16_t X87ControlWord() {
     return 0x1f80 & ~kStatusFlags;
 #endif
 }
-#else
-#define S3RE_CONTROL_WORD "x87"
-std::uint16_t X87ControlWord() {
-    std::uint16_t control = 0;
-    __asm fnstcw control
-    return control;
-}
-#endif
 
 std::uint16_t g_loggedControlWord = 0;  // only touched by the logic thread
 
@@ -123,12 +103,11 @@ void LogX87ControlWord(bool first) {
 
 }  // namespace
 
-// (the hooked function adds the tooling around the step, CLogicThread_Step_Impl)
 void CLogicThread::Step() {
-    S3RE_CALL_TOOLED(0x0053db30, Hooked_CLogicThread_Step, StepFn)(this, nullptr);
+    Hooked_CLogicThread_Step(this);
 }
 
-void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
+void Hooked_CLogicThread_Step(CLogicThread* self) {
     replay::SetLogicThread(self);
     const bool first = !g_loggedFirstStep.exchange(true);
     if (first) {
@@ -141,11 +120,7 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
 #ifdef S3RE_PORTABLE
     tooling::DragMouseIfDue(self);
 #endif
-    if (hooks::OriginalMode()) {
-        Original_CLogicThread_Step(self, edx);
-    } else {
-        CLogicThread_Step_Impl(self, edx);
-    }
+    CLogicThread_Step_Impl(self);
     // The tooling first, then the trace: a tooling step that changes the
     // world (the spell test's priests and catapults draw random numbers)
     // belongs to this step's trace row. With the trace first, its changes
@@ -156,7 +131,6 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     tooling::TutorialWalkIfDue(self);
     tooling::TradeTestIfDue(self);
     tooling::WorkshopTestIfDue(self);
-    tooling::DesyncTestIfDue(self);
     tooling::FocusLossIfDue();
     tooling::SaveIfDue(self);
     trace::OnLogicStep(self);

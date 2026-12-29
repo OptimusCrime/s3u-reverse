@@ -10,7 +10,7 @@ namespace s3re::tooling {
 // (g_campaignMission 99), a step whose goal the player has not reached
 // within <ticks> ticks is ended with the game's own AdvanceTutorialStep, so
 // every step's goal check runs (tutorial_walk.cpp). Called by the logic
-// step hook after each step, in original mode too.
+// step hook after each step.
 void TutorialWalkIfDue(game::CLogicThread* self);
 
 }  // namespace s3re::tooling

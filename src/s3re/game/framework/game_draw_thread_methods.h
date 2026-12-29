@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::CGameDrawThread* __fastcall DirectX_CGameDrawThread_Construct(s3re::game::framework::CGameDrawThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameDrawThread_RequestFullRedraw(s3re::game::framework::CGameDrawThread* self, void* edx);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::CGameDrawThread* CGameDrawThread::Construct() {
-    return S3RE_CALL(0x005b6530, s3re::game::DirectX_CGameDrawThread_Construct)(this, nullptr);
-}
-__forceinline std::uint32_t CGameDrawThread::RequestFullRedraw() {
-    return S3RE_CALL(0x005b6730, s3re::game::DirectX_CGameDrawThread_RequestFullRedraw)(this, nullptr);
-}
 
 }  // namespace s3re::game::framework

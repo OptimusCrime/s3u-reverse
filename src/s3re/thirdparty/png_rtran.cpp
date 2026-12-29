@@ -23,9 +23,7 @@
 
 #include "game/call.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "msvc6/format.h"
@@ -34,41 +32,17 @@
 #include <memory>
 #include <vector>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
-void __cdecl png_do_read_transformations(PngStruct* png);
-void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
-                          std::int32_t gammaShift);
+void png_do_read_transformations(PngStruct* png);
+void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
+                  std::int32_t gammaShift);
 
-using GammaRowFn = decltype(&png_do_gamma);
-S3RE_HOOK(0x005a8900, png_do_gamma, GammaRowFn, Original_png_do_gamma, png_do_gamma);
-using PngRowFn = decltype(&png_do_read_transformations);
-S3RE_HOOK(0x005a6c30, png_do_read_transformations, PngRowFn, Original_png_do_read_transformations,
-          png_do_read_transformations);
+S3RE_FUNCTION(0x005a8900, png_do_gamma);
+S3RE_FUNCTION(0x005a6c30, png_do_read_transformations);
 
 namespace {
-
-
-S3RE_CODE_CONSTANT std::uintptr_t kDoExpandPalette = S3RE_CODE(0x005a8cf0, png_do_expand_palette);
-S3RE_CODE_CONSTANT std::uintptr_t kDoExpand = S3RE_CODE(0x005a8f20, png_do_expand);
-S3RE_CODE_CONSTANT std::uintptr_t kDoStripFiller = S3RE_CODE(0x005a5f10, png_do_strip_filler);
-S3RE_CODE_CONSTANT std::uintptr_t kDoGrayToRgb = S3RE_CODE(0x005a77b0, png_do_gray_to_rgb);
-S3RE_CODE_CONSTANT std::uintptr_t kDoBackground = S3RE_CODE(0x005a7900, png_do_background);
-S3RE_CODE_CONSTANT std::uintptr_t kDoGamma = S3RE_CODE(0x005a8900, png_do_gamma);
-S3RE_CODE_CONSTANT std::uintptr_t kDoDither = S3RE_CODE(0x005a92b0, png_do_dither);
-S3RE_CODE_CONSTANT std::uintptr_t kDoInvert = S3RE_CODE(0x005a5e60, png_do_invert);
-S3RE_CODE_CONSTANT std::uintptr_t kDoUnshift = S3RE_CODE(0x005a7160, png_do_unshift);
-S3RE_CODE_CONSTANT std::uintptr_t kDoUnpack = S3RE_CODE(0x005a7030, png_do_unpack);
-S3RE_CODE_CONSTANT std::uintptr_t kDoBgr = S3RE_CODE(0x005a6120, png_do_bgr);
-S3RE_CODE_CONSTANT std::uintptr_t kDoPackswap = S3RE_CODE(0x005a5ec0, png_do_packswap);
-S3RE_CODE_CONSTANT std::uintptr_t kDoReadFiller = S3RE_CODE(0x005a7550, png_do_read_filler);
-S3RE_CODE_CONSTANT std::uintptr_t kDoInvertAlpha = S3RE_CODE(0x005a7440, png_do_read_invert_alpha);
-S3RE_CODE_CONSTANT std::uintptr_t kDoSwapAlpha = S3RE_CODE(0x005a7340, png_do_read_swap_alpha);
-S3RE_CODE_CONSTANT std::uintptr_t kDoSwap = S3RE_CODE(0x005a5e90, png_do_swap);
 
 // png_struct.transformations bits not in png_struct.h.
 constexpr std::uint32_t kPngSwapBytes = 0x0010;
@@ -105,8 +79,8 @@ void Chop(PngRowInfo& info, std::uint8_t* row) {
 
 // Purpose: Gamma-corrects a row through the gamma tables (8-bit table for
 // up to 8 bits per sample, 16-bit tables indexed by the low byte shifted).
-void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
-                          std::uint16_t** gamma16Table, std::int32_t gammaShift) {
+void png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
+                  std::uint16_t** gamma16Table, std::int32_t gammaShift) {
     const std::uint8_t depth = info->bit_depth;
     std::uint32_t width = info->width;
     if (!((depth <= 8 && gammaTable != nullptr) || (depth == 16 && gamma16Table != nullptr))) {
@@ -203,12 +177,12 @@ void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gam
 
 // Purpose: Applies the requested transformations (expansion, gamma,
 // background, packing, ...) to the row just read.
-void __cdecl png_do_read_transformations(PngStruct* png) {
+void png_do_read_transformations(PngStruct* png) {
     if (png->row_buf == nullptr) {
         char message[52];
         msvc6::Sprintf(message, game::texts::kPngNullRowBuffer, png->row_number,
                                                               static_cast<std::int32_t>(png->pass));
-        S3RE_CALL(calls::kPngError, png_error)(png, message);
+        png_error(png, message);
     }
     PngRowInfo* const info = &png->row_info;
     const auto row = [png] { return png->row_buf + 1; };
@@ -217,24 +191,24 @@ void __cdecl png_do_read_transformations(PngStruct* png) {
     // changes them.)
     if ((t & kPngExpand) != 0) {
         if (info->color_type == kPngColorTypePalette) {
-            S3RE_CALL(kDoExpandPalette, png_do_expand_palette)(info, row(), png->palette,
-                                                               static_cast<const std::uint8_t*>(png->trans),
-                                                               static_cast<std::uint32_t>(png->num_trans));
+            png_do_expand_palette(info, row(), png->palette,
+                                  static_cast<const std::uint8_t*>(png->trans),
+                                  static_cast<std::uint32_t>(png->num_trans));
         } else {
-            S3RE_CALL(kDoExpand, png_do_expand)(
+            png_do_expand(
                 info, row(), static_cast<const PngColor16*>(png->num_trans != 0 ? &png->trans_values : nullptr));
         }
     }
     if ((t & kPngStripAlpha) != 0) {
-        S3RE_CALL(kDoStripFiller, png_do_strip_filler)(info, row(), kStripFillerAfter);
+        png_do_strip_filler(info, row(), kStripFillerAfter);
     }
     const bool grayFirst = (png->flags & kPngFlagBackgroundIsGray) == 0;
     if ((t & kPngGrayToRgb) != 0 && grayFirst) {
-        S3RE_CALL(kDoGrayToRgb, png_do_gray_to_rgb)(info, row());
+        png_do_gray_to_rgb(info, row());
     }
     const bool transparency = png->num_trans != 0 || (png->color_type & kPngColorMaskAlpha) != 0;
     if ((t & kPngBackground) != 0 && transparency) {
-        S3RE_CALL(kDoBackground, png_do_background)(
+        png_do_background(
             info, row(), static_cast<const PngColor16*>(&png->trans_values),
             static_cast<const PngColor16*>(&png->background), static_cast<const PngColor16*>(&png->background_1),
             png->gamma_table, png->gamma_from_1, png->gamma_to_1, png->gamma_16_table, png->gamma_16_from_1,
@@ -242,260 +216,51 @@ void __cdecl png_do_read_transformations(PngStruct* png) {
     }
     if ((t & kPngGamma) != 0 && ((t & kPngBackground) == 0 || !transparency) &&
         png->color_type != kPngColorTypePalette) {
-        S3RE_CALL(kDoGamma, png_do_gamma)(info, row(), png->gamma_table, png->gamma_16_table, png->gamma_shift);
+        png_do_gamma(info, row(), png->gamma_table, png->gamma_16_table, png->gamma_shift);
     }
     if ((t & kPngStrip16) != 0) {
         Chop(*info, row());
     }
     if ((t & kPngDither) != 0) {
-        S3RE_CALL(kDoDither, png_do_dither)(info, row(), static_cast<const std::uint8_t*>(png->palette_lookup),
-                                            static_cast<const std::uint8_t*>(png->dither_index));
+        png_do_dither(info, row(), static_cast<const std::uint8_t*>(png->palette_lookup),
+                      static_cast<const std::uint8_t*>(png->dither_index));
         if (info->rowbytes == 0) {
-            S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngDitherRowbytesZero);
+            png_error(png, game::texts::kPngDitherRowbytesZero);
         }
     }
     if ((t & kPngInvertMono) != 0) {
-        S3RE_CALL(kDoInvert, png_do_invert)(info, row());
+        png_do_invert(info, row());
     }
     if ((t & kPngShift) != 0) {
-        S3RE_CALL(kDoUnshift, png_do_unshift)(info, row(), static_cast<const PngColor8*>(&png->shift));
+        png_do_unshift(info, row(), static_cast<const PngColor8*>(&png->shift));
     }
     if ((t & kPngPack) != 0) {
-        S3RE_CALL(kDoUnpack, png_do_unpack)(info, row());
+        png_do_unpack(info, row());
     }
     if ((t & kPngBgr) != 0) {
-        S3RE_CALL(kDoBgr, png_do_bgr)(info, row());
+        png_do_bgr(info, row());
     }
     if ((t & kPngPackswap) != 0) {
-        S3RE_CALL(kDoPackswap, png_do_packswap)(info, row());
+        png_do_packswap(info, row());
     }
     if ((t & kPngGrayToRgb) != 0 && !grayFirst) {
-        S3RE_CALL(kDoGrayToRgb, png_do_gray_to_rgb)(info, row());
+        png_do_gray_to_rgb(info, row());
     }
     if ((t & kPngFiller) != 0) {
-        S3RE_CALL(kDoReadFiller, png_do_read_filler)(info, row(), static_cast<std::uint32_t>(png->filler), png->flags);
+        png_do_read_filler(info, row(), static_cast<std::uint32_t>(png->filler), png->flags);
     }
     if ((t & kPngInvertAlpha) != 0) {
-        S3RE_CALL(kDoInvertAlpha, png_do_read_invert_alpha)(info, row());
+        png_do_read_invert_alpha(info, row());
     }
     if ((t & kPngSwapAlpha) != 0) {
-        S3RE_CALL(kDoSwapAlpha, png_do_read_swap_alpha)(info, row());
+        png_do_read_swap_alpha(info, row());
     }
     if ((t & kPngSwapBytes) != 0) {
-        S3RE_CALL(kDoSwap, png_do_swap)(info, row());
+        png_do_swap(info, row());
     }
     if ((t & kPngUserTransform) != 0 && png->read_user_transform_fn != nullptr) {
         png->read_user_transform_fn(png, info, row());
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: a random png_struct (transformation bits, flags, colour type, tRNS
-// count, row_info, a row buffer or none); every callee jumps to a logger
-// that records which it was and its arguments (pointers into the struct
-// relative to it); the dither logger sets rowbytes to 0 now and then;
-// png_error's callback throws; png_do_chop runs. Compared: the struct, the
-// row and the log.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct TransformThrown {};
-
-struct TransformWorld {
-    PngStruct png;
-    std::uint8_t row[512];
-};
-
-TransformWorld* g_world = nullptr;
-std::vector<std::uint32_t>* g_log = nullptr;
-std::uint32_t g_ditherZero = 0;
-
-std::uint32_t Relative(std::uint32_t value) {
-    const auto base = reinterpret_cast<std::uint32_t>(g_world);
-    return value - base < sizeof(TransformWorld) ? 0x40000000u + (value - base) : value;
-}
-
-template <int Id, int N>
-void __cdecl Logger(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                    std::uint32_t a5, std::uint32_t a6, std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
-                    std::uint32_t a10, std::uint32_t a11) {
-    const std::uint32_t args[12] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11};
-    g_log->push_back(0xca110000u + Id);
-    for (int k = 0; k < N; ++k) {
-        g_log->push_back(Relative(args[k]));
-    }
-    if (Id == 6 && (g_ditherZero++ % 5) == 0) {  // png_do_dither: a row of no bytes now and then
-        reinterpret_cast<PngRowInfo*>(a0)->rowbytes = 0;
-    }
-}
-
-void __cdecl TransformError(PngStruct* /*png*/, const char* message) {
-    g_log->push_back(0xe0000000u + static_cast<std::uint8_t>(message[0]));
-    throw TransformThrown{};
-}
-
-struct Callee {
-    std::uintptr_t address;
-    const void* logger;
-};
-
-const Callee kCallees[] = {
-    {kDoExpandPalette, reinterpret_cast<const void*>(&Logger<0, 5>)},
-    {kDoExpand, reinterpret_cast<const void*>(&Logger<1, 3>)},
-    {kDoStripFiller, reinterpret_cast<const void*>(&Logger<2, 3>)},
-    {kDoGrayToRgb, reinterpret_cast<const void*>(&Logger<3, 2>)},
-    {kDoBackground, reinterpret_cast<const void*>(&Logger<4, 12>)},
-    {kDoGamma, reinterpret_cast<const void*>(&Logger<5, 5>)},
-    {kDoDither, reinterpret_cast<const void*>(&Logger<6, 4>)},
-    {kDoInvert, reinterpret_cast<const void*>(&Logger<7, 2>)},
-    {kDoUnshift, reinterpret_cast<const void*>(&Logger<8, 3>)},
-    {kDoUnpack, reinterpret_cast<const void*>(&Logger<9, 2>)},
-    {kDoBgr, reinterpret_cast<const void*>(&Logger<10, 2>)},
-    {kDoPackswap, reinterpret_cast<const void*>(&Logger<11, 2>)},
-    {kDoReadFiller, reinterpret_cast<const void*>(&Logger<12, 4>)},
-    {kDoInvertAlpha, reinterpret_cast<const void*>(&Logger<13, 2>)},
-    {kDoSwapAlpha, reinterpret_cast<const void*>(&Logger<14, 2>)},
-    {kDoSwap, reinterpret_cast<const void*>(&Logger<15, 2>)},
-};
-
-void __cdecl UserTransform(PngStruct* png, PngRowInfo* info, std::uint8_t* row) {
-    Logger<16, 3>(reinterpret_cast<std::uint32_t>(png), reinterpret_cast<std::uint32_t>(info),
-                  reinterpret_cast<std::uint32_t>(row), 0, 0, 0, 0, 0, 0, 0, 0, 0);
-}
-
-bool CompareTransformations(test::Context& ctx, PngRowFn candidate, int cases) {
-    auto world = std::make_unique<TransformWorld>();
-    auto initial = std::make_unique<TransformWorld>();
-    auto first = std::make_unique<TransformWorld>();
-    std::vector<std::unique_ptr<test::ScopedJump>> jumps;
-    for (const Callee& c : kCallees) {
-        jumps.push_back(std::make_unique<test::ScopedJump>(c.address, c.logger));
-    }
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(world.get(), sizeof(TransformWorld));
-        PngStruct& png = world->png;
-        png.transformations = rng.Next32() & 0x1fffff;
-        if (rng.Chance(1, 2)) {
-            png.transformations &= rng.Next32();
-        }
-        png.error_fn = &TransformError;
-        png.row_buf = rng.Chance(1, 20) ? nullptr : world->row;
-        static const std::uint8_t kTypes[] = {0, 2, 3, 4, 6};
-        png.row_info.color_type = kTypes[rng.Below(5)];
-        png.color_type = rng.Chance(1, 2) ? png.row_info.color_type : kTypes[rng.Below(5)];
-        png.row_info.bit_depth = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 16 : 8);
-        png.row_info.channels = static_cast<std::uint8_t>(1 + rng.Below(4));
-        png.row_info.width = rng.Below(60);
-        png.num_trans = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(300));
-        png.read_user_transform_fn = rng.Chance(1, 2) ? &UserTransform : nullptr;
-        *initial = *world;
-        std::vector<std::uint32_t> logs[2];
-        for (int run = 0; run < 2; ++run) {
-            if (run == 1) {
-                *first = *world;
-                *world = *initial;
-            }
-            g_world = world.get();
-            g_log = &logs[run];
-            g_ditherZero = static_cast<std::uint32_t>(i);
-            try {
-                (run == 0 ? Original_png_do_read_transformations : candidate)(&world->png);
-            } catch (const TransformThrown&) {
-                logs[run].push_back(0xdead);
-            }
-        }
-        if (!S3RE_EXPECT(logs[0] == logs[1]) || !S3RE_EXPECT_MEM_EQ(first.get(), world.get(), sizeof(TransformWorld))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, transformations %x", i, initial->png.transformations);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: png_do_chop keeps the low byte of each sample.
-void __cdecl WrongTransformations(PngStruct* png) {
-    if ((png->transformations & kPngStrip16) != 0 && png->row_buf != nullptr && png->row_info.bit_depth == 16) {
-        ++png->row_buf;
-        png_do_read_transformations(png);
-        --png->row_buf;
-        return;
-    }
-    png_do_read_transformations(png);
-}
-
-// png_do_gamma: random rows of every colour type and depth (sometimes
-// inconsistent), random 8-bit and 16-bit tables (or none, but never a
-// missing 16-bit table where the 16-bit path runs: a null read in both),
-// shifts 0..8 and others. Compared: the row with guard bytes.
-struct GammaCase {
-    PngRowInfo info;
-    std::uint8_t row[1200];
-    std::uint8_t table[256];
-    std::uint16_t rows16[16][256];
-    std::uint16_t* table16[256];
-};
-
-bool CompareGamma(test::Context& ctx, GammaRowFn candidate, int cases) {
-    auto a = std::make_unique<GammaCase>();
-    auto b = std::make_unique<GammaCase>();
-    static const std::uint8_t kTypes[] = {0, 2, 3, 4, 6};
-    static const std::uint8_t kDepths[] = {1, 2, 4, 8, 16};
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(a.get(), sizeof(GammaCase));
-        a->info.color_type = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Below(8)) : kTypes[rng.Below(5)];
-        a->info.bit_depth = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Below(20)) : kDepths[rng.Below(5)];
-        a->info.width = rng.Below(100);
-        const bool path16 = a->info.bit_depth == 16 ||
-                            (a->info.bit_depth != 8 && a->info.color_type != 0 && a->info.color_type != 3);
-        const bool noTable = rng.Chance(1, 8);
-        const bool noTable16 = rng.Chance(1, 8) && !path16;
-        const std::int32_t shift = rng.Chance(1, 8) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 8);
-        *b = *a;
-        for (int k = 0; k < 256; ++k) {
-            a->table16[k] = a->rows16[k % 16];
-            b->table16[k] = b->rows16[k % 16];
-        }
-        Original_png_do_gamma(&a->info, a->row + 8, noTable ? nullptr : a->table, noTable16 ? nullptr : a->table16,
-                              shift);
-        candidate(&b->info, b->row + 8, noTable ? nullptr : b->table, noTable16 ? nullptr : b->table16, shift);
-        if (!S3RE_EXPECT_MEM_EQ(a->row, b->row, sizeof(a->row)) ||
-            !S3RE_EXPECT_MEM_EQ(&a->info, &b->info, sizeof(a->info))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: colour type %u, depth %u, width %u", i, a->info.color_type,
-                     a->info.bit_depth, a->info.width);
-            return false;
-        }
-    }
-    return true;
-}
-
-// Wrong: 4-bit grey rows get their first byte changed before the lookup.
-void __cdecl WrongGamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable, std::uint16_t** gamma16Table,
-                        std::int32_t gammaShift) {
-    if (info->color_type == 0 && info->bit_depth == 4 && gammaTable != nullptr && info->width != 0) {
-        *row ^= 1;
-    }
-    png_do_gamma(info, row, gammaTable, gamma16Table, gammaShift);
-}
-
-}  // namespace
-
-S3RE_TEST(PngReadTransformations_MatchOriginal) {
-    CompareTransformations(ctx, &png_do_read_transformations, 20000);
-    CompareGamma(ctx, &png_do_gamma, 20000);
-}
-
-S3RE_TEST(PngReadTransformations_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTransformations(probe, &WrongTransformations, 20000);
-    S3RE_EXPECT(probe.failures() > 0);
-    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    CompareGamma(probe2, &WrongGamma, 20000);
-    S3RE_EXPECT(probe2.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

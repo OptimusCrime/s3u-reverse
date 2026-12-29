@@ -43,7 +43,7 @@ before and after (they must not change).
 On PASS, the ours run's s3re.log (its "calls" lines) is copied to
 build/coverage-logs/menu-<script>.log (source name menu:<script>); this
 script does not write re/whole_game_calls.csv. Exit code 0 = every script
-passed. Logs: build/x86/bin/<build>/menu-check/<script>-<mode>.log/.tsv.
+passed. Logs: <our program's folder>/menu-check/<script>-<mode>.log/.tsv.
 
 --portable [PROGRAM]: ours is the portable program (docs/portable_plan.md), started by
 tools/portable_launcher.py; its logs are in menu-check/ next to it. --kept-original DIR
@@ -325,8 +325,8 @@ def main():
     parser.add_argument("--only", choices=["original", "ours"])
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--screen-dump", action="store_true", help="also write the screens as BMP files")
-    parser.add_argument("--build", default="Debug")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for the game runs; the world dumps go to "
                                             "<script>-<label>-world-<tick>.bin next to the logs "

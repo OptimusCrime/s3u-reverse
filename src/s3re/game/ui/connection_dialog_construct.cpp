@@ -26,8 +26,7 @@
 //     copy), +0x154 (114, 49, 180, 55; ""); CStaticTexts 0x41c3e0 (rect,
 //     &text, 0x24) +0x158 0x90009, +0x15c 0x9000a, +0x160 0x9000b, +0x164
 //     0x9000c, +0x168 0x9000d, +0x16c 0x90010; each text built as
-//     string(string(TextAddress)) (allocator bytes: the low byte of the
-//     original's argument slot esp+0x6c at the time), then (bit 1..10 of
+//     string(string(TextAddress)), then (bit 1..10 of
 //     the frame's flags) destroyed by an inlined erase(0, npos) and _Tidy
 //     (the last one by erase 0x407b10 and an inlined release);
 //   +0x140's +0x44 = 1; slot 6 (Show) with 1 on the elements of +0x154 and
@@ -42,7 +41,6 @@
 //     reported by ThrowWin32Error 0x610de0 ("PulseEvent (hHandle)",
 //     "Win32\synchronize.ipp", 289, GetLastError, an empty string; flags
 //     0x800 / 0x1000).
-// The local strings' allocator bytes are never read; ours are 0.
 // Unwinding (funcinfo 0x677950, 89 states): the lock, the local strings, the
 // memory of a control whose constructor threw, the members in reverse order,
 // the CDialog part and (most derived) the element, as the C++ compiler does
@@ -55,17 +53,13 @@
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -113,11 +107,13 @@ void WakeNetThread(CConnectionDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the multiplayer connection screen: the provider, game and
+// player lists, the join / create / back buttons, the name and address
+// fields and their captions; then signals the network side through the
+// shared data's events.
 CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCConnectionDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCConnectionDialog))),
-      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+    : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       shared(sharedData),
       draw_thread(drawThread),
       graphics(graphicsData),
@@ -131,16 +127,12 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       game_list(nullptr),
       player_list(nullptr),
       status_text(nullptr),
-      provider_functor(this, S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected)),
-      game_functor(this, S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected)),
-      idle_functor(this, S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle)),
-      search_functor(this, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames)),
-      new_game_functor(this, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame)),
-      join_functor(this, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame)) {
-    S3RE_PART_FUNCTION(CConnectionDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
+      provider_functor(this, ui::On<&CConnectionDialog::OnProviderSelected>),
+      game_functor(this, ui::On<&CConnectionDialog::OnGameSelected>),
+      idle_functor(this, ui::On<&CConnectionDialog::OnIdle>),
+      search_functor(this, ui::On<&CConnectionDialog::OnSearchGames>),
+      new_game_functor(this, ui::On<&CConnectionDialog::OnNewGame>),
+      join_functor(this, ui::On<&CConnectionDialog::OnJoinGame>) {
     title.SetFontType(7);
 
     // 0x47c194: the children on the heap.
@@ -194,144 +186,6 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     WakeNetThread(this);
 }
 
-S3RE_CONSTRUCT_PART(CConnectionDialog, CConnectionDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t mostDerived);
-
-// Purpose: Builds the multiplayer connection screen: the provider, game and
-// player lists, the join / create / back buttons, the name and address
-// fields and their captions; then signals the network side through the
-// shared data's events.
-CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                          std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CConnectionDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, decltype(&CConnectionDialog_Construct),
-          Original_CConnectionDialog_Construct, CConnectionDialog_Construct);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/built_dialog_test_kit.h): the bases, the members and the
-// controls on the heap are built for real, now and then without memory for
-// the labels (the other controls are used without a check). The lock is
-// recorded, PulseEvent (failing at random) and GetLastError are patched;
-// ThrowWin32Error returns.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
-constexpr std::size_t kConfigName = 0x0120;
-constexpr std::size_t kEvents = 0x0140;
-constexpr std::size_t kSharedData = 0x0600;
-
-msvc6::String* ConfigName() { return reinterpret_cast<msvc6::String*>(kit::Current().base + kConfigName); }
-msvc6::String* __fastcall ConfigNameStub(std::uint32_t self, void*) {
-    kit::Record(0x00412120, self, nullptr, 0);
-    return ConfigName();
-}
-
-int __stdcall PulseEventStub(void* handle) {
-    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(handle));
-    return static_cast<int>(kit::Record(0x6550d4, 0, &value, 1));  // raw-ok: the import slot as the id
-}
-std::uint32_t __stdcall GetLastErrorStub() {
-    return kit::Record(0x6550e8, 0, nullptr, 0);  // raw-ok: the import slot as the id
-}
-std::uint32_t __fastcall ThrowStub(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
-                                   const msvc6::String* location) {
-    const std::uint32_t values[4] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(expression)),
-                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file)), line, code};
-    kit::Record(0x00610de0, 0, values, 4, false);
-    return kit::RecordText(0x00610de0, 0, *location);
-}
-// (~CLock never throws: the planned exception comes at another call)
-std::uint32_t __fastcall UnlockStub(std::uint32_t self, void*) {
-    const int throwAt = kit::g_dialogRun.throwAt;
-    kit::g_dialogRun.throwAt = -1;
-    const std::uint32_t result = kit::Record(0x0060da20, self, nullptr, 0);
-    kit::g_dialogRun.throwAt = throwAt;
-    return result;
-}
-
-void Compare(test::Context& ctx, decltype(&CConnectionDialog_Construct) ours, int cases) {
-    const kit::ListBoxFontStubs font;
-    kit::Stubs stubs;
-    stubs.This<0x004672d0, 0>()   // CMenuSharedData::GetLock
-        .This<0x0060da00, 1>();   // Win32::CLock::CLock
-    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&ConfigNameStub));
-    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&UnlockStub));
-    const test::ScopedJump thrower(0x00610de0, reinterpret_cast<const void*>(&ThrowStub));
-    const void* const pulse = reinterpret_cast<const void*>(&PulseEventStub);
-    const void* const lastError = reinterpret_cast<const void*>(&GetLastErrorStub);
-    test::PatchBytes(g_importPulseEvent.address(), &pulse, sizeof(pulse));
-    test::PatchBytes(g_importGetLastError.address(), &lastError, sizeof(lastError));
-    const auto with = [](decltype(&CConnectionDialog_Construct) fn) {
-        return [fn](CConnectionDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            kit::MakeString(r, buffer, *ConfigName(), 0);
-            auto* const shared = reinterpret_cast<MenuSharedData*>(base + kSharedData);
-            kit::MakeString(r, buffer, shared->text_bc, 1);
-            shared->net_to_event = reinterpret_cast<framework::CEvent*>(base + kEvents);
-            shared->net_from_event = reinterpret_cast<framework::CEvent*>(base + kEvents + 0x10);
-            if (r.Chance(1, 2)) {
-                shared->net_state = 0;
-            }
-            if (r.Chance(1, 8)) {
-                kit::g_dialogRun.failingSize = sizeof(ui::CStaticText);
-            }
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared, mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CConnectionDialog>(
-        ctx, "CConnectionDialog", cases, 110, vbtables::kCConnectionDialog, vbtables::kCConnectionDialog_group,
-        with(Original_CConnectionDialog_Construct), with(ours),
-        [](CConnectionDialog* dialog) {
-            // The labels' allocator bytes: the low byte of a stack address.
-            dialog->title.text.allocator = 0;
-            for (ui::CStaticText* const label :
-                 {dialog->captions[0], dialog->captions[1], dialog->captions[2], dialog->captions[3],
-                  dialog->address_label, dialog->status_text,
-                  reinterpret_cast<ui::CStaticText*>(kit::g_dialogRun.lastLabel)}) {
-                if (kit::InBuffer(label)) {
-                    label->text.allocator = 0;
-                }
-            }
-        });
-    test::UnpatchBytes(g_importGetLastError.address());
-    test::UnpatchBytes(g_importPulseEvent.address());
-}
-
-// Wrong: the cancel button's result not set.
-CConnectionDialog* __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                             menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                             std::uint32_t mostDerived) {
-    CConnectionDialog* const result =
-        CConnectionDialog_Construct(self, edx, graphicsData, drawThread, sharedData, mostDerived);
-    self->cancel_button->command_id = 0;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(ConnectionDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CConnectionDialog_Construct, 1500);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(ConnectionDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0047bf20, CConnectionDialog::CConnectionDialog);
 
 }  // namespace s3re::game

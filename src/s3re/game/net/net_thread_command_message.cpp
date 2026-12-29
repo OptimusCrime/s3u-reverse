@@ -28,11 +28,8 @@
 #include "game/debug_log.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -41,27 +38,21 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-void NoOp();  // game/ai/ai_constant_slots.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::tooling {
-std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
-                                                 const std::uint8_t* message,
-                                                 std::uint32_t player);  // tooling/net_schedule.cpp
+std::uint32_t OnNetRequestWithTooling(::s3re::game::net::NetThread* self,
+                                      const std::uint8_t* message,
+                                      std::uint32_t player);  // tooling/net_schedule.cpp
 }  // namespace s3re::tooling
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kDebugLog = 0x00428720;         // DebugLog (cdecl)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
-constexpr std::uintptr_t kPacketConstruct = 0x0049d760;   // the 0x14-byte packet (copy, value)
-constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::resize
-constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
 const std::uintptr_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = sizeof(net::CRequestType);  // 0x14
@@ -113,30 +104,26 @@ net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     if (block == nullptr) {
         return nullptr;
     }
-    return static_cast<net::CRequestType*>(block)->Construct(copy, thread->now);
+    return ::new (block) net::CRequestType(copy, thread->now);
 }
 
 }  // namespace
 
-using OnLogicRequestFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const std::uint8_t* message);
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message);
 
-std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void* edx, const std::uint8_t* message);
-
-// The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
-// tooling/net_schedule.cpp.
-extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
+// (With --net-fixed-delay the tooling goes around it: tooling/net_schedule.cpp.)
 
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends
 // it at once).
-std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, const std::uint8_t* message) {
+std::uint32_t CNetThread_OnLogicRequest(net::NetThread* self, const std::uint8_t* message) {
     if (self->debug_log != 0) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
-                                              static_cast<std::uint32_t>(message[2]));
+        DebugLog(texts::kNetOnLogicRequest.c_str(), static_cast<std::uint32_t>(message[1]),
+                        static_cast<std::uint32_t>(message[2]));
     }
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
     if (copy == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+        Win32_ThrowOutOfMemory(
             texts::kLpNew.c_str(), texts::kNetCppFile.c_str(), kOutOfMemoryLine);
     }
     std::memcpy(copy, message, 4);
@@ -152,148 +139,14 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(net::NetThread* self, void*, 
         return 0;
     }
     if (self->ttp_refused != 0) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetLogicRequestBuffered.c_str());
+        DebugLog(texts::kNetLogicRequestBuffered.c_str());
         Append(self->requests_sorted, NewPacket(self, copy));
         return 0;
     }
-    S3RE_CALL(kSendDirect, tooling::OnNetRequestWithTooling)(
-        self, nullptr,
+    tooling::OnNetRequestWithTooling(
+        self,
         copy, self->local_index);
     return msvc6::GameOperatorDelete(copy);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kMessage = 0x3000;
-constexpr std::size_t kBlockA = 0x3200;  // the outgoing vector's block (8 slots)
-constexpr std::size_t kBlockB = 0x3240;  // the queued vector's block
-constexpr std::size_t kFail = 0x3300;    // byte: odd -> the packet's allocation (the second) fails
-
-// operator new: blocks of a per-run arena filled with a pattern (the copy's
-// bytes 6 and 7 come from it).
-alignas(16) std::uint8_t g_arena[0x2000];
-std::uint32_t g_arenaUsed = 0;
-std::uint32_t g_allocations = 0;
-
-void ResetArena() {
-    std::memset(g_arena, 0xcd, sizeof(g_arena));
-    g_arenaUsed = 0;
-    g_allocations = 0;
-}
-
-void* __cdecl NewStub(std::uint32_t size) {
-    const std::uint32_t args[2] = {size, 0};
-    kit::Record(static_cast<std::uint32_t>(msvc6::kOperatorNew), 0, args, 1, false);
-    ++g_allocations;
-    // (The copy's allocation never fails here: ThrowOutOfMemory does not
-    // return in the game, and its stub would.)
-    if (g_allocations == 2 && *reinterpret_cast<const std::uint8_t*>(kit::Current().base + kFail) % 2 == 1) {
-        return nullptr;
-    }
-    void* const block = g_arena + g_arenaUsed;
-    g_arenaUsed += (size + 15) & ~15u;
-    return block;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    b[kMessage + 2] = static_cast<std::uint8_t>(4 + r.Below(200));
-    for (const std::size_t vector : {kThis + 0x160, kThis + 0x17c}) {
-        const std::uint32_t capacity = r.Below(5);
-        kit::Link(b, vector + 8, vector == kThis + 0x160 ? kBlockA : kBlockB);
-        kit::Put(b, vector + 0xc, capacity);
-        kit::Put(b, vector + 0x14, r.Chance(1, 10) ? static_cast<std::uint32_t>(-1) : r.Below(capacity + 1));
-        kit::Put(b, vector + 0x18, r.Chance(1, 3) ? 0 : r.Below(4));
-    }
-    if (r.Chance(1, 2)) {
-        b[kThis + 0xa4] = 0;
-    }
-    if (r.Chance(1, 2)) {
-        b[kThis + 0x30c] = 0;
-    }
-    if (r.Chance(1, 2)) {
-        b[kThis + 0x88] = 0;
-    }
-    if (r.Chance(3, 4)) {
-        b[kFail] = 0;
-    }
-}
-
-// DebugLog: the format and, for the first one, its two arguments.
-void __cdecl LogStub(std::uint32_t format, std::uint32_t a, std::uint32_t b) {
-    const bool two = format == kLogOwnMessage;
-    const std::uint32_t args[4] = {format, two ? a : 0, two ? b : 0, 0};
-    kit::Record(static_cast<std::uint32_t>(kDebugLog), 0, args, 3, false);
-}
-
-// The resize: fails one time in four, else gives a block of the test buffer
-// (the original's own resize would free the buffer's block).
-std::uint32_t __fastcall ResizeStub(watcom::VectorBase* self, void*, std::uint32_t size) {
-    const std::uint32_t args[2] = {size, 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kPtrVectorResize), reinterpret_cast<std::uintptr_t>(self), args, 1, false);
-    if (h % 4 == 0) {
-        return 0;
-    }
-    auto& v = *self;
-    v.capacity = size;
-    return 1;
-}
-
-int CompareAll(test::Context& ctx, OnLogicRequestFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kPacketConstruct, 2>()
-        .This<kSendDirect, 2>()
-        .Fast<kThrowOutOfMemory, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&LogStub));
-    test::ScopedJump newStub(msvc6::kOperatorNew, reinterpret_cast<const void*>(&NewStub));
-    test::ScopedJump resize(kPtrVectorResize, reinterpret_cast<const void*>(&ResizeStub));
-    kit::Compare(
-        ctx, "OnLogicRequest", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            ResetArena();
-            const std::uint32_t eax = Original_CNetThread_OnLogicRequest(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, reinterpret_cast<const std::uint8_t*>(base + kMessage));
-            std::memcpy(reinterpret_cast<std::uint8_t*>(base + 0x3400), g_arena, 0x400);  // the arena compared too
-            return eax;
-        },
-        [&](std::uintptr_t base, test::Rng&) {
-            ResetArena();
-            const std::uint32_t eax = ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr,
-                                           reinterpret_cast<const std::uint8_t*>(base + kMessage));
-            std::memcpy(reinterpret_cast<std::uint8_t*>(base + 0x3400), g_arena, 0x400);
-            return eax;
-        },
-        /*eaxMask=*/0);
-    return ctx.failures() - before;
-}
-
-// Wrong: the sequence byte is stored after counting up.
-std::uint32_t __fastcall WrongSequence(net::NetThread* self, void* edx, const std::uint8_t* message) {
-    auto* const thread = self;
-    ++thread->sequence;
-    const std::uint32_t result = CNetThread_OnLogicRequest(reinterpret_cast<net::NetThread*>(self), edx, message);
-    --thread->sequence;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetOnLogicRequest_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_OnLogicRequest, 3000), 0);
-}
-
-S3RE_TEST(NetOnLogicRequest_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongSequence, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

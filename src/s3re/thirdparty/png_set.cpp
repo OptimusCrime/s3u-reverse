@@ -29,12 +29,10 @@
 //   chunk handlers (png_rutil_chunks.cpp).
 
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "thirdparty/inlined_memcpy.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
-
 
 #include <cstdint>
 #include <cstring>
@@ -61,68 +59,53 @@ bool Usable(const PngStruct* png, const PngInfo* info) {
 
 }  // namespace
 
-using SetPairFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y,
-                                 std::int32_t unit);
+void png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour);
+void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
+                  double greenX, double greenY, double blueX, double blueY);
+void png_set_gAMA(PngStruct* png, PngInfo* info, double gamma);
+void png_set_hIST(PngStruct* png, PngInfo* info, void* hist);
+void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
+                  std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
+                  std::int32_t compression, std::int32_t filter);
+void png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
+void png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
+void png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
+void png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
+void png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
+void png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
+void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
+                  const PngColor16* values);
 
-void __cdecl png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour);
-void __cdecl png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
-                          double greenX, double greenY, double blueX, double blueY);
-void __cdecl png_set_gAMA(PngStruct* png, PngInfo* info, double gamma);
-void __cdecl png_set_hIST(PngStruct* png, PngInfo* info, void* hist);
-void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
-                          std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
-                          std::int32_t compression, std::int32_t filter);
-void __cdecl png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
-void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
-void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count);
-void __cdecl png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
-void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
-void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
-void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
-                          const PngColor16* values);
+S3RE_FUNCTION(0x005b1550, png_set_bKGD);
+S3RE_FUNCTION(0x005b1590, png_set_cHRM);
+S3RE_FUNCTION(0x005b1600, png_set_gAMA);
+S3RE_FUNCTION(0x005b1630, png_set_hIST);
+S3RE_FUNCTION(0x005b1660, png_set_IHDR);
+S3RE_FUNCTION(0x005b1720, png_set_oFFs);
+S3RE_FUNCTION(0x005b1890, png_set_pHYs);
+S3RE_FUNCTION(0x005b18c0, png_set_PLTE);
+S3RE_FUNCTION(0x005b18f0, png_set_sBIT);
+S3RE_FUNCTION(0x005b1920, png_set_sRGB_gAMA_and_cHRM);
+S3RE_FUNCTION(0x005b1ab0, png_set_tIME);
+S3RE_FUNCTION(0x005b1ae0, png_set_tRNS);
 
-using SetColor16Fn = decltype(&png_set_bKGD);
-S3RE_HOOK(0x005b1550, png_set_bKGD, SetColor16Fn, Original_png_set_bKGD, png_set_bKGD);
-using SetChrmFn = decltype(&png_set_cHRM);
-S3RE_HOOK(0x005b1590, png_set_cHRM, SetChrmFn, Original_png_set_cHRM, png_set_cHRM);
-using SetGamaFn = decltype(&png_set_gAMA);
-S3RE_HOOK(0x005b1600, png_set_gAMA, SetGamaFn, Original_png_set_gAMA, png_set_gAMA);
-using SetPointerFn = decltype(&png_set_hIST);
-S3RE_HOOK(0x005b1630, png_set_hIST, SetPointerFn, Original_png_set_hIST, png_set_hIST);
-using SetIhdrFn = decltype(&png_set_IHDR);
-S3RE_HOOK(0x005b1660, png_set_IHDR, SetIhdrFn, Original_png_set_IHDR, png_set_IHDR);
-S3RE_HOOK(0x005b1720, png_set_oFFs, decltype(&png_set_oFFs), Original_png_set_oFFs, png_set_oFFs);
-S3RE_HOOK(0x005b1890, png_set_pHYs, decltype(&png_set_pHYs), Original_png_set_pHYs, png_set_pHYs);
-using SetPlteFn = decltype(&png_set_PLTE);
-S3RE_HOOK(0x005b18c0, png_set_PLTE, SetPlteFn, Original_png_set_PLTE, png_set_PLTE);
-using SetSbitFn = decltype(&png_set_sBIT);
-S3RE_HOOK(0x005b18f0, png_set_sBIT, SetSbitFn, Original_png_set_sBIT, png_set_sBIT);
-using SetSrgbFn = decltype(&png_set_sRGB_gAMA_and_cHRM);
-S3RE_HOOK(0x005b1920, png_set_sRGB_gAMA_and_cHRM, SetSrgbFn, Original_png_set_sRGB_gAMA_and_cHRM,
-          png_set_sRGB_gAMA_and_cHRM);
-using SetTimeFn = decltype(&png_set_tIME);
-S3RE_HOOK(0x005b1ab0, png_set_tIME, SetTimeFn, Original_png_set_tIME, png_set_tIME);
-using SetTrnsFn = decltype(&png_set_tRNS);
-S3RE_HOOK(0x005b1ae0, png_set_tRNS, SetTrnsFn, Original_png_set_tRNS, png_set_tRNS);
-
-void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
-using SetTextFn = decltype(&png_set_text);
-S3RE_HOOK(0x005b19a0, png_set_text, SetTextFn, Original_png_set_text, png_set_text);
+void png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
+S3RE_FUNCTION(0x005b19a0, png_set_text);
 
 // Purpose: Adds the texts of tEXt / zTXt chunks to the info structure.
-void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count) {
+void png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count) {
     if (png == nullptr || info == nullptr || count == 0) {
         return;
     }
     if (info->num_text + count > info->max_text) {
-        const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
+        const auto malloc = &png_malloc;
         if (info->text != nullptr) {
             const std::int32_t oldMax = info->max_text;
             void* const oldText = info->text;
             info->max_text = info->num_text + count + 8;
             info->text = malloc(png, static_cast<std::uint32_t>(info->max_text) * sizeof(PngText));
             CopyBytes(info->text, oldText, static_cast<std::uint32_t>(oldMax) * sizeof(PngText));
-            S3RE_CALL(calls::kPngFree, game::png_free)(png, oldText);
+            game::png_free(png, oldText);
         } else {
             info->max_text = count + 8;
             info->num_text = 0;
@@ -148,7 +131,7 @@ void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int
 }
 
 // Purpose: Stores the background colour of a bKGD chunk.
-void __cdecl png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour) {
+void png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colour) {
     if (!Usable(png, info)) {
         return;
     }
@@ -157,8 +140,8 @@ void __cdecl png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colou
 }
 
 // Purpose: Stores the chromaticities of a cHRM chunk.
-void __cdecl png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
-                          double greenX, double greenY, double blueX, double blueY) {
+void png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
+                  double greenX, double greenY, double blueX, double blueY) {
     if (!Usable(png, info)) {
         return;
     }
@@ -170,7 +153,7 @@ void __cdecl png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double w
 }
 
 // Purpose: Stores the gamma of a gAMA chunk.
-void __cdecl png_set_gAMA(PngStruct* png, PngInfo* info, double gamma) {
+void png_set_gAMA(PngStruct* png, PngInfo* info, double gamma) {
     if (!Usable(png, info)) {
         return;
     }
@@ -179,7 +162,7 @@ void __cdecl png_set_gAMA(PngStruct* png, PngInfo* info, double gamma) {
 }
 
 // Purpose: Stores the histogram of a hIST chunk.
-void __cdecl png_set_hIST(PngStruct* png, PngInfo* info, void* hist) {
+void png_set_hIST(PngStruct* png, PngInfo* info, void* hist) {
     if (!Usable(png, info)) {
         return;
     }
@@ -188,9 +171,9 @@ void __cdecl png_set_hIST(PngStruct* png, PngInfo* info, void* hist) {
 }
 
 // Purpose: Stores the image header (size, depth, colour type) of IHDR.
-void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
-                          std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
-                          std::int32_t compression, std::int32_t filter) {
+void png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, std::uint32_t height,
+                  std::int32_t bitDepth, std::int32_t colorType, std::int32_t interlace,
+                  std::int32_t compression, std::int32_t filter) {
     if (!Usable(png, info)) {
         return;
     }
@@ -213,7 +196,7 @@ void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, st
     info->pixel_depth = static_cast<std::uint8_t>(info->channels * info->bit_depth);
     const std::int32_t bytesPerPixel = (info->pixel_depth + 7) >> 3;
     if (width > kMaxRowBytes / static_cast<std::uint32_t>(bytesPerPixel)) {
-        S3RE_CALL(calls::kPngWarning, png_warning)(png, game::texts::kPngRowbytesOverflow);
+        png_warning(png, game::texts::kPngRowbytesOverflow);
         info->rowbytes = 0;
     } else {
         info->rowbytes = (width * info->pixel_depth + 7) >> 3;
@@ -221,7 +204,7 @@ void __cdecl png_set_IHDR(PngStruct* png, PngInfo* info, std::uint32_t width, st
 }
 
 // Purpose: Stores the image offset of an oFFs chunk.
-void __cdecl png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit) {
+void png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit) {
     if (!Usable(png, info)) {
         return;
     }
@@ -232,7 +215,7 @@ void __cdecl png_set_oFFs(PngStruct* png, PngInfo* info, std::uint32_t x, std::u
 }
 
 // Purpose: Stores the pixel size of a pHYs chunk.
-void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit) {
+void png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit) {
     if (!Usable(png, info)) {
         return;
     }
@@ -243,7 +226,7 @@ void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::u
 }
 
 // Purpose: Stores the palette of a PLTE chunk.
-void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count) {
+void png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std::int32_t count) {
     if (!Usable(png, info)) {
         return;
     }
@@ -253,7 +236,7 @@ void __cdecl png_set_PLTE(PngStruct* png, PngInfo* info, PngColor* palette, std:
 }
 
 // Purpose: Stores the significant bits of an sBIT chunk.
-void __cdecl png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits) {
+void png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits) {
     if (!Usable(png, info)) {
         return;
     }
@@ -263,7 +246,7 @@ void __cdecl png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits) 
 
 // Purpose: An sRGB chunk: its intent plus the standard gamma and
 // chromaticities.
-void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent) {
+void png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent) {
     if (!Usable(png, info)) {
         return;
     }
@@ -279,7 +262,7 @@ void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int3
 }
 
 // Purpose: Stores the modification time of a tIME chunk.
-void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time) {
+void png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time) {
     if (!Usable(png, info)) {
         return;
     }
@@ -288,8 +271,8 @@ void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time) {
 }
 
 // Purpose: Stores the transparency of a tRNS chunk.
-void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
-                          const PngColor16* values) {
+void png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
+                  const PngColor16* values) {
     if (!Usable(png, info)) {
         return;
     }
@@ -305,155 +288,5 @@ void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, st
     info->num_trans = static_cast<std::uint16_t>(count);
     info->valid |= kPngInfoTrns;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-int g_warnings = 0;
-
-void __cdecl CountWarning(PngStruct* /*png*/, const char* /*message*/) {
-    ++g_warnings;
-}
-
-struct SetFunctions {
-    SetColor16Fn bkgd;
-    SetChrmFn chrm;
-    SetGamaFn gama;
-    SetPointerFn hist;
-    SetIhdrFn ihdr;
-    SetPairFn offs, phys;
-    SetPlteFn plte;
-    SetSbitFn sbit;
-    SetSrgbFn srgb;
-    SetTimeFn time;
-    SetTrnsFn trns;
-};
-
-struct SetCase {
-    PngStruct png;
-    PngInfo info;
-    std::uint8_t source[16];
-};
-
-double RandomDouble(test::Rng& rng) {
-    if (rng.Chance(1, 4)) {
-        std::uint64_t bits = (static_cast<std::uint64_t>(rng.Next32()) << 32) | rng.Next32();
-        double value;
-        std::memcpy(&value, &bits, 8);
-        return value;  // anything, NaNs and denormals included
-    }
-    return static_cast<double>(static_cast<std::int32_t>(rng.Next32())) / static_cast<double>(rng.Range(1, 100000));
-}
-
-int RunSet(const SetFunctions& f, int op, SetCase& c, bool nullPng, bool nullInfo, const std::uint32_t* v,
-           const double* d) {
-    g_warnings = 0;
-    PngStruct* png = nullPng ? nullptr : &c.png;
-    PngInfo* info = nullInfo ? nullptr : &c.info;
-    auto* colour = reinterpret_cast<const PngColor16*>(c.source);
-    switch (op) {
-        case 0: f.bkgd(png, info, colour); break;
-        case 1: f.chrm(png, info, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]); break;
-        case 2: f.gama(png, info, d[0]); break;
-        case 3: f.hist(png, info, reinterpret_cast<void*>(static_cast<std::uintptr_t>(v[0]))); break;
-        case 4:
-            f.ihdr(png, info, v[0], v[1], static_cast<std::int32_t>(v[2]), static_cast<std::int32_t>(v[3]),
-                   static_cast<std::int32_t>(v[4]), static_cast<std::int32_t>(v[5]), static_cast<std::int32_t>(v[6]));
-            break;
-        case 5: f.offs(png, info, v[0], v[1], static_cast<std::int32_t>(v[2])); break;
-        case 6: f.phys(png, info, v[0], v[1], static_cast<std::int32_t>(v[2])); break;
-        case 7: f.plte(png, info, reinterpret_cast<PngColor*>(static_cast<std::uintptr_t>(v[0])), static_cast<std::int32_t>(v[1])); break;
-        case 8: f.sbit(png, info, reinterpret_cast<const PngColor8*>(c.source)); break;
-        case 9: f.srgb(png, info, static_cast<std::int32_t>(v[0])); break;
-        case 10: f.time(png, info, reinterpret_cast<const PngTime*>(c.source)); break;
-        default:
-            f.trns(png, info, (v[3] & 1) != 0 ? reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(v[0])) : nullptr,
-                   (v[3] & 4) != 0 ? 0 : static_cast<std::int32_t>(v[1]), (v[3] & 2) != 0 ? colour : nullptr);
-            break;
-    }
-    return g_warnings;
-}
-
-void CompareSetters(test::Context& ctx, const SetFunctions& candidate, int cases) {
-    const SetFunctions original{Original_png_set_bKGD, Original_png_set_cHRM, Original_png_set_gAMA,
-                                Original_png_set_hIST, Original_png_set_IHDR, Original_png_set_oFFs,
-                                Original_png_set_pHYs, Original_png_set_PLTE, Original_png_set_sBIT,
-                                Original_png_set_sRGB_gAMA_and_cHRM, Original_png_set_tIME, Original_png_set_tRNS};
-    auto a = std::make_unique<SetCase>();
-    auto b = std::make_unique<SetCase>();
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(12));
-        ctx.rng().Fill(a.get(), sizeof(SetCase));
-        a->png.warning_fn = &CountWarning;
-        const bool nullPng = ctx.rng().Chance(1, 16);
-        const bool nullInfo = ctx.rng().Chance(1, 16);
-        std::uint32_t v[7];
-        for (auto& value : v) {
-            value = ctx.rng().Next32();
-        }
-        if (op == 4) {
-            static const std::uint32_t kWidths[] = {1, 100, 0x7fffffff / 3, 0x7fffffff / 3 + 1, 0x7fffffff / 8,
-                                                    0x7fffffff / 8 + 1, 0x20000000};
-            if (ctx.rng().Chance(1, 2)) {
-                v[0] = kWidths[ctx.rng().Below(7)];
-            }
-            v[2] = ctx.rng().Chance(1, 2) ? ctx.rng().Range(1, 16) : v[2];
-            v[3] = ctx.rng().Chance(1, 2) ? ctx.rng().Below(8) : v[3];
-            // The pixel depth must not be 0 mod 256 (the original divides by it).
-            const std::uint32_t type = v[3] & 0xff;
-            const std::uint32_t channels = (type == 3 || (type & 2) == 0 ? 1 : 3) + ((type & 4) != 0 ? 1 : 0);
-            if (((channels * (v[2] & 0xff)) & 0xff) == 0) {
-                v[2] = 1;
-            }
-        }
-        double d[8];
-        for (auto& value : d) {
-            value = RandomDouble(ctx.rng());
-        }
-        std::memcpy(b.get(), a.get(), sizeof(SetCase));
-        const int wa = RunSet(original, op, *a, nullPng, nullInfo, v, d);
-        const int wb = RunSet(candidate, op, *b, nullPng, nullInfo, v, d);
-        bool same = S3RE_EXPECT_EQ(wa, wb);
-        same &= S3RE_EXPECT_MEM_EQ(a.get(), b.get(), sizeof(SetCase));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            return;
-        }
-    }
-}
-
-// Wrong: tRNS without the count-of-0 rule.
-void __cdecl WrongSetTrns(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
-                          const PngColor16* values) {
-    png_set_tRNS(png, info, trans, count, values);
-    if (Usable(png, info) && count == 0) {
-        info->num_trans = 0;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(PngSetters_MatchOriginal) {
-    CompareSetters(ctx,
-                   {&png_set_bKGD, &png_set_cHRM, &png_set_gAMA, &png_set_hIST, &png_set_IHDR, &png_set_oFFs,
-                    &png_set_pHYs, &png_set_PLTE, &png_set_sBIT, &png_set_sRGB_gAMA_and_cHRM, &png_set_tIME,
-                    &png_set_tRNS},
-                   12000);
-}
-
-S3RE_TEST(PngSetters_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSetters(probe,
-                   {&png_set_bKGD, &png_set_cHRM, &png_set_gAMA, &png_set_hIST, &png_set_IHDR, &png_set_oFFs,
-                    &png_set_pHYs, &png_set_PLTE, &png_set_sBIT, &png_set_sRGB_gAMA_and_cHRM, &png_set_tIME,
-                    &WrongSetTrns},
-                   12000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

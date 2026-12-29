@@ -1,7 +1,7 @@
 // Scripted menu runs: --menu-script NAME (S3RE_MENU_SCRIPT), for the menu
 // check tools/check_menus.py (docs/tools/runtime_checks.md, "Menu runs").
 //
-// Tooling, not a reimplementation: runs in original mode too and only calls
+// Tooling, not a reimplementation: it only calls
 // the game's own code through its addresses (CButton::Click 0x41a9b0 on a
 // dialog's button, which runs the button's functor and posts its result as
 // a click does; CLoadGameDialog::OnEntryChosen 0x47a860 as a click on the
@@ -106,9 +106,7 @@
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_codes.h"
 #include "tooling/input_inject.h"
@@ -132,7 +130,6 @@
 namespace s3re::tooling {
 
 namespace {
-
 
 constexpr unsigned long kLastCampaignMission = 72;      // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
@@ -217,6 +214,7 @@ enum class Op {
     MouseHigh,      // a left click in its upper part
     MouseRight,     // a right click in the middle of the control
     ListBoxLine,    // a left click on visible line arg2 of the CListBox
+    MiddleBoth,     // a left, then a right click in the control's middle
     ListViewLine,   // a left click on line arg2 of the CListView (first column), then a right click there
     Keys,           // the keys of `text` (input_script.cpp's names, separated by spaces)
     Type,           // WM_CHAR for each character of `text`
@@ -403,7 +401,7 @@ const std::vector<Step> kInputSinglePlayerScript = {
     {"single maps tab (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapSelectSingleTab},
     {"map-select-single", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
     {"map list line 1 (mouse)", kSetup, kCGameSetupDialog, kModal, Op::ListBoxLine, kMapSelectList, 1},
-    {"player list (mouse)", kSetup, kCGameSetupDialog, kModal, Op::ListViewLine, kMapSelectPlayerList, 0},
+    {"player list (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MiddleBoth, kMapSelectPlayerList},
     {"choose the map", kSetup, kCGameSetupDialog, kModal, Op::ChooseMap, 0},
     {"map-select-chosen", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
     {"map selection: OK (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapSelectOk},
@@ -836,6 +834,10 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
     case Op::ListBoxLine:
         ClickListBoxLine(control, step.arg2);
         break;
+    case Op::MiddleBoth:
+        MouseClickControl(control, false);
+        MouseClickControl(control, true);
+        break;
     case Op::ListViewLine:
         ClickListViewLine(control, step.arg2);
         break;
@@ -932,32 +934,5 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         S3RE_LOG("menu-script: script '%s' done", s.name.c_str());
     }
 }
-
-#if S3RE_WITH_TESTS
-// The class names in the RTTI of S3.EXE's own vtables (an object's word at
-// its element); a modal dialog found from its captured element.
-S3RE_TEST(DialogClass_NamesFromRtti) {
-    static msvc6::ObjectBytes<game::CGameSetupDialog> screen;
-    static msvc6::ObjectBytes<game::CMapSelectDialog> modal;
-    game::ui::CScreenElement* const element = &game::ui::CompleteElement(*modal);
-    S3RE_EXPECT(ClassNameOf(static_cast<const game::ui::CScreenElement*>(nullptr)).empty());
-    const std::pair<std::uint32_t, const char*> classes[] = {
-        {game::vtables::kCMainMenu_element, kCMainMenu},
-        {game::vtables::kCGameSetupDialog_element, kCGameSetupDialog},
-        {game::vtables::kCLobbyDialog_element, "CLobbyDialog"},
-        {game::vtables::kCDialog_element, "CDialog"},
-        {game::vtables::kCMapSelectDialog_element, "CMapSelectDialog"},
-    };
-    for (const auto& [vtable, name] : classes) {
-        msvc6::StoreVtableWord(element, vtable);
-        S3RE_EXPECT(ClassNameOf(element) == name);
-    }
-    screen->captured = nullptr;
-    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMapSelectDialog") == nullptr);
-    screen->captured = element;
-    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMapSelectDialog") == modal.get());
-    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMainMenu") == nullptr);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling

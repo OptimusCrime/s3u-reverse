@@ -22,7 +22,7 @@ namespace s3re::game::framework { struct DirectInputEvent; }
 namespace s3re::game {
 
 // A DirectX::CGameMainWindow (+0x00 the vtable 0x657238, +0x04 the window handle,
-// Folded_GetMember4).
+// LobbyIdObject::GetId).
 struct CSiedlerMainWindow : framework::CGameMainWindow {
     CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
     ~CSiedlerMainWindow() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
@@ -83,13 +83,15 @@ struct CSiedlerMainWindow : framework::CGameMainWindow {
     std::uint8_t unk045[3];
     watcom::SkipListDict<void*> cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors by id
 
-    // <generated methods: python tools/class_methods.py gen>
     void ClipCursorToPoint();
     void FlushMouseDelta();
-    void OnMouseData(const s3re::game::framework::DirectInputEvent* data);
+    void OnMouseData(const framework::DirectInputEvent* data);
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     void ReleaseCursorClip();
+
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
+
+    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>
 };

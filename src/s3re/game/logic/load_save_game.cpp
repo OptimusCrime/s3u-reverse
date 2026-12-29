@@ -27,7 +27,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -38,7 +38,6 @@ namespace s3re::game {
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 
@@ -209,11 +208,11 @@ void LoadMessagesAndWarMap(CGameData* world, CMapFile* file) {
 void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version) {
     constexpr std::uint32_t kColourEntries = 20;
     if (version >= fileformats::kVersionVictoryAndColours) {
-        GameDebugLog(texts::kLoadingVictoryConditions);
+        DebugLog(texts::kLoadingVictoryConditions);
         const auto* victory = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::VictoryConditions);
         CopyFrom(&world->victory_conditions, victory->data, sizeof(world->victory_conditions));
         ReleaseChunk(file, SaveChunk::VictoryConditions);
-        GameDebugLog(texts::kLoadingPlayerColors);
+        DebugLog(texts::kLoadingPlayerColors);
         const auto* colours = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::PlayerColours);
         // The file holds only 16 of the 20 entries (its size counts the chunk's
         // header too), so the original reads four entries past the chunk's
@@ -226,20 +225,20 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
         }
         ReleaseChunk(file, SaveChunk::PlayerColours);
     } else {
-        GameDebugLog(texts::kClearingPlayerColors);
+        DebugLog(texts::kClearingPlayerColors);
         for (std::uint32_t i = 0; i < kColourEntries; ++i) {
             g_playerColourIndex[i] = static_cast<std::uint16_t>(i);
         }
     }
 
     if (version >= fileformats::kVersionProdStat) {
-        GameDebugLog(texts::kLoadingProdStat);
+        DebugLog(texts::kLoadingProdStat);
         static_assert(sizeof(world->statistics) == 0x2d000);
         const auto* prodStat = GetChunk<fileformats::SaveDataChunk>(file, SaveChunk::ProdStat);
         CopyFrom(world->statistics, prodStat->data, sizeof(world->statistics));
         ReleaseChunk(file, SaveChunk::ProdStat);
     } else {
-        GameDebugLog(texts::kClearingProdStat);
+        DebugLog(texts::kClearingProdStat);
         std::memset(world->statistics, 0, sizeof(world->statistics));
     }
 
@@ -247,22 +246,22 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
     static_assert(offsetof(CGameData, objectives) == offsetof(CGameData, objectives_enabled) + 1);
     constexpr std::uint32_t kObjectiveBytes = 1 + sizeof(world->objectives);
     if (version >= fileformats::kVersionNewGameObjective) {
-        GameDebugLog(texts::kLoadingObjective);
+        DebugLog(texts::kLoadingObjective);
         const auto* objective = GetChunk<fileformats::SaveObjectiveChunk>(file, SaveChunk::NewGameObjective);
         CopyFrom(&world->objectives_enabled, objective->objectives, kObjectiveBytes);
         ReleaseChunk(file, SaveChunk::NewGameObjective);
     } else {
-        GameDebugLog(texts::kClearingObjective);
+        DebugLog(texts::kClearingObjective);
         std::memset(&world->objectives_enabled, 0, kObjectiveBytes);
     }
 
     if (version >= fileformats::kVersionObjectiveTimeout) {
-        GameDebugLog(texts::kLoadingObjectiveTimeout);
+        DebugLog(texts::kLoadingObjectiveTimeout);
         const auto* timeout = GetChunk<fileformats::SaveTimeoutChunk>(file, SaveChunk::NewGameObjectiveTimeout);
         world->objective_timeout = timeout->objective_timeout;
         ReleaseChunk(file, SaveChunk::NewGameObjectiveTimeout);
     } else {
-        GameDebugLog(texts::kClearingObjectiveTimeout);
+        DebugLog(texts::kClearingObjectiveTimeout);
         world->objective_timeout = kDefaultObjectiveTimeout;
     }
 
@@ -291,7 +290,7 @@ void DropUnusedSectors(CGameData* world) {
             continue;
         }
         if (world->areas[area].player != kFreeArea) {
-            GameDebugLog(texts::kDroppedEco, area);
+            DebugLog(texts::kDroppedEco, area);
         }
         world->areas[area].player = kFreeArea;
     }
@@ -301,14 +300,14 @@ void DropUnusedSectors(CGameData* world) {
 
 // Purpose: loads a savegame: copies its chunks back into the world and the
 // game's globals, so the game continues where it was saved.
-void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMapFile* file) {
+void CLogicThread::LoadSaveGame(CMapFile* file) {
     const auto* header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
-    LoadGeneral(self->world, file);
-    LoadEvents(self->world, file);
-    LoadTiles(self->world, file);
-    LoadSectors(self->world, file);
-    LoadPlayers(self->world, file);
-    CGameData* world = self->world;
+    LoadGeneral(this->world, file);
+    LoadEvents(this->world, file);
+    LoadTiles(this->world, file);
+    LoadSectors(this->world, file);
+    LoadPlayers(this->world, file);
+    CGameData* world = this->world;
     LoadTable(file, SaveChunk::Settlers, world->settler_high_water, world->settlers);
     LoadTable(file, SaveChunk::Buildings, world->building_high_water, world->buildings);
     LoadTable(file, SaveChunk::Piles, world->pile_high_water, world->piles);
@@ -318,15 +317,13 @@ void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMa
     LoadTable(file, SaveChunk::Timer, world->timer_high_water, world->timers);
     LoadMessagesAndWarMap(world, file);
 
-    GameDebugLog(texts::kSavefileVersion, header->version);
+    DebugLog(texts::kSavefileVersion, header->version);
     LoadVersionedChunks(world, file, header->version);
     world->UnblockCastleTiles();
     DropUnusedSectors(world);
     world->minimap_ready = 1;
 }
 
-using LoadSaveGameFn = decltype(&CLogicThread_LoadSaveGame);
-S3RE_HOOK(0x00508fa0, CLogicThread_LoadSaveGame, LoadSaveGameFn, Original_CLogicThread_LoadSaveGame,
-          CLogicThread_LoadSaveGame);
+S3RE_METHOD(0x00508fa0, CLogicThread::LoadSaveGame);
 
 }  // namespace s3re::game

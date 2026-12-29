@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* edx);
-void __fastcall DirectX_COffscreenSurface_Create(s3re::game::framework::COffscreenSurface* self, void* edx, std::uint32_t width, std::uint32_t height);
-s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestroy(s3re::game::framework::COffscreenSurface* self, void* edx, std::uint32_t flags);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline s3re::game::framework::COffscreenSurface* COffscreenSurface::Construct() {
-    return S3RE_CALL(0x005bfab0, s3re::game::DirectX_COffscreenSurface_Construct)(this, nullptr);
-}
-__forceinline void COffscreenSurface::Create(std::uint32_t width, std::uint32_t height) {
-    return S3RE_CALL(0x005bfaf0, s3re::game::DirectX_COffscreenSurface_Create)(this, nullptr, width, height);
-}
-__forceinline s3re::game::framework::COffscreenSurface* COffscreenSurface::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x005bfad0, s3re::game::DirectX_COffscreenSurface_DeletingDestroy)(this, nullptr, flags);
-}
 
 }  // namespace s3re::game::framework

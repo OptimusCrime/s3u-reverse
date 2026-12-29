@@ -33,7 +33,6 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/settlers/jobs/settler_jobs.h"
-#include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/world.h"
 
 #include <vector>
@@ -171,7 +170,7 @@ JobResult WalkHome(SettlerContext& ctx, Job job) {
     return JobResult::Next;
 }
 
-// Spawns the work effect (MapEffects_Spawn_5449f0) at the building's
+// Spawns the work effect (MapEffectTable::Spawn_5449f0) at the building's
 // position: TileScreenY, then TileScreenX, as the original.
 // The coordinates are read before the handler's other calls (the original
 // keeps them in [esp+48h] / [esp+4Ch]); the race at the spawn.
@@ -430,7 +429,7 @@ JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t input
 }
 
 // Jobs 0x9e / 0xa2 (0x4f23a9, 0x4f261f, identical): the miller grinds:
-// grain, the mill's sails (MapEffects_Spawn_544dc0) and two sound / effect
+// grain, the mill's sails (MapEffectTable::Spawn_544dc0) and two sound / effect
 // records (AddTimer) whose values come per race from the
 // table 0x658adc.
 JobResult MillerGrind(SettlerContext& ctx) {
@@ -762,14 +761,14 @@ JobResult FisherCast(SettlerContext& ctx) {
     std::uint32_t x = 0;
     std::uint32_t y = 0;
     for (;;) {
-        x = S3RE_CALL(kNeighbourX, NeighbourX)(ctx.settler.x, direction);
+        x = NeighbourX(ctx.settler.x, direction);
         ctx.frame.slot20 = x;
-        y = S3RE_CALL(kNeighbourY, NeighbourY)(ctx.settler.y, direction);
+        y = NeighbourY(ctx.settler.y, direction);
         ctx.frame.slot14 = y;
         if ((TileAt(world, x, y).terrain & kTerrainClassMask) == kTerrainClassWater) {
             break;
         }
-        direction = S3RE_CALL(kNextDirection, NextDirection)(direction);
+        direction = NextDirection(direction);
     }
     std::uint8_t& fish = TileAt(world, x, y).resources;
     const auto roll = static_cast<std::uint16_t>(world->Random() & 7);
@@ -973,257 +972,3 @@ JobResult RunFoodJobs(SettlerContext& ctx) {
 }
 
 }  // namespace s3re::game::settler_jobs
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (settler_jobs_test.h)
-// ---------------------------------------------------------------------------
-
-namespace s3re::game {
-
-namespace {
-
-using settler_jobs::testing::CaseSetup;
-using settler_jobs::testing::FamilyTest;
-using settler_jobs::Building;
-using settler_jobs::Settler;
-using settler_jobs::Tile;
-using Job = SettlerJob;
-
-constexpr Job kFoodJobs[] = {Job::WeaponSmithGoIn,
-                             Job::WeaponSmithTakeInputs,
-                             Job::WeaponSmithTakeCoal,
-                             Job::WeaponSmithWork,
-                             Job::WeaponSmithTakeIron,
-                             Job::WeaponSmithFinish,
-                             Job::WeaponSmithEndRound,
-                             Job::WeaponSmithTakeCoalAgain,
-                             Job::PigFarmGoIn,
-                             Job::PigFarmTakeInputs,
-                             Job::PigFarmTakeGrain,
-                             Job::PigFarmTakeWater,
-                             Job::PigFarmFed,
-                             Job::PigFarmTakeOut,
-                             Job::PigFarmStorePig,
-                             Job::PigFarmEndRound,
-                             Job::DonkeyFarmGoIn,
-                             Job::DonkeyFarmTakeInputs,
-                             Job::DonkeyFarmTakeGrain,
-                             Job::DonkeyFarmTakeWater,
-                             Job::DonkeyFarmFed,
-                             Job::DonkeyFarmTakeOut,
-                             Job::DonkeyFarmRelease,
-                             Job::DonkeyFarmEndRound,
-                             Job::ButcherGoIn,
-                             Job::ButcherTakeInputs,
-                             Job::ButcherTakePig,
-                             Job::ButcherWork,
-                             Job::ButcherStoreMeat,
-                             Job::ButcherEndRound,
-                             Job::ButcherTakePigAgain,
-                             Job::MillerGoIn,
-                             Job::MillerTakeInputs,
-                             Job::MillerGrind,
-                             Job::MillerWork,
-                             Job::MillerStoreFlour,
-                             Job::MillerEndRound,
-                             Job::MillerGrindAgain,
-                             Job::BakerGoIn,
-                             Job::BakerTakeInputs,
-                             Job::BakerTakeWater,
-                             Job::BakerTakeFlour,
-                             Job::BakerWork,
-                             Job::BakerStoreBread,
-                             Job::BakerEndRound,
-                             Job::BakerTakeWaterAgain,
-                             Job::FarmerGoIn,
-                             Job::FarmerSearch,
-                             Job::FarmerLeaveToSow,
-                             Job::FarmerSow,
-                             Job::FarmerSown,
-                             Job::FarmerBackIn,
-                             Job::FarmerLeaveToHarvest,
-                             Job::FarmerAtField,
-                             Job::FarmerHarvest,
-                             Job::FarmerHome,
-                             Job::FarmerStore,
-                             Job::FarmerGoInAgain,
-                             Job::FarmerRest,
-                             Job::FisherGoIn,
-                             Job::FisherSearch,
-                             Job::FisherLeave,
-                             Job::FisherCast,
-                             Job::FisherCastDone,
-                             Job::FisherHome,
-                             Job::FisherStore,
-                             Job::FisherGoInAgain,
-                             Job::FisherRest,
-                             Job::WaterworkerGoIn,
-                             Job::WaterworkerSearch,
-                             Job::WaterworkerLeave,
-                             Job::WaterworkerDraw,
-                             Job::WaterworkerDrawn,
-                             Job::WaterworkerHome,
-                             Job::WaterworkerStore,
-                             Job::WaterworkerGoInAgain,
-                             Job::WaterworkerRest};
-static_assert(sizeof(kFoodJobs) / sizeof(kFoodJobs[0]) == 77);
-
-constexpr SettlerType kFoodTypes[] = {SettlerType::Smith,  SettlerType::PigFarmer, SettlerType::Butcher,
-                                      SettlerType::Farmer, SettlerType::Miller,    SettlerType::Baker,
-                                      SettlerType::Fisher, SettlerType::Waterworker};
-
-// Terrain and landscape values the handlers look for, with some others.
-constexpr std::uint8_t kTerrains[] = {0x10, 0x10, 0x10, 0x30, 0x30, 0x00, 0x05, 0x60, 0x60, 0x20, 0x40};
-constexpr std::uint8_t kObjects[] = {0x55, 0x5a, 0x5b, 0x5c, 0x5d, 0x59, 0x01, 0x80};
-
-// A patch of tiles around (cx, cy): mostly free grass, shore, water and
-// class 0x60 tiles in the area `area`, fields here and there.
-void FoodPatch(CaseSetup& setup, std::uint32_t cx, std::uint32_t cy, std::int32_t radius, std::uint16_t area) {
-    auto& rng = setup.rng();
-    for (std::int32_t dx = -radius; dx <= radius; ++dx) {
-        for (std::int32_t dy = -radius; dy <= radius; ++dy) {
-            const std::uint8_t terrain = kTerrains[rng.Below(sizeof(kTerrains))];
-            const auto object = static_cast<std::uint8_t>(rng.Chance(7, 10) ? 0 : kObjects[rng.Below(sizeof(kObjects))]);
-            const auto number = static_cast<std::uint16_t>(rng.Chance(17, 20) ? 0 : 1 + rng.Below(400));
-            const auto flags = static_cast<std::uint8_t>(rng.Chance(17, 20) ? rng.Next32() & 0xf6 : rng.Next32());
-            const auto tileArea = static_cast<std::uint16_t>(rng.Chance(17, 20) ? area : rng.Below(64));
-            const auto resources = static_cast<std::uint8_t>(rng.Below(8));
-            const std::uint32_t x = cx + static_cast<std::uint32_t>(dx);
-            const std::uint32_t y = cy + static_cast<std::uint32_t>(dy);
-            setup.Both([&](CGameData* w) {
-                Tile& t = w->tiles[x][y];
-                t.terrain = terrain;
-                t.object = object;
-                t.object_number = number;
-                t.flags = flags;
-                t.area = tileArea;
-                t.resources = resources;
-            });
-        }
-    }
-}
-
-void FoodCustomize(CaseSetup& setup, std::uint32_t n) {
-    auto& rng = setup.rng();
-    const std::uint16_t building = static_cast<std::uint16_t>(1 + rng.Below(settler_jobs::testing::kBuildings));
-    const auto requests = static_cast<std::uint8_t>(rng.Chance(4, 5) ? rng.Next32() | 1 : rng.Next32() & 0xfe);
-    const auto animals = static_cast<std::uint8_t>(rng.Below(7));
-    const auto doorX = static_cast<std::uint16_t>(40 + rng.Below(300));
-    const auto doorY = static_cast<std::uint16_t>(40 + rng.Below(300));
-    const auto workX = static_cast<std::uint16_t>(doorX + rng.Range(-3, 3));
-    const auto workY = static_cast<std::uint16_t>(doorY + rng.Range(-3, 3));
-    const auto area = static_cast<std::uint16_t>(1 + rng.Below(60));
-    const auto next = static_cast<std::uint16_t>(rng.Chance(9, 10) ? rng.Below(40) : rng.Below(2100));
-    const auto slot = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Below(30));
-    const auto food = static_cast<std::uint8_t>(rng.Below(4));
-    const auto x = static_cast<std::uint16_t>(workX + rng.Range(-4, 4));
-    const auto y = static_cast<std::uint16_t>(workY + rng.Range(-4, 4));
-    std::uint16_t piles[4];
-    std::uint8_t amounts[4];
-    for (int k = 0; k < 4; ++k) {
-        piles[k] = static_cast<std::uint16_t>(1 + rng.Below(400));
-        amounts[k] = static_cast<std::uint8_t>(rng.Chance(3, 4) ? rng.Below(9) : rng.Below(256));
-    }
-    std::uint8_t settings[3][3];
-    for (auto& row : settings) {
-        for (auto& v : row) {
-            v = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Chance(1, 8) ? 0xff : rng.Below(10));
-        }
-    }
-    setup.Both([&](CGameData* w) {
-        Settler& s = settler_jobs::SettlerAt(w, n);
-        s.building = building;
-        s.next = next;
-        s.slot = slot;
-        s.food = food;
-        s.x = x;
-        s.y = y;
-        Building& b = settler_jobs::BuildingAt(w, building);
-        b.request_flags = requests;
-        b.kind_bytes[4] = animals;
-        b.door_x = doorX;
-        b.door_y = doorY;
-        b.work_x = workX;
-        b.work_y = workY;
-        b.pile_ring = piles[0];
-        settler_jobs::PileAt(w, piles[0]).amount = amounts[0];
-        // The three weapon piles at the door.
-        for (int k = 1; k < 4; ++k) {
-            const std::uint32_t tx = doorX + static_cast<std::uint32_t>(k == 1 ? 0 : k == 2 ? 1 : -1);
-            w->tiles[tx][doorY].object_number = piles[k];
-            settler_jobs::PileAt(w, piles[k]).amount = static_cast<std::uint8_t>(amounts[k] & 3);
-        }
-        layout::Area& a = settler_jobs::AreaAt(w, area);
-        for (int k = 0; k < 3; ++k) {
-            a.settings1[18 + k] = settings[0][k];
-            a.settings2[18 + k] = settings[1][k];
-            a.settings3[18 + k] = settings[2][k];
-        }
-    });
-    FoodPatch(setup, workX, workY, 7, area);
-    FoodPatch(setup, x, y, 2, area);
-    // FoodPatch may have put another pile number on the door tiles.
-    setup.Both([&](CGameData* w) {
-        w->tiles[doorX][doorY].area = area;
-        for (int k = 1; k < 4; ++k) {
-            const std::uint32_t tx = doorX + static_cast<std::uint32_t>(k == 1 ? 0 : k == 2 ? 1 : -1);
-            w->tiles[tx][doorY].object_number = piles[k];
-        }
-    });
-    // The offset table: small steps around the work spot.
-    for (std::uint32_t k = 0; k < 100; ++k) {
-        const std::int32_t dx = rng.Range(-6, 6);
-        const std::int32_t dy = rng.Range(-6, 6);
-        setup.Both([&](CGameData* w) {
-            w->offsets[k].dx = dx;
-            w->offsets[k].dy = dy;
-        });
-    }
-}
-
-// More "goods there" / "may enter" answers, so the work cycles get further.
-bool FoodStubReturn(std::uintptr_t callee, std::uint32_t h, const std::uint32_t*, CGameData*, std::uint32_t& eax) {
-    if (callee == settler_jobs::kBuildingPileHasGoods || callee == settler_jobs::kCanSettlerEnterTile) {
-        eax = (h & 7) != 0 ? 1 : 0;
-        return true;
-    }
-    return false;
-}
-
-FamilyTest FoodFamily() {
-    FamilyTest family{kFoodJobs, sizeof(kFoodJobs) / sizeof(kFoodJobs[0])};
-    family.types = kFoodTypes;
-    family.typeCount = sizeof(kFoodTypes) / sizeof(kFoodTypes[0]);
-    family.customize = &FoodCustomize;
-    family.stubReturn = &FoodStubReturn;
-    family.minCompared = 1000;
-    return family;
-}
-
-// Wrong: the farmer's search starts one offset further.
-std::uint32_t __fastcall WrongFarmerSearch(CGameData* world, void* edx) {
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        if (world->settlers[n].job == Job::FarmerSearch) {
-            ++world->settlers[n].next;
-        }
-    }
-    return CGameData_UpdateSettlers(world, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_UpdateSettlers_Food_MatchesOriginal) {
-    settler_jobs::testing::CompareUpdateSettlers(ctx, &CGameData_UpdateSettlers, FoodFamily(), 4000);
-}
-
-S3RE_TEST(CGameData_UpdateSettlers_Food_ComparisonDetectsWrongSearch) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    FamilyTest family = FoodFamily();
-    family.minCompared = 0;
-    settler_jobs::testing::CompareUpdateSettlers(probe, &WrongFarmerSearch, family, 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-}  // namespace s3re::game
-#endif  // S3RE_WITH_TESTS

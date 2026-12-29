@@ -28,9 +28,7 @@
 #include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -41,15 +39,10 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
+// Our replacements called here.
 namespace s3re::game {
-void NoOp();  // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
+std::uint32_t Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self,
+                                                std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -61,9 +54,6 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
-constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
-
-constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
 
 // The sorted insert: at = 0, the position from slot 3 when not empty.
 void InsertSorted(IdVector* v, const std::uint32_t* value) {
@@ -80,143 +70,45 @@ void InsertSorted(IdVector* v, const std::uint32_t* value) {
 // advances the in-sequence counter (also over ids that arrived early),
 // remembers ids that arrived ahead of sequence, and queues the id for
 // acknowledgement; tells whether the id was new.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t msgid) {
+std::uint32_t lobby_protocol::PlayerProtocol::TakeInSequence(std::uint32_t msgid) {
     const std::uint32_t id = msgid;
     if (id >= kMaxId) {
         protocol::CheckFailed(texts::kMsgIdBelowMax, kLineMsgId);
     }
     bool taken = false;
-    IdVector* const early = &self->receivedAhead;
-    if (id == self->nextReceived + 1) {
-        self->nextReceived = id;
+    IdVector* const early = &receivedAhead;
+    if (id == nextReceived + 1) {
+        nextReceived = id;
         taken = true;
         while (early->length != 0) {
             const std::uint32_t first = early->Plain()->Index(0);
-            if ((*early)[first] != self->nextReceived + 1) {
+            if ((*early)[first] != nextReceived + 1) {
                 break;
             }
             if (early->length == 0) {
                 watcom::ErrorHook(early);
             } else {
                 const std::uint32_t at = early->Plain()->Index(0);
-                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early->Plain(), nullptr, at);
+                Lobby_DwordVector_RemoveAt_60b1e0(early->Plain(), at);
             }
-            ++self->nextReceived;
+            ++nextReceived;
         }
-    } else if (id > self->nextReceived + 1) {
+    } else if (id > nextReceived + 1) {
         std::int32_t at = 0;
         if (early->length == 0 || early->Find(&id, watcom::FindMode::First, &at) == 0) {
             InsertSorted(early, &id);
             taken = true;
         }
     }
-    if (self->record258.maxReceivedAhead <= early->length) {
-        self->record258.maxReceivedAhead = early->length;
+    if (record258.maxReceivedAhead <= early->length) {
+        record258.maxReceivedAhead = early->length;
     }
     if (taken) {
-        InsertSorted(&self->pending, &id);
+        InsertSorted(&pending, &id);
     }
     return taken ? 1 : 0;
 }
 
-using TakeInSequenceFn = decltype(&Lobby_CPlayerProtocol_TakeInSequence);
-S3RE_HOOK(0x00605a40, Lobby_CPlayerProtocol_TakeInSequence, TakeInSequenceFn,
-          Original_Lobby_CPlayerProtocol_TakeInSequence, Lobby_CPlayerProtocol_TakeInSequence);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the protocol at scene 0x100; both vectors with the
-// fake thiscall vtable (slot 3 records and returns 0/1 by the run's Rng,
-// writing a valid position), their blocks in the scene (capacity 8, 0..6
-// entries; the out-of-order one often holding the ids that follow +0x194);
-// IndexCheck, RemoveAt and insertAt are the real ones. msgid around +0x194
-// + 1 or random (not UINT_MAX). Compared: AL, the scene, the heap and the
-// logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSelf = 0x100;
-constexpr std::size_t kEarlyBlock = 0x600;
-constexpr std::size_t kPendingBlock = 0x700;
-
-void PutVector(test::Rng& rng, std::size_t at, std::size_t block, std::uint32_t first, bool consecutive) {
-    const std::uint32_t length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(6);
-    test::scene::Put32(at, test::scene::ThisVtableAddress());
-    test::scene::Put32(at + offsetof(VectorBase, data), test::scene::SceneAt(block));
-    test::scene::Put32(at + offsetof(VectorBase, capacity), 8);
-    test::scene::Put32(at + offsetof(VectorBase, filled), length);
-    test::scene::Put32(at + offsetof(VectorBase, length), length);
-    test::scene::Put32(at + offsetof(VectorBase, grow), rng.Below(4));
-    for (std::uint32_t i = 0; i < length; ++i) {
-        test::scene::Put32(block + 4 * i, consecutive ? first + i : rng.Next32());
-    }
-}
-
-void Compare(test::Context& ctx, TakeInSequenceFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    test::scene::ThisSlot(kSlotFind * 4, 3);
-    state.thisResult = [](int, std::uint32_t self, std::uint32_t* args) -> std::uint32_t {
-        test::scene::State& s = test::scene::Current();
-        std::uint32_t length = 0;
-        std::memcpy(&length, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self) + 0x14), 4);
-        const std::int32_t at = static_cast<std::int32_t>(s.rng.Below(length + 1));
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[2])), &at, 4);
-        return s.rng.Chance(1, 3) ? 1 : 0;
-    };
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(state.scene, 0x800);
-        const std::uint32_t next = rng.Chance(1, 8) ? rng.Next32() : rng.Below(100);
-        test::scene::Put32(kSelf + 0x194, next);
-        PutVector(rng, kSelf + 0x15c, kEarlyBlock, next + 2, rng.Chance(2, 3));
-        PutVector(rng, kSelf + 0x178, kPendingBlock, 0, false);
-        if (rng.Chance(1, 2)) {
-            test::scene::Put32(kSelf + 0x270, rng.Below(8));
-        }
-        std::memcpy(initial.data(), state.scene, initial.size());
-        std::uint32_t msgid = rng.Chance(1, 2) ? next + 1 : next + rng.Below(5) - 2;
-        if (rng.Chance(1, 8)) {
-            msgid = rng.Next32();
-        }
-        if (msgid == kMaxId) {
-            msgid = 0;
-        }
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        auto run = [&](TakeInSequenceFn f) {
-            return test::scene::Run(initial.data(), options,
-                                    [&] { return f(reinterpret_cast<lobby_protocol::PlayerProtocol*>(test::scene::ScenePtr(kSelf)), nullptr, msgid); });
-        };
-        const test::scene::Result a = run(Original_Lobby_CPlayerProtocol_TakeInSequence);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFu, "TakeInSequence", n)) {
-            break;
-        }
-    }
-    state.thisResult = nullptr;
-}
-
-// Wrong: +0x270 is not updated.
-std::uint32_t __fastcall WrongTake(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t msgid) {
-    const std::uint32_t saved = self->record258.maxReceivedAhead;
-    const std::uint32_t result = Lobby_CPlayerProtocol_TakeInSequence(self, edx, msgid);
-    self->record258.maxReceivedAhead = saved;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyTakeInSequence_MatchOriginal) {
-    Compare(ctx, &Lobby_CPlayerProtocol_TakeInSequence, 4000);
-}
-
-S3RE_TEST(LobbyTakeInSequence_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongTake, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00605a40, lobby_protocol::PlayerProtocol::TakeInSequence);
 
 }  // namespace s3re::game

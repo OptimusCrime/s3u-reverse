@@ -59,10 +59,7 @@
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/fake_graphics.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -74,14 +71,14 @@ namespace s3re::game {
 
 // Purpose: How steep the land is at a tile (largest height step across it), e.g. to decide whether a
 // tile can be worked or built on (callers accept up to 7).
-std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
     // Unsigned: map size 0 makes the limit 0xffffffff.
-    const std::uint32_t limit = world->map_size - 1;
+    const std::uint32_t limit = map_size - 1;
     if (x < 1 || x >= limit || y < 1 || y >= limit) {
         return 0;
     }
     const std::uint32_t at = TileOffset(x, y);
-    auto height = [&](std::uint32_t step) -> std::int32_t { return TileAtOffset(world, at + step).height; };
+    auto height = [&](std::uint32_t step) -> std::int32_t { return TileAtOffset(this, at + step).height; };
     // The height difference across the tile along one axis (step: the byte
     // offset of the neighbour on one side; the other side is -step).
     auto across = [&](std::uint32_t step) -> std::int32_t {
@@ -100,19 +97,6 @@ std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint3
     }
     return static_cast<std::uint32_t>(slope);
 }
-
-using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-
-std::uint8_t __fastcall GetMemberByte189(const GameConfig* self, void* edx);
-std::uint32_t __fastcall CGameData_BuildingPileHasGoods(CGameData* world, void* edx, std::uint32_t building,
-                                                        std::uint32_t slot);
-void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void* edx, std::uint32_t pile);
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
-void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
-                                                       std::uint32_t kind);
-std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,
-                                                     std::uint32_t type, std::uint32_t x, std::uint32_t y);
 
 namespace {
 
@@ -168,12 +152,12 @@ constexpr std::uint8_t kFoodOnEntering = 10;
 // Purpose: A miner going down into his mine eats if he is hungry: one food from the mine's input piles
 // (the preferred food first) fills his food level (+0x17); with food left he starts the dig cycle for
 // the mine type, otherwise he waits.
-void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t settler) {
-    layout::Settler& miner = world->settlers[settler];
+void CGameData::MinerJobFood(std::uint32_t settler) {
+    layout::Settler& miner = settlers[settler];
     // The input slots in the order the miner tries them, and the dig job.
     std::uint8_t slots[3] = {0, 0, 0};
     Job digJob = Job::New;
-    switch (world->buildings[miner.building].art) {
+    switch (buildings[miner.building].art) {
     case B::CoalMine: slots[0] = 3; slots[1] = 2; slots[2] = 1; digJob = Job::MinerDigCoalMine; break;
     case B::GoldMine: slots[0] = 1; slots[1] = 3; slots[2] = 2; digJob = Job::MinerDigGoldMine; break;
     case B::IronMine: slots[0] = 2; slots[1] = 1; slots[2] = 3; digJob = Job::MinerDigIronMine; break;
@@ -188,30 +172,30 @@ void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t se
     const std::uint32_t building = miner.building;
     if (miner.food == 0) {
         for (std::uint32_t k = 0; k < 3; ++k) {
-            if (k == 2 && IsSulfurMine(world->buildings[miner.building].art)) {
+            if (k == 2 && IsSulfurMine(buildings[miner.building].art)) {
                 break;  // these mines have only two kinds of food
             }
             auto current = [&] { return k == 0 ? building : std::uint32_t{miner.building}; };
-            if ((CGameData_BuildingPileHasGoods(world, nullptr, current(), slots[k]) & 0xff) == 0) {
+            if ((BuildingPileHasGoods(current(), slots[k]) & 0xff) == 0) {
                 continue;
             }
             ++Tally(miner.owner).meals;
             // The pile is looked up again after each call, as in the original.
-            const std::uint32_t pile = SlotPile(world->buildings[current()], slots[k]);
-            CGameData_PileIncAmountLeaving(world, nullptr, pile);
-            CGameData_TakeGoodFromPile(world, nullptr, SlotPile(world->buildings[current()], slots[k]));
-            const std::uint32_t taken = SlotPile(world->buildings[current()], slots[k]);
-            CGameData_SubtractPlayerCounter(world, nullptr, miner.owner, Value(world->piles[taken].good), 1);
+            const std::uint32_t pile = SlotPile(buildings[current()], slots[k]);
+            PileIncAmountLeaving(pile);
+            TakeGoodFromPile(SlotPile(buildings[current()], slots[k]));
+            const std::uint32_t taken = SlotPile(buildings[current()], slots[k]);
+            this->SubtractPlayerCounter(miner.owner, Value(piles[taken].good), 1);
             miner.food = static_cast<std::uint8_t>(miner.food + (k == 0 ? kFirstChoiceFood : kOtherFood));
-            if (world->players[miner.owner].active == kComputerPlayer) {
+            if (players[miner.owner].active == kComputerPlayer) {
                 miner.food = static_cast<std::uint8_t>(miner.food + kComputerExtraFood);
             }
             break;
         }
     }
-    const layout::Building& mine = world->buildings[miner.building];
+    const layout::Building& mine = buildings[miner.building];
     if ((mine.request_flags & kRequestFlagWork) != 0 && miner.food != 0 &&
-        world->piles[mine.pile_ring].amount <= kMaxOutputBeforeDigging) {
+        piles[mine.pile_ring].amount <= kMaxOutputBeforeDigging) {
         miner.food = static_cast<std::uint8_t>(miner.food - 1);
         miner.job = digJob;
         miner.counter = kDigCounter;
@@ -223,13 +207,13 @@ void __fastcall CGameData_MinerJobFood(CGameData* world, void*, std::uint32_t se
 // Purpose: One dig of a miner: a random tile near the mine is tried; if it holds the mine's resource,
 // a unit may be found (and taken from the tile). The last 32 results are kept in the building; when
 // the mine has been failing for long, the local player is told that it is exhausted.
-void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t settler) {
-    layout::Settler& miner = world->settlers[settler];
+void CGameData::MinerJobDig(std::uint32_t settler) {
+    layout::Settler& miner = settlers[settler];
     // Resource kind (tile +0x11 high nibble), jobs and animation kinds after
     // a failed / successful dig. Other building types leave all but the kind
     // as the original's uninitialized stack (not reproduced; only mines call it).
     std::uint32_t kind = 0, failJob = 0, failAnimation = 0, foundJob = 0, foundAnimation = 0;
-    switch (world->buildings[miner.building].art) {
+    switch (buildings[miner.building].art) {
     case B::CoalMine:
         kind = kResourceCoal;
         failJob = Value(Job::MinerFoundNothingCoalMine), failAnimation = 94;
@@ -260,24 +244,24 @@ void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t set
     }
     // 1. Try one tile around the mine (0x4fa2c1..).
     bool found = false;
-    const layout::MapOffset& offset = world->offsets[CGameData_Random(world, nullptr) & kDigOffsets];
-    const layout::Building& mine = world->buildings[miner.building];
+    const layout::MapOffset& offset = offsets[this->Random() & kDigOffsets];
+    const layout::Building& mine = buildings[miner.building];
     const std::uint32_t tx = mine.x + static_cast<std::uint32_t>(offset.dx);
     const std::uint32_t ty = mine.y + static_cast<std::uint32_t>(offset.dy);
-    if (CGameData_IsOnMap(world, nullptr, tx, ty) != 0) {
-        std::uint8_t& resources = TileAtOffset(world, TileOffset(tx, ty)).resources;
+    if (this->IsOnMap(tx, ty) != 0) {
+        std::uint8_t& resources = TileAtOffset(this, TileOffset(tx, ty)).resources;
         if (static_cast<std::uint32_t>(resources & kResourceKindMask) == kind) {
             const std::uint8_t before = resources;
-            if (static_cast<std::uint16_t>(CGameData_Random(world, nullptr) & kDigChanceMask) <
+            if (static_cast<std::uint16_t>(this->Random() & kDigChanceMask) <
                 static_cast<std::uint16_t>(before & kResourceAmountMask)) {
                 found = true;
                 resources = static_cast<std::uint8_t>(before - 1);
                 if ((resources & kResourceAmountMask) == 0) {
                     resources = 0;
                 }
-                if (CampaignMission() != 0 && (GetMemberByte189(&g_config, nullptr) & 0xff) != 0 &&
-                    world->players[miner.owner].active == kComputerPlayer &&
-                    CGameData_Random(world, nullptr) > kCampaignComputerFailAbove) {
+                if (CampaignMission() != 0 && (g_config->GetByte189() & 0xff) != 0 &&
+                    players[miner.owner].active == kComputerPlayer &&
+                    this->Random() > kCampaignComputerFailAbove) {
                     found = false;  // in campaigns computer players sometimes find nothing
                 }
             }
@@ -285,7 +269,7 @@ void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t set
     }
     // 2. Count the dig and shift the history (the original re-reads the
     // building through miner.building for each access).
-    layout::Building& building = world->buildings[miner.building];
+    layout::Building& building = buildings[miner.building];
     if (building.production.digs != kMaxDigsCounted) {
         ++building.production.digs;  // digs so far, up to 32
     }
@@ -297,33 +281,33 @@ void __fastcall CGameData_MinerJobDig(CGameData* world, void*, std::uint32_t set
     building.work_x = static_cast<std::uint16_t>(building.work_x << 1);
     // 3. Back on the tile with the job and animation for the result.
     if (!found) {
-        TileAtOffset(world, TileOffset(miner.x, miner.y)).settler = static_cast<std::uint16_t>(settler);
+        TileAtOffset(this, TileOffset(miner.x, miner.y)).settler = static_cast<std::uint16_t>(settler);
         miner.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(failJob));
-        CGameData_SetSettlerAnimation(world, nullptr, settler, failAnimation);
-        const layout::Building& after = world->buildings[miner.building];
+        SetSettlerAnimation(settler, failAnimation);
+        const layout::Building& after = buildings[miner.building];
         if (after.production.digs >= kDigsBeforeExhaustedNotice && after.work_x == 0) {
-            CGameData_NotifyLocalPlayer(world, nullptr, miner.owner, kNoticeMineExhausted, miner.x, miner.y);
+            NotifyLocalPlayer(miner.owner, kNoticeMineExhausted, miner.x, miner.y);
         }
         return;
     }
-    ++world->buildings[miner.building].work_x;
+    ++buildings[miner.building].work_x;
     ++Tally(miner.owner).ore_found;
-    if (kind == kResourceGems && world->players[miner.owner].race == Race::Egyptian) {
+    if (kind == kResourceGems && players[miner.owner].race == Race::Egyptian) {
         Tally(miner.owner).points += kGemPointsForEgyptians;
     }
-    TileAtOffset(world, TileOffset(miner.x, miner.y)).settler = static_cast<std::uint16_t>(settler);
+    TileAtOffset(this, TileOffset(miner.x, miner.y)).settler = static_cast<std::uint16_t>(settler);
     miner.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(foundJob));
-    CGameData_SetSettlerAnimation(world, nullptr, settler, foundAnimation);
+    SetSettlerAnimation(settler, foundAnimation);
 }
 
-S3RE_HOOK(0x004f9b80, CGameData_MinerJobFood, decltype(&CGameData_MinerJobFood), Original_CGameData_MinerJobFood, CGameData_MinerJobFood);
-S3RE_HOOK(0x004fa220, CGameData_MinerJobDig, decltype(&CGameData_MinerJobDig), Original_CGameData_MinerJobDig, CGameData_MinerJobDig);
+S3RE_METHOD(0x004f9b80, CGameData::MinerJobFood);
+S3RE_METHOD(0x004fa220, CGameData::MinerJobDig);
 
 // Purpose: A miner enters his mine and starts the work cycle that fits the mine type (coal, iron,
 // gold, stone, sulphur...); he disappears from the map while inside.
-void __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t settler) {
-    layout::Settler& miner = world->settlers[settler];
-    switch (world->buildings[miner.building].art) {
+void CGameData::MinerJobEnter(std::uint32_t settler) {
+    layout::Settler& miner = settlers[settler];
+    switch (buildings[miner.building].art) {
     case B::CoalMine: miner.job = Job::MinerEatCoalMine; break;
     case B::GoldMine: miner.job = Job::MinerEatGoldMine; break;
     case B::IronMine: miner.job = Job::MinerEatIronMine; break;
@@ -332,292 +316,17 @@ void __fastcall CGameData_MinerJobEnter(CGameData* world, void*, std::uint32_t s
     case B::AmazonSulfurMine: miner.job = Job::MinerEatSulfurMine; break;
     default: break;
     }
-    layout::Building& mine = world->buildings[miner.building];
+    layout::Building& mine = buildings[miner.building];
     mine.production.worker_inside = static_cast<std::uint8_t>(mine.production.worker_inside + 1);
     mine.production.digs = 0;
     mine.work_x = 0;
     mine.work_y = 0;
-    TileAtOffset(world, TileOffset(miner.x, miner.y)).settler = 0;
+    TileAtOffset(this, TileOffset(miner.x, miner.y)).settler = 0;
     miner.counter = 0;
     miner.food = kFoodOnEntering;
 }
 
-S3RE_HOOK(0x004f9a00, CGameData_MinerJobEnter, decltype(&CGameData_MinerJobEnter), Original_CGameData_MinerJobEnter, CGameData_MinerJobEnter);
-using TileSlopeFn = decltype(&CGameData_TileSlope);
-S3RE_HOOK(0x004faa70, CGameData_TileSlope, TileSlopeFn, Original_CGameData_TileSlope, CGameData_TileSlope);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, tiles) + 400 * sizeof(CGameData::tiles[0]);
-
-// Wrong: leaves out the diagonal pair.
-std::uint32_t __fastcall WrongTileSlope(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y) {
-    if (x >= 1 && y >= 1 && x + 1 < world->map_size && y + 1 < world->map_size) {
-        layout::Tile& t = world->tiles[x + 1][y + 1];
-        const std::uint8_t saved = t.height;
-        t.height = world->tiles[x - 1][y - 1].height;
-        const std::uint32_t result = CGameData_TileSlope(world, edx, x, y);
-        t.height = saved;
-        return result;
-    }
-    return CGameData_TileSlope(world, edx, x, y);
-}
-
-void CompareTileSlope(test::Context& ctx, TileSlopeFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t size = ctx.rng().Chance(1, 10) ? ctx.rng().Below(5) : 384;
-        // Map size 0 lets any x, y pass: keep them on the buffer then.
-        const bool wild = size != 0 && ctx.rng().Chance(1, 10);
-        const std::uint32_t x = wild ? ctx.rng().Next32() : ctx.rng().Below(386);
-        const std::uint32_t y = wild && ctx.rng().Chance(1, 2) ? ctx.rng().Next32() : ctx.rng().Below(386);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        if (x >= 1 && x < 384 && y >= 1 && y < 384) {
-            const std::uint32_t base = ctx.rng().Below(256);
-            for (std::int32_t dx = -1; dx <= 1; ++dx) {
-                for (std::int32_t dy = -1; dy <= 1; ++dy) {
-                    const auto h = static_cast<std::uint8_t>(base + ctx.rng().Below(20));
-                    worlds.Both([&](CGameData* w) { w->tiles[x + dx][y + dy].height = h; });
-                }
-            }
-        }
-        const std::uint32_t expected = Original_CGameData_TileSlope(worlds.original(), nullptr, x, y);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, x, y);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u) map %u", i, x, y, size);
-            return;
-        }
-    }
-    S3RE_EXPECT(worlds.Checkpoint(ctx));
-}
-
-// Wrong: the Amazon sulfur mine gets the gem mine's job.
-std::uint32_t __fastcall WrongMinerJobEnter(CGameData* world, void* edx, std::uint32_t settler) {
-    CGameData_MinerJobEnter(world, edx, settler);
-    const std::uint32_t result = 0;
-    layout::Settler& s = world->settlers[settler];
-    if (world->buildings[s.building].art == B::AmazonSulfurMine) {
-        s.job = Job::MinerEatGemMine;
-    }
-    return result;
-}
-
-void CompareMinerJobEnter(test::Context& ctx, SettlerFn candidate, int cases) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, buildings) + 0x101 * sizeof(layout::Building));
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t settler = ctx.rng().Below(0x7d00);
-        const std::uint32_t building = ctx.rng().Below(0x100);
-        static constexpr std::uint8_t kArts[] = {
-            Value(B::CoalMine),   Value(B::GoldMine),         Value(B::IronMine),     Value(B::SulfurMine),
-            Value(B::GemMine),    Value(B::AmazonSulfurMine), Value(B::LookoutTower), Value(B::GoldSmelter),
-            57 /* past the last type */, Value(B::RiceFarm)};
-        const std::uint8_t art = ctx.rng().Chance(1, 10) ? static_cast<std::uint8_t>(ctx.rng().Next32())
-                                                          : kArts[ctx.rng().Below(10)];
-        const auto x = static_cast<std::uint16_t>(ctx.rng().Below(384));
-        const auto y = static_cast<std::uint16_t>(ctx.rng().Below(384));
-        worlds.Both([&](CGameData* w) {
-            w->settlers[settler].building = static_cast<std::uint16_t>(building);
-            w->settlers[settler].x = x;
-            w->settlers[settler].y = y;
-            w->buildings[building].art = static_cast<BuildingType>(art);
-        });
-        Original_CGameData_MinerJobEnter(worlds.original(), nullptr, settler);
-        candidate(worlds.ours(), nullptr, settler);
-        if ((i % 256 == 255 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 255 before it): settler %u art 0x%x", i, settler,
-                     art);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-namespace {
-
-constexpr std::size_t kTallyBytes = 20 * sizeof(PlayerInfo);
-
-// Runs both on full worlds with mines: compares the worlds, the tallies
-// (S3.EXE data, restored between the runs) and the DebugLog-free result.
-void CompareMinerJob(test::Context& ctx, SettlerFn original, SettlerFn candidate, int cases, bool dig) {
-    test::FakeGraphics gfx;  // every sprite valid, for SetSettlerAnimation
-    gfx.MakeEverySpriteValid(7);
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    worlds.Both([&](CGameData* w) {
-        w->map_size = 384;
-        w->building_high_water = 0x100;
-        for (std::int32_t k = 0; k < 64; ++k) {  // radius 0..4 around the mine
-            w->offsets[k].dx = k % 9 - 4;
-            w->offsets[k].dy = k / 9 - 3;
-        }
-        for (std::uint32_t p = 0; p < 32000; ++p) {
-            layout::Pile& pile = w->piles[p];
-            pile.x = static_cast<std::uint16_t>(pile.x % 384);
-            pile.y = static_cast<std::uint16_t>(pile.y % 384);
-            pile.prev = static_cast<std::uint16_t>(pile.prev % 0x400);
-            pile.next = static_cast<std::uint16_t>(pile.next % 0x400);
-        }
-        for (auto& row : w->tiles) {
-            for (layout::Tile& tile : row) {
-                tile.area = static_cast<std::uint16_t>(tile.area % 0x200);
-                tile.object_number = static_cast<std::uint16_t>(tile.object_number % 0x100);
-            }
-        }
-    });
-    std::int32_t& mission = g_campaignMission;
-    std::uint8_t& configByte = g_config->unk189;
-    const std::int32_t savedMission = mission;
-    const std::uint8_t savedConfig = configByte;
-    std::vector<std::uint8_t> tallies(kTallyBytes), before(kTallyBytes);
-    auto* const tallyBytes = reinterpret_cast<std::uint8_t*>(&Tally(0).meals);  // 0x7acfd4
-    std::memcpy(before.data(), tallyBytes, kTallyBytes);
-    const std::vector<std::uint8_t> savedTallies = before;
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t settler = 1 + ctx.rng().Below(0x400);
-        const std::uint32_t building = 1 + ctx.rng().Below(0xff);
-        static constexpr std::uint8_t kMines[] = {
-            Value(B::CoalMine),   Value(B::GoldMine), Value(B::IronMine), Value(B::GemMine),
-            Value(B::SulfurMine), Value(B::AmazonSulfurMine), Value(B::CoalMine), Value(B::GoldMine)};
-        const std::uint8_t art = kMines[ctx.rng().Below(8)];
-        const std::uint32_t bx = 10 + ctx.rng().Below(360), by = 10 + ctx.rng().Below(360);
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto food = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(20));
-        mission = ctx.rng().Chance(1, 2) ? 0 : 1 + static_cast<std::int32_t>(ctx.rng().Below(20));
-        configByte = static_cast<std::uint8_t>(ctx.rng().Below(2));
-        worlds.Both([&](CGameData* w) {
-            layout::Settler& s = w->settlers[settler];
-            s.building = static_cast<std::uint16_t>(building);
-            s.owner = owner;
-            s.x = static_cast<std::uint16_t>(bx);
-            s.y = static_cast<std::uint16_t>(by + 1);
-            s.food = food;
-            layout::Building& b = w->buildings[building];
-            b.art = static_cast<BuildingType>(art);
-            b.x = static_cast<std::uint16_t>(bx);
-            b.y = static_cast<std::uint16_t>(by);
-            w->players[owner].active = static_cast<std::int32_t>(1 + (owner & 1));
-            w->players[owner].race = static_cast<Race>(owner >> 1);
-        });
-        if (dig) {
-            // Resources around the mine: mostly the mine's kind.
-            static constexpr std::uint8_t kKinds[] = {0x10, 0x20, 0x30, 0x40, 0x50};
-            const std::uint16_t history = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Next32());
-            const auto digs = static_cast<std::uint8_t>(ctx.rng().Below(0x22));
-            worlds.Both([&](CGameData* w) {
-                w->buildings[building].work_x = history;
-                w->buildings[building].production.digs = digs;
-            });
-            for (std::int32_t dx = -4; dx <= 4; ++dx) {
-                for (std::int32_t dy = -3; dy <= 4; ++dy) {
-                    const auto r = static_cast<std::uint8_t>(kKinds[ctx.rng().Below(5)] | ctx.rng().Below(16));
-                    worlds.Both([&](CGameData* w) { w->tiles[bx + dx][by + dy].resources = r; });
-                }
-            }
-        } else {
-            // Input piles with or without goods, an output pile around 7.
-            for (std::uint32_t k = 0; k < 3; ++k) {
-                const auto pile = static_cast<std::uint16_t>(ctx.rng().Chance(1, 6) ? 0 : 1 + ctx.rng().Below(0x3ff));
-                const auto amount = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : 1 + ctx.rng().Below(3));
-                const auto kind = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : 0xfe);
-                worlds.Both([&](CGameData* w) {
-                    w->buildings[building].piles[k] = pile;
-                    w->piles[pile].amount = amount;
-                    w->piles[pile].art = static_cast<PileKind>(kind);
-                    w->piles[pile].good = Truncated<Good>(1 + k);
-                });
-            }
-            const auto out = static_cast<std::uint16_t>(1 + ctx.rng().Below(0x3ff));
-            const auto outAmount = static_cast<std::uint8_t>(5 + ctx.rng().Below(5));
-            const auto flags = static_cast<std::uint8_t>(ctx.rng().Next32());
-            worlds.Both([&](CGameData* w) {
-                w->buildings[building].pile_ring = out;
-                w->buildings[building].request_flags = flags;
-                w->piles[out].amount = outAmount;
-            });
-        }
-        std::memcpy(tallyBytes, before.data(), kTallyBytes);
-        original(worlds.original(), nullptr, settler);
-        std::memcpy(tallies.data(), tallyBytes, kTallyBytes);
-        std::memcpy(tallyBytes, before.data(), kTallyBytes);
-        candidate(worlds.ours(), nullptr, settler);
-        const bool sameTallies = S3RE_EXPECT_MEM_EQ(tallies.data(), tallyBytes, kTallyBytes);
-        std::memcpy(before.data(), tallyBytes, kTallyBytes);
-        if (!sameTallies || ((i % 64 == 63 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 63 before it): settler %u art 0x%x", i, settler, art);
-            break;
-        }
-    }
-    std::memcpy(tallyBytes, savedTallies.data(), kTallyBytes);
-    mission = savedMission;
-    configByte = savedConfig;
-}
-
-// Wrong: computer players' miners get no extra food.
-std::uint32_t __fastcall WrongMinerJobFood(CGameData* world, void* edx, std::uint32_t settler) {
-    layout::Settler& s = world->settlers[settler];
-    std::int32_t& active = world->players[s.owner].active;
-    const std::int32_t saved = active;
-    active = 1;
-    CGameData_MinerJobFood(world, edx, settler);
-    const std::uint32_t result = 0;
-    active = saved;
-    return result;
-}
-
-// Wrong: the dig history is not shifted when nothing is found.
-std::uint32_t __fastcall WrongMinerJobDig(CGameData* world, void* edx, std::uint32_t settler) {
-    layout::Building& b = world->buildings[world->settlers[settler].building];
-    const std::uint16_t x = b.work_x, y = b.work_y;
-    CGameData_MinerJobDig(world, edx, settler);
-    const std::uint32_t result = 0;
-    if ((b.work_x & 1) == 0) {
-        b.work_x = x;
-        b.work_y = y;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_MinerJobFood_MatchesOriginal) {
-    CompareMinerJob(ctx, test::AnyFunction(Original_CGameData_MinerJobFood), test::AnyFunction(&CGameData_MinerJobFood), 4000, false);
-}
-S3RE_TEST(CGameData_MinerJobFood_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMinerJob(probe, test::AnyFunction(Original_CGameData_MinerJobFood), &WrongMinerJobFood, 2000, false);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_MinerJobDig_MatchesOriginal) {
-    CompareMinerJob(ctx, test::AnyFunction(Original_CGameData_MinerJobDig), test::AnyFunction(&CGameData_MinerJobDig), 4000, true);
-}
-S3RE_TEST(CGameData_MinerJobDig_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMinerJob(probe, test::AnyFunction(Original_CGameData_MinerJobDig), &WrongMinerJobDig, 2000, true);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_MinerJobEnter_MatchesOriginal) {
-    CompareMinerJobEnter(ctx, test::AnyFunction(&CGameData_MinerJobEnter), 20000);
-}
-S3RE_TEST(CGameData_MinerJobEnter_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMinerJobEnter(probe, &WrongMinerJobEnter, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_TileSlope_MatchesOriginal) {
-    CompareTileSlope(ctx, &CGameData_TileSlope, 20000);
-}
-S3RE_TEST(CGameData_TileSlope_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareTileSlope(probe, &WrongTileSlope, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004f9a00, CGameData::MinerJobEnter);
+S3RE_METHOD(0x004faa70, CGameData::TileSlope);
 
 }  // namespace s3re::game

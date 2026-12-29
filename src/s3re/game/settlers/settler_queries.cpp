@@ -116,9 +116,7 @@
 #include "game/replacements.h"
 #include "game/settlers/settler_groups.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -139,7 +137,6 @@ using layout::Tile;
 
 using Job = SettlerJob;
 
-constexpr SettlerType kCatapult = SettlerType::Catapult;
 // FindNearbyOwnCatapult looks at the offset table entries 1..36 (the
 // rings around the tile); PlaceSettlerNear at entries 0..999.
 constexpr std::uint32_t kRingEntriesFirst = 1;
@@ -174,10 +171,10 @@ Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
 
 // Purpose: Gives a settler a new place to walk to. Clears its remembered path so the path finder starts
 // fresh. Used by nearly every job (45 places in the code).
-void __fastcall CGameData_SetSettlerTarget(CGameData* world, void*, std::uint32_t settler,
+void CGameData::SetSettlerTarget(std::uint32_t settler,
                                                     std::uint32_t x, std::uint32_t y) {
-    Settler& record = world->settlers[settler];
-    if (CGameData_IsOnMap(world, nullptr, x, y)) {
+    Settler& record = settlers[settler];
+    if (this->IsOnMap(x, y)) {
         record.target_x = static_cast<std::uint16_t>(x);
         record.target_y = static_cast<std::uint16_t>(y);
     } else {
@@ -195,14 +192,14 @@ void __fastcall CGameData_SetSettlerTarget(CGameData* world, void*, std::uint32_
 
 // Purpose: Counts how many settlers of a list stand within some distance of a tile. Used when preparing
 // what to draw (probably for on-screen indicators).
-std::uint32_t __fastcall CGameData_CountListSettlersNear(CGameData* world, void*, std::uint32_t first,
-                                                         std::uint32_t maxDistance, std::uint32_t x,
-                                                         std::uint32_t y, std::uint32_t value) {
+std::uint32_t CGameData::CountListSettlersNear(std::uint32_t first,
+                                               std::uint32_t maxDistance, std::uint32_t x,
+                                               std::uint32_t y, std::uint32_t value) {
     std::uint32_t count = 0;
-    for (std::uint32_t settler = first; settler != 0; settler = world->settlers[settler].next) {
-        const std::uint32_t sx = world->settlers[settler].x;
-        const std::uint32_t sy = world->settlers[settler].y;
-        if (TileAt(world, sx, sy).walk_region == value && TileDistance(x, y, sx, sy) < maxDistance) {
+    for (std::uint32_t settler = first; settler != 0; settler = settlers[settler].next) {
+        const std::uint32_t sx = settlers[settler].x;
+        const std::uint32_t sy = settlers[settler].y;
+        if (TileAt(this, sx, sy).walk_region == value && TileDistance(x, y, sx, sy) < maxDistance) {
             ++count;
         }
     }
@@ -211,52 +208,47 @@ std::uint32_t __fastcall CGameData_CountListSettlersNear(CGameData* world, void*
 
 // Purpose: Looks around a tile for a catapult of the same player. Its return value has an odd quirk in
 // the original (see the notes above), which we keep.
-std::uint32_t __fastcall CGameData_FindNearbyOwnCatapult(CGameData* world, void*, std::uint32_t settler,
+std::uint32_t CGameData::FindNearbyOwnCatapult(std::uint32_t settler,
                                                            std::uint32_t x, std::uint32_t y) {
     std::uint32_t last = x;  // the original's register, see above
     for (std::uint32_t entry = kRingEntriesFirst; entry <= kRingEntriesLast; ++entry) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
-        if (!CGameData_IsOnMap(world, nullptr, tx, ty)) {
+        const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
+        const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
+        if (!this->IsOnMap(tx, ty)) {
             continue;
         }
-        last = TileAt(world, tx, ty).settler;
-        if (last != 0 && world->settlers[last].art == SettlerType::Catapult &&
-            world->settlers[last].owner == world->settlers[settler].owner) {
+        last = TileAt(this, tx, ty).settler;
+        if (last != 0 && settlers[last].art == SettlerType::Catapult &&
+            settlers[last].owner == settlers[settler].owner) {
             break;
         }
     }
     return last;
 }
 
-S3RE_HOOK(0x00503610, CGameData_SetSettlerTarget, decltype(&CGameData_SetSettlerTarget), Original_CGameData_SetSettlerTarget,
-          CGameData_SetSettlerTarget);
-using CountNearFn = decltype(&CGameData_CountListSettlersNear);
-S3RE_HOOK(0x0050e8f0, CGameData_CountListSettlersNear, CountNearFn, Original_CGameData_CountListSettlersNear,
-          CGameData_CountListSettlersNear);
-using FindNearbyFn = decltype(&CGameData_FindNearbyOwnCatapult);
-S3RE_HOOK(0x0050cdb0, CGameData_FindNearbyOwnCatapult, FindNearbyFn,
-          Original_CGameData_FindNearbyOwnCatapult, CGameData_FindNearbyOwnCatapult);
+S3RE_METHOD(0x00503610, CGameData::SetSettlerTarget);
+S3RE_METHOD(0x0050e8f0, CGameData::CountListSettlersNear);
+S3RE_METHOD(0x0050cdb0, CGameData::FindNearbyOwnCatapult);
 
 // Purpose: Puts a (new) settler on the nearest free, walkable tile around a position. Used when settlers
 // are created, e.g. by player commands.
-std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void*, std::uint32_t settler, std::uint32_t x,
-                                                    std::uint32_t y) {
+std::uint32_t CGameData::PlaceSettlerNear(std::uint32_t settler, std::uint32_t x,
+                                          std::uint32_t y) {
     for (std::uint32_t entry = 0; entry < kPlaceEntries; ++entry) {
-        const std::uint32_t tx = x + static_cast<std::uint32_t>(world->offsets[entry].dx);
-        const std::uint32_t ty = y + static_cast<std::uint32_t>(world->offsets[entry].dy);
-        const std::uint32_t size = world->map_size;
+        const std::uint32_t tx = x + static_cast<std::uint32_t>(offsets[entry].dx);
+        const std::uint32_t ty = y + static_cast<std::uint32_t>(offsets[entry].dy);
+        const std::uint32_t size = map_size;
         if (tx >= size || ty >= size) {
             continue;
         }
-        Tile& tile = TileAt(world, tx, ty);
+        Tile& tile = TileAt(this, tx, ty);
         if (tile.settler != 0 || tile.walk_region == 0) {
             continue;
         }
         tile.settler = static_cast<std::uint16_t>(settler);
-        Settler& record = world->settlers[settler];
+        Settler& record = settlers[settler];
         record.counter = 0;
-        record.direction = CGameData_RandomBelow6(world, nullptr);
+        record.direction = RandomBelow6();
         record.x = static_cast<std::uint16_t>(tx);
         record.y = static_cast<std::uint16_t>(ty);
         return 1;
@@ -264,9 +256,7 @@ std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void*, std
     return 0;
 }
 
-using PlaceNearFn = decltype(&CGameData_PlaceSettlerNear);
-S3RE_HOOK(0x0050ce80, CGameData_PlaceSettlerNear, PlaceNearFn, Original_CGameData_PlaceSettlerNear,
-          CGameData_PlaceSettlerNear);
+S3RE_METHOD(0x0050ce80, CGameData::PlaceSettlerNear);
 
 namespace {
 
@@ -304,26 +294,26 @@ void Unlink(CGameData* world, std::uint16_t& head, std::uint32_t settler) {
 
 // Purpose: Assigns work: finds the nearest idle donkey of a player and sends it to a goods pile to pick
 // up one or two units for a building.
-void __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, void*, std::uint32_t pile,
+void CGameData::SendNearestSettlerToPile(std::uint32_t pile,
                                                             std::uint32_t player, std::uint32_t building) {
-    std::uint16_t& head = world->players[player].settler_lists[kIdleDonkeys];
+    std::uint16_t& head = players[player].settler_lists[kIdleDonkeys];
     if (head == 0) {
         return;
     }
-    Pile& record = world->piles[pile];
+    Pile& record = piles[pile];
     const std::uint32_t px = record.x;
     const std::uint32_t py = record.y;
     std::uint32_t distance = 0;
     std::uint32_t last = 0;
-    const std::uint32_t best = NearestInList(world, head, px, py, distance, last);
+    const std::uint32_t best = NearestInList(this, head, px, py, distance, last);
     if (best == 0) {
         return;
     }
     std::uint8_t& leaving = record.leaving;
     leaving = static_cast<std::uint8_t>(leaving + 1);
-    Unlink(world, head, best);
-    CGameData_SetSettlerTarget(world, nullptr, best, record.x, record.y);
-    Settler& donkey = world->settlers[best];
+    Unlink(this, head, best);
+    SetSettlerTarget(best, record.x, record.y);
+    Settler& donkey = settlers[best];
     donkey.job = Job::DonkeyWalkToPile;
     donkey.counter = 0;
     donkey.good = record.good;
@@ -338,8 +328,8 @@ void __fastcall CGameData_SendNearestSettlerToPile(CGameData* world, void*, std:
 
 // Purpose: Sends the nearest idle trade ship of a player to a harbour (to the water two tiles in front of
 // its landing), if one is close enough.
-void __fastcall CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, std::uint32_t building) {
-    const Building& record = world->buildings[building];
+void CGameData::SendNearestSettlerToBuilding(std::uint32_t building) {
+    const Building& record = buildings[building];
     // The opposite of the landing direction.
     const std::uint32_t direction = (record.dock_direction + kDirectionCount / 2) % kDirectionCount;
     const std::uint32_t x1 = NeighbourX(record.work_x, direction);
@@ -347,34 +337,31 @@ void __fastcall CGameData_SendNearestSettlerToBuilding(CGameData* world, void*, 
     const std::uint32_t x2 = NeighbourX(x1, direction);
     const std::uint32_t y2 = NeighbourY(y1, direction);
     const std::uint32_t player = record.owner;
-    std::uint16_t& head = world->players[player].settler_lists[kIdleTradeShips];
+    std::uint16_t& head = players[player].settler_lists[kIdleTradeShips];
     if (head == 0) {
         return;
     }
     std::uint32_t distance = 0;
     std::uint32_t last = 0;
-    const std::uint32_t best = NearestInList(world, head, x2, y2, distance, last);
+    const std::uint32_t best = NearestInList(this, head, x2, y2, distance, last);
     if (best == 0 || distance >= kMaxShipDistance) {
         return;
     }
-    Unlink(world, head, best);
-    CGameData_SetSettlerTarget(world, nullptr, best, x2, y2);
-    Settler& ship = world->settlers[best];
+    Unlink(this, head, best);
+    SetSettlerTarget(best, x2, y2);
+    Settler& ship = settlers[best];
     ship.job = Job::ShipWalkToHarbour;
     ship.ship_walk = 0;
     ship.counter = 0;
     ship.building = static_cast<std::uint16_t>(building);
 }
 
-S3RE_HOOK(0x004ddbd0, CGameData_SendNearestSettlerToPile, decltype(&CGameData_SendNearestSettlerToPile), Original_CGameData_SendNearestSettlerToPile,
-          CGameData_SendNearestSettlerToPile);
-S3RE_HOOK(0x004ddd70, CGameData_SendNearestSettlerToBuilding, decltype(&CGameData_SendNearestSettlerToBuilding),
-          Original_CGameData_SendNearestSettlerToBuilding, CGameData_SendNearestSettlerToBuilding);
+S3RE_METHOD(0x004ddbd0, CGameData::SendNearestSettlerToPile);
+S3RE_METHOD(0x004ddd70, CGameData::SendNearestSettlerToBuilding);
 
 namespace {
 
 constexpr std::uint32_t kListCount = SettlerGroups::kGroups;
-constexpr std::uint32_t kListWords = SettlerGroups::kWords;
 
 // QueueEvent's event type 5: a settler left the lists (args: settler, type, player).
 constexpr std::uint32_t kEventSettlerRemoved = 5;
@@ -397,25 +384,22 @@ void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
 
 }  // namespace
 
-using RemoveSettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t settler);
-
 // Purpose: Takes a settler out of all the job/assignment lists it may be on, and announces the change as an
 // event. Probably used when a settler dies or changes job.
-void __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void*, std::uint32_t settler) {
-    const Settler& record = world->settlers[settler];
-    CGameData_QueueEvent(world, nullptr, kEventSettlerRemoved, settler, Value(record.art), record.owner);
+void CGameData::RemoveSettlerFromLists(std::uint32_t settler) {
+    const Settler& record = settlers[settler];
+    QueueEvent(kEventSettlerRemoved, settler, Value(record.art), record.owner);
     const std::uint32_t player = record.owner;
     SettlerGroups& groups = GlobalSettlerGroups();
     for (std::uint32_t list = 0; list < kListCount; ++list) {
         RemoveFromList(groups.lists[list], groups.counts[list], settler);
     }
     for (std::uint32_t list = 0; list < kListCount; ++list) {
-        RemoveFromList(world->active_settlers[player][list], world->active_settler_counts[player][list], settler);
+        RemoveFromList(active_settlers[player][list], active_settler_counts[player][list], settler);
     }
 }
 
-S3RE_HOOK(0x0050dff0, CGameData_RemoveSettlerFromLists, decltype(&CGameData_RemoveSettlerFromLists), Original_CGameData_RemoveSettlerFromLists,
-          CGameData_RemoveSettlerFromLists);
+S3RE_METHOD(0x0050dff0, CGameData::RemoveSettlerFromLists);
 
 namespace {
 
@@ -429,20 +413,20 @@ std::uint16_t& WorkerListHead(CGameData* world, std::uint32_t player, std::uint3
 
 // Purpose: Finds a worker for a building: the nearest free settler of the needed kind that can walk there
 // (same region of the map) and is close enough, takes it off the free list and sends it to the building.
-std::uint32_t __fastcall CGameData_SendNearestWorkerToBuilding(CGameData* world, void*, std::uint32_t building,
-                                                               std::uint32_t list, std::uint32_t maxDistance) {
-    const Building& record = world->buildings[building];
+std::uint32_t CGameData::SendNearestWorkerToBuilding(std::uint32_t building,
+                                                     std::uint32_t list, std::uint32_t maxDistance) {
+    const Building& record = buildings[building];
     const std::uint32_t bx = record.door_x;
     const std::uint32_t by = record.door_y;
-    const std::uint32_t region = TileAt(world, bx, by).walk_region;
+    const std::uint32_t region = TileAt(this, bx, by).walk_region;
     const std::uint32_t player = record.owner;
-    std::uint16_t& head = WorkerListHead(world, player, list);
+    std::uint16_t& head = WorkerListHead(this, player, list);
     std::uint32_t best = 0xffffffffu;
     std::uint32_t chosen = 0;
-    for (std::uint32_t settler = head; settler != 0; settler = world->settlers[settler].next) {
-        const std::uint32_t sx = world->settlers[settler].x;
-        const std::uint32_t sy = world->settlers[settler].y;
-        if (TileAt(world, sx, sy).walk_region != region) {
+    for (std::uint32_t settler = head; settler != 0; settler = settlers[settler].next) {
+        const std::uint32_t sx = settlers[settler].x;
+        const std::uint32_t sy = settlers[settler].y;
+        if (TileAt(this, sx, sy).walk_region != region) {
             continue;
         }
         const std::uint32_t distance = TileDistance(record.x, record.y, sx, sy);
@@ -454,10 +438,10 @@ std::uint32_t __fastcall CGameData_SendNearestWorkerToBuilding(CGameData* world,
     if (chosen == 0) {
         return 0;
     }
-    Unlink(world, head, chosen);
-    CGameData_RemoveSettlerFromLists(world, nullptr, chosen);
-    CGameData_SetSettlerTarget(world, nullptr, chosen, record.door_x, record.door_y);
-    Settler& worker = world->settlers[chosen];
+    Unlink(this, head, chosen);
+    RemoveSettlerFromLists(chosen);
+    SetSettlerTarget(chosen, record.door_x, record.door_y);
+    Settler& worker = settlers[chosen];
     worker.job = Job::WalkToWork;
     worker.counter = 0;
     worker.building = static_cast<std::uint16_t>(building);
@@ -477,13 +461,13 @@ constexpr std::uint32_t kScorePerUnit = 5;
 // Purpose: A marketplace or harbour ordering goods: finds the best pile of the wanted goods in its area and
 // the carrier nearest to that pile, and sends the carrier to bring a unit to one of the building's six
 // stock piles.
-void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std::uint32_t area,
-                                                    std::uint32_t building, std::uint32_t goods) {
-    const Building& record = world->buildings[building];
+void CGameData::FetchGoodsToTradeBuilding(std::uint32_t area,
+                                          std::uint32_t building, std::uint32_t goods) {
+    const Building& record = buildings[building];
     std::uint32_t source = 0;
     std::uint32_t bestScore = 0xffffffffu;
-    for (std::uint32_t pile = world->areas[area].piles_by_goods[goods]; pile != 0; pile = world->piles[pile].next) {
-        const Pile& p = world->piles[pile];
+    for (std::uint32_t pile = areas[area].piles_by_goods[goods]; pile != 0; pile = piles[pile].next) {
+        const Pile& p = piles[pile];
         const std::uint32_t amount = p.amount;
         const std::uint32_t leaving = p.leaving;
         if (amount == leaving) {
@@ -504,23 +488,23 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
         return;
     }
     // The area's settler list at +0x12a (settlers_by_type[0]).
-    std::uint16_t& head = world->areas[area].settlers_by_type[0];
-    const Pile& from = world->piles[source];
+    std::uint16_t& head = areas[area].settlers_by_type[0];
+    const Pile& from = piles[source];
     std::uint32_t distance = 0;
     std::uint32_t last = 0;
-    const std::uint32_t carrier = NearestInList(world, head, from.x, from.y, distance, last);
+    const std::uint32_t carrier = NearestInList(this, head, from.x, from.y, distance, last);
     if (carrier == 0) {
         return;
     }
-    CGameData_PileIncAmountLeaving(world, nullptr, source);
-    Unlink(world, head, carrier);
-    ++world->trades[record.trade].coming[goods];
+    PileIncAmountLeaving(source);
+    Unlink(this, head, carrier);
+    ++trades[record.trade].coming[goods];
     const std::uint32_t first = record.pile_ring;
     std::uint32_t target = 0;
     std::uint32_t pile = first;
     // The last ring pile of these goods with room (units there plus units coming)...
     for (std::uint32_t k = 0; k < kBuildingPiles; ++k) {
-        const Pile& p = world->piles[pile];
+        const Pile& p = piles[pile];
         if (Value(p.good) == goods && static_cast<std::int32_t>((p.leaving >> 4) + p.amount) < kPileCapacity) {
             target = pile;
         }
@@ -530,609 +514,27 @@ void __fastcall CGameData_FetchGoodsToTradeBuilding(CGameData* world, void*, std
     if (target == 0) {
         pile = first;
         for (std::uint32_t k = 0; k < kBuildingPiles; ++k) {
-            if (world->piles[pile].good == kFreePile) {
+            if (piles[pile].good == kFreePile) {
                 target = pile;
             }
-            pile = world->piles[pile].next;
+            pile = piles[pile].next;
         }
         if (target == 0) {
             return;
         }
-        world->piles[target].good = Truncated<Good>(goods);
+        piles[target].good = Truncated<Good>(goods);
     }
-    world->piles[target].leaving += kOneUnitComing;
-    CGameData_SetSettlerTarget(world, nullptr, carrier, from.x, from.y);
-    Settler& s = world->settlers[carrier];
+    piles[target].leaving += kOneUnitComing;
+    SetSettlerTarget(carrier, from.x, from.y);
+    Settler& s = settlers[carrier];
     s.job = Job::CarrierWalkToSourcePile;
     s.counter = 0;
     s.building = static_cast<std::uint16_t>(target);  // here: the destination pile
     s.good = Truncated<Good>(goods);
 }
 
-using FetchGoodsFn = decltype(&CGameData_FetchGoodsToTradeBuilding);
-S3RE_HOOK(0x004de0a0, CGameData_FetchGoodsToTradeBuilding, FetchGoodsFn, Original_CGameData_FetchGoodsToTradeBuilding,
-          CGameData_FetchGoodsToTradeBuilding);
+S3RE_METHOD(0x004de0a0, CGameData::FetchGoodsToTradeBuilding);
 
-using SendWorkerFn = decltype(&CGameData_SendNearestWorkerToBuilding);
-S3RE_HOOK(0x004db500, CGameData_SendNearestWorkerToBuilding, SendWorkerFn, Original_CGameData_SendNearestWorkerToBuilding,
-          CGameData_SendNearestWorkerToBuilding);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestSettlers = 0x400;
-constexpr std::size_t kTestWorld = offsetof(CGameData, settlers) + 0x10000 * sizeof(Settler);
-
-// Sets `field` (a field of the original world) to `value` in both worlds.
-template <typename T, typename V>
-void SetField(test::WorldPair& worlds, T& field, V value) {
-    worlds.Set<T>(OffsetIn(worlds.original(), &field), static_cast<T>(value));
-}
-
-// Event ring indices as QueueEvent expects (write index in range).
-void SetUpEventRings(test::Context& ctx, test::WorldPair& worlds) {
-    CGameData* o = worlds.original();
-    SetField(worlds, o->event_index.write, ctx.rng().Below(1000));
-    SetField(worlds, o->pending_event_index.read, 0u);
-    SetField(worlds, o->pending_event_index.write, 0u);
-}
-
-// Runs `cases` cases; `call` prepares both worlds and returns both EAX values.
-template <typename Call>
-void Compare(test::Context& ctx, int cases, Call call) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        std::uint32_t expected = 0;
-        std::uint32_t actual = 0;
-        call(worlds, expected, actual);
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 64 == 63 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 63 before it)", i);
-            return;
-        }
-    }
-}
-
-std::uint32_t Relative(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
-
-// The real offset table: the tile, then rings of growing distance (only the
-// first 37 entries are set; the order within a ring doesn't matter here).
-void SetUpRings(test::Context& ctx, test::WorldPair& worlds) {
-    CGameData* o = worlds.original();
-    std::uint32_t entry = 0;
-    for (std::int32_t radius = 0; entry <= kRingEntriesLast; ++radius) {
-        for (std::int32_t dx = -radius; dx <= radius && entry <= kRingEntriesLast; ++dx) {
-            for (std::int32_t dy = -radius; dy <= radius && entry <= kRingEntriesLast; ++dy) {
-                if ((dx < 0 ? -dx : dx) != radius && (dy < 0 ? -dy : dy) != radius) {
-                    continue;
-                }
-                const bool random = ctx.rng().Chance(1, 32);
-                SetField(worlds, o->offsets[entry].dx, random ? ctx.rng().Range(-9, 9) : dx);
-                SetField(worlds, o->offsets[entry].dy, random ? ctx.rng().Range(-9, 9) : dy);
-                ++entry;
-            }
-        }
-    }
-}
-
-// Wrong: returns the match or 0 (what the code probably meant).
-std::uint32_t __fastcall WrongFindNearbyOwnCatapult(CGameData* world, void* edx, std::uint32_t settler,
-                                                      std::uint32_t x, std::uint32_t y) {
-    const std::uint32_t last = CGameData_FindNearbyOwnCatapult(world, edx, settler, x, y);
-    if (last == 0 || last == x) {
-        return last;
-    }
-    const bool match = world->settlers[last].art == kCatapult &&
-                       world->settlers[last].owner == world->settlers[settler].owner;
-    return match ? last : 0;
-}
-
-void CompareFindNearby(test::Context& ctx, FindNearbyFn candidate, int cases) {
-    Compare(ctx, cases, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
-        CGameData* o = worlds.original();
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : 4 + ctx.rng().Below(30);
-        SetField(worlds, o->map_size, size);
-        SetUpRings(ctx, worlds);
-        std::uint32_t x = ctx.rng().Below(size);
-        std::uint32_t y = ctx.rng().Below(size);
-        if (ctx.rng().Chance(1, 16)) {
-            x += 400;  // nothing on the map
-        }
-        const std::uint32_t settler = 1 + ctx.rng().Below(kTestSettlers - 1);
-        SetField(worlds, o->settlers[settler].owner, ctx.rng().Below(3));
-        const std::uint32_t sparse = ctx.rng().Below(4);
-        for (std::int32_t dx = -5; dx <= 5; ++dx) {
-            for (std::int32_t dy = -5; dy <= 5; ++dy) {
-                const std::uint32_t tx = x + dx;
-                const std::uint32_t ty = y + dy;
-                if (tx >= size || ty >= size) {
-                    continue;
-                }
-                const std::uint32_t other = ctx.rng().Below(4) < sparse ? 0 : 1 + ctx.rng().Below(kTestSettlers - 1);
-                SetField(worlds, o->tiles[tx][ty].settler, other);
-                if (other != 0) {
-                    SetField(worlds, o->settlers[other].art,
-                             ctx.rng().Chance(1, 6) ? kCatapult : Truncated<SettlerType>(ctx.rng().Below(0x40)));
-                    SetField(worlds, o->settlers[other].owner, ctx.rng().Below(3));
-                }
-            }
-        }
-        expected = Original_CGameData_FindNearbyOwnCatapult(worlds.original(), nullptr, settler, x, y);
-        actual = candidate(worlds.ours(), nullptr, settler, x, y);
-    });
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_SetSettlerTarget_MatchesOriginal) {
-    Compare(ctx, 5000, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
-        CGameData* o = worlds.original();
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : ctx.rng().Below(64);
-        SetField(worlds, o->map_size, size);
-        const std::uint32_t settler = ctx.rng().Below(0x10000);
-        std::uint32_t x = ctx.rng().Below(400);
-        std::uint32_t y = ctx.rng().Below(400);
-        if (ctx.rng().Chance(1, 8)) {
-            x = ctx.rng().Next32();
-        }
-        SetField(worlds, o->settlers[settler].step_time, ctx.rng().Below(3));
-        Original_CGameData_SetSettlerTarget(worlds.original(), nullptr, settler, x, y);
-        CGameData_SetSettlerTarget(worlds.ours(), nullptr, settler, x, y);
-        expected = actual = 0;  // it returns nothing: Compare checks the worlds
-    });
-}
-
-S3RE_TEST(CGameData_CountListSettlersNear_MatchesOriginal) {
-    Compare(ctx, 3000, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
-        // A list of up to 20 settlers on tiles near (x, y), some with the value.
-        CGameData* o = worlds.original();
-        const std::uint32_t x = ctx.rng().Below(384);
-        const std::uint32_t y = ctx.rng().Below(384);
-        const std::uint32_t value = ctx.rng().Below(3);
-        const std::uint32_t length = ctx.rng().Below(20);
-        std::uint32_t first = 0;
-        for (std::uint32_t i = 0; i < length; ++i) {
-            const std::uint32_t settler = 1 + ctx.rng().Below(kTestSettlers - 1);
-            const std::uint32_t sx = static_cast<std::uint32_t>(ctx.rng().Range(0, 383));
-            const std::uint32_t sy = ctx.rng().Chance(1, 2) ? static_cast<std::uint32_t>(ctx.rng().Range(0, 383))
-                                                            : y + ctx.rng().Below(10) - (y > 9 ? 5 : 0);
-            Settler& s = o->settlers[settler];
-            SetField(worlds, s.x, ctx.rng().Chance(1, 2) ? x : sx);
-            SetField(worlds, s.y, sy % 384);
-            SetField(worlds, s.next, first);
-            SetField(worlds, o->tiles[s.x][s.y].walk_region, ctx.rng().Chance(2, 3) ? value : ctx.rng().Below(256));
-            first = settler;
-        }
-        // A list may loop through an earlier settler; make it end.
-        const std::uint32_t maxDistance = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(400);
-        // Walk the list as built (it can contain the same settler twice and loop);
-        // only call when it ends within 64 steps.
-        std::uint32_t steps = 0;
-        for (std::uint32_t s = first; s != 0 && steps < 64; s = o->settlers[s].next) {
-            ++steps;
-        }
-        if (steps == 64) {
-            first = 0;
-        }
-        expected = Original_CGameData_CountListSettlersNear(worlds.original(), nullptr, first, maxDistance, x, y, value);
-        actual = CGameData_CountListSettlersNear(worlds.ours(), nullptr, first, maxDistance, x, y, value);
-    });
-}
-
-S3RE_TEST(CGameData_FindNearbyOwnCatapult_MatchesOriginal) {
-    CompareFindNearby(ctx, &CGameData_FindNearbyOwnCatapult, 3000);
-}
-S3RE_TEST(CGameData_FindNearbyOwnCatapult_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFindNearby(probe, &WrongFindNearbyOwnCatapult, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_PlaceSettlerNear_MatchesOriginal) {
-    Compare(ctx, 3000, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
-        CGameData* o = worlds.original();
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : 4 + ctx.rng().Below(40);
-        SetField(worlds, o->map_size, size);
-        std::uint32_t x = ctx.rng().Below(size);
-        const std::uint32_t y = ctx.rng().Below(size);
-        if (ctx.rng().Chance(1, 32)) {
-            x += 1000;  // nothing on the map
-        }
-        // Offsets: entries 0..999 spiral out to about 18 tiles.
-        const std::uint32_t entries = ctx.rng().Chance(1, 8) ? kPlaceEntries : 80;
-        for (std::uint32_t entry = 0; entry < entries; ++entry) {
-            const std::int32_t reach = 1 + static_cast<std::int32_t>(entry / 60);
-            SetField(worlds, o->offsets[entry].dx, ctx.rng().Range(-reach, reach));
-            SetField(worlds, o->offsets[entry].dy, ctx.rng().Range(-reach, reach));
-        }
-        // Tiles near (x, y): mostly occupied or without byte +0x10.
-        const std::uint32_t free = ctx.rng().Below(64);
-        for (std::int32_t dx = -20; dx <= 20; ++dx) {
-            for (std::int32_t dy = -20; dy <= 20; ++dy) {
-                const std::uint32_t tx = x + dx;
-                const std::uint32_t ty = y + dy;
-                if (tx >= 384 || ty >= 384) {
-                    continue;
-                }
-                const bool empty = ctx.rng().Below(1024) < free;
-                SetField(worlds, o->tiles[tx][ty].settler, empty || ctx.rng().Chance(1, 2) ? 0 : 1 + ctx.rng().Below(100));
-                SetField(worlds, o->tiles[tx][ty].walk_region,
-                         empty || ctx.rng().Chance(1, 2) ? 1 + ctx.rng().Below(3) : 0);
-            }
-        }
-        // The first two words of the random state.
-        const std::uint32_t state = ctx.rng().Next32();
-        SetField(worlds, o->random_state[0], state & 0xffff);
-        SetField(worlds, o->random_state[1], state >> 16);
-        const std::uint32_t settler = ctx.rng().Below(kTestSettlers);
-        expected = Original_CGameData_PlaceSettlerNear(worlds.original(), nullptr, settler, x, y);
-        actual = CGameData_PlaceSettlerNear(worlds.ours(), nullptr, settler, x, y);
-    });
-}
-
-namespace {
-
-// A doubly linked list of up to 12 distinct settlers at `head`, near (x, y).
-void SetUpWaitingList(test::Context& ctx, test::WorldPair& worlds, std::uint16_t& head, std::uint32_t x,
-                      std::uint32_t y) {
-    CGameData* o = worlds.original();
-    std::uint32_t used[16] = {};
-    const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : 1 + ctx.rng().Below(12);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        std::uint32_t settler = 0;
-        bool fresh = false;
-        while (!fresh) {
-            settler = 1 + ctx.rng().Below(kTestSettlers - 1);
-            fresh = true;
-            for (std::uint32_t j = 0; j < i; ++j) {
-                fresh = fresh && used[j] != settler;
-            }
-        }
-        used[i] = settler;
-    }
-    SetField(worlds, head, length ? used[0] : 0);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        Settler& record = o->settlers[used[i]];
-        SetField(worlds, record.prev, i ? used[i - 1] : 0);
-        SetField(worlds, record.next, i + 1 < length ? used[i + 1] : 0);
-        const std::int32_t reach = ctx.rng().Chance(1, 2) ? 8 : 60;
-        SetField(worlds, record.x, (x + ctx.rng().Range(-reach, reach)) & 0xffff);
-        SetField(worlds, record.y, (y + ctx.rng().Range(-reach, reach)) & 0xffff);
-    }
-}
-
-std::uint32_t RelativeIfPointer(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-    return value - base < kTestWorld ? value - base : value;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_SendNearestSettlerToPile_MatchesOriginal) {
-    Compare(ctx, 3000, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
-        CGameData* o = worlds.original();
-        SetField(worlds, o->map_size, 384u);
-        const std::uint32_t pile = 1 + ctx.rng().Below(0x800);
-        const std::uint32_t player = ctx.rng().Below(20);
-        const std::uint32_t x = ctx.rng().Below(384);
-        const std::uint32_t y = ctx.rng().Below(384);
-        Pile& record = o->piles[pile];
-        SetField(worlds, record.x, x);
-        SetField(worlds, record.y, y);
-        SetField(worlds, record.amount, ctx.rng().Below(10));
-        SetField(worlds, record.leaving, ctx.rng().Chance(1, 2) ? ctx.rng().Below(10) : ctx.rng().Next32());
-        SetUpWaitingList(ctx, worlds, o->players[player].settler_lists[kIdleDonkeys], x, y);
-        const std::uint32_t building = ctx.rng().Next32();
-        expected = RelativeIfPointer(
-            (Original_CGameData_SendNearestSettlerToPile(worlds.original(), nullptr, pile, player, building), 0u), worlds.original());
-        actual = RelativeIfPointer((CGameData_SendNearestSettlerToPile(worlds.ours(), nullptr, pile, player, building), 0u),
-                                   worlds.ours());
-    });
-}
-
-S3RE_TEST(CGameData_SendNearestSettlerToBuilding_MatchesOriginal) {
-    Compare(ctx, 3000, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
-        CGameData* o = worlds.original();
-        SetField(worlds, o->map_size, 384u);
-        const std::uint32_t building = 1 + ctx.rng().Below(0x800);
-        Building& record = o->buildings[building];
-        const std::uint32_t player = ctx.rng().Below(20);
-        const std::uint32_t x = 2 + ctx.rng().Below(380);
-        const std::uint32_t y = 2 + ctx.rng().Below(380);
-        SetField(worlds, record.owner, player);
-        SetField(worlds, record.work_x, x);
-        SetField(worlds, record.work_y, y);
-        SetField(worlds, record.dock_direction, ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(6));
-        SetUpWaitingList(ctx, worlds, o->players[player].settler_lists[kIdleTradeShips], x, y);
-        expected = RelativeIfPointer((Original_CGameData_SendNearestSettlerToBuilding(worlds.original(), nullptr, building), 0u),
-                                     worlds.original());
-        actual = RelativeIfPointer((CGameData_SendNearestSettlerToBuilding(worlds.ours(), nullptr, building), 0u), worlds.ours());
-    });
-}
-
-namespace {
-
-constexpr std::size_t kGlobalListBytes = sizeof(SettlerGroups);  // 0x7ad620..0x7ade04
-
-// Saves the global lists, sets them per case and restores them at the end.
-class GlobalLists {
-public:
-    GlobalLists() { std::memcpy(saved_, Base(), sizeof(saved_)); }
-    ~GlobalLists() { std::memcpy(Base(), saved_, sizeof(saved_)); }
-    static SettlerGroups* Base() { return reinterpret_cast<SettlerGroups*>(&GlobalSettlerGroups()); }
-
-private:
-    std::uint8_t saved_[kGlobalListBytes];
-};
-
-// A list of up to 100 words with some copies of `settler` (sometimes
-// adjacent), the rest other small numbers.
-template <typename Count>
-void FillList(test::Context& ctx, std::uint16_t* words, Count& count, std::uint32_t settler) {
-    count = static_cast<Count>(ctx.rng().Chance(1, 8) ? 0 : ctx.rng().Below(kListWords + 1));
-    for (std::uint32_t i = 0; i < kListWords; ++i) {
-        words[i] = static_cast<std::uint16_t>(ctx.rng().Chance(1, 6) ? settler : ctx.rng().Below(8));
-    }
-}
-
-// Wrong: rescans the moved-down element (removes adjacent copies too).
-std::uint32_t __fastcall WrongRemoveSettlerFromLists(CGameData* world, void* edx, std::uint32_t settler) {
-    const std::uint32_t player = world->settlers[settler].owner;
-    CGameData_RemoveSettlerFromLists(world, edx, settler);
-    SettlerGroups& groups = GlobalSettlerGroups();
-    for (std::uint32_t list = 0; list < kListCount; ++list) {
-        RemoveFromList(groups.lists[list], groups.counts[list], settler);
-    }
-    (void)player;  // the player lists are left as they are
-    return 0;
-}
-
-void CompareRemoveSettler(test::Context& ctx, RemoveSettlerFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    GlobalLists restore;
-    std::uint8_t globalsBefore[kGlobalListBytes];
-    std::uint8_t globalsOriginal[kGlobalListBytes];
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t settler = 1 + ctx.rng().Below(8);
-        CGameData* o = worlds.original();
-        const std::uint32_t player = ctx.rng().Below(20);
-        SetField(worlds, o->settlers[settler].owner, player);
-        SetUpEventRings(ctx, worlds);
-        SettlerGroups& groups = GlobalSettlerGroups();
-        for (std::uint32_t list = 0; list < kListCount; ++list) {
-            FillList(ctx, groups.lists[list], groups.counts[list], settler);
-            std::uint32_t count = 0;
-            std::uint16_t words[kListWords];
-            FillList(ctx, words, count, settler);
-            SetField(worlds, o->active_settler_counts[player][list], count);
-            for (std::uint32_t w = 0; w < kListWords; ++w) {
-                SetField(worlds, o->active_settlers[player][list][w], words[w]);
-            }
-        }
-        std::memcpy(globalsBefore, GlobalLists::Base(), kGlobalListBytes);
-        Original_CGameData_RemoveSettlerFromLists(worlds.original(), nullptr, settler);
-        const std::uint32_t expected = 0;
-        std::memcpy(globalsOriginal, GlobalLists::Base(), kGlobalListBytes);
-        std::memcpy(GlobalLists::Base(), globalsBefore, kGlobalListBytes);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, settler);
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            !ctx.ExpectMemEq(globalsOriginal, GlobalLists::Base(), kGlobalListBytes, "original globals", "our globals",
-                             __FILE__, __LINE__) ||
-            ((i % 16 == 15 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 15 before it): settler %u", i, settler);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_RemoveSettlerFromLists_MatchesOriginal) {
-    CompareRemoveSettler(ctx, test::AnyFunction(&CGameData_RemoveSettlerFromLists), 500);
-}
-S3RE_TEST(CGameData_RemoveSettlerFromLists_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRemoveSettler(probe, &WrongRemoveSettlerFromLists, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-// Wrong: ignores the region (any settler of the list may be sent).
-std::uint32_t __fastcall WrongSendNearestWorkerToBuilding(CGameData* world, void* edx, std::uint32_t building,
-                                                          std::uint32_t list, std::uint32_t maxDistance) {
-    const Building& record = world->buildings[building];
-    const Tile& tile = TileAt(world, record.door_x, record.door_y);
-    // Put every listed settler's tile into the building's region for the call.
-    const std::uint16_t& head = WorkerListHead(world, record.owner, list);
-    for (std::uint32_t settler = head; settler != 0; settler = world->settlers[settler].next) {
-        const Settler& s = world->settlers[settler];
-        TileAt(world, s.x, s.y).walk_region = tile.walk_region;
-    }
-    return CGameData_SendNearestWorkerToBuilding(world, edx, building, list, maxDistance);
-}
-
-void CompareSendWorker(test::Context& ctx, SendWorkerFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    GlobalLists restore;
-    std::uint8_t globalsBefore[kGlobalListBytes];
-    std::uint8_t globalsOriginal[kGlobalListBytes];
-    for (int i = 0; i < cases; ++i) {
-        CGameData* o = worlds.original();
-        SetField(worlds, o->map_size, 384u);
-        const std::uint32_t building = 1 + ctx.rng().Below(0x800);
-        Building& record = o->buildings[building];
-        const std::uint32_t player = ctx.rng().Below(20);
-        const std::uint32_t list = ctx.rng().Below(40);
-        const std::uint32_t x = 2 + ctx.rng().Below(380);
-        const std::uint32_t y = 2 + ctx.rng().Below(380);
-        SetField(worlds, record.owner, player);
-        SetField(worlds, record.door_x, x);
-        SetField(worlds, record.door_y, y);
-        SetField(worlds, record.x, x + ctx.rng().Below(3));
-        SetField(worlds, record.y, y + ctx.rng().Below(3));
-        std::uint16_t& head = WorkerListHead(o, player, list);
-        SetUpWaitingList(ctx, worlds, head, x, y);
-        // Regions: the building's tile and the settlers' tiles in one of two.
-        const std::uint8_t region = static_cast<std::uint8_t>(1 + ctx.rng().Below(2));
-        SetField(worlds, o->tiles[x][y].walk_region, region);
-        for (std::uint32_t s = head; s != 0; s = o->settlers[s].next) {
-            // On the map (the region byte of their tile is read).
-            auto onMap = [&](std::uint32_t v) {
-                const std::int32_t c = static_cast<std::int32_t>(v) + ctx.rng().Range(-40, 40);
-                return static_cast<std::uint16_t>(c < 0 ? 0 : c > 383 ? 383 : c);
-            };
-            Settler& settler = o->settlers[s];
-            SetField(worlds, settler.x, onMap(x));
-            SetField(worlds, settler.y, onMap(y));
-            SetField(worlds, o->tiles[settler.x][settler.y].walk_region,
-                     ctx.rng().Chance(2, 3) ? region : 3 - region);
-            SetField(worlds, settler.owner, ctx.rng().Below(20));
-        }
-        // For RemoveSettlerFromLists: event ring indices in range, empty lists.
-        SetUpEventRings(ctx, worlds);
-        for (std::uint32_t l = 0; l < kListCount; ++l) {
-            GlobalSettlerGroups().counts[l] = 0;
-            for (std::uint32_t p = 0; p < 20; ++p) {
-                SetField(worlds, o->active_settler_counts[p][l], 0);
-            }
-        }
-        const std::uint32_t maxDistance = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : ctx.rng().Below(70);
-        std::memcpy(globalsBefore, GlobalLists::Base(), kGlobalListBytes);
-        const std::uint32_t expected =
-            Original_CGameData_SendNearestWorkerToBuilding(worlds.original(), nullptr, building, list, maxDistance);
-        std::memcpy(globalsOriginal, GlobalLists::Base(), kGlobalListBytes);
-        std::memcpy(GlobalLists::Base(), globalsBefore, kGlobalListBytes);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, building, list, maxDistance);
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            !ctx.ExpectMemEq(globalsOriginal, GlobalLists::Base(), kGlobalListBytes, "original globals", "our globals",
-                             __FILE__, __LINE__) ||
-            ((i % 64 == 63 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 63 before it): building %u list %u", i, building, list);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-namespace {
-
-// Wrong: ignores the kind (scores every pile by distance only).
-void __fastcall WrongFetchGoodsToTradeBuilding(CGameData* world, void* edx, std::uint32_t area, std::uint32_t building,
-                                               std::uint32_t goods) {
-    std::vector<std::pair<std::uint32_t, PileKind>> kinds;
-    for (std::uint32_t pile = world->areas[area].piles_by_goods[goods]; pile != 0 && kinds.size() < 64;
-         pile = world->piles[pile].next) {
-        kinds.emplace_back(pile, world->piles[pile].art);
-        world->piles[pile].art = PileKind::Output;
-    }
-    CGameData_FetchGoodsToTradeBuilding(world, edx, area, building, goods);
-    for (auto it = kinds.rbegin(); it != kinds.rend(); ++it) {
-        world->piles[it->first].art = it->second;
-    }
-}
-
-void CompareFetchGoods(test::Context& ctx, FetchGoodsFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        CGameData* o = worlds.original();
-        SetField(worlds, o->map_size, 384u);
-        SetField(worlds, o->building_high_water, ctx.rng().Below(4));  // PileIncAmountLeaving's log
-        const std::uint32_t area = 1 + ctx.rng().Below(0x40);
-        const std::uint32_t goods = ctx.rng().Below(36);
-        const std::uint32_t building = 1 + ctx.rng().Below(0x800);
-        Building& record = o->buildings[building];
-        const std::uint32_t x = 32 + ctx.rng().Below(320);
-        const std::uint32_t y = 32 + ctx.rng().Below(320);
-        SetField(worlds, record.x, x);
-        SetField(worlds, record.y, y);
-        SetField(worlds, record.trade, 1 + ctx.rng().Below(998));
-        // The area's piles of this goods type (1..0x7ff, distinct).
-        std::uint16_t& pileHead = o->areas[area].piles_by_goods[goods];
-        const std::uint32_t length = ctx.rng().Chance(1, 10) ? 0 : 1 + ctx.rng().Below(8);
-        std::uint32_t piles[8] = {};
-        for (std::uint32_t k = 0; k < length; ++k) {
-            bool fresh = false;
-            while (!fresh) {
-                piles[k] = 1 + ctx.rng().Below(0x7fe);
-                fresh = true;
-                for (std::uint32_t j = 0; j < k; ++j) {
-                    fresh = fresh && piles[j] != piles[k];
-                }
-            }
-        }
-        SetField(worlds, pileHead, length ? piles[0] : 0);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            Pile& p = o->piles[piles[k]];
-            SetField(worlds, p.next, k + 1 < length ? piles[k + 1] : 0);
-            SetField(worlds, p.x, x + ctx.rng().Range(-30, 30));
-            SetField(worlds, p.y, y + ctx.rng().Range(-30, 30));
-            const std::uint8_t amount = static_cast<std::uint8_t>(ctx.rng().Below(9));
-            SetField(worlds, p.amount, amount);
-            SetField(worlds, p.leaving, ctx.rng().Chance(1, 4) ? amount : static_cast<std::uint8_t>(ctx.rng().Below(8)));
-            static constexpr std::uint8_t kKinds[] = {0xff, 0xff, 0, 0xfe, 1};
-            SetField(worlds, p.art, kKinds[ctx.rng().Below(sizeof(kKinds))]);
-            SetField(worlds, p.good, goods);
-            // PileIncAmountLeaving unlinks the pile from the list of its tile's area.
-            SetField(worlds, o->tiles[p.x][p.y].area, area);
-        }
-        // Carriers near the piles.
-        SetUpWaitingList(ctx, worlds, o->areas[area].settlers_by_type[0], x, y);
-        // The building's six piles: a ring in 0x800..0xfff.
-        std::uint32_t ring[6];
-        for (auto& r : ring) {
-            r = 0x800 + ctx.rng().Below(0x7ff);
-        }
-        SetField(worlds, record.pile_ring, ring[0]);
-        for (std::uint32_t k = 0; k < 6; ++k) {
-            Pile& p = o->piles[ring[k]];
-            SetField(worlds, p.next, ring[(k + 1) % 6]);
-            const std::uint32_t r = ctx.rng().Below(4);
-            SetField(worlds, p.good, r == 0 ? goods : r == 1 ? 0xff : ctx.rng().Below(36));
-            SetField(worlds, p.amount, ctx.rng().Below(9));
-            SetField(worlds, p.leaving, ctx.rng().Below(0x80));
-        }
-        Original_CGameData_FetchGoodsToTradeBuilding(worlds.original(), nullptr, area, building, goods);
-        candidate(worlds.ours(), nullptr, area, building, goods);
-        if ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): area %u building %u goods %u", i, area,
-                     building, goods);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_FetchGoodsToTradeBuilding_MatchesOriginal) {
-    CompareFetchGoods(ctx, &CGameData_FetchGoodsToTradeBuilding, 3000);
-}
-S3RE_TEST(CGameData_FetchGoodsToTradeBuilding_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFetchGoods(probe, &WrongFetchGoodsToTradeBuilding, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_SendNearestWorkerToBuilding_MatchesOriginal) {
-    CompareSendWorker(ctx, &CGameData_SendNearestWorkerToBuilding, 3000);
-}
-S3RE_TEST(CGameData_SendNearestWorkerToBuilding_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSendWorker(probe, &WrongSendNearestWorkerToBuilding, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004db500, CGameData::SendNearestWorkerToBuilding);
 
 }  // namespace s3re::game

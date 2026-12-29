@@ -43,9 +43,7 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,14 +63,13 @@ constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no gr
 
 }  // namespace
 
-using ThreadFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx);
 // Purpose: Hands the logic thread its connections before it starts: the
 // queues to and from the network thread, the draw-data exchange with the
 // draw thread and the lobby objects.
-void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
+void CLogicThread::Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2,
                                             s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6,
                                             s3re::game::framework::CEvent* a7, std::uint32_t a8, lobby::LobbyClient* a9, CLobbyManager* a10) {
-    CLogicThread* thread = self;
+    CLogicThread* thread = this;
     thread->ui_events = a1;
     thread->toNet = a2;
     thread->fromNet = a3;
@@ -87,8 +84,8 @@ void __fastcall CLogicThread_Setup(CLogicThread* self, void*, s3re::game::Messag
 
 // Purpose: Removes all messages from the screen (their lines expire at once
 // and are redrawn).
-void __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*) {
-    CLogicThread* thread = self;
+void CLogicThread::ClearMessages() {
+    CLogicThread* thread = this;
     for (MessageLine& line : thread->messages) {
         line.lifetime = 0;
         line.dirty = 1;
@@ -98,8 +95,8 @@ void __fastcall CLogicThread_ClearMessages(CLogicThread* self, void*) {
 
 // Purpose: Counts down the time the on-screen messages stay visible, once per
 // game tick.
-std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*) {
-    for (MessageLine& line : self->messages) {
+std::uint32_t CLogicThread::AgeMessages() {
+    for (MessageLine& line : messages) {
         if (line.lifetime > 0) {
             line.lifetime = line.lifetime - 1;
             line.dirty = 1;
@@ -110,19 +107,19 @@ std::uint32_t __fastcall CLogicThread_AgeMessages(CLogicThread* self, void*) {
 
 // Purpose: Deselects everything in the user interface (no settler group, no
 // building) and resets the group's special menu.
-CGameData* __fastcall CLogicThread_ClearSelection(CLogicThread* self, void*) {
+CGameData* CLogicThread::ClearSelection() {
     g_currentSettlerGroup = kNoGroup;
     if (g_selectedBuilding != 0) {
         g_selectedBuilding = 0;
-        self->group_selection_changed = 0;
+        group_selection_changed = 0;
     }
-    return self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    return UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
 // Purpose: Stores the settlers of the current selection as settler group
 // `slot` (probably the player's numbered groups), taking them out of the
 // other groups, and shows that group.
-CGameData* __fastcall CLogicThread_StoreSettlerGroup(CLogicThread* self, void*, std::uint32_t slot) {
+CGameData* CLogicThread::StoreSettlerGroup(std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::int32_t current = g_currentSettlerGroup.get();
     const std::uint16_t count = SettlersInGroup(current);  // (-1 without a selection)
@@ -137,20 +134,20 @@ CGameData* __fastcall CLogicThread_StoreSettlerGroup(CLogicThread* self, void*, 
     // The count is re-read after every call (RemoveSettlerFromGroups skips
     // `slot`, so it doesn't change).
     for (std::uint32_t i = 0; i < groups.counts[slot]; ++i) {
-        self->RemoveSettlerFromGroups(groups.lists[slot][i], slot);
+        RemoveSettlerFromGroups(groups.lists[slot][i], slot);
     }
     g_currentSettlerGroup = static_cast<std::int32_t>(slot);
-    return self->UpdateGroupMenu(slot);
+    return UpdateGroupMenu(slot);
 }
 
 // Purpose: Where a good stands in an area's transport order (probably shown
 // by the transport priority menu).
-std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, void*, std::uint32_t area,
-                                                            std::uint32_t good) {
+std::uint32_t CLogicThread::GoodsPriorityPosition(std::uint32_t area,
+                                                  std::uint32_t good) {
     if (area >= kAreaLimit) {
         return 0;
     }
-    const layout::Area& record = self->world->areas[area];
+    const layout::Area& record = world->areas[area];
     if (record.player == kFreeArea) {
         return 0;
     }
@@ -164,7 +161,7 @@ std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, 
 
 // Purpose: Fills a map-effect draw record (graphic, position, frame and
 // brightness of one visible effect) for the draw thread.
-DrawExtraSprite* __fastcall DrawExtraSprite_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1,
+DrawExtraSprite* DrawExtraSprite_Construct_args(DrawExtraSprite* self, std::uint32_t a1,
                                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                        std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                        std::uint32_t a8, std::uint32_t a9) {
@@ -180,324 +177,13 @@ DrawExtraSprite* __fastcall DrawExtraSprite_Construct_args(DrawExtraSprite* self
     return self;
 }
 
-S3RE_HOOK(0x0053c970, CLogicThread_Setup,decltype(&CLogicThread_Setup), Original_CLogicThread_Setup, CLogicThread_Setup);
-S3RE_HOOK(0x0051e650, CLogicThread_ClearMessages, decltype(&CLogicThread_ClearMessages), Original_CLogicThread_ClearMessages,
-          CLogicThread_ClearMessages);
-S3RE_HOOK(0x0051e680, CLogicThread_AgeMessages, decltype(&CLogicThread_AgeMessages), Original_CLogicThread_AgeMessages,
-          CLogicThread_AgeMessages);
-S3RE_HOOK(0x00542630, CLogicThread_ClearSelection, decltype(&CLogicThread_ClearSelection), Original_CLogicThread_ClearSelection,
-          CLogicThread_ClearSelection);
-S3RE_HOOK(0x00542820, CLogicThread_StoreSettlerGroup, decltype(&CLogicThread_StoreSettlerGroup), Original_CLogicThread_StoreSettlerGroup,
-          CLogicThread_StoreSettlerGroup);
-using ThreadPairFn = decltype(&CLogicThread_GoodsPriorityPosition);
-S3RE_HOOK(0x00542d40, CLogicThread_GoodsPriorityPosition, ThreadPairFn,
-          Original_CLogicThread_GoodsPriorityPosition, CLogicThread_GoodsPriorityPosition);
-using Record24Fn = decltype(&DrawExtraSprite_Construct_args);
-S3RE_HOOK(0x005437e0, DrawExtraSprite_Construct_args, Record24Fn, Original_DrawExtraSprite_Construct_args,
-          DrawExtraSprite_Construct_args);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kThreadBytes = sizeof(CLogicThread);
-
-// Two thread images with the same random bytes; their world pointers point
-// at the two worlds (when given).
-struct Threads {
-    Threads(test::Context& ctx, test::WorldPair* worlds) {
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(b));
-        if (worlds != nullptr) {
-            LogicThreadOf(a)->world = worlds->original();
-            LogicThreadOf(b)->world = worlds->ours();
-        }
-    }
-    CLogicThread* original() { return reinterpret_cast<CLogicThread*>(a); }
-    CLogicThread* ours() { return reinterpret_cast<CLogicThread*>(b); }
-    // The bytes before and after the world pointer.
-    bool Same(test::Context& ctx) {
-        constexpr std::size_t world = offsetof(CLogicThread, world);
-        return S3RE_EXPECT_MEM_EQ(a, b, world) &&
-               S3RE_EXPECT_MEM_EQ(a + world + 4, b + world + 4, kThreadBytes - world - 4);
-    }
-    alignas(4) std::uint8_t a[kThreadBytes];
-    alignas(4) std::uint8_t b[kThreadBytes];
-};
-
-// Saves the settler groups, the group globals and restores them afterwards.
-class SavedGroupState {
-public:
-    SavedGroupState()
-        : groups_(g_settlerGroups.get()),
-          current_(g_currentSettlerGroup),
-          building_(g_selectedBuilding) {
-        std::memcpy(changed_, &g_settlerGroupChanged.get(), sizeof(changed_));
-    }
-    ~SavedGroupState() {
-        g_settlerGroups.get() = groups_;
-        g_currentSettlerGroup = current_;
-        g_selectedBuilding = building_;
-        std::memcpy(&g_settlerGroupChanged.get(), changed_, sizeof(changed_));
-    }
-
-private:
-    SettlerGroups groups_;
-    std::int32_t current_;
-    std::int32_t building_;
-    std::int32_t changed_[10];
-};
-
-void CompareMessages(test::Context& ctx, ThreadFn original, ThreadFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        Threads threads(ctx, nullptr);
-        for (int line = 0; line < 20; ++line) {
-            const std::int32_t lifetime = ctx.rng().Chance(1, 2) ? ctx.rng().Range(-3, 3) : static_cast<std::int32_t>(ctx.rng().Next32());
-            LogicThreadOf(threads.a)->messages[line].lifetime = lifetime;
-            LogicThreadOf(threads.b)->messages[line].lifetime = lifetime;
-        }
-        original(threads.original(), nullptr);
-        candidate(threads.ours(), nullptr);
-        if (!threads.Same(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-// Wrong: a lifetime of exactly 1 is not counted down.
-std::uint32_t __fastcall WrongAgeMessages(CLogicThread* self, void*) {
-    for (MessageLine& line : self->messages) {
-        if (line.lifetime > 1) {
-            line.lifetime = line.lifetime - 1;
-            line.dirty = 1;
-        }
-    }
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_Setup_MatchesOriginal) {
-    for (int i = 0; i < 2000; ++i) {
-        Threads threads(ctx, nullptr);
-        std::uint32_t a[10];
-        for (std::uint32_t& value : a) {
-            value = ctx.rng().Next32();
-        }
-        Original_CLogicThread_Setup(threads.original(), nullptr, test::AnyPointer(a[0]), test::AnyPointer(a[1]), test::AnyPointer(a[2]), a[3], test::AnyPointer(a[4]), test::AnyPointer(a[5]), test::AnyPointer(a[6]), a[7],
-                                    reinterpret_cast<lobby::LobbyClient*>(a[8]), reinterpret_cast<CLobbyManager*>(a[9]));
-        CLogicThread_Setup(threads.ours(), nullptr, reinterpret_cast<s3re::game::MessageQueue*>(a[0]), reinterpret_cast<s3re::game::MessageQueue*>(a[1]), reinterpret_cast<s3re::game::MessageQueue*>(a[2]), a[3], test::AnyPointer(a[4]), test::AnyPointer(a[5]), test::AnyPointer(a[6]), a[7], reinterpret_cast<lobby::LobbyClient*>(a[8]), reinterpret_cast<CLobbyManager*>(a[9]));
-        if (!S3RE_EXPECT_MEM_EQ(threads.a, threads.b, kThreadBytes)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-
-S3RE_TEST(CLogicThread_ClearMessages_MatchesOriginal) {
-    CompareMessages(ctx, test::AnyFunction(Original_CLogicThread_ClearMessages), test::AnyFunction(&CLogicThread_ClearMessages), 2000);
-}
-
-S3RE_TEST(CLogicThread_AgeMessages_MatchesOriginal) {
-    CompareMessages(ctx, Original_CLogicThread_AgeMessages, &CLogicThread_AgeMessages, 2000);
-}
-
-S3RE_TEST(CLogicThread_AgeMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareMessages(probe, Original_CLogicThread_AgeMessages, &WrongAgeMessages, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-// Random groups (lists of small and arbitrary settler numbers) and change flags.
-void RandomGroups(test::Context& ctx) {
-    SettlerGroups& groups = GlobalSettlerGroups();
-    for (std::size_t g = 0; g < SettlerGroups::kGroups; ++g) {
-        const std::uint32_t count = ctx.rng().Chance(1, 4) ? 0 : ctx.rng().Below(101);
-        groups.counts[g] = static_cast<std::uint16_t>(count);
-        for (std::uint32_t k = 0; k < SettlerGroups::kWords; ++k) {
-            groups.lists[g][k] = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 1 + ctx.rng().Below(8)
-                                                                                    : ctx.rng().Below(32000));
-        }
-    }
-    for (std::size_t g = 0; g < SettlerGroups::kGroups; ++g) {
-        g_settlerGroupChanged[g] = static_cast<std::int32_t>(ctx.rng().Below(3));
-    }
-}
-
-using GroupCall = CGameData* (*)(CLogicThread* thread, std::uint32_t argument, bool original);
-
-// Runs `call` on both sides from the same group state (the groups and the
-// group globals live in S3.EXE's data, so each side runs from a copy of the
-// state and its result is saved).
-void CompareGroupFunction(test::Context& ctx, GroupCall call, int cases) {
-    const SavedGroupState saved;
-    test::WorldPair worlds(ctx, offsetof(CGameData, settlers) + 32000 * sizeof(layout::Settler));
-    for (int i = 0; i < cases; ++i) {
-        Threads threads(ctx, &worlds);
-        RandomGroups(ctx);
-        g_currentSettlerGroup = ctx.rng().Chance(1, 10) ? -1 : static_cast<std::int32_t>(ctx.rng().Below(10));
-        g_selectedBuilding = ctx.rng().Chance(1, 2) ? 0 : static_cast<std::int32_t>(ctx.rng().Below(5000));
-        const std::uint32_t argument = ctx.rng().Below(10);
-        const SettlerGroups before = g_settlerGroups.get();
-        std::int32_t changedBefore[10];
-        std::memcpy(changedBefore, &g_settlerGroupChanged.get(), sizeof(changedBefore));
-        const std::int32_t currentBefore = g_currentSettlerGroup;
-        const std::int32_t buildingBefore = g_selectedBuilding;
-
-        CGameData* const expected = call(threads.original(), argument, true);
-        const SettlerGroups originalGroups = g_settlerGroups.get();
-        std::int32_t originalChanged[10];
-        std::memcpy(originalChanged, &g_settlerGroupChanged.get(), sizeof(originalChanged));
-        const std::int32_t originalCurrent = g_currentSettlerGroup;
-        const std::int32_t originalBuilding = g_selectedBuilding;
-
-        g_settlerGroups.get() = before;
-        std::memcpy(&g_settlerGroupChanged.get(), changedBefore, sizeof(changedBefore));
-        g_currentSettlerGroup = currentBefore;
-        g_selectedBuilding = buildingBefore;
-        CGameData* const actual = call(threads.ours(), argument, false);
-
-        // The world pointer (UpdateGroupMenu's result), or null.
-        bool same = S3RE_EXPECT(expected == nullptr ? actual == nullptr
-                                                    : expected == worlds.original() && actual == worlds.ours());
-        same &= S3RE_EXPECT_MEM_EQ(&originalGroups, &g_settlerGroups.get(), sizeof(SettlerGroups));
-        same &= S3RE_EXPECT_MEM_EQ(originalChanged, &g_settlerGroupChanged.get(), sizeof(originalChanged));
-        same &= S3RE_EXPECT_EQ(originalCurrent, g_currentSettlerGroup.get());
-        same &= S3RE_EXPECT_EQ(originalBuilding, g_selectedBuilding.get());
-        same &= threads.Same(ctx);
-        same &= worlds.Same(ctx, offsetof(CGameData, refresh_ui), offsetof(CGameData, ui_2d29c) + 4 - offsetof(CGameData, refresh_ui));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: argument %u, current %d", i, argument, currentBefore);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-CGameData* CallClearSelection(CLogicThread* thread, std::uint32_t, bool original) {
-    return original ? Original_CLogicThread_ClearSelection(thread, nullptr)
-                    : CLogicThread_ClearSelection(thread, nullptr);
-}
-
-CGameData* CallStoreSettlerGroup(CLogicThread* thread, std::uint32_t slot, bool original) {
-    // The empty-group path leaves the caller's EAX in the original: compare
-    // the result only when the group is stored.
-    const std::uint32_t current = static_cast<std::uint32_t>(g_currentSettlerGroup.get());
-    const bool empty = GlobalSettlerGroups().counts[current] == 0;
-    CGameData* const result = original ? Original_CLogicThread_StoreSettlerGroup(thread, nullptr, slot)
-                                          : CLogicThread_StoreSettlerGroup(thread, nullptr, slot);
-    return empty ? nullptr : result;
-}
-
-// Wrong: the stored group is not marked changed.
-CGameData* CallWrongStoreSettlerGroup(CLogicThread* thread, std::uint32_t slot, bool original) {
-    CGameData* const result = CallStoreSettlerGroup(thread, slot, original);
-    if (!original) {
-        g_settlerGroupChanged[slot] = 0;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_ClearSelection_MatchesOriginal) {
-    CompareGroupFunction(ctx, &CallClearSelection, 2000);
-}
-
-S3RE_TEST(CLogicThread_StoreSettlerGroup_MatchesOriginal) {
-    CompareGroupFunction(ctx, &CallStoreSettlerGroup, 3000);
-}
-
-S3RE_TEST(CLogicThread_StoreSettlerGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareGroupFunction(probe, &CallWrongStoreSettlerGroup, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-void CompareGoodsPriorityPosition(test::Context& ctx, ThreadPairFn candidate, int cases) {
-    test::WorldPair worlds(ctx, offsetof(CGameData, areas) + 4096 * sizeof(layout::Area));
-    Threads threads(ctx, &worlds);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t area = ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(0x1001);
-        const std::uint32_t good = ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(40);
-        if (area < kAreaLimit) {
-            const std::uint8_t player = ctx.rng().Chance(1, 5) ? kFreeArea : static_cast<std::uint8_t>(ctx.rng().Below(20));
-            std::uint8_t order[layout::kGoodsTypes];
-            for (std::uint8_t& value : order) {
-                value = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(40) : ctx.rng().Next32());
-            }
-            worlds.Both([&](CGameData* w) {
-                w->areas[area].player = player;
-                std::memcpy(w->areas[area].settings4, order, sizeof(order));
-            });
-        }
-        const std::uint32_t expected = Original_CLogicThread_GoodsPriorityPosition(threads.original(), nullptr, area, good);
-        const std::uint32_t actual = candidate(threads.ours(), nullptr, area, good);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: area %#x, good %#x", i, area, good);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: finds the last occurrence instead of the first.
-std::uint32_t __fastcall WrongGoodsPriorityPosition(CLogicThread* self, void* edx, std::uint32_t area,
-                                                    std::uint32_t good) {
-    const std::uint32_t first = CLogicThread_GoodsPriorityPosition(self, edx, area, good);
-    if (area >= kAreaLimit || self->world->areas[area].player == kFreeArea) {
-        return first;
-    }
-    std::uint32_t last = first;
-    for (std::uint32_t p = 0; p < layout::kGoodsTypes; ++p) {
-        if (self->world->areas[area].settings4[p] == good) {
-            last = p;
-        }
-    }
-    return last;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_GoodsPriorityPosition_MatchesOriginal) {
-    CompareGoodsPriorityPosition(ctx, &CLogicThread_GoodsPriorityPosition, 20000);
-}
-
-S3RE_TEST(CLogicThread_GoodsPriorityPosition_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareGoodsPriorityPosition(probe, &WrongGoodsPriorityPosition, 5000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(DrawExtraSprite_Construct_args_MatchesOriginal) {
-    for (int i = 0; i < 2000; ++i) {
-        DrawExtraSprite a[3], b[3];
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(b));
-        std::uint32_t v[9];
-        for (std::uint32_t& value : v) {
-            value = ctx.rng().Next32();
-        }
-        DrawExtraSprite* ra = Original_DrawExtraSprite_Construct_args(&a[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5],
-                                                                  v[6], v[7], v[8]);
-        DrawExtraSprite* rb = DrawExtraSprite_Construct_args(&b[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5], v[6],
-                                                         v[7], v[8]);
-        if (!S3RE_EXPECT(ra == &a[1] && rb == &b[1]) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
-
+S3RE_METHOD(0x0053c970, CLogicThread::Setup);
+S3RE_METHOD(0x0051e650, CLogicThread::ClearMessages);
+S3RE_METHOD(0x0051e680, CLogicThread::AgeMessages);
+S3RE_METHOD(0x00542630, CLogicThread::ClearSelection);
+S3RE_METHOD(0x00542820, CLogicThread::StoreSettlerGroup);
+S3RE_METHOD(0x00542d40, CLogicThread::GoodsPriorityPosition);
+S3RE_FUNCTION(0x005437e0, DrawExtraSprite_Construct_args);
 
 // CLogicThread::SelectSettlerGroup (0x00542660): (group) thiscall, ret 4; ProcessEvents calls it for a
 //   group hotkey. An empty group does nothing. A group that isn't the current one becomes current: the
@@ -534,8 +220,8 @@ void ShowGroup(CLogicThread* thread) {
 
 // Purpose: Selects a numbered settler group (hotkey); pressing it again
 // moves the camera to the group.
-void __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::uint32_t group) {
-    CLogicThread* thread = self;
+void CLogicThread::SelectSettlerGroup(std::uint32_t group) {
+    CLogicThread* thread = this;
     SettlerGroups& groups = GlobalSettlerGroups();
     const std::uint16_t count = groups.counts[group];
     if (count == 0) {
@@ -544,7 +230,7 @@ void __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::
     if (static_cast<std::uint32_t>(g_currentSettlerGroup.get()) != group) {
         g_currentSettlerGroup = static_cast<std::int32_t>(group);
         ShowGroup(thread);
-        self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+        UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
         return;
     }
     CGameData* world = thread->world;
@@ -567,12 +253,12 @@ void __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, void*, std::
 // Purpose: Selects the local player's settlers of one type around the
 // screen centre (probably a double click on a settler: the nearest one, or
 // up to 100 nearby, or on a larger area) as settler group 0.
-void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std::uint32_t type,
+void CLogicThread::SelectSettlersOfType(std::uint32_t type,
                                                            std::uint32_t mode) {
     if (mode != 1 && mode != 2 && mode != 3) {
         return;
     }
-    CLogicThread* thread = self;
+    CLogicThread* thread = this;
     const std::uint32_t centreX = thread->world->ScreenCenterTileX();
     const std::uint32_t centreY = thread->world->ScreenCenterTileY();
     const std::uint32_t wanted = mode == 1 ? 1 : 100;
@@ -608,7 +294,7 @@ void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std
             continue;
         }
         list[found] = static_cast<std::uint16_t>(number);
-        self->RemoveSettlerFromGroups(number, 0u);
+        RemoveSettlerFromGroups(number, 0u);
         ++found;
     }
     if (found == 0) {
@@ -618,190 +304,14 @@ void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std
     g_currentSettlerGroup = 0;
     g_settlerGroupChanged[0] = 1;
     ShowGroup(thread);
-    self->UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
+    UpdateGroupMenu(static_cast<std::uint32_t>(g_currentSettlerGroup.get()));
 }
 
-S3RE_HOOK(0x00542660, CLogicThread_SelectSettlerGroup, decltype(&CLogicThread_SelectSettlerGroup), Original_CLogicThread_SelectSettlerGroup,
-          CLogicThread_SelectSettlerGroup);
-S3RE_HOOK(0x00542b60, CLogicThread_SelectSettlersOfType, decltype(&CLogicThread_SelectSettlersOfType), Original_CLogicThread_SelectSettlersOfType,
-          CLogicThread_SelectSettlersOfType);
+S3RE_METHOD(0x00542660, CLogicThread::SelectSettlerGroup);
+S3RE_METHOD(0x00542b60, CLogicThread::SelectSettlersOfType);
 
 namespace {
 
-#if S3RE_WITH_TESTS
-// A full world with a ring table (distance-sorted small offsets), a map,
-// settlers of a few players and types on the tiles around the centre, and
-// random settler groups.
-struct SelectionWorld {
-    explicit SelectionWorld(test::Context& ctx) : worlds(ctx, sizeof(CGameData)), threads(ctx, &worlds) {
-        std::vector<layout::MapOffset> table(20000);
-        std::uint32_t n = 0;
-        for (std::int32_t d = 0; n < 20000; ++d) {
-            for (std::int32_t dx = -d; dx <= d && n < 20000; ++dx) {
-                for (std::int32_t dy = -d; dy <= d && n < 20000; ++dy) {
-                    if ((dx < 0 ? -dx : dx) == d || (dy < 0 ? -dy : dy) == d) {
-                        table[n++] = layout::MapOffset{dx, dy, d, 0};
-                    }
-                }
-            }
-        }
-        worlds.Both([&](CGameData* w) { std::memcpy(w->offsets, table.data(), sizeof(w->offsets)); });
-    }
-    test::WorldPair worlds;
-    Threads threads;
-};
-
-void PrepareSelection(test::Context& ctx, SelectionWorld& s) {
-    const std::uint32_t size = 64 + ctx.rng().Below(200);
-    const auto local = static_cast<std::int32_t>(ctx.rng().Below(4));
-    const std::int32_t cameraX = ctx.rng().Range(0, 3000), cameraY = ctx.rng().Range(0, 2000);
-    s.worlds.Both([&](CGameData* w) {
-        w->map_size = size;
-        w->local_player = local;
-        w->camera_x = cameraX;
-        w->camera_y = cameraY;
-    });
-    // Settlers on a patch of tiles (most of the map is empty).
-    for (std::uint32_t x = 0; x < size; ++x) {
-        for (std::uint32_t y = 0; y < size; ++y) {
-            const std::uint16_t number = static_cast<std::uint16_t>(ctx.rng().Chance(1, 6) ? 1 + ctx.rng().Below(31999) : 0);
-            s.worlds.Both([&](CGameData* w) { w->tiles[x][y].settler = number; });
-        }
-    }
-    for (std::uint32_t n = 0; n < 32000; ++n) {  // (every settler: the groups name any of them)
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? local : ctx.rng().Below(4));
-        const auto art = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto x = static_cast<std::uint16_t>(ctx.rng().Below(size));
-        const auto y = static_cast<std::uint16_t>(ctx.rng().Below(size));
-        s.worlds.Both([&](CGameData* w) {
-            w->settlers[n].owner = owner;
-            w->settlers[n].art = static_cast<SettlerType>(art);
-            w->settlers[n].x = x;
-            w->settlers[n].y = y;
-        });
-    }
-}
-
-using SelectionCall = std::uint32_t (*)(CLogicThread* thread, std::uint32_t a, std::uint32_t b, bool original);
-
-void CompareSelection(test::Context& ctx, SelectionCall call, bool byType, int cases) {
-    const SavedGroupState saved;
-    const std::uint32_t savedWidth = g_screenWidth, savedHeight = g_screenHeight;
-    g_screenWidth = 504;
-    g_screenHeight = 480;
-    SelectionWorld s(ctx);
-    for (int i = 0; i < cases; ++i) {
-        if (i % 50 == 0) {
-            PrepareSelection(ctx, s);
-        }
-        RandomGroups(ctx);
-        g_currentSettlerGroup = ctx.rng().Chance(1, 10) ? -1 : static_cast<std::int32_t>(ctx.rng().Below(10));
-        g_selectedBuilding = static_cast<std::int32_t>(ctx.rng().Below(5000));
-        // (Group -1 would read settler numbers from the data before the
-        // groups, past the settler array: not tested.)
-        const bool again = g_currentSettlerGroup >= 0 && ctx.rng().Chance(1, 2);
-        const std::uint32_t a = byType ? ctx.rng().Below(4)
-                                       : again ? static_cast<std::uint32_t>(g_currentSettlerGroup.get()) : ctx.rng().Below(10);
-        const std::uint32_t b = byType ? (ctx.rng().Chance(1, 8) ? ctx.rng().Below(6) : 1 + ctx.rng().Below(3)) : 0;
-        const SettlerGroups before = g_settlerGroups.get();
-        std::int32_t changedBefore[10];
-        std::memcpy(changedBefore, &g_settlerGroupChanged.get(), sizeof(changedBefore));
-        const std::int32_t currentBefore = g_currentSettlerGroup, buildingBefore = g_selectedBuilding;
-
-        const std::uint32_t expected = call(s.threads.original(), a, b, true);
-        const SettlerGroups originalGroups = g_settlerGroups.get();
-        std::int32_t originalChanged[10];
-        std::memcpy(originalChanged, &g_settlerGroupChanged.get(), sizeof(originalChanged));
-        const std::int32_t originalCurrent = g_currentSettlerGroup, originalBuilding = g_selectedBuilding;
-
-        g_settlerGroups.get() = before;
-        std::memcpy(&g_settlerGroupChanged.get(), changedBefore, sizeof(changedBefore));
-        g_currentSettlerGroup = currentBefore;
-        g_selectedBuilding = buildingBefore;
-        const std::uint32_t actual = call(s.threads.ours(), a, b, false);
-
-        bool same = S3RE_EXPECT_EQ(expected, actual);
-        same &= S3RE_EXPECT_MEM_EQ(&originalGroups, &g_settlerGroups.get(), sizeof(SettlerGroups));
-        same &= S3RE_EXPECT_MEM_EQ(originalChanged, &g_settlerGroupChanged.get(), sizeof(originalChanged));
-        same &= S3RE_EXPECT_EQ(originalCurrent, g_currentSettlerGroup.get());
-        same &= S3RE_EXPECT_EQ(originalBuilding, g_selectedBuilding.get());
-        same &= s.threads.Same(ctx);
-        same &= s.worlds.Same(ctx, offsetof(CGameData, chart), offsetof(CGameData, notifications) - offsetof(CGameData, chart));
-        if (!same || (i % 100 == 99 && !s.worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%u, %u), current %d", i, a, b, currentBefore);
-            break;
-        }
-    }
-    g_screenWidth = savedWidth;
-    g_screenHeight = savedHeight;
-}
-#endif  // S3RE_WITH_TESTS
-
-std::uint32_t CallSelectGroup(CLogicThread* thread, std::uint32_t group, std::uint32_t, bool original) {
-    // (EAX: not used by the one caller, ProcessEvents 0x525cfa; only the
-    // side effects are compared.)
-    if (original) {
-        Original_CLogicThread_SelectSettlerGroup(thread, nullptr, group);
-    } else {
-        CLogicThread_SelectSettlerGroup(thread, nullptr, group);
-    }
-    return 0;
-}
-
-#if S3RE_WITH_TESTS
-std::uint32_t CallSelectType(CLogicThread* thread, std::uint32_t type, std::uint32_t mode, bool original) {
-    // (EAX: not used by the callers, and the "nothing found" paths leave
-    // registers of the original's own; only the side effects are compared.)
-    if (original) {
-        Original_CLogicThread_SelectSettlersOfType(thread, nullptr, type, mode);
-    } else {
-        CLogicThread_SelectSettlersOfType(thread, nullptr, type, mode);
-    }
-    return 0;
-}
-
-// Wrong: the farthest settler found is dropped.
-std::uint32_t CallWrongSelectType(CLogicThread* thread, std::uint32_t type, std::uint32_t mode, bool original) {
-    const std::uint16_t before = GlobalSettlerGroups().counts[0];
-    CallSelectType(thread, type, mode, original);
-    const std::uint16_t after = GlobalSettlerGroups().counts[0];
-    if (!original && after >= 2 && after != before) {
-        GlobalSettlerGroups().counts[0] = static_cast<std::uint16_t>(after - 1);
-    }
-    return 0;
-}
-#endif  // S3RE_WITH_TESTS
-
 }  // namespace
-
-#if S3RE_WITH_TESTS
-// Wrong: the camera jump leaves the redraw flag set.
-static std::uint32_t CallWrongSelectGroup(CLogicThread* thread, std::uint32_t group, std::uint32_t b, bool original) {
-    const bool jump = static_cast<std::uint32_t>(g_currentSettlerGroup.get()) == group &&
-                      GlobalSettlerGroups().counts[group] != 0;
-    CallSelectGroup(thread, group, b, original);
-    if (!original && jump && thread->world->redraw == 0) {
-        thread->world->redraw = 1;
-    }
-    return 0;
-}
-
-S3RE_TEST(CLogicThread_SelectSettlerGroup_MatchesOriginal) {
-    CompareSelection(ctx, &CallSelectGroup, false, 2000);
-}
-S3RE_TEST(CLogicThread_SelectSettlerGroup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSelection(probe, &CallWrongSelectGroup, false, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CLogicThread_SelectSettlersOfType_MatchesOriginal) {
-    CompareSelection(ctx, &CallSelectType, true, 600);
-}
-S3RE_TEST(CLogicThread_SelectSettlersOfType_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSelection(probe, &CallWrongSelectType, true, 600);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

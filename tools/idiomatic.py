@@ -33,7 +33,7 @@ checks the arguments; the address in it goes away with the injected build),
 and generated files (compiler stubs, class data), listed apart.
 
 Virtual classes (user decision 2026-12-21: a separate figure, a sub-goal of
-stage 4; it doesn't change the percentage above; docs/virtual_classes_plan.md
+stage 4; it doesn't change the percentage above; docs/history/virtual_classes_plan.md
 section 7). Each class of re/classes.json with a vtable is one of:
 
   real       its vtable is made by the compiler: the class's S3RE_VTABLE
@@ -101,15 +101,12 @@ TO_NUMBER = re.compile(r"^(?:(?:inline|static|constexpr)\s+)*std::uint(?:32|ptr)
                        r"\{\s*return\s[^;{}]*\breinterpret_cast<std::uint(?:32|ptr)_t>\(\2\)[^;{}]*;\s*\}\s*$")
 # helper name -> its home file (relative to the repository)
 EXCEPTION_HELPERS = {
-    "AllocatorByteFrom": "src/s3re/msvc6/allocator_byte.h",  # MSVC 6 allocator byte from a leftover register
-    "ByteOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a byte result in AL over a leftover pointer
     "ProcedureAs": "src/s3re/game/framework/win32_api_idioms.h",  # GetProcAddress's result as its function type
     "AllocatedBufferArgument": "src/s3re/game/framework/win32_api_idioms.h",  # FormatMessage ALLOCATE_BUFFER's char**
     "WindowLongOf": "src/s3re/game/framework/win32_api_idioms.h",  # an object pointer stored as a window long
     "WindowLongObject": "src/s3re/game/framework/win32_api_idioms.h",  # the object pointer read back from a window long
     "UntypedOutArgument": "src/s3re/game/framework/win32_api_idioms.h",  # a typed pointer given to an API's void** out parameter
     "MessagePointer": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer carried in a message's WPARAM/LPARAM
-    "ElementPlace": "src/s3re/game/ui/screen_element_layout.h",  # `this` at the place of the CScreenElement virtual base
     "ObjectFromElement": "src/s3re/game/ui/screen_element_layout.h",  # the object from the CScreenElement place
     "CompleteElement": "src/s3re/game/ui/screen_element_layout.h",  # the virtual base of an object known to be complete
     "Vbtable": "src/s3re/game/ui/screen_element_layout.h",  # the vbtable pointer of a control or group
@@ -123,55 +120,36 @@ EXCEPTION_HELPERS = {
     "ObjectFromThread": "src/s3re/game/framework/thread_layout.h",  # the object from the CThread place
     "ObjectFromQueue": "src/s3re/game/framework/thread_layout.h",  # the object from the CMessageQueue place
     "FromSurfacePart": "src/s3re/game/framework/directx_draw.cpp",  # the object from the CSurface virtual base's place
-    "WordOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a 16-bit result in AX over a leftover pointer
-    "PointerLeftover": "src/s3re/msvc6/leftover_register.h",  # a whole register or stack slot that still holds a pointer
-    "LeftoverAs": "src/s3re/msvc6/leftover_register.h",  # a pointer variable starting in a slot that holds something else
-    "AddressNumber": "src/s3re/msvc6/leftover_register.h",  # alignment and sign tests of an address
+    "AddressNumber": "src/s3re/msvc6/address_number.h",  # alignment and sign tests of an address
     "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
     "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
-    "StreamAt": "src/s3re/msvc6/host_crt_iostream.h",  # the stream around the place of its virtual base
-    "IosPlace": "src/s3re/msvc6/host_crt_iostream.h",  # the place of a stream's virtual base, a destructor's `this`
-    "IosOfWhole": "src/s3re/msvc6/host_crt_iostream.h",  # the virtual base of a stream known to be complete
-    "ExceptionPointer": "src/s3re/msvc6/exception_record.h",  # a pointer read back from ExceptionInformation
     "ContextPointer": "src/s3re/msvc6/exception_record.h",  # the memory a CONTEXT register points at
-    "ExceptionParameterOf": "src/s3re/msvc6/exception_record.h",  # a pointer as an ExceptionInformation number
-    "CompleteObjectLocatorOf": "src/s3re/msvc6/rtti.h",  # the RTTI record before an object's vtable
-    "VirtualBaseOffset": "src/s3re/msvc6/rtti.h",  # a virtual base's offset, from RTTI displacements
-    "ConstructionDisplacement": "src/s3re/msvc6/rtti.h",  # the vtordisp in front of a virtual base
     "MultibyteText": "src/s3re/msvc6/crt_api_idioms.h",  # a text as the C runtime's multibyte type (unsigned char)
     "MessageAs": "src/s3re/game/net/message_bytes.h",  # a received message (a byte buffer) as its type
     "MemberCode": "src/s3re/game/ui/functors.h",  # a member function as the address a MemberPointer keeps
     "MemberFunction": "src/s3re/game/ui/functors.h",  # the member function behind such an address
     "VtordispOf": "src/s3re/game/ui/screen_element_layout.h",  # the vtordisp in front of the CScreenElement virtual base
-    "UnboundedEnd": "src/s3re/msvc6/host_crt_streambuf.cpp",  # the end of a text buffer of unknown size: the last address
     "PageAddress": "src/s3re/thirdparty/exception_report.cpp",  # the address of a page number
-    "AddressBits": "src/s3re/msvc6/leftover_register.h",  # an address as the 32-bit number the original has
-    "IsPositiveAddress": "src/s3re/msvc6/leftover_register.h",  # `(int)module > 0`
-    "ThrowPointer": "src/s3re/game/framework/exception_strings.h",  # throw of a pointer to an object of any type
     "SameContainer": "src/s3re/watcom/same_container.h",  # a Watcom container as its plain struct or the library's class
     "NumberInPlaceOf": "src/s3re/game/framework/win32_api_idioms.h",  # a small number an API takes in place of a pointer
     "SystemTranslator": "src/s3re/msvc6/crt_api_idioms.h",  # the SE translator as _set_se_translator's type
-    "TypeInfoOf": "src/s3re/msvc6/rtti.h",  # a class record as std::type_info (64-bit)
     "DestructorOf": "src/s3re/game/framework/virtuals.h",  # an object of any class with a virtual destructor
     "ReturnThis": "src/s3re/game/framework/directx_drawer.cpp",  # one `return this` the linker kept for several classes
     "RawAt": "src/s3re/game/raw.h",  # memory of unknown or unstructured layout
-    "DynamicCast": "src/s3re/msvc6/dynamic_cast.h",  # dynamic_cast of an object known by its RTTI
-    "ThrowObject": "src/s3re/msvc6/throw.h",  # throw of an object of any type
-    "Crt_CxxThrowException": "src/s3re/msvc6/crt_support.cpp",  # the runtime's throw, an object of any type
 }
 # The mechanism of the injected build and of the compiler's start-up tables:
 # what S3RE_CALL, S3RE_GLOBAL, S3RE_VTABLE... expand to, storage for an object
 # built later, and the functions the generated static-initializer tables run
 # (their entries are addresses). Their casts count as "exception" too.
 MECHANISM = {
-    "src/s3re/game/call.h", "src/s3re/game/global_access.h", "src/s3re/game/vtables.h", "src/s3re/game/debug_log.h",
-    "src/s3re/msvc6/virtual_class.h", "src/s3re/msvc6/virtual_base.h", "src/s3re/msvc6/exception_data.h",
+    "src/s3re/game/call.h", "src/s3re/game/global_access.h", "src/s3re/game/debug_log.h",
+    "src/s3re/msvc6/virtual_class.h",
     "src/s3re/msvc6/static_stubs.cpp", "src/s3re/msvc6/static_stub_others.cpp", "src/s3re/msvc6/static_string_inits.cpp",
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",
                                   re.M)
-NOT_FUNCTION = re.compile(r"(?:#|namespace\b|struct\b|class\b|enum\b|union\b|extern\s+\"|using\b|typedef\b|\}|\)|S3RE_HOOK)")
+NOT_FUNCTION = re.compile(r"(?:#|namespace\b|struct\b|class\b|enum\b|union\b|extern\s+\"|using\b|typedef\b|\}|\)|S3RE_FUNCTION|S3RE_TOOLED)")
 NAME = re.compile(r"([\w~:]+)\s*\(")
 
 

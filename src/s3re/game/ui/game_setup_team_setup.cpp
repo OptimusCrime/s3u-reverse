@@ -22,11 +22,8 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/except.h"
@@ -35,143 +32,37 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
-// watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// ui/game_setup_apply_teams.cpp
-// ui/game_setup_read_controls.cpp
-// ui/game_setup_update_controls.cpp
 
 namespace {
 
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kReadControls = 0x00488ac0;    // CGameSetupDialog::ReadControls
-constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup
-constexpr std::uintptr_t kUpdateControls = 0x00488dc0;  // CGameSetupDialog::UpdateControls
-
-constexpr std::size_t kTeamSetup = 0x14c8;  // the team setup dropdown, vbptr at +4
-constexpr std::size_t kTeamFlag = 0x31b7;
-constexpr std::size_t kTeamSetupIndex = 0x31b8;
-constexpr std::size_t kTeamMode = 0x31bc;
-constexpr std::size_t kLocked = 0x3250;
-
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element,
-                                                              std::uint32_t unused);
-using TeamSetupFn = decltype(&CGameSetupDialog_OnTeamSetupSelected);
-
-S3RE_HOOK(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected, TeamSetupFn,
-          Original_CGameSetupDialog_OnTeamSetupSelected, CGameSetupDialog_OnTeamSetupSelected);
+S3RE_METHOD(0x00486ea0, CGameSetupDialog::OnTeamSetupSelected);
 
 // Purpose: A dropdown of the game setup dialog changed: reads the
 // controls into the settings, switches the team mode for the team setup
 // dropdown, applies the team setup and refreshes the controls (not while
 // the dialog is locked).
-std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* element,
-                                                              std::uint32_t) {
+std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element,
+                                                    std::uint32_t) {
     watcom::WCValOrderedVector<msvc6::String> unused;
-    if (self->updating == 0) {
-        self->ReadControls();
-        if (element == self->team_setup_dropdown.Element()) {
-            self->team_variant = 0;
-            if (self->single_player != 0 && self->team_setup == 1) {
-                self->team_variant = 1;
+    if (updating == 0) {
+        ReadControls();
+        if (element == team_setup_dropdown.Element()) {
+            team_variant = 0;
+            if (single_player != 0 && team_setup == 1) {
+                team_variant = 1;
             }
         }
-        self->ApplyTeamSetup();
-        self->UpdateControls();
+        ApplyTeamSetup();
+        UpdateControls();
     }
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene; the three callees recording stubs (one case in four throws);
-// the element the team setup's or another; some allocations fail.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kVbTable = 0x3e00;
-
-void Compare(test::Context& ctx, TeamSetupFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kReadControls, 0>().This<kApplyTeamSetup, 0>().This<kUpdateControls, 0>();
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        dt::SceneVbPtr(kThis + kTeamSetup + 4, kVbTable, 0x40);
-        s[kThis + kLocked] = fill.Chance(3, 4) ? 0 : 1;
-        s[kThis + kTeamFlag] = fill.Chance(1, 3) ? 0 : static_cast<std::uint8_t>(fill.Next32());
-        scene::Put32(kThis + kTeamSetupIndex, fill.Below(3));
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameSetupDialog*>(scene::SceneAt(kThis));
-        auto* const element = reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(
-            fill.Chance(2, 3) ? scene::SceneAt(kThis + kTeamSetup + 4 + 0x40) : scene::SceneAt(fill.Below(0x3000))));
-        const std::uint32_t unused = fill.Next32();
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(3)) : -1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? 0 : -1;
-        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CGameSetupDialog_OnTeamSetupSelected(self, nullptr, element, unused);
-        });
-        const scene::Result b =
-            dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, element, unused); });
-        if (!scene::Same(ctx, a, b, 0, "OnTeamSetupSelected", i)) {
-            dt::ReportLogDifference(ctx, a, b);
-            break;
-        }
-    }
-}
-
-// Wrong: the team mode ignores the setup index.
-std::uint32_t __fastcall WrongTeamSetup(std::uintptr_t self, void* edx, std::uint32_t element, std::uint32_t unused) {
-    const std::uint32_t result = CGameSetupDialog_OnTeamSetupSelected(reinterpret_cast<CGameSetupDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(element)), unused);
-    if (Byte(self, kLocked) == 0 && element == ElementOf(self, kTeamSetup) && Byte(self, kTeamFlag) != 0) {
-        Field(self, kTeamMode) = 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSetupTeamSetup_MatchOriginal) {
-    Compare(ctx, &CGameSetupDialog_OnTeamSetupSelected, 2000);
-}
-
-S3RE_TEST(GameSetupTeamSetup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<TeamSetupFn>(&WrongTeamSetup), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

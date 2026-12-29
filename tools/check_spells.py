@@ -162,8 +162,8 @@ def main():
                         help="the computer players' race (launcher --computer-race; default: drawn by the game)")
     parser.add_argument("--map", help="play this map file (-map, its own players and races) "
                                       "instead of random maps; --races is then ignored")
-    parser.add_argument("--build", default="Debug")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     args = parser.parse_args()
@@ -191,7 +191,7 @@ def main():
                 stem += f"-vs-{args.computer_race}"
         traces, logs, recordings = [], [], []
         for label, mode in (("original", ["--original"]), ("ours", ["--host"] if args.host else [])):
-            # The direct build (--build x86-direct/...) can't run the original.
+            # Our program can't run the original.
             (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
             recording = os.path.join(work, f"{stem}-{label}.s3rec")
             if os.path.exists(recording):

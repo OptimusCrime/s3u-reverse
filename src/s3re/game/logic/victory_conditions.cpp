@@ -37,9 +37,7 @@
 #include "game/replacements.h"
 #include "game/world.h"
 #include "msvc6/virtual_class.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -71,14 +69,14 @@ using MilitaryCounts = std::int32_t[256];
 // A player named by the victory conditions: a colour outside campaigns.
 std::int32_t ConditionPlayer(CGameData* world, std::int32_t slot) {
     if (g_campaignMission == 0) {
-        return CGameData_PlayerOfColour(world, nullptr, static_cast<std::uint32_t>(slot));
+        return world->PlayerOfColour(static_cast<std::uint32_t>(slot));
     }
     return slot;
 }
 
 // Step 1: a marked player still has military buildings.
 bool MarkedPlayerSurvives(CLogicThread* self, MilitaryCounts& military) {
-    CLogicThread_CountMilitaryBuildings(self, nullptr, military);
+    self->CountMilitaryBuildings(military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.player_to_destroy[slot] == 0) {
             continue;
@@ -128,7 +126,7 @@ bool PlaceNotHeld(CGameData* world) {
 
 // Step 4: the protected players. Returns the new result.
 std::int32_t CheckProtectedPlayers(CLogicThread* self, MilitaryCounts& military, std::int32_t result) {
-    CLogicThread_CountMilitaryBuildings(self, nullptr, military);
+    self->CountMilitaryBuildings(military);
     for (std::uint32_t slot = 0; slot < kPlayers; ++slot) {
         if (self->world->victory_conditions.protect_minutes[slot] == 0) {
             continue;
@@ -184,7 +182,7 @@ bool GoodsCollected(CGameData* world) {
 // The end: the local player must still have military buildings; with no
 // condition on, the game is won when only the local team has some left.
 std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::int32_t result, bool anyCondition) {
-    CLogicThread_CountMilitaryBuildings(self, nullptr, military);
+    self->CountMilitaryBuildings(military);
     CGameData* world = self->world;
     const std::int32_t local = world->local_player;
     if (military[local] == 0) {
@@ -210,39 +208,39 @@ std::int32_t DecideByTeams(CLogicThread* self, MilitaryCounts& military, std::in
 // Purpose: Decides a game on a map with victory conditions (destroy players or buildings, hold places,
 // protect players for a time, collect goods): won, lost or not yet; without conditions the game is won when
 // only the local player's team has military buildings left, and lost when the local player has none.
-std::int32_t __fastcall CLogicThread_CheckVictoryConditions(CLogicThread* self, void*) {
+std::int32_t CLogicThread::CheckVictoryConditions() {
     MilitaryCounts military;
     std::int32_t result = kWon;
     bool anyCondition = false;
     bool goToGoods = false;  // a check decided "not won": skip the later ones
-    if (self->world->victory_conditions.destroy_players != 0) {
+    if (world->victory_conditions.destroy_players != 0) {
         anyCondition = true;
-        if (MarkedPlayerSurvives(self, military)) {
+        if (MarkedPlayerSurvives(this, military)) {
             result = kUndecided;
             goToGoods = true;
         }
     }
-    if (!goToGoods && self->world->victory_conditions.destroy_buildings != 0) {
+    if (!goToGoods && world->victory_conditions.destroy_buildings != 0) {
         anyCondition = true;
-        if (ListedBuildingStands(self)) {
+        if (ListedBuildingStands(this)) {
             result = kUndecided;
             goToGoods = true;
         }
     }
-    if (!goToGoods && self->world->victory_conditions.hold_places != 0) {
+    if (!goToGoods && world->victory_conditions.hold_places != 0) {
         anyCondition = true;
-        if (PlaceNotHeld(self->world)) {
+        if (PlaceNotHeld(world)) {
             result = kUndecided;
             goToGoods = true;
         }
     }
-    if (!goToGoods && self->world->victory_conditions.protect_players != 0) {
+    if (!goToGoods && world->victory_conditions.protect_players != 0) {
         anyCondition = true;
-        result = CheckProtectedPlayers(self, military, result);
+        result = CheckProtectedPlayers(this, military, result);
     }
-    if (result == kWon && self->world->victory_conditions.collect_goods != 0) {
+    if (result == kWon && world->victory_conditions.collect_goods != 0) {
         anyCondition = true;
-        if (!GoodsCollected(self->world)) {
+        if (!GoodsCollected(world)) {
             result = kUndecided;
         }
     } else if (!anyCondition) {
@@ -251,171 +249,9 @@ std::int32_t __fastcall CLogicThread_CheckVictoryConditions(CLogicThread* self, 
     if (result != kUndecided && result != kWon) {
         return result;
     }
-    return DecideByTeams(self, military, result, anyCondition);
+    return DecideByTeams(this, military, result, anyCondition);
 }
 
-using CheckVictoryConditionsFn = decltype(&CLogicThread_CheckVictoryConditions);
-S3RE_HOOK(0x005145c0, CLogicThread_CheckVictoryConditions, CheckVictoryConditionsFn,
-          Original_CLogicThread_CheckVictoryConditions, CLogicThread_CheckVictoryConditions);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestBuildings = 40;
-constexpr std::uint32_t kTestAreas = 12;
-constexpr std::size_t kTestWorld = sizeof(CGameData);
-
-struct SavedGlobals {
-    SavedGlobals() : mission(g_campaignMission), tick(g_gameTick) {
-        for (std::uint32_t p = 0; p < kPlayers; ++p) {
-            colours[p] = g_playerColourIndex[p];
-        }
-    }
-    ~SavedGlobals() {
-        g_campaignMission = mission;
-        g_gameTick = tick;
-        for (std::uint32_t p = 0; p < kPlayers; ++p) {
-            g_playerColourIndex[p] = colours[p];
-        }
-    }
-    std::int32_t mission;
-    std::uint32_t tick;
-    std::uint16_t colours[kPlayers];
-};
-
-std::uint8_t SmallPlayer(test::Context& ctx) {
-    return static_cast<std::uint8_t>(ctx.rng().Chance(1, 10) ? 0xff : ctx.rng().Below(5));
-}
-
-// Players, buildings, areas with piles, tiles of the places, and conditions,
-// drawn from small value sets so that every branch is reached.
-void SetUpVictoryCase(test::Context& ctx, test::WorldPair& worlds) {
-    g_campaignMission = ctx.rng().Chance(1, 2) ? 0 : 1 + static_cast<std::int32_t>(ctx.rng().Below(72));
-    g_gameTick = ctx.rng().Chance(1, 2) ? ctx.rng().Below(3 * 937) : ctx.rng().Next32();
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        g_playerColourIndex[p] = static_cast<std::uint16_t>(ctx.rng().Below(8));
-        const std::int32_t active = ctx.rng().Chance(1, 4) ? 0 : 1;
-        const std::int32_t team = static_cast<std::int32_t>(ctx.rng().Below(3));
-        worlds.Both([&](CGameData* w) {
-            w->players[p].active = active;
-            w->players[p].team = team;
-        });
-    }
-    const std::int32_t local = static_cast<std::int32_t>(ctx.rng().Below(4));
-    worlds.Both([&](CGameData* w) { w->local_player = local; });
-    const std::uint32_t buildings = ctx.rng().Below(kTestBuildings);
-    worlds.Both([&](CGameData* w) { w->building_high_water = buildings; });
-    for (std::uint32_t b = 1; b <= kTestBuildings; ++b) {
-        const std::uint8_t owner = SmallPlayer(ctx);
-        const auto art = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 15 + ctx.rng().Below(4) : ctx.rng().Below(8));
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(4, 5) ? 0 : 1);
-        worlds.Both([&](CGameData* w) {
-            w->buildings[b].owner = owner;
-            w->buildings[b].art = static_cast<BuildingType>(art);
-            w->buildings[b].buildup = buildup;
-        });
-    }
-    const std::uint32_t areas = ctx.rng().Below(kTestAreas);
-    worlds.Both([&](CGameData* w) { w->area_high_water = areas; });
-    std::uint32_t nextPile = 1;
-    for (std::uint32_t a = 1; a <= kTestAreas; ++a) {
-        const std::uint8_t owner = SmallPlayer(ctx);
-        worlds.Both([&](CGameData* w) { w->areas[a].player = owner; });
-        for (std::uint32_t good = 0; good < 4; ++good) {
-            std::uint32_t first = 0;
-            const std::uint32_t length = ctx.rng().Below(4);
-            for (std::uint32_t k = 0; k < length; ++k, ++nextPile) {
-                const auto amount = static_cast<std::uint8_t>(ctx.rng().Below(8));
-                worlds.Both([&](CGameData* w) {
-                    w->piles[nextPile].amount = amount;
-                    w->piles[nextPile].next = static_cast<std::uint16_t>(first);
-                });
-                first = nextPile;
-            }
-            worlds.Both([&](CGameData* w) { w->areas[a].piles_by_goods[good] = static_cast<std::uint16_t>(first); });
-        }
-    }
-    VictoryConditions goals = {};
-    goals.destroy_players = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3));
-    for (auto& marked : goals.player_to_destroy) {
-        marked = static_cast<std::uint8_t>(ctx.rng().Chance(1, 6));
-    }
-    goals.destroy_buildings = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3));
-    for (auto& entry : goals.buildings) {
-        entry.player = static_cast<std::int8_t>(ctx.rng().Chance(1, 3) ? -1 : ctx.rng().Range(-2, 5));
-        entry.building_type = static_cast<std::int8_t>(ctx.rng().Chance(1, 10) ? -1 : ctx.rng().Below(8));
-    }
-    goals.hold_places = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3));
-    for (auto& place : goals.places) {
-        place.active = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2));
-        place.x = static_cast<std::uint16_t>(ctx.rng().Below(400));
-        place.y = static_cast<std::uint16_t>(ctx.rng().Below(400));
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(2, 3) ? local : ctx.rng().Below(4));
-        worlds.Both([&](CGameData* w) { w->tiles[place.x][place.y].owner = owner; });
-    }
-    goals.protect_players = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3));
-    for (auto& minutes : goals.protect_minutes) {
-        minutes = static_cast<std::uint16_t>(ctx.rng().Chance(4, 5) ? 0
-                                             : ctx.rng().Chance(1, 8) ? ctx.rng().Below(0x10000)
-                                                                      : ctx.rng().Below(4));
-    }
-    goals.collect_goods = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3));
-    for (auto& goods : goals.goods) {
-        goods.amount = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(20));
-        goods.good = static_cast<std::int8_t>(ctx.rng().Below(4));
-    }
-    worlds.Both([&](CGameData* w) { w->victory_conditions = goals; });
-}
-
-struct Threads {
-    explicit Threads(test::WorldPair& worlds) {
-        original->world = worlds.original();
-        ours->world = worlds.ours();
-    }
-    msvc6::ObjectBytes<CLogicThread> original = {};
-    msvc6::ObjectBytes<CLogicThread> ours = {};
-};
-
-// Wrong: ignores the hold_places condition.
-std::int32_t __fastcall WrongCheckVictoryConditions(CLogicThread* self, void* edx) {
-    VictoryConditions& goals = self->world->victory_conditions;
-    const std::uint8_t saved = goals.hold_places;
-    goals.hold_places = 0;
-    const std::int32_t result = CLogicThread_CheckVictoryConditions(self, edx);
-    goals.hold_places = saved;
-    return result;
-}
-
-void CompareCheckVictoryConditions(test::Context& ctx, CheckVictoryConditionsFn candidate, int cases) {
-    SavedGlobals saved;
-    test::WorldPair worlds(ctx, kTestWorld);
-    Threads threads(worlds);
-    for (int i = 0; i < cases; ++i) {
-        SetUpVictoryCase(ctx, worlds);
-        const std::int32_t expected = Original_CLogicThread_CheckVictoryConditions(threads.original.get(), nullptr);
-        const std::int32_t actual = candidate(threads.ours.get(), nullptr);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: mission %d", i, static_cast<std::int32_t>(g_campaignMission));
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_CheckVictoryConditions_MatchesOriginal) {
-    CompareCheckVictoryConditions(ctx, &CLogicThread_CheckVictoryConditions, 20000);
-}
-S3RE_TEST(CLogicThread_CheckVictoryConditions_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareCheckVictoryConditions(probe, &WrongCheckVictoryConditions, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x005145c0, CLogicThread::CheckVictoryConditions);
 
 }  // namespace s3re::game

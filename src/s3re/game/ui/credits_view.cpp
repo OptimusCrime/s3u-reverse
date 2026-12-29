@@ -23,11 +23,7 @@
 //              TextLayout::AddToken, the DC's font restored, the scanner's
 //              data freed, and a new scroller (interval = the layout's frame
 //              limit); 1. Its catch of cmy::exceptions::Exception reports
-//              ("tokenize", line 0x1ad) and rethrows: ours reports from a
-//              __finally after a filter has seen the exception, in the
-//              original's order (the try block's objects first, the report,
-//              then the file owner), which differs only for an exception
-//              nobody catches.
+//              ("tokenize", line 0x1ad) and rethrows.
 //   0x005a3fc0 CreditsView::Init(CSurface*) ret 4: stores the surface, the
 //              time (cmy::impuls::Now), the surface's width and height
 //              (GetSurfaceDesc, slot 0x58, CheckResult "CSurface::
@@ -40,8 +36,6 @@
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
-#include "common/word_size.h"
-#include "msvc6/catch_match.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/layout.h"
@@ -50,15 +44,10 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/throw.h"
+#include "registration.h"
 #include "msvc6/crt_file.h"
-#include "msvc6/exception_record.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/exception_record.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "system/clock.h"
 #include "system/compiler.h"
 #include "system/drawing.h"
@@ -67,50 +56,40 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/directx_surface.cpp
 // ui/credits_debug.cpp
-void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void*, std::int32_t now);
-void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void*, std::int32_t now);
-void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
-                                              std::uint32_t line);
-void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
+void cmy_impuls_Timer_Restart(cmy::Timer* self, std::int32_t now);
+void cmy_impuls_Timer_Update(cmy::Timer* self, std::int32_t now);
+void Credits_ReportCaughtException(void* exception, const char* message, const char* file,
+                                   std::uint32_t line);
+void Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
 
 namespace s3re::game::credits {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // ui/credits_fonts.cpp
-void __fastcall Credits_Scroller_Draw(Scroller* self, void*, void* dc, const std::int32_t* rect);
+void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect);
 // ui/credits_layout.cpp
-Scanner* __fastcall Credits_Scanner_Construct(Scanner* self, void*, FileData** source);
-Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void*, TextLayout* layout, std::int32_t interval);
-std::uint32_t __fastcall Credits_Scanner_NextToken(Scanner* self, void*);
-void __fastcall Credits_TextLayout_AddToken(TextLayout* self, void*, const char* token, std::uint32_t length, void* dc,
-                                            std::int32_t width, std::int32_t);
+Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source);
+std::uint32_t Credits_Scanner_NextToken(Scanner* self);
+void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
+                                 std::int32_t width, std::int32_t);
 // ui/credits_view.cpp
-std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void*, const char* file, void* dc,
-                                                  std::int32_t width, std::int32_t height);
-s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void*, const char* name);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
+                                       std::int32_t width, std::int32_t height);
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
 }  // namespace s3re::game::credits
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_heap.cpp
-void* __cdecl Crt_Malloc(std::uint32_t size);
-// msvc6/crt_support.cpp
+void* Crt_Malloc(std::uint32_t size);
 // msvc6/host_crt_heap.cpp
-void __cdecl HostCrt_Free(void* block);
+void HostCrt_Free(void* block);
 // msvc6/host_crt_stdio.cpp
 struct Msvc6File;
-Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);
-std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin);
-std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file);
-std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);
-// msvc6/import_thunks.cpp
-void Impuls_Now();
-// msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+Msvc6File* HostCrt_Fopen(const char* name, const char* mode);
+std::int32_t HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin);
+std::int32_t HostCrt_Ftell(Msvc6File* file);
+std::uint32_t HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file);
+std::int32_t HostCrt_Fclose(Msvc6File* file);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
@@ -120,63 +99,38 @@ using msvc6::Msvc6File;
 
 namespace {
 
-constexpr std::uintptr_t kNow = 0x0059f2b0;           // cmy::impuls::Now (GetTickCount)
-constexpr std::uintptr_t kTimerUpdate = 0x0059f250;   // cmy::impuls::Timer::Update
-constexpr std::uintptr_t kScrollerDraw = 0x005a1bf0;  // _t_Scroller::Draw
-
 // Purpose: The time in milliseconds (cmy::impuls::Now 0x59f2b0, a jump to GetTickCount).
-std::int32_t __stdcall Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }
-S3RE_FOLDED(0x0059f2b0, msvc6::Impuls_Now, Now);
+std::int32_t Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }
 
 }  // namespace
 
-void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* edx);
-s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* edx, const char* name);
-std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* edx, const char* file, void* dc,
-                                                  std::int32_t width, std::int32_t height);
+void Credits_CreditsView_Draw(CreditsView* self);
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name);
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
+                                       std::int32_t width, std::int32_t height);
 
-using ViewFn = decltype(&Credits_CreditsView_Draw);
-S3RE_HOOK(0x005a4160, Credits_CreditsView_Draw, ViewFn, Original_Credits_CreditsView_Draw, Credits_CreditsView_Draw);
-using FileDataConstructFn = decltype(&Credits_FileData_Construct);
-S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_Credits_FileData_Construct,
-          Credits_FileData_Construct);
-using LoadFn = decltype(&Credits_CreditsText_Load);
-S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
-void __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
-S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, decltype(&Credits_CreditsView_Init), Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
+S3RE_FUNCTION(0x005a4160, Credits_CreditsView_Draw);
+S3RE_FUNCTION(0x0059fcd0, Credits_FileData_Construct);
+S3RE_FUNCTION(0x005a1f70, Credits_CreditsText_Load);
+void Credits_CreditsView_Init(CreditsView* self, CSurface* surface);
+S3RE_FUNCTION(0x005a3fc0, Credits_CreditsView_Init);
 
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.
-void __fastcall Credits_CreditsView_Draw(CreditsView* self, void* /*edx*/) {
+void Credits_CreditsView_Draw(CreditsView* self) {
     CSurface* surface = self->surface;
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(surface, &dc);
-    const std::int32_t now = S3RE_CALL(kNow, Now)();
-    S3RE_CALL(kTimerUpdate, cmy_impuls_Timer_Update)(&self->text.scroller->timer, nullptr, now);
+    const std::int32_t now = Now();
+    cmy_impuls_Timer_Update(&self->text.scroller->timer, now);
     const std::int32_t rect[4] = {0, 0, self->width, self->height};
-    S3RE_CALL(kScrollerDraw, Credits_Scroller_Draw)(self->text.scroller,
-                                                    nullptr, dc, rect);
+    Credits_Scroller_Draw(self->text.scroller,
+                          dc, rect);
     surface = self->surface;
     ddraw::ReleaseDCChecked(surface, dc);
 }
 
 namespace {
-
-// The CRT's stdio (platform functions, called where the original does).
-constexpr std::uintptr_t kFopen = 0x00621543;
-constexpr std::uintptr_t kFseek = 0x00621993;
-constexpr std::uintptr_t kFtell = 0x00621810;
-constexpr std::uintptr_t kMalloc = 0x00621784;
-constexpr std::uintptr_t kFread = 0x0062166d;
-constexpr std::uintptr_t kFclose = 0x00621459;
-constexpr std::uintptr_t kFree = 0x00621b7e;
-constexpr std::uintptr_t kReportCreatingException = 0x0059e7d0;
-constexpr std::uintptr_t kReportCaughtException = 0x0059e790;
-constexpr std::uintptr_t kFileDataConstruct = 0x0059fcd0;
-constexpr std::uintptr_t kScannerConstruct = 0x0059fee0;
-constexpr std::uintptr_t kNextToken = 0x0059fe00;
-constexpr std::uintptr_t kAddToken = 0x005a0d20;
-constexpr std::uintptr_t kScrollerConstruct = 0x005a1b70;
 
 constexpr std::int32_t kSeekSet = 0;
 constexpr std::int32_t kSeekEnd = 2;
@@ -186,55 +140,29 @@ constexpr std::uint32_t kLineFileMissing = 0x15;
 constexpr std::uint32_t kLineOutOfMemory = 0x9f;
 constexpr std::uint32_t kLineReadError = 0x1c;
 constexpr std::uint32_t kLineTokenize = 0x1ad;
-constexpr std::uint32_t kCppException = 0xE06D7363;  // MSVC's C++ exception code
 
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
-    S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
-    volatile std::uint8_t exception;
-    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
-    S3RE_UNREACHABLE();
+    Credits_ReportCreatingException(message, file, line);
+    throw CreditsError{};
 }
 
-void Fclose(Msvc6File* file) { S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file); }
-void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
+void Fclose(Msvc6File* file) { msvc6::HostCrt_Fclose(file); }
+void Free(char* block) { msvc6::HostCrt_Free(block); }
 
 // The file read by FileData's constructor while the handle is owned.
 void ReadFileData(FileData* self, Msvc6File* file) {
-    S3RE_CALL(kFseek, msvc6::HostCrt_Fseek)(file, 0, kSeekEnd);
-    const std::int32_t size = S3RE_CALL(kFtell, msvc6::HostCrt_Ftell)(file);
-    S3RE_CALL(kFseek, msvc6::HostCrt_Fseek)(file, 0, kSeekSet);
-    self->bytes = static_cast<char*>(S3RE_CALL(kMalloc, msvc6::Crt_Malloc)(size));
+    msvc6::HostCrt_Fseek(file, 0, kSeekEnd);
+    const std::int32_t size = msvc6::HostCrt_Ftell(file);
+    msvc6::HostCrt_Fseek(file, 0, kSeekSet);
+    self->bytes = static_cast<char*>(msvc6::Crt_Malloc(size));
     if (self->bytes == nullptr) {
         ThrowCmyException(texts::kOutOfMemoryText.c_str(), texts::kCreditsOwnersSource.c_str(), kLineOutOfMemory);
     }
     self->size = static_cast<std::int32_t>(
-        S3RE_CALL(kFread, msvc6::HostCrt_Fread)(self->bytes, 1, static_cast<std::uint32_t>(size), file));
+        msvc6::HostCrt_Fread(self->bytes, 1, static_cast<std::uint32_t>(size), file));
     if ((file->flag & kStreamError) != 0) {
         ThrowCmyException(texts::kFileStuckReadError.c_str(), texts::kCreditsScanningSource.c_str(), kLineReadError);
     }
-}
-
-// Load's exception filter: notes a cmy::exceptions::Exception (and the
-// object) for the report of the __finally; never handles it.
-struct CaughtNote {
-    bool cmy;
-    void* object;
-};
-
-int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
-#if S3RE_64BIT()
-    if (record->credits != nullptr) {
-        note->cmy = true;
-        note->object = record->credits;
-    }
-#else
-    if (record->code == kCppException && record->details_used >= 3 &&
-        msvc6::ExceptionPointer<const msvc6::ThrowInfo>(record->details[2]) == throw_info::kCmyException) {
-        note->cmy = true;
-        note->object = msvc6::ExceptionPointer<void>(record->details[1]);
-    }
-#endif
-    return msvc6::kNotCaught;
 }
 
 // The try block of Load (states 1..3): the scanner and the font restorer.
@@ -247,25 +175,23 @@ struct LoadState {
 
 void TokenizeFile(CreditsText* self, FileData** owner, const char* file, void* dc, std::int32_t width,
                   std::int32_t height, LoadState& state) {
-    S3RE_CALL(kFileDataConstruct, Credits_FileData_Construct)(*owner,
-                                                              nullptr, file);
-    S3RE_CALL(kScannerConstruct, Credits_Scanner_Construct)(&state.scanner,
-                                                            nullptr,
-                                                            owner);
+    Credits_FileData_Construct(*owner,
+                               file);
+    Credits_Scanner_Construct(&state.scanner,
+                              owner);
     state.scannerBuilt = true;
     state.previousFont = UsedForDrawing(dc, kObjFont);
     state.fontSaved = true;
-    while ((S3RE_CALL(kNextToken, Credits_Scanner_NextToken)(&state.scanner,
-                                                             nullptr) &
+    while ((Credits_Scanner_NextToken(&state.scanner) &
             0xFF) != 0) {
         if (state.scanner.blankLength > 0) {
-            S3RE_CALL(kAddToken, Credits_TextLayout_AddToken)(
-                &self->layout, nullptr, state.scanner.blank,
+            Credits_TextLayout_AddToken(
+                &self->layout, state.scanner.blank,
                 static_cast<std::uint32_t>(state.scanner.blankLength), dc, width, height);
         }
         if (state.scanner.tokenLength > 0) {
-            S3RE_CALL(kAddToken, Credits_TextLayout_AddToken)(
-                &self->layout, nullptr, state.scanner.token,
+            Credits_TextLayout_AddToken(
+                &self->layout, state.scanner.token,
                 static_cast<std::uint32_t>(state.scanner.tokenLength), dc, width, height);
         }
     }
@@ -296,100 +222,57 @@ void FreeOwner(FileData* owner) {
 }  // namespace
 
 // Purpose: Reads a whole file into memory (the credits text).
-s3re::game::credits::FileData* __fastcall Credits_FileData_Construct(FileData* self, void* /*edx*/, const char* name) {
-    Msvc6File* const file = S3RE_CALL(kFopen, msvc6::HostCrt_Fopen)(name, texts::kReadMode.c_str());
-    S3RE_TRY {
-        if (file == nullptr) {
-            ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),
-                              kLineFileMissing);
-        }
+s3re::game::credits::FileData* Credits_FileData_Construct(FileData* self, const char* name) {
+    Msvc6File* const file = msvc6::HostCrt_Fopen(name, texts::kReadMode.c_str());
+    if (file == nullptr) {
+        ThrowCmyException(texts::kFileStuckMissing.c_str(), texts::kCreditsScanningSource.c_str(),
+                          kLineFileMissing);
+    }
+    try {
         ReadFileData(self, file);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && file != nullptr) {
-            Fclose(file);  // the FileHandle owner
-        }
-    } S3RE_END;
+    } catch (...) {
+        Fclose(file);
+        throw;
+    }
     Fclose(file);
     return self;
 }
 
 // Purpose: Reads the credits text file once and lays it out into pieces,
 // then sets up the scroller that moves it.
-std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx*/, const char* file, void* dc,
-                                                  std::int32_t width, std::int32_t height) {
+std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void* dc,
+                                       std::int32_t width, std::int32_t height) {
     if (self->notLoaded == 0) {
         return 0;
     }
     self->notLoaded = 0;
-    FileData* owner = static_cast<FileData*>(msvc6::GameOperatorNew(sizeof(FileData)));
-    if (owner != nullptr) {
-        owner->bytes = nullptr;
-    }
-    S3RE_TRY {
-        CaughtNote note{false, nullptr};
-        LoadState state{};
-        S3RE_TRY_CATCH {
-            S3RE_TRY {
-                TokenizeFile(self, &owner, file, dc, width, height, state);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    if (state.fontSaved) {
-                        RestoreFont(dc, state);
-                    }
-                    if (state.scannerBuilt) {
-                        FreeScanner(state);
-                    }
-                    if (note.cmy) {  // the catch block 0x5a20d6, then the rethrow
-                        S3RE_CALL(kReportCaughtException, Credits_ReportCaughtException)(
-                            note.object, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
-                    }
-                }
-            } S3RE_END;
-        } S3RE_CATCH(NoteCmyException(S3RE_THROWN, &note)) {
-        } S3RE_CATCH_END
-        RestoreFont(dc, state);
-        FreeScanner(state);
-        Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));
-        if (scroller != nullptr) {
-            scroller = S3RE_CALL(kScrollerConstruct, Credits_Scroller_Construct)(
-                scroller, nullptr,
-                &self->layout, self->layout.frameLimit);
+    FileData* owner = new FileData{};
+    LoadState state{};
+    try {
+        TokenizeFile(self, &owner, file, dc, width, height, state);
+    } catch (CreditsError& error) {  // 0x5a20d6
+        if (state.fontSaved) {
+            RestoreFont(dc, state);
         }
-        self->scroller = scroller;
-    } S3RE_FINALLY {
-        FreeOwner(owner);  // the FileData owner (state 0), also after a throw
-    } S3RE_END;
+        if (state.scannerBuilt) {
+            FreeScanner(state);
+        }
+        FreeOwner(owner);
+        Credits_ReportCaughtException(&error, texts::kTokenize.c_str(), texts::kCreditsTextSource.c_str(), kLineTokenize);
+        throw;
+    }
+    RestoreFont(dc, state);
+    FreeScanner(state);  // (it has taken the file's data)
+    self->scroller = new Scroller(&self->layout, self->layout.frameLimit);
     return 1;
 }
-
-namespace {
-
-constexpr std::uintptr_t kLoad = 0x005a1f70;          // CreditsText::Load
-constexpr std::uintptr_t kTimerRestart = 0x0059f2a0;  // cmy::impuls::Timer::Restart
-
-// Init's unwind states of the path string (unwind map 0x680e00).
-enum class PathState { None, Built, Erasing };
-
-void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state) {
-    msvc6::Join(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
-    *state = PathState::Built;
-    const char* const name = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
-    S3RE_CALL(kLoad, Credits_CreditsText_Load)(&self->text, nullptr,
-                                               name, dc, self->width, self->height);
-    *state = PathState::Erasing;
-    path->Erase(0, g_stringNpos.get());
-    *state = PathState::None;
-    path->Tidy(1);
-}
-
-}  // namespace
 
 // Purpose: Prepares the credits view on the dialog's surface: its size,
 // the credits text laid out (DATA.DAT's folder + "data.dat"), the
 // scroller's timer started.
-void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
+void Credits_CreditsView_Init(CreditsView* self, CSurface* surface) {
     self->surface = surface;
-    const std::int32_t now = S3RE_CALL(kNow, Now)();
+    const std::int32_t now = Now();
     ddraw::SurfaceDesc desc{};
     desc.size = sizeof(desc);
     ddraw::GetSurfaceDescChecked(surface, &desc);
@@ -397,24 +280,13 @@ void __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurf
     self->height = static_cast<std::int32_t>(desc.height);
     ddraw::DeviceContext dc;
     ddraw::GetDCChecked(self->surface, &dc);
-    msvc6::String path;
-    PathState state = PathState::None;
-    S3RE_TRY {
-        LoadText(self, dc, &path, &state);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (state == PathState::Built) {
-                path.Destroy();
-            } else if (state == PathState::Erasing) {
-                path.TidyFree();
-            }
-        }
-    } S3RE_END;
+    const msvc6::String path = g_gameFolder.get() + texts::kCreditsFileName.c_str();
+    Credits_CreditsText_Load(&self->text, path.CStr(), dc, self->width, self->height);
     ddraw::ReleaseDCChecked(self->surface, dc);
     cmy::Timer* const timer = &self->text.scroller->timer;
     timer->catch_up = 0;
     timer->clamp = 1;
-    S3RE_CALL(kTimerRestart, cmy_impuls_Timer_Restart)(timer, nullptr, now);
+    cmy_impuls_Timer_Restart(timer, now);
 }
 
 }  // namespace s3re::game::credits

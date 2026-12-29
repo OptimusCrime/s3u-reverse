@@ -11,8 +11,7 @@
 //   GetName(result) (0x00450590, lobbydialogs-r16): thiscall ret 4, hidden
 //     result string: a local string read by CLMGeneric::ReadString
 //     (0x602af0) at cursor 12 (behind the three dwords), *result a copy
-//     (its allocator byte the low byte of its address, as the original's
-//     inlined constructor leaves it), the local destroyed (erase, free).
+//    , the local destroyed (erase, free).
 //     The same code as the protocol text getters (lobby_message_fields.cpp,
 //     e.g. CLMChatMessage2::GetText 0x5e2b50). EAX = result.
 // (Argument names a, b, c: what the lobby manager passes is not yet known.)
@@ -20,28 +19,13 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-}  // namespace s3re::game
 
 namespace s3re::game {
-
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
-s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_ConstructFromData(s3re::game::framework::CLMGeneric* self, void* edx, const void* data,
-                                                            std::uint32_t size, std::int32_t maxSize);
-void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 namespace {
 
@@ -49,7 +33,6 @@ using msvc6::String;
 
 constexpr std::uint32_t kGameDescriptionId = 0;
 constexpr std::int32_t kNameCursor = 12;            // behind the three dwords
-constexpr std::uint32_t kStringAll = 0xFFFFFFFF;    // the -1 the copy passes as length
 
 void AppendDword(framework::CLMGeneric* self, std::uint32_t value) {
     (self)->WriteDword(value);
@@ -63,196 +46,31 @@ void AppendString(framework::CLMGeneric* self, const String* text) {
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
-framework::CLMGeneric* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a,
-                                              std::uint32_t b, std::uint32_t c) {
-    return ::new (self) lobby::CLMGameDescription(name, a, b, c);
-}
-
+// Purpose: Rebuilds a received game description message from its bytes.
 lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c)
     : CLMGeneric(kGameDescriptionId) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGameDescription);
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c & 0xff);
     AppendString(this, name);
 }
 
-// Purpose: Rebuilds a received game description message from its bytes.
-framework::CLMGeneric* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size) {
-    return ::new (self) lobby::CLMGameDescription(data, size);
-}
-
 lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGameDescription);
 }
 
 // Purpose: Reads the name of the game a received game description message
 // describes.
-String* __fastcall CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, void*, String* result) {
+String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, String* result) {
     String text;
     std::int32_t cursor = kNameCursor;
     self->ReadString(&text, &cursor);
-    result->allocator = msvc6::AllocatorByteFrom(result);
-    msvc6::String_Tidy(result, nullptr, 0);
-    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
-    msvc6::String_Destroy(&text, nullptr);
+    result->Tidy(0);
+    *result = text;
     return result;
 }
 
-using ConstructFn = decltype(&CLMGameDescription_Construct);
-S3RE_HOOK(0x004504e0, CLMGameDescription_Construct, ConstructFn, Original_CLMGameDescription_Construct,
-          CLMGameDescription_Construct);
-using FromDataFn = decltype(&CLMGameDescription_ConstructFromData);
-S3RE_HOOK(0x00450560, CLMGameDescription_ConstructFromData, FromDataFn, Original_CLMGameDescription_ConstructFromData,
-          CLMGameDescription_ConstructFromData);
-using GetNameFn = decltype(&CLMGameDescription_GetName);
-S3RE_HOOK(0x00450590, CLMGameDescription_GetName, GetNameFn, Original_CLMGameDescription_GetName,
-          CLMGameDescription_GetName);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: both constructors run by the original and ours on objects with the
-// same random bytes and arguments (names random texts, some without a
-// buffer; data a message built by the first constructor with its size, or
-// null; size 0 would need a maximum, and 0 here always fails the check). Compared: EAX, the vtable, the block's
-// vtable, sizes and bytes; the blocks are freed with ~CLMGeneric.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-struct MessageObject {
-    std::uint32_t vtable;
-    std::uint32_t blockVtable;
-    std::uint8_t* data;
-    std::uint32_t reserved;
-    std::uint32_t used;
-};
-static_assert(sizeof(MessageObject) == 0x14);
-
-String MakeText(test::Rng& rng, char* storage) {
-    String text{};
-    if (rng.Chance(1, 6)) {
-        return text;
-    }
-    const std::uint32_t length = rng.Below(40);
-    for (std::uint32_t k = 0; k < length; ++k) {
-        storage[k] = static_cast<char>(1 + rng.Below(255));
-    }
-    storage[length] = 0;
-    text.ptr = storage;
-    text.len = length;
-    text.res = length;
-    return text;
-}
-
-bool SameMessage(test::Context& ctx, const MessageObject& a, const MessageObject& b, const void* ra,
-                 const void* rb) {
-    bool same = S3RE_EXPECT(ra == &a && rb == &b);
-    same &= S3RE_EXPECT_EQ(a.vtable, b.vtable);
-    same &= S3RE_EXPECT_EQ(a.blockVtable, b.blockVtable);
-    same &= S3RE_EXPECT_EQ(a.reserved, b.reserved);
-    same &= S3RE_EXPECT_EQ(a.used, b.used);
-    if (same && a.used != 0) {
-        same &= S3RE_EXPECT_MEM_EQ(a.data, b.data, a.used);
-    }
-    return same;
-}
-
-// GetName on the built message x, by the original and by `ours`: the same
-// text, both results returned, the allocator bytes the results' own.
-bool SameName(test::Context& ctx, MessageObject& message, GetNameFn ours, test::Rng& rng) {
-    String a{}, b{};
-    rng.Fill(&a, sizeof(a));
-    b = a;
-    String* ra = Original_CLMGameDescription_GetName(test::AnyPointer(&message), nullptr, &a);
-    String* rb = ours(test::AnyPointer(&message), nullptr, &b);
-    bool same = S3RE_EXPECT(ra == &a && rb == &b);
-    same &= S3RE_EXPECT_EQ(static_cast<std::uint8_t>(a.allocator - LOBYTE(reinterpret_cast<std::uintptr_t>(&a))),
-                           static_cast<std::uint8_t>(b.allocator - LOBYTE(reinterpret_cast<std::uintptr_t>(&b))));
-    same &= S3RE_EXPECT_EQ(a.len, b.len);
-    same &= S3RE_EXPECT_EQ(a.res, b.res);
-    same &= S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
-    if (same && a.ptr != nullptr) {
-        same &= S3RE_EXPECT_MEM_EQ(a.ptr - 1, b.ptr - 1, a.len + 2);
-    }
-    msvc6::String_Destroy(&a, nullptr);
-    msvc6::String_Destroy(&b, nullptr);
-    return same;
-}
-
-int CompareDescriptions(test::Context& ctx, ConstructFn ours, FromDataFn oursFromData, int cases,
-                        GetNameFn oursGetName = &CLMGameDescription_GetName) {
-    int failures = 0;
-    char storage[48];
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        const String name = MakeText(rng, storage);
-        const std::uint32_t a = rng.Next32(), b = rng.Next32(), c = rng.Next32();
-        MessageObject x{}, y{};
-        rng.Fill(&x, sizeof(x));
-        y = x;
-        framework::CLMGeneric* rx = Original_CLMGameDescription_Construct(test::AnyPointer(&x), nullptr, &name, a, b, c);
-        framework::CLMGeneric* ry = ours(test::AnyPointer(&y), nullptr, &name, a, b, c);
-        bool same = SameMessage(ctx, x, y, rx, ry);
-        if (same) {
-            MessageObject p{}, q{};
-            rng.Fill(&p, sizeof(p));
-            q = p;
-            const void* data = rng.Chance(1, 5) ? nullptr : x.data;
-            framework::CLMGeneric* rp = Original_CLMGameDescription_ConstructFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr, data, x.used);
-            framework::CLMGeneric* rq = oursFromData(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr, data, x.used);
-            same &= SameMessage(ctx, p, q, rp, rq);
-            same &= SameName(ctx, x, oursGetName, rng);
-            Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&p), nullptr);
-            Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&q), nullptr);
-        }
-        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&x), nullptr);
-        Lobby_CLMGeneric_Destroy(reinterpret_cast<s3re::game::framework::CLMGeneric*>(&y), nullptr);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-// Wrong: the third value appended whole.
-framework::CLMGeneric* __fastcall WrongConstruct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a, std::uint32_t b,
-                                std::uint32_t c) {
-    Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
-    AppendDword(self, a);
-    AppendDword(self, b);
-    AppendDword(self, c);
-    AppendString(self, name);
-    return self;
-}
-
-// Wrong: the name read at cursor 8.
-String* __fastcall WrongGetName(framework::CLMGeneric* self, void*, String* result) {
-    String text;
-    std::int32_t cursor = 8;
-    self->ReadString(&text, &cursor);
-    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
-    msvc6::String_Tidy(result, nullptr, 0);
-    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);
-    msvc6::String_Destroy(&text, nullptr);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyGameDescription_MatchOriginal) {
-    CompareDescriptions(ctx, &CLMGameDescription_Construct, &CLMGameDescription_ConstructFromData, 3000);
-}
-
-S3RE_TEST(LobbyGameDescription_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareDescriptions(probe, test::AnyFunction(&WrongConstruct), &CLMGameDescription_ConstructFromData, 500) > 0);
-    test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    S3RE_EXPECT(CompareDescriptions(probe2, &CLMGameDescription_Construct, &CLMGameDescription_ConstructFromData, 500,
-                                    test::AnyFunction(&WrongGetName)) > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004504e0, lobby::CLMGameDescription::CLMGameDescription);
+S3RE_METHOD(0x00450560, lobby::CLMGameDescription::CLMGameDescription);
+S3RE_FUNCTION(0x00450590, CLMGameDescription_GetName);
 
 }  // namespace s3re::game

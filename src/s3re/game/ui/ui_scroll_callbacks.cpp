@@ -27,26 +27,17 @@
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/ui/list_view_access.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/ui_list_view_lines.cpp
-// ui/ui_list_view_setters.cpp
 
 namespace {
 
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Slot, Thiscall*
-
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBy = S3RE_CODE(0x0041e290, CVScrollBar_ScrollBy);    // CVScrollBar::ScrollBy (ours)
-constexpr std::uintptr_t kLayoutLines = 0x004252c0;  // CListView::LayoutLines (ours)
-constexpr std::uintptr_t kLayoutCells = 0x004258f0;  // CListView::LayoutCells (ours)
 
 constexpr std::int32_t kLineUp = -1;
 constexpr std::int32_t kLineDown = 1;
@@ -75,198 +66,44 @@ std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t va
 }  // namespace
 
 // Purpose: The scroll bar's up and down buttons scroll by one line.
-void __fastcall CVScrollBar_OnButtonClicked(CVScrollBar* bar, void*, const ui::CScreenElement* sender) {
-    if (sender == ButtonElement(bar, kUpButton)) {
-        bar->ScrollBy(kLineUp);
+void CVScrollBar::OnButtonClicked(const ui::CScreenElement* sender) {
+    if (sender == ButtonElement(this, kUpButton)) {
+        ScrollBy(kLineUp);
         return;
     }
-    const ui::CScreenElement* const down = ButtonElement(bar, kDownButton);
+    const ui::CScreenElement* const down = ButtonElement(this, kDownButton);
     if (sender == down) {
-        bar->ScrollBy(kLineDown);
+        ScrollBy(kLineDown);
     }
 }
 
 // Purpose: A list box follows its scroll bar: the new first visible item,
 // its listener told, redrawn.
-std::uint32_t __fastcall CListBox_OnScrollBarMoved(ui::CListBox* self, void*, std::uintptr_t, std::uint32_t position) {
-    return OnScrolled(self, self->first_visible, position);
+std::uint32_t ui::CListBox::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t position) {
+    return OnScrolled(this, first_visible, position);
 }
 
 // Purpose: A text view follows its scroll bar: the new first visible line,
 // its listener told, redrawn.
-std::uint32_t __fastcall CTextView_OnScrollBarMoved(ui::CTextView* self, void*, std::uintptr_t, std::uint32_t line) {
-    return OnScrolled(self, self->first_line, line);
+std::uint32_t ui::CTextView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t line) {
+    return OnScrolled(this, first_line, line);
 }
 
 // Purpose: A list view follows its scroll bar: the new top line, the lines
 // and cells laid out again, its listener told.
-std::uint32_t __fastcall CListView_OnScrollBarMoved(ui::CListView* self, void*, std::uintptr_t, std::uint32_t top) {
-    self->top_line = static_cast<std::int32_t>(top);
-    self->LayoutLines();
-    const std::uint32_t laidOut = self->LayoutCells();
-    if (self->scroll_listener == nullptr) {
+std::uint32_t ui::CListView::OnScrollBarMoved(ui::CScreenElement*, std::uint32_t top) {
+    top_line = static_cast<std::int32_t>(top);
+    LayoutLines();
+    const std::uint32_t laidOut = LayoutCells();
+    if (scroll_listener == nullptr) {
         return laidOut;
     }
-    return self->scroll_listener->Invoke(self->Element(), static_cast<std::uint32_t>(self->top_line));
+    return scroll_listener->Invoke(Element(), static_cast<std::uint32_t>(top_line));
 }
 
-using ScrolledFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,
-                                              std::uint32_t value);
-
-using ButtonClickedFn = decltype(&CVScrollBar_OnButtonClicked);
-S3RE_HOOK(0x0041e410, CVScrollBar_OnButtonClicked, ButtonClickedFn, Original_CVScrollBar_OnButtonClicked,
-          CVScrollBar_OnButtonClicked);
-S3RE_HOOK(0x0041f6b0, CListBox_OnScrollBarMoved, decltype(&CListBox_OnScrollBarMoved), Original_CListBox_OnScrollBarMoved,
-          CListBox_OnScrollBarMoved);
-S3RE_HOOK(0x00421260, CTextView_OnScrollBarMoved, decltype(&CTextView_OnScrollBarMoved), Original_CTextView_OnScrollBarMoved,
-          CTextView_OnScrollBarMoved);
-S3RE_HOOK(0x004271e0, CListView_OnScrollBarMoved, decltype(&CListView_OnScrollBarMoved), Original_CListView_OnScrollBarMoved,
-          CListView_OnScrollBarMoved);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): `this` at kThis, the element and the
-// buttons' elements behind vbptrs in the buffer, the listener a fake object
-// or none; ScrollBy and the layouts are recording stubs. The sender is one
-// of the buttons' elements or something else, the value often the stored
-// one. EAX is compared except for the list box's and text view's unchanged
-// EAX (masked there: the cases with an equal value compare 0 & 0).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::int32_t kListBoxPosition = 0x410;
-constexpr std::int32_t kListBoxListener = 0xb8;
-constexpr std::int32_t kTextViewFirstLine = 0x400;
-constexpr std::int32_t kTextViewListener = 0xb4;
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::uint32_t kListenerId = 0xb1000000u;
-constexpr std::size_t kListenerVtable = 0x0300;
-
-// A listener's slot 0: thiscall (element, value).
-std::uint32_t __fastcall ListenerStub(std::uint32_t self, void*, std::uint32_t element, std::uint32_t value) {
-    const std::uint32_t args[2] = {element, value};
-    return kit::Record(kListenerId, self, args, 2, false);
-}
-
-// The scroll bar's buttons (their vbptrs overlap the other controls' listeners).
-void SetUpButtons(test::Rng&, std::uint8_t* b) {
-    kit::VbPtr(b, kThis + offsetof(CVScrollBar, buttons[0]) + 4, 0x40, 4);
-    kit::VbPtr(b, kThis + offsetof(CVScrollBar, buttons[1]) + 4, 0x40, 5);
-}
-
-void SetUp(test::Rng& r, std::uint8_t* b) {
-    kit::VbPtr(b, kThis + 4, 0x600, 3);
-    kit::Put(b, kListenerVtable, reinterpret_cast<std::uint32_t>(&ListenerStub));
-    for (const std::size_t at : {std::size_t{kListBoxListener}, std::size_t{kTextViewListener},
-                                 static_cast<std::size_t>(off::kScrollListener)}) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, kThis + at, 0);
-        } else {
-            kit::Link(b, 0x0400 + at, kListenerVtable);
-            kit::Link(b, kThis + at, 0x0400 + at);
-        }
-    }
-    const std::uint32_t value = r.Below(4);
-    for (const std::size_t at : {std::size_t{kListBoxPosition}, std::size_t{kTextViewFirstLine}}) {
-        kit::Put(b, kThis + at, value);
-    }
-}
-
-struct Members {
-    ButtonClickedFn clicked = &CVScrollBar_OnButtonClicked;
-    ScrolledFn listBox = reinterpret_cast<ScrolledFn>(&CListBox_OnScrollBarMoved);
-    ScrolledFn textView = reinterpret_cast<ScrolledFn>(&CTextView_OnScrollBarMoved);
-    ScrolledFn listView = reinterpret_cast<ScrolledFn>(&CListView_OnScrollBarMoved);
-};
-
-Members OriginalMembers() {
-    Members m;
-    m.clicked = Original_CVScrollBar_OnButtonClicked;
-    m.listBox = reinterpret_cast<ScrolledFn>(Original_CListBox_OnScrollBarMoved);
-    m.textView = reinterpret_cast<ScrolledFn>(Original_CTextView_OnScrollBarMoved);
-    m.listView = reinterpret_cast<ScrolledFn>(Original_CListView_OnScrollBarMoved);
-    return m;
-}
-
-void CompareAll(test::Context& ctx, const Members& ours, const Members& original, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kScrollBy, 1>().This<kLayoutLines, 0>().This<kLayoutCells, 0>();
-    auto clicked = [](ButtonClickedFn fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            const std::uintptr_t self = base + kThis;
-            const std::uint32_t pick = r.Below(3);
-            const ui::CScreenElement* const sender = pick == 0   ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
-                                         : pick == 1 ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kDownButton)
-                                                     : reinterpret_cast<const ui::CScreenElement*>(r.Next32());
-            fn(reinterpret_cast<s3re::game::CVScrollBar*>(self), nullptr, sender);
-            return 0u;
-        };
-    };
-    kit::Compare(ctx, "CVScrollBar::OnButtonClicked", cases, &SetUpButtons, clicked(original.clicked), clicked(ours.clicked));
-    auto scrolled = [](ScrolledFn fn, bool maskEqual, std::int32_t valueAt) {
-        return [=](std::uintptr_t base, test::Rng& r) {
-            const std::uintptr_t self = base + kThis;
-            const std::uint32_t sender = r.Next32(), value = r.Below(4);
-            const bool same = Field<std::uint32_t>(self, valueAt) == value;
-            const std::uint32_t eax = fn(self, nullptr, sender, value);
-            return maskEqual && same ? 0 : eax;
-        };
-    };
-    kit::Compare(ctx, "CListBox::OnScrollBarMoved", cases, &SetUp,
-                 scrolled(original.listBox, true, kListBoxPosition), scrolled(ours.listBox, true, kListBoxPosition));
-    kit::Compare(ctx, "CTextView::OnScrollBarMoved", cases, &SetUp,
-                 scrolled(original.textView, true, kTextViewFirstLine),
-                 scrolled(ours.textView, true, kTextViewFirstLine));
-    kit::Compare(ctx, "CListView::OnScrollBarMoved", cases, &SetUp, scrolled(original.listView, false, 0),
-                 scrolled(ours.listView, false, 0));
-}
-
-void __fastcall WrongClicked(CVScrollBar* self, void*, const ui::CScreenElement* sender) {
-    CVScrollBar_OnButtonClicked(self, nullptr, sender == ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
-                                                          ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kDownButton)
-                                                          : sender);
-}
-std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void*, std::uint32_t, std::uint32_t position) {
-    Field<std::uint32_t>(self, kListBoxPosition) = position;  // always stored, never notifies
-    return reinterpret_cast<ui::CListBox*>(self)->Element()->Invalidate();
-}
-std::uint32_t __fastcall WrongTextView(std::uintptr_t self, void* edx, std::uint32_t sender, std::uint32_t line) {
-    return CListBox_OnScrollBarMoved(reinterpret_cast<ui::CListBox*>(self), edx, sender, line);
-}
-std::uint32_t __fastcall WrongListView(std::uintptr_t self, void*, std::uint32_t, std::uint32_t top) {
-    auto* const view = reinterpret_cast<ui::CListView*>(self);
-    view->top_line = static_cast<std::int32_t>(top);
-    view->LayoutCells();
-    view->LayoutLines();  // the layouts swapped
-    return view->scroll_listener == nullptr ? 0 : view->scroll_listener->Invoke(view->Element(), top);
-}
-
-}  // namespace
-
-S3RE_TEST(UiScrollCallbacks_MatchOriginal) {
-    CompareAll(ctx, Members{}, OriginalMembers(), 2000);
-}
-
-S3RE_TEST(UiScrollCallbacks_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 4; ++k) {
-        Members wrong;
-        switch (k) {
-        case 0: wrong.clicked = &WrongClicked; break;
-        case 1: wrong.listBox = &WrongListBox; break;
-        case 2: wrong.textView = &WrongTextView; break;
-        default: wrong.listView = &WrongListView; break;
-        }
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, OriginalMembers(), 300);
-        if (probe.failures() == 0) {
-            ctx.Fail(__FILE__, __LINE__, "  wrong callback %d not caught", k);
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0041e410, CVScrollBar::OnButtonClicked);
+S3RE_METHOD(0x0041f6b0, ui::CListBox::OnScrollBarMoved);
+S3RE_METHOD(0x00421260, ui::CTextView::OnScrollBarMoved);
+S3RE_METHOD(0x004271e0, ui::CListView::OnScrollBarMoved);
 
 }  // namespace s3re::game

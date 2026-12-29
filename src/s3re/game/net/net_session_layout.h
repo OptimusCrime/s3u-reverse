@@ -62,7 +62,7 @@ struct NetSession : framework::CGameNetSession {
     char long_text[kSessionNameBytes];   // +0x528
     // +0x928; bytes, since the original destroys it before the two names
     // (~NetSession).
-    msvc6::ObjectBytes<SyncInfoDictionary> sync_list;
+    SyncInfoDictionary sync_list;
 
     // The player with this id, null when there is none (0x471590; a static
     // member: the session is passed but not used).
@@ -70,27 +70,27 @@ struct NetSession : framework::CGameNetSession {
     // local_player (0x424580, folded with CListView::GetLineCount).
     framework::CLocalPlayer* LocalPlayer();
 
-    // <generated methods: python tools/class_methods.py gen>
     void CloseJoining();
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
-    s3re::game::net::NetSession* Construct();
-    s3re::game::framework::CLocalPlayer* CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, s3re::msvc6::String* text);
-    void Destroy();
-    s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
+    framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
+    watcom::WCValOrderedVector<framework::CConnectionShortcut> GetUsableConnections();
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
+    std::uint32_t OpenGame(framework::CRunningSession* session, const msvc6::String* name,
+                           const msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
-    void RememberRemotePlayer(s3re::game::framework::CPlayer* player);
-    s3re::game::framework::CPlayer* RemotePlayer();
-    s3re::game::net::NetSession* ScalarDeletingDestructor(std::uint32_t flags);
+    void RememberRemotePlayer(framework::CPlayer* player);
+    framework::CPlayer* RemotePlayer();
     void SendAliveToPlayers();
-    void SendKillPlayer(s3re::game::framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
+    void SendKillPlayer(framework::CPlayer* to, std::uint32_t target, std::uint32_t reason);
     void SendPlayerSetups(std::uint32_t closed);
-    void SendTypedKeys(const s3re::watcom::VectorBase* keys);
+    void SendTypedKeys(const watcom::VectorBase* keys);
     void SetMaxPlayers(std::uint32_t count);
     void SyncPlayerList(const std::uint8_t* records);
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t IsTimeServer();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);
@@ -109,24 +109,24 @@ namespace s3re::game {
 
 // Two queries of the game settings (the game calls them with the session in
 // ECX, which they don't read): are we the host, is a player in the game.
-// Typed aliases (S3RE_FOLDED; net_small.cpp). Only AL is defined.
-std::uint32_t __fastcall CNetSession_IsTimeServer(net::NetSession* self, void*);                    // 0x470e00
-std::uint32_t __fastcall CNetSession_IsNetPlayer(net::NetSession* self, void*, std::uint32_t id);  // 0x470440
+// Typed aliases (net_small.cpp). Only AL is defined.
+std::uint32_t CNetSession_IsTimeServer(net::NetSession* self);                    // 0x470e00
+std::uint32_t CNetSession_IsNetPlayer(net::NetSession* self, std::uint32_t id);  // 0x470440
 
 // The player with a network id (NetPlayerOfId 0x471590, which doesn't read
 // the session either) and our own player (the getter of +0xf8, folded with
 // CListView::GetLineCount 0x424580).
-framework::CPlayer* __fastcall CNetSession_PlayerOfId(net::NetSession* self, void*, std::uint32_t id);
-framework::CLocalPlayer* __fastcall CNetSession_LocalPlayer(net::NetSession* self, void*);
+framework::CPlayer* CNetSession_PlayerOfId(net::NetSession* self, std::uint32_t id);
+framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self);
 
 // The game settings' "we are the host" = 1 (0x5b7160, folded with a flag
 // setter of the drawers; the argument is ignored).
-void __fastcall GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t unused);
+void GameSettings_SetIsHost(GameSettings* self, std::uint32_t unused);
 
 inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
-    return S3RE_CALL(0x00471590, CNetSession_PlayerOfId)(this, nullptr, id);
+    return CNetSession_PlayerOfId(this, id);
 }
 inline framework::CLocalPlayer* net::NetSession::LocalPlayer() {
-    return S3RE_CALL(0x00424580, CNetSession_LocalPlayer)(this, nullptr);
+    return CNetSession_LocalPlayer(this);
 }
 }  // namespace s3re::game

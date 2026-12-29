@@ -2,10 +2,7 @@
 // without a person, for the lobby / multiplayer checks
 // (docs/lobby_server_plan.md, protocol: re/lobby_protocol.md).
 //
-// Tooling, not a reimplementation. Everything here also runs in original
-// mode (`s3re_launcher --original`), and it only calls the game's own code
-// through its addresses, so the original and our build go through the same
-// functions (ours or the original, whichever is installed).
+// Tooling, not a reimplementation. It only calls the game's own code.
 //
 // --lobby-server HOST:PORT (S3RE_LOBBY_SERVER): the client learns its index
 // servers from the value names of HKLM\...\Siedler3\1.0\Index Server, read
@@ -14,8 +11,7 @@
 // siedler3svr.bluebyte.de:3344 when there is none). Its two readers
 // (CMenuSharedData::ConnectToLobby 0x4676e0, which hands the list to
 // CLobbyClient, and the console's enter-state code) only read it later, and
-// nothing writes it back to the registry. So the hook on ReadSettings
-// (S3RE_HOOK_ALWAYS: our ReadSettings, or the original in original mode)
+// nothing writes it back to the registry. So the tooling around ReadSettings
 // replaces the list after the call with the one given entry, through the
 // game's own vector code (resize(0) 0x40a580, length 0, insertAt 0x4148a0,
 // as ReadSettings fills it). Registry and hosts file stay untouched. The
@@ -24,7 +20,7 @@
 //
 // --lobby-logon NAME [--lobby-password TEXT] (S3RE_LOBBY_LOGON,
 // S3RE_LOBBY_PASSWORD; default password empty): clicks what a player clicks,
-// from the menu thread's per-frame Update (hook in savegame_start.cpp):
+// from the menu thread's per-frame Update (savegame_start.cpp):
 //   0. a video (the intro, menu state 10) is skipped after kSettleFrames
 //      frames with Menus::CDrawThread::OnVideoFinished 0x497c40, what
 //      OnKeyDown 0x494210 does for any key in that state;
@@ -57,14 +53,14 @@
 // would, each step after kSettleFrames idle frames and only once the
 // previous step's answer from the server is on the screen:
 //   3. Click on the zones button (+0x1044; its functor is
-//      CLobbyDialog_OnZoneButton 0x4424a0: lobby manager state 2, joins
+//      CLobbyDialog::OnZoneButton 0x4424a0: lobby manager state 2, joins
 //      group 2);
 //   4. when the zone list (+0x5d8c, the subgroups of group 2, filled by
 //      CLobbyDialog::OnIdle 0x4465e0) has entries: the zone list's cell
 //      functor CLobbyDialog::OnRoomListCell 0x442a30 for the first zone
 //      (JoinStateGroup: joins the zone);
 //   5. when the channel list (+0x5da8, the zone's subgroups) has entries:
-//      CLobbyDialog_JoinGroupAt 0x442c90 for the first channel (manager
+//      CLobbyDialog::JoinGroupAt 0x442c90 for the first channel (manager
 //      state 3, joins the channel);
 //   6. when the manager (shared data +0x164) is in state 3 and the member
 //      list (+0x5dfc) shows at least one other member besides us: TEXT
@@ -160,13 +156,13 @@
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "log.h"
 #include "tooling/tool_time.h"
 #include "msvc6/string.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "tooling/wrapped.h"
+#include "watcom/value_vectors.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -180,18 +176,11 @@ namespace {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);    // WCValVector<String>::resize
-S3RE_CODE_CONSTANT std::uintptr_t kVectorInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);  // WCValOrderedVector<String>::insertAt
-
-using ResizeFn = void(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
-using InsertAtFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t index, const String* text);
-
 // Menu states (Menus::CDrawThread +0x104).
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateVideo = 10;
 constexpr std::uint32_t kStateLobby = 7;
-
 
 // CLobbyManager::state in a channel.
 constexpr std::uint32_t kManagerStateChat = 3;
@@ -210,33 +199,30 @@ std::string EnvironmentText(const char* name) {
 
 // --- --lobby-server --------------------------------------------------------
 
-void __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx);
-
 }  // namespace
 
-void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
-    reinterpret_cast<ResizeFn>(kVectorResize)(servers, nullptr, 0);
-    servers->length = 0;
-    reinterpret_cast<InsertAtFn>(kVectorInsertAt)(servers, nullptr, servers->length, GameText(server).get());
+void ReplaceIndexServers(watcom::WCValOrderedVector<msvc6::String>& servers, const char* server) {
+    servers.Clear();
+    servers.Append(msvc6::String(server));
 }
 
 namespace {
 
-void __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx) {
-    if (hooks::OriginalMode()) {
-        game::config_registry::Original_GameConfig_ReadSettings(self, edx);
-    } else {
-        game::config_registry::GameConfig_ReadSettings(self, edx);
-    }
+}  // namespace
+
+void GameConfig_ReadSettingsWithTooling(game::GameConfig* self) {
+    game::config_registry::GameConfig_ReadSettings(self);
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
-        auto* servers = &self->index_servers;
+        auto& servers = self->index_servers;
         S3RE_LOG("lobby-server: index server list (%u entries from the registry or the default) "
                  "replaced by %s",
-                 servers->length, server.c_str());
+                 servers.length, server.c_str());
         ReplaceIndexServers(servers, server.c_str());
     }
 }
+
+namespace {
 
 // --- --lobby-logon -----------------------------------------------------------
 
@@ -665,54 +651,5 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
 // The configuration's registry reader, ours (console_config_read_settings.cpp)
 // or the original in original mode, then --lobby-server.
 namespace s3re::game::config_registry {
-S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, decltype(&GameConfig_ReadSettings), Original_GameConfig_ReadSettings,
-                 ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
+S3RE_FUNCTION(0x0040d700, ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
 }  // namespace s3re::game::config_registry
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Test: ReplaceIndexServers on a vector made by the game's own constructor.
-// ---------------------------------------------------------------------------
-
-namespace s3re::tooling {
-
-namespace {
-
-constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
-constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
-
-std::string EntryText(const watcom::VectorBase& v, std::uint32_t i) {
-    const auto* entries = static_cast<const String*>(v.data);
-    return entries[i].ptr != nullptr ? std::string(entries[i].ptr, entries[i].len) : std::string();
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyTooling_ReplaceIndexServers) {
-    watcom::VectorBase servers{};
-    using ConstructFn = void*(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t capacity, std::uint32_t grow);
-    reinterpret_cast<ConstructFn>(kStringVectorConstruct)(&servers, nullptr, 10, 5);
-    servers.vtable = game::vtables::kWCValOrderedVector_String;
-    for (const char* text : {"siedler3svr.bluebyte.de:3344", "10.0.0.1:1", "x:2"}) {
-        reinterpret_cast<InsertAtFn>(kVectorInsertAt)(&servers, nullptr, servers.length, GameText(text).get());
-    }
-    S3RE_EXPECT_EQ(servers.length, 3u);
-    ReplaceIndexServers(&servers, "127.0.0.1:3344");
-    S3RE_EXPECT_EQ(servers.length, 1u);
-    if (servers.length == 1) {
-        S3RE_EXPECT(EntryText(servers, 0) == "127.0.0.1:3344");
-    }
-    // A second replacement (the list is read once per start; this checks the
-    // old entry is released, not leaked into a longer list).
-    ReplaceIndexServers(&servers, "lobby.example:4000");
-    S3RE_EXPECT_EQ(servers.length, 1u);
-    if (servers.length == 1) {
-        S3RE_EXPECT(EntryText(servers, 0) == "lobby.example:4000");
-    }
-    servers.vtable = game::vtables::kWCVectorBase_String;
-    using DestructFn = void(__fastcall*)(watcom::VectorBase*, void*);
-    reinterpret_cast<DestructFn>(kStringVectorDestruct)(&servers, nullptr);
-}
-
-}  // namespace s3re::tooling
-#endif  // S3RE_WITH_TESTS

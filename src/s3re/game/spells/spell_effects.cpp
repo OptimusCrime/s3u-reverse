@@ -27,9 +27,7 @@
 #include "game/enums/spells.h"
 #include "game/globals.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <cstring>
@@ -37,34 +35,20 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
-// map/map.cpp
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
 // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543930(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-layout::MapEffect* __fastcall MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543e80(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
                                        std::uint32_t a6);  // environment/map_effects.cpp
-layout::MapEffect* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
+layout::MapEffect* MapEffect_Make_543f70(layout::MapEffect* self, std::uint32_t, std::uint32_t a0, std::uint32_t a1,
                                        std::uint32_t a2);  // environment/map_effects.cpp
-// environment/map_effects.cpp
-std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
 
 namespace {
 
 using layout::MapEffect;
 using layout::MapEffectTable;
 using U = std::uint32_t;
-
-constexpr std::uintptr_t kMake3 = 0x00543f70;
-constexpr std::uintptr_t kMake6 = 0x00543930;
-constexpr std::uintptr_t kMake7 = 0x00543e80;
-constexpr std::uintptr_t kAdd = 0x005445e0;
-constexpr std::uintptr_t kTileScreenX = 0x00519610;
-constexpr std::uintptr_t kTileScreenY = 0x00519640;
 
 enum class Make : std::uint8_t { Stationary, Moving, Moving7 };
 
@@ -138,11 +122,10 @@ constexpr Steps kSpells[kSpellCount] = {
 
 }  // namespace
 
-
 // Purpose: Shows the visual effects of a spell that was cast at a spot (flashes, sparkles, rising
 // lights and the like, different per spell).
-void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int32_t x, std::int32_t y, U, U spell) {
-    const auto size = static_cast<std::int32_t>(world->map_size);
+void CGameData::SpawnSpellEffects(U, std::int32_t x, std::int32_t y, U, U spell) {
+    const auto size = static_cast<std::int32_t>(map_size);
     if (x < 0) {
         x = 0;
     }
@@ -158,103 +141,29 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
     if (spell >= kSpellCount) {
         return;
     }
-    const auto screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX);
-    const auto screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY);
-    const auto add = S3RE_CALL(kAdd, MapEffects_Add);
-    MapEffectTable* table = &world->map_effects;
+    MapEffectTable* table = &map_effects;
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
         const Step& s = steps.steps[i];
-        const U sy = screenY(world, nullptr, static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
-        const U sx = screenX(world, nullptr, static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
+        const U sy = this->TileScreenY(static_cast<U>(x + s.sy_dx), static_cast<U>(y + s.sy_dy));
+        const U sx = this->TileScreenX(static_cast<U>(x + s.sx_dx), static_cast<U>(y + s.sx_dy));
         const std::uint32_t tick = g_gameTick + s.delay;
         MapEffect effect;
         const U tx = static_cast<U>(x + s.dx);
         const U ty = static_cast<U>(y + s.dy);
         switch (s.make) {
-        case Make::Stationary: S3RE_CALL(kMake3, MapEffect_Make_543f70)(&effect, tick, sx, sy, s.value); break;
+        case Make::Stationary: MapEffect_Make_543f70(&effect, tick, sx, sy, s.value); break;
         case Make::Moving:
-            S3RE_CALL(kMake6, MapEffect_Make_543930)(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
+            MapEffect_Make_543930(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
             break;
         case Make::Moving7:
-            S3RE_CALL(kMake7, MapEffect_Make_543e80)(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
+            MapEffect_Make_543e80(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
             break;
         }
-        add(table, nullptr, &effect);
+        table->Add(&effect);
     }
 }
 
-using SpawnSpellFn = decltype(&CGameData_SpawnSpellEffects);
-S3RE_HOOK(0x005474e0, CGameData_SpawnSpellEffects, SpawnSpellFn, Original_CGameData_SpawnSpellEffects,
-          CGameData_SpawnSpellEffects);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kWorld = sizeof(CGameData);
-
-
-void SetUpEffectTable(test::Context& ctx, test::WorldPair& worlds) {
-    worlds.Both([&](CGameData* w) {
-        std::memset(&w->map_effects, 0, sizeof(w->map_effects));
-        w->map_effects.blocks_x = 30;
-        w->map_effects.blocks_y = 30;
-    });
-    const auto used = static_cast<std::int32_t>(ctx.rng().Below(60));
-    worlds.Both([&](CGameData* w) { w->map_effects.slots_used = used; });
-    for (std::int32_t slot = 1; slot <= used; ++slot) {
-        const U start = ctx.rng().Chance(1, 4) ? 0 : 1 + ctx.rng().Below(1000);
-        worlds.Both([&](CGameData* w) { w->map_effects.records[slot].start_tick = start; });
-    }
-}
-
-void Compare(test::Context& ctx, SpawnSpellFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kWorld);
-    const U savedTick = g_gameTick;
-    for (int i = 0; i < cases; ++i) {
-        const U size = 32 + ctx.rng().Below(353);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        SetUpEffectTable(ctx, worlds);
-        g_gameTick = ctx.rng().Next32();
-        const auto x = static_cast<std::int32_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(size + 4));
-        const auto y = static_cast<std::int32_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(size + 4));
-        const U spell = ctx.rng().Chance(1, 16) ? ctx.rng().Next32() : ctx.rng().Below(34);
-        const U a1 = ctx.rng().Next32();
-        const U a4 = ctx.rng().Next32();
-        Original_CGameData_SpawnSpellEffects(worlds.original(), nullptr, a1, x, y, a4, spell);
-        candidate(worlds.ours(), nullptr, a1, x, y, a4, spell);
-        if (!worlds.CheckpointIgnoringEffectPadding(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: (%d, %d) spell %u", i, x, y, spell);
-            break;
-        }
-    }
-    g_gameTick = savedTick;
-}
-
-// Wrong: HalveResources shows AddFish's effects.
-void __fastcall WrongSpawnSpellEffects(CGameData* world, void*, U a1, std::int32_t x, std::int32_t y, U a4, U spell) {
-    if (spell == Value(Spell::HalveResources)) {
-        CGameData_SpawnSpellEffects(world, nullptr, a1, x, y, a4, Value(Spell::AddFish));
-        return;
-    }
-    CGameData_SpawnSpellEffects(world, nullptr, a1, x, y, a4, spell);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_SpawnSpellEffects_MatchesOriginal) {
-    Compare(ctx, &CGameData_SpawnSpellEffects, 400);
-}
-
-S3RE_TEST(CGameData_SpawnSpellEffects_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongSpawnSpellEffects, 400);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x005474e0, CGameData::SpawnSpellEffects);
 
 }  // namespace s3re::game

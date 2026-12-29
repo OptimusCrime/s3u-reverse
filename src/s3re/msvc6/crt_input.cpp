@@ -33,10 +33,9 @@
 
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
-#include "test/difftest.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -45,13 +44,13 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h; the host's C
+// Our replacements called here (the host's C
 // runtime functions in msvc6/host_crt_*.cpp, isspace in msvc6/crt_misc.cpp).
-std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
-std::int32_t __cdecl Crt_isspace(std::int32_t c);
-std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file);
-std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count);
+std::int32_t HostCrt_Isctype(std::int32_t c, std::int32_t mask);
+std::int32_t Crt_isspace(std::int32_t c);
+std::int32_t HostCrt_Filbuf(Msvc6File* file);
+std::int32_t HostCrt_UngetcLocked(std::int32_t character, Msvc6File* file);
+std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text, std::uint32_t count);
 
 namespace {
 
@@ -69,11 +68,11 @@ constexpr std::size_t kFloatTextSize = 352;
 constexpr char kStringSet[] = " \t-\r]";
 constexpr char kCharSet[] = "]";
 
-const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
-const auto CrtIsSpace = S3RE_CALL(0x0061f84c, Crt_isspace);      // isspace
-const auto CrtFilbuf = S3RE_CALL(0x0062839f, HostCrt_Filbuf);              // _filbuf
-const auto CrtUngetcLocked = S3RE_CALL(0x0062c1af, HostCrt_UngetcLocked);  // _ungetc_lk
-const auto CrtMbtowc = S3RE_CALL(0x00620677, HostCrt_Mbtowc);              // mbtowc
+const auto CrtIsCtype = &HostCrt_Isctype;  // _isctype
+const auto CrtIsSpace = &Crt_isspace;      // isspace
+const auto CrtFilbuf = &HostCrt_Filbuf;              // _filbuf
+const auto CrtUngetcLocked = &HostCrt_UngetcLocked;  // _ungetc_lk
+const auto CrtMbtowc = &HostCrt_Mbtowc;              // mbtowc
 
 // A character of the format as the original compares it: 0..255.
 constexpr std::uint8_t Unsigned(char c) { return static_cast<std::uint8_t>(c); }
@@ -92,36 +91,31 @@ bool IsLeadByte(std::int32_t c) {
 
 }  // namespace
 
-std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c);
-std::int32_t __cdecl Crt_InputInc(Msvc6File* stream);
-void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
-std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);
+std::int32_t Crt_InputHexToDec(std::int32_t c);
+std::int32_t Crt_InputInc(Msvc6File* stream);
+void Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
+std::int32_t Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
+std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist);
 
-using HexToDecFn = decltype(&Crt_InputHexToDec);
-S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
-using IncFn = decltype(&Crt_InputInc);
-S3RE_HOOK(0x00629a6d, Crt_InputInc, IncFn, Original_Crt_InputInc, Crt_InputInc);
-using UnIncFn = decltype(&Crt_InputUnInc);
-S3RE_HOOK(0x00629a87, Crt_InputUnInc, UnIncFn, Original_Crt_InputUnInc, Crt_InputUnInc);
-using WhiteOutFn = decltype(&Crt_InputWhiteOut);
-S3RE_HOOK(0x00629a9e, Crt_InputWhiteOut, WhiteOutFn, Original_Crt_InputWhiteOut, Crt_InputWhiteOut);
-using InputFn = decltype(&Crt_Input);
-S3RE_HOOK(0x00629011, Crt_Input, InputFn, Original_Crt_Input, Crt_Input);
+S3RE_FUNCTION(0x00629a36, Crt_InputHexToDec);
+S3RE_FUNCTION(0x00629a6d, Crt_InputInc);
+S3RE_FUNCTION(0x00629a87, Crt_InputUnInc);
+S3RE_FUNCTION(0x00629a9e, Crt_InputWhiteOut);
+S3RE_FUNCTION(0x00629011, Crt_Input);
 
 namespace {
 
 // The helpers through their S3.EXE addresses, as _input calls them.
-const auto HexToDec = S3RE_CALL(0x00629a36, Crt_InputHexToDec);
-const auto Inc = S3RE_CALL(0x00629a6d, Crt_InputInc);
-const auto UnInc = S3RE_CALL(0x00629a87, Crt_InputUnInc);
-const auto WhiteOut = S3RE_CALL(0x00629a9e, Crt_InputWhiteOut);
+const auto HexToDec = &Crt_InputHexToDec;
+const auto Inc = &Crt_InputInc;
+const auto UnInc = &Crt_InputUnInc;
+const auto WhiteOut = &Crt_InputWhiteOut;
 
 }  // namespace
 
 // Purpose: Turns a hex digit into the character whose distance from '0' is
 // its value (scanf's %x).
-std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c) {
+std::int32_t Crt_InputHexToDec(std::int32_t c) {
     if (CharIs(c, kDigit) != 0) {
         return c;
     }
@@ -129,7 +123,7 @@ std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c) {
 }
 
 // Purpose: Reads the next character of scanf's input (getc).
-std::int32_t __cdecl Crt_InputInc(Msvc6File* stream) {
+std::int32_t Crt_InputInc(Msvc6File* stream) {
     if (--stream->cnt >= 0) {
         return static_cast<std::uint8_t>(*stream->ptr++);
     }
@@ -137,7 +131,7 @@ std::int32_t __cdecl Crt_InputInc(Msvc6File* stream) {
 }
 
 // Purpose: Puts a character scanf read too far back into its input.
-void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
+void Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
     if (c != kEof) {
         CrtUngetcLocked(c, stream);
     }
@@ -145,7 +139,7 @@ void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream) {
 
 // Purpose: Skips white space in scanf's input, counting the characters
 // read; returns the first other character.
-std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream) {
+std::int32_t Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream) {
     std::int32_t c;
     do {
         ++*counter;
@@ -156,7 +150,7 @@ std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream)
 
 // Purpose: The scanf engine: reads fields from a stream by a format and
 // stores them through the argument list (sscanf; the credits text's tags).
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist) {
+std::int32_t Crt_Input(Msvc6File* stream, const char* format, ArgumentList arglist) {
     std::int32_t charCount = 0;  // characters read so far (%n)
     std::int32_t count = 0;      // fields stored
     std::int8_t match = 0;       // conversions and literals matched (a byte, as in the original)
@@ -619,255 +613,5 @@ finish:
     }
     return count;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random formats (literals with white space, every conversion with
-// '*', widths including 0, the sizes h l w L I64 F N, sets with ranges, '^'
-// and a leading ']', unknown conversions, "%%") over random texts made for
-// them (numbers with signs and 0x / 0 prefixes, floating point with
-// exponents, words, separators), read from a string FILE as sscanf makes
-// it. Each conversion stores into its own slot of an output area. Compared:
-// the result, the FILE (pointer, count, flags) and the whole output area.
-// The helpers: random characters and FILE states.
-//
-// Not in-process (the original reads an uninitialized local there; the
-// emulator's zeroed stack gives 0 as ours): an empty format, and a %n before
-// anything was read.
-
-namespace {
-
-struct InputOps {
-    InputFn input;
-    HexToDecFn hexToDec;
-    IncFn inc;
-    UnIncFn unInc;
-    WhiteOutFn whiteOut;
-};
-
-const InputOps kOurInput{&Crt_Input, &Crt_InputHexToDec, &Crt_InputInc, &Crt_InputUnInc, &Crt_InputWhiteOut};
-
-InputOps OriginalInput() {
-    return {Original_Crt_Input, Original_Crt_InputHexToDec, Original_Crt_InputInc, Original_Crt_InputUnInc,
-            Original_Crt_InputWhiteOut};
-}
-
-constexpr std::int32_t kStringStream = 0x49;  // _IOREAD | _IOMYBUF | _IOSTRG, as sscanf's
-constexpr int kSlots = 12;
-constexpr int kSlotSize = 64;
-
-struct InputCase {
-    char format[200];
-    char text[200];
-    std::int32_t length = 0;  // the FILE's count
-};
-
-void Append(char* out, std::size_t& pos, const char* text) {
-    while (*text != 0) {
-        out[pos++] = *text++;
-    }
-}
-
-void AppendRandomText(test::Rng& rng, char* out, std::size_t& pos, const char* alphabet, int maxLength) {
-    const std::size_t size = std::strlen(alphabet);
-    const int length = static_cast<int>(rng.Below(static_cast<std::uint32_t>(maxLength + 1)));
-    for (int i = 0; i < length; ++i) {
-        out[pos++] = alphabet[rng.Below(static_cast<std::uint32_t>(size))];
-    }
-}
-
-void BuildInputCase(test::Rng& rng, InputCase& c) {
-    static const char* const kConversions[] = {"d", "i", "u", "o", "x", "X", "p", "n", "c", "s", "e", "f",
-                                               "g", "E", "G", "[", "%", "k", "C", "S", "D"};
-    static const char* const kSizes[] = {"", "", "", "", "h", "l", "w", "L", "I64", "I6", "F", "N", "hh", "ll"};
-    static const char* const kSets[] = {"a-z]", "^,]", "]a-]", "^ \t]", "0-9a-f]", "z-a]", "-ab-]", "^]]", "x]"};
-    static const char* const kNumbers[] = {"0", "-0", "+7", "0x1F", "0X", "0x", "017", "089", "-12345678901",
-                                           "4294967295", "ffff", "-x1", "+", "-", "1e5", "-2.5e-3", ".5", "1.",
-                                           "3.25E+2", "1e", "e5", "12abc", "0xg"};
-    std::size_t f = 0;
-    std::size_t t = 0;
-    bool readSomething = false;
-    const int parts = 1 + static_cast<int>(rng.Below(5));  // at most 5 targets (kSlots)
-    for (int part = 0; part < parts && f + 30 < sizeof(c.format) && t + 40 < sizeof(c.text); ++part) {
-        // Literal text and white space (a case-sensitive match), sometimes
-        // differing from the input.
-        if (rng.Chance(1, 3)) {
-            const char literal = "q,;: \t"[rng.Below(6)];
-            c.format[f++] = literal;
-            c.text[t++] = rng.Chance(1, 8) ? 'z' : literal;
-            readSomething |= literal != ' ' && literal != '\t';  // white space doesn't set the last character
-        }
-        if (rng.Chance(1, 4)) {
-            AppendRandomText(rng, c.text, t, " \t\n", 3);
-        }
-        const char* conversion = kConversions[rng.Below(21)];
-        const bool isN = conversion[0] == 'n';
-        if (isN && !readSomething) {
-            c.format[f++] = 'q';  // the original's last character would be uninitialized
-            c.text[t++] = 'q';
-            readSomething = true;
-        }
-        c.format[f++] = '%';
-        const bool suppress = rng.Chance(1, 6);
-        if (suppress) {
-            c.format[f++] = '*';
-        }
-        if (rng.Chance(1, 3)) {
-            const std::uint32_t width = rng.Chance(1, 8) ? 0 : 1 + rng.Below(rng.Chance(1, 2) ? 4 : 400);
-            char digits[12];
-            int n = 0;
-            std::uint32_t w = width;
-            do {
-                digits[n++] = static_cast<char>('0' + w % 10);
-                w /= 10;
-            } while (w != 0);
-            while (n > 0) {
-                c.format[f++] = digits[--n];
-            }
-        }
-        Append(c.format, f, kSizes[rng.Below(14)]);
-        Append(c.format, f, conversion);
-        if (conversion[0] == '[') {
-            Append(c.format, f, kSets[rng.Below(9)]);
-        }
-        // The input for it.
-        if (rng.Chance(3, 4)) {
-            Append(c.text, t, kNumbers[rng.Below(23)]);
-        }
-        AppendRandomText(rng, c.text, t, "0123456789abcdefxX+-.eE ,;:%kq\xe4\xff", 8);
-        readSomething |= !isN;
-    }
-    c.format[f] = 0;
-    c.text[t] = 0;
-    c.length = static_cast<std::int32_t>(t);
-    if (rng.Chance(1, 6)) {
-        c.length = static_cast<std::int32_t>(rng.Below(static_cast<std::uint32_t>(t) + 1));
-    }
-}
-
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-bool CompareInputCase(test::Context& ctx, const InputOps& ours, const InputCase& c) {
-    const InputOps original = OriginalInput();
-    static std::uint8_t areaA[kSlots * kSlotSize + 16];
-    static std::uint8_t areaB[kSlots * kSlotSize + 16];
-    std::memset(areaA, 0x5a, sizeof(areaA));
-    std::memset(areaB, 0x5a, sizeof(areaB));
-    std::uint32_t argsA[kSlots];
-    std::uint32_t argsB[kSlots];
-    for (int k = 0; k < kSlots; ++k) {
-        argsA[k] = AddressOf(areaA + kSlotSize * k);
-        argsB[k] = AddressOf(areaB + kSlotSize * k);
-    }
-    char textA[sizeof(c.text)];
-    char textB[sizeof(c.text)];
-    std::memcpy(textA, c.text, sizeof(textA));
-    std::memcpy(textB, c.text, sizeof(textB));
-    Msvc6File a{};
-    a.ptr = textA;
-    a.base = textA;
-    a.cnt = c.length;
-    a.flag = kStringStream;
-    Msvc6File b = a;
-    b.ptr = textB;
-    b.base = textB;
-    const std::int32_t resultA = original.input(&a, c.format, reinterpret_cast<char*>(argsA));
-    const std::int32_t resultB = ours.input(&b, c.format, reinterpret_cast<char*>(argsB));
-    bool same = S3RE_EXPECT_EQ(resultA, resultB);
-    same &= S3RE_EXPECT_EQ(a.cnt, b.cnt) && S3RE_EXPECT_EQ(a.ptr - textA, b.ptr - textB) &&
-            S3RE_EXPECT_EQ(a.flag, b.flag);
-    same &= S3RE_EXPECT_MEM_EQ(areaA, areaB, sizeof(areaA));
-    same &= S3RE_EXPECT_MEM_EQ(textA, textB, sizeof(textA));
-    if (!same) {
-        ctx.Fail(__FILE__, __LINE__, "format \"%s\" text \"%s\" (%d)", c.format, c.text, c.length);
-    }
-    return same;
-}
-
-bool CompareHelpers(test::Context& ctx, const InputOps& ours) {
-    const InputOps original = OriginalInput();
-    test::Rng& rng = ctx.rng();
-    bool same = true;
-    const std::int32_t c = static_cast<std::int32_t>(rng.Below(300)) - 20;
-    same &= S3RE_EXPECT_EQ(original.hexToDec(c), ours.hexToDec(c));
-    char textA[32];
-    char textB[32];
-    const char alphabet[] = " \t\n\v0aZ\xe4\xff";
-    for (char& ch : textA) {
-        ch = alphabet[rng.Below(sizeof(alphabet) - 1)];
-    }
-    std::memcpy(textB, textA, sizeof(textA));
-    Msvc6File a{};
-    a.base = textA;
-    a.ptr = textA + rng.Below(8);
-    a.cnt = static_cast<std::int32_t>(rng.Below(20)) - 2;
-    a.flag = kStringStream;
-    Msvc6File b = a;
-    b.base = textB;
-    b.ptr = textB + (a.ptr - textA);
-    std::int32_t counterA = static_cast<std::int32_t>(rng.Below(50));
-    std::int32_t counterB = counterA;
-    for (int k = 0; k < 6; ++k) {
-        switch (rng.Below(3)) {
-        case 0:
-            same &= S3RE_EXPECT_EQ(original.inc(&a), ours.inc(&b));
-            break;
-        case 1: {
-            const std::int32_t back = rng.Chance(1, 4) ? kEof : static_cast<std::int32_t>(rng.Below(256));
-            original.unInc(back, &a);
-            ours.unInc(back, &b);
-            break;
-        }
-        default:
-            same &= S3RE_EXPECT_EQ(original.whiteOut(&counterA, &a), ours.whiteOut(&counterB, &b));
-            break;
-        }
-    }
-    same &= S3RE_EXPECT_EQ(counterA, counterB) && S3RE_EXPECT_EQ(a.cnt, b.cnt) &&
-            S3RE_EXPECT_EQ(a.ptr - textA, b.ptr - textB) && S3RE_EXPECT_EQ(a.flag, b.flag) &&
-            S3RE_EXPECT_MEM_EQ(textA, textB, sizeof(textA));
-    if (!same) {
-        ctx.Fail(__FILE__, __LINE__, "helpers");
-    }
-    return same;
-}
-
-void CompareInput(test::Context& ctx, const InputOps& ours, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        InputCase c;
-        BuildInputCase(ctx.rng(), c);
-        if (!CompareInputCase(ctx, ours, c) || !CompareHelpers(ctx, ours)) {
-            return;
-        }
-    }
-}
-
-// Deliberately wrong: a width digit counts one less.
-std::int32_t __cdecl WrongCrtInput(Msvc6File* stream, const char* format, ArgumentList arglist) {
-    char copy[256];
-    std::size_t n = 0;
-    for (const char* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {
-        copy[n++] = (*p >= '2' && *p <= '9') ? static_cast<char>(*p - 1) : *p;
-    }
-    copy[n] = 0;
-    return Crt_Input(stream, copy, arglist);
-}
-
-}  // namespace
-
-S3RE_TEST(CrtInput_MatchOriginal) {
-    CompareInput(ctx, kOurInput, 20000);
-}
-
-S3RE_TEST(CrtInput_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 0x5E240013, true);
-    InputOps wrong = kOurInput;
-    wrong.input = &WrongCrtInput;
-    CompareInput(probe, wrong, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

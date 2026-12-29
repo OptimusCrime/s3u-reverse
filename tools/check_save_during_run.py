@@ -18,7 +18,7 @@ Usage: python tools/check_save_during_run.py [--from SAVE | --random-map SIZE,SY
    slots' captions (ReadSaveSlotInfo), the multiplayer save "Multi\\temp.mps"
    committed to "Multi\\<GUID>.mps" (CommitMultiplayerSave), a second one
    discarded (DiscardMultiplayerTempSave). The files go to
-   build/x86/bin/<build>/save-during-run/<run>/ (g_gameFolder redirected for
+   <our program's folder>/save-during-run/<run>/ (g_gameFolder redirected for
    the calls), never to the game's Save folder.
 2. The traces must be identical, the "save-at:" results equal (the slot
    captions' dates are the save time and left out), and the saved files
@@ -99,8 +99,8 @@ def main():
     parser.add_argument("--ticks", type=int, default=300)
     parser.add_argument("--load-ticks", type=int, default=300)
     parser.add_argument("--original-twice", action="store_true")
-    parser.add_argument("--build", default="Debug")
-    parser.add_argument("--host", action="store_true",
+    parser.add_argument("--build", default="x64/Release")
+    parser.add_argument("--host", action="store_true", default=True,
                         help="our runs in s3re_host.exe (s3re_launcher --host); no coverage log")
     parser.add_argument("--no-coverage-log", action="store_true")
     args = parser.parse_args()
@@ -136,7 +136,7 @@ def main():
         # 1. Play and save.
         traces, logs, folders = [], [], []
         for label, mode in runs:
-            # The direct build (--build x86-direct/...) can't run the original.
+            # Our program can't run the original.
             (launcher, run_dir) = build_dirs.launchers(args.build)[1 if "--original" in mode else 0]
             folder = os.path.join(work, f"{game}-{label}")
             shutil.rmtree(folder, ignore_errors=True)

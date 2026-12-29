@@ -5,7 +5,7 @@
 //
 // At the first logic step that ends with g_gameTick >= <tick> (counted from
 // the savegame's start tick with --load-save, as --exit-after-ticks; on the logic
-// thread, after the step, in original mode too) the tooling does what the
+// thread, after the step) the tooling does what the
 // save menu of ProcessEvents (events_message_menus.cpp) and the multiplayer
 // save commands do, calling the game's functions at their S3.EXE addresses
 // (so ours in ours mode, the original's with --original):
@@ -59,13 +59,6 @@ namespace {
 using U = std::uint32_t;
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSaveGameToSlot = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);              // (multiplayer, slot) -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kReadSaveSlotInfo = S3RE_CODE(0x0050b670, CLogicThread_ReadSaveSlotInfo);            // (slot, unused, label, race, date) -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kCommitMultiplayerSave = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);       // () -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kDiscardMultiplayerTempSave = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);  // () -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kStringFromChars = S3RE_CODE(0x00401a10, String_FromChars);             // std::string(const char*, n)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);               // ~std::string
-
 constexpr U kSinglePlayer = 0;
 constexpr U kMultiplayer = 1;
 constexpr U kSaveSlot = 3;
@@ -98,13 +91,13 @@ std::string SaveFolder() {
 bool g_done = false;  // only touched by the logic thread
 
 void MakeString(String* self, const char* text) {
-    using Fn = String*(__fastcall*)(String*, void*, const char*, U);
-    reinterpret_cast<Fn>(kStringFromChars)(self, nullptr, text, static_cast<U>(std::strlen(text)));
+    using Fn = String* (*)(String*, const char*, U);
+    self->FromChars(text, static_cast<U>(std::strlen(text)));
 }
 
 void DestroyString(String* self) {
-    using Fn = void(__fastcall*)(String*, void*);
-    reinterpret_cast<Fn>(kStringDestroy)(self, nullptr);
+    using Fn = void (*)(String*);
+    self->Destroy();
 }
 
 const char* Text(const String& s) {
@@ -115,18 +108,18 @@ const char* Text(const String& s) {
 class RedirectedGameFolder {
 public:
     explicit RedirectedGameFolder(const std::string& folder) {
-        std::memcpy(&saved_, &game::g_gameFolder.get(), sizeof(saved_));
+        saved_ = std::move(game::g_gameFolder.get());
         MakeString(&game::g_gameFolder.get(), folder.c_str());
     }
     ~RedirectedGameFolder() {
         DestroyString(&game::g_gameFolder.get());
-        std::memcpy(&game::g_gameFolder.get(), &saved_, sizeof(saved_));
+        game::g_gameFolder.get() = std::move(saved_);
     }
     RedirectedGameFolder(const RedirectedGameFolder&) = delete;
     RedirectedGameFolder& operator=(const RedirectedGameFolder&) = delete;
 
 private:
-    String saved_{};
+    String saved_;
 };
 
 U Low8(U value) {
@@ -134,23 +127,18 @@ U Low8(U value) {
 }
 
 U SaveToSlot(game::CLogicThread* self, U multiplayer, U slot) {
-    using Fn = U(__fastcall*)(game::CLogicThread*, void*, U, U);
-    return Low8(reinterpret_cast<Fn>(kSaveGameToSlot)(self, nullptr, multiplayer, slot));
-}
-
-U CallNoArgs(game::CLogicThread* self, std::uintptr_t address) {
-    using Fn = U(__fastcall*)(game::CLogicThread*, void*);
-    return Low8(reinterpret_cast<Fn>(address)(self, nullptr));
+    using Fn = U (*)(game::CLogicThread*, U, U);
+    return Low8(self->SaveGameToSlot(multiplayer, slot));
 }
 
 void LogSlotInfos(game::CLogicThread* self) {
-    using Fn = U(__fastcall*)(game::CLogicThread*, void*, U, U, String*, String*, String*);
+    using Fn = U (*)(game::CLogicThread*, U, U, String*, String*, String*);
     for (U slot = 1; slot <= kSlots; ++slot) {
         String label{}, race{}, date{};
         MakeString(&label, "");
         MakeString(&race, "");
         MakeString(&date, "");
-        const U valid = Low8(reinterpret_cast<Fn>(kReadSaveSlotInfo)(self, nullptr, slot, 0, &label, &race, &date));
+        const U valid = Low8(self->ReadSaveSlotInfo(slot, 0, &label, &race, &date));
         S3RE_LOG("save-at: slot %u: valid %u, label \"%s\", race \"%s\", date \"%s\"", slot, valid, Text(label),
                  Text(race), Text(date));
         DestroyString(&date);
@@ -191,10 +179,10 @@ void SaveIfDue(game::CLogicThread* self) {
     S3RE_LOG("save-at: SaveGameToSlot(single player, slot %u) = %u", kSaveSlot, saved);
     LogSlotInfos(self);
     const U multi = SaveToSlot(self, kMultiplayer, 0);
-    const U committed = CallNoArgs(self, kCommitMultiplayerSave);
+    const U committed = Low8(self->CommitMultiplayerSave());
     S3RE_LOG("save-at: SaveGameToSlot(multiplayer) = %u, CommitMultiplayerSave = %u", multi, committed);
     const U multi2 = SaveToSlot(self, kMultiplayer, 0);
-    const U discarded = CallNoArgs(self, kDiscardMultiplayerTempSave);
+    const U discarded = Low8(self->DiscardMultiplayerTempSave());
     S3RE_LOG("save-at: SaveGameToSlot(multiplayer) = %u, DiscardMultiplayerTempSave = %u", multi2, discarded);
     S3RE_LOG("save-at: done");
 }

@@ -29,6 +29,7 @@
 // The characters are pushed as the low word of EDX (its high word is left
 // over in the original; TypeChatKey reads the word); ours zero-extended.
 
+#include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -37,88 +38,27 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/wstring.h"
-#include "test/difftest.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-// msvc6/crt_misc.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);
-// msvc6/wstring.cpp
-void __fastcall WString_Destroy(WString* self, void* edx);
-}  // namespace s3re::msvc6
+#include <string>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/win32_locks.cpp
-// net/menu_shared_data.cpp
-// net/net_player_setup_chat.cpp
-// ui/game_settings_access.cpp
-// ui/game_settings_players.cpp
-// ui/ui_edit_setters.cpp
-// ui/ui_list_selection.cpp
-// ui/ui_text_getters.cpp
 
 namespace {
 
 using msvc6::WString;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kWDestroy = 0x00409a50;         // std::wstring::~wstring
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;           // wcslen (cdecl)
-
 constexpr std::uint32_t kNetStateLaunch = 4;
 constexpr std::uint32_t kNetStateLaunchReady = 5;
 constexpr std::uint32_t kKeyClear = 0;
 constexpr std::uint32_t kKeyBackspace = 8;
-constexpr std::uint8_t kFrozen = 0xff;
-
-struct Frame {
-    WString typed;  // +0x04
-    WString line;   // +0x14
-    WString temp;   // +0x24
-    framework::CLock lock{};
-};
-
-void UnwindFrame(Frame& frame, int state) {
-    // Map (funcinfo of 0x48d620): 0 typed, 1 line, 2..4 the temporary, each
-    // ~wstring 0x409a50; 2..4 -> 1 -> 0 -> -1.
-    if (state >= 2) {
-        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.temp, nullptr);
-        state = 1;
-    }
-    if (state >= 1) {
-        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.line, nullptr);
-    }
-    if (state >= 0) {
-        S3RE_CALL(kWDestroy, msvc6::WString_Destroy)(&frame.typed, nullptr);
-    }
-}
-
-// The inlined release of a wide string's buffer (fields left as they are).
-void ReleaseInline(const WString& s) {
-    if (s.ptr == nullptr) {
-        return;
-    }
-    std::uint8_t& count = s.ReferenceCount();
-    if (count != 0 && count != kFrozen) {
-        --count;
-    } else {
-        msvc6::GameOperatorDelete(s.Block());
-    }
-}
 
 DirkPlayer* LocalSetup() {
     const std::uint32_t id = g_gameSettings.get().LocalPlayerId();
@@ -130,248 +70,49 @@ void TypeKey(std::uint32_t key) {
     setup->TypeChatKey(key);
 }
 
-const char16_t* TextOrEmpty(const WString& s) {
-    return s.ptr != nullptr ? s.ptr : &g_wstringNullBuffer.get()[0];
+bool SameText(const WString& a, const WString& b) {
+    return a.len == b.len && std::char_traits<char16_t>::compare(a.ptr, b.ptr, a.len) == 0;
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
-                                                      std::uint32_t row, std::uint32_t cell);
-using ChatCellFn = decltype(&CGameLaunchDialog_OnChatCell);
-
-S3RE_HOOK(0x0048d620, CGameLaunchDialog_OnChatCell, ChatCellFn, Original_CGameLaunchDialog_OnChatCell,
-          CGameLaunchDialog_OnChatCell);
+S3RE_METHOD(0x0048d620, CGameLaunchDialog::OnChatCell);
 
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of
 // the local player and puts the resulting chat line back into the cell.
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void*, std::uintptr_t,
-                                                      std::uint32_t row, std::uint32_t cell) {
-    Frame frame;
-    std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
-    volatile int state = -1;
-    S3RE_TRY {
-        const auto allocator = static_cast<std::uint8_t>(cell);
-        frame.typed.allocator = allocator;
-        frame.typed.Tidy(0);
-        frame.line.allocator = allocator;
-        state = 0;
-        frame.line.Tidy(0);
-        state = 1;
-        if (static_cast<std::uint8_t>(
-                g_gameSettings.get().FirstSetupHasParty()) == 0) {
-            state = 0;
-            frame.line.Tidy(1);
-            state = -1;
-            frame.typed.Tidy(1);
-            S3RE_LEAVE;
+std::uint32_t CGameLaunchDialog::OnChatCell(ui::CScreenElement*, std::uint32_t row, std::uint32_t cell) {
+    if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
+        return 0;
+    }
+    std::uint32_t netState = 0;
+    {
+        const GameLock locked(shared->GetLock());
+        netState = static_cast<std::uint32_t>(shared->net_state);
+    }
+    if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
+        return 0;
+    }
+    auto* const edit = player_list.GetCellEdit(row, cell);
+    WString typed;
+    edit->GetTextW(&typed);
+    WString line;
+    LocalSetup()->ChatLine(&line);
+    if (SameText(line, typed)) {
+        return 0;
+    }
+    if (SameText(typed, WString(&g_setupWideText.get()[0]))) {
+        TypeKey(kKeyClear);
+    } else if (typed.len > line.len) {
+        for (std::uint32_t i = line.len; i < typed.len; ++i) {
+            TypeKey(typed.ptr[i]);
         }
-        frame.lock.Lock(self->shared->GetLock());
-        const std::uint32_t netState = static_cast<std::uint32_t>(self->shared->net_state);
-        frame.lock.Unlock();
-        if (netState == kNetStateLaunch || netState == kNetStateLaunchReady) {
-            // 0x48d6e4: what the cell holds and the chat line.
-            auto* edit = self->player_list.GetCellEdit(row, cell);
-            const auto* text = edit->GetTextW(&frame.temp);
-            state = 2;
-            frame.typed.AssignSubstr(text, 0, g_wstringNpos.get());
-            state = 1;
-            frame.temp.Tidy(1);
-            const auto* line = LocalSetup()->ChatLine(&frame.temp);
-            state = 3;
-            frame.line.AssignSubstr(line, 0, g_wstringNpos.get());
-            state = 1;
-            frame.temp.Tidy(1);
-
-            if (static_cast<std::uint32_t>(
-                    static_cast<msvc6::WString*>(&frame.line)
-                        ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
-                // 0x48d7a0: the difference as keys.
-                const char16_t* clearText = &g_setupWideText.get()[0];
-                const auto clearLength = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(clearText));
-                if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
-                                                   ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
-                    TypeKey(kKeyClear);
-                } else if (frame.typed.len > frame.line.len) {
-                    for (std::uint32_t i = frame.line.len; i < frame.typed.len; ++i) {
-                        const char16_t* at = &g_wstringNullBuffer.get()[0];
-                        if (frame.typed.ptr != nullptr) {
-                            const std::uint8_t count = frame.typed.ReferenceCount();
-                            if (count != 0 && count != kFrozen) {
-                                frame.typed.Grow(frame.typed.len, 0);
-                            }
-                            if (frame.typed.ptr != nullptr) {
-                                frame.typed.ReferenceCount() = kFrozen;
-                            }
-                            at = frame.typed.ptr + i;
-                        }
-                        TypeKey(*at);
-                    }
-                } else {
-                    TypeKey(kKeyBackspace);
-                }
-                const auto* shown = LocalSetup()->ChatLine(&frame.temp);
-                state = 4;
-                edit->SetTextW(shown);
-                ReleaseInline(frame.temp);
-            }
-        }
-        // 0x48d8ab
-        ReleaseInline(frame.line);
-        frame.line.ptr = nullptr;
-        frame.line.len = 0;
-        frame.line.res = 0;
-        ReleaseInline(frame.typed);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            UnwindFrame(frame, state);
-        }
-    } S3RE_END;
+    } else {
+        TypeKey(kKeyBackspace);
+    }
+    LocalSetup()->ChatLine(&line);
+    edit->SetTextW(&line);
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog and the
-// shared data in the scene; the callees outside the wide strings are
-// recording stubs; GetTextW and ChatLine build random short wide texts
-// (over two letters, so that one is often a prefix of the other) on the
-// fake heap; TypeChatKey logs the low word of its key. One case in four
-// makes the n-th stub throw.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSharedNetState = 0x08;
-
-constexpr std::size_t kSharedData = 0xc4;
-
-constexpr std::uintptr_t kTypeChatKey = 0x0049f750;      // Dirk::CPlayer::TypeChatKey
-
-constexpr std::uintptr_t kChatLine = 0x0049f620;         // Dirk::CPlayer::ChatLine
-
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;  // GameSettings::PlayerSetupById
-
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;    // GameSettings::LocalPlayerId
-
-constexpr std::uintptr_t kSetTextW = 0x00418d40;         // CEditControl::SetTextW
-
-constexpr std::uintptr_t kGetTextW = 0x00418bc0;         // CEditControl::GetTextW
-
-constexpr std::uintptr_t kGetCellEdit = 0x00424eb0;      // CListView::GetCellEdit
-
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;      // Win32::CLock::~CLock
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;    // Win32::CLock::CLock
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;          // CMenuSharedData::GetLock
-
-constexpr std::uintptr_t kFirstSetupHasParty = 0x00431900;  // GameSettings::FirstSetupHasParty
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kShared = 0x1000;
-
-void MakeWide(msvc6::WString* at) {
-    test::Rng& rng = scene::Current().rng;
-    char16_t text[8] = {};
-    const std::uint32_t length = rng.Below(6);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        text[i] = static_cast<char16_t>('a' + rng.Below(2));
-    }
-    const std::uint8_t allocator = 0;
-    msvc6::WString_FromWcs(at, nullptr, text, &allocator);
-}
-
-std::uint32_t __fastcall TypeChatKeyStub(std::uint32_t self, void*, std::uint32_t key) {
-    const std::uint32_t values[1] = {key & 0xffff};
-    return dt::LogCall(static_cast<std::uint32_t>(kTypeChatKey), self, values, 1);
-}
-
-void Compare(test::Context& ctx, ChatCellFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kFirstSetupHasParty, 0>()
-        .This<kGetLock, 0>()
-        .This<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kGetCellEdit, 2>()
-        .This<kGetTextW, 1>()
-        .This<kSetTextW, 1>()
-        .This<kLocalPlayerId, 0>()
-        .This<kPlayerSetupById, 1>()
-        .This<kChatLine, 1>()
-        .Custom(kTypeChatKey, reinterpret_cast<const void*>(&TypeChatKeyStub));
-    // SetTextW's text is ChatLine's result (its padding bytes are unwritten
-    // in the original): by address only.
-    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kGetTextW), 1u},
-                            {static_cast<std::uint32_t>(kChatLine), 1u},
-                            {static_cast<std::uint32_t>(kSetTextW), 1u}};
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kFirstSetupHasParty) {
-            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(7, 8) ? 1u : 0u);
-        } else if (id == kGetTextW || id == kChatLine) {
-            MakeWide(reinterpret_cast<WString*>(args[0]));
-            *eax = args[0];
-        }
-        return true;
-    };
-
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + kSharedData, scene::SceneAt(kShared));
-        scene::Put32(kShared + kSharedNetState, fill.Chance(4, 5) ? 4 + fill.Below(2) : fill.Below(8));
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CGameLaunchDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t column = fill.Next32();
-        const std::uint32_t row = fill.Below(20);
-        const std::uint32_t cell = fill.Next32();
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(20)) : -1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CGameLaunchDialog_OnChatCell(self, nullptr, column, row, cell);
-        });
-        const scene::Result b =
-            dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, column, row, cell); });
-        if (!scene::Same(ctx, a, b, 0, "OnChatCell", i)) {
-            dt::ReportLogDifference(ctx, a, b);
-            break;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-}
-
-// Wrong: the edit control of the next cell (and no extra stubs).
-std::uint32_t __fastcall WrongChatCell(CGameLaunchDialog* self, void* edx, std::uint32_t column, std::uint32_t row,
-                                       std::uint32_t cell) {
-    std::uint32_t result = 0;
-    {
-        dt::Stubs skip;
-        skip.Custom(kTypeChatKey, reinterpret_cast<const void*>(&TypeChatKeyStub));
-        result = CGameLaunchDialog_OnChatCell(self, edx, column, row, cell + 1);
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameLaunchChatCell_MatchOriginal) {
-    Compare(ctx, &CGameLaunchDialog_OnChatCell, 3000);
-}
-
-S3RE_TEST(GameLaunchChatCell_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<ChatCellFn>(&WrongChatCell), 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

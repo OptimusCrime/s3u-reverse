@@ -39,11 +39,6 @@
 // Status: +0x105 -> 6, +0x104 -> 7, +0x103 -> 5, +0x102 -> 3, +0x101 -> 2,
 // +0x106 -> 4, +0x107 -> 8, else the result (1 after message 0x14, else 0).
 //
-// Uninitialized bytes in the original: the strings' allocator bytes (all
-// copied from one stack byte), bytes 1 and 3 of message 0x1c, and the upper
-// bytes of three arguments (RemoteSetup's bools 17 and 18, TypeChatKey's
-// key: register leftovers): ours passes zeros there; the callees read only
-// the low byte / word (known difference).
 // Unwinding (EH map 0x676478, handler 0x63b2c7): the map name and its two
 // temporaries (_Tidy_free 0x401d20 while built or erased: states 0, 1, 2,
 // 4; ~string 0x401b60 during RemoteSetup: 3); ours: framework::UndoOnUnwind
@@ -58,15 +53,10 @@
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/error_hook.h"
-#include "msvc6/throw.h"
 #include "game/net/message_bytes.h"
 
 #include <cstddef>
@@ -74,20 +64,12 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_small.cpp
-void NoOp();                                             // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kEmptyHook = 0x0059f200;             // the library's empty error hook
-constexpr std::uintptr_t kFtpFlag = 0x004653c0;               // Menu_FtpByte8C (on the settings; AL)
 
 constexpr std::uint32_t kBufferBytes = 0x400;
 constexpr std::uint32_t kSendGuaranteed = 1;
@@ -147,9 +129,8 @@ constexpr std::size_t kSetupFlags = 0x139;   // bit 0 savegame, 1 amazons, 2 goo
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 // Purpose: An empty member function of the session, folded into NoOp
-// (0x59f200; S3RE_FOLDED, game/call.h). Does nothing.
-void __fastcall NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
-S3RE_FOLDED(0x0059f200, NoOp, NetSession_EmptyHook);
+// (0x59f200;. Does nothing.
+void NetSession_EmptyHook(const net::NetSession* /*self*/) {}
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,
@@ -163,35 +144,19 @@ std::uint32_t PlayerIdOf(const framework::CPlayer* from) {
 // 0x470f04..0x47120f: message 0x19.
 void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                      const std::uint8_t* message) {
-    GameDebugLog(texts::kNetReceivedGameSetup);
+    DebugLog(texts::kNetReceivedGameSetup);
     self->RememberRemotePlayer(from);
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
-    String name{};
-    msvc6::String_Tidy(&name, nullptr, 0);
-    framework::UndoOnUnwind(  // state 0
-        [&] {
-            String text{};
-            msvc6::String_Tidy(&text, nullptr, 0);
-            msvc6::String_AssignChars(&text, nullptr, setup->map_name,
-                                      static_cast<std::uint32_t>(std::strlen(setup->map_name)));
-            framework::UndoOnUnwind(  // state 1
-                [&] {
-                    String copy{};
-                    msvc6::String_Tidy(&copy, nullptr, 0);
-                    msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, kNone);
-                    framework::UndoOnUnwind(  // state 2
-                        [&] { msvc6::String_AssignSubstr(&name, nullptr, &copy, 0, kNone); },
-                        [&] { msvc6::String_TidyFree(&copy, nullptr); });
-                    msvc6::String_Tidy(&copy, nullptr, 1);
-                    // 0x470fcd: text's buffer released (_Tidy(true) inlined).
-                    if (text.ptr != nullptr) {
-                        msvc6::detail::Release(text.ptr);
-                    }
-                },
-                [&] { msvc6::String_TidyFree(&text, nullptr); });
-        },
-        [&] { msvc6::String_TidyFree(&name, nullptr); });
+    String name;
+    {
+        String text = setup->map_name;
+        String copy;
+        copy.String::AssignSubstr(&text, 0, kNone);
+        name.String::AssignSubstr(&copy, 0, kNone);
+        // 0x470fcd: text's buffer released (_Tidy(true) inlined).
+        text.TidyFree();
+    }
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that
@@ -201,21 +166,16 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     std::memcpy(&flagsDword, message + kSetupFlags, 4);
     const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
     std::uint32_t accepted = 0;
-    framework::UndoOnUnwind(  // state 3
-        [&] {
-            accepted = g_gameSettings->RemoteSetup(
-                setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-                (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name,
-                setup->map_checksum, startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
-                setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
-                setup->game_guid, setup->saved_tick, setup->saved_seed,
-                static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
-                static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
-        },
-        [&] { msvc6::String_Destroy(&name, nullptr); });
+    accepted = g_gameSettings->RemoteSetup(
+        setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
+        (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name,
+        setup->map_checksum, startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
+        setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
+        setup->game_guid, setup->saved_tick, setup->saved_seed,
+        static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
+        static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
     // State 4: the inline destructor's erase, _Tidy_free if it throws.
-    framework::UndoOnUnwind([&] { msvc6::String_Destroy(&name, nullptr); },
-                            [&] { msvc6::String_TidyFree(&name, nullptr); });
+    name.Destroy();
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;
@@ -228,7 +188,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
             g_gameSettings->IsSavegame()))) {
         return;
     }
-    GameDebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
+    DebugLog(texts::kNetRequestingNetId, g_gameSettings->LocalNetId());
     NetIdMessage request{{kMessageLoadGameInfo, 0, 8, 0}, 0};
     request.net_id = g_gameSettings->LocalNetId();
     Send(self, self->remote_player, kSendGuaranteed, &request, sizeof(request));
@@ -278,7 +238,7 @@ void UpdateWhileOpen(net::NetSession* self) {
         return;
     }
     if (Flag(g_gameSettings->IsHost()) && Flag(g_gameSettings->AreSlotInfosRequested())) {
-        GameDebugLog(texts::kNetSendSlotinfos);
+        DebugLog(texts::kNetSendSlotinfos);
         self->SendPlayerSetups(0);
     }
     if (self->closed != 0 ||
@@ -292,67 +252,63 @@ void UpdateWhileOpen(net::NetSession* self) {
 
 }  // namespace
 
-using ReceiveSetupMessageFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx);
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, void* edx);
-
-S3RE_HOOK(0x00470e10, CNetSession_ReceiveSetupMessage, decltype(&CNetSession_ReceiveSetupMessage),
-          Original_CNetSession_ReceiveSetupMessage, CNetSession_ReceiveSetupMessage);
+S3RE_METHOD(0x00470e10, net::NetSession::ReceiveSetupMessage);
 
 // Purpose: In the network game lobby, takes one message of the game setup
 // phase (setup, player lists, kicks, pings, chat keys) and reports to the
 // menu whether the setup is complete, refused or the player was thrown out.
-std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, void*) {
+std::uint32_t net::NetSession::ReceiveSetupMessage() {
     framework::CPlayer* sender = nullptr;
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
     const std::uint8_t received =
-        static_cast<framework::CGameLocalPlayer*>(self->local_player)->ReceiveFrom(message, &size, &sender);
+        static_cast<framework::CGameLocalPlayer*>(local_player)->ReceiveFrom(message, &size, &sender);
     framework::CPlayer* const from = sender;
     bool openUpdate = true;
     if (Flag(received)) {
         switch (message[0]) {
         case kMessageKillPlayer:
-            GameDebugLog(texts::kNetKillPlayerReceived);
-            self->killed = 1;
-            self->killed_reason0 = message[1] == 0 ? 1 : 0;
-            self->killed_reason2 = message[1] == 2 ? 1 : 0;
+            DebugLog(texts::kNetKillPlayerReceived);
+            killed = 1;
+            killed_reason0 = message[1] == 0 ? 1 : 0;
+            killed_reason2 = message[1] == 2 ? 1 : 0;
             break;
         case kMessagePing:
-            HandlePing(self, from, message);
+            HandlePing(this, from, message);
             break;
         case kMessageFinalPlayerList:
-            self->RememberRemotePlayer(from);
-            self->SyncPlayerList(message);
+            RememberRemotePlayer(from);
+            SyncPlayerList(message);
             result = 1;
-            if ((self->CombinedSyncFlags() & 1) != 0) {
-                self->complete = 1;
+            if ((CombinedSyncFlags() & 1) != 0) {
+                complete = 1;
             } else {
                 watcom::ErrorHook(&g_gameSettings.get());
-                self->closed = 1;
-                S3RE_CALL(kEmptyHook, NetSession_EmptyHook)(self, nullptr);
+                closed = 1;
+                NetSession_EmptyHook(this);
             }
             break;
         case kMessageGameSetup:
-            HandleGameSetup(self, from, message);
+            HandleGameSetup(this, from, message);
             break;
         case kMessagePlayerList:
-            self->RememberRemotePlayer(from);
-            if (self->closed != 0) {
+            RememberRemotePlayer(from);
+            if (closed != 0) {
                 openUpdate = false;
             } else {
-                self->SyncPlayerList(message);
+                SyncPlayerList(message);
             }
             break;
         case kMessageChatKeys:
             HandleChatKeys(from, message, size);
             break;
         case kMessageLoadGameInfo: {
-            GameDebugLog(texts::kNetLoadGameInfoReceived);
+            DebugLog(texts::kNetLoadGameInfoReceived);
             std::uint32_t slot = 0;
             std::memcpy(&slot, message + 4, 4);
             if (!Flag(g_gameSettings->AddNetPlayer(from, slot))) {
-                self->SendKillPlayer(from, kNone, kKillReasonGameFull);
+                SendKillPlayer(from, kNone, kKillReasonGameFull);
             }
             break;
         }
@@ -361,236 +317,17 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
         }
     }
     if (openUpdate) {
-        UpdateWhileOpen(self);
+        UpdateWhileOpen(this);
     }
     // 0x471404: the status.
-    if (self->complete != 0) return kStatusComplete;
-    if (self->killed_reason2 != 0) return kStatusKilledReason2;
-    if (self->killed_reason0 != 0) return kStatusKilledReason0;
-    if (self->killed != 0) return kStatusKilled;
-    if (self->became_host != 0) return kStatusOpponentKilled;
-    if (self->setup_refused != 0) return kStatusSetupRefused;
-    if (self->save_refused != 0) return kStatusSaveRefused;
+    if (complete != 0) return kStatusComplete;
+    if (killed_reason2 != 0) return kStatusKilledReason2;
+    if (killed_reason0 != 0) return kStatusKilledReason0;
+    if (killed != 0) return kStatusKilled;
+    if (became_host != 0) return kStatusOpponentKilled;
+    if (setup_refused != 0) return kStatusSetupRefused;
+    if (save_refused != 0) return kStatusSaveRefused;
     return result;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: the scene kit. The session at kThis; the DirectPlay wrapper a fake
-// object whose Receive (slot 7) copies the case's message from the scene
-// (kMessage, its size and AL from the plan) and whose Send logs the bytes;
-// the callees are stubs answering from the plan (RemoteSetup, with its 19
-// arguments, a jump to RecordRemoteSetup; TypeChatKey's key masked). The string code runs on the
-// scene heap. In some cases (c5) RecordRemoteSetup throws a game exception
-// (scene::Run catches it): the map name's unwinding shows in the heap.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kSetValue58 = 0x0049f4f0;            // Dirk::CPlayer::SetValue58(flags)
-
-constexpr std::uintptr_t kSendPlayerSetups = 0x004718b0;      // CNetSession::SendPlayerSetups(0)
-
-constexpr std::uintptr_t kIsHost = 0x004318a0;                // GameSettings::IsHost (AL)
-
-constexpr std::uintptr_t kSendKillPlayer = 0x00471800;        // CNetSession::SendKillPlayer(player, to, reason)
-
-constexpr std::uintptr_t kAddNetPlayer = 0x004342a0;          // GameSettings::AddNetPlayer(player, slot) (AL)
-
-constexpr std::uintptr_t kTypeChatKey = 0x0049f750;           // Dirk::CPlayer::TypeChatKey(key)
-
-constexpr std::uintptr_t kSetupNoEcho = 0x005ff4d0;           // (named CSoundData::IsEnabled; AL)
-
-constexpr std::uintptr_t kAddPing = 0x0049fae0;               // Dirk::CPlayer::AddPing(value)
-
-constexpr std::uintptr_t kPlayerSetupById = 0x00435390;       // GameSettings::PlayerSetupById(index)
-
-constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;         // GameSettings::LocalPlayerId (-1: none)
-
-constexpr std::uintptr_t kNetIdOfPlayer = 0x00434ec0;         // GameSettings::NetIdOfPlayer(id) (-1: none)
-
-constexpr std::uintptr_t kLocalNetId = 0x004373f0;            // GameSettings::LocalNetId
-
-constexpr std::uintptr_t kIsSavegame = 0x004373c0;            // GameSettings::IsSavegame (AL)
-
-constexpr std::uintptr_t kRemoteSetup = 0x004322e0;           // GameSettings::RemoteSetup (19 arguments; AL)
-
-constexpr std::uintptr_t kCombinedSyncFlags = 0x00471df0;     // CNetSession::CombinedSyncFlags
-
-constexpr std::uintptr_t kSyncPlayerList = 0x00471a60;        // CNetSession::SyncPlayerList(message)
-
-constexpr std::uintptr_t kRememberRemotePlayer = 0x004714d0;  // CNetSession::RememberRemotePlayer(player)
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-using test::scene::ScenePtr;
-
-constexpr std::size_t kThis = 0x400;
-constexpr std::size_t kDirectPlay = 0x100;
-constexpr std::size_t kFrom = 0x120;
-constexpr std::size_t kMessage = 0x1000;  // 0x400 bytes
-
-struct SetupPlan {
-    std::uint32_t values[64];
-    std::uint32_t next;
-    std::uint32_t size;
-    std::uint32_t received;
-};
-SetupPlan g_setup{};
-bool g_remoteSetupThrows = false;  // RemoteSetup throws a game exception (the map name's unwinding; c5)
-
-std::uint32_t SetupAnswer() { return g_setup.values[g_setup.next++ & 63]; }
-
-std::uint32_t Hash(const void* data, std::size_t n) {
-    std::uint32_t hash = 2166136261u;
-    for (std::size_t k = 0; k < n; ++k) {
-        hash = (hash ^ static_cast<const std::uint8_t*>(data)[k]) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t __fastcall RecordRemoteSetup(std::uint32_t self, void*, std::uint32_t a1, std::uint32_t a2,
-                                           std::uint32_t a3, const s3re::msvc6::String* name, std::uint32_t a5, std::uint32_t a6,
-                                           std::uint32_t a7, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,
-                                           std::uint32_t a11, std::uint32_t a12, std::uint32_t guid,
-                                           std::uint32_t a14, std::uint32_t a15, std::uint32_t a16,
-                                           std::uint32_t a17, std::uint32_t a18, std::uint32_t a19) {
-    const auto* const text = name;
-    test::scene::Log({0x4e5e7000u, self, a1, a2, a3, text->len,
-                      text->ptr != nullptr ? Hash(text->ptr, text->len) : 0, a5, a6, a7, a8, a9, a10, a11, a12,
-                      Hash(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(guid)), 16), a14, a15, a16,
-                      a17 & 0xff, a18 & 0xff, a19});
-    if (g_remoteSetupThrows) {
-        static std::uint32_t value = 0x7e57;
-        msvc6::ThrowObject(&value, throw_info::kInt);
-    }
-    return SetupAnswer();
-}
-
-// The key's upper half is a register leftover in the original: not compared.
-std::uint32_t __fastcall RecordTypeChatKey(std::uint32_t self, void*, std::uint32_t key) {
-    test::scene::Log({0xc4a70000u, self, key & 0xffff});
-    return 0;
-}
-
-void InstallSetupStubs(test::CalleeStubs& stubs) {
-    const auto answer = [](game::CGameData*, std::uint32_t, const std::uint32_t*) { return SetupAnswer(); };
-    const auto index = [](game::CGameData*, std::uint32_t, const std::uint32_t*) {
-        const std::uint32_t value = SetupAnswer();
-        return value % 4 == 0 ? kNone : value % 20;
-    };
-    stubs.Install<1, kRememberRemotePlayer>();
-    stubs.Install<1, kSyncPlayerList>();
-    stubs.Install<0, kCombinedSyncFlags>(answer);
-    stubs.Install<0, kEmptyHook>();
-    stubs.Install<0, kIsSavegame>(answer);
-    stubs.Install<0, kLocalNetId>(answer);
-    stubs.Install<1, kNetIdOfPlayer>(index);
-    stubs.Install<0, kLocalPlayerId>(index);
-    stubs.Install<1, kPlayerSetupById>(answer);
-    stubs.Install<1, kAddPing>();
-    stubs.Install<0, kSetupNoEcho>(answer);
-    stubs.Install<2, kAddNetPlayer>(answer);
-    stubs.Install<3, kSendKillPlayer>();
-    stubs.Install<0, kIsHost>(answer);
-    stubs.Install<0, kFtpFlag>(answer);
-    stubs.Install<1, kSendPlayerSetups>();
-    stubs.Install<1, kSetValue58>();
-}
-
-int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(0x10, 4);
-    test::scene::ThisSlot(0x1c, 3);
-    state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x1c) {  // noqa-style: vtable offsets
-            std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), ScenePtr(kMessage),
-                        kBufferBytes);
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[1])) = g_setup.size;
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[2])) = SceneAt(kFrom);
-            return g_setup.received;
-        }
-        if (slot == 0x10) {  // noqa-style: vtable offsets
-            std::uint8_t data[kBufferBytes] = {};
-            const std::uint32_t n = args[3] < kBufferBytes ? args[3] : kBufferBytes;
-            std::memcpy(data, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[2])), n);
-            if (n == 8 && data[0] == kMessageLoadGameInfo) {
-                data[1] = data[3] = 0;  // uninitialized in the original
-            }
-            test::scene::Log({0x5e7d0000u, test::scene::Norm(args[0]), args[1], n, Hash(data, n)});
-        }
-        return 0;
-    };
-    const std::uint8_t types[] = {kMessageKillPlayer, kMessagePing,       kMessageFinalPlayerList, kMessageGameSetup,
-                                  kMessagePlayerList, kMessageChatKeys,   kMessageLoadGameInfo,    0x42};
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        auto* const session = reinterpret_cast<net::NetSession*>(ScenePtr(kThis));
-        session->local_player =
-            reinterpret_cast<framework::CLocalPlayer*>(static_cast<std::uintptr_t>(SceneAt(kDirectPlay)));
-        Put32(kDirectPlay, test::scene::ThisVtableAddress());
-        for (std::uint8_t* flag = &session->closed; flag <= &session->save_refused; ++flag) {
-            *flag = static_cast<std::uint8_t>(rng.Chance(1, 10) ? 1 + rng.Below(255) : 0);
-        }
-        std::uint8_t* const message = static_cast<std::uint8_t*>(ScenePtr(kMessage));
-        message[0] = types[rng.Below(8)];
-        message[1] = static_cast<std::uint8_t>(rng.Below(4));
-        message[4] = static_cast<std::uint8_t>(rng.Below(4));
-        const std::uint32_t nameLength = rng.Chance(1, 6) ? 0 : rng.Below(255);
-        for (std::uint32_t k = 0; k < nameLength; ++k) {
-            message[6 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
-        }
-        message[6 + nameLength] = 0;
-        SetupPlan plan{};
-        for (std::uint32_t& value : plan.values) {
-            value = rng.Chance(1, 2) ? rng.Next32() : rng.Next32() & 0xffffff00u;
-        }
-        // Below 4 the chat-key loop runs off the stack in both (an unsigned underflow).
-        const std::uint32_t sizes[] = {0x13b, 8, 4, 5, 6, 4 + rng.Below(0x40), 4 + rng.Below(0x3fc)};
-        plan.size = sizes[rng.Below(7)];
-        plan.received = rng.Chance(1, 8) ? 0x77777700u : 0x77777701u;
-        const bool remoteThrows = rng.Chance(1, 6);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        const auto run = [&](ReceiveSetupMessageFn fn) {
-            test::CalleeStubs stubs;
-            InstallSetupStubs(stubs);
-            test::ScopedJump remote(kRemoteSetup, reinterpret_cast<const void*>(&RecordRemoteSetup));
-            test::ScopedJump chat(kTypeChatKey, reinterpret_cast<const void*>(&RecordTypeChatKey));
-            g_setup = plan;
-            g_remoteSetupThrows = remoteThrows;
-            return test::scene::Run(initial.data(), options, [&] { return fn(test::AnyPointer(SceneAt(kThis)), nullptr); }, &stubs);
-        };
-        const test::scene::Result a = run(Original_CNetSession_ReceiveSetupMessage);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ReceiveSetupMessage", i)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: a KillPlayer with reason 2 reported as reason 0.
-std::uint32_t __fastcall WrongReceiveSetup(net::NetSession* self, void* edx) {
-    const std::uint32_t status = CNetSession_ReceiveSetupMessage(self, edx);
-    return status == kStatusKilledReason2 ? kStatusKilledReason0 : status;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSessionReceiveSetup_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareSetup(ctx, &CNetSession_ReceiveSetupMessage, 3000), 0);
-}
-
-S3RE_TEST(NetSessionReceiveSetup_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareSetup(probe, &WrongReceiveSetup, 1000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

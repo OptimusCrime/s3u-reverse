@@ -40,10 +40,8 @@
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
 #include "game/layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,7 +58,6 @@ namespace {
 constexpr std::uint32_t kSlices = 8;
 constexpr std::uint32_t kLastStep = 8;
 constexpr std::uint32_t kSmallMap = 50;             // fewer settler slots (high-water mark + 1): counted at once
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 
 // The census soldier kind of a settler type (soldiers[owner][kind]), or -1.
 int SoldierKind(SettlerType type) {
@@ -116,7 +113,7 @@ void AppendCatapult(AiCatapultVector& vector, std::uint32_t settler) {
         }
     }
     const auto capacity = static_cast<std::int32_t>(size() + grow);
-    auto* const block = static_cast<std::uint32_t*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(
+    auto* const block = static_cast<std::uint32_t*>(msvc6::Crt_OperatorNew(
         static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * sizeof(std::uint32_t)));
     std::uint32_t* out = block;
     for (const std::uint32_t* in = begin; in != end; ++in, ++out) {  // UninitializedCopyPtrs 0x55bff0
@@ -157,19 +154,14 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 
 }  // namespace
 
-std::uint32_t __fastcall AI_Census_CountSettlers(AiAgentData* self, void* edx);
-std::uint32_t* __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
+std::uint32_t AI_Census_CountSettlers(AiAgentData* self);
 
-using CountSettlersFn = decltype(&AI_Census_CountSettlers);
-S3RE_HOOK(0x0055b880, AI_Census_CountSettlers, CountSettlersFn, Original_AI_Census_CountSettlers,
-          AI_Census_CountSettlers);
-using FillFn = decltype(&AI_UninitializedFillPtrs);
-S3RE_HOOK(0x0055c020, AI_UninitializedFillPtrs, FillFn, Original_AI_UninitializedFillPtrs, AI_UninitializedFillPtrs);
+S3RE_FUNCTION(0x0055b880, AI_Census_CountSettlers);
 
 // Purpose: Counts the settlers of every player for the computer players
 // (soldiers by kind, geologists, thieves, pioneers, catapults), a slice of
 // the settler array per call.
-std::uint32_t __fastcall AI_Census_CountSettlers(AiAgentData* self, void* /*edx*/) {
+std::uint32_t AI_Census_CountSettlers(AiAgentData* self) {
     const std::uint32_t slice = (g_aiMapWorld.get()->settler_high_water + 1) >> 3;
     std::uint32_t& step = g_aiCensusStep.get();
     std::uint32_t& cursor = g_aiCensusCursor.get();
@@ -223,199 +215,5 @@ std::uint32_t __fastcall AI_Census_CountSettlers(AiAgentData* self, void* /*edx*
     }
     return 0;
 }
-
-// Purpose: std::uninitialized_fill_n for 4-byte elements, used by the
-// computer players' vector code.
-std::uint32_t* __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value) {
-    if (n == 0) {
-        return nullptr;  // EAX = n
-    }
-    // The null check is made per element on the advancing address (so only
-    // the first store of a null range is skipped, like the original).
-    std::uint32_t* at = first;
-    for (std::uint32_t k = 0; k < n; ++k, ++at) {
-        if (at != nullptr) {
-            *at = *value;
-        }
-    }
-    return at;
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// CountSettlers on the real g_aiCensus with a test world (g_aiMapWorld):
-// random owners and types, a high-water mark below or above 49, a random
-// step and cursor; the catapult vectors are built fresh before each run in
-// blocks of the game's operator new (the growth frees them) and compared
-// by contents.
-
-namespace {
-
-constexpr std::uint32_t kTestSettlers = 400;
-constexpr std::uint32_t kTestVectorEntries = 4;
-
-std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
-    const auto* p = static_cast<const std::uint8_t*>(start);
-    return std::vector<std::uint8_t>(p, p + size);
-}
-
-struct VectorStart {
-    std::vector<std::uint32_t> entries;
-    std::uint32_t capacity = 0;
-    bool none = false;
-};
-
-void* GameNew(std::uint32_t bytes) {
-    return S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(bytes);
-}
-
-void GameDelete(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
-
-void BuildVectors(const std::vector<VectorStart>& starts) {
-    for (std::uint32_t p = 0; p < kPlayers; ++p) {
-        AiCatapultVector& vector = g_aiCatapultVectors.get()[p];
-        const VectorStart& start = starts[p];
-        if (start.none) {
-            vector.begin = vector.end = vector.capacity_end = nullptr;
-            continue;
-        }
-        auto* block = static_cast<std::uint32_t*>(GameNew((start.capacity + 1) * 4));
-        std::memcpy(block, start.entries.data(), start.entries.size() * 4);
-        vector.begin = block;
-        vector.end = vector.begin + start.entries.size();
-        vector.capacity_end = vector.begin + start.capacity;
-    }
-}
-
-struct VectorEnd {
-    std::vector<std::uint8_t> entries;
-    std::uint32_t capacity;
-    bool operator==(const VectorEnd& o) const { return entries == o.entries && capacity == o.capacity; }
-};
-
-std::vector<VectorEnd> TakeVectors() {
-    std::vector<VectorEnd> ends;
-    for (AiCatapultVector& vector : g_aiCatapultVectors.get()) {
-        VectorEnd end{{}, 0};
-        if (vector.begin != nullptr) {
-            end.entries = Bytes(vector.begin, (vector.end - vector.begin) * sizeof(std::uint32_t));
-            end.capacity = static_cast<std::uint32_t>((vector.capacity_end - vector.begin) * sizeof(std::uint32_t));
-            GameDelete(vector.begin);
-        }
-        vector.begin = vector.end = vector.capacity_end = nullptr;
-        ends.push_back(end);
-    }
-    return ends;
-}
-
-void CompareCountSettlers(test::Context& ctx, CountSettlersFn candidate, int cases) {
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    CGameData* savedMapWorld = g_aiMapWorld;
-    const std::vector<std::uint8_t> savedCensus = Bytes(&g_aiCensus.get(), sizeof(AiAgentData));
-    const std::vector<std::uint8_t> savedVectors = Bytes(&g_aiCatapultVectors.get(), sizeof(AiCatapultVector) * kPlayers);
-    const std::uint32_t savedStep = g_aiCensusStep;
-    const std::uint32_t savedCursor = g_aiCensusCursor;
-    g_aiMapWorld = world;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        world->settler_high_water = rng.Chance(1, 3) ? rng.Below(60) : rng.Below(kTestSettlers - 1);
-        for (std::uint32_t id = 1; id < kTestSettlers; ++id) {
-            layout::Settler& settler = world->settlers[id];
-            settler.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 18 + rng.Below(10) : rng.Below(4));
-            settler.art = Truncated<SettlerType>(rng.Chance(1, 6) ? Value(SettlerType::Catapult) : rng.Below(50));
-        }
-        std::vector<std::uint8_t> census(sizeof(AiAgentData));
-        rng.Fill(census.data(), census.size());
-        std::vector<VectorStart> vectors(kPlayers);
-        for (VectorStart& v : vectors) {
-            v.none = rng.Chance(1, 4);
-            const std::uint32_t count = rng.Below(kTestVectorEntries);
-            for (std::uint32_t k = 0; k < count; ++k) {
-                v.entries.push_back(rng.Next32());
-            }
-            v.capacity = count + (rng.Chance(1, 2) ? 0 : rng.Below(3));
-        }
-        const std::uint32_t step = rng.Chance(1, 10) ? 0 : rng.Below(kLastStep + 1);
-        const std::uint32_t cursor = rng.Below(kTestSettlers / 2);
-        struct Outcome {
-            std::vector<std::uint8_t> census;
-            std::vector<VectorEnd> vectors;
-            std::uint32_t step, cursor;
-        };
-        auto run = [&](CountSettlersFn f) {
-            std::memcpy(&g_aiCensus.get(), census.data(), census.size());
-            BuildVectors(vectors);
-            g_aiCensusStep = step;
-            g_aiCensusCursor = cursor;
-            f(&g_aiCensus.get(), nullptr);
-            return Outcome{Bytes(&g_aiCensus.get(), sizeof(AiAgentData)), TakeVectors(), g_aiCensusStep,
-                           g_aiCensusCursor};
-        };
-        const Outcome a = run(Original_AI_Census_CountSettlers);
-        const Outcome b = run(candidate);
-        bool same = S3RE_EXPECT(a.census == b.census);
-        same &= S3RE_EXPECT(a.vectors == b.vectors);
-        same &= S3RE_EXPECT_EQ(a.step, b.step);
-        same &= S3RE_EXPECT_EQ(a.cursor, b.cursor);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, step %u", i, step);
-        }
-    }
-    std::memcpy(&g_aiCensus.get(), savedCensus.data(), savedCensus.size());
-    std::memcpy(&g_aiCatapultVectors.get(), savedVectors.data(), savedVectors.size());
-    g_aiCensusStep = savedStep;
-    g_aiCensusCursor = savedCursor;
-    g_aiMapWorld = savedMapWorld;
-}
-
-std::uint32_t __fastcall WrongCountSettlers(AiAgentData* self, void* edx) {
-    // Wrong: the last slice stops one short.
-    if (g_aiCensusStep == kLastStep && g_aiMapWorld.get()->settler_high_water + 1 >= kSmallMap) {
-        --g_aiMapWorld.get()->settler_high_water;
-        const std::uint32_t result = AI_Census_CountSettlers(self, edx);
-        ++g_aiMapWorld.get()->settler_high_water;
-        return result;
-    }
-    return AI_Census_CountSettlers(self, edx);
-}
-
-}  // namespace
-
-S3RE_TEST(AiCensusSettlers_MatchOriginal) {
-    CompareCountSettlers(ctx, &AI_Census_CountSettlers, 2000);
-    // UninitializedFillPtrs on guarded buffers (and a null destination).
-    for (int i = 0; i < 500 && ctx.failures() == 0; ++i) {
-        std::uint32_t a[12], b[12];
-        ctx.rng().Fill(a, sizeof(a));
-        std::memcpy(b, a, sizeof(a));
-        const std::uint32_t value = ctx.rng().Next32();
-        const std::uint32_t n = ctx.rng().Below(9);
-        const bool null = ctx.rng().Chance(1, 5) && n <= 1;  // (a longer null range writes to address 4)
-        const std::uint32_t* const ra = Original_AI_UninitializedFillPtrs(null ? nullptr : a + 1, n, &value);
-        const std::uint32_t* const rb = AI_UninitializedFillPtrs(null ? nullptr : b + 1, n, &value);
-        bool same = S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
-        if (null || n == 0) {
-            same &= S3RE_EXPECT_EQ(ra, rb);
-        } else {
-            same &= S3RE_EXPECT_EQ(ra - a, rb - b);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  fill case %d", i);
-        }
-    }
-}
-
-S3RE_TEST(AiCensusSettlers_ComparisonDetectsWrongImplementation) {
-    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-    CompareCountSettlers(quiet, &WrongCountSettlers, 2000);
-    S3RE_EXPECT(quiet.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

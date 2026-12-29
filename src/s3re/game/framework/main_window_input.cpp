@@ -85,26 +85,17 @@
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "game/vtables.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/fake_win32.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -113,57 +104,26 @@
 #include <string>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
-namespace s3re::game {
-struct MessageQueue;
-}  // namespace s3re::game
-namespace s3re::replay {
-void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
-}  // namespace s3re::replay
-
 namespace s3re::msvc6 {
-std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
-std::int32_t __cdecl HostCrt_Mbtowc(char16_t* wide, const char* text,
-                                    std::uint32_t count);                   // ../msvc6/host_crt_locale.cpp
+std::int32_t HostCrt_Mblen(const char* text, std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
+std::int32_t HostCrt_Mbtowc(char16_t* wide, const char* text,
+                            std::uint32_t count);                   // ../msvc6/host_crt_locale.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
-                                                     void*);  // framework/main_window_input.cpp
-void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self,
-                                                     void*);           // framework/main_window_input.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);  // framework/directx_input.cpp
+// Our replacements called here.
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kMessageQueuePush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);          // MessageQueue::Push (verified)
-constexpr std::uintptr_t kMainWindowOnDestroy = 0x006100d0;       // Win32::CMainWindow::OnDestroy
-constexpr std::uintptr_t kDirectXOnActivateApp = 0x005b9000;      // DirectX::CDirectXMainWindow::OnActivateApp
-constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;        // DirectX::CGameMainWindow::WindowProc
-S3RE_CODE_CONSTANT std::uintptr_t kDIAcquire = S3RE_CODE(0x005b9f90, DirectX_CDirectInputDevice_DIAcquire);                 // DirectX::CDirectInputDevice::DIAcquire
-S3RE_CODE_CONSTANT std::uintptr_t kDIUnacquire = S3RE_CODE(0x005b9fb0, DirectX_CDirectInputDevice_DIUnacquire);               // DirectX::CDirectInputDevice::DIUnacquire
-constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;           // ClipCursorToPoint (below)
-constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;             // ReleaseCursorClip (below)
-constexpr std::uintptr_t kEventSet = 0x0042cf80;                  // Win32::CEvent::Set (verified)
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uint32_t kSlotSoftwareCursor = 29;                // SetSoftwareCursor (hwnd, 0)
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-
-constexpr std::uintptr_t kMbLen = 0x0062079d;   // the CRT's mblen
-constexpr std::uintptr_t kMbToWc = 0x00620677;  // the CRT's mbtowc
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kMouseModeClip = 1;
-constexpr std::uint32_t kSlotRestoreCursor = 28;  // vf28 (hwnd, +0x28)
 constexpr std::uint32_t kWmSysKeyDown = 0x104;
 constexpr std::uint32_t kWmSysKeyUp = 0x105;
 
@@ -197,16 +157,10 @@ constexpr std::uint32_t kLineGetCursorPos = 974;
 constexpr std::uint32_t kLineClipCursor = 980;
 constexpr std::uint32_t kLineUnclipCursor = 994;
 
-#if S3RE_WITH_TESTS
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
 void Push(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
-    S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
-        self->console_queue, nullptr, &message, kMessageDwords,
+    replay::Hooked_MessageQueue_Push(
+        self->console_queue, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
 
@@ -225,40 +179,24 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     message.type = type;
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
-        String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-                texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
-        });
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
+        Win32_ThrowWin32Error(
+            texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
     }
     message.x = static_cast<std::int16_t>(point.x);
     message.y = static_cast<std::int16_t>(point.y);
     Push(self, message);
 }
 
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
-
 // try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse_surface->SetPosition(x, y);
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
-        msvc6::DeleteCaughtException(caught);
+    } catch (framework::CDirectDrawException* caught) {
+        delete caught;
         self->SetSoftwareCursor(hwnd, nullptr);
-    } S3RE_CATCH_END
+    }
 }
 
 // A failed VERIFY: ThrowWin32Error with GetLastError() and the location.
@@ -266,24 +204,15 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
-    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
-            expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
-    });
+    Win32_ThrowWin32Error(
+        expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
 }
 
 // The ClipCursor VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor (0x4078a0).
 void AssignThroughAssignAndCopy(String* target, const char* text) {
-    const std::uint8_t allocator = 0;
-    String fromText;
-    framework::MakeEmpty(&fromText, allocator);
-    msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
-    String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
-    msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&fromText, nullptr, 1);
+    String fromText = text;
+    *target = fromText;
 }
 
 // OnKey / OnSysKey's common part: the modifier bits, then the key message.
@@ -321,634 +250,249 @@ using Self = CSiedlerMainWindow;
 
 // Purpose: The main window is destroyed: the Windows cursor comes back and
 // the application is told to quit.
-std::uint32_t __fastcall CSiedlerMainWindow_OnDestroy(CSiedlerMainWindow* self, void*, SystemWindow* hwnd) {
-    self->mouse_surface = nullptr;
-    ShowWindowsCursor(self);
-    return self->CMainWindow::OnDestroy(hwnd);
+std::uint32_t CSiedlerMainWindow::OnDestroy(SystemWindow* hwnd) {
+    mouse_surface = nullptr;
+    ShowWindowsCursor(this);
+    return CMainWindow::OnDestroy(hwnd);
 }
 
 // Purpose: The game was switched to or away from: drops the modifier keys
 // and a held right button, (un)acquires the DirectInput mouse and lets the
 // game threads know.
-std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
-                                                          std::uint32_t activate, std::uint32_t threadId) {
-    GameDebugLog(texts::kActivateAppLog, activate);
-    self->modifiers = 0;
-    if (self->active != 0 && self->unk30 != 0) {
+std::uint32_t CSiedlerMainWindow::OnActivateApp(SystemWindow* hwnd,
+                                                std::uint32_t activate, std::uint32_t threadId) {
+    DebugLog(texts::kActivateAppLog, activate);
+    modifiers = 0;
+    if (active != 0 && unk30 != 0) {
         InputMessage message{};
         message.type = input::kRightUp;
-        PushAtMessagePos(self, message);
-        if (self->mouse_mode == kMouseModeClip) {
-            S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+        PushAtMessagePos(this, message);
+        if (mouse_mode == kMouseModeClip) {
+            ReleaseCursorClip();
         }
     }
-    if (self->mouse != nullptr) {
+    if (mouse != nullptr) {
         if (activate != 0) {
-            self->mouse->DIAcquire();
+            mouse->DIAcquire();
         } else {
-            self->mouse->DIUnacquire();
+            mouse->DIUnacquire();
         }
     }
-    return self->CDirectXMainWindow::OnActivateApp(hwnd, activate, threadId);
+    return CDirectXMainWindow::OnActivateApp(hwnd, activate, threadId);
 }
 
 // Purpose: Windows asks for the cursor: sets the game's.
-std::uint32_t __fastcall CSiedlerMainWindow_OnSetCursor(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t,
-                                                        std::uint32_t, std::uint32_t) {
-    SetPointerPicture(self->cursor);
+std::uint32_t CSiedlerMainWindow::OnSetCursor(SystemWindow*, std::uint32_t,
+                                              std::uint32_t, std::uint32_t) {
+    SetPointerPicture(cursor);
     return 1;
 }
 
 // Purpose: A key went down or up: keeps the modifier keys and posts the key.
-void __fastcall CSiedlerMainWindow_OnKey(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t vk, std::uint32_t down,
-                                         std::uint32_t, std::uint32_t) {
-    HandleKey(self, vk, down);
+void CSiedlerMainWindow::OnKey(SystemWindow*, std::uint32_t vk, std::uint32_t down,
+                               std::uint32_t, std::uint32_t) {
+    HandleKey(this, vk, down);
 }
 
 // Purpose: A typed character (WM_CHAR): posts it, joining the two bytes of
 // a double-byte character first.
-void __fastcall CSiedlerMainWindow_OnChar(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t ch, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnChar(SystemWindow*, std::uint32_t ch, std::uint32_t) {
+    if (active == 0) {
         return;
     }
     InputMessage message{};
     message.type = input::kChar;
     char16_t wide = 0;
-    if (self->lead_byte_waits == 0) {
+    if (lead_byte_waits == 0) {
         const char byte = static_cast<char>(ch);
-        if (g_mbCurMax.get() != 1 && S3RE_CALL(kMbLen, msvc6::HostCrt_Mblen)(&byte, 1) != 1) {
-            self->lead_byte_waits = 1;
-            self->typed_bytes[0] = byte;
+        if (g_mbCurMax.get() != 1 && msvc6::HostCrt_Mblen(&byte, 1) != 1) {
+            lead_byte_waits = 1;
+            typed_bytes[0] = byte;
             return;
         }
-        self->typed_bytes[0] = byte;
-        self->typed_bytes[1] = 0;
-        S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(&wide, self->typed_bytes, 1);
+        typed_bytes[0] = byte;
+        typed_bytes[1] = 0;
+        msvc6::HostCrt_Mbtowc(&wide, typed_bytes, 1);
         message.key = static_cast<std::uint8_t>(ch);
         std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
-        PushAtMessagePos(self, message);
+        PushAtMessagePos(this, message);
         return;
     }
-    self->typed_bytes[1] = static_cast<char>(ch);
-    S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(&wide, self->typed_bytes, 2);
+    typed_bytes[1] = static_cast<char>(ch);
+    msvc6::HostCrt_Mbtowc(&wide, typed_bytes, 2);
     std::memcpy(message.unk05 + 1, &wide, 2);
-    PushAtMessagePos(self, message);
-    self->lead_byte_waits = 0;
+    PushAtMessagePos(this, message);
+    lead_byte_waits = 0;
 }
 
 // Purpose: A system key (with Alt, or F10) went down or up: as OnKey, then
 // the default handling (Alt+F4 and the like).
-std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(CSiedlerMainWindow* self, void*, SystemWindow* hwnd, std::uint32_t vk,
-                                                     std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
-    HandleKey(self, vk, down);
+std::uint32_t CSiedlerMainWindow::OnSysKey(SystemWindow* hwnd, std::uint32_t vk,
+                                           std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
+    HandleKey(this, vk, down);
     const std::uintptr_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
     return static_cast<std::uint32_t>(  // x64-ok: a number, no address
-        self->CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam));
+        CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam));
 }
 
 // Purpose: The left mouse button went down in the window: posts it (in
 // screen coordinates).
-void __fastcall CSiedlerMainWindow_OnLButtonDown(CSiedlerMainWindow* self, void*, SystemWindow* hwnd, std::uint32_t doubleClick,
-                                                 std::uint32_t x, std::uint32_t y, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnLButtonDown(SystemWindow* hwnd, std::uint32_t doubleClick,
+                                       std::uint32_t x, std::uint32_t y, std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    const bool asDouble = doubleClick != 0 && self->mouse_mode == kMouseModeClip;
-    PushScreenPoint(self, asDouble ? input::kLeftDown + 1 : input::kLeftDown, hwnd, x, y, kLineLButtonDown);
+    const bool asDouble = doubleClick != 0 && mouse_mode == kMouseModeClip;
+    PushScreenPoint(this, asDouble ? input::kLeftDown + 1 : input::kLeftDown, hwnd, x, y, kLineLButtonDown);
 }
 
 // Purpose: The left mouse button went up in the window.
-void __fastcall CSiedlerMainWindow_OnLButtonUp(CSiedlerMainWindow* self, void*, SystemWindow* hwnd, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t) {
-    if (self->active != 0) {
-        PushScreenPoint(self, input::kLeftUp, hwnd, x, y, kLineLButtonUp);
+void CSiedlerMainWindow::OnLButtonUp(SystemWindow* hwnd, std::uint32_t x,
+                                     std::uint32_t y, std::uint32_t) {
+    if (active != 0) {
+        PushScreenPoint(this, input::kLeftUp, hwnd, x, y, kLineLButtonUp);
     }
 }
 
 // Purpose: The right mouse button went down in the window; with the clipped
 // mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnRButtonDown(CSiedlerMainWindow* self, void*, SystemWindow* hwnd, std::uint32_t doubleClick,
-                                                 std::uint32_t x, std::uint32_t y, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnRButtonDown(SystemWindow* hwnd, std::uint32_t doubleClick,
+                                       std::uint32_t x, std::uint32_t y, std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    PushScreenPoint(self, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), hwnd, x, y,
+    PushScreenPoint(this, static_cast<std::uint8_t>(input::kRightDown + (doubleClick != 0 ? 1 : 0)), hwnd, x, y,
                     kLineRButtonDown);
-    if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightDown, CSiedlerMainWindow_ClipCursorToPoint)(self, nullptr);
+    if (mouse_mode == kMouseModeClip) {
+        ClipCursorToPoint();
     }
 }
 
 // Purpose: The right mouse button went up in the window; with the clipped
 // mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnRButtonUp(CSiedlerMainWindow* self, void*, SystemWindow* hwnd, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t) {
-    if (self->active == 0) {
+void CSiedlerMainWindow::OnRButtonUp(SystemWindow* hwnd, std::uint32_t x,
+                                     std::uint32_t y, std::uint32_t) {
+    if (active == 0) {
         return;
     }
-    PushScreenPoint(self, input::kRightUp, hwnd, x, y, kLineRButtonUp);
-    if (self->mouse_mode == kMouseModeClip) {
-        S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
+    PushScreenPoint(this, input::kRightUp, hwnd, x, y, kLineRButtonUp);
+    if (mouse_mode == kMouseModeClip) {
+        ReleaseCursorClip();
     }
 }
 
 // Purpose: Switches between the game's software cursor (a surface) and the
 // Windows cursor (null), and signals the change.
-std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
-                                                              s3re::game::gfx::CMouseSurface* surface) {
+std::uint32_t CSiedlerMainWindow::SetSoftwareCursor(SystemWindow* hwnd,
+                                                    s3re::game::gfx::CMouseSurface* surface) {
     if (surface != 0) {
-        self->mouse_surface = surface;
-        if (self->cursor_hidden == 0) {
-            self->cursor_hidden = 1;
+        mouse_surface = surface;
+        if (cursor_hidden == 0) {
+            cursor_hidden = 1;
             CountPointerShown(0);
         }
-        self->cursor = 0;
+        cursor = 0;
         SetPointerPicture(nullptr);
     } else {
-        self->mouse_surface = nullptr;
-        ShowWindowsCursor(self);
-        self->SetGameCursor(hwnd, self->unk28);
+        mouse_surface = nullptr;
+        ShowWindowsCursor(this);
+        SetGameCursor(hwnd, unk28);
     }
     return g_mouseTypeChanged.get()->Set();
 }
 
 // Purpose: The mouse moved in the window: moves the software cursor and
 // posts a mouse-move message (in screen coordinates).
-void __fastcall CSiedlerMainWindow_OnMouseMove(CSiedlerMainWindow* self, void*, SystemWindow* hwnd, std::uint32_t x,
-                                               std::uint32_t y, std::uint32_t) {
+void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x,
+                                     std::uint32_t y, std::uint32_t) {
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
-        String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        String location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
-    if (self->mouse_surface != nullptr) {
-        MoveSoftwareCursor(self, hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
+    if (mouse_surface != nullptr) {
+        MoveSoftwareCursor(this, hwnd, static_cast<std::uint32_t>(point.x), static_cast<std::uint32_t>(point.y));
     }
-    if (self->active != 0) {
+    if (active != 0) {
         InputMessage message{};
         message.type = input::kMouseMove;
         message.x = static_cast<std::int16_t>(point.x);
         message.y = static_cast<std::int16_t>(point.y);
-        Push(self, message);
+        Push(this, message);
     }
 }
 
 // Purpose: The right button went down with the clipped mouse: the cursor is
 // held where it is (clipped to one pixel), the movement collected anew.
-void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self, void*) {
-    if (self->mouse == nullptr || self->mouse_mode != kMouseModeClip) {
+void CSiedlerMainWindow::ClipCursorToPoint() {
+    if (mouse == nullptr || mouse_mode != kMouseModeClip) {
         return;
     }
-    self->unk30 = 1;
+    unk30 = 1;
     PixelPoint point;
     if (PointerPlace(&point) == 0) {
-        String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        String location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyGetCursorPos, kLineGetCursorPos, &location);
-        framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
     if (KeepPointerInside(&rect) == 0) {
         String location;
-        framework::MakeEmpty(&location, 0);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyClipCursor, kLineClipCursor, &location);
-        framework::EraseAndFree(&location);  // not reached
     }
-    self->mouse_dx = 0;
-    self->mouse_dy = 0;
+    mouse_dx = 0;
+    mouse_dy = 0;
 }
 
 // Purpose: The right button went up (or the game was left): the cursor is
 // free again.
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self, void*) {
-    if (self->mouse == nullptr || self->mouse_mode != kMouseModeClip || self->unk30 == 0) {
+void CSiedlerMainWindow::ReleaseCursorClip() {
+    if (mouse == nullptr || mouse_mode != kMouseModeClip || unk30 == 0) {
         return;
     }
     if (KeepPointerInside(nullptr) == 0) {
-        String location;
-        framework::MakeEmpty(&location, 0);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
+        String location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
-        framework::EraseAndFree(&location);  // not reached
     }
-    self->unk30 = 0;
+    unk30 = 0;
 }
 
-using ClipFn = void(__fastcall*)(Self*, void*);
-using Button5Fn = void(__fastcall*)(Self*, void*, SystemWindow*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                    std::uint32_t);
-using Button4Fn = void(__fastcall*)(Self*, void*, SystemWindow*, std::uint32_t, std::uint32_t, std::uint32_t);
-using SetSoftwareCursorFn = std::uint32_t(__fastcall*)(Self*, void*, std::uint32_t, std::uint32_t);
+S3RE_METHOD(0x0045c300, CSiedlerMainWindow::OnDestroy);
+S3RE_METHOD(0x0045c780, CSiedlerMainWindow::OnActivateApp);
+S3RE_METHOD(0x0045c330, CSiedlerMainWindow::OnSetCursor);
+S3RE_METHOD(0x0045b370, CSiedlerMainWindow::OnKey);
+S3RE_METHOD(0x0045b420, CSiedlerMainWindow::OnChar);
+S3RE_METHOD(0x0045b530, CSiedlerMainWindow::OnSysKey);
+S3RE_METHOD(0x0045b630, CSiedlerMainWindow::OnLButtonDown);
+S3RE_METHOD(0x0045b850, CSiedlerMainWindow::OnLButtonUp);
+S3RE_METHOD(0x0045ba50, CSiedlerMainWindow::OnRButtonDown);
+S3RE_METHOD(0x0045bc70, CSiedlerMainWindow::OnRButtonUp);
+S3RE_METHOD(0x0045be80, CSiedlerMainWindow::OnMouseMove);
+S3RE_METHOD(0x0045cf20, CSiedlerMainWindow::ClipCursorToPoint);
+S3RE_METHOD(0x0045d2a0, CSiedlerMainWindow::ReleaseCursorClip);
+S3RE_METHOD(0x0045c700, CSiedlerMainWindow::SetSoftwareCursor);
+S3RE_METHOD(0x0045ae60, CSiedlerMainWindow::SetActiveMode);
 
-using OnDestroyFn = decltype(&CSiedlerMainWindow_OnDestroy);
-S3RE_HOOK(0x0045c300, CSiedlerMainWindow_OnDestroy, OnDestroyFn, Original_CSiedlerMainWindow_OnDestroy,
-          CSiedlerMainWindow_OnDestroy);
-using OnActivateAppFn = decltype(&CSiedlerMainWindow_OnActivateApp);
-S3RE_HOOK(0x0045c780, CSiedlerMainWindow_OnActivateApp, OnActivateAppFn, Original_CSiedlerMainWindow_OnActivateApp,
-          CSiedlerMainWindow_OnActivateApp);
-using OnSetCursorFn = decltype(&CSiedlerMainWindow_OnSetCursor);
-S3RE_HOOK(0x0045c330, CSiedlerMainWindow_OnSetCursor, OnSetCursorFn, Original_CSiedlerMainWindow_OnSetCursor,
-          CSiedlerMainWindow_OnSetCursor);
-using OnKeyFn = decltype(&CSiedlerMainWindow_OnKey);
-S3RE_HOOK(0x0045b370, CSiedlerMainWindow_OnKey, OnKeyFn, Original_CSiedlerMainWindow_OnKey, CSiedlerMainWindow_OnKey);
-using OnSetCursorFn3 = decltype(&CSiedlerMainWindow_OnChar);
-S3RE_HOOK(0x0045b420, CSiedlerMainWindow_OnChar, OnSetCursorFn3, Original_CSiedlerMainWindow_OnChar,
-          CSiedlerMainWindow_OnChar);
-using OnSysKeyFn = decltype(&CSiedlerMainWindow_OnSysKey);
-S3RE_HOOK(0x0045b530, CSiedlerMainWindow_OnSysKey, OnSysKeyFn, Original_CSiedlerMainWindow_OnSysKey,
-          CSiedlerMainWindow_OnSysKey);
-S3RE_HOOK(0x0045b630, CSiedlerMainWindow_OnLButtonDown, decltype(&CSiedlerMainWindow_OnLButtonDown), Original_CSiedlerMainWindow_OnLButtonDown,
-          CSiedlerMainWindow_OnLButtonDown);
-S3RE_HOOK(0x0045b850, CSiedlerMainWindow_OnLButtonUp, decltype(&CSiedlerMainWindow_OnLButtonUp), Original_CSiedlerMainWindow_OnLButtonUp,
-          CSiedlerMainWindow_OnLButtonUp);
-S3RE_HOOK(0x0045ba50, CSiedlerMainWindow_OnRButtonDown, decltype(&CSiedlerMainWindow_OnRButtonDown), Original_CSiedlerMainWindow_OnRButtonDown,
-          CSiedlerMainWindow_OnRButtonDown);
-S3RE_HOOK(0x0045bc70, CSiedlerMainWindow_OnRButtonUp, decltype(&CSiedlerMainWindow_OnRButtonUp), Original_CSiedlerMainWindow_OnRButtonUp,
-          CSiedlerMainWindow_OnRButtonUp);
-S3RE_HOOK(0x0045be80, CSiedlerMainWindow_OnMouseMove, decltype(&CSiedlerMainWindow_OnMouseMove), Original_CSiedlerMainWindow_OnMouseMove,
-          CSiedlerMainWindow_OnMouseMove);
-S3RE_HOOK(0x0045cf20, CSiedlerMainWindow_ClipCursorToPoint, decltype(&CSiedlerMainWindow_ClipCursorToPoint), Original_CSiedlerMainWindow_ClipCursorToPoint,
-          CSiedlerMainWindow_ClipCursorToPoint);
-S3RE_HOOK(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip, decltype(&CSiedlerMainWindow_ReleaseCursorClip), Original_CSiedlerMainWindow_ReleaseCursorClip,
-          CSiedlerMainWindow_ReleaseCursorClip);
-S3RE_HOOK(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor, decltype(&CSiedlerMainWindow_SetSoftwareCursor),
-          Original_CSiedlerMainWindow_SetSoftwareCursor, CSiedlerMainWindow_SetSoftwareCursor);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// On a window buffer: the callees are recording stubs (Push records the
-// message bytes the original writes: type, modifiers, byte 4 for keys, x,
-// y), the imports scripted fakes (ClientToScreen sometimes fails, so
-// ThrowWin32Error throws, caught with CatchGameException), DebugLog and slot
-// 28 record. Compared: EAX (where used), the buffer, the log, the stub
-// calls, the exception.
-
-namespace {
-
-struct InputScript {
-    test::Rng rng{1};
-    std::vector<std::uint32_t> log;
-};
-InputScript* g_input = nullptr;
-
-std::uint32_t __stdcall FakeMessagePos() {
-    g_input->log.push_back(0x9050u);
-    return g_input->rng.Next32();
-}
-std::int32_t __stdcall FakeShowCursor(std::int32_t show) {
-    g_input->log.insert(g_input->log.end(), {0x5c0u, static_cast<std::uint32_t>(show)});
-    return static_cast<std::int32_t>(g_input->rng.Below(5)) - 2;
-}
-void* __stdcall FakeSetCursor(void* cursor) {
-    g_input->log.insert(g_input->log.end(), {0x5e7u, AddressOf(cursor)});
-    return nullptr;
-}
-std::int32_t __stdcall FakeClientToScreen(void* window, void* point) {
-    auto* p = static_cast<POINT*>(point);
-    g_input->log.insert(g_input->log.end(), {0xc25u, AddressOf(window), static_cast<std::uint32_t>(p->x),
-                                             static_cast<std::uint32_t>(p->y)});
-    if (g_input->rng.Chance(1, 6)) {
-        return 0;
-    }
-    p->x += static_cast<LONG>(g_input->rng.Below(2000));
-    p->y += static_cast<LONG>(g_input->rng.Below(1500));
-    return 1;
-}
-std::int32_t __stdcall FakeGetCursorPos(void* point) {
-    auto* p = static_cast<POINT*>(point);
-    g_input->log.push_back(0x6c9u);
-    p->x = static_cast<LONG>(g_input->rng.Next32());
-    p->y = static_cast<LONG>(g_input->rng.Next32());
-    return g_input->rng.Chance(1, 6) ? 0 : 1;
-}
-std::int32_t __stdcall FakeClipCursor(const void* rect) {
-    if (rect == nullptr) {
-        g_input->log.push_back(0xc11u);
-    } else {
-        const auto* r = static_cast<const PixelRect*>(rect);
-        g_input->log.insert(g_input->log.end(), {0xc12u, static_cast<std::uint32_t>(r->left),
-                                                 static_cast<std::uint32_t>(r->top),
-                                                 static_cast<std::uint32_t>(r->right),
-                                                 static_cast<std::uint32_t>(r->bottom)});
-    }
-    return g_input->rng.Chance(1, 6) ? 0 : 1;
-}
-// Not logged: the MSVC 6 runtime's catch machinery (0x61f027 and the frame
-// handler) also calls GetLastError while the original's catch block runs
-// (its per-thread data); ours is an SEH filter.
-std::uint32_t __stdcall FakeInputLastError() {
-    return 1400;
-}
-void __cdecl FakeInputLog(const char* format, std::uint32_t value) {
-    g_input->log.insert(g_input->log.end(), {0x109u, static_cast<std::uint32_t>(format[3]), value});
-}
-std::uint32_t __fastcall FakeRestoreCursor(void*, void*, std::uint32_t hwnd, std::uint32_t value) {
-    g_input->log.insert(g_input->log.end(), {0x2800u, hwnd, value});
-    return 0x28;
-}
-std::uint32_t __fastcall FakeSoftwareCursorOff(void*, void*, std::uint32_t hwnd, std::uint32_t value) {
-    g_input->log.insert(g_input->log.end(), {0x2900u, hwnd, value});
-    return 0x29;
-}
-std::uintptr_t g_inputVtable[30] = {};
-
-// SetPosition's stub throws a DirectX::CDirectDrawException* (as
-// main_window.cpp's test): constructor 0x5be180, then _CxxThrowException.
-void ThrowDirectDrawException() {
-    void* block = msvc6::GameOperatorNew(0x20);
-    void* exception = S3RE_CALL(0x005be180, DirectX_CDirectDrawException_Construct)(
-        static_cast<framework::CDirectDrawException*>(block), nullptr, static_cast<std::int32_t>(0x80004005), texts::kActivateAppLog.c_str(), 1);
-    [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    msvc6::ThrowObject(&exception, throw_info::kDirectDrawException);
-}
-
-struct InputOutcome {
-    std::uint32_t eax = 0;
-    std::vector<std::uint8_t> image;
-    std::vector<std::uint32_t> log;
-    std::vector<test::StubCall> calls;
-    test::CaughtException caught;
-};
-
-struct InputFunctions {
-    OnDestroyFn destroy;
-    OnActivateAppFn activate;
-    OnSetCursorFn setCursor;
-    OnKeyFn key;
-    OnSysKeyFn sysKey;
-    Button5Fn lDown;
-    Button4Fn lUp;
-    Button5Fn rDown;
-    Button4Fn rUp;
-    SetSoftwareCursorFn software;
-    ClipFn clip;
-    ClipFn unclip;
-    Button4Fn move;
-    OnSetCursorFn3 character;
-};
-
-std::uint32_t RunInputCase(const InputFunctions& f, std::uint32_t which, Self* self, const std::uint32_t* a) {
-    SystemWindow* const window = reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(a[0]));
-    switch (which) {
-    case 0:
-        return f.destroy(self, nullptr, window);
-    case 1:
-        return f.activate(self, nullptr, window, a[1], a[2]);
-    case 2:
-        return f.setCursor(self, nullptr, window, a[1], a[2], a[3]);
-    case 3:
-        f.key(self, nullptr, window, a[1], a[2], a[3], a[4]);
-        return 0;
-    case 4:
-        return f.sysKey(self, nullptr, window, a[1], a[2], a[3], a[4]);
-    case 5:
-        f.lDown(self, nullptr, window, a[1], a[2], a[3], a[4]);
-        return 0;
-    case 6:
-        f.lUp(self, nullptr, window, a[2], a[3], a[4]);
-        return 0;
-    case 7:
-        f.rDown(self, nullptr, window, a[1], a[2], a[3], a[4]);
-        return 0;
-    case 8:
-        f.rUp(self, nullptr, window, a[2], a[3], a[4]);
-        return 0;
-    case 9:
-        return f.software(self, nullptr, a[0], a[1]);
-    case 10:
-        f.clip(self, nullptr);
-        return 0;
-    case 12:
-        f.move(self, nullptr, window, a[2], a[3], a[4]);
-        return 0;
-    case 13:
-        f.character(self, nullptr, window, a[1], a[2]);
-        return 0;
-    default:
-        f.unclip(self, nullptr);
-        return 0;
-    }
-}
-
-std::uint32_t RunInputGuarded(const InputFunctions& f, std::uint32_t which, Self* self, const std::uint32_t* a,
-                              test::CaughtException* caught) {
-    __try {
-        return RunInputCase(f, which, self, a);
-    } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
-        return 0xdead;
-    }
-}
-
-template <typename T>
-void PatchSlot(const GameGlobal<T>& slot, T fake) {
-    test::PatchBytes(slot.address(), &fake, sizeof(fake));
-}
-
-InputOutcome RunInput(const std::vector<std::uint8_t>& start, std::uint32_t which, const std::uint32_t* args,
-                      std::uint64_t seed, const InputFunctions& f) {
-    InputOutcome out;
-    out.image = start;
-    InputScript script;
-    script.rng = test::Rng(seed);
-    g_input = &script;
-    auto* self = reinterpret_cast<Self*>(out.image.data());
-    g_inputVtable[kSlotRestoreCursor] = reinterpret_cast<std::uintptr_t>(&FakeRestoreCursor);
-    g_inputVtable[kSlotSoftwareCursor] = reinterpret_cast<std::uintptr_t>(&FakeSoftwareCursorOff);
-    msvc6::StoreVtableWord(self, AddressOf(g_inputVtable));
-    PatchSlot(g_importGetMessagePos, &FakeMessagePos);
-    PatchSlot(g_importShowCursor, &FakeShowCursor);
-    PatchSlot(g_importSetCursor, &FakeSetCursor);
-    PatchSlot(g_importClientToScreen, &FakeClientToScreen);
-    PatchSlot(g_importGetLastError, &FakeInputLastError);
-    PatchSlot(g_importGetCursorPos, &FakeGetCursorPos);
-    PatchSlot(g_importClipCursor, &FakeClipCursor);
-    {
-        test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&FakeInputLog));
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(out.image.data()));
-        std::vector<std::uint32_t>* logVector = &script.log;
-        stubs.Install<3, kMessageQueuePush>([logVector](CGameData*, std::uint32_t, const std::uint32_t* a) {
-            const auto* bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(a[0]));
-            std::uint32_t xy;
-            std::memcpy(&xy, bytes + 8, 4);
-            std::uint32_t wide = 0;
-            if (bytes[0] == input::kChar) {
-                std::memcpy(&wide, bytes + 6, 2);
-            }
-            logVector->insert(logVector->end(), {0x9054u, bytes[0], bytes[1],
-                                                 bytes[0] <= input::kChar ? bytes[4] : 0u, wide, xy, a[1],
-                                                 a[2] & 0xff});
-            return 0x9054u;
-        });
-        stubs.Install<1, kMainWindowOnDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0xde5u; });
-        stubs.Install<3, kDirectXOnActivateApp>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0xac7u; });
-        stubs.Install<4, kGameMainWindowProc>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x3a0cu; });
-        stubs.Install<0, kDIAcquire>();
-        stubs.Install<0, kDIUnacquire>();
-        if (which < 10) {  // (10, 11 test the clipping functions themselves)
-            stubs.Install<0, kClipOnRightDown>();
-            stubs.Install<0, kClipOnRightUp>();
-        }
-        stubs.Install<0, kEventSet>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x5e75u; });
-        stubs.Install<2, 0x004691e0>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-            if (g_input->rng.Chance(1, 3)) {
-                ThrowDirectDrawException();
-            }
-            return 0u;
-        });
-        out.eax = RunInputGuarded(f, which, self, args, &out.caught);
-        out.calls = stubs.Take();
-    }
-    const auto base = reinterpret_cast<std::uintptr_t>(out.image.data());
-    for (test::StubCall& call : out.calls) {
-        if (call.self >= out.image.size()) {
-            call.self = static_cast<std::uint32_t>(base + call.self);  // an absolute ECX (outside the buffer)
-        }
-        if (call.callee == kMessageQueuePush) {
-            call.args[0] = 0;  // the message (a stack local; its bytes are in the log)
-            call.args[2] &= 0xff;  // the signal byte (the original pushes a whole register)
+// Purpose: The main window's activation: releases the cursor clip, stores
+// the mode and the active flag, closes the window when asked to on
+// activation, and marks it inactive unless the mode is 1.
+std::uint32_t CSiedlerMainWindow::SetActiveMode(std::uint32_t mode,
+                                                std::uint32_t active) {
+    ReleaseCursorClip();
+    const auto activeByte = static_cast<std::uint8_t>(active);
+    this->active = activeByte;
+    mouse_mode = mode;
+    std::uint32_t eax = mode;
+    if (mode == 1 && activeByte != 0) {
+        eax = (eax & 0xffffff00u) | close_pending;
+        if (close_pending != 0) {
+            close_pending = 0;
+            eax = CGameMainWindow::OnClose(window);
         }
     }
-    for (std::uintptr_t slot : {g_importClipCursor.address(), g_importGetCursorPos.address(),
-                                g_importGetLastError.address(), g_importClientToScreen.address(),
-                                g_importSetCursor.address(), g_importShowCursor.address(),
-                                g_importGetMessagePos.address()}) {
-        test::UnpatchBytes(slot);
-    }
-    msvc6::StoreVtableWord(self, 0);
-    out.log = std::move(script.log);
-    g_input = nullptr;
-    return out;
+    signal_queue = mouse_mode == 1 ? 0 : 1;
+    return eax;
 }
 
-int CompareInput(test::Context& ctx, const InputFunctions& f, int cases) {
-    const InputFunctions original{Original_CSiedlerMainWindow_OnDestroy,     Original_CSiedlerMainWindow_OnActivateApp,
-                                  Original_CSiedlerMainWindow_OnSetCursor,   Original_CSiedlerMainWindow_OnKey,
-                                  Original_CSiedlerMainWindow_OnSysKey,      Original_CSiedlerMainWindow_OnLButtonDown,
-                                  Original_CSiedlerMainWindow_OnLButtonUp,   Original_CSiedlerMainWindow_OnRButtonDown,
-                                  Original_CSiedlerMainWindow_OnRButtonUp,
-                                  test::AnyFunction(Original_CSiedlerMainWindow_SetSoftwareCursor),
-                                  Original_CSiedlerMainWindow_ClipCursorToPoint,
-                                  Original_CSiedlerMainWindow_ReleaseCursorClip,
-                                  Original_CSiedlerMainWindow_OnMouseMove,
-                                  Original_CSiedlerMainWindow_OnChar};
-    int failures = 0;
-    for (int i = 0; i < cases; ++i) {
-        test::Rng& rng = ctx.rng();
-        std::vector<std::uint8_t> start(sizeof(CSiedlerMainWindow));
-        rng.Fill(start.data(), start.size());
-        auto* window = reinterpret_cast<Self*>(start.data());
-        window->active = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 1 + rng.Below(2) * 0x7f : 0);
-        window->mouse_mode = rng.Chance(1, 2) ? 1 : rng.Below(3);
-        window->unk30 = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
-        window->cursor_hidden = static_cast<std::uint8_t>(rng.Below(2));
-        window->lead_byte_waits = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(2) * 0x7f);
-        if (rng.Chance(1, 3)) {
-            window->mouse = nullptr;
-        }
-        const std::uint32_t which = rng.Below(14);
-        std::uint32_t args[5];
-        for (std::uint32_t& a : args) {
-            a = rng.Next32();
-        }
-        if (rng.Chance(1, 2)) {
-            args[1] = 0x10 + rng.Below(4);  // a modifier key (or the next one)
-        }
-        if (rng.Chance(1, 2)) {
-            args[which == 9 ? 1 : 2] = rng.Below(2);
-        }
-        if (which == 5 || which == 7) {
-            args[1] = rng.Chance(1, 2) ? 0 : rng.Next32();
-        }
-        const std::uint64_t seed = rng.Next64();
-        if (which == 13 && rng.Chance(1, 3)) {
-            args[1] = rng.Chance(1, 2) ? 0 : args[1];  // mblen("\0", 1) is 0: a "lead byte"
-        }
-        const std::int32_t savedMbCurMax = g_mbCurMax.get();
-        const std::int32_t mbCurMax = (which == 13 && rng.Chance(1, 2)) ? 2 : savedMbCurMax;
-        test::PatchBytes(g_mbCurMax.address(), &mbCurMax, sizeof(mbCurMax));
-        const InputOutcome expected = RunInput(start, which, args, seed, original);
-        const InputOutcome actual = RunInput(start, which, args, seed, f);
-        test::UnpatchBytes(g_mbCurMax.address());
-        const bool eaxUsed = which <= 2 || which == 4 || which == 9;
-        bool same = !eaxUsed || S3RE_EXPECT_EQ(expected.eax, actual.eax);
-        same = S3RE_EXPECT(expected.image == actual.image) && same;
-        same = S3RE_EXPECT(expected.log == actual.log) && same;
-        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
-        same = S3RE_EXPECT(expected.caught == actual.caught) && same;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: function %u", i, which);
-            for (const auto* calls : {&expected.calls, &actual.calls}) {
-                for (const test::StubCall& call : *calls) {
-                    ctx.Fail(__FILE__, __LINE__, "    call %08x self %08x args %08x %08x %08x", call.callee,
-                             call.self, call.args[0], call.args[1], call.args[2]);
-                }
-                ctx.Fail(__FILE__, __LINE__, "    --");
-            }
-            for (const InputOutcome* o : {&expected, &actual}) {
-                std::string text;
-                char word[12];
-                for (std::uint32_t v : o->log) {
-                    std::snprintf(word, sizeof(word), " %x", v);
-                    text += word;
-                }
-                ctx.Fail(__FILE__, __LINE__, "    log%s", text.c_str());
-            }
-            if (++failures > 3) {
-                return failures;
-            }
-        }
-    }
-    return failures;
-}
-
-// Wrong: a double click counts in every mouse mode.
-void __fastcall WrongLButtonDown(Self* self, void*, SystemWindow* hwnd, std::uint32_t doubleClick, std::uint32_t x,
-                                 std::uint32_t y, std::uint32_t) {
-    if (self->active != 0) {
-        PushScreenPoint(self, doubleClick != 0 ? input::kLeftDown + 1 : input::kLeftDown, hwnd, x, y,
-                        kLineLButtonDown);
-    }
-}
-
-// Wrong: Ctrl and Alt swapped.
-void __fastcall WrongKey(Self* self, void* edx, SystemWindow* hwnd, std::uint32_t vk, std::uint32_t down,
-                         std::uint32_t a, std::uint32_t b) {
-    const std::uint32_t swapped = vk == kVkControl ? kVkMenu : (vk == kVkMenu ? kVkControl : vk);
-    CSiedlerMainWindow_OnKey(self, edx, hwnd, swapped, down, a, b);
-}
-
-}  // namespace
-
-S3RE_TEST(MainWindowInput_MatchOriginal) {
-    CompareInput(ctx,
-                 {CSiedlerMainWindow_OnDestroy, CSiedlerMainWindow_OnActivateApp, CSiedlerMainWindow_OnSetCursor,
-                  CSiedlerMainWindow_OnKey, CSiedlerMainWindow_OnSysKey, CSiedlerMainWindow_OnLButtonDown,
-                  CSiedlerMainWindow_OnLButtonUp, CSiedlerMainWindow_OnRButtonDown, CSiedlerMainWindow_OnRButtonUp,
-                  test::AnyFunction(CSiedlerMainWindow_SetSoftwareCursor), CSiedlerMainWindow_ClipCursorToPoint,
-                  CSiedlerMainWindow_ReleaseCursorClip, CSiedlerMainWindow_OnMouseMove, CSiedlerMainWindow_OnChar},
-                 4000);
-}
-
-S3RE_TEST(MainWindowInput_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareInput(probe,
-                             {CSiedlerMainWindow_OnDestroy, CSiedlerMainWindow_OnActivateApp,
-                              CSiedlerMainWindow_OnSetCursor, WrongKey, CSiedlerMainWindow_OnSysKey, WrongLButtonDown,
-                              CSiedlerMainWindow_OnLButtonUp, CSiedlerMainWindow_OnRButtonDown,
-                              CSiedlerMainWindow_OnRButtonUp, test::AnyFunction(CSiedlerMainWindow_SetSoftwareCursor),
-                              CSiedlerMainWindow_ClipCursorToPoint, CSiedlerMainWindow_ReleaseCursorClip,
-                              CSiedlerMainWindow_OnMouseMove, CSiedlerMainWindow_OnChar},
-                             800) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

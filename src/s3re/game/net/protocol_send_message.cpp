@@ -31,13 +31,8 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/try_finally.h"
+#include "registration.h"
 #include "msvc6/virtual_class.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -45,16 +40,10 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
-                                                      s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
-}  // namespace s3re::game
+// Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
+                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -66,11 +55,7 @@ using watcom::VectorBase;
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
 
-constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
-constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize
-constexpr std::uintptr_t kPlayerSend = 0x006051a0;             // CPlayerProtocol::Send(message)
 constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
-constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's +0: (CLMMessageBlock*)
 
 // The per-id statistics of one message sent. The original calls GetId
 // before GetSize (0x607031, 0x607041); the order is spelled out, as the
@@ -87,31 +72,19 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMG
 
 // The index of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
-    msvc6::ObjectBytes<PlayerIndex> probe;
-    std::int32_t found = -1;
-    probe->Construct(key);
-    S3RE_TRY {
-        std::int32_t index = 0;
-        lobby_protocol::PlayerIndexVector* const players = &self->players;
-        if (players->length != 0) {
-            if (players->Find(probe.get(), kFindMode, &index) != 0) {
-                found = index;
-            }
-        }
-    } S3RE_FINALLY {
-        probe->Destroy();
-    } S3RE_END;
-    return found;
+    const PlayerIndex probe(key);
+    std::int32_t index = 0;
+    return self->players.length != 0 && self->players.Find(&probe, kFindMode, &index) != 0 ? index : -1;
 }
 
-void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
+void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMGeneric* message, bool direct,
                  framework::CLMMessageBlock* block) {
     if (key != nullptr) {
         CountMessage(self, message);
         if (direct) {
             block->AppendMessage(message);
-            self->bytesSent += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
-            self->directBytes += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
+            self->bytesSent += block->GetSize();
+            self->directBytes += block->GetSize();
             self->directCount += 1;
             self->listener
                 ->Send(block);
@@ -121,8 +94,8 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
         const std::int32_t found = FindPlayer(self, key);
         VectorBase* const players = self->players.Plain();
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
-            return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-                players, nullptr, 1);
+            return watcom::LobbyPlayerIndexVector_BareResize(
+                players, 1);
         });
         SendToEntry(self, index, message);
         return;
@@ -136,140 +109,17 @@ void SendProtocolMessage(LobbyProtocol* self, lobby::SocketAddress* key, framewo
 
 }  // namespace
 
-using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMGeneric* message,
-                                                 std::uint32_t direct);
-
 // Purpose: Sends a lobby protocol message to one player (queued in its
 // protocol, or directly as a block through the listener) or to every
 // player (key 0), counting the bytes and messages sent per message id.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
+std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    block->Construct(key, 0);
-    S3RE_TRY {
-        SendProtocolMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
-                    block.get());
-    } S3RE_FINALLY {
-        block->Destroy();
-    } S3RE_END;
+    framework::CLMMessageBlock block(key, 0);
+    SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0,
+                &block);
     return 0;
 }
 
-S3RE_HOOK(0x00606ff0, Lobby_CLobbyProtocol_SendProtocolMessage, decltype(&Lobby_CLobbyProtocol_SendProtocolMessage), Original_Lobby_CLobbyProtocol_SendProtocolMessage,
-          Lobby_CLobbyProtocol_SendProtocolMessage);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLobbyProtocol at scene 0x100 (random
-// statistics), its player index (the real WCValOrderedVector<CPlayerIndex>
-// vtable, so the lookup is the real slot 3) holding 0..5 entries at 0x1000
-// (capacity 0 now and then), the listener a fake thiscall object at 0xc00, a
-// message (CLMGeneric) at 0xd00 whose bytes are at 0xe00. The key: one of
-// the entries' keys, another one, or 0; direct random. CPlayerProtocol::Send
-// 0x6051a0 is a recording stub. Compared: the scene, the heap, the logs.
-// EAX is not compared (callers ignore it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kProtocol = 0x100;
-constexpr std::size_t kListener = 0xc00;
-constexpr std::size_t kMessage = 0xd00;
-constexpr std::size_t kMessageBytes = 0xe00;
-constexpr std::size_t kEntries = 0x1000;
-
-void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kProtocol, sizeof(LobbyProtocol));
-        const std::uint32_t count = rng.Below(6);
-        std::vector<lobby::SocketAddress*> keys;
-        for (std::uint32_t i = 0; i < count; ++i) {
-            keys.push_back(test::AnyPointer(1 + rng.Below(20)));
-        }
-        const std::uint8_t id = static_cast<std::uint8_t>(rng.Next32());
-        const std::uint32_t payload = rng.Below(16);
-        lobby::SocketAddress* key = nullptr;
-        if (rng.Chance(2, 3)) {
-            key = !keys.empty() && rng.Chance(3, 4) ? keys[rng.Below(count)] : static_cast<lobby::SocketAddress*>(test::AnyPointer(1 + rng.Below(20)));
-        }
-        const std::uint32_t direct = rng.Chance(1, 3) ? (rng.Chance(1, 2) ? 1 : 0x100) : 0;
-        const bool noCapacity = count == 0 && rng.Chance(1, 2);
-        const std::uint32_t seed = rng.Next32();
-        auto run = [&](SendMessageFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kPlayerSend>();
-            test::scene::ThisSlot(kSlotListenerSend * 4, 1);
-            test::scene::RunOptions options;
-            options.seed = seed;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
-                    msvc6::StoreVtableWord(&p->players, vtables::kWCValOrderedVector_LobbyPlayerIndex);
-                    p->players.data =
-                        noCapacity ? nullptr : reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries));
-                    p->players.capacity = noCapacity ? 0 : 8;
-                    p->players.filled = static_cast<std::int32_t>(count);
-                    p->players.length = count;
-                    p->players.grow = 5;
-                    for (std::uint32_t i = 0; i < count; ++i) {
-                        auto* e = reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries + i * 12));
-                        msvc6::StoreVtableWord(e, vtables::kCPlayerIndex);
-                        e->key = keys[i];
-                        e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
-                    }
-                    p->listener = reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::SceneAt(kListener));
-                    test::scene::Put32(kListener, test::scene::ThisVtableAddress());
-                    std::uint8_t* bytes = test::scene::ScenePtr(kMessageBytes);
-                    const std::uint32_t size = 4 + payload;
-                    bytes[0] = id;
-                    bytes[1] = 0;
-                    bytes[2] = static_cast<std::uint8_t>(size);
-                    bytes[3] = 0;
-                    for (std::uint32_t i = 0; i < payload; ++i) {
-                        bytes[4 + i] = static_cast<std::uint8_t>(i * 37 + id);
-                    }
-                    test::scene::Put32(kMessage, vtables::kCLMGeneric);
-                    test::scene::Put32(kMessage + 4, 0);
-                    test::scene::Put32(kMessage + 8, test::scene::SceneAt(kMessageBytes));
-                    test::scene::Put32(kMessage + 0xc, size);
-                    test::scene::Put32(kMessage + 0x10, size);
-                    f(p, nullptr, key, reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(kMessage)), direct);
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_SendProtocolMessage);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "SendMessage", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the direct count is not counted.
-std::uint32_t __fastcall WrongSendMessage(lobby_protocol::LobbyProtocol* self, void* edx, lobby::SocketAddress* key, framework::CLMGeneric* message,
-                                          std::uint32_t direct) {
-    const std::uint32_t before = static_cast<LobbyProtocol*>(self)->directCount;
-    Lobby_CLobbyProtocol_SendProtocolMessage(self, edx, key, message, direct);
-    static_cast<LobbyProtocol*>(self)->directCount = before;
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbySendMessage_MatchOriginal) {
-    Compare(ctx, &Lobby_CLobbyProtocol_SendProtocolMessage, 2000);
-}
-
-S3RE_TEST(LobbySendMessage_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongSendMessage, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00606ff0, lobby_protocol::LobbyProtocol::SendProtocolMessage);
 
 }  // namespace s3re::game

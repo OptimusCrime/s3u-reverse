@@ -52,10 +52,8 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
-#include "game/graphics/gfx_test_sprites.h"
 #include "game/tables.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,19 +63,14 @@
 
 namespace s3re::game {
 
-
 using gfx::ClipRect;
 using gfx::SurfaceDesc;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
-void __fastcall Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // below
-void __fastcall SelectBrightnessSpans(std::uint32_t brightness);  // graphics/gfx_spans.cpp
+// Our replacements called here.
+void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
+void Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle, std::uint16_t** dst);  // below
 
 namespace {
-
-constexpr std::uintptr_t kRle16VerticalClip = 0x005fb050;
-constexpr std::uintptr_t kRle16SkipRows = 0x005fb130;
 
 // The run header: count, flags.
 constexpr std::uint8_t kLastRun = 0x80;
@@ -134,18 +127,15 @@ struct Rows {
     std::int32_t maskStart;
 };
 
-using SkipRowsFn = void(__fastcall*)(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB,
-                                     const std::uint8_t** rle, std::uint16_t** dst);
-
 // The common start of every blitter: dst row, vertical clip, skipped rows.
 Rows StartSprite(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& desc, std::uint32_t pos,
                  std::uint32_t size, const ClipRect& clip, const std::uint8_t** rle, std::uint16_t** dstRow) {
     *dstRow = SpriteRowStart(desc, pos);
     Rows rows{};
-    S3RE_CALL(kRle16VerticalClip, Rle16VerticalClip)(visible, &rows.skipTop, pos, size, clip.left, clip.top,
-                                                          clip.right, clip.bottom, &rows.rowsAfter, &rows.masked,
-                                                          &rows.maskStart);
-    S3RE_CALL(kRle16SkipRows, Rle16SkipRows)(&desc, rows.skipTop, hidden, rle, dstRow);
+    Rle16VerticalClip(visible, &rows.skipTop, pos, size, clip.left, clip.top,
+                           clip.right, clip.bottom, &rows.rowsAfter, &rows.masked,
+                           &rows.maskStart);
+    Rle16SkipRows(&desc, rows.skipTop, hidden, rle, dstRow);
     return rows;
 }
 
@@ -169,26 +159,23 @@ enum class Edges { None, Left, Right, Both };
 
 }  // namespace
 
-void __fastcall BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                   std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void __fastcall BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                   std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void __fastcall BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                    std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void __fastcall BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                 std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-void __fastcall BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                     std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
+void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                        std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
+void BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                        std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
+void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                         std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
+void BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                      std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
+void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                          std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
 
-using BlitFn = void(__fastcall*)(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                 std::uint32_t size, const std::uint8_t* rle, ClipRect clip);
-
-S3RE_HOOK(0x005fc160, BlitRle16_Shaded, decltype(&BlitRle16_Shaded), Original_BlitRle16_Shaded, BlitRle16_Shaded);
+S3RE_FUNCTION(0x005fc160, BlitRle16_Shaded);
 
 // Purpose: draws a 16-bit sprite that lies inside the clip rectangle's
 // columns, at a brightness below full.
-void __fastcall BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                 std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
+void BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                      std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     std::uint16_t* dstRow = nullptr;
     const Rows rows = StartSprite(visible, hidden, desc, pos, size, clip, &rle, &dstRow);
     for (std::int32_t row = 0; row < rows.masked; ++row) {
@@ -215,12 +202,12 @@ void __fastcall BlitRle16_Shaded(std::int32_t visible, std::int32_t hidden, Surf
     }
 }
 
-S3RE_HOOK(0x005fc350, BlitRle16_FullBright, decltype(&BlitRle16_FullBright), Original_BlitRle16_FullBright, BlitRle16_FullBright);
+S3RE_FUNCTION(0x005fc350, BlitRle16_FullBright);
 
 // Purpose: draws a 16-bit sprite inside the clip's columns at full
 // brightness (plain copies).
-void __fastcall BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                     std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
+void BlitRle16_FullBright(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                          std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     std::uint16_t* dstRow = nullptr;
     const Rows rows = StartSprite(visible, hidden, desc, pos, size, clip, &rle, &dstRow);
     const std::uint8_t* src = rle;
@@ -432,27 +419,27 @@ void BlitClipped(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
 
 }  // namespace
 
-S3RE_HOOK(0x005fb4f0, BlitRle16_ClipLeft, decltype(&BlitRle16_ClipLeft), Original_BlitRle16_ClipLeft, BlitRle16_ClipLeft);
+S3RE_FUNCTION(0x005fb4f0, BlitRle16_ClipLeft);
 
 // Purpose: draws a 16-bit sprite cut off by the clip rectangle's left edge.
-void __fastcall BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                   std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
+void BlitRle16_ClipLeft(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                        std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, false);
 }
 
-S3RE_HOOK(0x005fb850, BlitRle16_ClipBoth, decltype(&BlitRle16_ClipBoth), Original_BlitRle16_ClipBoth, BlitRle16_ClipBoth);
+S3RE_FUNCTION(0x005fb850, BlitRle16_ClipBoth);
 
 // Purpose: draws a 16-bit sprite cut off at both sides of the clip rectangle.
-void __fastcall BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                   std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
+void BlitRle16_ClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                        std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, true);
 }
 
-S3RE_HOOK(0x005fbdf0, BlitRle16_ClipRight, decltype(&BlitRle16_ClipRight), Original_BlitRle16_ClipRight, BlitRle16_ClipRight);
+S3RE_FUNCTION(0x005fbdf0, BlitRle16_ClipRight);
 
 // Purpose: draws a 16-bit sprite cut off by the clip rectangle's right edge.
-void __fastcall BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                                    std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
+void BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
+                         std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
     BlitClipped(visible, hidden, desc, pos, size, rle, clip, false, true);
 }
 
@@ -460,35 +447,31 @@ void __fastcall BlitRle16_ClipRight(std::int32_t visible, std::int32_t hidden, S
 // Row helpers
 // ---------------------------------------------------------------------------
 
-void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
-                                  std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom,
-                                  std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);
-void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                              std::uint16_t** dst);
+void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
+                       std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom,
+                       std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);
+void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
+                   std::uint16_t** dst);
 
-using ClipFn = void(__fastcall*)(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                                 std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
+                              std::uint32_t size, std::int32_t left, std::int32_t top, std::int32_t right,
+                              std::int32_t bottom);
+void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
+                        std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
+void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
+                          std::uint16_t** dst);
+void ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
+                    std::uint16_t** dst);
 
-void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
-                                         std::uint32_t size, std::int32_t left, std::int32_t top, std::int32_t right,
-                                         std::int32_t bottom);
-void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                                   std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-void __fastcall ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
-                                     std::uint16_t** dst);
-void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                               std::uint16_t** dst);
-
-using VerticalClipFn = decltype(&Rle16VerticalClip);
-S3RE_HOOK(0x005fb050, Rle16VerticalClip, VerticalClipFn, Original_Rle16VerticalClip, Rle16VerticalClip);
+S3RE_FUNCTION(0x005fb050, Rle16VerticalClip);
 
 // Purpose: works out which rows of a sprite to draw: the rows cut by the
 // clip rectangle's top and bottom, and the dissolving rows at the top of a
 // building that is still being built.
-void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
-                                  std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/,
-                                  std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked,
-                                  std::int32_t* maskStart) {
+void Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
+                       std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/,
+                       std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked,
+                       std::int32_t* maskStart) {
     const std::int32_t height = PointY(size);
     const std::int32_t y = PointY(pos);
     *skipTop = 0;
@@ -529,11 +512,11 @@ void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, s
     }
 }
 
-S3RE_HOOK(0x005fb130, Rle16SkipRows, decltype(&Rle16SkipRows), Original_Rle16SkipRows, Rle16SkipRows);
+S3RE_FUNCTION(0x005fb130, Rle16SkipRows);
 
 // Purpose: steps over the RLE rows of a 16-bit sprite that aren't drawn.
-void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                              std::uint16_t** dst) {
+void Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
+                   std::uint16_t** dst) {
     const std::uint8_t* p = *rle;
     for (std::uint32_t rows = static_cast<std::uint32_t>(rowsA + rowsB); rows != 0; --rows) {
         std::uint8_t flags;
@@ -546,12 +529,12 @@ void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::
     *rle = p;
 }
 
-S3RE_HOOK(0x005fc7d0, ColorIndexedVerticalClip, decltype(&ColorIndexedVerticalClip), Original_ColorIndexedVerticalClip, ColorIndexedVerticalClip);
+S3RE_FUNCTION(0x005fc7d0, ColorIndexedVerticalClip);
 
 // Purpose: the rows of a player-colour sprite inside the clip rectangle.
-void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
-                                         std::uint32_t size, std::int32_t /*left*/, std::int32_t top,
-                                         std::int32_t /*right*/, std::int32_t bottom) {
+void ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos,
+                              std::uint32_t size, std::int32_t /*left*/, std::int32_t top,
+                              std::int32_t /*right*/, std::int32_t bottom) {
     const std::int32_t y = PointY(pos);
     const std::int32_t height = PointY(size);
     *skipTop = 0;
@@ -566,12 +549,12 @@ void __fastcall ColorIndexedVerticalClip(std::int32_t* skipTop, std::int32_t* ro
     }
 }
 
-S3RE_HOOK(0x005fcff0, ShadowVerticalClip, decltype(&ShadowVerticalClip), Original_ShadowVerticalClip, ShadowVerticalClip);
+S3RE_FUNCTION(0x005fcff0, ShadowVerticalClip);
 
 // Purpose: the rows of a shadow inside the clip rectangle.
-void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
-                                   std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/,
-                                   std::int32_t bottom) {
+void ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, std::uint32_t pos, std::uint32_t size,
+                        std::int32_t /*left*/, std::int32_t top, std::int32_t /*right*/,
+                        std::int32_t bottom) {
     const std::int32_t y = PointY(pos);
     const std::int32_t height = PointY(size);
     *skipTop = 0;
@@ -586,12 +569,11 @@ void __fastcall ShadowVerticalClip(std::int32_t* skipTop, std::int32_t* rows, st
     }
 }
 
-using SkipRows8Fn = decltype(&ColorIndexedSkipRows);
-S3RE_HOOK(0x005fc810, ColorIndexedSkipRows, SkipRows8Fn, Original_ColorIndexedSkipRows, ColorIndexedSkipRows);
+S3RE_FUNCTION(0x005fc810, ColorIndexedSkipRows);
 
 // Purpose: steps over the RLE rows of a player-colour sprite that aren't drawn.
-void __fastcall ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
-                                     std::uint16_t** dst) {
+void ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows, const std::uint8_t** rle,
+                          std::uint16_t** dst) {
     const std::uint8_t* p = *rle;
     for (std::int32_t left = rows; left > 0; --left) {
         std::uint8_t flags;
@@ -604,11 +586,11 @@ void __fastcall ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows,
     *rle = p;
 }
 
-S3RE_HOOK(0x005fd040, ShadowSkipRows, decltype(&ShadowSkipRows), Original_ShadowSkipRows, ShadowSkipRows);
+S3RE_FUNCTION(0x005fd040, ShadowSkipRows);
 
 // Purpose: steps over the rows of a shadow that aren't drawn.
-void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
-                               std::uint16_t** dst) {
+void ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, const std::uint8_t** rle,
+                    std::uint16_t** dst) {
     const std::uint8_t* p = *rle;
     for (std::uint32_t rows = static_cast<std::uint32_t>(rowsB + rowsA); rows != 0; --rows) {
         std::uint8_t flags;
@@ -620,294 +602,5 @@ void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std:
     *dst += (desc->pitch * rowsA) >> 1;
     *rle = p;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Row helpers: random arguments, out cells (sometimes aliasing) and RLE
-// rows. Blitters: every 16-bit sprite of the real GFX files (siedler3_*,
-// RGB565 set, mapped read-only) and random synthetic sprites, drawn by the
-// original and by ours into two copies of a random 16-bit surface with
-// guard bytes, with random clip rectangles, positions classified the way
-// GfxDword::DrawSprite (0x5fadb0) picks the blitter, brightness and
-// construction progress; the whole surfaces are compared.
-
-namespace {
-
-using gfx_test::GfxSprites;
-using gfx_test::LoadGfxSprites;
-using gfx_test::MakeRle;
-
-// --- surfaces ------------------------------------------------------------------
-
-constexpr std::int32_t kSurfaceWidth = 800;
-constexpr std::int32_t kSurfaceHeight = 600;
-constexpr std::uint32_t kGuardBytes = 0x4000;
-constexpr std::uint32_t kSurfaceBytes = kGuardBytes * 2 + (kSurfaceWidth + 8) * 2 * kSurfaceHeight;
-
-std::vector<std::uint8_t>& SurfaceA() {
-    static std::vector<std::uint8_t> bytes(kSurfaceBytes);
-    return bytes;
-}
-std::vector<std::uint8_t>& SurfaceB() {
-    static std::vector<std::uint8_t> bytes(kSurfaceBytes);
-    return bytes;
-}
-
-// The parameters DrawSprite derives for a sprite (0x5fadc2..0x5fae3b).
-struct SpriteCall {
-    std::int32_t visible;
-    std::int32_t hidden;
-    std::uint32_t pos;
-    std::uint32_t size;
-};
-
-SpriteCall DeriveCall(test::Rng& rng, std::int16_t x, std::int16_t y, std::uint16_t width, std::uint16_t height) {
-    SpriteCall call{};
-    std::uint16_t h = height;
-    std::int16_t yy = y;
-    if (rng.Chance(1, 2)) {
-        call.visible = height + 8;
-        call.hidden = 0;
-    } else {
-        const std::uint32_t fraction = 1 + rng.Below(0xffff);
-        const std::uint32_t visible = ((static_cast<std::int32_t>(height) + 8) * fraction) >> 16;
-        const std::uint32_t kept = height < visible ? height : visible;
-        call.visible = static_cast<std::int32_t>(visible);
-        call.hidden = static_cast<std::int16_t>(height - kept);
-        yy = static_cast<std::int16_t>(y + (height - kept));
-        h = static_cast<std::uint16_t>(kept);
-    }
-    call.pos = static_cast<std::uint16_t>(x) | static_cast<std::uint32_t>(static_cast<std::uint16_t>(yy)) << 16;
-    call.size = width | static_cast<std::uint32_t>(h) << 16;
-    return call;
-}
-
-enum class Blitter { ClipLeft, ClipBoth, ClipRight, Shaded, FullBright };
-
-// Draws one sprite with both versions of the blitter DrawSprite would pick
-// for a random position; returns false on a difference.
-bool CompareOneSprite(test::Context& ctx, const std::uint8_t* rle, std::uint16_t width, std::uint16_t height,
-                      const BlitFn (&ours)[5]) {
-    static const BlitFn kOriginals[5] = {Original_BlitRle16_ClipLeft, Original_BlitRle16_ClipBoth,
-                                         Original_BlitRle16_ClipRight, Original_BlitRle16_Shaded,
-                                         Original_BlitRle16_FullBright};
-    test::Rng& rng = ctx.rng();
-    ClipRect clip;
-    clip.left = static_cast<std::int32_t>(rng.Below(200));
-    clip.top = static_cast<std::int32_t>(rng.Below(150));
-    clip.right = clip.left + 1 + static_cast<std::int32_t>(rng.Below(kSurfaceWidth - clip.left));
-    clip.bottom = clip.top + 1 + static_cast<std::int32_t>(rng.Below(kSurfaceHeight - clip.top));
-    // A position overlapping the clip, the way DrawSprite filters (x < right,
-    // x + w >= left, y < bottom, y + h >= top), kept inside the surface.
-    const std::int32_t x = clip.left - static_cast<std::int32_t>(width) +
-                           static_cast<std::int32_t>(rng.Below(clip.right - clip.left + width));
-    const std::int32_t y = clip.top - static_cast<std::int32_t>(height) +
-                           static_cast<std::int32_t>(rng.Below(clip.bottom - clip.top + height));
-    if (x < 0 || x + width > kSurfaceWidth || y < 0 || y + height > kSurfaceHeight) {
-        return true;
-    }
-    const SpriteCall call = DeriveCall(rng, static_cast<std::int16_t>(x), static_cast<std::int16_t>(y), width, height);
-    const std::int32_t px = PointX(call.pos);
-    const std::uint32_t brightness = rng.Chance(1, 4) ? 248 + rng.Below(8) : rng.Below(256);
-    Blitter blitter;
-    if (px < clip.left) {
-        blitter = px + width < clip.right ? Blitter::ClipLeft : Blitter::ClipBoth;
-    } else if (px + width >= clip.right) {
-        blitter = Blitter::ClipRight;
-    } else {
-        blitter = (brightness & ~7u) == 0xf8 ? Blitter::FullBright : Blitter::Shaded;  // noqa-style: brightness bits
-    }
-    const std::int32_t pitch = (kSurfaceWidth + 2 * static_cast<std::int32_t>(rng.Below(4))) * 2;
-    SurfaceDesc desc{};
-    rng.Fill(&desc, sizeof(desc));
-    desc.pitch = pitch;
-    const std::uint32_t fill = rng.Next32();
-    std::memset(SurfaceA().data(), static_cast<int>(fill & 0xff), kSurfaceBytes);
-    std::memset(SurfaceB().data(), static_cast<int>(fill & 0xff), kSurfaceBytes);
-    S3RE_CALL(0x005fb4c0, SelectBrightnessSpans)(brightness);
-    desc.surface = SurfaceA().data() + kGuardBytes;
-    kOriginals[static_cast<int>(blitter)](call.visible, call.hidden, desc, call.pos, call.size, rle, clip);
-    desc.surface = SurfaceB().data() + kGuardBytes;
-    ours[static_cast<int>(blitter)](call.visible, call.hidden, desc, call.pos, call.size, rle, clip);
-    if (!S3RE_EXPECT(std::memcmp(SurfaceA().data(), SurfaceB().data(), kSurfaceBytes) == 0)) {
-        ctx.Fail(__FILE__, __LINE__, "  blitter %d, sprite %ux%u at (%d, %d), clip (%d %d %d %d), visible %d hidden %d",
-                 static_cast<int>(blitter), width, height, px, PointY(call.pos), clip.left, clip.top, clip.right,
-                 clip.bottom, call.visible, call.hidden);
-        return false;
-    }
-    return true;
-}
-
-constexpr BlitFn kOurBlitters[5] = {BlitRle16_ClipLeft, BlitRle16_ClipBoth, BlitRle16_ClipRight, BlitRle16_Shaded,
-                                    BlitRle16_FullBright};
-
-void CompareBlitters(test::Context& ctx, const BlitFn (&ours)[5], std::uint32_t syntheticCases, bool realSprites) {
-    const ShadeSpanFn savedShade = g_shadeSpan;
-    const MaskedSpanFn savedMasked = g_maskedSpan;
-    const ShadeMasks savedMasks = g_shadeMasks;
-    static constexpr std::uint32_t k565[5] = {0x7bef, 0x39e7, 0x18e3, 0x861, 0x20};
-    for (int k = 0; k < 5; ++k) {
-        g_shadeMasks->pixel[k] = k565[k];
-        g_shadeMasks->pair[k] = k565[k] << 16 | k565[k];
-    }
-    bool ok = true;
-    if (realSprites) {
-        const GfxSprites& sprites = LoadGfxSprites();
-        S3RE_EXPECT(sprites.images[0].size() > 1000);
-        for (std::size_t i = 0; ok && i < sprites.images[0].size(); ++i) {
-            const std::uint32_t image = sprites.images[0][i];
-            const std::uint16_t width = *reinterpret_cast<const std::uint16_t*>(image + 4);
-            const std::uint16_t height = *reinterpret_cast<const std::uint16_t*>(image + 6);
-            const std::uint8_t* const rle = gfx_test::SpriteRle(image);
-            if (width == 0 || height == 0 || width > 600 || height > 500) {
-                continue;
-            }
-            for (int repeat = 0; ok && repeat < 2; ++repeat) {
-                ok = CompareOneSprite(ctx, rle, width, height, ours);
-            }
-        }
-    }
-    for (std::uint32_t i = 0; ok && i < syntheticCases; ++i) {
-        const std::uint16_t width = static_cast<std::uint16_t>(1 + ctx.rng().Below(120));
-        const std::uint16_t height = static_cast<std::uint16_t>(1 + ctx.rng().Below(60));
-        const std::vector<std::uint8_t> data = MakeRle(ctx.rng(), width, height, 2);
-        ok = CompareOneSprite(ctx, data.data(), width, height, ours);
-    }
-    g_shadeSpan = savedShade;
-    g_maskedSpan = savedMasked;
-    g_shadeMasks = savedMasks;
-}
-
-// Wrong: ClipRight advances dst past a skipped run (the original doesn't).
-void __fastcall WrongClipBoth(std::int32_t visible, std::int32_t hidden, SurfaceDesc desc, std::uint32_t pos,
-                              std::uint32_t size, const std::uint8_t* rle, ClipRect clip) {
-    clip.right -= 1;
-    BlitClipped(visible, hidden, desc, pos, size, rle, clip, true, true);
-}
-
-// --- row helpers ---------------------------------------------------------------
-
-struct HelperFunctions {
-    VerticalClipFn rle16Clip;
-    ClipFn colorClip;
-    ClipFn shadowClip;
-    SkipRowsFn rle16Skip;
-    SkipRows8Fn colorSkip;
-    SkipRowsFn shadowSkip;
-};
-
-void CompareHelpers(test::Context& ctx, const HelperFunctions& candidate, int cases) {
-    const HelperFunctions original{Original_Rle16VerticalClip, Original_ColorIndexedVerticalClip,
-                                   Original_ShadowVerticalClip,  Original_Rle16SkipRows,
-                                   Original_ColorIndexedSkipRows, Original_ShadowSkipRows};
-    test::Rng& rng = ctx.rng();
-    for (int i = 0; i < cases; ++i) {
-        const int op = i % 6;
-        std::int32_t cellsA[8];
-        std::int32_t cellsB[8];
-        rng.Fill(cellsA, sizeof(cellsA));
-        std::memcpy(cellsB, cellsA, sizeof(cellsA));
-        // Out pointers: distinct cells, sometimes two the same.
-        std::uint32_t slots[4] = {0, 1, 2, 3};
-        if (rng.Chance(1, 10)) {
-            slots[rng.Below(4)] = slots[rng.Below(4)];
-        }
-        const auto smallSigned = [&rng](std::int32_t range) {
-            return static_cast<std::int32_t>(rng.Below(2 * range)) - range;
-        };
-        bool same = true;
-        if (op <= 2) {
-            const std::uint32_t pos = static_cast<std::uint16_t>(smallSigned(300)) |
-                                      static_cast<std::uint32_t>(static_cast<std::uint16_t>(smallSigned(300))) << 16;
-            const std::uint32_t size = rng.Next32() & 0xffff | (rng.Below(120) << 16);
-            const std::int32_t top = smallSigned(200);
-            const std::int32_t bottom = top + smallSigned(300);
-            const std::int32_t visible = rng.Chance(1, 3) ? static_cast<std::int32_t>(size >> 16)
-                                                          : static_cast<std::int32_t>(rng.Below(140)) - 4;
-            if (op == 0) {
-                original.rle16Clip(visible, &cellsA[slots[0]], pos, size, 1, top, 2, bottom, &cellsA[slots[1]],
-                                   &cellsA[slots[2]], &cellsA[slots[3]]);
-                candidate.rle16Clip(visible, &cellsB[slots[0]], pos, size, 1, top, 2, bottom, &cellsB[slots[1]],
-                                    &cellsB[slots[2]], &cellsB[slots[3]]);
-            } else {
-                const ClipFn a = op == 1 ? original.colorClip : original.shadowClip;
-                const ClipFn b = op == 1 ? candidate.colorClip : candidate.shadowClip;
-                a(&cellsA[slots[0]], &cellsA[slots[1]], pos, size, 1, top, 2, bottom);
-                b(&cellsB[slots[0]], &cellsB[slots[1]], pos, size, 1, top, 2, bottom);
-            }
-        } else {
-            const std::uint32_t pixelBytes = op == 3 ? 2 : op == 4 ? 1 : 0;
-            const std::vector<std::uint8_t> data = MakeRle(rng, 1 + rng.Below(60), 40, pixelBytes);
-            SurfaceDesc desc{};
-            desc.pitch = static_cast<std::int32_t>(rng.Chance(1, 4) ? rng.Next32() : rng.Below(4000));
-            const std::int32_t rowsA = static_cast<std::int32_t>(rng.Below(20)) - (op == 4 ? 3 : 0);
-            const std::int32_t rowsB = static_cast<std::int32_t>(rng.Below(20));
-            const std::uint8_t* rleA = data.data();
-            const std::uint8_t* rleB = rleA;
-            std::uint16_t* dstA = test::AnyPointer(rng.Next32());
-            std::uint16_t* dstB = dstA;
-            if (op == 3) {
-                original.rle16Skip(&desc, rowsA, rowsB, &rleA, &dstA);
-                candidate.rle16Skip(&desc, rowsA, rowsB, &rleB, &dstB);
-            } else if (op == 4) {
-                original.colorSkip(&desc, rowsA, &rleA, &dstA);
-                candidate.colorSkip(&desc, rowsA, &rleB, &dstB);
-            } else {
-                original.shadowSkip(&desc, rowsA, rowsB, &rleA, &dstA);
-                candidate.shadowSkip(&desc, rowsA, rowsB, &rleB, &dstB);
-            }
-            same &= S3RE_EXPECT_EQ(rleA, rleB);
-            same &= S3RE_EXPECT_EQ(dstA, dstB);
-        }
-        same &= S3RE_EXPECT_MEM_EQ(cellsA, cellsB, sizeof(cellsA));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            break;
-        }
-    }
-}
-
-// Wrong: the shadow clip re-reads nothing (uses the plain difference).
-void __fastcall WrongRle16Clip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size,
-                               std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom,
-                               std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart) {
-    Rle16VerticalClip(visible, skipTop, pos, size, left, top, right, bottom, rowsAfter, masked, maskStart);
-    if (*masked > 7) {
-        *masked = 7;
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(GfxRleRows_MatchOriginal) {
-    CompareHelpers(ctx, {Rle16VerticalClip, ColorIndexedVerticalClip, ShadowVerticalClip, Rle16SkipRows,
-                         ColorIndexedSkipRows, ShadowSkipRows},
-                   60000);
-}
-
-S3RE_TEST(GfxRleRows_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareHelpers(probe, {WrongRle16Clip, ColorIndexedVerticalClip, ShadowVerticalClip, Rle16SkipRows,
-                           ColorIndexedSkipRows, ShadowSkipRows},
-                   6000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(GfxBlitRle16_MatchOriginal) {
-    CompareBlitters(ctx, kOurBlitters, 20000, true);
-}
-
-S3RE_TEST(GfxBlitRle16_ComparisonDetectsWrongImplementation) {
-    BlitFn wrong[5];
-    std::memcpy(wrong, kOurBlitters, sizeof(wrong));
-    wrong[1] = WrongClipBoth;
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBlitters(probe, wrong, 3000, false);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

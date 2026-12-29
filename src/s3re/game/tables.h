@@ -176,7 +176,7 @@ S3RE_CONSTANT(g_table659654, 0x659654, const std::int32_t[4]);
 S3RE_CONSTANT(g_table658ee4, 0x658ee4, const std::int32_t[]);
 
 // ------------------------------------------------------------ effects and spells
-// Per variant 0..3 the x and y offsets of MapEffects_Spawn_544dc0.
+// Per variant 0..3 the x and y offsets of MapEffectTable::Spawn_544dc0.
 S3RE_CONSTANT(g_spawnOffsetsX, 0x65a19c, const std::uint32_t[4]);
 S3RE_CONSTANT(g_spawnOffsetsY, 0x65a1ac, const std::uint32_t[4]);
 // Flight-time factors of projectiles (sqrt(distance) * factor).
@@ -532,7 +532,6 @@ S3RE_CONSTANT(g_mouseDataFormat, 0x62ef60, const framework::DirectInputDataForma
 // Its seven DIOBJECTDATAFORMATs (GUID pointer, offset, type, flags: X, Y,
 // Z axes, four buttons), right before it in S3.EXE's code section (dinput.lib
 // data); the host keeps both when it fills the code with int 3.
-S3RE_CONSTANT(g_mouseObjectFormats, 0x62eef0, const framework::DirectInputObjectFormat[7]);
 // --- logic-r9 ---
 // CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
 // in its order (36 signed bytes; the last two 0): menus 2 and 3 show the

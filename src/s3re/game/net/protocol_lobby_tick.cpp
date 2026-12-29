@@ -20,11 +20,8 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/net/protocol_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "system/clock.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -32,18 +29,18 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void*,
-                                                               std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(
-    s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // game/net/protocol_lists.cpp
+std::uint32_t Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self,
+                                                    std::uint32_t x);  // game/net/protocol_players.cpp
+std::uint32_t Lobby_PlayerIndexVector_RemoveAt_60b220(
+    s3re::watcom::VectorBase* self, std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                           std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_IndexCheck(::s3re::watcom::VectorBase* self,
+                                                std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
+                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -54,18 +51,6 @@ using watcom::VectorBase;
 
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
-
-constexpr std::uintptr_t kIndexCheck = 0x0060a940;     // WCValOrderedVector<CPlayerIndex>::IndexCheck
-constexpr std::uintptr_t kUpdatePlayer = 0x006049c0;   // CPlayerProtocol member (now)
-constexpr std::uintptr_t kIsClosedOrIdle = 0x00604980;
-constexpr std::uintptr_t kCloseKind = 0x006049a0;
-constexpr std::uintptr_t kRemoveAt = 0x0060b220;       // Lobby_PlayerIndexVector_RemoveAt_60b220
-constexpr std::uintptr_t kResizeNoClamp = 0x0060b280;  // Lobby_PlayerIndexVector_Resize_60b280
-constexpr std::uintptr_t kResizeOne = 0x0060a820;      // bare_resize
-constexpr std::uint32_t kSlotPlayerClosed = 5;         // the listener's +0x14: (key, 1, kind)
-
-using Fn3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
 
 // The inlined checked index whose empty-vector case resizes with 0x60b280
 // and does not clamp the length.
@@ -78,8 +63,8 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (v->capacity == 0 &&
-        S3RE_CALL(kResizeNoClamp, Lobby_PlayerIndexVector_Resize_60b280)(
-            v, nullptr, 1) == 0) {
+        Lobby_PlayerIndexVector_Resize_60b280(
+            v, 1) == 0) {
         return 0;
     }
     v->LengthChanged();
@@ -89,18 +74,16 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
 
 }  // namespace
 
-using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx);
-
 // Purpose: The lobby protocol's periodic step over its players: updates
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
-void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
-    lobby_protocol::PlayerIndexVector& players = self->players;
+void lobby_protocol::LobbyProtocol::UpdatePlayers() {
+    lobby_protocol::PlayerIndexVector& players = this->players;
     const std::uint32_t now = Milliseconds();
     std::uint32_t i = 0;
     while (i < players.length) {
-        const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(
-            players.Plain(), nullptr, i);
+        const std::uint32_t at = watcom::LobbyPlayerIndexVector_IndexCheck(
+            players.Plain(), i);
         players[at].protocol->Update(now);
         const std::uint32_t idle = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
         if ((players[idle].protocol
@@ -111,12 +94,12 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
         }
         const std::uint32_t p = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
         const std::uint32_t q = watcom::CheckedIndex(players.Plain(), static_cast<std::int32_t>(i), [&players] {
-            return S3RE_CALL(kResizeOne, watcom::LobbyPlayerIndexVector_BareResize)(
-                players.Plain(), nullptr, 1);
+            return watcom::LobbyPlayerIndexVector_BareResize(
+                players.Plain(), 1);
         });
         const PlayerIndex* const closed = &players[q];
         auto* const listener =
-            self->listener;
+            this->listener;
         const std::uint32_t kind = players[p].protocol
                                        ->CloseKind();
         listener->OnConnectionClosed(closed->key, 1, kind);
@@ -124,114 +107,13 @@ void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol
             const auto last = static_cast<std::int32_t>(players.length - 1);
             const auto index = static_cast<std::int32_t>(i);
             const std::int32_t clamped = index < 0 ? 0 : (index > last ? last : index);
-            S3RE_CALL(kRemoveAt, Lobby_PlayerIndexVector_RemoveAt_60b220)(
-                players.Plain(), nullptr,
+            Lobby_PlayerIndexVector_RemoveAt_60b220(
+                players.Plain(),
                 static_cast<std::uint32_t>(clamped));
         }
     }
 }
 
-S3RE_HOOK(0x00607390, Lobby_CLobbyProtocol_UpdatePlayers, decltype(&Lobby_CLobbyProtocol_UpdatePlayers),
-          Original_Lobby_CLobbyProtocol_UpdatePlayers, Lobby_CLobbyProtocol_UpdatePlayers);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the protocol at scene 0x100, its index (0..6
-// entries) in the scene at 0x400, the listener a fake thiscall object (slot
-// 5 records); 0x6049c0, IsClosedOrIdle (random AL), CloseKind (random) and
-// RemoveAt (drops the last entry's length) are recording stubs; IndexCheck
-// is the real one; timeGetTime a counter. Compared: the scene, the heap,
-// the logs. EAX is not compared (callers ignore it).
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSelf = 0x100;
-constexpr std::size_t kEntries = 0x400;
-constexpr std::size_t kListener = 0x80;
-
-std::uint32_t g_clock = 0;
-std::uint32_t __stdcall FakeTimeGetTime() { return g_clock += 7; }
-test::Rng g_stubRng{1};
-
-void Compare(test::Context& ctx, UpdatePlayersFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    test::scene::State& state = test::scene::Current();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    test::scene::ThisSlot(kSlotPlayerClosed * 4, 3);
-    for (int n = 0; n < cases; ++n) {
-        rng.Fill(state.scene, 0x600);
-        const std::uint32_t length = rng.Below(7);
-        const std::size_t players = kSelf + 0x20;
-        test::scene::Put32(players + offsetof(VectorBase, vtable), test::scene::ThisVtableAddress());
-        test::scene::Put32(players + offsetof(VectorBase, data), test::scene::SceneAt(kEntries));
-        test::scene::Put32(players + offsetof(VectorBase, capacity), 8);
-        test::scene::Put32(players + offsetof(VectorBase, filled), length);
-        test::scene::Put32(players + offsetof(VectorBase, length), length);
-        test::scene::Put32(kSelf + 0x3c, test::scene::SceneAt(kListener));
-        test::scene::Put32(kListener, test::scene::ThisVtableAddress());
-        std::memcpy(initial.data(), state.scene, initial.size());
-        const std::uint64_t seed = rng.Next64();
-        auto run = [&](UpdatePlayersFn f) {
-            g_stubRng = test::Rng(seed);
-            test::CalleeStubs stubs;
-            stubs.Install<1, kUpdatePlayer>();
-            stubs.Install<0, kIsClosedOrIdle>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return g_stubRng.Chance(1, 2) ? (g_stubRng.Next32() & ~0xFFu) | 1u : g_stubRng.Next32() & ~0xFFu;
-            });
-            stubs.Install<0, kCloseKind>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return g_stubRng.Below(4);
-            });
-            stubs.Install<1, kRemoveAt>([](CGameData*, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
-                std::uint32_t length = 0;
-                std::memcpy(&length, test::scene::ScenePtr(self + 0x14), 4);
-                --length;
-                std::memcpy(test::scene::ScenePtr(self + 0x14), &length, 4);
-                return length;
-            });
-            const auto patch = reinterpret_cast<std::uintptr_t>(&FakeTimeGetTime);
-            test::PatchBytes(g_importTimeGetTime.address(), &patch, 4);
-            g_clock = 1000;
-            const test::scene::Result result = test::scene::Run(
-                initial.data(), test::scene::RunOptions{},
-                [&] {
-                    f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kSelf)), nullptr);
-                    return 0u;
-                },
-                &stubs);
-            test::UnpatchBytes(g_importTimeGetTime.address());
-            return result;
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CLobbyProtocol_UpdatePlayers));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "UpdatePlayers", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the last entry is skipped.
-std::uint32_t __fastcall WrongUpdate(lobby_protocol::LobbyProtocol* self, void* edx) {
-    auto* p = static_cast<LobbyProtocol*>(self);
-    const std::uint32_t length = p->players.length;
-    if (length > 1) {
-        p->players.length = length - 1;
-    }
-    Lobby_CLobbyProtocol_UpdatePlayers(reinterpret_cast<lobby_protocol::LobbyProtocol*>(self), edx);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyUpdatePlayers_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&Lobby_CLobbyProtocol_UpdatePlayers), 3000);
-}
-
-S3RE_TEST(LobbyUpdatePlayers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongUpdate, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00607390, lobby_protocol::LobbyProtocol::UpdatePlayers);
 
 }  // namespace s3re::game

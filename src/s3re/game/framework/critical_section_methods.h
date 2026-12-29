@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
-void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalSection* self, void* edx);
-std::uint32_t __fastcall Win32_CCriticalSection_Enter(s3re::game::framework::CCriticalSection* self, void* edx);
-std::uint32_t __fastcall Win32_CCriticalSection_Leave(s3re::game::framework::CCriticalSection* self, void* edx);
-
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
-__forceinline void* CCriticalSection::Construct() {
-    return S3RE_CALL(0x0060d650, s3re::game::Win32_CCriticalSection_Construct)(this, nullptr);
-}
-__forceinline void CCriticalSection::Destroy() {
-    return S3RE_CALL(0x0060d660, s3re::game::Win32_CCriticalSection_Destroy)(this, nullptr);
-}
-__forceinline std::uint32_t CCriticalSection::Enter() {
-    return S3RE_CALL(0x0060d670, s3re::game::Win32_CCriticalSection_Enter)(this, nullptr);
-}
-__forceinline std::uint32_t CCriticalSection::Leave() {
-    return S3RE_CALL(0x0060d680, s3re::game::Win32_CCriticalSection_Leave)(this, nullptr);
-}
 
 }  // namespace s3re::game::framework

@@ -1,5 +1,5 @@
 """Compile the direct build's files with the 64-bit compiler and count what
-does not fit yet (docs/64bit_plan.md).
+does not fit yet (docs/history/64bit_plan.md).
 
 Syntax check only (/Zs), nothing is written but the report. Pointers cut to
 32 bits (C4302, C4311, C4312) and layout changes are errors here.
@@ -35,7 +35,7 @@ VCVARS = (r"C:\Program Files\Microsoft Visual Studio\18\Community"
           r"\VC\Auxiliary\Build\vcvars64.bat")
 FLAGS = ["/nologo", "/Zs", "/std:c++20", "/permissive-", "/EHsc", "/W4", "/utf-8", "/MT", "/O2", "/wd4505",
          "/we4302", "/we4311", "/we4312", "/we4244", "/we4267", "/we4717", "/we4150",
-         "/DS3RE_DIRECT_CALLS=1", "/DS3RE_WITH_TESTS=0", "/DUNICODE", "/D_UNICODE", "/DWIN32_LEAN_AND_MEAN",
+         "/DUNICODE", "/D_UNICODE", "/DWIN32_LEAN_AND_MEAN",
          "/DNOMINMAX", "/DNDEBUG", '/DS3RE_DEFAULT_GAME_DIR=L""']
 INCLUDE = "Note: including file:"
 RECORD = os.path.join(ROOT, "docs", "x64_progress.json")
@@ -128,7 +128,7 @@ def main():
     names = [n for n in direct_sources() if not args.filters or any(f in n for f in args.filters)]
     env = environment()
     includes = [f"/I{SOURCES}", f"/I{os.path.dirname(SOURCES)}"]
-    for sub in ("x86-direct", "x86"):
+    for sub in ("x64",):
         deps = os.path.join(ROOT, "build", sub, "_deps")
         if os.path.isdir(deps):
             includes += [f"/I{os.path.join(deps, d, s)}" for d in os.listdir(deps) for s in ("", "src")]

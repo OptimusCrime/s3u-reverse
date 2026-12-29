@@ -183,8 +183,8 @@ void LogRestoreEvent(const char* what, const void* object) {
     }
 }
 
-using QueryFn = HRESULT(__stdcall*)(void* self, const GUID& iid, void** out);
-using ReleaseFn = ULONG(__stdcall*)(void* self);
+using QueryFn = HRESULT (*)(void*, const GUID& iid, void** out);
+using ReleaseFn = ULONG (*)(void*);
 
 const VtablePatch* FindPatch(void* object) {
     void** const vtable = *static_cast<void***>(object);
@@ -285,8 +285,8 @@ void Present(void* front) {
     if (g_window == nullptr) {
         return;
     }
-    using GetDCFn = HRESULT(__stdcall*)(void* self, HDC* dc);
-    using ReleaseDCFn = HRESULT(__stdcall*)(void* self, HDC dc);
+    using GetDCFn = HRESULT (*)(void*, HDC* dc);
+    using ReleaseDCFn = HRESULT (*)(void*, HDC dc);
     EnterCriticalSection(&g_presentLock);
     HDC surfaceDC = nullptr;
     if (SUCCEEDED(Original<GetDCFn>(front, kSurfGetDC)(front, &surfaceDC))) {
@@ -392,7 +392,7 @@ bool FailOnceIfLost(void* surface, const char* what) {
 // IDirectDrawSurface (1..3) replacements
 // ---------------------------------------------------------------------------
 
-HRESULT __stdcall SurfQueryInterface(void* self, const GUID& iid, void** out) {
+HRESULT SurfQueryInterface(void* self, const GUID& iid, void** out) {
     const HRESULT hr = Original<QueryFn>(self, kSurfQueryInterface)(self, iid, out);
     if (SUCCEEDED(hr) && out != nullptr && *out != nullptr &&
         (IsEqualGUID(iid, kIidSurface1) || IsEqualGUID(iid, kIidSurface2) || IsEqualGUID(iid, kIidSurface3))) {
@@ -401,11 +401,11 @@ HRESULT __stdcall SurfQueryInterface(void* self, const GUID& iid, void** out) {
     return hr;
 }
 
-HRESULT __stdcall SurfBlt(void* self, RECT* dst, void* src, RECT* srcRect, DWORD flags, DDBLTFX* fx) {
+HRESULT SurfBlt(void* self, RECT* dst, void* src, RECT* srcRect, DWORD flags, DDBLTFX* fx) {
     if (FailOnceIfLost(self, "Blt")) {
         return DDERR_SURFACELOST;
     }
-    using Fn = HRESULT(__stdcall*)(void*, RECT*, void*, RECT*, DWORD, DDBLTFX*);
+    using Fn = HRESULT (*)(void*, RECT*, void*, RECT*, DWORD, DDBLTFX*);
     const HRESULT hr = Original<Fn>(self, kSurfBlt)(self, dst, src, srcRect, flags, fx);
     if (SUCCEEDED(hr) && IsFront(self)) {
         Present(self);
@@ -413,11 +413,11 @@ HRESULT __stdcall SurfBlt(void* self, RECT* dst, void* src, RECT* srcRect, DWORD
     return hr;
 }
 
-HRESULT __stdcall SurfBltFast(void* self, DWORD x, DWORD y, void* src, RECT* srcRect, DWORD flags) {
+HRESULT SurfBltFast(void* self, DWORD x, DWORD y, void* src, RECT* srcRect, DWORD flags) {
     if (FailOnceIfLost(self, "BltFast")) {
         return DDERR_SURFACELOST;
     }
-    using Fn = HRESULT(__stdcall*)(void*, DWORD, DWORD, void*, RECT*, DWORD);
+    using Fn = HRESULT (*)(void*, DWORD, DWORD, void*, RECT*, DWORD);
     const HRESULT hr = Original<Fn>(self, kSurfBltFast)(self, x, y, src, srcRect, flags);
     if (SUCCEEDED(hr) && IsFront(self)) {
         Present(self);
@@ -425,18 +425,18 @@ HRESULT __stdcall SurfBltFast(void* self, DWORD x, DWORD y, void* src, RECT* src
     return hr;
 }
 
-HRESULT __stdcall SurfFlip(void* self, void* target, DWORD flags) {
+HRESULT SurfFlip(void* self, void* target, DWORD flags) {
     if (FailOnceIfLost(self, "Flip")) {
         return DDERR_SURFACELOST;
     }
     IUnknown* const back = BackOf(self);
     if (back == nullptr) {
-        using Fn = HRESULT(__stdcall*)(void*, void*, DWORD);
+        using Fn = HRESULT (*)(void*, void*, DWORD);
         return Original<Fn>(self, kSurfFlip)(self, target, flags);
     }
     void* const source = BackInVersionOf(self, back);
     if (source != nullptr) {
-        using BltFn = HRESULT(__stdcall*)(void*, RECT*, void*, RECT*, DWORD, DDBLTFX*);
+        using BltFn = HRESULT (*)(void*, RECT*, void*, RECT*, DWORD, DDBLTFX*);
         Original<BltFn>(self, kSurfBlt)(self, nullptr, source, nullptr, DDBLT_WAIT, nullptr);
         Original<ReleaseFn>(source, kSurfRelease)(source);
     }
@@ -444,7 +444,7 @@ HRESULT __stdcall SurfFlip(void* self, void* target, DWORD flags) {
     return DD_OK;
 }
 
-HRESULT __stdcall SurfGetAttachedSurface(void* self, DDSCAPS* caps, void** out) {
+HRESULT SurfGetAttachedSurface(void* self, DDSCAPS* caps, void** out) {
     IUnknown* const back = BackOf(self);
     if (back != nullptr) {
         void* const attached = BackInVersionOf(self, back);
@@ -454,7 +454,7 @@ HRESULT __stdcall SurfGetAttachedSurface(void* self, DDSCAPS* caps, void** out) 
         *out = attached;  // AddRef'd by its QueryInterface, as GetAttachedSurface does
         return DD_OK;
     }
-    using Fn = HRESULT(__stdcall*)(void*, DDSCAPS*, void**);
+    using Fn = HRESULT (*)(void*, DDSCAPS*, void**);
     const HRESULT hr = Original<Fn>(self, kSurfGetAttachedSurface)(self, caps, out);
     const VtablePatch* patch = FindPatch(self);
     if (SUCCEEDED(hr) && patch != nullptr && *out != nullptr) {
@@ -463,19 +463,19 @@ HRESULT __stdcall SurfGetAttachedSurface(void* self, DDSCAPS* caps, void** out) 
     return hr;
 }
 
-HRESULT __stdcall SurfIsLost(void* self) {
+HRESULT SurfIsLost(void* self) {
     if (IsSurfaceLost(self)) {
         return DDERR_SURFACELOST;
     }
-    using Fn = HRESULT(__stdcall*)(void*);
+    using Fn = HRESULT (*)(void*);
     return Original<Fn>(self, kSurfIsLost)(self);
 }
 
-HRESULT __stdcall SurfLock(void* self, RECT* rect, DDSURFACEDESC* desc, DWORD flags, HANDLE event) {
+HRESULT SurfLock(void* self, RECT* rect, DDSURFACEDESC* desc, DWORD flags, HANDLE event) {
     if (FailOnceIfLost(self, "Lock")) {
         return DDERR_SURFACELOST;
     }
-    using Fn = HRESULT(__stdcall*)(void*, RECT*, DDSURFACEDESC*, DWORD, HANDLE);
+    using Fn = HRESULT (*)(void*, RECT*, DDSURFACEDESC*, DWORD, HANDLE);
     const HRESULT hr = Original<Fn>(self, kSurfLock)(self, rect, desc, flags, event);
     if (SUCCEEDED(hr) && desc != nullptr && PixelFormatFault() && IsFront(self)) {
         // --fault dd-pixel-format: a 16-bit format that is neither RGB 565
@@ -491,9 +491,9 @@ HRESULT __stdcall SurfLock(void* self, RECT* rect, DDSURFACEDESC* desc, DWORD fl
     return hr;
 }
 
-HRESULT __stdcall SurfRestore(void* self) {
+HRESULT SurfRestore(void* self) {
     const bool wasLost = IsSurfaceLost(self);
-    using Fn = HRESULT(__stdcall*)(void*);
+    using Fn = HRESULT (*)(void*);
     if (wasLost && TakeRestoreFault()) {
         // --fault dd-restore: this restore of a lost surface fails as in a
         // full-screen game without the exclusive mode; the next one works.
@@ -509,8 +509,8 @@ HRESULT __stdcall SurfRestore(void* self) {
     return hr;
 }
 
-HRESULT __stdcall SurfUnlock(void* self, void* data) {
-    using Fn = HRESULT(__stdcall*)(void*, void*);
+HRESULT SurfUnlock(void* self, void* data) {
+    using Fn = HRESULT (*)(void*, void*);
     const HRESULT hr = Original<Fn>(self, kSurfUnlock)(self, data);
     if (SUCCEEDED(hr) && IsFront(self)) {
         Present(self);
@@ -522,7 +522,7 @@ HRESULT __stdcall SurfUnlock(void* self, void* data) {
 // IDirectDraw2 replacements
 // ---------------------------------------------------------------------------
 
-using CreateSurfaceFn = HRESULT(__stdcall*)(void* self, DDSURFACEDESC* desc, void** out, IUnknown* outer);
+using CreateSurfaceFn = HRESULT (*)(void*, DDSURFACEDESC* desc, void** out, IUnknown* outer);
 
 HRESULT CreatePlain(void* directDraw, void** out) {
     DDSURFACEDESC desc{};
@@ -566,7 +566,7 @@ HRESULT CreateFront(void* directDraw, const DDSURFACEDESC* asked, void** out) {
     return DD_OK;
 }
 
-HRESULT __stdcall DDCreateSurface(void* self, DDSURFACEDESC* desc, void** out, IUnknown* outer) {
+HRESULT DDCreateSurface(void* self, DDSURFACEDESC* desc, void** out, IUnknown* outer) {
     const DWORD caps = (desc->dwFlags & DDSD_CAPS) != 0 ? desc->ddsCaps.dwCaps : 0;
     HRESULT hr;
     if ((caps & DDSCAPS_PRIMARYSURFACE) != 0) {
@@ -602,8 +602,8 @@ HRESULT __stdcall DDCreateSurface(void* self, DDSURFACEDESC* desc, void** out, I
 // IsOverlaySupported 0x469470 asks for (an overlay, one visible, no
 // alignment or stretch limits, source colour keys on overlays); creating the
 // overlay then fails in DirectDraw itself.
-HRESULT __stdcall DDGetCaps(void* self, DDCAPS* driver, DDCAPS* hel) {
-    using Fn = HRESULT(__stdcall*)(void*, DDCAPS*, DDCAPS*);
+HRESULT DDGetCaps(void* self, DDCAPS* driver, DDCAPS* hel) {
+    using Fn = HRESULT (*)(void*, DDCAPS*, DDCAPS*);
     const HRESULT hr = Original<Fn>(self, kDDGetCaps)(self, driver, hel);
     if (SUCCEEDED(hr) && driver != nullptr && OverlayCapsFault()) {
         S3RE_LOG("fault: GetCaps claims overlay support (caps 0x%lx -> overlay)", driver->dwCaps);
@@ -616,13 +616,13 @@ HRESULT __stdcall DDGetCaps(void* self, DDCAPS* driver, DDCAPS* hel) {
     return hr;
 }
 
-HRESULT __stdcall DDGetDisplayMode(void* /*self*/, DDSURFACEDESC* desc) {
+HRESULT DDGetDisplayMode(void* /*self*/, DDSURFACEDESC* desc) {
     FillMode(desc);
     return DD_OK;
 }
 
-HRESULT __stdcall DDInitialize(void* self, GUID* device) {
-    using Fn = HRESULT(__stdcall*)(void*, GUID*);
+HRESULT DDInitialize(void* self, GUID* device) {
+    using Fn = HRESULT (*)(void*, GUID*);
     void* const before = *static_cast<void**>(self);
     const HRESULT hr = Original<Fn>(self, kDDInitialize)(self, device);
     if (*static_cast<void**>(self) != before) {
@@ -632,18 +632,18 @@ HRESULT __stdcall DDInitialize(void* self, GUID* device) {
     return hr;
 }
 
-HRESULT __stdcall DDRestoreDisplayMode(void* /*self*/) { return DD_OK; }
+HRESULT DDRestoreDisplayMode(void* /*self*/) { return DD_OK; }
 
-HRESULT __stdcall DDSetCooperativeLevel(void* self, HWND window, DWORD flags) {
-    using Fn = HRESULT(__stdcall*)(void*, HWND, DWORD);
+HRESULT DDSetCooperativeLevel(void* self, HWND window, DWORD flags) {
+    using Fn = HRESULT (*)(void*, HWND, DWORD);
     S3RE_LOG("windowed: SetCooperativeLevel(0x%lx) -> DDSCL_NORMAL", flags);
     SubclassWindow(window);
     PlaceWindow();
     return Original<Fn>(self, kDDSetCooperativeLevel)(self, window, DDSCL_NORMAL);
 }
 
-HRESULT __stdcall DDSetDisplayMode(void* /*self*/, DWORD width, DWORD height, DWORD bits, DWORD /*refresh*/,
-                                   DWORD /*flags*/) {
+HRESULT DDSetDisplayMode(void* /*self*/, DWORD width, DWORD height, DWORD bits, DWORD /*refresh*/,
+                         DWORD /*flags*/) {
     if (TakeDisplayModeFault()) {
         S3RE_LOG("fault: SetDisplayMode %lux%lux%lu -> DDERR_UNSUPPORTED", width, height, bits);
         return DDERR_UNSUPPORTED;
@@ -782,9 +782,9 @@ int g_soundPatchCount = 0;
 CRITICAL_SECTION g_soundLock;
 std::map<void*, DWORD>* g_bufferRestored = nullptr;  // buffer -> the generation it was restored in
 
-using GetProcAddressFn = void*(__stdcall*)(void* module, const char* name);
+using GetProcAddressFn = void* (*)(void* module, const char* name);
 GetProcAddressFn g_soundRealGetProcAddress = nullptr;
-using DirectSoundCreateFn = HRESULT(__stdcall*)(const GUID* device, void** sound, IUnknown* outer);
+using DirectSoundCreateFn = HRESULT (*)(const GUID* device, void** sound, IUnknown* outer);
 DirectSoundCreateFn g_realDirectSoundCreate = nullptr;
 
 void* SoundOriginal(void* object, int slot) {
@@ -844,32 +844,32 @@ bool BufferFailOnceIfLost(void* buffer, const char* what) {
     return lost;
 }
 
-HRESULT __stdcall BufLock(void* self, DWORD offset, DWORD bytes, void** p1, DWORD* n1, void** p2, DWORD* n2,
-                          DWORD flags) {
+HRESULT BufLock(void* self, DWORD offset, DWORD bytes, void** p1, DWORD* n1, void** p2, DWORD* n2,
+                DWORD flags) {
     if (BufferFailOnceIfLost(self, "sound buffer Lock")) {
         return kDsErrBufferLost;
     }
-    using Fn = HRESULT(__stdcall*)(void*, DWORD, DWORD, void**, DWORD*, void**, DWORD*, DWORD);
+    using Fn = HRESULT (*)(void*, DWORD, DWORD, void**, DWORD*, void**, DWORD*, DWORD);
     return reinterpret_cast<Fn>(SoundOriginal(self, kBufLock))(self, offset, bytes, p1, n1, p2, n2, flags);
 }
 
-HRESULT __stdcall BufPlay(void* self, DWORD reserved, DWORD priority, DWORD flags) {
+HRESULT BufPlay(void* self, DWORD reserved, DWORD priority, DWORD flags) {
     if (BufferFailOnceIfLost(self, "sound buffer Play")) {
         return kDsErrBufferLost;
     }
-    using Fn = HRESULT(__stdcall*)(void*, DWORD, DWORD, DWORD);
+    using Fn = HRESULT (*)(void*, DWORD, DWORD, DWORD);
     return reinterpret_cast<Fn>(SoundOriginal(self, kBufPlay))(self, reserved, priority, flags);
 }
 
-HRESULT __stdcall BufSetVolume(void* self, LONG volume) {
+HRESULT BufSetVolume(void* self, LONG volume) {
     if (BufferFailOnceIfLost(self, "sound buffer SetVolume")) {
         return kDsErrBufferLost;
     }
-    using Fn = HRESULT(__stdcall*)(void*, LONG);
+    using Fn = HRESULT (*)(void*, LONG);
     return reinterpret_cast<Fn>(SoundOriginal(self, kBufSetVolume))(self, volume);
 }
 
-HRESULT __stdcall BufRestore(void* self) {
+HRESULT BufRestore(void* self) {
     const DWORD generation = g_lostGeneration.load();
     bool wasLost = false;
     if (generation != 0) {
@@ -879,7 +879,7 @@ HRESULT __stdcall BufRestore(void* self) {
         restored = generation;
         LeaveCriticalSection(&g_soundLock);
     }
-    using Fn = HRESULT(__stdcall*)(void*);
+    using Fn = HRESULT (*)(void*);
     const HRESULT hr = reinterpret_cast<Fn>(SoundOriginal(self, kBufRestore))(self);
     if (wasLost) {
         LogRestoreEvent("sound buffer", self);
@@ -898,8 +898,8 @@ void NoteNewBuffer(void* buffer) {
     LeaveCriticalSection(&g_soundLock);
 }
 
-HRESULT __stdcall DSCreateSoundBuffer(void* self, const void* desc, void** out, IUnknown* outer) {
-    using Fn = HRESULT(__stdcall*)(void*, const void*, void**, IUnknown*);
+HRESULT DSCreateSoundBuffer(void* self, const void* desc, void** out, IUnknown* outer) {
+    using Fn = HRESULT (*)(void*, const void*, void**, IUnknown*);
     const HRESULT hr = reinterpret_cast<Fn>(SoundOriginal(self, kDSCreateSoundBuffer))(self, desc, out, outer);
     if (SUCCEEDED(hr) && out != nullptr && *out != nullptr) {
         NoteNewBuffer(*out);
@@ -907,8 +907,8 @@ HRESULT __stdcall DSCreateSoundBuffer(void* self, const void* desc, void** out, 
     return hr;
 }
 
-HRESULT __stdcall DSDuplicateSoundBuffer(void* self, void* original, void** out) {
-    using Fn = HRESULT(__stdcall*)(void*, void*, void**);
+HRESULT DSDuplicateSoundBuffer(void* self, void* original, void** out) {
+    using Fn = HRESULT (*)(void*, void*, void**);
     const HRESULT hr = reinterpret_cast<Fn>(SoundOriginal(self, kDSDuplicateSoundBuffer))(self, original, out);
     if (SUCCEEDED(hr) && out != nullptr && *out != nullptr) {
         NoteNewBuffer(*out);
@@ -916,7 +916,7 @@ HRESULT __stdcall DSDuplicateSoundBuffer(void* self, void* original, void** out)
     return hr;
 }
 
-HRESULT __stdcall FocusDirectSoundCreate(const GUID* device, void** sound, IUnknown* outer) {
+HRESULT FocusDirectSoundCreate(const GUID* device, void** sound, IUnknown* outer) {
     const HRESULT hr = g_realDirectSoundCreate(device, sound, outer);
     if (SUCCEEDED(hr) && sound != nullptr && *sound != nullptr) {
         static const int kSlots[] = {kDSCreateSoundBuffer, kDSDuplicateSoundBuffer};
@@ -928,7 +928,7 @@ HRESULT __stdcall FocusDirectSoundCreate(const GUID* device, void** sound, IUnkn
     return hr;
 }
 
-void* __stdcall FocusGetProcAddress(void* module, const char* name) {
+void* FocusGetProcAddress(void* module, const char* name) {
     void* const result = g_soundRealGetProcAddress(module, name);
     if (result != nullptr && (reinterpret_cast<std::uintptr_t>(name) >> 16) != 0 &&
         std::strcmp(name, "DirectSoundCreate") == 0) {

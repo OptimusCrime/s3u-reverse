@@ -1,252 +1,145 @@
-// CLobbyDialog::UpdatePrivateChatSlots (0x0044a590, Dirk\LobbyDialogs.cpp;
-// r20-part2; was Lobby_sub_44a590). thiscall () -> void (EAX not set on
-// purpose). The lobby dialog shows up to three private chats; slot k has
-// the partner's id (+0x5e70 + 4k, -1 = empty), a text view (+0x3500,
-// +0x3958, +0x3db0: CTextView), an edit control (+0x4204, +0x4294, +0x4324)
-// and a flag byte (+0x5e7c + k). The private chats are the dialog's
-// WCValOrderedVector<CPrivateChat> at +0x5e18 (elements 0x17c bytes).
-// For each slot, in order:
-//   key = CPrivateChat(id) (0x5dc5f0); index = the vector's find(key, 1,
-//   &index) (slot 3) when it has elements, else -1; ~key (0x5dc6f0);
-//   - slots 0 and 1, not found: the next slot moves up: id[k] = id[k+1];
-//     view[k].SetText(view[k+1].GetText()) (0x420890 / 0x420760), edit[k].
-//     SetText(edit[k+1].GetText()) (0x418b40 / 0x418a10), each temporary
-//     destroyed inline (erase 0x407b10, _Tidy(true)); id[k+1] = -1;
-//   - found (any slot): when the element (data + FixIndex 0x44db00 (index)
-//     * 0x17c) has its byte +0x174 set (IsFlag174 0x5dc750) and flag[k]
-//     is set: flag[k] = 0, view[k].SetText(an empty string).
-// The empty strings are built inline from "" through temporaries without
-// allocations (slots 0 and 1: string(const char*) 0x407a50 and a copy
-// 0x4078a0; slot 2: _Tidy + assign("", 0) 0x4021c0 and the copy); their
-// allocator bytes are uninitialized frame bytes in the original, ours 0.
-// Not mirrored: the unwinding (funcinfo of 0x636b3e, 26 states) of the
-// temporaries and the key; only operator new failing inside the text
-// copies could throw (as in the other lobby dialog members).
+// The lobby dialog's private chats (CLobbyDialog, Dirk\LobbyDialogs.cpp):
+// up to three beside the chat room, each with a view and an edit line.
 
-#include "game/ui/controls_layout.h"
-#include "game/call.h"
-#include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/lobby_kit.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "game/ui/lobby_dialog_kit.h"
+#include "registration.h"
 
-#include <cstring>
+#include <cstdint>
 
-namespace s3re::game::ui {
+namespace s3re::game {
+
+// Our replacement called here.
+[[noreturn]] void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+
+using namespace ui;
+using namespace ui::lobby_pages;
+using msvc6::String;
 
 namespace {
 
-using namespace lobby;
-
-namespace chats {
 constexpr int kSlots = 3;
-constexpr Dword kNoChat = 0xffffffffu;
-constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
-}  // namespace chats
+constexpr std::int32_t kInvalidSenderLine = 1625;
+constexpr std::int32_t kNoFreeSlotLine = 0x908;
 
-// The text views of the three slots.
-ui::CTextView& View(CLobbyDialog* self, int k) {
-    return k == 0 ? self->private_view0 : k == 1 ? self->private_view1 : self->private_view2;
-}
-
-// The chat's index in the vector, or -1.
-std::int32_t FindChat(CLobbyDialog* self, Dword id) {
-    msvc6::ObjectBytes<PrivateChat> key;
-    key->ConstructWithId(id);
-    std::int32_t index = 0;
-    std::int32_t found = -1;
-    if (self->private_chats.length != 0 &&
-        self->private_chats.Find(key.get(), chats::kFindMode, &index) != 0) {
-        found = index;
-    }
-    key->Destroy();
-    return found;
-}
-
-// The next slot's texts, taken over.
-void CopyTexts(CLobbyDialog* self, int from, int to) {
-    String text;
-    View(self, to).SetText(View(self, from).GetText(&text));
-    EraseAndTidy(&text);
-    String line;
-    self->private_edits[to].SetText(self->private_edits[from].GetText(&line));
-    EraseAndTidy(&line);
-}
-
-void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
-    const Dword fixed = ListOf(self->private_chats).FixIndex(static_cast<Dword>(index));
-    if ((self->private_chats.Elements()[fixed].IsFlag174() & 0xff) == 0 || self->slot_flags[k] == 0) {
-        return;
-    }
-    self->slot_flags[k] = 0;
-    String empty;
-    BuildEmpty(&empty, EmptyStart::kTidy);
-    View(self, k).SetText(&empty);
-    EraseAndTidy(&empty);
+CTextView& View(CLobbyDialog& dialog, int slot) {
+    return slot == 0 ? dialog.private_view0 : slot == 1 ? dialog.private_view1 : dialog.private_view2;
 }
 
 }  // namespace
 
-void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void* edx);
-using UpdateSlotsFn = decltype(&CLobbyDialog_UpdatePrivateChatSlots);
+S3RE_METHOD(0x00444f50, CLobbyDialog::OnPrivateChatButton);
+S3RE_METHOD(0x004453d0, CLobbyDialog::OnPrivateChatInvite);
+S3RE_METHOD(0x00445700, CLobbyDialog::OnPrivateChatSend);
+S3RE_METHOD(0x0044a590, CLobbyDialog::UpdatePrivateChatSlots);
+S3RE_METHOD(0x0044aba0, CLobbyDialog::OpenPrivateChat);
 
-S3RE_HOOK(0x0044a590, CLobbyDialog_UpdatePrivateChatSlots, UpdateSlotsFn,
-          Original_CLobbyDialog_UpdatePrivateChatSlots, CLobbyDialog_UpdatePrivateChatSlots);
-
-// Purpose: Keeps the lobby dialog's three private chat slots in step with
-// the open private chats: a slot whose chat is gone takes the next slot's
-// chat, and a slot whose chat was flagged (probably closed by the partner)
-// has its text cleared once.
-void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void*) {
-    for (int k = 0; k < chats::kSlots; ++k) {
-        const std::int32_t index = FindChat(self, self->slot_ids[k]);
-        if (index == -1) {
-            if (k + 1 < chats::kSlots) {
-                self->slot_ids[k] = self->slot_ids[k + 1];
-                CopyTexts(self, k + 1, k);
-                self->slot_ids[k + 1] = chats::kNoChat;
-            }
-            continue;
+// Purpose: The button for a private chat: invites the player selected in
+// the chat room's list.
+void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
+    std::uint32_t own;
+    {
+        const GameLock locked(shared->GetLock());
+        own = shared->lobby_client->GetOwnPlayer().id;
+    }
+    if (selected == kNone) {
+        ShowMessage(*this, texts::kLobbyPickChatPartner.c_str());
+        return;
+    }
+    if (selected == own) {
+        ShowMessage(*this, texts::kLobbyChatWithYourself.c_str(), kBoxCancel);
+        return;
+    }
+    for (const std::uint32_t partner : slot_ids) {
+        if (partner == selected) {
+            return;
         }
-        ClearIfFlagged(self, k, index);
+    }
+    // (The original asks whether the last place is taken, not whether it is
+    // free: with a free one it doesn't invite.)
+    if (slot_ids[kSlots - 1] != kNone) {
+        const GameLock locked(shared->GetLock());
+        const game::lobby::Player partner(selected);
+        const game::lobby::Group room = shared->lobby_manager->GetStateGroup(0);
+        shared->lobby_client->OpenPrivateChat(&room, &partner, 0);
+        OpenPrivateChat(selected, 0);
     }
 }
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in a separate buffer (fields up to
-// +0x5e7f), the vector's vtable a static fake (slot 3: find, recorded with
-// the key's partner id +0x124, found or not by the run's Rng, the index
-// 0..length (out of range now and then)), its 0..4 elements in a static
-// block (byte +0x174 random). GetText / SetText of both control kinds are
-// fakes: GetText returns a short text naming the control, SetText records
-// the control and the text by contents. The ids and flags random (ids -1
-// sometimes). Compared: the scene (heap), the calls and the dialog buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace fn2 {
-S3RE_CODE_CONSTANT std::uintptr_t kViewGetText = S3RE_CODE(0x00420760, CTextView_GetText);    // CTextView::GetText
-S3RE_CODE_CONSTANT std::uintptr_t kViewSetText = S3RE_CODE(0x00420890, CTextView_SetText);    // CTextView::SetText
-S3RE_CODE_CONSTANT std::uintptr_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);    // CEditControl::GetText
-S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);    // CEditControl::SetText
-}  // namespace fn2
-
-namespace chats {
-constexpr std::uint32_t kVector = 0x5e18;  // WCValOrderedVector<CPrivateChat>
-constexpr std::uint32_t kSlotIds = 0x5e70;
-constexpr std::uint32_t kSlotFlags = 0x5e7c;
-constexpr std::uint32_t kVectorData = 0x8;
-constexpr std::uint32_t kVectorLength = 0x14;
-constexpr std::uint32_t kChatBytes = 0x17c;
-}  // namespace chats
-
-namespace scene = test::scene;
-
-constexpr std::size_t kDialogBytes = 0x5e80;
-constexpr Dword kMaxChats = 4;
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-alignas(16) std::uint8_t g_chats[kMaxChats * chats::kChatBytes];
-
-Dword Offset(std::uintptr_t p) { return static_cast<Dword>(p - Addr(g_dialog)); }
-
-Dword __fastcall FakeFind(std::uintptr_t self, void*, Dword key, Dword mode, Dword index) {
-    scene::Log({0xf1d0u, Offset(self), Field<Dword>(key, 0x124), mode});
-    test::Rng& rng = scene::Current().rng;
-    *reinterpret_cast<std::int32_t*>(index) = static_cast<std::int32_t>(rng.Below(kMaxChats + 2)) - 1;
-    return rng.Chance(1, 2) ? 1 + rng.Below(3) : 0;
+// Purpose: The blinking button of an invitation to a private chat: asks
+// whether to accept it.
+void CLobbyDialog::OnPrivateChatInvite(ui::CScreenElement*) {
+    if (messages.length == 0) {
+        return;
+    }
+    const std::uint32_t partner = messages[0].id;
+    messages.RemoveAt(0);
+    const String question = players.Nearest(PlayerIndex(*this, partner)).name + String(texts::kLobbyWantsToChat);
+    const bool accepted = ShowMessage(*this, question, kBoxYesNo) == kAnswerYes;
+    {
+        const GameLock locked(shared->GetLock());
+        const game::lobby::PrivateChat chat(partner);
+        shared->lobby_client->AnswerPrivateChat(&chat, accepted ? 1 : 0);
+    }
+    if (accepted) {
+        OpenPrivateChat(partner, 1);
+    }
 }
-Dword __fastcall FakeGetText(std::uintptr_t self, void*, Dword result) {
-    scene::Log({0x6e7u, Offset(self)});
-    char text[8] = {'t', static_cast<char>('a' + Offset(self) % 23), 0};
-    msvc6::String_FromChars(reinterpret_cast<String*>(result), nullptr, text, 2);
-    return result;
+
+// Purpose: Shows a new private chat in a free place, with "waiting for the
+// answer" when it was accepted (`waiting`).
+void CLobbyDialog::OpenPrivateChat(std::uint32_t partner, std::uint32_t waiting) {
+    for (int k = 0; k < kSlots; ++k) {
+        if (slot_ids[k] == kNone) {
+            slot_ids[k] = partner;
+            const String text = waiting != 0 ? texts::kWaitingForAnswer.c_str() : "";
+            View(*this, k).SetText(&text);
+            slot_flags[k] = waiting == 0 ? 1 : 0;
+            return;
+        }
+    }
+    Win32_ThrowAssertmentFailed(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile, kNoFreeSlotLine);
 }
-Dword __fastcall FakeSetText(std::uintptr_t self, void*, Dword text) {
-    scene::Log({0x5e7u, Offset(self)});
-    const auto* s = reinterpret_cast<const String*>(text);
-    scene::Log({s->len, s->ptr == nullptr ? 0u : 1u});
-    for (Dword i = 0; s->ptr != nullptr && i < s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
+
+// Purpose: Sends the line typed in one of the private chats.
+std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
+    int slot = 0;
+    while (slot < kSlots && private_send_buttons[slot].Element() != sender) {
+        ++slot;
+    }
+    if (slot == kSlots) {
+        Win32_ThrowAssertmentFailed(texts::kInvalidSender, texts::kLobbyDialogsFile, kInvalidSenderLine);
+    }
+    const String text = TextOf(private_edits[slot]);
+    const String empty;
+    private_edits[slot].SetText(&empty);
+    if (text.len != 0) {
+        const GameLock locked(shared->GetLock());
+        const game::lobby::PrivateChat chat(slot_ids[slot]);
+        shared->lobby_client->SendPrivateChatMessage(&chat, &text);
     }
     return 0;
 }
 
-int Compare(test::Context& ctx, UpdateSlotsFn ours, int cases) {
-    test::ScopedJump j1(fn2::kViewGetText, reinterpret_cast<const void*>(&FakeGetText));
-    test::ScopedJump j2(fn2::kEditGetText, reinterpret_cast<const void*>(&FakeGetText));
-    test::ScopedJump j3(fn2::kViewSetText, reinterpret_cast<const void*>(&FakeSetText));
-    test::ScopedJump j4(fn2::kEditSetText, reinterpret_cast<const void*>(&FakeSetText));
-    static const void* vtable[8] = {nullptr, nullptr, nullptr, reinterpret_cast<const void*>(&FakeFind)};
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        fill.Fill(g_chats, sizeof(g_chats));
-        for (Dword c = 0; c < kMaxChats; ++c) {
-            g_chats[c * chats::kChatBytes + 0x174] = fill.Chance(1, 2) ? 0 : 1;
-        }
-        const std::uintptr_t dialog = Addr(g_dialogInitial);
-        const std::uintptr_t vector = dialog + chats::kVector;
-        const Dword length = fill.Below(kMaxChats + 1);
-        Field<Dword>(vector, 0) = Addr(vtable);
-        Field<Dword>(vector, chats::kVectorData) = Addr(g_chats);
-        Field<Dword>(vector, 0xc) = length;  // capacity
-        Field<Dword>(vector, chats::kVectorLength) = length;
-        for (int k = 0; k < chats::kSlots; ++k) {
-            if (fill.Chance(1, 4)) {
-                Field<Dword>(dialog, chats::kSlotIds + 4 * k) = chats::kNoChat;
+// Purpose: Closes up the places of the private chats that ended, and
+// empties the view of one that was answered.
+void CLobbyDialog::UpdatePrivateChatSlots() {
+    for (int k = 0; k < kSlots; ++k) {
+        const std::int32_t index = IndexIn(private_chats, game::lobby::PrivateChat(slot_ids[k]));
+        if (index != -1) {
+            if (private_chats[index].flag174 != 0 && slot_flags[k] != 0) {
+                slot_flags[k] = 0;
+                const String empty;
+                View(*this, k).SetText(&empty);
             }
-            Field<std::uint8_t>(dialog, chats::kSlotFlags + k) = fill.Chance(1, 2) ? 0 : 1;
-        }
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        std::vector<std::uint8_t> after[2];
-        const auto run = [&](UpdateSlotsFn f, std::vector<std::uint8_t>* out) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            Field<Dword>(Addr(g_dialog) + chats::kVector, 0) = Addr(vtable);
-            scene::Result result = scene::Run(initial, options, [&] {
-                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr);
-                return 0u;
-            });
-            out->assign(g_dialog, g_dialog + sizeof(g_dialog));
-            return result;
-        };
-        const scene::Result a = run(Original_CLobbyDialog_UpdatePrivateChatSlots, &after[0]);
-        const scene::Result b = run(ours, &after[1]);
-        bool same = scene::Same(ctx, a, b, 0, "UpdatePrivateChatSlots", i);
-        same &= S3RE_EXPECT(after[0] == after[1]);
-        if (!same) {
-            ++failures;
+        } else if (k + 1 < kSlots) {
+            slot_ids[k] = slot_ids[k + 1];
+            String text;
+            View(*this, k).SetText(View(*this, k + 1).GetText(&text));
+            const String typed = TextOf(private_edits[k + 1]);
+            private_edits[k].SetText(&typed);
+            slot_ids[k + 1] = kNone;
         }
     }
-    return failures;
 }
 
-}  // namespace
-
-// Wrong: the last slot's flag is never cleared.
-void __fastcall WrongUpdatePrivateChatSlots(std::uintptr_t self, void* edx) {
-    const std::uint8_t flag = Field<std::uint8_t>(self, chats::kSlotFlags + 2);
-    CLobbyDialog_UpdatePrivateChatSlots(reinterpret_cast<CLobbyDialog*>(self), edx);
-    Field<std::uint8_t>(self, chats::kSlotFlags + 2) = flag;
-}
-
-S3RE_TEST(LobbyPrivateChatSlots_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_UpdatePrivateChatSlots, 2000), 0);
-}
-
-S3RE_TEST(LobbyPrivateChatSlots_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<UpdateSlotsFn>(&WrongUpdatePrivateChatSlots), 500) > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

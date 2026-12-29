@@ -7,7 +7,7 @@
 // lock (+0xc8: GetLock 0x4672d0, CLock 0x60da00 / 0x60da20)
 // CLobbyManager::TakeStatusMessage 0x452510 on the manager (+0xc8 ->
 // +0x164); ends when it returns false. By kind (NetPlayer 0x49fbb0) and
-// value (Folded_GetMember4 0x618250), id (Folded_GetMember8 0x451100):
+// value (LobbyIdObject::GetId 0x618250), id (Folded_GetMember8 0x451100):
 //   2: value 6: message box "Das Passwort stimmte nicht"; other value != 0:
 //      "Der Wechsel in die Gruppe hat nicht geklappt";
 //   3: value 0: the message appended to the dialog's vector +0x5e80
@@ -27,8 +27,7 @@
 // temporaries per message as in the original: constructed from the text,
 // or assigned with strlen for "wollte nicht quatschen" and the 0x900a7
 // text) and destroyed by erase(0, npos) 0x407b10 and _Tidy(true).
-// Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636539, 26
+// Not mirrored: the unwinding (funcinfo of 0x636539, 26
 // states) of the strings; only an out-of-memory could throw. The lock's
 // ~CLock is (EH state 0).
 
@@ -43,39 +42,33 @@
 #include "game/texts.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
+#include "registration.h"
 
 #include <cstring>
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
+::s3re::game::lobby::StatusMessage* LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self);  // 0x5dc810
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct StatusMessage;
 }  // namespace s3re::game::lobby
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, void*, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
+std::uint32_t LobbyStatusMessageVector_InsertAt(s3re::watcom::VectorBase* self, std::uint32_t indexArg, const s3re::game::lobby::StatusMessage* value);  // 0x44e080
 }  // namespace s3re::watcom
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 namespace {
 
-using namespace lobby;
+using namespace ui::lobby;
 
 namespace dlg {
 constexpr int kSlots = 3;
 }  // namespace dlg
 
-namespace fn3 {
-S3RE_CODE_CONSTANT std::uintptr_t kMessageConstruct = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);  // LobbyClient::CStatusMessage::CStatusMessage_empty
-S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x0044e080, LobbyStatusMessageVector_InsertAt);           // WCValOrderedVector_LobbyClient_CStatusMessage::insertAt
-}  // namespace fn3
 
 // Status message kinds.
 constexpr Dword kKindGroupRequest = 2;
@@ -94,7 +87,6 @@ void ShowMessage(CLobbyDialog* self, const char* text, TextTemp temp) {
     BuildText(&message, text, EmptyStart::kTidy, temp);
     self->menu_thread
         ->ShowMessageBox(&message, kMessageBoxOk);
-    EraseAndTidy(&message);
 }
 
 bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
@@ -105,215 +97,56 @@ bool TakeMessage(CLobbyDialog* self, StatusMessage* message) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void* edx);
-using ProcessStatusFn = decltype(&CLobbyDialog_ProcessStatusMessages);
-
-S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
-          Original_CLobbyDialog_ProcessStatusMessages, CLobbyDialog_ProcessStatusMessages);
+S3RE_METHOD(0x004482d0, CLobbyDialog::ProcessStatusMessages);
 
 // Purpose: Handles the lobby's pending status messages in the lobby
 // dialog: tells the player about refused passwords, group changes and
 // private chats, collects chat messages and leaves the lobby when the
 // connection is lost.
-std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
+std::uint32_t CLobbyDialog::ProcessStatusMessages() {
     StatusMessage message;
-    S3RE_CALL(fn3::kMessageConstruct, LobbyClient_CStatusMessage_ConstructEmpty)(&message, nullptr);
+    LobbyClient_CStatusMessage_ConstructEmpty(&message);
     std::uint8_t result = 1;
-    while (TakeMessage(self, &message)) {
+    while (TakeMessage(this, &message)) {
         const Dword kind = message.GetKind();
         if (kind == kKindGroupRequest) {
             const Dword value = message.GetValue();
             if (value == kValueWrongPassword) {
-                ShowMessage(self, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyWrongPassword.c_str(), TextTemp::kConstruct);
             } else if (message.GetValue() != 0) {
-                ShowMessage(self, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyGroupChangeFailed.c_str(), TextTemp::kConstruct);
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                S3RE_CALL(fn3::kInsertAt, watcom::LobbyStatusMessageVector_InsertAt)(self->messages.Plain(), nullptr,
-                                                                                     self->messages.length, &message);
+                watcom::LobbyStatusMessageVector_InsertAt(messages.Plain(),
+                                                          messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();
             if (value == kValueChatRefused) {
-                ShowMessage(self, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
+                ShowMessage(this, texts::kLobbyChatRefused.c_str(), TextTemp::kAssign);
             } else if (message.GetValue() != 0) {
-                ShowMessage(self, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
+                ShowMessage(this, texts::kLobbyChatFailed.c_str(), TextTemp::kConstruct);
             } else {
                 for (int k = 0; k < dlg::kSlots; ++k) {
-                    if (message.GetId() == self->slot_ids[k]) {
-                        self->slot_flags[k] = 0;
+                    if (message.GetId() == slot_ids[k]) {
+                        slot_flags[k] = 0;
                         break;
                     }
                 }
             }
         } else if (kind == kKindDisconnected) {
             if (message.GetValue() != 0) {
-                const char* const text = self->graphics
+                const char* const text = graphics
                                        ->TextAddress(kConnectionLostText, kAnyLanguage);
-                ShowMessage(self, text, TextTemp::kAssign);
-                self->leaving = 1;
+                ShowMessage(this, text, TextTemp::kAssign);
+                leaving = 1;
                 result = 0;
-                self->Element()->PostCommand(kCommandLeave, 0);
+                Element()->PostCommand(kCommandLeave, 0);
             }
         }
     }
     return result;
 }
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the dialog in a separate buffer (fields up to
-// +0x5ea4; its vbptr leads to a vbtable in the buffer), the shared data at
-// scene +0x100 (manager pointer +0x164). Faked: GetLock, the CLock pair,
-// TakeStatusMessage (0..5 messages: kind 1..7, value 0, 3, 6 or random, id
-// one of the slots' or random; then false), ShowMessageBox (the text by
-// contents), TextAddress (a text or null), insertAt (index, message) and
-// PostCommand. Compared: scene, heap, calls, EAX (AL) and the dialog
-// buffer.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace fn3 {
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kTakeStatusMessage = S3RE_CODE(0x00452510, CLobbyManager_TakeStatusMessage);  // CLobbyManager::TakeStatusMessage
-S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);     // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
-}  // namespace fn3
-
-namespace dlg {
-constexpr std::uint32_t kElementVbPtr = 0x4;
-constexpr std::uint32_t kSharedData = 0xc8;   // CMenuSharedData*
-constexpr std::uint32_t kSlotIds = 0x5e70;
-constexpr std::uint32_t kSlotFlags = 0x5e7c;
-}  // namespace dlg
-
-namespace scene = test::scene;
-
-constexpr std::size_t kDialogBytes = 0x5ec0;
-constexpr std::size_t kShared = 0x100;
-constexpr std::size_t kVbTable = 0x5eb0;
-constexpr std::size_t kElementOffset = 0x40;
-
-alignas(16) std::uint8_t g_dialog[kDialogBytes];
-alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
-int g_messagesLeft = 0;
-constexpr char kSomeText[] = "Verbindung weg";
-
-Dword DialogOffset(std::uintptr_t p) { return static_cast<Dword>(p - Addr(g_dialog)); }
-
-Dword __fastcall FakeGetLock(std::uintptr_t self, void*) {
-    scene::Log({0x4672d0u, scene::Norm(static_cast<Dword>(self))});
-    return 0x1234;
-}
-Dword __fastcall FakeLock(std::uintptr_t, void*, Dword section) {
-    scene::Log({0x60da00u, section});
-    return 0;
-}
-Dword __fastcall FakeUnlock(std::uintptr_t, void*) {
-    scene::Log({0x60da20u});
-    return 0x77;
-}
-Dword __fastcall FakeTake(std::uintptr_t self, void*, Dword message) {
-    scene::Log({0x452510u, scene::Norm(static_cast<Dword>(self))});
-    test::Rng& rng = scene::Current().rng;
-    if (g_messagesLeft-- <= 0) {
-        return 0x100;
-    }
-    auto* words = reinterpret_cast<Dword*>(static_cast<std::uintptr_t>(message));
-    words[0] = 1 + rng.Below(7);
-    static constexpr Dword kValues[] = {0, 0, 3, 6, 1};
-    words[1] = rng.Chance(1, 5) ? rng.Next32() : kValues[rng.Below(5)];
-    words[2] = rng.Chance(2, 3) ? *reinterpret_cast<const Dword*>(g_dialog + dlg::kSlotIds + 4 * rng.Below(3))
-                                : rng.Next32();
-    return 0x101;
-}
-Dword __fastcall FakeShow(std::uintptr_t self, void*, Dword text, Dword ok) {
-    scene::Log({0x496d50u, scene::Norm(static_cast<Dword>(self)), ok});
-    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text));
-    scene::Log({s->len, s->ptr == nullptr ? 0u : 1u});
-    for (Dword i = 0; s->ptr != nullptr && i < s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
-    }
-    return 0;
-}
-Dword __fastcall FakeTextAddress(std::uintptr_t self, void*, Dword id, Dword language) {
-    scene::Log({0x5faaa0u, scene::Norm(static_cast<Dword>(self)), id, language});
-    return scene::Current().rng.Chance(1, 3) ? 0 : Addr(kSomeText);
-}
-Dword __fastcall FakeInsertAt(std::uintptr_t self, void*, Dword index, Dword record) {
-    const auto* words = reinterpret_cast<const Dword*>(static_cast<std::uintptr_t>(record));
-    scene::Log({0x44e080u, DialogOffset(self), index, words[0], words[1], words[2]});
-    return 1;
-}
-Dword __fastcall FakePostCommand(std::uintptr_t self, void*, Dword a, Dword b) {
-    scene::Log({0x416140u, DialogOffset(self), a, b});
-    return 0;
-}
-
-int Compare(test::Context& ctx, ProcessStatusFn ours, int cases) {
-    test::ScopedJump j1(fn3::kGetLock, reinterpret_cast<const void*>(&FakeGetLock));
-    test::ScopedJump j2(fn3::kLockConstruct, reinterpret_cast<const void*>(&FakeLock));
-    test::ScopedJump j3(fn3::kLockDestroy, reinterpret_cast<const void*>(&FakeUnlock));
-    test::ScopedJump j4(fn3::kTakeStatusMessage, reinterpret_cast<const void*>(&FakeTake));
-    test::ScopedJump j5(fn3::kShowMessageBox, reinterpret_cast<const void*>(&FakeShow));
-    test::ScopedJump j6(fn3::kTextAddress, reinterpret_cast<const void*>(&FakeTextAddress));
-    test::ScopedJump j7(fn3::kInsertAt, reinterpret_cast<const void*>(&FakeInsertAt));
-    test::ScopedJump j8(fn3::kPostCommand, reinterpret_cast<const void*>(&FakePostCommand));
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(initial, sizeof(initial));
-        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
-        const auto put = [](std::size_t offset, Dword value) { std::memcpy(g_dialogInitial + offset, &value, 4); };
-        put(dlg::kSharedData, scene::SceneAt(kShared));
-        put(dlg::kElementVbPtr, Addr(g_dialog + kVbTable));
-        put(kVbTable + 4, kElementOffset);
-        const int messages = static_cast<int>(fill.Below(6));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        std::vector<std::uint8_t> after[2];
-        const auto run = [&](ProcessStatusFn f, std::vector<std::uint8_t>* out) {
-            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            g_messagesLeft = messages;
-            scene::Result result = scene::Run(initial, options, [&] { return f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr) & 0xff; });
-            out->assign(g_dialog, g_dialog + sizeof(g_dialog));
-            return result;
-        };
-        const scene::Result a = run(Original_CLobbyDialog_ProcessStatusMessages, &after[0]);
-        const scene::Result b = run(ours, &after[1]);
-        bool same = scene::Same(ctx, a, b, 0xff, "ProcessStatusMessages", i);
-        same &= S3RE_EXPECT(after[0] == after[1]);
-        if (!same) {
-            ++failures;
-        }
-    }
-    return failures;
-}
-
-}  // namespace
-
-// Wrong: the slot flags are not cleared for the third slot.
-std::uint32_t __fastcall WrongProcessStatusMessages(std::uintptr_t self, void* edx) {
-    const std::uint8_t flag = Field<std::uint8_t>(self, dlg::kSlotFlags + 2);
-    const std::uint32_t result = CLobbyDialog_ProcessStatusMessages(reinterpret_cast<CLobbyDialog*>(self), edx);
-    Field<std::uint8_t>(self, dlg::kSlotFlags + 2) = flag;
-    return result;
-}
-
-S3RE_TEST(LobbyProcessStatus_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_ProcessStatusMessages, 2000), 0);
-}
-
-S3RE_TEST(LobbyProcessStatus_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, reinterpret_cast<ProcessStatusFn>(&WrongProcessStatusMessages), 800) > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

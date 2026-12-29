@@ -17,9 +17,7 @@
 //   handler don't read it).
 
 #include "game/net/net_thread_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 
 #include <bit>
 #include <cstdint>
@@ -63,83 +61,18 @@ std::int32_t Truncate(double value) {
 
 }  // namespace
 
-using SetTimesFn = std::uint32_t(__fastcall*)(NetThread* self, void* edx);
-void __fastcall CNetThread_SetTimesFromPing(NetThread* self, void* edx);
-
-S3RE_HOOK(0x0046f100, CNetThread_SetTimesFromPing, decltype(&CNetThread_SetTimesFromPing), Original_CNetThread_SetTimesFromPing,
-          CNetThread_SetTimesFromPing);
+S3RE_METHOD(0x0046f100, net::NetThread::SetTimesFromPing);
 
 // Purpose: Derives the multiplayer lockstep's lead and transfer times from
 // the measured ping (longer pings: commands planned further ahead, rarer
 // transfers).
-void __fastcall CNetThread_SetTimesFromPing(NetThread* self, void*) {
-    const std::uint32_t ping = self->ping;
+void net::NetThread::SetTimesFromPing() {
+    const std::uint32_t ping = this->ping;
     const double p = static_cast<double>(ping);
-    self->ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);
-    self->ping_steps228 = Truncate(Clamp(p * kShortFactor + kZero, kMinLead, kMaxShortLead) * kStepsPerMs);
-    self->transfer_interval = Truncate(Clamp(p * kIntervalFactor + kZero, kMinInterval, kMaxInterval));
-    self->transfer_min = static_cast<std::int32_t>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
+    ping_steps22c = Truncate(Clamp(p * kLongFactor + kZero, kMinLead, kMaxLongLead) * kStepsPerMs);
+    ping_steps228 = Truncate(Clamp(p * kShortFactor + kZero, kMinLead, kMaxShortLead) * kStepsPerMs);
+    transfer_interval = Truncate(Clamp(p * kIntervalFactor + kZero, kMinInterval, kMaxInterval));
+    transfer_min = static_cast<std::int32_t>(ping < kMaxTransferMin ? ping : kMaxTransferMin);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-// Pings around the clamps' edges and the steps' rounding edges.
-std::uint32_t RandomPing(test::Rng& r) {
-    static constexpr std::uint32_t kEdges[] = {0, 1, 99, 100, 101, 200, 208, 209, 214, 215, 1428, 1429, 2708, 2709,
-                                               2800, 2801, 0xffffffffu, 0x80000000u};
-    switch (r.Below(4)) {
-    case 0: return kEdges[r.Below(sizeof(kEdges) / sizeof(kEdges[0]))];
-    case 1: return r.Next32();
-    case 2: {  // 2.5p or 2.4p near a multiple of 68
-        const std::uint32_t k = 8 + r.Below(96);
-        return (68 * k) * 10 / (r.Chance(1, 2) ? 25 : 24) + r.Below(3) - 1;
-    }
-    default: return r.Below(3000);
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kThis + 0x37c, RandomPing(r));
-}
-
-int Compare(test::Context& ctx, SetTimesFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Compare(
-        ctx, "SetTimesFromPing", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_SetTimesFromPing(reinterpret_cast<NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr); },
-        0);
-    return ctx.failures() - before;
-}
-
-// Wrong: the shortest transfer time compared signed.
-std::uint32_t __fastcall WrongSetTimes(NetThread* self, void* edx) {
-    CNetThread_SetTimesFromPing(self, edx);
-    const auto ping = static_cast<std::int32_t>(self->ping);
-    self->transfer_min = ping < 100 ? ping : 100;
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadTiming_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, test::AnyFunction(&CNetThread_SetTimesFromPing), 20000), 0);
-}
-
-S3RE_TEST(NetThreadTiming_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, &WrongSetTimes, 20000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -55,25 +55,25 @@ static_assert(sizeof(void*) != 4 || sizeof(CDirectInputErrorHandler) == 4);
 // IDirectInput while Create runs and the IDirectInputDevice (DirectInput 3,
 // direct_input.h).
 struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
-    S3RE_GAME_HEAP_OPERATORS
     CDirectInputDevice();                            // 0x5b9d80
     ~CDirectInputDevice() noexcept(false) override;  // 0x5b9e40; slot 0: 0x5b9e00 (the handle part's: 0x5ba2e0)
 
     DirectInput* directInput;        // +0x18 (only during Create)
     DirectInputDevice* device;       // +0x1c
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CDirectInputDevice* Construct();
-    std::uint32_t Create(const s3re::game::framework::Guid* guid);
-    std::int32_t DIAcquire();
-    std::int32_t DIGetDeviceData(std::uint32_t size, s3re::game::framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
-    std::int32_t DISetCooperativeLevel(s3re::WindowHandle window, std::uint32_t flags);
+    std::uint32_t Create(const Guid* guid);
+    std::int32_t DIGetDeviceData(std::uint32_t size, DirectInputEvent* data, std::uint32_t* count,
+                                 std::uint32_t flags);
+    std::int32_t DISetCooperativeLevel(WindowHandle window, std::uint32_t flags);
     std::int32_t DISetEventNotification(void* event);
-    std::int32_t DISetProperty(s3re::game::framework::PropertyId property, const s3re::game::framework::DirectInputPropertyHeader* header);
-    std::int32_t DIUnacquire();
-    void Destroy();
+    std::int32_t DISetProperty(PropertyId property, const DirectInputPropertyHeader* header);
     std::uint32_t Release();
-    std::int32_t DISetDataFormat(const s3re::game::framework::DirectInputDataFormat* format);
+    std::int32_t DISetDataFormat(const DirectInputDataFormat* format);
+
+    std::int32_t DIAcquire();
+    std::int32_t DIUnacquire();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDirectInputDevice, handle) == 0x0c);  // (the CWin32Waitable part is at +0x04)
@@ -88,12 +88,11 @@ struct CDIMouse : CDirectInputDevice {
 
     CEvent* event;            // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CDIMouse* Construct();
-    void Destroy();
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();
-    std::uint32_t ReadBufferedData(s3re::game::framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
+    std::uint32_t ReadBufferedData(DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDIMouse, event) == 0x20);

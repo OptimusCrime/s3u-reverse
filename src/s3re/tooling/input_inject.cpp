@@ -35,8 +35,8 @@
 
 #include "tooling/input_inject.h"
 
-
 #include "log.h"
+#include "tooling/wrapped.h"
 
 #include <windows.h>
 #include <detours.h>

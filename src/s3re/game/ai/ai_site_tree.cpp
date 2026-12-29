@@ -68,10 +68,9 @@
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/lockit.h"
-#include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
@@ -84,20 +83,14 @@ namespace s3re::game {
 using namespace ai;
 using msvc6::GameLockit;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall AI_SiteTree_iterator_Inc(ai::SiteTreeNode** self, void*);  // below
-void __fastcall AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self, void*);  // below
-void __fastcall AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
+// Our replacements called here.
+void AI_SiteTree_iterator_Inc(ai::SiteTreeNode** self);  // below
+void AI_SiteTree_iterator_Dec(ai::SiteTreeNode** self);  // below
+void AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
 
 namespace {
 
 constexpr std::uint32_t kNodeBytes = sizeof(SiteTreeNode);
-
-// The other tree functions, called through their S3.EXE addresses.
-constexpr std::uintptr_t kInsertBelow = 0x00559f60;
-constexpr std::uintptr_t kDecrement = 0x0055a260;
-constexpr std::uintptr_t kIncrement = 0x0055a320;
-constexpr std::uintptr_t kCopySixBytes = 0x0055a420;  // AI::CopySixBytes (fastcall dst, src)
 
 SiteTreeNode* Nil() { return g_aiSiteTreeNil; }
 SiteTreeNode*& Root(SiteTree* tree) { return tree->head->parent; }
@@ -107,15 +100,15 @@ SiteTreeNode*& Rightmost(SiteTree* tree) { return tree->head->right; }
 SiteTreeNode* NewNode() { return static_cast<SiteTreeNode*>(msvc6::GameOperatorNew(kNodeBytes)); }
 
 void Increment(SiteTreeNode** it) {
-    S3RE_CALL(kIncrement, AI_SiteTree_iterator_Inc)(it, nullptr);
+    AI_SiteTree_iterator_Inc(it);
 }
 
 void Decrement(SiteTreeNode** it) {
-    S3RE_CALL(kDecrement, AI_SiteTree_iterator_Dec)(it, nullptr);
+    AI_SiteTree_iterator_Dec(it);
 }
 
 void CopySixBytes(SiteValue* to, const SiteValue* from) {
-    S3RE_CALL(kCopySixBytes, AI_CopySixBytes)(to, from);
+    AI_CopySixBytes(to, from);
 }
 
 // _Min / _Max (inlined in the original, each under its own lock).
@@ -197,89 +190,51 @@ void InitHead(SiteTree* tree) {
 
 }  // namespace
 
-using SiteTreeVoidFn = void(__fastcall*)(SiteTree* self, void* edx);
-using SiteTreeEraseFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                    SiteTreeNode* where);
-using SiteTreeIteratorFn = void(__fastcall*)(SiteTreeNode** self, void* edx);
+SiteTreeInsertResult* AI_SiteTree_insert(SiteTree* self, SiteTreeInsertResult* out,
+                                         const SiteValue* value);
+SiteTreeNode** AI_SiteTree_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x,
+                                       SiteTreeNode* y, const SiteValue* value);
+void AI_SiteTree_iterator_Dec(SiteTreeNode** self);
+void AI_SiteTree_iterator_Inc(SiteTreeNode** self);
 
-SiteTree* __fastcall AI_SiteTree_Construct(SiteTree* self, void* edx, const std::uint8_t* pred,
-                                           const std::uint8_t* alloc);
-void __fastcall AI_SiteTree_Destruct(SiteTree* self, void* edx);
-SiteTreeInsertResult* __fastcall AI_SiteTree_insert(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                    const SiteValue* value);
-SiteTreeNode** __fastcall AI_SiteTree_erase_range(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                  SiteTreeNode* first, SiteTreeNode* last);
-SiteTreeNode** __fastcall AI_SiteTree_clear(SiteTree* self, void* edx);
-SiteTreeNode** __fastcall AI_SiteTree_erase(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* where);
-void __fastcall AI_SiteTree_EraseSubtree(SiteTree* self, void* edx, SiteTreeNode* node);
-SiteTreeNode** __fastcall AI_SiteTree_InsertBelow(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* x,
-                                                  SiteTreeNode* y, const SiteValue* value);
-void __fastcall AI_SiteTree_iterator_Dec(SiteTreeNode** self, void* edx);
-void __fastcall AI_SiteTree_iterator_Inc(SiteTreeNode** self, void* edx);
-void __fastcall AI_SiteTree_Init(SiteTree* self, void* edx);
-SiteTree* __fastcall AI_SiteTree_CopyConstruct(SiteTree* self, void* edx, const SiteTree* other);
-void __fastcall AI_SiteTree_Copy(SiteTree* self, void* edx, const SiteTree* other);
-SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* edx, SiteTreeNode* node, SiteTreeNode* parent);
-
-using SiteTreeCtorFn = decltype(&AI_SiteTree_Construct);
-S3RE_HOOK(0x005590a0, AI_SiteTree_Construct, SiteTreeCtorFn, Original_AI_SiteTree_Construct, AI_SiteTree_Construct);
-S3RE_HOOK(0x00559170, AI_SiteTree_Destruct, decltype(&AI_SiteTree_Destruct), Original_AI_SiteTree_Destruct, AI_SiteTree_Destruct);
-using SiteTreeInsertFn = decltype(&AI_SiteTree_insert);
-S3RE_HOOK(0x00559270, AI_SiteTree_insert, SiteTreeInsertFn, Original_AI_SiteTree_insert, AI_SiteTree_insert);
-using SiteTreeEraseRangeFn = decltype(&AI_SiteTree_erase_range);
-S3RE_HOOK(0x005593a0, AI_SiteTree_erase_range, SiteTreeEraseRangeFn, Original_AI_SiteTree_erase_range,
-          AI_SiteTree_erase_range);
-using SiteTreeClearFn = decltype(&AI_SiteTree_clear);
-S3RE_HOOK(0x005594d0, AI_SiteTree_clear, SiteTreeClearFn, Original_AI_SiteTree_clear, AI_SiteTree_clear);
-S3RE_HOOK(0x005599b0, AI_SiteTree_erase, decltype(&AI_SiteTree_erase), Original_AI_SiteTree_erase, AI_SiteTree_erase);
-using SiteTreeEraseSubtreeFn = decltype(&AI_SiteTree_EraseSubtree);
-S3RE_HOOK(0x00559ed0, AI_SiteTree_EraseSubtree, SiteTreeEraseSubtreeFn, Original_AI_SiteTree_EraseSubtree,
-          AI_SiteTree_EraseSubtree);
-using SiteTreeInsertBelowFn = decltype(&AI_SiteTree_InsertBelow);
-S3RE_HOOK(0x00559f60, AI_SiteTree_InsertBelow, SiteTreeInsertBelowFn, Original_AI_SiteTree_InsertBelow,
-          AI_SiteTree_InsertBelow);
-S3RE_HOOK(0x0055a260, AI_SiteTree_iterator_Dec, decltype(&AI_SiteTree_iterator_Dec), Original_AI_SiteTree_iterator_Dec,
-          AI_SiteTree_iterator_Dec);
-S3RE_HOOK(0x0055a320, AI_SiteTree_iterator_Inc, decltype(&AI_SiteTree_iterator_Inc), Original_AI_SiteTree_iterator_Inc,
-          AI_SiteTree_iterator_Inc);
-S3RE_HOOK(0x0055a970, AI_SiteTree_Init, decltype(&AI_SiteTree_Init), Original_AI_SiteTree_Init, AI_SiteTree_Init);
-using SiteTreeCopyCtorFn = decltype(&AI_SiteTree_CopyConstruct);
-S3RE_HOOK(0x0055aa20, AI_SiteTree_CopyConstruct, SiteTreeCopyCtorFn, Original_AI_SiteTree_CopyConstruct,
-          AI_SiteTree_CopyConstruct);
-using SiteTreeCopyFn = decltype(&AI_SiteTree_Copy);
-S3RE_HOOK(0x0055aa50, AI_SiteTree_Copy, SiteTreeCopyFn, Original_AI_SiteTree_Copy, AI_SiteTree_Copy);
-SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(SiteTree* self, void* edx, SiteTreeNode** out,
-                                                    SiteTreeNode* where);
-SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self, void* edx, SiteTreeNode** out,
-                                                             std::uint32_t unused);
-S3RE_HOOK(0x00580240, AI_SiteTree_EraseIterator, decltype(&AI_SiteTree_EraseIterator), Original_AI_SiteTree_EraseIterator,
-          AI_SiteTree_EraseIterator);
-using SiteTreePostDecrementFn = decltype(&AI_SiteTree_iterator_PostDecrement);
-S3RE_HOOK(0x00580270, AI_SiteTree_iterator_PostDecrement, SiteTreePostDecrementFn,
-          Original_AI_SiteTree_iterator_PostDecrement, AI_SiteTree_iterator_PostDecrement);
-using SiteTreeCopySubtreeFn = decltype(&AI_SiteTree_CopySubtree);
-S3RE_HOOK(0x0055abc0, AI_SiteTree_CopySubtree, SiteTreeCopySubtreeFn, Original_AI_SiteTree_CopySubtree,
-          AI_SiteTree_CopySubtree);
+S3RE_METHOD(0x005590a0, ai::SiteTree::Construct);
+S3RE_METHOD(0x00559170, ai::SiteTree::Destruct);
+S3RE_FUNCTION(0x00559270, AI_SiteTree_insert);
+S3RE_METHOD(0x005593a0, ai::SiteTree::erase_range);
+S3RE_METHOD(0x005594d0, ai::SiteTree::clear);
+S3RE_METHOD(0x005599b0, ai::SiteTree::erase);
+S3RE_METHOD(0x00559ed0, ai::SiteTree::EraseSubtree);
+S3RE_FUNCTION(0x00559f60, AI_SiteTree_InsertBelow);
+S3RE_FUNCTION(0x0055a260, AI_SiteTree_iterator_Dec);
+S3RE_FUNCTION(0x0055a320, AI_SiteTree_iterator_Inc);
+S3RE_METHOD(0x0055a970, ai::SiteTree::Init);
+S3RE_METHOD(0x0055aa20, ai::SiteTree::CopyConstruct);
+S3RE_METHOD(0x0055aa50, ai::SiteTree::Copy);
+SiteTreeNode** AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self, SiteTreeNode** out,
+                                                  std::uint32_t unused);
+S3RE_METHOD(0x00580240, ai::SiteTree::EraseIterator);
+S3RE_FUNCTION(0x00580270, AI_SiteTree_iterator_PostDecrement);
+S3RE_METHOD(0x0055abc0, ai::SiteTree::CopySubtree);
 
 // Purpose: Constructs an empty site tree of a CEvaLand area record (AddArea
 // 0x555260 makes 38 per record).
-SiteTree* __fastcall AI_SiteTree_Construct(SiteTree* self, void* /*edx*/, const std::uint8_t* pred,
-                                           const std::uint8_t* alloc) {
-    self->allocator = *alloc;
-    self->comparator = *pred;
-    self->multi = 1;
-    InitHead(self);
-    return self;
+SiteTree* ai::SiteTree::Construct(const std::uint8_t* pred,
+                                  const std::uint8_t* alloc) {
+    allocator = *alloc;
+    comparator = *pred;
+    multi = 1;
+    InitHead(this);
+    return this;
 }
 
 // Purpose: Destroys a site tree: frees its nodes and head, and the shared
 // nil node with the last tree.
-void __fastcall AI_SiteTree_Destruct(SiteTree* self, void* /*edx*/) {
+void ai::SiteTree::Destruct() {
     SiteTreeNode* result;
-    self->erase_range(&result, Leftmost(self), self->head);
-    msvc6::GameOperatorDelete(self->head);
-    self->head = nullptr;
-    self->size = 0;
+    erase_range(&result, Leftmost(this), head);
+    msvc6::GameOperatorDelete(head);
+    head = nullptr;
+    size = 0;
     GameLockit lock;
     if (--g_aiSiteTreeNilRefs == 0) {
         msvc6::GameOperatorDelete(Nil());
@@ -289,8 +244,8 @@ void __fastcall AI_SiteTree_Destruct(SiteTree* self, void* /*edx*/) {
 
 // Purpose: Adds a site candidate to a site tree, in key order (std::_Tree::
 // insert; the site trees allow equal keys).
-SiteTreeInsertResult* __fastcall AI_SiteTree_insert(SiteTree* self, void* /*edx*/, SiteTreeInsertResult* out,
-                                                    const SiteValue* value) {
+SiteTreeInsertResult* AI_SiteTree_insert(SiteTree* self, SiteTreeInsertResult* out,
+                                         const SiteValue* value) {
     SiteTreeNode* y = self->head;
     SiteTreeNode* x = Root(self);
     bool goLeft = true;
@@ -304,7 +259,7 @@ SiteTreeInsertResult* __fastcall AI_SiteTree_insert(SiteTree* self, void* /*edx*
     }
     const auto insertBelow = [&]() {
         SiteTreeNode* node;
-        S3RE_CALL(kInsertBelow, AI_SiteTree_InsertBelow)(self, nullptr, &node, x, y, value);
+        AI_SiteTree_InsertBelow(self, &node, x, y, value);
         return node;
     };
     // Bytes 5..7 of the result: the original's stack leftovers (ours 0).
@@ -335,14 +290,14 @@ SiteTreeInsertResult* __fastcall AI_SiteTree_insert(SiteTree* self, void* /*edx*
 
 // Purpose: Erases the site candidates from first up to last (all of them
 // at once when the range is the whole tree).
-SiteTreeNode** __fastcall AI_SiteTree_erase_range(SiteTree* self, void* /*edx*/, SiteTreeNode** out,
-                                                  SiteTreeNode* first, SiteTreeNode* last) {
-    if (self->size == 0 || first != Leftmost(self) || last != self->head) {
+SiteTreeNode** ai::SiteTree::erase_range(SiteTreeNode** out,
+                                         SiteTreeNode* first, SiteTreeNode* last) {
+    if (size == 0 || first != Leftmost(this) || last != head) {
         while (first != last) {
             SiteTreeNode* where = first;
             Increment(&first);
             SiteTreeNode* next;
-            self->erase(&next, where);
+            erase(&next, where);
         }
         *out = first;
         return out;
@@ -352,29 +307,29 @@ SiteTreeNode** __fastcall AI_SiteTree_erase_range(SiteTree* self, void* /*edx*/,
         // _Erase(_Root()) inlined: the root's left spine here, the right
         // subtrees through 0x559ed0.
         GameLockit eraseLock;
-        SiteTreeNode* node = Root(self);
+        SiteTreeNode* node = Root(this);
         while (node != Nil()) {
-            self->EraseSubtree(node->right);
+            EraseSubtree(node->right);
             SiteTreeNode* left = node->left;
             msvc6::GameOperatorDelete(node);
             node = left;
         }
     }
-    Root(self) = Nil();
-    self->size = 0;
-    Leftmost(self) = self->head;
-    Rightmost(self) = self->head;
-    *out = Leftmost(self);
+    Root(this) = Nil();
+    size = 0;
+    Leftmost(this) = head;
+    Rightmost(this) = head;
+    *out = Leftmost(this);
     return out;
 }
 
 // Purpose: Empties a site tree (RefillAreaSiteList 0x5579d0 clears 15 of
 // them before refilling).
-SiteTreeNode** __fastcall AI_SiteTree_clear(SiteTree* self, void* /*edx*/) {
+SiteTreeNode** ai::SiteTree::clear() {
     SiteTreeNode* result;
     // EAX is the address of this stack slot in the original; no caller
     // uses it.
-    return self->erase_range(&result, Leftmost(self), self->head);
+    return erase_range(&result, Leftmost(this), head);
 }
 
 namespace {
@@ -439,7 +394,7 @@ void FixAfterErase(SiteTree* tree, SiteTreeNode* x) {
 
 // Purpose: Takes one site candidate out of a site tree (T_MAP_WORKER_AGENT
 // takes the best one when it orders a building); returns the next one.
-SiteTreeNode** __fastcall AI_SiteTree_erase(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* where) {
+SiteTreeNode** ai::SiteTree::erase(SiteTreeNode** out, SiteTreeNode* where) {
     SiteTreeNode* const z = where;
     Increment(&where);
     GameLockit lock;
@@ -465,8 +420,8 @@ SiteTreeNode** __fastcall AI_SiteTree_erase(SiteTree* self, void* /*edx*/, SiteT
             y->right = z->right;
             z->right->parent = y;
         }
-        if (Root(self) == z) {
-            Root(self) = y;
+        if (Root(this) == z) {
+            Root(this) = y;
         } else if (z->parent->left == z) {
             z->parent->left = y;
         } else {
@@ -478,35 +433,35 @@ SiteTreeNode** __fastcall AI_SiteTree_erase(SiteTree* self, void* /*edx*/, SiteT
     } else {
         // 0x5599fe: z had at most one child, x.
         x->parent = y->parent;
-        if (Root(self) == z) {
-            Root(self) = x;
+        if (Root(this) == z) {
+            Root(this) = x;
         } else if (z->parent->left == z) {
             z->parent->left = x;
         } else {
             z->parent->right = x;
         }
-        if (Leftmost(self) == z) {
-            Leftmost(self) = z->right == Nil() ? z->parent : Min(x);
+        if (Leftmost(this) == z) {
+            Leftmost(this) = z->right == Nil() ? z->parent : Min(x);
         }
-        if (Rightmost(self) == z) {
-            Rightmost(self) = z->left == Nil() ? z->parent : Max(x);
+        if (Rightmost(this) == z) {
+            Rightmost(this) = z->left == Nil() ? z->parent : Max(x);
         }
     }
     if (y->color == kTreeBlack) {
-        FixAfterErase(self, x);
+        FixAfterErase(this, x);
     }
     msvc6::GameOperatorDelete(y);
-    --self->size;
+    --size;
     *out = where;
     return out;
 }
 
 // Purpose: Frees a subtree of site tree nodes without rebalancing (the
 // whole-tree erase).
-void __fastcall AI_SiteTree_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTreeNode* node) {
+void ai::SiteTree::EraseSubtree(SiteTreeNode* node) {
     GameLockit lock;
     while (node != Nil()) {
-        self->EraseSubtree(node->right);
+        EraseSubtree(node->right);
         SiteTreeNode* left = node->left;
         msvc6::GameOperatorDelete(node);
         node = left;
@@ -515,8 +470,8 @@ void __fastcall AI_SiteTree_EraseSubtree(SiteTree* self, void* /*edx*/, SiteTree
 
 // Purpose: Links a new site tree node with the value below y (insert has
 // found the place) and rebalances the tree.
-SiteTreeNode** __fastcall AI_SiteTree_InsertBelow(SiteTree* self, void* /*edx*/, SiteTreeNode** out, SiteTreeNode* x,
-                                                  SiteTreeNode* y, const SiteValue* value) {
+SiteTreeNode** AI_SiteTree_InsertBelow(SiteTree* self, SiteTreeNode** out, SiteTreeNode* x,
+                                       SiteTreeNode* y, const SiteValue* value) {
     GameLockit lock;
     SiteTreeNode* const z = NewNode();
     z->parent = y;
@@ -582,7 +537,7 @@ SiteTreeNode** __fastcall AI_SiteTree_InsertBelow(SiteTree* self, void* /*edx*/,
 
 // Purpose: Steps a site tree iterator back to the previous candidate (from
 // the head: to the last one).
-void __fastcall AI_SiteTree_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
+void AI_SiteTree_iterator_Dec(SiteTreeNode** self) {
     GameLockit lock;
     SiteTreeNode* node = *self;
     if (node->color == kTreeRed && node->parent->parent == node) {
@@ -600,7 +555,7 @@ void __fastcall AI_SiteTree_iterator_Dec(SiteTreeNode** self, void* /*edx*/) {
 }
 
 // Purpose: Steps a site tree iterator on to the next candidate.
-void __fastcall AI_SiteTree_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
+void AI_SiteTree_iterator_Inc(SiteTreeNode** self) {
     GameLockit lock;
     SiteTreeNode* node = *self;
     if (node->right != Nil()) {
@@ -619,28 +574,28 @@ void __fastcall AI_SiteTree_iterator_Inc(SiteTreeNode** self, void* /*edx*/) {
 
 // Purpose: Gives a site tree its head node (and makes the shared nil node
 // on first use); the start of the copy constructor.
-void __fastcall AI_SiteTree_Init(SiteTree* self, void* /*edx*/) {
-    InitHead(self);
+void ai::SiteTree::Init() {
+    InitHead(this);
 }
 
 // Purpose: Copies a site tree (the area record copy 0x55a440 copies all
 // of a record's trees).
-SiteTree* __fastcall AI_SiteTree_CopyConstruct(SiteTree* self, void* /*edx*/, const SiteTree* other) {
-    self->allocator = other->allocator;
-    self->comparator = other->comparator;
-    self->multi = other->multi;
-    self->Init();
-    self->Copy(other);
-    return self;
+SiteTree* ai::SiteTree::CopyConstruct(const SiteTree* other) {
+    allocator = other->allocator;
+    comparator = other->comparator;
+    multi = other->multi;
+    Init();
+    Copy(other);
+    return this;
 }
 
 // Purpose: Copies another site tree's nodes into this (empty) one.
-void __fastcall AI_SiteTree_Copy(SiteTree* self, void* /*edx*/, const SiteTree* other) {
+void ai::SiteTree::Copy(const SiteTree* other) {
     GameLockit lock;
     SiteTreeNode* root;
     {
         // _Copy(other's root, head) inlined: the root's left spine here.
-        SiteTreeNode* parent = self->head;
+        SiteTreeNode* parent = head;
         SiteTreeNode* node = other->head->parent;
         GameLockit copyLock;
         root = node;
@@ -652,28 +607,28 @@ void __fastcall AI_SiteTree_Copy(SiteTree* self, void* /*edx*/, const SiteTree* 
                 root = copy;
             }
             copy->parent = parent;
-            copy->right = self->CopySubtree(node->right, copy);
+            copy->right = CopySubtree(node->right, copy);
             CopySixBytes(&copy->value, &node->value);
             parent->left = copy;
             parent = copy;
         }
         parent->left = Nil();
     }
-    Root(self) = root;
-    self->size = other->size;
-    if (Root(self) != Nil()) {
-        Leftmost(self) = Min(Root(self));
-        Rightmost(self) = Max(Root(self));
+    Root(this) = root;
+    size = other->size;
+    if (Root(this) != Nil()) {
+        Leftmost(this) = Min(Root(this));
+        Rightmost(this) = Max(Root(this));
     } else {
-        Leftmost(self) = self->head;
-        Rightmost(self) = self->head;
+        Leftmost(this) = head;
+        Rightmost(this) = head;
     }
 }
 
 // Purpose: Copies a subtree of a site tree below `parent` (recursively for
 // the right subtrees); returns the copy's root.
-SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* /*edx*/, SiteTreeNode* node,
-                                                 SiteTreeNode* parent) {
+SiteTreeNode* ai::SiteTree::CopySubtree(SiteTreeNode* node,
+                                        SiteTreeNode* parent) {
     GameLockit lock;
     SiteTreeNode* root = node;
     for (; node != Nil(); node = node->left) {
@@ -684,7 +639,7 @@ SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* /*edx*/, 
         if (root == node) {
             root = copy;
         }
-        copy->right = self->CopySubtree(node->right, copy);
+        copy->right = CopySubtree(node->right, copy);
         std::memcpy(&copy->value, &node->value, sizeof(SiteValue));  // (inline dword + word copy)
         parent->left = copy;
         parent = copy;
@@ -693,391 +648,24 @@ SiteTreeNode* __fastcall AI_SiteTree_CopySubtree(SiteTree* self, void* /*edx*/, 
     return root;
 }
 
-
 // Purpose: Takes a site candidate out of an area's site tree for
 // T_MAP_WORKER_AGENT's build orders; returns the next one.
-SiteTreeNode** __fastcall AI_SiteTree_EraseIterator(SiteTree* self, void* /*edx*/, SiteTreeNode** out,
-                                                    SiteTreeNode* where) {
+SiteTreeNode** ai::SiteTree::EraseIterator(SiteTreeNode** out,
+                                           SiteTreeNode* where) {
     SiteTreeNode* next;
-    self->erase(&next, where);
+    erase(&next, where);
     *out = next;
     return out;
 }
 
 // Purpose: it-- on a site tree iterator (T_MAP_WORKER_AGENT steps back from
 // end() to the best candidate).
-SiteTreeNode** __fastcall AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self, void* /*edx*/, SiteTreeNode** out,
-                                                             std::uint32_t /*unused*/) {
+SiteTreeNode** AI_SiteTree_iterator_PostDecrement(SiteTreeNode** self, SiteTreeNode** out,
+                                                  std::uint32_t /*unused*/) {
     SiteTreeNode* const old = *self;
     Decrement(self);
     *out = old;
     return out;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// Two trees in the game's heap, A worked on by the original functions and B
-// by ours, go through the same random operations (insert with small keys
-// so that equal keys are common, erase, erase of a range or of everything,
-// clear, ++ / -- of iterators, copies); after each one the trees must have
-// the same shape, colours, values, parent links, leftmost / rightmost and
-// size, and the results must point at the same in-order positions. Both
-// trees share the game's nil node, so the nil node's parent (which erase
-// sets) is compared right after each side's operation. The nil node's
-// creation and release are compared separately (globals saved and
-// restored). In-process the trees' inner calls (0x55a320, 0x5599b0, ...)
-// reach our replacements on both sides; the emulator spec compares the
-// pure original code, including the order of the _Lockit calls.
-
-namespace {
-
-struct SiteTreeFns {
-    SiteTreeCtorFn construct;
-    SiteTreeVoidFn destruct;
-    SiteTreeInsertFn insert;
-    SiteTreeEraseRangeFn eraseRange;
-    SiteTreeClearFn clear;
-    SiteTreeEraseFn erase;
-    SiteTreeIteratorFn increment;
-    SiteTreeIteratorFn decrement;
-    SiteTreeCopyCtorFn copyConstruct;
-    SiteTreeVoidFn init;
-    SiteTreeEraseFn eraseIterator;
-    SiteTreePostDecrementFn postDecrement;
-};
-
-SiteTreeFns OriginalSiteTreeFns() {
-    return {Original_AI_SiteTree_Construct,    Original_AI_SiteTree_Destruct,     Original_AI_SiteTree_insert,
-            Original_AI_SiteTree_erase_range,  Original_AI_SiteTree_clear,        Original_AI_SiteTree_erase,
-            Original_AI_SiteTree_iterator_Inc, Original_AI_SiteTree_iterator_Dec, Original_AI_SiteTree_CopyConstruct,
-            Original_AI_SiteTree_Init,         Original_AI_SiteTree_EraseIterator,
-            Original_AI_SiteTree_iterator_PostDecrement};
-}
-
-SiteTreeFns OurSiteTreeFns() {
-    return {&AI_SiteTree_Construct,    &AI_SiteTree_Destruct,     &AI_SiteTree_insert,
-            &AI_SiteTree_erase_range,  &AI_SiteTree_clear,        &AI_SiteTree_erase,
-            &AI_SiteTree_iterator_Inc, &AI_SiteTree_iterator_Dec, &AI_SiteTree_CopyConstruct,
-            &AI_SiteTree_Init,         &AI_SiteTree_EraseIterator, &AI_SiteTree_iterator_PostDecrement};
-}
-
-// The nodes in order; index -1 is the head.
-struct TreeIndex {
-    std::vector<SiteTreeNode*> nodes;
-    std::map<const SiteTreeNode*, int> position;
-
-    explicit TreeIndex(const SiteTree& tree) {
-        position[tree.head] = -1;
-        Walk(tree.head->parent);
-    }
-    void Walk(SiteTreeNode* node) {
-        if (node == Nil()) {
-            return;
-        }
-        Walk(node->left);
-        position[node] = static_cast<int>(nodes.size());
-        nodes.push_back(node);
-        Walk(node->right);
-    }
-    // -2: the nil node, -3: something else.
-    int Of(const SiteTreeNode* node) const {
-        if (node == Nil()) {
-            return -2;
-        }
-        const auto it = position.find(node);
-        return it == position.end() ? -3 : it->second;
-    }
-    SiteTreeNode* At(const SiteTree& tree, int index) const {
-        return index < 0 || index >= static_cast<int>(nodes.size()) ? tree.head : nodes[index];
-    }
-};
-
-bool SameSubtree(test::Context& ctx, const TreeIndex& ia, const TreeIndex& ib, const SiteTreeNode* a,
-                 const SiteTreeNode* b) {
-    if ((a == Nil()) != (b == Nil())) {
-        ctx.Fail(__FILE__, __LINE__, "  shape differs at position %d / %d", ia.Of(a), ib.Of(b));
-        return false;
-    }
-    if (a == Nil()) {
-        return true;
-    }
-    bool same = S3RE_EXPECT_EQ(ia.Of(a), ib.Of(b));
-    same &= S3RE_EXPECT_EQ(a->color, b->color);
-    same &= S3RE_EXPECT_MEM_EQ(&a->value, &b->value, sizeof(SiteValue));
-    same &= S3RE_EXPECT_EQ(ia.Of(a->parent), ib.Of(b->parent));
-    return same && SameSubtree(ctx, ia, ib, a->left, b->left) && SameSubtree(ctx, ia, ib, a->right, b->right);
-}
-
-bool SameTree(test::Context& ctx, const SiteTree& a, const SiteTree& b) {
-    const TreeIndex ia(a);
-    const TreeIndex ib(b);
-    bool same = S3RE_EXPECT_EQ(a.size, b.size);
-    same &= S3RE_EXPECT_EQ(a.size, static_cast<std::uint32_t>(ia.nodes.size()));
-    same &= S3RE_EXPECT_EQ(a.allocator, b.allocator);
-    same &= S3RE_EXPECT_EQ(a.comparator, b.comparator);
-    same &= S3RE_EXPECT_EQ(a.multi, b.multi);
-    same &= S3RE_EXPECT_EQ(a.head->color, b.head->color);
-    same &= S3RE_EXPECT_EQ(ia.Of(a.head->left), ib.Of(b.head->left));
-    same &= S3RE_EXPECT_EQ(ia.Of(a.head->right), ib.Of(b.head->right));
-    if (a.head->parent != Nil() && b.head->parent != Nil()) {
-        same &= S3RE_EXPECT_EQ(ia.Of(a.head->parent->parent), ib.Of(b.head->parent->parent));
-    }
-    return same && SameSubtree(ctx, ia, ib, a.head->parent, b.head->parent);
-}
-
-// Where erase left the nil node's parent link (the tests set it to null
-// before each side's erase; no tree code reads it there): -4 untouched.
-int NilParentIndex(const SiteTree& tree) {
-    return Nil()->parent == nullptr ? -4 : TreeIndex(tree).Of(Nil()->parent);
-}
-
-SiteValue RandomSiteValue(test::Rng& rng) {
-    SiteValue value;
-    value.key = static_cast<std::uint8_t>(rng.Chance(1, 8) ? rng.Next32() : rng.Below(8));
-    value.pad = static_cast<std::uint8_t>(rng.Next32());
-    value.x = static_cast<std::uint16_t>(rng.Next32());
-    value.y = static_cast<std::uint16_t>(rng.Next32());
-    return value;
-}
-
-void CompareSiteTrees(test::Context& ctx, const SiteTreeFns& ours, int cases) {
-    const SiteTreeFns original = OriginalSiteTreeFns();
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        const std::uint32_t refs = g_aiSiteTreeNilRefs;
-        const std::uint8_t bytes[2] = {static_cast<std::uint8_t>(rng.Next32()),
-                                       static_cast<std::uint8_t>(rng.Next32())};
-        SiteTree a{};
-        SiteTree b{};
-        S3RE_EXPECT_EQ(original.construct(&a, nullptr, &bytes[0], &bytes[1]), &a);
-        S3RE_EXPECT_EQ(ours.construct(&b, nullptr, &bytes[0], &bytes[1]), &b);
-        if (rng.Chance(1, 4)) {
-            a.multi = b.multi = 0;  // the unique-key path of insert
-        }
-        bool same = SameTree(ctx, a, b);
-        const int steps = static_cast<int>(rng.Below(80));
-        for (int step = 0; step < steps && same; ++step) {
-            const TreeIndex ia(a);
-            const TreeIndex ib(b);
-            const int n = static_cast<int>(ia.nodes.size());
-            const int op = static_cast<int>(rng.Below(n == 0 ? 4 : 11));
-            int resultA = 0;
-            int resultB = 0;
-            int nilA = 0;
-            int nilB = 0;
-            if (op <= 3) {
-                const SiteValue value = RandomSiteValue(rng);
-                SiteTreeInsertResult ra{};
-                SiteTreeInsertResult rb{};
-                S3RE_EXPECT_EQ(original.insert(&a, nullptr, &ra, &value), &ra);
-                S3RE_EXPECT_EQ(ours.insert(&b, nullptr, &rb, &value), &rb);
-                same &= S3RE_EXPECT_EQ(ra.inserted, rb.inserted);
-                resultA = TreeIndex(a).Of(ra.where);
-                resultB = TreeIndex(b).Of(rb.where);
-            } else if (op <= 5) {
-                const int k = static_cast<int>(rng.Below(n));
-                SiteTreeNode* oa = nullptr;
-                SiteTreeNode* ob = nullptr;
-                Nil()->parent = nullptr;
-                const bool wrapper = rng.Chance(1, 4);
-                S3RE_EXPECT_EQ((wrapper ? original.eraseIterator : original.erase)(&a, nullptr, &oa, ia.nodes[k]), &oa);
-                nilA = NilParentIndex(a);
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ((wrapper ? ours.eraseIterator : ours.erase)(&b, nullptr, &ob, ib.nodes[k]), &ob);
-                nilB = NilParentIndex(b);
-                resultA = TreeIndex(a).Of(oa);
-                resultB = TreeIndex(b).Of(ob);
-            } else if (op == 6) {
-                int first = static_cast<int>(rng.Below(n + 1));
-                int last = first + static_cast<int>(rng.Below(n + 1 - first));
-                if (rng.Chance(1, 3)) {
-                    first = 0;
-                    last = n;
-                }
-                SiteTreeNode* oa = nullptr;
-                SiteTreeNode* ob = nullptr;
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ(original.eraseRange(&a, nullptr, &oa, ia.At(a, first), ia.At(a, last)), &oa);
-                nilA = NilParentIndex(a);
-                Nil()->parent = nullptr;
-                S3RE_EXPECT_EQ(ours.eraseRange(&b, nullptr, &ob, ib.At(b, first), ib.At(b, last)), &ob);
-                nilB = NilParentIndex(b);
-                resultA = TreeIndex(a).Of(oa);
-                resultB = TreeIndex(b).Of(ob);
-            } else if (op == 7) {
-                if (rng.Chance(1, 4)) {
-                    original.clear(&a, nullptr);
-                    ours.clear(&b, nullptr);
-                }
-            } else if (op <= 9) {
-                const int k = static_cast<int>(rng.Below(n + 1)) - 1;  // -1: the head
-                SiteTreeNode* ita = ia.At(a, k);
-                SiteTreeNode* itb = ib.At(b, k);
-                SiteTreeNode* olda = nullptr;
-                SiteTreeNode* oldb = nullptr;
-                if (op == 8) {
-                    original.increment(&ita, nullptr);
-                    ours.increment(&itb, nullptr);
-                } else if (rng.Chance(1, 2)) {
-                    original.decrement(&ita, nullptr);
-                    ours.decrement(&itb, nullptr);
-                } else {
-                    S3RE_EXPECT_EQ(original.postDecrement(&ita, nullptr, &olda, 0), &olda);
-                    S3RE_EXPECT_EQ(ours.postDecrement(&itb, nullptr, &oldb, 0), &oldb);
-                    same &= S3RE_EXPECT_EQ(ia.Of(olda), ib.Of(oldb));
-                }
-                resultA = ia.Of(ita);
-                resultB = ib.Of(itb);
-            } else {
-                SiteTree ca{};
-                SiteTree cb{};
-                S3RE_EXPECT_EQ(original.copyConstruct(&ca, nullptr, &a), &ca);
-                S3RE_EXPECT_EQ(ours.copyConstruct(&cb, nullptr, &b), &cb);
-                same &= SameTree(ctx, ca, cb);
-                same &= SameTree(ctx, a, ca);
-                original.destruct(&ca, nullptr);
-                ours.destruct(&cb, nullptr);
-            }
-            same &= S3RE_EXPECT_EQ(resultA, resultB);
-            same &= S3RE_EXPECT_EQ(nilA, nilB);
-            same &= S3RE_EXPECT_EQ(Nil()->color, kTreeBlack);
-            same &= SameTree(ctx, a, b);
-            if (!same) {
-                ctx.Fail(__FILE__, __LINE__, "  case %d, step %d, operation %d", i, step, op);
-            }
-        }
-        original.destruct(&a, nullptr);
-        ours.destruct(&b, nullptr);
-        S3RE_EXPECT_EQ(g_aiSiteTreeNilRefs.get(), refs);
-    }
-}
-
-// The nil node's creation by the first tree and release by the last one.
-void CompareSiteTreeNil(test::Context& ctx, const SiteTreeFns& ours) {
-    SiteTreeNode* const savedNil = g_aiSiteTreeNil;
-    const std::uint32_t savedRefs = g_aiSiteTreeNilRefs;
-    const SiteTreeFns original = OriginalSiteTreeFns();
-    struct Seen {
-        std::uint32_t refs;
-        SiteTreeNode nil;
-        SiteTreeNode head;
-        std::uint32_t size;
-        std::uint8_t bytes[2];
-        std::uint32_t refsAfter;
-        bool released;
-    };
-    const auto run = [&](const SiteTreeFns& f, bool viaInit) {
-        g_aiSiteTreeNil = nullptr;
-        g_aiSiteTreeNilRefs = 0;
-        SiteTree tree{};
-        tree.size = 77;
-        if (viaInit) {
-            f.init(&tree, nullptr);  // _Init alone (the copy constructor's first step)
-        } else {
-            const std::uint8_t bytes[2] = {1, 2};
-            f.construct(&tree, nullptr, &bytes[0], &bytes[1]);
-        }
-        Seen seen{};
-        seen.refs = g_aiSiteTreeNilRefs;
-        seen.nil = *g_aiSiteTreeNil.get();
-        seen.head = *tree.head;
-        seen.size = tree.size;
-        seen.bytes[0] = tree.allocator;
-        seen.bytes[1] = tree.comparator;
-        S3RE_EXPECT(tree.head->left == tree.head && tree.head->right == tree.head);
-        S3RE_EXPECT(tree.head->parent == g_aiSiteTreeNil.get());
-        f.destruct(&tree, nullptr);
-        seen.refsAfter = g_aiSiteTreeNilRefs;
-        seen.released = g_aiSiteTreeNil.get() == nullptr;
-        return seen;
-    };
-    for (bool viaInit : {false, true}) {
-        const Seen a = run(original, viaInit);
-        const Seen b = run(ours, viaInit);
-        S3RE_EXPECT_EQ(a.refs, b.refs);
-        S3RE_EXPECT_EQ(a.nil.left, b.nil.left);
-        S3RE_EXPECT_EQ(a.nil.parent, b.nil.parent);
-        S3RE_EXPECT_EQ(a.nil.right, b.nil.right);
-        S3RE_EXPECT_EQ(a.nil.color, b.nil.color);
-        S3RE_EXPECT_EQ(a.head.color, b.head.color);
-        S3RE_EXPECT_EQ(a.size, b.size);
-        S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, sizeof(a.bytes));
-        S3RE_EXPECT_EQ(a.refsAfter, b.refsAfter);
-        S3RE_EXPECT_EQ(a.released, b.released);
-    }
-    g_aiSiteTreeNil = savedNil;
-    g_aiSiteTreeNilRefs = savedRefs;
-}
-
-// Wrong: the leftmost link isn't updated when the first node goes.
-SiteTreeNode** __fastcall WrongSiteTreeErase(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* where) {
-    const bool first = where == Leftmost(self);
-    SiteTreeNode** result = AI_SiteTree_erase(self, edx, out, where);
-    if (first && self->size > 1) {
-        Leftmost(self) = Leftmost(self)->parent;
-    }
-    return result;
-}
-
-// Wrong: a new key goes before the equal ones already there.
-SiteTreeInsertResult* __fastcall WrongSiteTreeInsert(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                     const SiteValue* value) {
-    SiteValue lower = *value;
-    const bool shifted = lower.key > 0;
-    if (shifted) {
-        --lower.key;  // lands after the smaller keys...
-    }
-    SiteTreeInsertResult* result = AI_SiteTree_insert(self, edx, out, &lower);
-    if (shifted && out->inserted != 0) {
-        ++out->where->value.key;  // ...then gets its own key back
-    }
-    return result;
-}
-
-// Wrong: reports "not inserted" for a new key (also the emulator
-// self-test's pairing next to insert's ignored padding bytes).
-SiteTreeInsertResult* __fastcall WrongSiteTreeInsertFlag(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                         const SiteValue* value) {
-    SiteTreeInsertResult* result = AI_SiteTree_insert(self, edx, out, value);
-    if (self->size == 1) {
-        out->inserted = 0;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(AiSiteTree_MatchOriginal) {
-    CompareSiteTrees(ctx, OurSiteTreeFns(), 1500);
-    CompareSiteTreeNil(ctx, OurSiteTreeFns());
-}
-
-S3RE_TEST(AiSiteTree_ComparisonDetectsWrongImplementation) {
-    {
-        SiteTreeFns wrong = OurSiteTreeFns();
-        wrong.erase = &WrongSiteTreeErase;
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSiteTrees(quiet, wrong, 1500);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        SiteTreeFns wrong = OurSiteTreeFns();
-        wrong.insert = &WrongSiteTreeInsert;
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSiteTrees(quiet, wrong, 1500);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-    {
-        SiteTreeFns wrong = OurSiteTreeFns();
-        wrong.insert = &WrongSiteTreeInsertFlag;
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareSiteTrees(quiet, wrong, 1500);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

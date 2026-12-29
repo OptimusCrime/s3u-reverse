@@ -147,21 +147,18 @@ struct CDrawer : framework::CGameDrawer {
     framework::SurfaceCopyFn landscape_blit;                 // +0x05f6fc the landscape surface's copy routine (SelectFastest;
                                                       //   CLandscapeSurface::SetBlitFunction), zeroed by the constructor
 
-    // <generated methods: python tools/class_methods.py gen>
     std::int32_t AmbientSoundPan(std::uint32_t kind);
     std::int32_t AmbientSoundVolume(std::uint32_t kind, std::int32_t low, std::int32_t high, std::int32_t offset);
     void ApplyScreenLayout();
-    void BlitMessageTexts(const s3re::game::DrawDataView* data);
+    void BlitMessageTexts(const DrawDataView* data);
     void BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
-    std::uint32_t ChangeDisplayMode(const s3re::game::DrawDataView* data);
+    std::uint32_t ChangeDisplayMode(const DrawDataView* data);
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
-    void* Construct(s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
-    void Destroy();
     std::uint32_t DoFlip();
-    std::uint32_t DrawFrame(s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
+    std::uint32_t DrawFrame(DrawDataView* data, std::uint32_t fullRedraw);
     void DrawGlyphRow(std::uint32_t column, std::uint32_t row, std::uint32_t bits);
-    void DrawPanel(s3re::game::DrawDataView* data);
+    void DrawPanel(DrawDataView* data);
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length);
     void InitPanelFonts();
     void PanelCaption(std::int32_t row, const char* text);
@@ -171,27 +168,39 @@ struct CDrawer : framework::CGameDrawer {
     void PanelText(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
     void PanelTextAt(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
-    void PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
+    void PanelTextAtArg(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id,
+                        std::uint32_t argument);
     void PanelTextAtFont1(std::int32_t row, std::int32_t column, std::int32_t lines, std::uint32_t id);
     void PanelTextFont1(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
     void PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
-    std::uint32_t PlayAmbientSounds(const s3re::game::DrawDataView* data);
-    void QueueBuilding(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-    void QueueCellObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, const std::uint16_t* palette);
-    void QueueLandscapeObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);
-    void QueueSettler(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);
-    void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite);
-    void QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t fraction);
-    void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param);
-    void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param, std::uint32_t fraction);
-    void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param, std::uint32_t colourLayer);
-    void RenderMessageTexts(const s3re::game::DrawDataView* data);
-    std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg6);
+    std::uint32_t PlayAmbientSounds(const DrawDataView* data);
+    void QueueBuilding(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
+                       std::uint32_t y);
+    void QueueCellObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
+                         std::uint32_t y);
+    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+                                   const std::uint16_t* palette);
+    void QueueLandscapeObject(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x,
+                              std::uint32_t y, std::uint32_t object);
+    void QueueSettler(const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x,
+                      std::int32_t y);
+    void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite);
+    void QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+                         std::uint32_t fraction);
+    void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param);
+    void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+                         std::uint32_t param, std::uint32_t fraction);
+    void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, gfx::GfxDword sprite,
+                               std::uint32_t param, std::uint32_t colourLayer);
+    void RenderMessageTexts(const DrawDataView* data);
+    std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh,
+                                 std::uint32_t arg5);
     std::uint32_t SetMouseCursor(std::int32_t id);
-    void ShowPeerConnectionMessages(void* surface, s3re::game::gfx::CGraphicsData* graphics);
+    void ShowPeerConnectionMessages(void* surface, gfx::CGraphicsData* graphics);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 
@@ -242,13 +251,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawer, flipping) == 0x5f6e4);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_view) == 0x5f6e8);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_blit) == 0x5f6fc);
 static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0x5f700);
-
-#if S3RE_WITH_TESTS
-template <typename T>
-CDrawer* DrawerOf(T* self) {
-    return reinterpret_cast<CDrawer*>(self);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game
 

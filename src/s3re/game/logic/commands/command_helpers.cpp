@@ -57,10 +57,7 @@
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -89,19 +86,6 @@ constexpr std::uint8_t kTerrainWater = kTerrainWater5;
 // Request bits of Building::request_flags (building_flags.cpp).
 constexpr std::uint8_t kRequestsEnabled = 0x01;
 constexpr std::uint8_t kRequestBits = 0x1e;
-
-S3RE_CODE_CONSTANT std::uintptr_t kResetSettlerToIdle = S3RE_CODE(0x0050cf50, CGameData_ResetSettlerToIdle);
-S3RE_CODE_CONSTANT std::uintptr_t kRemoveBuildingFromAreaRequests = S3RE_CODE(0x004def80, CGameData_RemoveBuildingFromAreaRequests);
-S3RE_CODE_CONSTANT std::uintptr_t kRecallSiteCarriers = S3RE_CODE(0x004dee20, CGameData_RecallSiteCarriers);
-S3RE_CODE_CONSTANT std::uintptr_t kMakePileEmpty = S3RE_CODE(0x00506080, CGameData_MakePileEmpty);
-S3RE_CODE_CONSTANT std::uintptr_t kSetPileGood = S3RE_CODE(0x005061b0, CGameData_SetPileGood);
-S3RE_CODE_CONSTANT std::uintptr_t kNeighbourX = S3RE_CODE(0x00503700, NeighbourX);
-S3RE_CODE_CONSTANT std::uintptr_t kNeighbourY = S3RE_CODE(0x00503730, NeighbourY);
-S3RE_CODE_CONSTANT std::uintptr_t kTileDistance = S3RE_CODE(0x004ff320, TileDistance);
-S3RE_CODE_CONSTANT std::uintptr_t kClearTileOwner = S3RE_CODE(0x0051b640, CGameData_ClearTileOwner);
-S3RE_CODE_CONSTANT std::uintptr_t kSetOwnerOfFreeTile = S3RE_CODE(0x0051b5d0, CGameData_SetOwnerOfFreeTile);
-S3RE_CODE_CONSTANT std::uintptr_t kUnblockTile = S3RE_CODE(0x0051b770, CGameData_UnblockTile);
-S3RE_CODE_CONSTANT std::uintptr_t kOpenDockLineTile = S3RE_CODE(0x004dbab0, CGameData_OpenDockLineTile);
 
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
@@ -138,56 +122,56 @@ void RecallCarriers(CGameData* world, std::uint32_t building) {
 
 // Purpose: Sends the carriers working for a construction site back to idle and withdraws its goods requests
 // (the player stopped the site, or another site got priority).
-void __fastcall CGameData_RecallSiteCarriers(CGameData* world, void*, std::uint32_t building) {
-    if (world->buildings[building].buildup == 0) {
-        world->RemoveBuildingFromAreaRequests(building);
+void CGameData::RecallSiteCarriers(std::uint32_t building) {
+    if (buildings[building].buildup == 0) {
+        RemoveBuildingFromAreaRequests(building);
         return;
     }
-    RecallCarriers(world, building);
+    RecallCarriers(this, building);
 }
 
 // Purpose: Sends the carriers working for a building back to idle and withdraws its goods requests (the
 // player stopped the building's work).
-void __fastcall CGameData_RecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
-    RecallCarriers(world, building);
+void CGameData::RecallBuildingCarriers(std::uint32_t building) {
+    RecallCarriers(this, building);
 }
 
 // Purpose: When the player gives one construction site priority, the other waiting sites of the same economy
 // area lose their carriers, so the materials go to the chosen site first (probably).
-void __fastcall CGameData_RecallCarriersOfOtherSites(CGameData* world, void*, std::uint32_t building) {
-    const Building& chosen = world->buildings[building];
-    const std::uint16_t area = world->tiles[chosen.door_x][chosen.door_y].area;
-    for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
-        const Building& other = world->buildings[n];
-        if (other.owner == chosen.owner && world->tiles[other.door_x][other.door_y].area == area &&
+void CGameData::RecallCarriersOfOtherSites(std::uint32_t building) {
+    const Building& chosen = buildings[building];
+    const std::uint16_t area = tiles[chosen.door_x][chosen.door_y].area;
+    for (std::uint32_t n = 1; n <= building_high_water; ++n) {
+        const Building& other = buildings[n];
+        if (other.owner == chosen.owner && tiles[other.door_x][other.door_y].area == area &&
             other.buildup != 0 && (other.request_flags & kRequestsEnabled) != 0 &&
             (other.request_flags & kRequestBits) == 0) {
-            world->RecallSiteCarriers(n);
+            RecallSiteCarriers(n);
         }
     }
 }
 
 // Purpose: Changes which goods an empty storehouse pile takes (or makes it take none), as the player set it
 // in the storehouse menu (probably).
-void __fastcall CGameData_ChangePileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
-    const Pile& record = world->piles[pile];
+void CGameData::ChangePileGood(std::uint32_t pile, std::uint32_t good) {
+    const Pile& record = piles[pile];
     if (record.amount != 0 || record.coming != 0) {
         return;
     }
     const auto newGood = Truncated<Good>(good);
     if (record.good != kNoGood) {
-        world->MakePileEmpty(pile);
+        MakePileEmpty(pile);
     }
     if (newGood != kNoGood) {
-        world->SetPileGood(pile, good);
+        SetPileGood(pile, good);
     }
 }
 
 // Purpose: Sets the mana price of the player's next soldier promotion, which rises with the promotions bought.
-void __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player) {
+void CGameData::SetPromotionCost(std::uint32_t player) {
     static constexpr std::int32_t kCostByPromotions[] = {10, 20, 30, 50, 60, 30};
     constexpr std::int32_t kNoMorePromotions = -1;
-    Player& record = world->players[player];
+    Player& record = players[player];
     // The soldier levels (swords, bows, pikes) and the price.
     const auto promotions = static_cast<std::int32_t>(static_cast<std::uint32_t>(record.soldier_levels[2]) +
                                                       static_cast<std::uint32_t>(record.soldier_levels[0]) +
@@ -198,14 +182,14 @@ void __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_
 
 // Purpose: Lays one tile of a shipyard's or harbour's dock line: the tile becomes the player's, walkable, and
 // gets the line marker.
-void __fastcall CGameData_OpenDockLineTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
-                                           std::uint32_t player) {
-    Tile& tile = TileAt(world, x, y);
+void CGameData::OpenDockLineTile(std::uint32_t x, std::uint32_t y,
+                                 std::uint32_t player) {
+    Tile& tile = TileAt(this, x, y);
     if (tile.owner != kFree) {
-        world->ClearTileOwner(x, y);
+        ClearTileOwner(x, y);
     }
-    world->SetOwnerOfFreeTile(x, y, player);
-    world->UnblockTile(x, y);
+    SetOwnerOfFreeTile(x, y, player);
+    UnblockTile(x, y);
     tile.object = kObjectDockLine;
 }
 
@@ -249,8 +233,8 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
         std::uint32_t wx = x;
         std::uint32_t wy = y;
         for (std::uint32_t step = 0; step < kMaxWalk; ++step) {
-            wx = S3RE_CALL(kNeighbourX, NeighbourX)(wx, direction);
-            wy = S3RE_CALL(kNeighbourY, NeighbourY)(wy, direction);
+            wx = NeighbourX(wx, direction);
+            wy = NeighbourY(wy, direction);
             if (!OnMap(world, wx, wy) || world->tiles[wx][wy].terrain != kTerrainShore) {
                 continue;
             }
@@ -259,7 +243,7 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
                 break;  // a shore of another area ends this direction
             }
             const std::uint32_t distance =
-                S3RE_CALL(kTileDistance, TileDistance)(wx, wy, building.door_x, building.door_y);
+                TileDistance(wx, wy, building.door_x, building.door_y);
             if (distance < best.distance) {
                 best = {true, direction, x, y, distance};
             }
@@ -269,29 +253,29 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
 }
 
 std::uint32_t StepX(std::uint32_t x, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction);
+    return NeighbourX(x, direction);
 }
 std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction);
+    return NeighbourY(y, direction);
 }
 
 }  // namespace
 
 // Purpose: Places a shipyard's or harbour's dock line where the player clicked: finds the water tile next to
 // the shore of the building's area nearest to its door and lays the line from there to the shore.
-void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t number, std::uint32_t x,
-                                        std::uint32_t y) {
-    Building& building = world->buildings[number];
+void CGameData::PlaceDockLine(std::uint32_t number, std::uint32_t x,
+                              std::uint32_t y) {
+    Building& building = buildings[number];
     DockResult best;
     // 0x4db74b..0x4db928: the start candidates.
     for (std::uint32_t k = 0; k < kDockSearchOffsets; ++k) {
-        const std::uint32_t cx = static_cast<std::uint32_t>(world->offsets[k].dx) + x;
-        const std::uint32_t cy = static_cast<std::uint32_t>(world->offsets[k].dy) + y;
-        if (!OnMap(world, cx, cy) || world->tiles[cx][cy].terrain != kTerrainWater) {
+        const std::uint32_t cx = static_cast<std::uint32_t>(offsets[k].dx) + x;
+        const std::uint32_t cy = static_cast<std::uint32_t>(offsets[k].dy) + y;
+        if (!OnMap(this, cx, cy) || tiles[cx][cy].terrain != kTerrainWater) {
             continue;
         }
-        if (!MarkerNear(world, cx, cy)) {
-            WalkToShores(world, building, cx, cy, best);
+        if (!MarkerNear(this, cx, cy)) {
+            WalkToShores(this, building, cx, cy, best);
         }
     }
     if (!best.found) {
@@ -300,7 +284,7 @@ void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t n
     // 0x4db93a..0x4db9c0: off the start tile's water body, then one step more.
     std::uint32_t lx = best.x;
     std::uint32_t ly = best.y;
-    while (TileAt(world, lx, ly).area != 0) {
+    while (TileAt(this, lx, ly).area != 0) {
         lx = StepX(lx, best.direction);
         ly = StepY(ly, best.direction);
     }
@@ -310,7 +294,7 @@ void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t n
     building.work_y = static_cast<std::uint16_t>(wy);
     building.dock_direction = static_cast<std::uint16_t>(best.direction);
     // 0x4db9fd..0x4dba43: on to the shore.
-    while (TileAt(world, wx, wy).terrain != kTerrainShore) {
+    while (TileAt(this, wx, wy).terrain != kTerrainShore) {
         wx = StepX(wx, best.direction);
         wy = StepY(wy, best.direction);
     }
@@ -319,7 +303,7 @@ void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t n
     while (wx != building.work_x || wy != building.work_y) {
         wx = StepX(wx, back);
         wy = StepY(wy, back);
-        world->OpenDockLineTile(wx, wy, building.owner);
+        OpenDockLineTile(wx, wy, building.owner);
     }
 }
 
@@ -345,7 +329,7 @@ constexpr std::uint8_t kConditionGroups[][8] = {
 
 // Purpose: When the player changes one of an economy area's settings (menu 3), the counters that belong to
 // that group of settings start again from 0 (probably the production counts the settings refer to).
-void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, std::uint32_t area,
+void CGameData::ResetAreaConditionCounters(std::uint32_t area,
                                                               std::uint32_t kind) {
     for (const auto& group : kConditionGroups) {
         bool member = false;
@@ -355,7 +339,7 @@ void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, st
         if (!member) {
             continue;
         }
-        Area& record = world->areas[area];
+        Area& record = areas[area];
         for (std::uint8_t k : group) {
             if (k != 0) {
                 record.counters_278[k] = 0;
@@ -365,500 +349,13 @@ void __fastcall CGameData_ResetAreaConditionCounters(CGameData* world, void*, st
     }
 }
 
-using OneArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a);
-using PromotionFn = std::int32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player);
-using ThreeArgFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b,
-                                     std::uint32_t c);
-using TwoArgFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t a, std::uint32_t b);
-
-S3RE_HOOK(0x004dee20, CGameData_RecallSiteCarriers, decltype(&CGameData_RecallSiteCarriers), Original_CGameData_RecallSiteCarriers,
-          CGameData_RecallSiteCarriers);
-S3RE_HOOK(0x004deec0, CGameData_RecallBuildingCarriers, decltype(&CGameData_RecallBuildingCarriers), Original_CGameData_RecallBuildingCarriers,
-          CGameData_RecallBuildingCarriers);
-using VoidOneArgFn = decltype(&CGameData_RecallCarriersOfOtherSites);
-S3RE_HOOK(0x004df8e0, CGameData_RecallCarriersOfOtherSites, VoidOneArgFn,
-          Original_CGameData_RecallCarriersOfOtherSites, CGameData_RecallCarriersOfOtherSites);
-using PileGoodFn = decltype(&CGameData_ChangePileGood);
-S3RE_HOOK(0x004dfb40, CGameData_ChangePileGood, PileGoodFn, Original_CGameData_ChangePileGood,
-          CGameData_ChangePileGood);
-S3RE_HOOK(0x00508450, CGameData_SetPromotionCost, decltype(&CGameData_SetPromotionCost), Original_CGameData_SetPromotionCost,
-          CGameData_SetPromotionCost);
-S3RE_HOOK(0x004dbab0, CGameData_OpenDockLineTile, decltype(&CGameData_OpenDockLineTile), Original_CGameData_OpenDockLineTile,
-          CGameData_OpenDockLineTile);
-S3RE_HOOK(0x004db710, CGameData_PlaceDockLine, decltype(&CGameData_PlaceDockLine), Original_CGameData_PlaceDockLine,
-          CGameData_PlaceDockLine);
-S3RE_HOOK(0x0051bc20, CGameData_ResetAreaConditionCounters, decltype(&CGameData_ResetAreaConditionCounters),
-          Original_CGameData_ResetAreaConditionCounters, CGameData_ResetAreaConditionCounters);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// Runs `call(world)` on both worlds with the callees stubbed (recorded), then compares the stub calls and
-// the whole world (every `checkpoint` cases) or the given checks.
-struct StubbedPair {
-    test::WorldPair worlds;
-    test::CalleeStubs stubs;
-
-    StubbedPair(test::Context& ctx, std::size_t size) : worlds(ctx, size) {}
-
-    template <typename Original, typename Ours>
-    bool Run(test::Context& ctx, int i, bool checkpoint, Original original, Ours ours) {
-        stubs.SetWorld(worlds.original());
-        const auto expected = original(worlds.original());
-        auto expectedCalls = stubs.Take();
-        stubs.SetWorld(worlds.ours());
-        const auto actual = ours(worlds.ours());
-        auto actualCalls = stubs.Take();
-        bool same = expected == actual && expectedCalls == actualCalls;
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: result %u / %u, calls %zu / %zu", i,
-                     static_cast<unsigned>(expected), static_cast<unsigned>(actual), expectedCalls.size(),
-                     actualCalls.size());
-            return false;
-        }
-        if (checkpoint && !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: world differs", i);
-            return false;
-        }
-        return true;
-    }
-};
-
-constexpr std::uint32_t kTestBuildings = 60;
-constexpr std::size_t kBuildingWorld = offsetof(CGameData, buildings) + (kTestBuildings + 2) * sizeof(Building);
-constexpr std::uint16_t kTestJobs[] = {10, 11, 12, 13, 80, 169, 170, 9, 14, 79, 81, 168, 171, 0x10a};
-
-// Settlers with carrier jobs around a few buildings; a stub ResetSettlerToIdle changes the job (so a
-// second pass could see it) and returns a value, RemoveBuildingFromAreaRequests returns a value.
-void FillCarriers(test::Context& ctx, test::WorldPair& worlds, std::uint32_t settlers) {
-    worlds.Both([&](CGameData* w) { w->settler_high_water = settlers; });
-    for (std::uint32_t n = 0; n <= settlers + 1; ++n) {
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 8) ? kFree : ctx.rng().Below(4));
-        const auto building = static_cast<std::uint16_t>(ctx.rng().Below(kTestBuildings));
-        const auto job = kTestJobs[ctx.rng().Below(static_cast<std::uint32_t>(std::size(kTestJobs)))];
-        worlds.Both([&](CGameData* w) {
-            w->settlers[n].owner = owner;
-            w->settlers[n].building = building;
-            w->settlers[n].job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
-        });
-    }
-}
-
-void InstallCarrierStubs(test::CalleeStubs& stubs) {
-    stubs.Install<1, kResetSettlerToIdle>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        w->settlers[args[0]].job = SettlerJob::SeekOwnArea;
-        return args[0] * 3;
-    });
-    stubs.Install<1, kRemoveBuildingFromAreaRequests>(
-        [](CGameData*, std::uint32_t, const std::uint32_t* args) { return args[0] + 0x1000; });
-}
-
-template <typename Fn>
-void CompareRecall(test::Context& ctx, Fn original, Fn ours, int cases) {
-    StubbedPair pair(ctx, kBuildingWorld);
-    InstallCarrierStubs(pair.stubs);
-    for (int i = 0; i < cases; ++i) {
-        FillCarriers(ctx, pair.worlds, ctx.rng().Below(200));
-        const std::uint32_t building = ctx.rng().Below(kTestBuildings);
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(256));
-        pair.worlds.Both([&](CGameData* w) { w->buildings[building].buildup = buildup; });
-        if (!pair.Run(
-                ctx, i, i % 64 == 63, [&](CGameData* w) { return original(w, nullptr, building); },
-                [&](CGameData* w) { return ours(w, nullptr, building); })) {
-            return;
-        }
-    }
-    pair.worlds.Checkpoint(ctx);
-}
-
-// Wrong: job 0x50 (CarrierDeliver) is not recalled.
-void __fastcall WrongRecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        const Settler& settler = world->settlers[n];
-        if (settler.owner != kFree && settler.building == building && IsCarrierJob(settler.job) &&
-            settler.job != Job::CarrierDeliver) {
-            world->ResetSettlerToIdle(n);
-        }
-    }
-    world->RemoveBuildingFromAreaRequests(building);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_RecallSiteCarriers_MatchesOriginal) {
-    CompareRecall<OneArgFn>(ctx, test::AnyFunction(Original_CGameData_RecallSiteCarriers), test::AnyFunction(&CGameData_RecallSiteCarriers), 3000);
-}
-S3RE_TEST(CGameData_RecallBuildingCarriers_MatchesOriginal) {
-    CompareRecall<OneArgFn>(ctx, test::AnyFunction(Original_CGameData_RecallBuildingCarriers), test::AnyFunction(&CGameData_RecallBuildingCarriers),
-                            3000);
-}
-S3RE_TEST(CGameData_RecallBuildingCarriers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRecall<OneArgFn>(probe, test::AnyFunction(Original_CGameData_RecallBuildingCarriers), test::AnyFunction(&WrongRecallBuildingCarriers), 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-void CompareOtherSites(test::Context& ctx, VoidOneArgFn original, VoidOneArgFn ours, int cases) {
-    StubbedPair pair(ctx, kBuildingWorld);
-    pair.stubs.Install<1, kRecallSiteCarriers>();
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t count = ctx.rng().Below(kTestBuildings);
-        pair.worlds.Both([&](CGameData* w) { w->building_high_water = count; });
-        for (std::uint32_t n = 0; n <= kTestBuildings; ++n) {
-            const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(3));
-            const auto doorX = static_cast<std::uint16_t>(ctx.rng().Below(4));
-            const auto doorY = static_cast<std::uint16_t>(ctx.rng().Below(4));
-            const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? 0 : 1 + ctx.rng().Below(9));
-            const auto flags = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(2) : ctx.rng().Below(256));
-            pair.worlds.Both([&](CGameData* w) {
-                Building& b = w->buildings[n];
-                b.owner = owner;
-                b.door_x = doorX;
-                b.door_y = doorY;
-                b.buildup = buildup;
-                b.request_flags = flags;
-            });
-        }
-        for (std::uint16_t x = 0; x < 4; ++x) {
-            for (std::uint16_t y = 0; y < 4; ++y) {
-                const auto area = static_cast<std::uint16_t>(ctx.rng().Below(3));
-                pair.worlds.Both([&](CGameData* w) { w->tiles[x][y].area = area; });
-            }
-        }
-        const std::uint32_t building = 1 + ctx.rng().Below(kTestBuildings);
-        if (!pair.Run(
-                ctx, i, i % 64 == 63,
-                [&](CGameData* w) {
-                    original(w, nullptr, building);
-                    return 0;
-                },
-                [&](CGameData* w) {
-                    ours(w, nullptr, building);
-                    return 0;
-                })) {
-            return;
-        }
-    }
-}
-
-// Wrong: the area is not compared.
-void __fastcall WrongRecallCarriersOfOtherSites(CGameData* world, void*, std::uint32_t building) {
-    const Building& chosen = world->buildings[building];
-    for (std::uint32_t n = 1; n <= world->building_high_water; ++n) {
-        const Building& other = world->buildings[n];
-        if (other.owner == chosen.owner && other.buildup != 0 && (other.request_flags & kRequestsEnabled) != 0 &&
-            (other.request_flags & kRequestBits) == 0) {
-            world->RecallSiteCarriers(n);
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_RecallCarriersOfOtherSites_MatchesOriginal) {
-    CompareOtherSites(ctx, Original_CGameData_RecallCarriersOfOtherSites, &CGameData_RecallCarriersOfOtherSites,
-                      3000);
-}
-S3RE_TEST(CGameData_RecallCarriersOfOtherSites_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareOtherSites(probe, Original_CGameData_RecallCarriersOfOtherSites, &WrongRecallCarriersOfOtherSites, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-constexpr std::uint32_t kTestPiles = 100;
-constexpr std::size_t kPileWorld = offsetof(CGameData, piles) + (kTestPiles + 2) * sizeof(Pile);
-
-void ComparePileGood(test::Context& ctx, PileGoodFn original, PileGoodFn ours, int cases) {
-    StubbedPair pair(ctx, kPileWorld);
-    pair.stubs.Install<1, kMakePileEmpty>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        w->piles[args[0]].good = kNoGood;
-        return 7u;
-    });
-    pair.stubs.Install<2, kSetPileGood>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        w->piles[args[0]].good = Truncated<Good>(args[1]);
-        return 9u;
-    });
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t pile = ctx.rng().Below(kTestPiles);
-        const auto amount = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(9));
-        const auto coming = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(9));
-        const auto good = ctx.rng().Chance(1, 3) ? kNoGood : Truncated<Good>(ctx.rng().Below(40));
-        pair.worlds.Both([&](CGameData* w) {
-            w->piles[pile].amount = amount;
-            w->piles[pile].coming = coming;
-            w->piles[pile].good = good;
-        });
-        // Garbage in the upper bytes: only the low byte is compared with 0xff.
-        std::uint32_t newGood = ctx.rng().Chance(1, 3) ? 0xff : ctx.rng().Below(40);
-        if (ctx.rng().Chance(1, 4)) {
-            newGood |= ctx.rng().Next32() & 0xffffff00;
-        }
-        if (!pair.Run(
-                ctx, i, i % 128 == 127,
-                [&](CGameData* w) {
-                    original(w, nullptr, pile, newGood);
-                    return 0;
-                },
-                [&](CGameData* w) {
-                    ours(w, nullptr, pile, newGood);
-                    return 0;
-                })) {
-            return;
-        }
-    }
-}
-
-// Wrong: a pile with goods coming is changed too.
-void __fastcall WrongChangePileGood(CGameData* world, void*, std::uint32_t pile, std::uint32_t good) {
-    const Pile& record = world->piles[pile];
-    if (record.amount != 0) {
-        return;
-    }
-    if (record.good != kNoGood) {
-        world->MakePileEmpty(pile);
-    }
-    if (Truncated<Good>(good) != kNoGood) {
-        world->SetPileGood(pile, good);
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_ChangePileGood_MatchesOriginal) {
-    ComparePileGood(ctx, Original_CGameData_ChangePileGood, &CGameData_ChangePileGood, 5000);
-}
-S3RE_TEST(CGameData_ChangePileGood_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePileGood(probe, Original_CGameData_ChangePileGood, &WrongChangePileGood, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_SetPromotionCost_MatchesOriginal) {
-    constexpr std::size_t kSize = offsetof(CGameData, players) + sizeof(CGameData::players);
-    test::WorldPair worlds(ctx, kSize);
-    for (int i = 0; i < 20000; ++i) {
-        const std::uint32_t player = ctx.rng().Below(20);
-        for (int k = 1; k <= 3; ++k) {
-            const auto level = static_cast<std::int32_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32()
-                                                                                  : ctx.rng().Below(5) - 1);
-            worlds.Both([&](CGameData* w) { w->players[player].soldier_levels[k - 1] = level; });
-        }
-        static_cast<std::int32_t>(
-            (Original_CGameData_SetPromotionCost(worlds.original(), nullptr, player), 0u));
-        const std::uint32_t expected = 0;
-        const std::int32_t actual = (CGameData_SetPromotionCost(worlds.ours(), nullptr, player), 0u);
-        if (expected != actual || !worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->players[player]; })) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: player %u, EAX %d / %d", i, player, expected, actual);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-namespace {
-
-void CompareConditionCounters(test::Context& ctx, TwoArgFn original, TwoArgFn ours, int cases) {
-    constexpr std::uint32_t kAreas = 8;
-    constexpr std::size_t kSize = offsetof(CGameData, areas) + (kAreas + 1) * sizeof(Area);
-    test::WorldPair worlds(ctx, kSize);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t area = ctx.rng().Below(kAreas);
-        const std::uint32_t kind = ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(53);
-        if (ctx.rng().Chance(1, 4)) {
-            std::uint16_t counters[51];
-            ctx.rng().Fill(counters, sizeof(counters));
-            worlds.Both([&](CGameData* w) { std::memcpy(w->areas[area].counters_278, counters, sizeof(counters)); });
-        }
-        const std::uint32_t expected = original(worlds.original(), nullptr, area, kind);
-        const std::uint32_t actual = ours(worlds.ours(), nullptr, area, kind);
-        if (expected != actual || !worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->areas[area]; })) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: area %u, kind %u, EAX %u / %u", i, area, kind, expected, actual);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: kind 47 is not in the group of 7..12.
-std::uint32_t __fastcall WrongResetAreaConditionCounters(CGameData* world, void* edx, std::uint32_t area,
-                                                         std::uint32_t kind) {
-    if (kind == 47) {
-        return kind;
-    }
-    CGameData_ResetAreaConditionCounters(world, edx, area, kind);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_ResetAreaConditionCounters_MatchesOriginal) {
-    CompareConditionCounters(ctx, test::AnyFunction(Original_CGameData_ResetAreaConditionCounters),
-                             test::AnyFunction(&CGameData_ResetAreaConditionCounters), 20000);
-}
-S3RE_TEST(CGameData_ResetAreaConditionCounters_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareConditionCounters(probe, test::AnyFunction(Original_CGameData_ResetAreaConditionCounters), &WrongResetAreaConditionCounters,
-                             5000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-namespace {
-
-// A world with the whole tile array (walks may leave the map) and the offset table.
-constexpr std::size_t kDockWorld = offsetof(CGameData, buildings) + 12 * sizeof(Building);
-constexpr std::uint32_t kDockMap = 128;
-
-// Terrain on and around the map: water, shore and land in patches (shore often enough that every walk ends
-// soon), areas 0 or small, line markers here and there; the offset table rings around (0, 0) like the
-// game's (distance = ring number).
-void FillDockMap(test::Context& ctx, test::WorldPair& worlds) {
-    std::vector<std::uint8_t> terrain(0x300 * 0x300);
-    std::vector<std::uint16_t> area(0x300 * 0x300);
-    for (std::size_t i = 0; i < terrain.size(); ++i) {
-        const std::uint32_t r = ctx.rng().Below(10);
-        terrain[i] = r < 4 ? kTerrainWater : r < 7 ? kTerrainShore : static_cast<std::uint8_t>(ctx.rng().Below(64));
-        area[i] = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(3));
-    }
-    worlds.Both([&](CGameData* w) {
-        w->map_size = kDockMap;
-        for (std::uint32_t x = 0; x < 768; ++x) {
-            for (std::uint32_t y = 0; y < 768; ++y) {
-                w->tiles[x][y].terrain = terrain[x * 0x300 + y];
-                w->tiles[x][y].area = area[x * 0x300 + y];
-            }
-        }
-    });
-    for (std::uint32_t x = 0; x < kDockMap + 16; ++x) {
-        for (std::uint32_t y = 0; y < kDockMap + 16; ++y) {
-            const auto object = static_cast<std::uint8_t>(ctx.rng().Chance(1, 60) ? kObjectDockLine : ctx.rng().Below(100));
-            worlds.Both([&](CGameData* w) { w->tiles[x][y].object = object; });
-        }
-    }
-    // Offsets: ring by ring (hexagonal distance), enough entries for 91 + the marker check.
-    std::uint32_t k = 0;
-    for (std::int32_t ring = 0; ring < 8 && k < 200; ++ring) {
-        for (std::int32_t dx = -ring; dx <= ring; ++dx) {
-            for (std::int32_t dy = -ring; dy <= ring; ++dy) {
-                const std::int32_t d = std::max({dx < 0 ? -dx : dx, dy < 0 ? -dy : dy, (dx - dy) < 0 ? dy - dx : dx - dy});
-                if (d != ring || k >= 200) {
-                    continue;
-                }
-                worlds.Both([&](CGameData* w) { w->offsets[k] = {dx, dy, ring, 0}; });
-                ++k;
-            }
-        }
-    }
-}
-
-void CompareDockLine(test::Context& ctx, ThreeArgFn original, ThreeArgFn ours, int cases) {
-    StubbedPair pair(ctx, kDockWorld);
-    pair.stubs.Install<3, kOpenDockLineTile>();
-    FillDockMap(ctx, pair.worlds);
-    for (int i = 0; i < cases; ++i) {
-        if (i % 50 == 49) {
-            FillDockMap(ctx, pair.worlds);
-        }
-        const std::uint32_t building = 1 + ctx.rng().Below(10);
-        const auto doorX = static_cast<std::uint16_t>(ctx.rng().Below(kDockMap));
-        const auto doorY = static_cast<std::uint16_t>(ctx.rng().Below(kDockMap));
-        pair.worlds.Both([&](CGameData* w) {
-            w->buildings[building].door_x = doorX;
-            w->buildings[building].door_y = doorY;
-        });
-        // Positions near the map edges too (candidates off the map).
-        const std::uint32_t x = ctx.rng().Chance(1, 10) ? ctx.rng().Below(kDockMap) : 8 + ctx.rng().Below(kDockMap - 16);
-        const std::uint32_t y = ctx.rng().Chance(1, 10) ? ctx.rng().Below(kDockMap) : 8 + ctx.rng().Below(kDockMap - 16);
-        if (!pair.Run(
-                ctx, i, i % 100 == 99,
-                [&](CGameData* w) {
-                    original(w, nullptr, building, x, y);
-                    return 0;
-                },
-                [&](CGameData* w) {
-                    ours(w, nullptr, building, x, y);
-                    return 0;
-                })) {
-            return;
-        }
-        if (!pair.worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->buildings[building]; })) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: building %u differs", i, building);
-            return;
-        }
-    }
-}
-
-// Wrong: ties go to the last candidate.
-void __fastcall WrongPlaceDockLine(CGameData* world, void*, std::uint32_t number, std::uint32_t x, std::uint32_t y) {
-    Building& building = world->buildings[number];
-    DockResult best;
-    for (std::uint32_t k = 0; k < kDockSearchOffsets; ++k) {
-        const std::uint32_t cx = static_cast<std::uint32_t>(world->offsets[k].dx) + x;
-        const std::uint32_t cy = static_cast<std::uint32_t>(world->offsets[k].dy) + y;
-        if (!OnMap(world, cx, cy) || world->tiles[cx][cy].terrain != kTerrainWater || MarkerNear(world, cx, cy)) {
-            continue;
-        }
-        DockResult candidate = best;
-        candidate.distance = best.found ? best.distance + 1 : best.distance;
-        WalkToShores(world, building, cx, cy, candidate);
-        if (candidate.found && (!best.found || candidate.distance <= best.distance)) {
-            best = candidate;
-        }
-    }
-    if (!best.found) {
-        return;
-    }
-    building.work_x = static_cast<std::uint16_t>(best.x);
-    building.work_y = static_cast<std::uint16_t>(best.y);
-    building.dock_direction = static_cast<std::uint16_t>(best.direction);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_PlaceDockLine_MatchesOriginal) {
-    CompareDockLine(ctx, Original_CGameData_PlaceDockLine, &CGameData_PlaceDockLine, 1500);
-}
-S3RE_TEST(CGameData_PlaceDockLine_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDockLine(probe, Original_CGameData_PlaceDockLine, &WrongPlaceDockLine, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_OpenDockLineTile_MatchesOriginal) {
-    StubbedPair pair(ctx, offsetof(CGameData, warmap_max_player));
-    pair.stubs.Install<2, kClearTileOwner>();
-    pair.stubs.Install<3, kSetOwnerOfFreeTile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        w->tiles[args[0]][args[1]].owner = static_cast<std::uint8_t>(args[2]);
-        return 1u;
-    });
-    pair.stubs.Install<2, kUnblockTile>();
-    for (int i = 0; i < 5000; ++i) {
-        const std::uint32_t x = ctx.rng().Below(0x300);
-        const std::uint32_t y = ctx.rng().Below(0x300);
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? kFree : ctx.rng().Below(20));
-        pair.worlds.Both([&](CGameData* w) { w->tiles[x][y].owner = owner; });
-        const std::uint32_t player = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : ctx.rng().Below(20);
-        if (!pair.Run(
-                ctx, i, i % 500 == 499,
-                [&](CGameData* w) {
-                    Original_CGameData_OpenDockLineTile(w, nullptr, x, y, player);
-                    return 0;
-                },
-                [&](CGameData* w) {
-                    CGameData_OpenDockLineTile(w, nullptr, x, y, player);
-                    return 0;
-                })) {
-            return;
-        }
-    }
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004dee20, CGameData::RecallSiteCarriers);
+S3RE_METHOD(0x004deec0, CGameData::RecallBuildingCarriers);
+S3RE_METHOD(0x004df8e0, CGameData::RecallCarriersOfOtherSites);
+S3RE_METHOD(0x004dfb40, CGameData::ChangePileGood);
+S3RE_METHOD(0x00508450, CGameData::SetPromotionCost);
+S3RE_METHOD(0x004dbab0, CGameData::OpenDockLineTile);
+S3RE_METHOD(0x004db710, CGameData::PlaceDockLine);
+S3RE_METHOD(0x0051bc20, CGameData::ResetAreaConditionCounters);
 
 }  // namespace s3re::game

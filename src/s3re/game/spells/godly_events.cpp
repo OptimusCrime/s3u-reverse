@@ -24,9 +24,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 
@@ -46,7 +44,7 @@ static_assert(sizeof(Player::spell_mana) == kSpellSlots * sizeof(std::int32_t));
 namespace {
 
 template <bool kSigned>
-std::uint32_t HasManaForSpell(CGameData* world, std::uint32_t player, std::uint32_t spell) {
+std::uint32_t HasManaFor(CGameData* world, std::uint32_t player, std::uint32_t spell) {
     Player& record = world->players[player];  // player is not checked
     const auto race = static_cast<std::uint32_t>(record.race);
     // The original walks from g_raceSpells[race] (32-bit address arithmetic).
@@ -58,7 +56,7 @@ std::uint32_t HasManaForSpell(CGameData* world, std::uint32_t player, std::uint3
     // Slot 8 (spell not in the list) reads the dword after spell_mana
     // (Player::promotion_cost), like the original.
     const auto needed = static_cast<std::uint32_t>(record.spell_mana[slot]);
-    GameDebugLog(texts::kManaNeeded, needed, slot);
+    DebugLog(texts::kManaNeeded, needed, slot);
     const auto mana = static_cast<std::uint32_t>(record.mana);
     const bool enough = kSigned ? static_cast<std::int32_t>(mana) >= static_cast<std::int32_t>(needed) : mana >= needed;
     return (needed & 0xffffff00u) | (enough ? 1u : 0u);
@@ -68,14 +66,14 @@ std::uint32_t HasManaForSpell(CGameData* world, std::uint32_t player, std::uint3
 
 // Purpose: Whether a player has enough mana (collected through their temples) to cast a given spell ('god
 // event'). Used by the computer players before they cast.
-std::uint32_t __fastcall CGameData_HasManaForSpell(CGameData* world, void*, std::uint32_t player,
-                                                   std::uint32_t spell) {
-    return HasManaForSpell<false>(world, player, spell);
+std::uint32_t CGameData::HasManaForSpell(std::uint32_t player,
+                                         std::uint32_t spell) {
+    return HasManaFor<false>(this, player, spell);
 }
 
 // Purpose: Takes the mana for a cast spell from the player and makes the next cast of that spell dearer.
-void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell) {
-    Player& record = world->players[player];
+void CGameData::PayForSpell(std::uint32_t player, std::uint32_t spell) {
+    Player& record = players[player];
     const auto* spells = g_raceSpells[static_cast<std::uint32_t>(record.race)];
     std::uint32_t slot = 0;
     while (slot < kSpellSlots && spells[slot] != spell) {
@@ -88,119 +86,7 @@ void __fastcall CGameData_PayForSpell(CGameData* world, void*, std::uint32_t pla
     cost = static_cast<std::int32_t>(((needed - 1) >> 2) + 1 + needed);
 }
 
-using PayFn = decltype(&CGameData_PayForSpell);
-S3RE_HOOK(0x0054b2b0, CGameData_PayForSpell, PayFn, Original_CGameData_PayForSpell, CGameData_PayForSpell);
-using HasManaFn = decltype(&CGameData_HasManaForSpell);
-S3RE_HOOK(0x0054b240, CGameData_HasManaForSpell, HasManaFn, Original_CGameData_HasManaForSpell,
-          CGameData_HasManaForSpell);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestPlayers = 20;
-constexpr std::size_t kTestWorld = offsetof(CGameData, players) + (kTestPlayers + 1) * sizeof(Player);
-
-// Wrong: compares signed.
-std::uint32_t __fastcall WrongHasManaForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell) {
-    return HasManaForSpell<true>(world, player, spell);
-}
-
-void CompareHasMana(test::Context& ctx, HasManaFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t player = ctx.rng().Below(kTestPlayers);
-        const std::uint32_t race = ctx.rng().Below(5);
-        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
-        const auto* spells = g_raceSpells[race];
-        const std::uint32_t spell = ctx.rng().Chance(4, 5) ? spells[ctx.rng().Below(kSpellSlots)] : ctx.rng().Below(40);
-        auto value = [&] {
-            switch (ctx.rng().Below(3)) {
-            case 0:
-                return ctx.rng().Next32();
-            case 1:
-                return ctx.rng().Below(0x200);
-            default:
-                return ctx.rng().Next32() | 0x80000000u;
-            }
-        };
-        const auto mana = static_cast<std::int32_t>(value());
-        worlds.Both([&](CGameData* w) { w->players[player].mana = mana; });
-        // Slots 0..7 and the dword after them (read for a spell not in the list).
-        for (std::uint32_t slot = 0; slot <= kSpellSlots; ++slot) {
-            const auto needed = static_cast<std::int32_t>(value());
-            worlds.Both([&](CGameData* w) { w->players[player].spell_mana[slot] = needed; });
-        }
-        const std::uint32_t expected = Original_CGameData_HasManaForSpell(worlds.original(), nullptr, player, spell);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, player, spell);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: player %u, spell %u", i, player, spell);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-}  // namespace
-
-namespace {
-
-// Wrong: the cost grows by a third instead of a quarter.
-void __fastcall WrongPayForSpell(CGameData* world, void*, std::uint32_t player, std::uint32_t spell) {
-    CGameData_PayForSpell(world, nullptr, player, spell);
-    for (auto& needed : world->players[player].spell_mana) {
-        if (needed == 7) {
-            needed = 8;
-        }
-    }
-}
-
-void ComparePay(test::Context& ctx, PayFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t player = ctx.rng().Below(kTestPlayers);
-        const std::uint32_t race = ctx.rng().Below(5);
-        worlds.Both([&](CGameData* w) { w->players[player].race = static_cast<Race>(race); });
-        const auto* spells = g_raceSpells[race];
-        const std::uint32_t spell = ctx.rng().Chance(4, 5) ? spells[ctx.rng().Below(kSpellSlots)] : ctx.rng().Below(40);
-        if (ctx.rng().Chance(1, 4)) {
-            for (std::uint32_t slot = 0; slot <= kSpellSlots; ++slot) {
-                const auto needed = static_cast<std::int32_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(12) : ctx.rng().Next32());
-                worlds.Both([&](CGameData* w) { w->players[player].spell_mana[slot] = needed; });
-            }
-        }
-        Original_CGameData_PayForSpell(worlds.original(), nullptr, player, spell);
-        candidate(worlds.ours(), nullptr, player, spell);
-        if (!worlds.Same(ctx, offsetof(CGameData, players), (kTestPlayers + 1) * sizeof(Player))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: player %u, spell %u", i, player, spell);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_PayForSpell_MatchesOriginal) {
-    ComparePay(ctx, &CGameData_PayForSpell, 20000);
-}
-S3RE_TEST(CGameData_PayForSpell_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ComparePay(probe, &WrongPayForSpell, 20000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-S3RE_TEST(CGameData_HasManaForSpell_MatchesOriginal) {
-    CompareHasMana(ctx, &CGameData_HasManaForSpell, 20000);
-}
-S3RE_TEST(CGameData_HasManaForSpell_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareHasMana(probe, &WrongHasManaForSpell, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0054b2b0, CGameData::PayForSpell);
+S3RE_METHOD(0x0054b240, CGameData::HasManaForSpell);
 
 }  // namespace s3re::game

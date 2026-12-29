@@ -19,8 +19,7 @@
 //     (COM slot 0x80 of the surface's +8) checked by
 //     CSurface::CheckResult(hr, "CSurface::DDUnlock") 0x5bf2e0, both once
 //     more when that returns DDERR_SURFACELOST. Negate and DrawSprite are
-//     inside `try { } catch (...) { unlock as above; throw; }` (ours:
-//     msvc6::CatchAllCleanUpRethrow, as in the in-game drawer).
+//     inside `try {} catch (...) { unlock as above; throw; }`.
 //   - without: PostMessageA(window +0xc, 0x802, resource, 0), the resource
 //     -1 for cursor -1, else from the table 0x6577ac (pairs (cursor,
 //     resource), 9 of them; an unlisted cursor reads the dword after it,
@@ -38,44 +37,18 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/menus_layout.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
-#include "game/ui/dialog_test_kit.h"
+#include "registration.h"
 #include "system/windowing.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// graphics/gfx_draw.cpp
-void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
-                                   const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
-// framework/directx_draw.cpp
-// framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-// framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword90(const GameConfig* self, void*);
-// graphics/gfx_images.cpp
-s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);
 
 namespace {
 
 using menus::CDrawer;
-
-constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;    // CGraphicsData::AnimationPointer(out, id) ret 8
-constexpr std::uintptr_t kHideMouse = 0x00469190;           // Dirk::CMouseSurface::Hide() ret
-constexpr std::uintptr_t kShowMouse = 0x00469160;           // Dirk::CMouseSurface::Show() ret
-constexpr std::uintptr_t kSetHotspot = 0x00469130;          // Dirk::CMouseSurface::SetHotspot(x, y) ret 8
-constexpr std::uintptr_t kClearMouseSurface = 0x00469310;   // Dirk::CMouseSurface::Clear() ret
-constexpr std::uintptr_t kSurfaceLock = 0x005bf050;         // DirectX::CSurface::Lock(rect, desc, flags) ret 0Ch
-constexpr std::uintptr_t kNegate = 0x005fdad0;              // Point16::Negate(out) ret 4
-constexpr std::uintptr_t kDrawSprite = 0x005fadb0;          // GfxDword::DrawSprite(desc, pos, clip, brightness, fraction) ret 14h
-S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);         // DirectX::CSurface::CheckResult(hr, where) ret 8
 
 constexpr std::uint32_t kCursorAnimation = 0x20014;   // GFX group 2, animation list 0x14: the cursor images
 constexpr std::int32_t kCursorSize = 32;              // the clip rectangle of the cursor image
@@ -89,11 +62,12 @@ void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDe
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
     gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
     gfx::Point16 negated{};
-    msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498819)
-        [&] {
-            image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
-        },
-        [&] { ddraw::UnlockChecked(self->mouse_surface, desc->surface); });
+    try {
+        image->DrawSprite(desc, offset.Negate(&negated), &clip, kFullBrightness, kWholeSprite);
+    } catch (...) {
+        ddraw::UnlockChecked(self->mouse_surface, desc->surface);
+        throw;
+    }
 }
 
 // 0x4986fe..0x498814: frame `cursor` drawn into the mouse surface.
@@ -133,165 +107,26 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
 }  // namespace
 
 // Purpose: The surface the menus are drawn into.
-framework::CSurface* __fastcall MenuDrawer_BackSurface(const menus::CDrawer* self, void*) {
+framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self) {
     return self->back;
 }
-S3RE_FOLDED(0x00412360, GetMemberDword90, MenuDrawer_BackSurface);
 
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's
 // surface, or posted to the window as a Windows cursor.
-std::uint32_t __fastcall MenuDrawer_SetCursor(CDrawer* self, void* /*edx*/, std::int32_t cursor) {
+std::uint32_t menus::CDrawer::SetCursor(std::int32_t cursor) {
     std::uint32_t result = 0;
-    if (self->mouse_surface == nullptr) {
-        result = PostWindowsCursor(self, cursor);
+    if (mouse_surface == nullptr) {
+        result = PostWindowsCursor(this, cursor);
     } else if (cursor == kNoCursor) {
-        result = self->mouse_surface->Hide();
+        result = mouse_surface->Hide();
     } else {
-        result = DrawSoftwareCursor(self, cursor);
+        result = DrawSoftwareCursor(this, cursor);
     }
-    self->cursor = cursor;
+    this->cursor = cursor;
     return result;
 }
 
-using MenuDrawerSetCursorFn = decltype(&MenuDrawer_SetCursor);
-S3RE_HOOK(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_MenuDrawer_SetCursor,
-          MenuDrawer_SetCursor);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer, its mouse
-// surface (its IDirectDrawSurface a scene FakeCom: Unlock recorded, its
-// result from the run's Rng) and the cursor animation list in the scene;
-// the mouse-surface members, AnimationPointer (gives the list), Lock (sets
-// lpSurface), Negate, DrawSprite and CheckResult (DDERR_SURFACELOST one
-// time in three) recording stubs, one case in five the n-th of them
-// throwing a game exception; PostMessageA a recording stub in the import
-// table. Cursors -1..12 and a few large ones; no mouse surface one
-// case in three. Compared: the scene, the calls, EAX.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::size_t kTestThis = 0x100;
-constexpr std::size_t kTestMouse = 0x400;
-constexpr std::size_t kTestSurface = 0x480;  // the FakeCom IDirectDrawSurface
-constexpr std::size_t kTestList = 0x2000;
-constexpr std::uint32_t kTestPostMessage = 0x0c0de802u;  // the import stub's id
-
-void PatchImportSlot(std::uintptr_t slot, const void* stub) {
-    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
-    test::PatchBytes(slot, &value, 4);
-}
-
-void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kAnimationPointer, 2>()
-        .This<kHideMouse, 0>()
-        .This<kShowMouse, 0>()
-        .This<kSetHotspot, 2>()
-        .This<kClearMouseSurface, 0>()
-        .This<kSurfaceLock, 3>()
-        .This<kNegate, 1>()
-        .This<kDrawSprite, 5>()
-        .This<kCheckResult, 2>();
-    PatchImportSlot(g_importPostMessageA.address(),
-                    reinterpret_cast<const void*>(&dt::StdStub<kTestPostMessage, 0, 1, 2, 3>));
-    scene::ComSlot(0x80, 1);
-    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kAnimationPointer), 1u},
-                            {static_cast<std::uint32_t>(kSurfaceLock), 2u},
-                            {static_cast<std::uint32_t>(kNegate), 1u},
-                            {static_cast<std::uint32_t>(kDrawSprite), 3u}};
-    // DrawSprite's position is a 4-byte Point16 in a stack local: the kit's
-    // 16-byte dump of stack arguments would also log the 12 frame bytes
-    // behind it, whose layout differs between the original's frame and ours
-    // (not behaviour). The effect below logs exactly the point instead.
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kAnimationPointer) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0])) = scene::SceneAt(kTestList);
-            *eax = args[0];
-        } else if (id == kSurfaceLock) {
-            reinterpret_cast<ddraw::SurfaceDesc*>(static_cast<std::uintptr_t>(args[1]))->surface =
-                AsPointer(scene::SceneAt(0x3000));
-            *eax = 0;
-        } else if (id == kNegate) {
-            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0])) = 0x00fe00fdu;
-            *eax = args[0];
-        } else if (id == kDrawSprite) {
-            scene::Log({*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[1]))});
-        } else if (id == kCheckResult) {
-            *eax = rng.Chance(1, 3) ? ddraw::kSurfaceLost : rng.Next32();
-        }
-        return true;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        auto* drawer = reinterpret_cast<CDrawer*>(scene::ScenePtr(kTestThis));
-        drawer->mouse_surface =
-            fill.Chance(1, 3) ? nullptr : reinterpret_cast<gfx::CMouseSurface*>(scene::SceneAt(kTestMouse));
-        drawer->cursor = fill.Chance(1, 3) ? kNoCursor : static_cast<std::int32_t>(fill.Below(10));
-        scene::Put32(kTestMouse + 8, scene::SceneAt(kTestSurface));
-        scene::Put32(kTestSurface, scene::Address(scene::ComVtable()));
-        const std::uint8_t count = static_cast<std::uint8_t>(1 + fill.Below(12));
-        s[kTestList + 7] = count;
-        for (std::uint32_t f = 0; f < count; ++f) {
-            scene::Put32(kTestList + 8 + 4 * f, 0x100 + 0x10 * f);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        std::int32_t cursor = static_cast<std::int32_t>(fill.Below(14)) - 1;
-        if (fill.Chance(1, 10)) {
-            cursor = static_cast<std::int32_t>(fill.Next32());
-        }
-        auto* self = reinterpret_cast<CDrawer*>(scene::SceneAt(kTestThis));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        // One case in five the n-th stub call throws a game exception (real
-        // ThrowOutOfMemory): through Negate / DrawSprite it reaches the
-        // catch (...) that unlocks and rethrows (0x498819..0x498866).
-        const int throwAt = fill.Chance(1, 5) ? static_cast<int>(fill.Below(10)) : -1;
-        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_MenuDrawer_SetCursor(self, nullptr, cursor);
-        });
-        const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return ours(self, nullptr, cursor);
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_SetCursor", i)) {
-            dt::ReportLogDifference(ctx, a, b);
-            break;
-        }
-    }
-    test::UnpatchBytes(g_importPostMessageA.address());
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().outputArgs.clear();
-}
-
-// Wrong: the cursor is remembered one too high.
-std::uint32_t __fastcall WrongSetCursor(CDrawer* self, void* edx, std::int32_t cursor) {
-    const std::uint32_t result = MenuDrawer_SetCursor(self, edx, cursor);
-    self->cursor = cursor + 1;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuDrawerSetCursor_MatchOriginal) {
-    Compare(ctx, &MenuDrawer_SetCursor, 2000);
-}
-
-S3RE_TEST(MenuDrawerSetCursor_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongSetCursor, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004986b0, menus::CDrawer::SetCursor);
 
 }  // namespace s3re::game

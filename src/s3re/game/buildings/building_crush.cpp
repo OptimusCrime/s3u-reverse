@@ -95,10 +95,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -108,13 +105,6 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// map/area_split.cpp
-// buildings/building_tiles.cpp
-// map/territory.cpp
-// settlers/settler_idle.cpp
-// economy/pile_goods_moves.cpp
-// environment/map_effect_spawns.cpp
 
 namespace {
 
@@ -175,19 +165,6 @@ void ClearFootprintTile(CGameData* world, std::uint32_t x, std::uint32_t y) {
 // Callees reached through their S3.EXE addresses: verified ones (Detours
 // sends the call to our replacement, behind its counting thunk) whose effects
 // the tests replace by recording stubs, and those of other work packages.
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-constexpr std::uintptr_t kUnblockTile = 0x0051b770;         // CGameData::UnblockTile (area_split.cpp)
-constexpr std::uintptr_t kBlockTile = 0x0051b6f0;           // CGameData::BlockTile (area_split.cpp)
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;  // package B
-constexpr std::uintptr_t kTakeGoodFromPile = 0x00505820;    // package B
-
-void ResetSettlerToIdle(CGameData* world, std::uint32_t settler) {
-    world->ResetSettlerToIdle(settler);
-}
-
-void TakeGoodFromPile(CGameData* world, std::uint32_t pile) {
-    world->TakeGoodFromPile(pile);
-}
 
 constexpr std::uint8_t kFree = 0xff;         // Settler::owner / Building::owner of an unused record
 constexpr Good kGoodNone = Good::Empty;
@@ -213,7 +190,7 @@ void ResetSettlersWhere(CGameData* world, Match match) {
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const layout::Settler& settler = world->settlers[n];
         if (settler.owner != kFree && match(settler)) {
-            ResetSettlerToIdle(world, n);
+            world->ResetSettlerToIdle(n);
         }
     }
 }
@@ -227,23 +204,15 @@ void ResetFetchers(CGameData* world, const layout::Pile& pile) {
 
 }  // namespace
 
-using BuildingFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-using DropPileFn = void(__fastcall*)(CGameData* world, void* edx, std::uint32_t pile);
-
-std::uint32_t __fastcall CGameData_PlaceSettlerNear(CGameData* world, void* edx, std::uint32_t settler, std::uint32_t x,
-                                                    std::uint32_t y);
-void __fastcall CGameData_RemovePileFromTile(CGameData* world, void* edx, std::uint32_t pile);
-void __fastcall CGameData_MakePileEmpty(CGameData* world, void* edx, std::uint32_t pile);
-
 // Purpose: Takes a building (or construction site) off the map: clears its
 // footprint marks and stakes, unblocks the tiles it stood on and, for a site
 // still being levelled, the levelling marks and its slot in the site cache.
 // CGameData::ClearBuildingFootprint (0x51aae0).
-void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::uint32_t number) {
-    Building& building = world->buildings[number];
+void CGameData::ClearBuildingFootprint(std::uint32_t number) {
+    Building& building = buildings[number];
     const std::uint32_t x = building.x;
     const std::uint32_t y = building.y;
-    TileAt(world, x, y).object = 0;
+    TileAt(this, x, y).object = 0;
     const std::uint32_t* p = Layout(building.race, building.art);
     while (*p++ != kMarkFootprint) {
     }
@@ -251,8 +220,8 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
     for (; *p != kMarkFootprintEnd; p += 2) {
         const std::uint32_t tx = x + p[0];
         const std::uint32_t ty = y + p[1];
-        ClearFootprintTile(world, tx, ty);
-        world->UnblockTile(tx, ty);
+        ClearFootprintTile(this, tx, ty);
+        UnblockTile(tx, ty);
     }
     // The rest of the footprint and the border.
     ++p;
@@ -260,7 +229,7 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
         if (*p == kMarkBorder) {
             ++p;
         }
-        ClearFootprintTile(world, x + p[0], y + p[1]);
+        ClearFootprintTile(this, x + p[0], y + p[1]);
         p += 2;
     }
     if (building.buildup != 1) {  // only a site in its levelling stage
@@ -269,12 +238,12 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
     // The original indexes the site caches as one flat array (owner * 30 + slot), re-reading both per cell.
     const auto cacheOfSite = [&]() -> PlayerSiteCache& {
         const std::uint32_t slot = building.owner * kSlotsPerPlayer + building.levelling_slot;
-        return world->site_cache[slot / kSlotsPerPlayer][slot % kSlotsPerPlayer];
+        return site_cache[slot / kSlotsPerPlayer][slot % kSlotsPerPlayer];
     };
     for (std::uint32_t i = 0; i < kGrid; ++i) {
         for (std::uint32_t j = 0; j < kGrid; ++j) {
             if (cacheOfSite().grid[j * kGrid + i] != 0) {
-                TileAt(world, building.x + j - kGridCentre, building.y + i - kGridCentre).flags &=
+                TileAt(this, building.x + j - kGridCentre, building.y + i - kGridCentre).flags &=
                     static_cast<std::uint8_t>(~kTileLevelling);
             }
         }
@@ -285,17 +254,17 @@ void __fastcall CGameData_ClearBuildingFootprint(CGameData* world, void*, std::u
 // Purpose: Blocks a tile for a building, removing its landscape object and
 // sending a settler standing there to the nearest free tile.
 // CGameData::BlockTileAndMoveSettler (0x4dbb10).
-void __fastcall CGameData_BlockTileAndMoveSettler(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = TileAt(world, x, y);
+void CGameData::BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y) {
+    Tile& tile = TileAt(this, x, y);
     const std::uint32_t settler = tile.settler;
     if (settler != 0) {
-        ResetSettlerToIdle(world, settler);
+        ResetSettlerToIdle(settler);
         tile.settler = 0;
-        world->BlockTile(x, y);
+        BlockTile(x, y);
         tile.object = 0;
-        CGameData_PlaceSettlerNear(world, nullptr, settler, x, y);
+        this->PlaceSettlerNear(settler, x, y);
     } else {
-        world->BlockTile(x, y);
+        BlockTile(x, y);
         tile.object = 0;
     }
 }
@@ -304,16 +273,16 @@ void __fastcall CGameData_BlockTileAndMoveSettler(CGameData* world, void*, std::
 // its work tile in one direction down to the shore (probably a shipyard's
 // slipway or a harbour's landing) and forgets the direction.
 // CGameData::BlockBuildingLine (0x4dbb90).
-void __fastcall CGameData_BlockBuildingLine(CGameData* world, void*, std::uint32_t number) {
-    Building& building = world->buildings[number];
+void CGameData::BlockBuildingLine(std::uint32_t number) {
+    Building& building = buildings[number];
     if (building.buildup != 0 || building.dock_direction == kNoDirection) {
         return;
     }
     const std::uint32_t direction = building.dock_direction;
     std::uint32_t x = building.work_x;
     std::uint32_t y = building.work_y;
-    while (TileAt(world, x, y).terrain != kLineEndTerrain) {
-        CGameData_BlockTileAndMoveSettler(world, nullptr, x, y);
+    while (TileAt(this, x, y).terrain != kLineEndTerrain) {
+        BlockTileAndMoveSettler(x, y);
         x = NeighbourX(x, direction);
         y = NeighbourY(y, direction);
     }
@@ -323,17 +292,17 @@ void __fastcall CGameData_BlockBuildingLine(CGameData* world, void*, std::uint32
 // Purpose: Gives up a building's input pile: carriers bringing goods to it
 // and ships loading from it stop, and its goods are left on the ground.
 // CGameData::DropInputPile (0x504a00).
-void __fastcall CGameData_DropInputPile(CGameData* world, void*, std::uint32_t number) {
-    layout::Pile& pile = world->piles[number];
+void CGameData::DropInputPile(std::uint32_t number) {
+    layout::Pile& pile = piles[number];
     if ((pile.leaving >> 4) != 0) {  // units coming, in the high nibble
-        ResetSettlersWhere(world, [&](const layout::Settler& s) {
+        ResetSettlersWhere(this, [&](const layout::Settler& s) {
             return s.building == number && IsDeliveringJob(s.job);
         });
     }
-    GameDebugLog(texts::kCannotFindBringers);  // always, as in the original
+    DebugLog(texts::kCannotFindBringers);  // always, as in the original
     if (pile.leaving != 0) {
         // Jobs 307/308 (0x133/0x134): donkeys fetching from this pile (DonkeyWalkToPile, DonkeyLoad).
-        ResetSettlersWhere(world, [&](const layout::Settler& s) {
+        ResetSettlersWhere(this, [&](const layout::Settler& s) {
             return IsOneOf(s.job, {Job::DonkeyWalkToPile, Job::DonkeyLoad}) && s.target_x == pile.x &&
                    s.target_y == pile.y;
         });
@@ -344,122 +313,104 @@ void __fastcall CGameData_DropInputPile(CGameData* world, void*, std::uint32_t n
     const std::uint32_t amount = pile.amount;
     pile.art = PileKind::Dropped;
     pile.amount = 0;
-    CGameData_RemovePileFromTile(world, nullptr, number);
+    RemovePileFromTile(number);
     if (amount != 0) {
-        CGameData_CreatePile(world, nullptr, x, y, good, amount, Value(PileKind::Dropped));
+        CreatePile(x, y, good, amount, Value(PileKind::Dropped));
     }
 }
 
 // Purpose: Gives up a storage pile of a building: deliveries to it and
 // fetches from it are cancelled and its goods are left on the ground.
 // CGameData::DropStoragePile (0x504b70).
-void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t number) {
-    layout::Pile& pile = world->piles[number];
-    const std::uint32_t area = TileAt(world, pile.x, pile.y).area;
+void CGameData::DropStoragePile(std::uint32_t number) {
+    layout::Pile& pile = piles[number];
+    const std::uint32_t area = TileAt(this, pile.x, pile.y).area;
     std::uint32_t coming = pile.coming;
     if (coming != 0) {
-        for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-            const layout::Settler& settler = world->settlers[n];
+        for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+            const layout::Settler& settler = settlers[n];
             if (settler.owner != kFree && settler.building == number && IsDeliveringJob(settler.job)) {
-                ResetSettlerToIdle(world, n);
+                ResetSettlerToIdle(n);
                 --coming;
             }
         }
         if (coming != 0) {
-            GameDebugLog(texts::kCannotFindBringers);
+            DebugLog(texts::kCannotFindBringers);
         }
     }
     if (pile.leaving != 0) {
-        ResetFetchers(world, pile);
+        ResetFetchers(this, pile);
     }
     const std::uint32_t amount = pile.amount;
     const std::uint32_t good = Value(pile.good);
     const std::uint32_t x = pile.x;
     const std::uint32_t y = pile.y;
     for (std::uint32_t k = amount; k != 0; --k) {
-        CGameData_PileIncAmountLeaving(world, nullptr, number);
-        TakeGoodFromPile(world, number);
+        PileIncAmountLeaving(number);
+        TakeGoodFromPile(number);
     }
     if (pile.good != kGoodNone) {
-        GameDebugLog(texts::kPushingPileInEmptyList);
-        CGameData_MakePileEmpty(world, nullptr, number);
+        DebugLog(texts::kPushingPileInEmptyList);
+        MakePileEmpty(number);
     }
     // An empty pile record leaves its area's list of empty piles.
     if (pile.art == PileKind::Storehouse && pile.amount == 0 && pile.coming == 0) {
         if (pile.prev != 0) {
-            world->piles[pile.prev].next = pile.next;
+            piles[pile.prev].next = pile.next;
         } else {
-            world->areas[area].pile_list = pile.next;
+            areas[area].pile_list = pile.next;
         }
         if (pile.next != 0) {
-            world->piles[pile.next].prev = pile.prev;
+            piles[pile.next].prev = pile.prev;
         }
     }
     pile.art = PileKind::Dropped;
-    CGameData_RemovePileFromTile(world, nullptr, number);
+    RemovePileFromTile(number);
     if (amount != 0) {
-        CGameData_CreatePile(world, nullptr, x, y, good, amount, Value(PileKind::Dropped));
+        CreatePile(x, y, good, amount, Value(PileKind::Dropped));
     }
 }
 
 // Purpose: Gives up a building's output pile: settlers about to fetch from it
 // stop, and its goods are left on the ground.
 // CGameData::DropOutputPile (0x504e20).
-void __fastcall CGameData_DropOutputPile(CGameData* world, void*, std::uint32_t number) {
-    layout::Pile& pile = world->piles[number];
+void CGameData::DropOutputPile(std::uint32_t number) {
+    layout::Pile& pile = piles[number];
     if (pile.amount == 0) {
-        CGameData_RemovePileFromTile(world, nullptr, number);
+        RemovePileFromTile(number);
         return;
     }
     if (pile.leaving != 0) {
-        ResetFetchers(world, pile);
+        ResetFetchers(this, pile);
     }
     const std::uint32_t x = pile.x;
     const std::uint32_t y = pile.y;
     const std::uint32_t good = Value(pile.good);
     const std::uint32_t amount = pile.amount;
     for (std::uint32_t k = amount; k != 0; --k) {
-        CGameData_PileIncAmountLeaving(world, nullptr, number);
-        TakeGoodFromPile(world, number);
+        PileIncAmountLeaving(number);
+        TakeGoodFromPile(number);
     }
-    CGameData_RemovePileFromTile(world, nullptr, number);
-    CGameData_CreatePile(world, nullptr, x, y, good, amount, Value(PileKind::Dropped));
+    RemovePileFromTile(number);
+    CreatePile(x, y, good, amount, Value(PileKind::Dropped));
 }
 
-S3RE_HOOK(0x0051aae0, CGameData_ClearBuildingFootprint, decltype(&CGameData_ClearBuildingFootprint), Original_CGameData_ClearBuildingFootprint,
-          CGameData_ClearBuildingFootprint);
-using PositionFn = decltype(&CGameData_BlockTileAndMoveSettler);
-S3RE_HOOK(0x004dbb10, CGameData_BlockTileAndMoveSettler, PositionFn, Original_CGameData_BlockTileAndMoveSettler,
-          CGameData_BlockTileAndMoveSettler);
-S3RE_HOOK(0x004dbb90, CGameData_BlockBuildingLine, decltype(&CGameData_BlockBuildingLine), Original_CGameData_BlockBuildingLine,
-          CGameData_BlockBuildingLine);
-S3RE_HOOK(0x00504a00, CGameData_DropInputPile, decltype(&CGameData_DropInputPile), Original_CGameData_DropInputPile, CGameData_DropInputPile);
-S3RE_HOOK(0x00504b70, CGameData_DropStoragePile, decltype(&CGameData_DropStoragePile), Original_CGameData_DropStoragePile,
-          CGameData_DropStoragePile);
-S3RE_HOOK(0x00504e20, CGameData_DropOutputPile, decltype(&CGameData_DropOutputPile), Original_CGameData_DropOutputPile,
-          CGameData_DropOutputPile);
+S3RE_METHOD(0x0051aae0, CGameData::ClearBuildingFootprint);
+S3RE_METHOD(0x004dbb10, CGameData::BlockTileAndMoveSettler);
+S3RE_METHOD(0x004dbb90, CGameData::BlockBuildingLine);
+S3RE_METHOD(0x00504a00, CGameData::DropInputPile);
+S3RE_METHOD(0x00504b70, CGameData::DropStoragePile);
+S3RE_METHOD(0x00504e20, CGameData::DropOutputPile);
 
 // --- RemoveBuildingGoods ----------------------------------------------------
 
 namespace {
-
-// Callees of RemoveBuildingGoods through their S3.EXE addresses, so that the
-// tests can record them: DropGoodNear (package B) and the three Drop*Pile
-// functions above (verified, own tests).
-constexpr std::uintptr_t kDropGoodNear = 0x005046b0;
-constexpr std::uintptr_t kDropInputPile = 0x00504a00;
-constexpr std::uintptr_t kDropStoragePile = 0x00504b70;
-constexpr std::uintptr_t kDropOutputPile = 0x00504e20;
 
 constexpr std::uint32_t kGoodBoards = Value(Good::Board);  // the construction materials
 constexpr std::uint32_t kGoodStones = Value(Good::Stone);
 constexpr std::uint32_t kDropPortion = 8;  // DropGoodNear takes at most a full pile
 constexpr std::uint32_t kInputPiles = 3;   // Building::piles
 constexpr std::uint32_t kStorePiles = 6;   // around a harbour or marketplace
-
-void DropGoodNear(CGameData* world, std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
-    world->DropGoodNear(good, amount, x, y);
-}
 
 // The pile number on the tile `dx`/`dy` from (x, y) (32-bit tile arithmetic).
 std::uint32_t PileOn(CGameData* world, std::uint32_t x, std::uint32_t y, std::int32_t dx, std::int32_t dy) {
@@ -485,10 +436,10 @@ bool HasOutputPile(BuildingType type) {
 void DropInPortions(CGameData* world, std::uint32_t good, std::uint32_t amount, std::uint32_t x, std::uint32_t y) {
     while (amount != 0) {
         if (amount <= kDropPortion) {
-            DropGoodNear(world, good, amount, x, y);
+            world->DropGoodNear(good, amount, x, y);
             return;
         }
-        DropGoodNear(world, good, kDropPortion, x, y);
+        world->DropGoodNear(good, kDropPortion, x, y);
         amount -= kDropPortion;
     }
 }
@@ -496,13 +447,13 @@ void DropInPortions(CGameData* world, std::uint32_t good, std::uint32_t amount, 
 // A finished building's piles are given up (the original's part for buildup 0).
 void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
     if (b.piles[0] != 0) {
-        CGameData_RemovePileFromTile(world, nullptr, b.piles[0]);
+        world->RemovePileFromTile(b.piles[0]);
     }
     if (b.piles[1] != 0) {
-        CGameData_RemovePileFromTile(world, nullptr, b.piles[1]);
+        world->RemovePileFromTile(b.piles[1]);
     }
     if (b.piles[2] != 0) {
-        CGameData_RemovePileFromTile(world, nullptr, b.piles[2]);
+        world->RemovePileFromTile(b.piles[2]);
     }
     const BuildingType type = b.art;
     if (HasOutputPile(type)) {
@@ -546,17 +497,13 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
-                                                         std::uint32_t index, std::uint32_t amount);
-void __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building);
-
 // Purpose: Empties a building that is being removed (or a construction
 // site): the goods in its piles go on the ground nearby, carriers and
 // workers busy with them stop, its piles are given up, and half of its
 // construction materials (of what was delivered, for a site) are left on the
 // ground. CGameData::RemoveBuildingGoods (0x4de430).
-void __fastcall CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint32_t number) {
-    Building& b = world->buildings[number];
+void CGameData::RemoveBuildingGoods(std::uint32_t number) {
+    Building& b = buildings[number];
     // The input piles' goods go on the ground (the third only for a finished building); the pile fields
     // are re-read after each call, as in the original.
     std::uint32_t coming = 0;
@@ -564,38 +511,38 @@ void __fastcall CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint
         if (b.piles[k] == 0 || (k == 2 && b.buildup != 0)) {
             continue;
         }
-        const layout::Pile& pile = world->piles[b.piles[k]];
+        const layout::Pile& pile = piles[b.piles[k]];
         coming += pile.coming;
         if (pile.amount == 0) {
             continue;
         }
-        world->piles[b.piles[k]].leaving = 0;
-        CGameData_SubtractPlayerCounter(world, nullptr, b.owner, Value(world->piles[b.piles[k]].good),
-                                        world->piles[b.piles[k]].amount);
-        DropGoodNear(world, Value(world->piles[b.piles[k]].good), world->piles[b.piles[k]].amount, b.x, b.y);
-        world->piles[b.piles[k]].amount = 0;
+        piles[b.piles[k]].leaving = 0;
+        this->SubtractPlayerCounter(b.owner, Value(piles[b.piles[k]].good),
+                                    piles[b.piles[k]].amount);
+        DropGoodNear(Value(piles[b.piles[k]].good), piles[b.piles[k]].amount, b.x, b.y);
+        piles[b.piles[k]].amount = 0;
     }
-    GameDebugLog(texts::kGoodsOnTheirWay, coming);
-    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
-        const layout::Settler& settler = world->settlers[n];
+    DebugLog(texts::kGoodsOnTheirWay, coming);
+    for (std::uint32_t n = 1; n <= settler_high_water; ++n) {
+        const layout::Settler& settler = settlers[n];
         if (settler.owner != kFree && settler.building == number && IsBuildingGoodsJob(settler.job)) {
-            ResetSettlerToIdle(world, n);
+            ResetSettlerToIdle(n);
             --coming;
         }
     }
-    GameDebugLog(texts::kResultAfterReduction, coming);
+    DebugLog(texts::kResultAfterReduction, coming);
 
     if (b.buildup == 0) {
-        DropFinishedBuildingPiles(world, b);
+        DropFinishedBuildingPiles(this, b);
     } else {
         if (b.piles[0] != 0) {
-            CGameData_RemovePileFromTile(world, nullptr, b.piles[0]);
+            RemovePileFromTile(b.piles[0]);
         }
         if (b.piles[1] != 0) {
-            CGameData_RemovePileFromTile(world, nullptr, b.piles[1]);
+            RemovePileFromTile(b.piles[1]);
         }
     }
-    CGameData_RemoveBuildingFromAreaRequests(world, nullptr, number);
+    RemoveBuildingFromAreaRequests(number);
 
     // Half of the construction materials (layout header word 1: boards in
     // bits 8..15, stones in bits 0..7); for a site only what was delivered
@@ -607,31 +554,16 @@ void __fastcall CGameData_RemoveBuildingGoods(CGameData* world, void*, std::uint
         boards -= b.site.boards_missing;
         stones -= b.site.stones_missing;
     }
-    DropInPortions(world, kGoodBoards, boards / 2, b.x, b.y);
-    DropInPortions(world, kGoodStones, stones / 2, b.x, b.y);
+    DropInPortions(this, kGoodBoards, boards / 2, b.x, b.y);
+    DropInPortions(this, kGoodStones, stones / 2, b.x, b.y);
 }
 
-S3RE_HOOK(0x004de430, CGameData_RemoveBuildingGoods, decltype(&CGameData_RemoveBuildingGoods), Original_CGameData_RemoveBuildingGoods,
-          CGameData_RemoveBuildingGoods);
+S3RE_METHOD(0x004de430, CGameData::RemoveBuildingGoods);
 
 // --- The destruction cycle: CrushBuilding, DestroyBuildingAt, ReleaseSiteWorkers
 // (RecalculateTerritory is in territory.cpp) ----------------------------------
 
 namespace {
-
-// Callees of the cycle through their S3.EXE addresses (Detours sends them to
-// our replacements; tests replace single ones by recording stubs).
-constexpr std::uintptr_t kCrushBuilding = 0x004d9250;
-constexpr std::uintptr_t kRecalculateTerritory = 0x00519a90;
-constexpr std::uintptr_t kReleaseSiteWorkers = 0x0050e3b0;
-constexpr std::uintptr_t kRemoveBuildingGoods = 0x004de430;
-constexpr std::uintptr_t kClearBuildingFootprint = 0x0051aae0;
-constexpr std::uintptr_t kRemoveBuildingFromTiles = 0x004d9940;
-constexpr std::uintptr_t kBlockBuildingLine = 0x004dbb90;
-constexpr std::uintptr_t kReleaseBuildingExtraTiles = 0x004dda10;
-constexpr std::uintptr_t kSpawnEffect = 0x00544f20;        // MapEffects::Spawn_544f20
-constexpr std::uintptr_t kRemoveMatchingEffects = 0x00545c80;  // MapEffects::RemoveMatching (package B)
-
 
 // The events CrushBuilding queues (meaning of the numbers not known beyond their arguments).
 constexpr std::uint32_t kPendingEventCrushedAt = 3;    // QueuePendingEvent(3, x, y)
@@ -692,38 +624,30 @@ bool IsSiteWorker(const layout::Settler& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-void __fastcall CGameData_LeaveBuildingSlot(CGameData* world, void* edx, std::uint32_t settler);
-void __fastcall CGameData_ClearBuildingFlag02(CGameData* world, void* edx, std::uint32_t b);
-void __fastcall CGameData_ClearBuildingFlag04(CGameData* world, void* edx, std::uint32_t b);
-void __fastcall CGameData_ClearBuildingFlag08(CGameData* world, void* edx, std::uint32_t b);
-void __fastcall CGameData_ClearBuildingFlag10(CGameData* world, void* edx, std::uint32_t b);
-
 // Purpose: Sends away everybody working at or for a building that is being
 // removed: diggers, builders and tool fetchers of a site, the worker of a
 // finished building, and the garrison of a military building, whose
 // territory is then recalculated without it. CGameData::ReleaseSiteWorkers (0x50e3b0).
-void __fastcall CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint32_t number) {
-    Building& b = world->buildings[number];
+void CGameData::ReleaseSiteWorkers(std::uint32_t number) {
+    Building& b = buildings[number];
     // Only logged: the occupied digger and builder slots.
     constexpr std::uint32_t kSiteSlots = 8;
     for (std::uint32_t i = 0; i < kSiteSlots; ++i) {
         const std::uint8_t bit = static_cast<std::uint8_t>(1u << i);
         if ((b.digger_slots & bit) != 0) {
-            GameDebugLog(texts::kDigger);
+            DebugLog(texts::kDigger);
         }
         if ((b.builder_slots & bit) != 0) {
-            GameDebugLog(texts::kBuilder);
+            DebugLog(texts::kBuilder);
         }
     }
-    ResetSettlersWhere(world, [&](const layout::Settler& s) { return s.building == number && IsSiteWorker(s); });
+    ResetSettlersWhere(this, [&](const layout::Settler& s) { return s.building == number && IsSiteWorker(s); });
     if (b.art == B::Barracks) {
         if (b.buildup != 0) {
             return;
         }
         // Carriers on their way to become recruits.
-        ResetSettlersWhere(world, [&](const layout::Settler& s) {
+        ResetSettlersWhere(this, [&](const layout::Settler& s) {
             return s.building == number && s.job == Job::WalkToWork && s.art == SettlerType::Carrier;
         });
     }
@@ -731,7 +655,7 @@ void __fastcall CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint3
         return;
     }
     if (b.worker != 0 && HasWorker(b.art)) {
-        ResetSettlerToIdle(world, b.worker);
+        ResetSettlerToIdle(b.worker);
     }
     if (!IsMilitary(b.art)) {
         return;
@@ -741,17 +665,17 @@ void __fastcall CGameData_ReleaseSiteWorkers(CGameData* world, void*, std::uint3
     std::uint32_t soldier = b.garrison;
     if (soldier != 0) {
         while (soldier != 0) {
-            if (world->settlers[soldier].job == Job::BowmanInTower) {
-                CGameData_LeaveBuildingSlot(world, nullptr, soldier);
+            if (settlers[soldier].job == Job::BowmanInTower) {
+                LeaveBuildingSlot(soldier);
             }
-            ResetSettlerToIdle(world, soldier);
-            soldier = world->settlers[soldier].next;
+            ResetSettlerToIdle(soldier);
+            soldier = settlers[soldier].next;
         }
         b.garrison = 0;
-        world->RecalculateTerritory(b.x, b.y);
+        RecalculateTerritory(b.x, b.y);
     }
     // Non-civilians on their way to it.
-    ResetSettlersWhere(world, [&](const layout::Settler& s) {
+    ResetSettlersWhere(this, [&](const layout::Settler& s) {
         return ClassOf(s) != SettlerClass::Civilian && s.building == number &&
                IsOneOf(s.job, {Job::WalkToWork, Job::ArriveAtWork, Job::SwordsmanEnterTower,
                                Job::BowmanEnterTower, Job::PikemanEnterTower});
@@ -770,7 +694,7 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
         }
         const std::uint32_t tx = b.x + static_cast<std::uint32_t>(entry->dx);
         const std::uint32_t ty = b.y + static_cast<std::uint32_t>(entry->dy);
-        if (CGameData_IsOnMap(world, nullptr, tx, ty) != 0) {
+        if (world->IsOnMap(tx, ty) != 0) {
             const std::uint32_t settler = TileAt(world, tx, ty).settler;
             if (settler != 0) {
                 const layout::Settler& s = world->settlers[settler];
@@ -795,58 +719,58 @@ bool EnemySoldierNear(CGameData* world, const Building& b, std::uint32_t protect
 // queues the events for the UI and statistics, shows the destruction effect,
 // and removes footprint, workers, goods and the building record. EAX = 1 if
 // it was destroyed, 0 if protected. CGameData::CrushBuilding (0x4d9250).
-std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::uint32_t number) {
-    Building& b = world->buildings[number];
-    GameDebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
+std::uint32_t CGameData::CrushBuilding(std::uint32_t number) {
+    Building& b = buildings[number];
+    DebugLog(texts::kStartCrushing, number, static_cast<std::uint32_t>(b.art));
     std::uint32_t protectedBuilding = 0;
     if (b.owner == kFree) {
         // The original leaves its "protected" flag uninitialized on this path
         // (EAX = whether that stack slot was 0); 1 is returned here, as for a
         // zeroed stack (known difference, see the inventory).
-        GameDebugLog(texts::kEndOfCrushing);
+        DebugLog(texts::kEndOfCrushing);
         return 1;
     }
     if (g_campaignMission == kProtectedMission) {
         for (const auto& position : kCampaign70Protected) {
             if (b.x == position[0] && b.y == position[1]) {
-                GameDebugLog(texts::kCampaign70NoCrush);
+                DebugLog(texts::kCampaign70NoCrush);
                 protectedBuilding = 1;
             }
         }
     }
     if (b.buildup == 0 && IsMilitary(b.art) && b.garrison != 0 &&
-        world->offsets[0].distance < kEnemyProtectionDistance) {
-        if (EnemySoldierNear(world, b, protectedBuilding)) {
-            GameDebugLog(texts::kEndOfCrushing);
+        offsets[0].distance < kEnemyProtectionDistance) {
+        if (EnemySoldierNear(this, b, protectedBuilding)) {
+            DebugLog(texts::kEndOfCrushing);
             return 0;
         }
     }
     if (protectedBuilding != 0) {
-        GameDebugLog(texts::kEndOfCrushing);
+        DebugLog(texts::kEndOfCrushing);
         return 0;
     }
     if (b.buildup != 0) {
-        CGameData_ClearBuildingFlag02(world, nullptr, number);
-        CGameData_ClearBuildingFlag04(world, nullptr, number);
-        CGameData_ClearBuildingFlag10(world, nullptr, number);
-        CGameData_ClearBuildingFlag08(world, nullptr, number);
+        this->ClearBuildingFlag02(number);
+        this->ClearBuildingFlag04(number);
+        this->ClearBuildingFlag10(number);
+        this->ClearBuildingFlag08(number);
     }
     if (b.buildup == 0 && IsMilitary(b.art)) {
         // The guard settler (BuildingDone) disappears with the building.
-        layout::Settler& guard = world->settlers[b.guard];
+        layout::Settler& guard = settlers[b.guard];
         guard.owner = kFree;
-        TileAt(world, guard.x, guard.y).settler = 0;
+        TileAt(this, guard.x, guard.y).settler = 0;
     }
-    CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedAt, b.x, b.y);
-    CGameData_QueuePendingEvent(world, nullptr, kPendingEventCrushedType, Value(b.art), b.owner);
-    CGameData_QueueEvent(world, nullptr, kEventBuildingCrushed, number, Value(b.art), b.owner);
-    layout::MapEffectTable* effects = &world->map_effects;
+    QueuePendingEvent(kPendingEventCrushedAt, b.x, b.y);
+    QueuePendingEvent(kPendingEventCrushedType, Value(b.art), b.owner);
+    QueueEvent(kEventBuildingCrushed, number, Value(b.art), b.owner);
+    layout::MapEffectTable* effects = &map_effects;
     {
         // The destruction effect; the screen y is computed before the screen x, as in the original.
         const std::uint32_t x = b.x;
         const std::uint32_t y = b.y;
-        const std::uint32_t sy = CGameData_TileScreenY(world, nullptr, x, y);
-        const std::uint32_t sx = CGameData_TileScreenX(world, nullptr, x, y);
+        const std::uint32_t sy = this->TileScreenY(x, y);
+        const std::uint32_t sx = this->TileScreenX(x, y);
         (effects)->Spawn_544f20(g_gameTick, sx, sy, x, y);
     }
     // The war machine workshops, the shipyard and the gong give back their extra tiles (state nibble 0x20
@@ -855,27 +779,27 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
         b.buildup == 0) {
         const std::uint8_t state = static_cast<std::uint8_t>(b.workshop.state & 0xf0);
         if (state != 0 && state != 0x10 && b.workshop.extra_tiles != 0xff) {  // noqa-style: production states
-            world->ReleaseBuildingExtraTiles(number);
+            ReleaseBuildingExtraTiles(number);
         }
     }
     if (IsOneOf(b.art, {B::Shipyard, B::Harbour}) && b.dock_direction != kNoDirection) {
-        world->BlockBuildingLine(number);
+        BlockBuildingLine(number);
     }
     {
-        const std::uint32_t sy = CGameData_TileScreenY(world, nullptr, b.x, b.y);
-        const std::uint32_t sx = CGameData_TileScreenX(world, nullptr, b.x, b.y);
+        const std::uint32_t sy = this->TileScreenY(b.x, b.y);
+        const std::uint32_t sx = this->TileScreenX(b.x, b.y);
         (effects)->RemoveMatching(0, number, sx, sy);
     }
-    GameDebugLog(texts::kCrush1);
-    world->ClearBuildingFootprint(number);
-    GameDebugLog(texts::kCrush2);
-    world->ReleaseSiteWorkers(number);
-    GameDebugLog(texts::kCrush3);
-    world->RemoveBuildingGoods(number);
-    GameDebugLog(texts::kCrush4);
-    world->RemoveBuildingFromTiles(number);
-    GameDebugLog(texts::kCrush5);
-    GameDebugLog(texts::kEndOfCrushing);
+    DebugLog(texts::kCrush1);
+    ClearBuildingFootprint(number);
+    DebugLog(texts::kCrush2);
+    ReleaseSiteWorkers(number);
+    DebugLog(texts::kCrush3);
+    RemoveBuildingGoods(number);
+    DebugLog(texts::kCrush4);
+    RemoveBuildingFromTiles(number);
+    DebugLog(texts::kCrush5);
+    DebugLog(texts::kEndOfCrushing);
     return 1;
 }
 
@@ -883,17 +807,17 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
 // over the offset table for a building whose layout covers the tile and
 // crushes it. Logs every step past 9900 entries and keeps searching.
 // CGameData::DestroyBuildingAt (0x4d97b0).
-void __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void CGameData::DestroyBuildingAt(std::uint32_t x, std::uint32_t y) {
     std::uint32_t found = 0;
     std::uint32_t number = y;  // the original's register starts with y (never used unless found)
     for (std::uint32_t k = 0; found == 0; ++k) {
-        const layout::MapOffset& entry = *(world->offsets + k);
+        const layout::MapOffset& entry = *(offsets + k);
         const std::uint32_t tx = x + static_cast<std::uint32_t>(entry.dx);
         const std::uint32_t ty = y + static_cast<std::uint32_t>(entry.dy);
-        if (CGameData_IsOnMap(world, nullptr, tx, ty) != 0 &&
-            (TileAt(world, tx, ty).flags & layout::kTileHasBuilding) != 0) {
-            number = TileAt(world, tx, ty).object_number;
-            const Building& b = world->buildings[number];
+        if (this->IsOnMap(tx, ty) != 0 &&
+            (TileAt(this, tx, ty).flags & layout::kTileHasBuilding) != 0) {
+            number = TileAt(this, tx, ty).object_number;
+            const Building& b = buildings[number];
             // Whether (x, y) is one of its footprint or border tiles (the whole layout is scanned).
             const std::uint32_t* p = Layout(b.race, b.art);
             while (*p++ != kMarkFootprint) {
@@ -915,934 +839,14 @@ void __fastcall CGameData_DestroyBuildingAt(CGameData* world, void*, std::uint32
             }
         }
         if (k + 1 >= kSearchWarning) {
-            GameDebugLog(texts::kBuildingNotInRange, x, y);
+            DebugLog(texts::kBuildingNotInRange, x, y);
         }
     }
-    world->CrushBuilding(number);
+    CrushBuilding(number);
 }
 
-S3RE_HOOK(0x0050e3b0, CGameData_ReleaseSiteWorkers, decltype(&CGameData_ReleaseSiteWorkers), Original_CGameData_ReleaseSiteWorkers,
-          CGameData_ReleaseSiteWorkers);
-using CrushFn = decltype(&CGameData_CrushBuilding);
-S3RE_HOOK(0x004d9250, CGameData_CrushBuilding, CrushFn, Original_CGameData_CrushBuilding, CGameData_CrushBuilding);
-S3RE_HOOK(0x004d97b0, CGameData_DestroyBuildingAt, decltype(&CGameData_DestroyBuildingAt), Original_CGameData_DestroyBuildingAt,
-          CGameData_DestroyBuildingAt);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kTestWorld = offsetof(CGameData, buildings) + 64 * sizeof(Building);
-
-// A building at (20..300, 20..300) of a random type/race with a layout, its
-// footprint tiles marked (flags, stakes, blocked bits as UnblockTile needs
-// them random anyway), sometimes a levelling site with a random grid.
-void CompareFootprint(test::Context& ctx, BuildingFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    // UnblockTile (verified, own tests) floods regions over the random map;
-    // here it only clears the blocked bit, and its calls are compared.
-    test::CalleeStubs stubs;
-    stubs.Install<2, kUnblockTile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        TileAt(w, args[0], args[1]).flags &= 0xfe;
-        return 0u;
-    });
-    worlds.Both([&](CGameData* w) { w->map_size = 384; });
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t number = 1 + ctx.rng().Below(60);
-        const std::uint32_t x = 20 + ctx.rng().Below(280);
-        const std::uint32_t y = 20 + ctx.rng().Below(280);
-        const auto type = static_cast<std::uint8_t>(1 + ctx.rng().Below(56));
-        const auto race = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(20));
-        const auto slot = static_cast<std::uint16_t>(ctx.rng().Below(30));
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 1 : ctx.rng().Below(4));
-        worlds.Both([&](CGameData* w) {
-            Building& b = w->buildings[number];
-            b.x = static_cast<std::uint16_t>(x);
-            b.y = static_cast<std::uint16_t>(y);
-            b.art = static_cast<BuildingType>(type);
-            b.race = static_cast<Race>(race);
-            b.owner = owner;
-            b.levelling_slot = slot;
-            b.buildup = buildup;
-        });
-        for (std::uint32_t dx = 0; dx < 31; ++dx) {
-            for (std::uint32_t dy = 0; dy < 31; ++dy) {
-                const auto flags = static_cast<std::uint8_t>(ctx.rng().Next32());
-                const auto object = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? kObjectStake : ctx.rng().Below(256));
-                const bool cell = ctx.rng().Chance(1, 2);
-                worlds.Both([&](CGameData* w) {
-                    Tile& t = w->tiles[x - 15 + dx][y - 15 + dy];
-                    t.flags = flags;
-                    t.object = object;
-                    w->site_cache[owner][slot].grid[dx * 31 + dy] = cell ? 1 : 0;
-                });
-            }
-        }
-        stubs.SetWorld(worlds.original());
-        Original_CGameData_ClearBuildingFootprint(worlds.original(), nullptr, number);
-        const std::vector<test::StubCall> expected = stubs.Take();
-        stubs.SetWorld(worlds.ours());
-        candidate(worlds.ours(), nullptr, number);
-        const std::vector<test::StubCall> actual = stubs.Take();
-        if (!S3RE_EXPECT(expected == actual) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: building %u type %u race %u buildup %u", i, number, type, race,
-                     buildup);
-            return;
-        }
-    }
-}
-
-// Wrong: forgets the levelling grid and the site cache slot.
-void __fastcall WrongClearBuildingFootprint(CGameData* world, void* edx, std::uint32_t number) {
-    Building& building = world->buildings[number];
-    const std::uint8_t buildup = building.buildup;
-    building.buildup = 0;  // skip the grid part: the site cache stays valid
-    CGameData_ClearBuildingFootprint(world, edx, number);
-    building.buildup = buildup;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_ClearBuildingFootprint_MatchesOriginal) {
-    CompareFootprint(ctx, &CGameData_ClearBuildingFootprint, 600);
-}
-S3RE_TEST(CGameData_ClearBuildingFootprint_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFootprint(probe, &WrongClearBuildingFootprint, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-
-// --- BlockTileAndMoveSettler, BlockBuildingLine, Drop*Pile ------------------
-
-namespace {
-
-// Recording stubs: ResetSettlerToIdle (job becomes 1, so a scan doesn't find
-// the settler twice), TakeGoodFromPile (amount and leaving - 1, as the
-// original does for a pile that keeps goods), BlockTile (sets the blocked
-// bit only; the real one floods regions over the random map).
-void InstallSettlerStubs(test::CalleeStubs& stubs) {
-    stubs.Install<1, kResetSettlerToIdle>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        w->settlers[args[0] & 0xffff].job = Job::Nothing;
-        return 0x5a5a0001u;
-    });
-    stubs.Install<1, kTakeGoodFromPile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        layout::Pile& pile = w->piles[args[0] & 0xffff];
-        --pile.amount;
-        --pile.leaving;
-        return 0u;
-    });
-    stubs.Install<2, kBlockTile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
-        TileAt(w, args[0], args[1]).flags |= 1;
-        return 0u;
-    });
-}
-
-constexpr std::size_t kSettlerWorld = offsetof(CGameData, buildings) + 64 * sizeof(Building);
-constexpr std::uint32_t kSettlers = 150;
-
-// The parts of the world every case needs sane: map size, small offset
-// table (PlaceSettlerNear), small record counts (PileIncAmountLeaving scans
-// the buildings), some free pile records (CreatePile).
-void SetUpWorld(test::Context& ctx, test::WorldPair& worlds) {
-    worlds.Both([&](CGameData* w) {
-        w->map_size = 384;
-        w->building_high_water = 50;
-    });
-    for (std::uint32_t k = 0; k < 1000; ++k) {
-        const std::int32_t dx = ctx.rng().Range(-4, 4);
-        const std::int32_t dy = ctx.rng().Range(-4, 4);
-        worlds.Both([&](CGameData* w) {
-            w->offsets[k].dx = dx;
-            w->offsets[k].dy = dy;
-        });
-    }
-}
-
-// Settlers 1..150 with jobs and positions around the pile or tile.
-void SetUpSettlers(test::Context& ctx, test::WorldPair& worlds, std::uint32_t pile, std::uint16_t px,
-                   std::uint16_t py) {
-    const std::uint32_t count = ctx.rng().Below(kSettlers);
-    worlds.Both([&](CGameData* w) { w->settler_high_water = count; });
-    static constexpr std::uint16_t kJobs[] = {0x0a, 0x0b, 0xa9, 0x4c, 0x4d, 0x4e, 0x4f, 0x68, 0x69, 0x133, 0x134, 0x1};
-    for (std::uint32_t n = 1; n <= kSettlers; ++n) {
-        const auto job = ctx.rng().Chance(4, 5) ? kJobs[ctx.rng().Below(12)] : static_cast<std::uint16_t>(ctx.rng().Below(0x195));
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 6) ? kFree : ctx.rng().Below(8));
-        const auto tx = static_cast<std::uint16_t>(ctx.rng().Chance(2, 3) ? px : ctx.rng().Below(384));
-        const auto ty = static_cast<std::uint16_t>(ctx.rng().Chance(2, 3) ? py : ctx.rng().Below(384));
-        const auto building = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? pile : ctx.rng().Below(100));
-        worlds.Both([&](CGameData* w) {
-            layout::Settler& s = w->settlers[n];
-            s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
-            s.owner = owner;
-            s.target_x = tx;
-            s.target_y = ty;
-            s.building = building;
-        });
-    }
-}
-
-std::uint32_t SetUpPile(test::Context& ctx, test::WorldPair& worlds) {
-    const std::uint32_t number = 1 + ctx.rng().Below(100);
-    const auto x = static_cast<std::uint16_t>(10 + ctx.rng().Below(360));
-    const auto y = static_cast<std::uint16_t>(10 + ctx.rng().Below(360));
-    static constexpr std::uint8_t kKinds[] = {0, 0xfe, 0xfd, 0xff, 1};
-    const std::uint8_t art = ctx.rng().Chance(4, 5) ? kKinds[ctx.rng().Below(5)] : static_cast<std::uint8_t>(ctx.rng().Below(256));
-    const auto good = static_cast<std::uint8_t>(ctx.rng().Chance(1, 5) ? 0xff : 1 + ctx.rng().Below(35));
-    const auto amount = static_cast<std::uint8_t>(ctx.rng().Chance(1, 4) ? 0 : ctx.rng().Below(9));
-    const auto leaving = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(256));
-    const auto coming = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(9));
-    const auto prev = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? 0 : 101 + ctx.rng().Below(50));
-    const auto next = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? 0 : 101 + ctx.rng().Below(50));
-    const auto area = static_cast<std::uint16_t>(1 + ctx.rng().Below(50));
-    worlds.Both([&](CGameData* w) {
-        layout::Pile& p = w->piles[number];
-        p.x = x;
-        p.y = y;
-        p.art = static_cast<PileKind>(art);
-        p.good = static_cast<Good>(good);
-        p.amount = amount;
-        p.leaving = leaving;
-        p.coming = coming;
-        p.prev = prev;
-        p.next = next;
-        w->tiles[x][y].object_number = static_cast<std::uint16_t>(number);
-        w->tiles[x][y].area = area;
-        w->pile_high_water = 160;
-    });
-    // A few free records for CreatePile.
-    for (std::uint32_t k = 0; k < 3; ++k) {
-        const std::uint32_t free = 1 + ctx.rng().Below(160);
-        if (free != number) {
-            worlds.Both([&](CGameData* w) { w->piles[free].good = Good::Nothing; });
-        }
-    }
-    SetUpSettlers(ctx, worlds, number, x, y);
-    return number;
-}
-
-// Runs one case of both versions; compares stub calls, DebugLogs and (every
-// `every` cases) the whole world.
-template <typename Fn, typename... Args>
-bool RunCase(test::Context& ctx, test::WorldPair& worlds, test::CalleeStubs& stubs, DebugLogRecorder& logs,
-             Fn original, Fn candidate, bool checkpoint, Args... args) {
-    stubs.SetWorld(worlds.original());
-    original(worlds.original(), nullptr, args...);
-    const std::vector<test::StubCall> expectedCalls = stubs.Take();
-    const std::vector<DebugLogCall> expectedLogs = logs.Take();
-    stubs.SetWorld(worlds.ours());
-    candidate(worlds.ours(), nullptr, args...);
-    const std::vector<test::StubCall> actualCalls = stubs.Take();
-    const std::vector<DebugLogCall> actualLogs = logs.Take();
-    return S3RE_EXPECT(expectedCalls == actualCalls) && S3RE_EXPECT(expectedLogs == actualLogs) &&
-           (!checkpoint || worlds.Checkpoint(ctx));
-}
-
-void CompareDropPile(test::Context& ctx, DropPileFn original, DropPileFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    InstallSettlerStubs(stubs);
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t pile = SetUpPile(ctx, worlds);
-        if (!RunCase(ctx, worlds, stubs, logs, original, candidate, i % 32 == 31 || i == cases - 1, pile)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): pile %u", i, pile);
-            return;
-        }
-    }
-}
-
-void CompareBlockTile(test::Context& ctx, PositionFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    InstallSettlerStubs(stubs);
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t x = 20 + ctx.rng().Below(340);
-        const std::uint32_t y = 20 + ctx.rng().Below(340);
-        const auto settler = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0 : 1 + ctx.rng().Below(kSettlers));
-        worlds.Both([&](CGameData* w) { w->tiles[x][y].settler = settler; });
-        // Neighbourhood for PlaceSettlerNear: some free, walkable tiles.
-        for (std::int32_t dx = -4; dx <= 4; ++dx) {
-            for (std::int32_t dy = -4; dy <= 4; ++dy) {
-                const auto other = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? 0 : 1 + ctx.rng().Below(kSettlers));
-                const auto walk = static_cast<std::uint8_t>(ctx.rng().Chance(1, 4) ? 0 : 1 + ctx.rng().Below(200));
-                if (dx == 0 && dy == 0) {
-                    continue;
-                }
-                worlds.Both([&](CGameData* w) {
-                    w->tiles[x + dx][y + dy].settler = other;
-                    w->tiles[x + dx][y + dy].walk_region = walk;
-                });
-            }
-        }
-        SetUpSettlers(ctx, worlds, 0, static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y));
-        if (!RunCase(ctx, worlds, stubs, logs, Original_CGameData_BlockTileAndMoveSettler, candidate,
-                     i % 32 == 31 || i == cases - 1, x, y)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): (%u, %u)", i, x, y);
-            return;
-        }
-    }
-}
-
-void CompareBlockLine(test::Context& ctx, BuildingFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    InstallSettlerStubs(stubs);
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t number = 1 + ctx.rng().Below(50);
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(4, 5) ? 0 : ctx.rng().Below(256));
-        const auto direction = static_cast<std::uint16_t>(ctx.rng().Chance(1, 8) ? kNoDirection : ctx.rng().Below(6));
-        const auto wx = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        const auto wy = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        worlds.Both([&](CGameData* w) {
-            Building& b = w->buildings[number];
-            b.buildup = buildup;
-            b.dock_direction = direction;
-            b.work_x = wx;
-            b.work_y = wy;
-        });
-        if (direction != kNoDirection) {
-            const std::uint32_t length = ctx.rng().Below(10);
-            std::uint32_t x = wx;
-            std::uint32_t y = wy;
-            for (std::uint32_t k = 0; k <= length; ++k) {
-                const std::uint8_t terrain = k == length ? kLineEndTerrain
-                                                          : static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0x10 : ctx.rng().Below(0x30));
-                const auto settler = static_cast<std::uint16_t>(ctx.rng().Chance(1, 2) ? 0 : 1 + ctx.rng().Below(kSettlers));
-                worlds.Both([&](CGameData* w) {
-                    TileAt(w, x, y).terrain = terrain;
-                    TileAt(w, x, y).settler = settler;
-                });
-                x = NeighbourX(x, direction);
-                y = NeighbourY(y, direction);
-            }
-        }
-        SetUpSettlers(ctx, worlds, 0, wx, wy);
-        if (!RunCase(ctx, worlds, stubs, logs, Original_CGameData_BlockBuildingLine, candidate,
-                     i % 32 == 31 || i == cases - 1, number)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): building %u", i, number);
-            return;
-        }
-    }
-}
-
-// Wrong: leaves the settler word on the tile.
-void __fastcall WrongBlockTileAndMoveSettler(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y) {
-    const std::uint16_t settler = TileAt(world, x, y).settler;
-    CGameData_BlockTileAndMoveSettler(world, edx, x, y);
-    if (TileAt(world, x, y).settler == 0) {
-        TileAt(world, x, y).settler = settler;
-    }
-}
-
-// Wrong: keeps the direction.
-void __fastcall WrongBlockBuildingLine(CGameData* world, void* edx, std::uint32_t number) {
-    const std::uint16_t direction = world->buildings[number].dock_direction;
-    CGameData_BlockBuildingLine(world, edx, number);
-    world->buildings[number].dock_direction = direction;
-}
-
-// Wrong: no "TROUBLE" log when nobody was coming.
-void __fastcall WrongDropInputPile(CGameData* world, void* edx, std::uint32_t number) {
-    if ((world->piles[number].leaving >> 4) == 0) {
-        world->piles[number].leaving = static_cast<std::uint8_t>(world->piles[number].leaving | 0x10);
-        CGameData_DropInputPile(world, edx, number);
-        return;
-    }
-    CGameData_DropInputPile(world, edx, number);
-}
-
-// Wrong: the dropped pile gets the amount left after taking the goods.
-void __fastcall WrongDropStoragePile(CGameData* world, void* edx, std::uint32_t number) {
-    layout::Pile& pile = world->piles[number];
-    if (pile.amount > 1) {
-        --pile.amount;
-    }
-    CGameData_DropStoragePile(world, edx, number);
-}
-
-// Wrong: fetchers with job 0x68 keep going.
-void __fastcall WrongDropOutputPile(CGameData* world, void* edx, std::uint32_t number) {
-    std::vector<std::uint32_t> changed;
-    for (std::uint32_t n = 1; n <= world->settler_high_water && n <= kSettlers; ++n) {
-        if (world->settlers[n].job == Job::CarrierWalkToTool) {
-            world->settlers[n].job = Job::WalkToWork;
-            changed.push_back(n);
-        }
-    }
-    CGameData_DropOutputPile(world, edx, number);
-    for (const std::uint32_t n : changed) {
-        if (world->settlers[n].job == Job::WalkToWork) {
-            world->settlers[n].job = Job::CarrierWalkToTool;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_BlockTileAndMoveSettler_MatchesOriginal) {
-    CompareBlockTile(ctx, &CGameData_BlockTileAndMoveSettler, 2000);
-}
-S3RE_TEST(CGameData_BlockTileAndMoveSettler_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBlockTile(probe, &WrongBlockTileAndMoveSettler, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_BlockBuildingLine_MatchesOriginal) {
-    CompareBlockLine(ctx, &CGameData_BlockBuildingLine, 2000);
-}
-S3RE_TEST(CGameData_BlockBuildingLine_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBlockLine(probe, &WrongBlockBuildingLine, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_DropInputPile_MatchesOriginal) {
-    CompareDropPile(ctx, Original_CGameData_DropInputPile, &CGameData_DropInputPile, 2000);
-}
-S3RE_TEST(CGameData_DropInputPile_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDropPile(probe, Original_CGameData_DropInputPile, &WrongDropInputPile, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_DropStoragePile_MatchesOriginal) {
-    CompareDropPile(ctx, Original_CGameData_DropStoragePile, &CGameData_DropStoragePile, 2000);
-}
-S3RE_TEST(CGameData_DropStoragePile_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDropPile(probe, Original_CGameData_DropStoragePile, &WrongDropStoragePile, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_DropOutputPile_MatchesOriginal) {
-    CompareDropPile(ctx, Original_CGameData_DropOutputPile, &CGameData_DropOutputPile, 2000);
-}
-S3RE_TEST(CGameData_DropOutputPile_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDropPile(probe, Original_CGameData_DropOutputPile, &WrongDropOutputPile, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// --- RemoveBuildingGoods ----------------------------------------------------
-
-namespace {
-
-void CompareRemoveGoods(test::Context& ctx, BuildingFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    InstallSettlerStubs(stubs);
-    stubs.Install<4, kDropGoodNear>();
-    stubs.Install<1, kDropInputPile>();
-    stubs.Install<1, kDropStoragePile>();
-    stubs.Install<1, kDropOutputPile>();
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t number = 1 + ctx.rng().Below(50);
-        static constexpr std::uint8_t kTypes[] = {1, 0xc, 0xd, 0x35, 0x21, 0x22, 2, 3, 0x1d, 0x38, 0x34, 0xf, 0x1a};
-        const std::uint8_t type = ctx.rng().Chance(2, 3) ? kTypes[ctx.rng().Below(sizeof(kTypes))]
-                                                        : static_cast<std::uint8_t>(1 + ctx.rng().Below(0x38));
-        const auto race = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(3, 5) ? 0 : 1 + ctx.rng().Below(255));
-        const auto x = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        const auto y = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        // A site misses at most its materials (more would make the original
-        // drop about 2^31 units in portions of 8).
-        const std::uint32_t materials = Layout(static_cast<Race>(race), static_cast<BuildingType>(type))[1];
-        const auto missing1 = static_cast<std::uint8_t>(ctx.rng().Below(((materials >> 8) & 0xff) + 1));
-        const auto missing2 = static_cast<std::uint8_t>(ctx.rng().Below((materials & 0xff) + 1));
-        const auto ring = static_cast<std::uint16_t>(ctx.rng().Next32());
-        std::uint16_t piles[3];
-        for (std::uint16_t& p : piles) {
-            p = static_cast<std::uint16_t>(ctx.rng().Chance(1, 4) ? 0 : 1 + ctx.rng().Below(150));
-        }
-        worlds.Both([&](CGameData* w) {
-            Building& b = w->buildings[number];
-            b.art = static_cast<BuildingType>(type);
-            b.race = static_cast<Race>(race);
-            b.owner = owner;
-            b.buildup = buildup;
-            b.x = x;
-            b.y = y;
-            b.door_x = static_cast<std::uint16_t>(x + 1);
-            b.door_y = static_cast<std::uint16_t>(y + 2);
-            b.site.boards_missing = missing1;
-            b.site.stones_missing = missing2;
-            b.pile_ring = ring;
-            for (int k = 0; k < 3; ++k) {
-                b.piles[k] = piles[k];
-            }
-            // The door's area: no goods request lists (RemoveBuildingFromAreaRequests
-            // walks them; random links would loop).
-            const auto area = static_cast<std::uint16_t>(1 + (x % 50));
-            w->tiles[x + 1][y + 2].area = area;
-            for (std::uint16_t& head : w->areas[area].requests_by_goods) {
-                head = 0;
-            }
-        });
-        for (const std::uint16_t p : piles) {
-            const auto px = static_cast<std::uint16_t>(20 + ctx.rng().Below(340));
-            const auto py = static_cast<std::uint16_t>(20 + ctx.rng().Below(340));
-            const auto amount = static_cast<std::uint8_t>(ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(9));
-            const auto coming = static_cast<std::uint8_t>(ctx.rng().Below(9));
-            const auto good = static_cast<std::uint8_t>(1 + ctx.rng().Below(35));
-            worlds.Both([&](CGameData* w) {
-                layout::Pile& pile = w->piles[p];
-                pile.x = px;
-                pile.y = py;
-                pile.amount = amount;
-                pile.coming = coming;
-                pile.good = static_cast<Good>(good);
-            });
-        }
-        SetUpSettlers(ctx, worlds, number, x, y);
-        // Jobs of settlers busy with the building's goods.
-        for (std::uint32_t n = 1; n <= kSettlers; ++n) {
-            static constexpr std::uint16_t kJobs[] = {0x0a, 0x0b, 0xa9, 0xaa, 0x0c, 0x0d, 0x50, 0x4c, 0x1};
-            if (ctx.rng().Chance(1, 2)) {
-                const std::uint16_t job = kJobs[ctx.rng().Below(9)];
-                worlds.Both([&](CGameData* w) { w->settlers[n].job = static_cast<SettlerJob>(job); });
-            }
-        }
-        if (!RunCase(ctx, worlds, stubs, logs, Original_CGameData_RemoveBuildingGoods, candidate,
-                     i % 32 == 31 || i == cases - 1, number)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): building %u type 0x%x buildup %u", i,
-                     number, type, buildup);
-            return;
-        }
-    }
-}
-
-// Wrong: returns all construction materials, not half.
-void __fastcall WrongRemoveBuildingGoods(CGameData* world, void* edx, std::uint32_t number) {
-    CGameData_RemoveBuildingGoods(world, edx, number);
-    Building& b = world->buildings[number];
-    const std::uint32_t materials = Layout(b.race, b.art)[1];
-    DropGoodNear(world, kGoodBoards, 1 + ((materials >> 8) & 0xff), b.x, b.y);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_RemoveBuildingGoods_MatchesOriginal) {
-    CompareRemoveGoods(ctx, &CGameData_RemoveBuildingGoods, 3000);
-}
-S3RE_TEST(CGameData_RemoveBuildingGoods_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRemoveGoods(probe, &WrongRemoveBuildingGoods, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// --- ReleaseSiteWorkers, CrushBuilding, DestroyBuildingAt ----------------------
-
-namespace {
-
-// The offset table as the game builds it: rings of growing hex distance
-// around (0, 0), `entries` long (distance in +8).
-void SetRingOffsets(test::WorldPair& worlds, std::uint32_t entries) {
-    std::vector<layout::MapOffset> table;
-    for (std::int32_t ring = 0; table.size() < entries; ++ring) {
-        for (std::int32_t dx = -ring; dx <= ring; ++dx) {
-            for (std::int32_t dy = -ring; dy <= ring; ++dy) {
-                const bool same = (dx >= 0) == (dy >= 0);
-                const std::int32_t ax = dx < 0 ? -dx : dx;
-                const std::int32_t ay = dy < 0 ? -dy : dy;
-                const std::int32_t d = same ? (ax > ay ? ax : ay) : ax + ay;
-                if (d == ring) {
-                    table.push_back({dx, dy, ring, 0});
-                }
-            }
-        }
-    }
-    worlds.Both([&](CGameData* w) {
-        for (std::uint32_t k = 0; k < entries; ++k) {
-            w->offsets[k] = table[k];
-        }
-    });
-}
-
-// Settlers 1..count: jobs of site and garrison work, buildings and types
-// often the given building, a well-formed `next` chain of up to 4 soldiers
-// starting at the returned settler.
-std::uint16_t SetUpWorkers(test::Context& ctx, test::WorldPair& worlds, std::uint32_t building) {
-    const std::uint32_t count = 40 + ctx.rng().Below(60);
-    worlds.Both([&](CGameData* w) { w->settler_high_water = count; });
-    static constexpr std::uint16_t kJobs[] = {0x68, 0x69, 3, 4, 5, 6, 7, 8, 9, 0xe, 0xf, 0x11, 0x12, 0x10, 0x6a,
-                                              0x8b, 0x8c, 1, 0x37};
-    for (std::uint32_t n = 1; n <= count; ++n) {
-        const std::uint16_t job = kJobs[ctx.rng().Below(sizeof(kJobs) / 2)];
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 8) ? kFree : ctx.rng().Below(4));
-        const auto art = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(3) : ctx.rng().Below(0x30));
-        const auto task = static_cast<std::uint8_t>(ctx.rng().Below(4));
-        const auto b = static_cast<std::uint16_t>(ctx.rng().Chance(2, 3) ? building : ctx.rng().Below(60));
-        const auto flags = static_cast<std::uint8_t>(ctx.rng().Below(256) & ~0x40u);
-        const auto sx = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        const auto sy = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        worlds.Both([&](CGameData* w) {
-            layout::Settler& s = w->settlers[n];
-            s.job = static_cast<SettlerJob>(job);
-            s.owner = owner;
-            s.art = static_cast<SettlerType>(art);
-            s.tool_type = task;
-            s.building = b;
-            s.flags = flags;
-            s.x = sx;
-            s.y = sy;
-            s.next = 0;
-        });
-    }
-    const std::uint32_t soldiers = ctx.rng().Below(5);
-    std::uint16_t head = 0;
-    for (std::uint32_t k = 0; k < soldiers; ++k) {
-        const auto n = static_cast<std::uint16_t>(1 + ctx.rng().Below(count));
-        bool used = false;
-        for (std::uint16_t m = head; m != 0; m = worlds.original()->settlers[m].next) {
-            used = used || m == n;
-        }
-        if (used) {
-            continue;
-        }
-        const std::uint16_t next = head;
-        // Soldiers of the building, some still in a slot (flag 0x40).
-        const auto flags = static_cast<std::uint8_t>(ctx.rng().Below(256));
-        worlds.Both([&](CGameData* w) {
-            w->settlers[n].next = next;
-            w->settlers[n].building = static_cast<std::uint16_t>(building);
-            w->settlers[n].flags = flags;
-        });
-        head = n;
-    }
-    return head;
-}
-
-void SetUpBuilding(test::Context& ctx, test::WorldPair& worlds, std::uint32_t number, std::uint8_t type,
-                   std::uint16_t x, std::uint16_t y) {
-    const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
-    const auto race = static_cast<std::uint8_t>(ctx.rng().Below(4));
-    const auto buildup = static_cast<std::uint8_t>(ctx.rng().Chance(3, 5) ? 0 : 1 + ctx.rng().Below(10));
-    const auto bits16 = static_cast<std::uint8_t>(ctx.rng().Below(256));
-    const auto bits17 = static_cast<std::uint8_t>(ctx.rng().Below(256));
-    const auto state = static_cast<std::uint8_t>(ctx.rng().Below(256));
-    const auto extra = static_cast<std::uint8_t>(ctx.rng().Chance(1, 4) ? 0xff : ctx.rng().Below(256));
-    const auto line = static_cast<std::uint16_t>(ctx.rng().Chance(1, 3) ? 0xffff : ctx.rng().Below(100));
-    worlds.Both([&](CGameData* w) {
-        Building& b = w->buildings[number];
-        b.art = static_cast<BuildingType>(type);
-        b.owner = owner;
-        b.race = static_cast<Race>(race);
-        b.buildup = buildup;
-        b.x = x;
-        b.y = y;
-        b.door_x = static_cast<std::uint16_t>(x + 1);
-        b.door_y = static_cast<std::uint16_t>(y + 1);
-        b.digger_slots = bits16;
-        b.builder_slots = bits17;
-        b.workshop.state = state;
-        b.workshop.extra_tiles = extra;
-        b.dock_direction = line;
-    });
-}
-
-template <typename Fn, typename... Args>
-bool RunCycleCase(test::Context& ctx, test::WorldPair& worlds, test::CalleeStubs& stubs, DebugLogRecorder& logs,
-                  test::SameType<Fn> original, Fn candidate, bool compareEax, bool checkpoint, Args... args) {
-    stubs.SetWorld(worlds.original());
-    const std::uint32_t expected = original(worlds.original(), nullptr, args...);
-    const std::vector<test::StubCall> expectedCalls = stubs.Take();
-    const std::vector<DebugLogCall> expectedLogs = logs.Take();
-    stubs.SetWorld(worlds.ours());
-    const std::uint32_t actual = candidate(worlds.ours(), nullptr, args...);
-    const std::vector<test::StubCall> actualCalls = stubs.Take();
-    const std::vector<DebugLogCall> actualLogs = logs.Take();
-    return (!compareEax || S3RE_EXPECT_EQ(expected, actual)) && S3RE_EXPECT(expectedCalls == actualCalls) &&
-           S3RE_EXPECT(expectedLogs == actualLogs) && (!checkpoint || worlds.Checkpoint(ctx));
-}
-
-using ReleaseTestFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t building);
-
-void CompareReleaseSiteWorkers(test::Context& ctx, BuildingFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    InstallSettlerStubs(stubs);
-    stubs.Install<2, kRecalculateTerritory>();
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    // ReleaseSiteWorkers scans settlers 1..settler_high_water. Until the
-    // first case with workers sets the count (SetUpWorkers), it is random
-    // and the original read far past the world (crash at 0x50e443 with
-    // S3RE_TEST_SEED 18266603132645735647): start without settlers.
-    worlds.Both([](CGameData* w) { w->settler_high_water = 0; });
-    static BuildingFn original = nullptr;
-    static BuildingFn ours = nullptr;
-    original = Original_CGameData_ReleaseSiteWorkers;
-    ours = candidate;
-    // Adapters with an EAX (not compared) for RunCycleCase.
-    ReleaseTestFn runOriginal = [](CGameData* w, void* e, std::uint32_t b) -> std::uint32_t {
-        original(w, e, b);
-        return 0;
-    };
-    ReleaseTestFn runOurs = [](CGameData* w, void* e, std::uint32_t b) -> std::uint32_t {
-        ours(w, e, b);
-        return 0;
-    };
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t number = 1 + ctx.rng().Below(50);
-        static constexpr std::uint8_t kTypes[] = {0xf, 0x10, 0x12, 0x13, 2, 3, 0x1d, 0x21, 0x22, 1};
-        const std::uint8_t type = ctx.rng().Chance(3, 4) ? kTypes[ctx.rng().Below(sizeof(kTypes))]
-                                                        : static_cast<std::uint8_t>(ctx.rng().Below(0x39));
-        SetUpBuilding(ctx, worlds, number, type, static_cast<std::uint16_t>(30 + ctx.rng().Below(300)),
-                      static_cast<std::uint16_t>(30 + ctx.rng().Below(300)));
-        const std::uint16_t garrison = ctx.rng().Chance(1, 5) ? 0 : SetUpWorkers(ctx, worlds, number);
-        worlds.Both([&](CGameData* w) { w->buildings[number].garrison = garrison; });
-        if (!RunCycleCase(ctx, worlds, stubs, logs, runOriginal, runOurs, false, i % 32 == 31 || i == cases - 1,
-                          number)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or before): building %u type 0x%x", i, number, type);
-            return;
-        }
-    }
-}
-
-void CompareCrushBuilding(test::Context& ctx, CrushFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    InstallSettlerStubs(stubs);
-    stubs.Install<1, kReleaseSiteWorkers>();
-    stubs.Install<1, kRemoveBuildingGoods>();
-    stubs.Install<1, kClearBuildingFootprint>();
-    stubs.Install<1, kRemoveBuildingFromTiles>();
-    stubs.Install<1, kBlockBuildingLine>();
-    stubs.Install<1, kReleaseBuildingExtraTiles>();
-    stubs.Install<5, kSpawnEffect>();
-    stubs.Install<4, kRemoveMatchingEffects>();
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    SetRingOffsets(worlds, 1000);
-    std::int32_t& mission = g_campaignMission;
-    const std::int32_t savedMission = mission;
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t number = 1 + ctx.rng().Below(50);
-        static constexpr std::uint8_t kTypes[] = {0xf, 0x10, 0x12, 0x20, 0x21, 0x1f, 0x2f, 0x30, 0x32, 3};
-        const std::uint8_t type = ctx.rng().Chance(3, 4) ? kTypes[ctx.rng().Below(sizeof(kTypes))]
-                                                        : static_cast<std::uint8_t>(ctx.rng().Below(0x39));
-        const bool campaign = ctx.rng().Chance(1, 4);
-        std::uint16_t x = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        std::uint16_t y = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
-        if (campaign && ctx.rng().Chance(1, 2)) {
-            const auto& position = kCampaign70Protected[ctx.rng().Below(17)];
-            x = static_cast<std::uint16_t>(position[0] - 0x80);
-            y = static_cast<std::uint16_t>(position[1] - 0x120);
-            if (ctx.rng().Chance(2, 3)) {
-                x = static_cast<std::uint16_t>(position[0]);
-                y = static_cast<std::uint16_t>(position[1]);
-            }
-        }
-        SetUpBuilding(ctx, worlds, number, type, x, y);
-        const auto owner = static_cast<std::uint8_t>(ctx.rng().Chance(1, 20) ? kFree : ctx.rng().Below(4));
-        const auto garrison = static_cast<std::uint16_t>(ctx.rng().Chance(1, 4) ? 0 : 1 + ctx.rng().Below(50));
-        const auto soldier = static_cast<std::uint16_t>(1 + ctx.rng().Below(50));
-        std::int32_t teams[4];
-        for (std::int32_t& team : teams) {
-            team = static_cast<std::int32_t>(ctx.rng().Below(3));
-        }
-        worlds.Both([&](CGameData* w) {
-            w->buildings[number].owner = owner;
-            w->buildings[number].garrison = garrison;
-            if (IsMilitary(static_cast<BuildingType>(type))) {
-                w->buildings[number].guard = soldier;
-            }
-            for (int p = 0; p < 4; ++p) {
-                w->players[p].team = teams[p];
-            }
-            w->pending_event_index.read = 0;
-            w->pending_event_index.write = 0;
-            w->event_index.read = 0;
-            w->event_index.write = 0;
-        });
-        // Settlers around the building (enemy soldiers block the crush).
-        for (std::int32_t dx = -16; dx <= 16; ++dx) {
-            for (std::int32_t dy = -16; dy <= 16; ++dy) {
-                const auto s = static_cast<std::uint16_t>(ctx.rng().Chance(1, 40) ? 1 + ctx.rng().Below(60) : 0);
-                worlds.Both([&](CGameData* w) { w->tiles[x + dx][y + dy].settler = s; });
-            }
-        }
-        for (std::uint32_t n = 1; n <= 60; ++n) {
-            const auto sOwner = static_cast<std::uint8_t>(ctx.rng().Below(4));
-            const auto art = static_cast<std::uint8_t>(ctx.rng().Below(0x30));
-            const auto sx = static_cast<std::uint16_t>(x - 5 + ctx.rng().Below(10));
-            const auto sy = static_cast<std::uint16_t>(y - 5 + ctx.rng().Below(10));
-            worlds.Both([&](CGameData* w) {
-                w->settlers[n].owner = sOwner;
-                w->settlers[n].art = static_cast<SettlerType>(art);
-                w->settlers[n].x = sx;
-                w->settlers[n].y = sy;
-            });
-        }
-        mission = campaign ? 70 : 3;
-        const bool compareEax = owner != kFree;  // see CrushBuilding
-        const bool ok = RunCycleCase(ctx, worlds, stubs, logs, Original_CGameData_CrushBuilding, candidate, compareEax,
-                                     i % 32 == 31 || i == cases - 1, number);
-        mission = savedMission;
-        if (!ok) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or before): building %u type 0x%x at (%u, %u)", i, number, type,
-                     x, y);
-            return;
-        }
-    }
-}
-
-// Puts building `number` (type, race) at (x, y) and marks its layout tiles
-// (footprint and border) as building tiles of it.
-void PlaceOnTiles(test::WorldPair& worlds, std::uint32_t number, std::uint8_t type, std::uint8_t race,
-                  std::uint16_t x, std::uint16_t y) {
-    worlds.Both([&](CGameData* w) {
-        Building& b = w->buildings[number];
-        b.art = static_cast<BuildingType>(type);
-        b.race = static_cast<Race>(race);
-        b.x = x;
-        b.y = y;
-        const std::uint32_t* p = Layout(static_cast<Race>(race), static_cast<BuildingType>(type));
-        while (*p++ != kMarkFootprint) {
-        }
-        for (; *p != kMarkEnd; p += 2) {
-            if (*p == kMarkFootprintEnd || *p == kMarkBorder) {
-                --p;
-                continue;
-            }
-            Tile& t = TileAt(w, x + p[0], y + p[1]);
-            t.flags |= layout::kTileHasBuilding;
-            t.object_number = static_cast<std::uint16_t>(number);
-        }
-    });
-}
-
-void CompareDestroyBuildingAt(test::Context& ctx, TileFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSettlerWorld);
-    test::CalleeStubs stubs;
-    stubs.Install<1, kCrushBuilding>([](CGameData*, std::uint32_t, const std::uint32_t* args) { return args[0] & 1; });
-    DebugLogRecorder logs;
-    SetUpWorld(ctx, worlds);
-    SetRingOffsets(worlds, 1200);
-    for (int i = 0; i < cases; ++i) {
-        const auto x = static_cast<std::uint16_t>(40 + ctx.rng().Below(300));
-        const auto y = static_cast<std::uint16_t>(40 + ctx.rng().Below(300));
-        // No other building tiles nearby.
-        for (std::int32_t dx = -14; dx <= 14; ++dx) {
-            for (std::int32_t dy = -14; dy <= 14; ++dy) {
-                worlds.Both([&](CGameData* w) {
-                    w->tiles[x + dx][y + dy].flags &= static_cast<std::uint8_t>(~layout::kTileHasBuilding);
-                });
-            }
-        }
-        // One to three buildings around; the target tile is one of the
-        // first one's layout tiles (or anywhere near it).
-        const std::uint32_t count = 1 + ctx.rng().Below(3);
-        for (std::uint32_t k = 0; k < count; ++k) {
-            const std::uint32_t number = 1 + ctx.rng().Below(50);
-            const auto type = static_cast<std::uint8_t>(1 + ctx.rng().Below(56));
-            const auto race = static_cast<std::uint8_t>(ctx.rng().Below(4));
-            PlaceOnTiles(worlds, number, type, race, static_cast<std::uint16_t>(x - 3 + ctx.rng().Below(7)),
-                         static_cast<std::uint16_t>(y - 3 + ctx.rng().Below(7)));
-        }
-        // The target: a building tile near (x, y).
-        std::uint32_t tx = x;
-        std::uint32_t ty = y;
-        for (int attempt = 0; attempt < 200; ++attempt) {
-            const std::uint32_t cx = x - 6 + ctx.rng().Below(13);
-            const std::uint32_t cy = y - 6 + ctx.rng().Below(13);
-            if ((TileAt(worlds.original(), cx, cy).flags & layout::kTileHasBuilding) != 0) {
-                tx = cx;
-                ty = cy;
-                break;
-            }
-        }
-        if ((TileAt(worlds.original(), tx, ty).flags & layout::kTileHasBuilding) == 0) {
-            continue;  // (would search past the table)
-        }
-        if (!RunCycleCase(ctx, worlds, stubs, logs, test::AnyFunction(Original_CGameData_DestroyBuildingAt), candidate, true,
-                          i % 32 == 31 || i == cases - 1, tx, ty)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or before): (%u, %u)", i, tx, ty);
-            return;
-        }
-    }
-}
-
-// Wrong: a builder does not count as a site worker.
-void __fastcall WrongReleaseSiteWorkers(CGameData* world, void* edx, std::uint32_t number) {
-    std::vector<std::uint32_t> changed;
-    for (std::uint32_t n = 1; n <= world->settler_high_water && n < 200; ++n) {
-        if (world->settlers[n].job == Job::WalkToWork && world->settlers[n].art == SettlerType::Builder) {
-            world->settlers[n].job = Job::UnitIdle;
-            changed.push_back(n);
-        }
-    }
-    CGameData_ReleaseSiteWorkers(world, edx, number);
-    for (const std::uint32_t n : changed) {
-        if (world->settlers[n].job == Job::UnitIdle) {
-            world->settlers[n].job = Job::WalkToWork;
-        }
-    }
-}
-
-// Wrong: enemy soldiers of class 9 do not protect.
-std::uint32_t __fastcall WrongCrushBuilding(CGameData* world, void* edx, std::uint32_t number) {
-    std::vector<std::uint32_t> changed;
-    for (std::uint32_t n = 1; n <= 60; ++n) {
-        if (g_settlerTypeClass[Value(world->settlers[n].art)] == 9 || g_settlerTypeClass[Value(world->settlers[n].art)] == 1) {
-            changed.push_back(n);
-        }
-    }
-    std::vector<std::uint8_t> arts;
-    for (const std::uint32_t n : changed) {
-        arts.push_back(Value(world->settlers[n].art));
-        world->settlers[n].art = SettlerType::Carrier;
-    }
-    const std::uint32_t result = CGameData_CrushBuilding(world, edx, number);
-    for (std::size_t k = 0; k < changed.size(); ++k) {
-        world->settlers[changed[k]].art = static_cast<SettlerType>(arts[k]);
-    }
-    return result;
-}
-
-// Wrong: ignores the border list.
-std::uint32_t __fastcall WrongDestroyBuildingAt(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y) {
-    CGameData_DestroyBuildingAt(world, edx, x, y);
-    const std::uint32_t result = 0;
-    return result ^ 2;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_ReleaseSiteWorkers_MatchesOriginal) {
-    CompareReleaseSiteWorkers(ctx, &CGameData_ReleaseSiteWorkers, 2000);
-}
-S3RE_TEST(CGameData_ReleaseSiteWorkers_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareReleaseSiteWorkers(probe, &WrongReleaseSiteWorkers, 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_CrushBuilding_MatchesOriginal) {
-    CompareCrushBuilding(ctx, &CGameData_CrushBuilding, 2000);
-}
-S3RE_TEST(CGameData_CrushBuilding_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareCrushBuilding(probe, &WrongCrushBuilding, 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_DestroyBuildingAt_MatchesOriginal) {
-    CompareDestroyBuildingAt(ctx, test::AnyFunction(&CGameData_DestroyBuildingAt), 2000);
-}
-S3RE_TEST(CGameData_DestroyBuildingAt_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestroyBuildingAt(probe, &WrongDestroyBuildingAt, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x0050e3b0, CGameData::ReleaseSiteWorkers);
+S3RE_METHOD(0x004d9250, CGameData::CrushBuilding);
+S3RE_METHOD(0x004d97b0, CGameData::DestroyBuildingAt);
 
 }  // namespace s3re::game

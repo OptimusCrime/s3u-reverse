@@ -39,10 +39,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/replacements.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
-#include "msvc6/leftover_register.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -54,23 +51,18 @@ namespace s3re::game {
 using namespace ai;
 using B = BuildingType;
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
-s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
-std::uint32_t __fastcall AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+// Our replacements called here.
+std::uint32_t AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t AI_OwnersLandHasResource(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 
 namespace {
-
-// Callees, called through their S3.EXE addresses.
-constexpr std::uintptr_t kBuildingArea = 0x00599610;           // AI_BuildingArea (fastcall)
-constexpr std::uintptr_t kTileDistance = 0x004ff320;           // TileDistance (stdcall)
-constexpr std::uintptr_t kOwnersLandHasResource = 0x00599df0;  // AI::OwnersLandHasResource (fastcall)
 
 constexpr std::uint16_t kNoArea = 0xffff;
 constexpr std::uint32_t kCutterRadius = 6;
 constexpr std::size_t kVineyardOffset = 150;  // the map offsets whose distance gives the work radius
 constexpr std::size_t kFarmOffset = 300;
 constexpr std::size_t kRiceFarmOffset = 400;
+constexpr std::int32_t kAddressAsRadius = 1000000;
 constexpr std::int32_t kRadiusMargin = 2;
 constexpr std::int32_t kRiceRadiusDivisor = 4;
 
@@ -80,32 +72,29 @@ constexpr unsigned kCellShift = 3;
 
 }  // namespace
 
-std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
-                                                    const std::uint8_t* player, const std::uint16_t* x,
-                                                    const std::uint16_t* y);
-std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                   std::uint16_t* y);
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
+                                         const std::uint8_t* player, const std::uint16_t* x,
+                                         const std::uint16_t* y);
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
+                                        std::uint16_t* y);
 
-using SameTypeFn = decltype(&AI_HasSameTypeWorkAreaNear);
-S3RE_HOOK(0x0058e390, AI_HasSameTypeWorkAreaNear, SameTypeFn, Original_AI_HasSameTypeWorkAreaNear,
-          AI_HasSameTypeWorkAreaNear);
-using WaterworksFn = decltype(&AI_FindWaterworksWorkArea);
-S3RE_HOOK(0x0059ba90, AI_FindWaterworksWorkArea, WaterworksFn, Original_AI_FindWaterworksWorkArea,
-          AI_FindWaterworksWorkArea);
+S3RE_FUNCTION(0x0058e390, AI_HasSameTypeWorkAreaNear);
+S3RE_FUNCTION(0x0059ba90, AI_FindWaterworksWorkArea);
 
 // Purpose: Whether another finished building of the same type and player
 // already works near a place (its work area within twice the type's work
 // radius), so a new work area there would overlap.
-std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
-                                                    const std::uint8_t* player, const std::uint16_t* x,
-                                                    const std::uint16_t* y) {
+std::uint32_t AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type,
+                                         const std::uint8_t* player, const std::uint16_t* x,
+                                         const std::uint16_t* y) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(*x, *y));
     if (area == kNoArea) {
         return 0;
     }
     const CGameData* world = g_aiWorld;
-    // The radius register starts as the x pointer (see the header).
-    auto radius = static_cast<std::int32_t>(msvc6::PointerLeftover(x));
+    // Until a building of a type with a radius comes, the original's register holds an address:
+    // more than any distance on the map.
+    std::int32_t radius = kAddressAsRadius;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -116,8 +105,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
             continue;
         }
         const std::uint32_t number = id;
-        using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number))) != area) {
+        if (static_cast<std::uint16_t>(AI_BuildingArea(ai::LowWord(number))) != area) {
             continue;
         }
         switch (building->art) {  // jump tables 0x58e4e8 / 0x58e4d4
@@ -129,7 +117,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
         default: break;  // the radius stays
         }
         const std::uint32_t distance =
-            S3RE_CALL(kTileDistance, TileDistance)(building->work_x, building->work_y, *x, *y);
+            TileDistance(building->work_x, building->work_y, *x, *y);
         if (distance < static_cast<std::uint32_t>(radius + radius)) {
             return 1;
         }
@@ -139,8 +127,8 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
 
 // Purpose: Looks for owned land with water in the grid cells near a
 // computer player's waterworks, as its work area.
-std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
-                                                   std::uint16_t* y) {
+std::uint32_t AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x,
+                                        std::uint16_t* y) {
     const std::uint16_t owner = building->owner;
     auto cellX = static_cast<std::uint16_t>(building->x >> kCellShift);
     auto cellY = static_cast<std::uint16_t>(building->y >> kCellShift);
@@ -158,7 +146,7 @@ std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* build
                     owner) {
                     const AiGridCell* cell = g_aiLandEvaluation->GridCell(cx, cy);
                     if (cell->stream_tiles != 0 &&
-                        S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(cellX, cellY, owner,
+                        AI_OwnersLandHasResource(cellX, cellY, owner,
                                                                         Value(Good::Water)) != 0) {
                         std::uint16_t centreX = 0, centreY = 0;
                         ai::CellCentre(g_aiLandEvaluation, cx, cy, &centreX,
@@ -175,156 +163,5 @@ std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* build
     }
     return 0;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// An 80 x 80 map: tile owners in patches, stream terrain, areas 1..3 (some
-// 0); a 10 x 10 grid with random stream_tiles; map offsets with random
-// distances at 150 / 300 / 400; up to 30 buildings of the work-area types
-// and others. Compared: AL / EAX and the output words.
-
-namespace {
-
-constexpr std::uint32_t kTestMap = 80;
-constexpr std::uint32_t kGridSide = 10;
-
-struct SavedGlobals {
-    CGameData* world = g_aiWorld;
-    ai::AiLandEvaluation* land = g_aiLandEvaluation;
-    std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
-    ~SavedGlobals() {
-        g_aiWorld = world;
-        g_aiLandEvaluation = land;
-        g_aiMapSizeX = sizeX;
-        g_aiMapSizeY = sizeY;
-    }
-};
-
-constexpr std::uint8_t kTypes[] = {Value(B::Woodcutter), Value(B::Stonecutter), Value(B::Vineyard),
-                                   Value(B::Farm),       Value(B::RiceFarm),    Value(B::Waterworks),
-                                   Value(B::Fishery)};
-
-void SetUpWorld(test::Rng& rng, CGameData* world, std::vector<AiGridCell>& cells) {
-    world->map_size = kTestMap;
-    const std::uint32_t patch = 8 + rng.Below(16);
-    for (std::uint32_t x = 0; x < kTestMap; ++x) {
-        for (std::uint32_t y = 0; y < kTestMap; ++y) {
-            layout::Tile& tile = world->tiles[x][y];
-            tile.owner = static_cast<std::uint8_t>(((x / patch) * 7 + (y / patch) * 3) % 4 == 3
-                                                       ? 0xff
-                                                       : ((x / patch) * 7 + (y / patch) * 3) % 4);
-            tile.terrain = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0x60 + rng.Below(16) : rng.Below(0x60));
-            tile.area = static_cast<std::uint16_t>(rng.Chance(1, 10) ? 0 : 1 + rng.Below(3));
-        }
-    }
-    for (AiGridCell& cell : cells) {
-        cell.stream_tiles = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(60));
-    }
-    for (std::size_t k : {kVineyardOffset, kFarmOffset, kRiceFarmOffset}) {
-        world->offsets[k].distance = static_cast<std::int32_t>(rng.Chance(1, 8) ? rng.Next32() : rng.Below(40));
-    }
-    const std::uint32_t count = rng.Below(30);
-    world->building_high_water = count;
-    for (std::uint32_t id = 1; id <= count; ++id) {
-        layout::Building& building = world->buildings[id];
-        building.owner = static_cast<std::uint8_t>(rng.Chance(1, 8) ? 0xff : rng.Below(3));
-        building.art = static_cast<BuildingType>(kTypes[rng.Below(sizeof(kTypes))]);
-        building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 1 : 0);
-        building.x = building.door_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.y = building.door_y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.work_x = static_cast<std::uint16_t>(rng.Below(kTestMap));
-        building.work_y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-    }
-}
-
-void CompareWorkAreas(test::Context& ctx, SameTypeFn sameType, WaterworksFn waterworks, int cases) {
-    SavedGlobals saved;
-    test::WorldBuffer buffer(sizeof(CGameData));
-    CGameData* world = buffer.world();
-    std::vector<AiGridCell> cells(kGridSide * kGridSide);
-    AiLandEvaluation land{};
-    land.cells = cells.data();
-    land.width = kGridSide;
-    land.height = kGridSide;
-    g_aiWorld = world;
-    g_aiLandEvaluation = &land;
-    g_aiMapSizeX = static_cast<std::uint16_t>(kTestMap);
-    g_aiMapSizeY = static_cast<std::uint16_t>(kTestMap);
-    int hits = 0;
-    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        test::Rng& rng = ctx.rng();
-        if (i % 20 == 0) {
-            SetUpWorld(rng, world, cells);
-        }
-        bool same = true;
-        if (rng.Chance(1, 2)) {
-            const std::uint32_t skip = rng.Below(30) | (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
-            const std::uint8_t type = kTypes[rng.Below(5)];
-            const auto player = static_cast<std::uint8_t>(rng.Below(3));
-            const auto x = static_cast<std::uint16_t>(rng.Chance(1, 20) ? rng.Next32() : rng.Below(kTestMap));
-            const auto y = static_cast<std::uint16_t>(rng.Below(kTestMap));
-            const std::uint32_t ra = Original_AI_HasSameTypeWorkAreaNear(skip, &type, &player, &x, &y) & 0xff;
-            const std::uint32_t rb = sameType(skip, &type, &player, &x, &y) & 0xff;  // the callers test AL
-            hits += ra != 0 ? 1 : 0;
-            same &= S3RE_EXPECT_EQ(ra, rb);
-        } else {
-            const std::uint32_t id = 1 + rng.Below(30);
-            layout::Building& building = world->buildings[id];
-            const std::uint16_t startX = static_cast<std::uint16_t>(rng.Next32());
-            std::uint16_t xa = startX, ya = static_cast<std::uint16_t>(rng.Next32());
-            std::uint16_t xb = xa, yb = ya;
-            const std::uint32_t ra = Original_AI_FindWaterworksWorkArea(&building, &xa, &ya);
-            const std::uint32_t rb = waterworks(&building, &xb, &yb);
-            hits += ra != 0 ? 1 : 0;
-            same &= S3RE_EXPECT_EQ(ra, rb);
-            same &= S3RE_EXPECT_EQ(xa, xb);
-            same &= S3RE_EXPECT_EQ(ya, yb);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
-        }
-    }
-    if (cases >= 1000 && !S3RE_EXPECT(hits >= cases / 10)) {
-        ctx.Fail(__FILE__, __LINE__, "  only %d hits", hits);
-    }
-}
-
-std::uint32_t __fastcall WrongSameType(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player,
-                                       const std::uint16_t* x, const std::uint16_t* y) {
-    // Wrong: the farm's margin is 8.
-    CGameData* world = g_aiWorld;
-    std::int32_t& distance = world->offsets[kFarmOffset].distance;
-    distance += 6;
-    const std::uint32_t result = AI_HasSameTypeWorkAreaNear(skip, type, player, x, y);
-    distance -= 6;
-    return result;
-}
-
-std::uint32_t __fastcall WrongWaterworks(const layout::Building* building, std::uint16_t* x, std::uint16_t* y) {
-    // Wrong: starts one cell further (+2, -2).
-    layout::Building moved = *building;
-    moved.x = static_cast<std::uint16_t>(moved.x + 8);
-    moved.y = static_cast<std::uint16_t>(moved.y - 8);
-    return AI_FindWaterworksWorkArea(&moved, x, y);
-}
-
-}  // namespace
-
-S3RE_TEST(AiWorkAreas_MatchOriginal) {
-    CompareWorkAreas(ctx, &AI_HasSameTypeWorkAreaNear, &AI_FindWaterworksWorkArea, 6000);
-}
-
-S3RE_TEST(AiWorkAreas_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
-        test::Context quiet(ctx.name(), 1, /*quiet=*/true);
-        CompareWorkAreas(quiet, k == 0 ? &WrongSameType : &AI_HasSameTypeWorkAreaNear,
-                         k == 1 ? &WrongWaterworks : &AI_FindWaterworksWorkArea, 6000);
-        S3RE_EXPECT(quiet.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

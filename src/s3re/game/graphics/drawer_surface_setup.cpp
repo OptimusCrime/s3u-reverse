@@ -80,16 +80,10 @@
 //   0x803, 0, 0), deletes (slot 0 with 1) and forgets the mouse, text and
 //   landscape surfaces, CGraphicsData::Close, deletes the flip surface (or
 //   the primary, through its virtual base, and the back surface), forgets
-//   the three surface pointers, rethrows. Ours runs both catches with SEH:
-//   the outer one through msvc6::CatchAllCleanUpRethrow (the inner frames
-//   unwind first, then the cleanup, then the same exception is raised
-//   again, as the original's order); the inner typed catch is an __except
-//   whose filter matches the thrown type as the C++ runtime does
-//   (msvc6::MatchPointerCatch, as CDrawer::DoFlip's).
+//   the three surface pointers, rethrows.
 
+#include "game/framework/directx_input_layout.h"
 #include "game/graphics/draw_thread_layout.h"
-#include "msvc6/leftover_register.h"
-#include "msvc6/allocator_byte.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
@@ -109,10 +103,7 @@
 #include "game/graphics/text_surface.h"
 #include "game/sound/sound_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/dynamic_cast.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "system/program.h"
@@ -135,31 +126,17 @@ using ddraw::SurfaceDesc;
 
 namespace s3re::msvc6::rtti {
 // Types of the declarations below.
-struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
-framework::SurfaceCopyFn __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
-std::uint32_t __fastcall CLandscapeSurface_Create(framework::CLandscapeSurface* self, void*, std::int32_t width, std::int32_t height, framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall GameConfig_Byte5D(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte5C(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte5A(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_Byte5B(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
-std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
-void __fastcall CSoundData_Open(sound::CSoundData* self, void*, void* window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
-std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
-framework::SurfaceCopyFn __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
+// Our replacements called here.
+void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
+std::uint32_t CLandscapeSurface_Create(framework::CLandscapeSurface* self, std::int32_t width, std::int32_t height, framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
 
 namespace {
 
@@ -168,31 +145,10 @@ using msvc6::String;
 using SetupRect = gfx::ClipRect;
 
 // GameConfig members (ECX = &g_config).
-constexpr std::uintptr_t kConfigByte59 = 0x004122a0;
-constexpr std::uintptr_t kConfigByte5A = 0x004122b0;
-constexpr std::uintptr_t kConfigByte5B = 0x004122c0;
-constexpr std::uintptr_t kConfigByte5D = 0x004122d0;
-constexpr std::uintptr_t kConfigByte5C = 0x004122e0;
-constexpr std::uintptr_t kConfigAmazons = 0x00413bd0;          // HasAmazons
-constexpr std::uintptr_t kConfigGfxGroup61 = 0x00413be0;
 // The drawer and its helpers.
-constexpr std::uintptr_t kSetByte7C = 0x005b7160;              // SetMemberByte7CToOne(arg)
-constexpr std::uintptr_t kSelectFastest = 0x005c3740;          // SurfaceCopy_SelectFastest(ECX, EDX)
 // Surfaces.
-constexpr std::uintptr_t kPrimaryConstruct = 0x005bf790;       // CPrimarySurface(int)
-constexpr std::uintptr_t kPrimaryCreate = 0x005bf800;
-constexpr std::uintptr_t kFlipConstruct = 0x005bf890;          // CPrimaryFlipSurface(int, int)
-constexpr std::uintptr_t kFlipCreate = 0x005bf9b0;
-constexpr std::uintptr_t kGetBackBuffer = 0x005bf670;          // CFlipSurface::GetBackBuffer
-constexpr std::uintptr_t kSetDirectDraw = 0x005bf2b0;
-constexpr std::uintptr_t kLandscapeConstruct = 0x0054bd30;     // CLandscapeSurface(graphics)
-constexpr std::uintptr_t kLandscapeCreate = 0x0054bec0;        // (width, height, context, rect by value)
-constexpr std::uintptr_t kLandscapeSetBlit = 0x0054c930;
 // Graphics and sound data.
 // Runtime.
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
 constexpr std::uint32_t kPrimaryBytes = sizeof(framework::CPrimarySurface);  // 0x50
 static_assert(sizeof(void*) != 4 || kPrimaryBytes == 0x50);
@@ -241,16 +197,16 @@ constexpr std::uint32_t kMissionsPerSet = 24;
 
 GameConfig* Config() { return &g_config.get(); }
 // A one-byte GameConfig getter (only AL is its result).
-using ConfigByteFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx);
-std::uint32_t ConfigByte(ConfigByteFn getter) { return getter(Config(), nullptr) & 0xff; }
-void* New(std::uint32_t size) { return S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size); }
+using ConfigByteFn = std::uint32_t (GameConfig::*)() const;
+std::uint32_t ConfigByte(ConfigByteFn getter) { return (Config()->*getter)() & 0xff; }
+void* New(std::uint32_t size) { return msvc6::Crt_OperatorNew(size); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
-    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
+    Win32_ThrowOutOfMemory(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
 }
 
 // dynamic_cast<COffscreenSurface*>(CSimpleSurface*) through the CRT.
 framework::COffscreenSurface* AsOffscreen(framework::CSimpleSurface* surface) {
-    return msvc6::DynamicCast<framework::COffscreenSurface>(surface, type_descriptor::kCSimpleSurface, type_descriptor::kCOffscreenSurface);
+    return dynamic_cast<framework::COffscreenSurface*>(surface);
 }
 
 // Lock(0, desc, 0) and the unlock: reads the surface's description.
@@ -260,11 +216,11 @@ void ReadDescription(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* des
 }
 
 void LogConfigFlags() {
-    const std::uint32_t byte5D = ConfigByte(S3RE_CALL(kConfigByte5D, GameConfig_Byte5D));
-    const std::uint32_t byte5C = ConfigByte(S3RE_CALL(kConfigByte5C, GameConfig_Byte5C));
-    const std::uint32_t byte5A = ConfigByte(S3RE_CALL(kConfigByte5A, GameConfig_Byte5A));
-    const std::uint32_t byte5B = ConfigByte(S3RE_CALL(kConfigByte5B, GameConfig_Byte5B));
-    GameDebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
+    const std::uint32_t byte5D = ConfigByte(&GameConfig::Byte5D);
+    const std::uint32_t byte5C = ConfigByte(&GameConfig::Byte5C);
+    const std::uint32_t byte5A = ConfigByte(&GameConfig::Byte5A);
+    const std::uint32_t byte5B = ConfigByte(&GameConfig::Byte5B);
+    DebugLog(texts::kDrawFlags, byte5B, byte5A, byte5C, byte5D);
 }
 
 // The state InitSurfaces keeps in its frame.
@@ -283,26 +239,25 @@ struct Setup {
 // 0x42e534..0x42e7f0: the primary / back (or flip) surfaces.
 void CreateMainSurfaces(Setup& s) {
     CDrawer* const self = s.self;
-    const bool withCaps = ConfigByte(S3RE_CALL(kConfigByte5B, GameConfig_Byte5B)) != 0;
-    if (withCaps || ConfigByte(S3RE_CALL(kConfigByte5A, GameConfig_Byte5A)) != 0) {
+    const bool withCaps = ConfigByte(&GameConfig::Byte5B) != 0;
+    if (withCaps || ConfigByte(&GameConfig::Byte5A) != 0) {
         s.maySetCaps = withCaps ? 1 : 0;
         void* const primaryMemory = New(kPrimaryBytes);
         self->back_surface = primaryMemory != nullptr
-                                 ? S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(
-                                       static_cast<framework::CPrimarySurface*>(primaryMemory), nullptr, 1)
+                                 ? DirectX_CPrimarySurface_Construct(
+                                       static_cast<framework::CPrimarySurface*>(primaryMemory))
                                  : nullptr;
         if (self->back_surface == nullptr) {
             OutOfMemory(texts::kLpPrimary, withCaps ? kLinePrimary : kLinePrimaryNoCaps);
         }
-        S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-            self->back_surface, nullptr, self);
-        S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(self->back_surface, nullptr);
+        self->back_surface->SetDirectDraw(self);
+        DirectX_CPrimarySurface_Create(self->back_surface);
         void* const backMemory = New(kOffscreenBytes);
-        self->draw_surface = backMemory != nullptr ? static_cast<framework::COffscreenSurface*>(backMemory)->Construct() : nullptr;
+        self->draw_surface = backMemory != nullptr ? ::new (backMemory) framework::COffscreenSurface() : nullptr;
         if (self->draw_surface == nullptr) {
             OutOfMemory(texts::kLpBack, withCaps ? kLineBack : kLineBackNoCaps);
         }
-        S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(AsOffscreen(self->draw_surface), nullptr, self);
+        AsOffscreen(self->draw_surface)->SetDirectDraw(self);
         if (withCaps) {
             AsOffscreen(self->draw_surface)->SetCaps(kSystemMemoryCaps);
         }
@@ -314,17 +269,16 @@ void CreateMainSurfaces(Setup& s) {
     }
     void* const flipMemory = New(kFlipBytes);
     self->primary_surface = flipMemory != nullptr
-                                ? S3RE_CALL(kFlipConstruct, DirectX_CPrimaryFlipSurface_Construct)(
-                                      static_cast<framework::CPrimaryFlipSurface*>(flipMemory), nullptr, 1, 1)
+                                ? DirectX_CPrimaryFlipSurface_Construct(
+                                      static_cast<framework::CPrimaryFlipSurface*>(flipMemory), 1)
                                 : nullptr;
     if (self->primary_surface == nullptr) {
         OutOfMemory(texts::kLpFlipPrimary, kLineFlipPrimary);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-        self->primary_surface, nullptr, self);
-    S3RE_CALL(kFlipCreate, DirectX_CPrimaryFlipSurface_Create)(self->primary_surface, nullptr);
+    self->primary_surface->SetDirectDraw(self);
+    DirectX_CPrimaryFlipSurface_Create(self->primary_surface);
     self->back_surface = self->primary_surface;
-    self->draw_surface = S3RE_CALL(kGetBackBuffer, DirectX_CFlipSurface_GetBackBuffer)(self->primary_surface, nullptr);
+    self->draw_surface = DirectX_CFlipSurface_GetBackBuffer(self->primary_surface);
     s.maySetCaps = 0;
     self->flipping = 1;
 }
@@ -332,29 +286,29 @@ void CreateMainSurfaces(Setup& s) {
 // 0x42e8e5..0x42e9a3: the graphics files opened.
 void OpenGraphics(Setup& s) {
     gfx::CGraphicsData* const graphics = s.self->graphics;
-    GameDebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
+    DebugLog(texts::kDrawDetachFlags, g_config.get().GetDetachFlags());
     graphics->Open(&s.desc.pixel_format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
-    GameDebugLog(texts::kDrawOpen1);
+    DebugLog(texts::kDrawOpen1);
     g_gfxData.get() = graphics;
-    GameDebugLog(texts::kDrawOpen2);
+    DebugLog(texts::kDrawOpen2);
     std::uint32_t language = Config()->Dword28();
-    GameDebugLog(texts::kDrawOpen3);
+    DebugLog(texts::kDrawOpen3);
     if (static_cast<std::int32_t>(language) >=
         static_cast<std::int32_t>(graphics->LanguageCount())) {
         language = 0;
         Config()->SetDword28(language);
     }
-    GameDebugLog(texts::kDrawOpen4);
+    DebugLog(texts::kDrawOpen4);
     graphics->SetLanguage(language);
-    GameDebugLog(texts::kDrawOpen5);
+    DebugLog(texts::kDrawOpen5);
 }
 
 // 0x42e9a6..0x42ea0f: the loading-screen image.
 std::uint32_t LoadingImage(std::uint32_t image) {
-    if (ConfigByte(S3RE_CALL(kConfigAmazons, GameConfig_HasAmazons)) == 0) {
+    if (ConfigByte(&GameConfig::HasAmazons) == 0) {
         image = kLoadingNoAmazons;
     }
-    if (ConfigByte(S3RE_CALL(kConfigGfxGroup61, GameConfig_GfxGroup61)) != 0) {
+    if (ConfigByte(&GameConfig::GfxGroup61) != 0) {
         image = kLoadingGroup61;
     }
     const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());
@@ -386,11 +340,11 @@ void DrawLoadingImage(Setup& s, std::uint32_t image) {
 // 0x42ea2a..0x42ed1a: the loading screen, the copy routine, the peers' messages.
 void ShowLoadingScreen(Setup& s) {
     CDrawer* const self = s.self;
-    GameDebugLog(texts::kDrawOpen7);
+    DebugLog(texts::kDrawOpen7);
     if (self->flipping == 0) {
         DrawLoadingImage(s, s.loadingImage);
         self->draw_thread->SetPriority(kPriorityHigh);
-        self->flip_callback = S3RE_CALL(kSelectFastest, SurfaceCopy_SelectFastest)(
+        self->flip_callback = SurfaceCopy_SelectFastest(
             self->draw_surface, self->back_surface);
         self->draw_thread->SetPriority(kPriorityNormal);
     } else {
@@ -405,11 +359,10 @@ void ShowLoadingScreen(Setup& s) {
 // 0x42ed1f..0x42edc2: detached from the medium, the sound data.
 void OpenSound(Setup& s) {
     CDrawer* const self = s.self;
-    GameDebugLog(texts::kDrawOpen23);
+    DebugLog(texts::kDrawOpen23);
     if (s.reopen && g_config.get().GetDetachFlags() != kDetachNever) {
-        // sete cl with ECX still the config's address: its upper bytes stay
         const std::uint32_t always = g_config.get().GetDetachFlags() == kDetachAlways ? 1 : 0;
-        self->graphics->DetachFromMedium(msvc6::ByteOverLeftover(Config(), static_cast<std::uint8_t>(always)));
+        self->graphics->DetachFromMedium(always);
     }
     if (s.keepGraphics) {
         return;
@@ -430,56 +383,43 @@ void OpenSound(Setup& s) {
 // (0x42eeb1..0x42eef2): e deleted, the surface hidden, deleted, forgotten.
 void DropMouseSurface(framework::CException* caught, Setup& s) {
     CDrawer* const self = s.self;
-    msvc6::DeleteCaughtException(caught);
+    delete caught;
     self->mouse_surface->Hide();
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
 
-constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
-
-// catch (DirectX::CDirectDrawException* e): the caught pointer.
-int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
-        record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;
-    return msvc6::kCaught;
-}
 
 // 0x42ee68..0x42eea1, inside try { }: the mouse surface over the primary.
 void TryMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         self->mouse_surface->SetPixelFormat(&s.desc.pixel_format);
         self->mouse_surface->Create(self->back_surface, kMouseSurfaceSize, kMouseSurfaceSize, 0, 0);
         self->SetMouseCursor(kCursorWait);
         self->software_cursor = 1;
-    } S3RE_CATCH(DirectDrawExceptionFilter(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectDrawException* caught) {
         DropMouseSurface(caught, s);
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x42ede7..0x42ef19: the software cursor's surface.
 void CreateMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    self->software_cursor = ConfigByte(S3RE_CALL(kConfigByte59, GameConfig_Byte59)) == 0 ? 1 : 0;
+    self->software_cursor = ConfigByte(&GameConfig::Byte59) == 0 ? 1 : 0;
     if (self->software_cursor == 0) {
         return;
     }
     void* const memory = New(kMouseBytes);
     self->mouse_surface =
         memory != nullptr
-            ? static_cast<gfx::CMouseSurface*>(memory)->Construct()
+            ? ::new (memory) gfx::CMouseSurface()
             : nullptr;
     if (self->mouse_surface == nullptr) {
         OutOfMemory(texts::kLpMouseSurface, kLineMouseSurface);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(self->mouse_surface, nullptr, self);
+    self->mouse_surface->SetDirectDraw(self);
     if ((self->mouse_surface->IsOverlaySupported() & 0xff) != 0) {
         TryMouseSurface(s);
         return;
@@ -491,8 +431,8 @@ void CreateMouseSurface(Setup& s) {
 
 // Create(width, height, back, view rect) of the landscape surface.
 void CreateLandscape(CDrawer* self, std::uint32_t width, std::uint32_t height) {
-    S3RE_CALL(kLandscapeCreate, CLandscapeSurface_Create)(
-        self->surface_5f6cc, nullptr, static_cast<std::int32_t>(width), static_cast<std::int32_t>(height),
+    CLandscapeSurface_Create(
+        self->surface_5f6cc, static_cast<std::int32_t>(width), static_cast<std::int32_t>(height),
         self->draw_surface, self->landscape_view[0], self->landscape_view[1], self->landscape_view[2],
         self->landscape_view[3]);
 }
@@ -504,8 +444,7 @@ void CreateLandscapeSurface(Setup& s) {
     CDrawer* const self = s.self;
     void* const memory = New(kLandscapeBytes);
     self->surface_5f6cc = memory != nullptr
-                              ? S3RE_CALL(kLandscapeConstruct, CLandscapeSurface_Construct)(
-                                    static_cast<framework::CLandscapeSurface*>(memory), nullptr, self->graphics)
+                              ? ::new (memory) framework::CLandscapeSurface(self->graphics)
                               : nullptr;
     if (self->surface_5f6cc == nullptr) {
         OutOfMemory(texts::kLpLandscape, kLineLandscape);
@@ -513,8 +452,7 @@ void CreateLandscapeSurface(Setup& s) {
     if (s.maySetCaps != 0) {
         self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-        self->surface_5f6cc, nullptr, self);
+    self->surface_5f6cc->SetDirectDraw(self);
     const auto width = static_cast<std::uint32_t>(g_landscapeExtraWidth.get()) + g_screenWidth.get();
     const auto height = static_cast<std::uint32_t>(g_landscapeExtraHeight.get()) + g_screenHeight.get();
     CreateLandscape(self, width, height);
@@ -536,28 +474,22 @@ void CreateLandscapeSurface(Setup& s) {
 
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
-void ReleaseGraphicsLock(const void* textAllocation) {
+void ReleaseGraphicsLock() {
     void* const handle = g_graphicsDataLock.get()->handle;
     if (AddToSemaphore(handle, 1, nullptr) != 0) {
         return;
     }
-    const std::uint8_t allocator = msvc6::AllocatorByteFrom(textAllocation, msvc6::LeftoverByte::High);
-    String location{allocator, nullptr, 0, 0};
+    String location;
     {
-        String text{allocator, nullptr, 0, 0};
+        String text;
         const auto length = static_cast<std::uint32_t>(std::strlen(texts::kEmpty.c_str()));
-        msvc6::String_AssignChars(&text, nullptr, texts::kEmpty.c_str(), length);
-        String copy{static_cast<std::uint8_t>(length >> 24), nullptr, 0, 0};
-        msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, 0xffffffffu);
-        msvc6::String_AssignSubstr(&location, nullptr, &copy, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        msvc6::String_Tidy(&text, nullptr, 1);
+        text.AssignChars(texts::kEmpty.c_str(), length);
+        location = text;
     }
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyReleaseSemaphore.c_str(),
-                                                          texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore, error,
-                                                          &location);
-    framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
+    Win32_ThrowWin32Error(texts::kVerifyReleaseSemaphore.c_str(),
+                             texts::kSynchronizeIpp.c_str(), kLineReleaseSemaphore, error,
+                             &location);
 }
 
 // 2..12, the outer try block.
@@ -574,7 +506,7 @@ void BuildSurfaces(Setup& s) {
         ddraw::PixelFormat format;
         const ddraw::PixelFormat* const current = self->graphics->GetPixelFormat(&format);
         if (std::memcmp(&s.desc.pixel_format, current, sizeof(s.desc.pixel_format)) != 0) {
-            GameDebugLog(texts::kDrawReopening);
+            DebugLog(texts::kDrawReopening);
             s.reopen = true;
         }
         if (s.reopen) {
@@ -587,12 +519,12 @@ void BuildSurfaces(Setup& s) {
         OpenGraphics(s);
     }
     s.loadingImage = LoadingImage(s.loadingImage);
-    GameDebugLog(texts::kDrawOpen6);
+    DebugLog(texts::kDrawOpen6);
     if (!s.keepGraphics) {
         ShowLoadingScreen(s);
     }
     OpenSound(s);
-    self->graphics->SetShadowMethod(ConfigByte(S3RE_CALL(kConfigByte5D, GameConfig_Byte5D)) != 0 ? 0 : 1);
+    self->graphics->SetShadowMethod(ConfigByte(&GameConfig::Byte5D) != 0 ? 0 : 1);
     CreateMouseSurface(s);
     PostToWindow(self->window, kMessageSurfacesChanged, 0,
                                self->software_cursor != 0 ? framework::MessageParameterOf(self->mouse_surface) : 0);
@@ -605,13 +537,13 @@ void BuildSurfaces(Setup& s) {
     CreateLandscapeSurface(s);
     if (!s.keepGraphics) {
         self->draw_thread->SetPriority(kPriorityHigh);
-        self->landscape_blit = S3RE_CALL(kSelectFastest, SurfaceCopy_SelectFastest)(self->surface_5f6cc, self->draw_surface);
+        self->landscape_blit = SurfaceCopy_SelectFastest(self->surface_5f6cc, self->draw_surface);
         self->draw_thread->SetPriority(kPriorityNormal);
     }
-    S3RE_CALL(kLandscapeSetBlit, CLandscapeSurface_SetBlitFunction)(
-        self->surface_5f6cc, nullptr, self->landscape_blit);
+    CLandscapeSurface_SetBlitFunction(
+        self->surface_5f6cc, self->landscape_blit);
     void* const textMemory = New(kTextBytes);
-    self->text_surface = textMemory != nullptr ? static_cast<CTextSurface*>(textMemory)->Construct() : nullptr;
+    self->text_surface = textMemory != nullptr ? ::new (textMemory) CTextSurface() : nullptr;
     if (self->text_surface == nullptr) {
         OutOfMemory(texts::kLpTextSurface, kLineTextSurface);
     }
@@ -619,19 +551,17 @@ void BuildSurfaces(Setup& s) {
         ->Create(static_cast<std::uint32_t>(g_displayWidth.get()), static_cast<std::uint32_t>(g_displayHeight.get()));
     self->SetMouseCursor(static_cast<std::uint32_t>(kCursorArrow));
     if (s.reopen) {
-        ReleaseGraphicsLock(textMemory);
+        ReleaseGraphicsLock();
     }
 }
 
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
 void CleanUpOnException(CDrawer* self) {
-    GameDebugLog(texts::kDrawCreationError);
+    DebugLog(texts::kDrawCreationError);
     PostToWindow(self->window, kMessageSurfacesChanged, 0, 0);
     delete self->mouse_surface;
     self->mouse_surface = nullptr;
-    if (self->text_surface != nullptr) {
-        framework::DestructorOf(self->text_surface).DeletingDestructor(1);
-    }
+    delete self->text_surface;
     self->text_surface = nullptr;
     delete self->surface_5f6cc;
     self->surface_5f6cc = nullptr;
@@ -652,25 +582,22 @@ void CleanUpOnException(CDrawer* self) {
 }
 
 void BuildSurfacesProtected(Setup& s) {
-    msvc6::CatchAllCleanUpRethrow([&] { BuildSurfaces(s); }, [&] { CleanUpOnException(s.self); });
+    try {
+        BuildSurfaces(s);
+    } catch (...) {
+        CleanUpOnException(s.self);
+        throw;
+    }
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics);
-
-using InitSurfacesFn = decltype(&CDrawer_InitSurfaces);
-S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_InitSurfaces,
-          CDrawer_InitSurfaces);
+S3RE_METHOD(0x0042e430, CDrawer::InitSurfaces);
 
 // Purpose: (re)creates the in-game drawer's surfaces after a display mode
 // change or at the start: primary / back surfaces, the graphics and sound
 // files when needed, the loading screen, the cursor, landscape and text
 // surfaces, and picks the fastest copy routines.
-std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
-    return self->CDrawer::InitSurfaces(keepGraphics);
-}
-
 std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     Setup s{};
     s.self = this;
@@ -680,7 +607,7 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     s.displayWidth = g_displayWidth.get();
     s.displayHeight = g_displayHeight.get();
     LogConfigFlags();
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(this, nullptr, keepGraphics);
+    SetMemberByte7CToOne(this, keepGraphics);
     LogConfigFlags();
     BuildSurfacesProtected(s);
     if (flipping != 0) {
@@ -695,7 +622,7 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     }
     InitPanelFonts();
     const RuleNumbers& rules = g_ruleNumbers.get();
-    GameDebugLog(texts::kProtectionLog, rules.damage_divisor, rules.smelter_good, rules.mana_per_offering,
+    DebugLog(texts::kProtectionLog, rules.damage_divisor, rules.smelter_good, rules.mana_per_offering,
                  rules.field0c, rules.object_age_start, rules.residence_unit, rules.smith_input_full);
     return rules.smelter_good;
 }

@@ -94,7 +94,7 @@ struct Scanner {
 static_assert(sizeof(void*) != 4 || sizeof(Scanner) == 0x1c);
 
 // cmy::impuls::Taktbar (RTTI; "clockable", vtable 0x65a900): what a Timer
-// ticks. A real C++ virtual class (docs/virtual_classes_plan.md).
+// ticks. A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct Taktbar {
     Taktbar();
     Taktbar(const Taktbar&) = delete;

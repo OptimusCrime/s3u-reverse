@@ -28,19 +28,22 @@ using ReferenceDict = watcom::WCValSkipListDict<unsigned, int>;  // vtable 0x658
 
 // The file stream of CMapFile (CMapFile + 8; code 0x4a55e0..0x4a5a70).
 struct CMapFileStream {
+    explicit CMapFileStream(std::uint32_t rethrow);  // 0x4a55e0
+
     std::uint8_t rethrow;          // +0x00 constructor argument: rethrow caught CHResult errors
     std::uint8_t pad01[3];         // +0x01
-    msvc6::ObjectBytes<framework::CFile> file;  // +0x04
+    framework::CFile file;  // +0x04
     std::uint32_t error;           // +0x10 0, or the error code of the caught exception
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     std::uint32_t GetSize();
     bool HasError();
-    std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
+    std::uint32_t Open(const msvc6::String* path, std::uint32_t mode);
     std::int32_t Read(void* buffer, std::uint32_t size);
     std::uint32_t Seek(std::int32_t offset, std::uint32_t origin);
     std::int32_t Write(const void* buffer, std::uint32_t size);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, file) == 0x04);
@@ -50,10 +53,9 @@ static_assert(sizeof(void*) != 4 || sizeof(CMapFileStream) == 0x14);
 struct ChunkHeader;  // below
 
 // Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770): a real C++
-// virtual class (docs/virtual_classes_plan.md). Its vtable has one slot,
+// virtual class (docs/history/virtual_classes_plan.md). Its vtable has one slot,
 // the deleting destructor 0x4a5b20 (re/classes.json).
 struct CMapFile {
-    S3RE_GAME_HEAP_OPERATORS
     explicit CMapFile(std::uint32_t rethrow);  // 0x4a5a70
     virtual ~CMapFile() noexcept(false);       // 0x4a5b50; slot 0: 0x4a5b20
 
@@ -64,25 +66,27 @@ struct CMapFile {
     CMapFileStream stream;       // +0x008
     msvc6::String path;          // +0x01c
     std::uint32_t mode;          // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
-    msvc6::ObjectBytes<ChunkDict> chunks;          // +0x030 key -> chunk buffer (header included)
-    msvc6::ObjectBytes<ReferenceDict> references;  // +0x0b0 key -> reference count
+    ChunkDict chunks;            // +0x030 key -> chunk buffer (header included)
+    ReferenceDict references;    // +0x0b0 key -> reference count
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
 
-    // <generated methods: python tools/class_methods.py gen>
-    void AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
     void Close();
-    s3re::game::fileformats::CMapFile* Construct(std::uint32_t rethrow);
-    void Destruct();
     std::uint32_t GetChecksum();
-    s3re::game::fileformats::ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t GetError();
-    void Open(const s3re::msvc6::String* path, std::uint32_t mode);
-    std::uint32_t ReadPartySetup(std::uint32_t subIndex, s3re::watcom::VectorBase* parties, s3re::watcom::VectorBase* computers, std::uint8_t* hasComputer);
+    void Open(const msvc6::String* path, std::uint32_t mode);
+    std::uint32_t ReadPartySetup(std::uint32_t subIndex, watcom::VectorBase* parties, watcom::VectorBase* computers,
+                                 std::uint8_t* hasComputer);
+    void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk);
+    void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
+    void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* chunk,
+                            std::uint32_t tailSize, const std::uint8_t* tail);
+
+    void AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data);
+    ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();
-    void WriteChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk);
-    void WriteChunkData(std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);
-    void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMapFile, memory_only) == 0x04);

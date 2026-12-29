@@ -1,7 +1,7 @@
 #pragma once
 
 // Filling a table or variable of ours that holds pointers from S3.EXE's data
-// (host/our_data.cpp, docs/64bit_plan.md). There every pointer has 32 bits and
+// (host/our_data.cpp, docs/history/64bit_plan.md). There every pointer has 32 bits and
 // names a place in S3.EXE; in a 64-bit build ours have 64 bits, so the bytes
 // can't be copied: each field is read by its type, and each pointer becomes the
 // address of our function, variable or text (RelocatedPointer).
@@ -9,7 +9,6 @@
 // The structs are listed here field by field. One that is missing has no
 // WidenOf; if its data in S3.EXE is not all zero, the program stops at start.
 
-#include "common/word_size.h"
 #include "game/framework/direct_input.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -132,8 +131,4 @@ using host::WidenOf;  // (the generated rows)
 }
 
 // Tables are byte storage; the ones with pointers need their alignment.
-#if S3RE_64BIT()
 #define S3RE_TABLE_ALIGNMENT alignas(16)
-#else
-#define S3RE_TABLE_ALIGNMENT
-#endif

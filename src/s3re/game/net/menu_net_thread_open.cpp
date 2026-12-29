@@ -32,15 +32,9 @@
 //   ".8". EndNetOperation(0) 0x4682a0; DebugLog "NET: Leave OpenSession
 //   with result %x: %s" (ErrorCodeToString 0x5c0430). The strings, the
 //   list and the session argument's name destroyed (the callee owns it).
-//
-// The local strings' allocator bytes are the top byte of the `lobby`
-// argument (the original reads the argument's byte; the caller passes 1).
-// Known differences: a temporary's allocator byte comes from a
-// never-written frame byte (ours 0; no behaviour); other exceptions than
-// CDirectPlayException* don't unwind.
 
-#include "msvc6/allocator_byte.h"
 #include "watcom/isv_slist.h"
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/waitable_bag.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -55,26 +49,18 @@
 #include "game/net/menu_shared_layout.h"
 #include "game/net/net_session_layout.h"
 #include "game/tables.h"
+#include "game/framework/critical_section.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
-namespace s3re::game {
-s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
-}  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
@@ -82,18 +68,12 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
-s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
+s3re::watcom::SLink* WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session,
-                                              const msvc6::String* name, const msvc6::String* password,
-                                              std::uint32_t isPrivate);  // game/net/net_session_open.cpp
-msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(
+msvc6::String* DirectX_CDirectPlayException_ErrorCodeToString(
     msvc6::String* result, std::int32_t code);  // game/framework/directx_input.cpp
-std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
-                                                const char* where);  // game/graphics/directx_surface.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -103,16 +83,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kFindSession = S3RE_CODE(0x005bbed0, DirectX_CGameNetSession_FindSession);        // DirectX::CGameNetSession::FindSession(desc*, flags)
-constexpr std::uintptr_t kOpenGame = 0x0046ff80;           // CNetSession::OpenGame(session*, name*, password*, flag)
-S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);       // LobbyClient::CLobbyClient::GetOwnPlayer(result*)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerName = S3RE_CODE(0x00613910, GetMemberString1c);         // GetMemberString1c(result*)
-S3RE_CODE_CONSTANT std::uintptr_t kCreateLocalPlayer = S3RE_CODE(0x00470250, CNetSession_CreateLocalPlayer);  // CNetSession::CreateLocalPlayer(name*, id, lobbyName*)
-S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
-S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_Insert);         // WCIsvList::insert
-S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
-constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
-
 constexpr std::uint32_t kFindFlags = 2;
 constexpr std::uint32_t kJoinDisabledFlag = 0x20;  // DPSESSION_JOINDISABLED
 constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);  // DPERR_TIMEOUT
@@ -121,67 +91,23 @@ constexpr std::int32_t kSessionFull = static_cast<std::int32_t>(0x8877003cu);  /
 constexpr std::uint32_t kStatusJoined = 0x90012;  // raw-ok: text id
 constexpr std::uint32_t kCountdown = 5;
 constexpr std::uint32_t kLobbyStateJoined = 5;
-constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
 using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
                 ->IsRequestSuperseded() &
             0xff) != 0;
 }
 
-void MakeString(String* s, std::uint8_t allocator) {
-    *s = String{};
-    s->allocator = allocator;
-    s->Tidy(0);
-}
-void Assign(String* target, const msvc6::String* source) {
-    target->AssignSubstr(source, 0, static_cast<std::uint32_t>(g_stringNpos.get()));
-}
-void DestroyString(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
-}
-// A string made from the C string `text` (the inlined string(const char*):
-// _Tidy(false), assign(text, strlen)).
-void MakeFromText(String* s, std::uint8_t allocator, const char* text) {
-    MakeString(s, allocator);
-    s->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
-}
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 
-class SharedLock {
-public:
-    explicit SharedLock(const menus::CNetThread* thread) {
-        lock_.Lock(thread->shared->GetLock());
-    }
-    ~SharedLock() { lock_.Unlock(); }
-    SharedLock(const SharedLock&) = delete;
-    SharedLock& operator=(const SharedLock&) = delete;
-
-private:
-    framework::CLock lock_{};
-};
-
-int CatchDirectPlay(msvc6::Thrown record, framework::CException** caught) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
-    if (!match.matched) {
-        return msvc6::kNotCaught;
-    }
-    *caught = match.object;  // a CDirectPlayException*
-    return msvc6::kCaught;
-}
 std::int32_t TakeHResult(framework::CException* caught) {
     const auto hr = static_cast<std::int32_t>(caught->GetCode());
-    msvc6::DeleteCaughtException(caught);
+    delete caught;
     return hr;
 }
 
@@ -193,7 +119,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     desc.application = g_applicationGuid.get();
     desc.password = password != nullptr ? password : g_stringNullBuffer.get();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
-    if (S3RE_CALL(kFindSession, DirectX_CGameNetSession_FindSession)(thread->session, nullptr, &desc, kFindFlags) ==
+    if (thread->session->FindSession(&desc, kFindFlags) ==
         0) {
         return kSessionNotFound;
     }
@@ -211,437 +137,114 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
 
 // 0x460945..0x460985: OpenGame (the first try block).
 std::int32_t OpenGame(menus::CNetThread* thread, const String* name) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         thread->session->OpenGame(&thread->chosen, name, &thread->password, 0);
         return 0;
-    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectPlayException* caught) {
         return TakeHResult(caught);
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x46082d..0x46098a: the session taken over and opened.
-std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session, std::uint8_t allocator,
-                            const std::uint8_t* passwordTopByte) {
-    thread->chosen.desc = session->desc;
-    Assign(&thread->chosen.name, &session->name);
-    String empty;
-    MakeFromText(&empty, allocator, texts::kEmpty.c_str());
-    Assign(&thread->game_name, &empty);
-    empty.Tidy(1);
-
-    String name;
-    MakeString(&name, allocator);
-    String text;
-    text.FromText(texts::kEmpty.c_str(), passwordTopByte);
-    String copy;
-    std::uint8_t frameByte = 0;  // the original's is a never-written frame byte
-    const msvc6::String* const made = copy.FromSubstr(&text, 0, 0xffffffffu, &frameByte);
-    Assign(&name, made);
-    copy.Tidy(1);
-    text.Tidy(1);
-    const std::int32_t hr = OpenGame(thread, &name);
-    DestroyString(&name);
-    return hr;
+std::int32_t OpenTheSession(menus::CNetThread* thread, const RunningSession* session) {
+    thread->chosen = *session;
+    thread->game_name = texts::kEmpty.c_str();
+    const String name(texts::kEmpty.c_str());
+    return OpenGame(thread, &name);
 }
 
 // 0x4609d8..0x460b06: the local player (the second try block).
 void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby, String* lobbyName) {
     std::uint32_t id = lobby;
     if ((lobby & 0xff) != 0) {
-        msvc6::ObjectBytes<lobby::Player> player{};
-        lobby::LobbyClient* const client = thread->shared->lobby_client;
-        id = client->GetOwnPlayer(player.get())->GetClan();
-        player->Destroy();
-        String text{};
-        lobby::Player* const owner = thread->shared->lobby_client->GetOwnPlayer(player.get());
-        Assign(lobbyName,
-               S3RE_CALL(kPlayerName, LobbyPlayer_GetText1c)(owner, nullptr, &text));
-        DestroyString(&text);
-        player->Destroy();
-        GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
+        const lobby::Player player = thread->shared->lobby_client->GetOwnPlayer();
+        id = player.clan;
+        *lobbyName = player.text1c;
+        DebugLog(texts::kNetClanCreate, id, TextOrEmpty(lobbyName));
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(thread->waits.get(),
-                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(thread->waits.get(), nullptr, &value));
+    framework::AppendLink(&thread->waits,
+                          watcom::WCPtrListBase_NewLink(&thread->waits, &value));
     thread->poll_countdown = kCountdown;
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
                             String* lobbyName, std::int32_t hr) {
-    framework::CException* caught = nullptr;
-    S3RE_TRY_CATCH {
+    try {
         AddLocalPlayerBody(thread, playerName, lobby, lobbyName);
         return hr;
-    } S3RE_CATCH(CatchDirectPlay(S3RE_THROWN, &caught)) {
+    } catch (framework::CDirectPlayException* caught) {
         return TakeHResult(caught);
-    } S3RE_CATCH_END
+    }
 }
 
 // 0x460b49..0x460cc7: the shared state under the lock.
-void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allocator) {
-    SharedLock lock(thread);
+void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
+    const GameLock locked(thread->shared->GetLock());
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
-    shared->sessions->length = 0;
-    watcom::WCPtrSortedVector<framework::CPlayer>* const players = thread->shared->players.get();
-    for (std::uint32_t i = 0; i < players->length; ++i) {
-        framework::CPlayer* const entry = players->At(i);
-        delete entry;
-    }
-    players->Plain()->Resize(0);
-    players->length = 0;
+    shared->ForgetSessions();
     thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;
     thread->shared->status_text = kStatusJoined;
     if (thread->shared->online != 0) {
-        String text;
-        MakeString(&text, allocator);
-        String chars;
-        MakeFromText(&chars, allocator, texts::kEmpty.c_str());
-        String copy;
-        std::uint8_t allocatorByte = allocator;
-        const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte);
-        Assign(&text, made);
-        copy.Tidy(1);
-        chars.Tidy(1);
+        String text(texts::kEmpty.c_str());
         thread->shared->lobby_manager
-            ->ChangeState(kLobbyStateJoined, thread->shared->lobby_group.get(), &text);
-        DestroyString(&text);
+            ->ChangeState(kLobbyStateJoined, &thread->shared->lobby_group, &text);
     }
-    GameDebugLog(texts::kNetOpenSessionStep7);
+    DebugLog(texts::kNetOpenSessionStep7);
 }
 
 }  // namespace
 
-using OpenSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, RunningSession session,
-                                                 std::uint32_t playerName, const String* password,
-                                                 std::uint32_t lobby);
-void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, RunningSession session,
-                                                    const msvc6::String* playerName, const String* password,
-                                                    std::uint32_t lobby);
+void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const msvc6::String* playerName,
+                                const String* password, std::uint32_t lobby);
 
-S3RE_HOOK(0x004605f0, MenuCNetThread_OpenSession,decltype(&MenuCNetThread_OpenSession), Original_MenuCNetThread_OpenSession,
-          MenuCNetThread_OpenSession);
-
-namespace {
-
-// OpenSession but for its by-value argument's destructor: the original's
-// local session list is destroyed before the argument is.
-void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::String* playerName,
-                 const String* password, std::uint32_t lobby) {
-    const auto allocator = static_cast<std::uint8_t>(lobby >> 24);
-    const std::uint8_t passwordTopByte = msvc6::AllocatorByteFrom(password, msvc6::LeftoverByte::High);
-    const bool viaLobby = (lobby & 0xff) != 0;
-
-    watcom::WCValSortedVector<framework::CRunningSession> list;  // (never filled)
-    String lobbyName;
-    MakeString(&lobbyName, allocator);
-    std::int32_t hr = 0;
-    GameDebugLog(texts::kNetOpenSessionBegin);
-    GameDebugLog(texts::kNetOpenSessionStep1);
-    self->shared->BeginNetOperation(0);
-    GameDebugLog(texts::kNetOpenSessionStep2);
-    if (viaLobby) {
-        String text;
-        MakeFromText(&text, allocator, texts::kNetLobbyGamePassword.c_str());
-        Assign(&self->password, &text);
-        text.Tidy(1);
-    } else {
-        Assign(&self->password, password);
-    }
-    GameDebugLog(texts::kNetOpenSessionStep3);
-    if (viaLobby) {
-        hr = CheckLobbySession(self, session);
-    }
-    GameDebugLog(texts::kNetOpenSessionStep4);
-    if (hr >= 0 && !Superseded(self)) {
-        hr = OpenTheSession(self, session, allocator, &passwordTopByte);
-    }
-    GameDebugLog(texts::kNetOpenSessionStep5);
-    if (hr >= 0 && !Superseded(self)) {
-        hr = AddLocalPlayer(self, playerName, lobby, &lobbyName, hr);
-    }
-    GameDebugLog(texts::kNetOpenSessionStep6);
-    if (hr >= 0) {
-        PublishJoined(self, hr, allocator);
-    } else {
-        self->LeaveSession(1, 1);
-        self->shared->SetNetError(static_cast<std::uint32_t>(hr));
-        GameDebugLog(texts::kNetOpenSessionStep8);
-    }
-    self->shared->EndNetOperation(0);
-
-    String result{};
-    const auto* const text = S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&result, hr);
-    GameDebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
-    DestroyString(&result);
-    DestroyString(&lobbyName);
-}
-
-}  // namespace
+S3RE_FUNCTION(0x004605f0, MenuCNetThread_OpenSession);
 
 // Purpose: In the network game menu, joins the chosen multiplayer session
 // (checking it first when it comes from the lobby), adds the local player
 // and tells the dialogs and the lobby the outcome.
-void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
-                                                    const msvc6::String* playerName, const String* password,
-                                                    std::uint32_t lobby) {
-    JoinSession(self, &session, playerName, password, lobby);
-    DestroyString(&session.name);
-}
+void MenuCNetThread_OpenSession(menus::CNetThread* self, RunningSession& session, const msvc6::String* playerName,
+                                const String* password, std::uint32_t lobby) {
+    const bool viaLobby = (lobby & 0xff) != 0;
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);        // Menus::priv::CLobbyManager::ChangeState(state, group*, text*)
-
-S3RE_CODE_CONSTANT std::uintptr_t kSetNetError = S3RE_CODE(0x00468200, CMenuSharedData_SetNetError);        // CMenuSharedData::SetNetError(hr)
-
-S3RE_CODE_CONSTANT std::uintptr_t kLeaveSession = S3RE_CODE(0x00461c00, MenuCNetThread_LeaveSession);       // Menus::CNetThread::LeaveSession(a, b)
-
-S3RE_CODE_CONSTANT std::uintptr_t kPtrResize = S3RE_CODE(0x00429a00, PtrVector_Resize);          // watcom::PtrVector::resize
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);      // Win32::CLock::CLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);            // CMenuSharedData::GetLock
-
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);      // LobbyClient::CPlayer::~CPlayer
-
-constexpr std::uintptr_t kIsSuperseded = 0x004682d0;       // CMenuSharedData::IsRequestSuperseded
-
-S3RE_CODE_CONSTANT std::uintptr_t kEndNetOperation = S3RE_CODE(0x004682a0, CMenuSharedData_EndNetOperation);    // CMenuSharedData::EndNetOperation
-
-S3RE_CODE_CONSTANT std::uintptr_t kBeginNetOperation = S3RE_CODE(0x00468270, CMenuSharedData_BeginNetOperation);  // CMenuSharedData::BeginNetOperation
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kShared = 0x2000;       // the CMenuSharedData (0x2dc bytes)
-constexpr std::size_t kArgStrings = 0x2600;   // playerName, password (0x10 each)
-constexpr std::size_t kPointerBlock = 0x2700;
-constexpr std::size_t kObjects = 0x2800;      // objects with the fake vtable (8 bytes each)
-constexpr std::size_t kLobbyPlayer = 0x2900;  // the own lobby player (its name at +0x1c)
-constexpr std::size_t kLocalPlayer = 0x29a0;
-constexpr std::size_t kSessionBytes = 0x2a00;  // the by-value session's bytes
-constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;  // DirectX::ThrowIfDPFailed(hr, where) stdcall
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-
-struct CaseChoices {
-    bool open_throws = false;
-    bool create_throws = false;
-    std::uint32_t hr = 0;
-    std::uint32_t found = 0;
-    std::uint32_t flags = 0;
-    std::uint32_t max_players = 0;
-    std::uint32_t current_players = 0;
-    std::uint32_t lobby = 0;
-    std::uint32_t salt = 0;
-};
-CaseChoices g_case;
-
-std::uint32_t Mix(std::uint32_t h, std::uint32_t v) { return (h ^ v) * 0x9e3779b1u + (h >> 13); }
-std::uint32_t TextHash(const char* text) {
-    std::uint32_t h = 0x811c9dc5u;
-    for (; text != nullptr && *text != 0; ++text) {
-        h = (h ^ static_cast<std::uint8_t>(*text)) * 0x01000193u;
+    String lobbyName;
+    std::int32_t hr = 0;
+    DebugLog(texts::kNetOpenSessionBegin);
+    DebugLog(texts::kNetOpenSessionStep1);
+    self->shared->BeginNetOperation(0);
+    DebugLog(texts::kNetOpenSessionStep2);
+    if (viaLobby) {
+        self->password = texts::kNetLobbyGamePassword.c_str();
+    } else {
+        self->password = *password;
     }
-    return h;
-}
-std::uint32_t StringHash(std::uint32_t address) {
-    const auto* const s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
-    return Mix(TextHash(s->ptr), s->len);
-}
-[[noreturn]] void Throw() {
-    S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(g_case.hr,
-                                                                     texts::kNetCaughtDPlayException.c_str());
-    std::abort();
-}
+    DebugLog(texts::kNetOpenSessionStep3);
+    if (viaLobby) {
+        hr = CheckLobbySession(self, &session);
+    }
+    DebugLog(texts::kNetOpenSessionStep4);
+    if (hr >= 0 && !Superseded(self)) {
+        hr = OpenTheSession(self, &session);
+    }
+    DebugLog(texts::kNetOpenSessionStep5);
+    if (hr >= 0 && !Superseded(self)) {
+        hr = AddLocalPlayer(self, playerName, lobby, &lobbyName, hr);
+    }
+    DebugLog(texts::kNetOpenSessionStep6);
+    if (hr >= 0) {
+        PublishJoined(self, hr);
+    } else {
+        self->LeaveSession(1, 1);
+        self->shared->SetNetError(static_cast<std::uint32_t>(hr));
+        DebugLog(texts::kNetOpenSessionStep8);
+    }
+    self->shared->EndNetOperation(0);
 
-std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t a, char* b) {
-    std::uint32_t args[3] = {format, 0, 0};
-    if (format == Word(texts::kNetClanCreate.c_str()) || format == Word(texts::kNetLeaveOpenSession.c_str())) {
-        args[1] = a;
-        args[2] = TextHash(b);
-    }
-    return kit::Record(static_cast<std::uint32_t>(kDebugLog), 0, args, 3, false);
+    String result;
+    const auto* const text = DirectX_CDirectPlayException_ErrorCodeToString(&result, hr);
+    DebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
 }
-// FindSession(desc, flags): the description hashed (its password pointer
-// normalized); the found session's flags and player counts written.
-std::uint32_t __fastcall FindStub(std::uint32_t self, void*, std::uint32_t descAddress, std::uint32_t flags) {
-    auto* const desc = reinterpret_cast<SessionDescription*>(static_cast<std::uintptr_t>(descAddress));
-    const auto* const words = reinterpret_cast<const std::uint32_t*>(desc);
-    std::uint32_t h = 0;
-    for (int i = 0; i < 20; ++i) {
-        h = Mix(h, i == 13 ? TextHash(reinterpret_cast<const char*>(static_cast<std::uintptr_t>(words[i]))) : words[i]);
-    }
-    const std::uint32_t args[3] = {descAddress, flags, h};
-    kit::Record(static_cast<std::uint32_t>(kFindSession), self, args, 3, false);
-    desc->flags = g_case.flags;
-    desc->max_players = g_case.max_players;
-    desc->current_players = g_case.current_players;
-    return g_case.found;
-}
-std::uint32_t __fastcall OpenGameStub(std::uint32_t self, void*, std::uint32_t session, std::uint32_t name,
-                                      std::uint32_t password, std::uint32_t flag) {
-    const std::uint32_t args[6] = {session, name, password, flag, StringHash(password), StringHash(name)};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kOpenGame), self, args, 6, false);
-    if (g_case.open_throws) {
-        Throw();
-    }
-    return h;
-}
-std::uint32_t __fastcall OwnPlayerStub(std::uint32_t self, void*, std::uint32_t result) {
-    const std::uint32_t args[1] = {result};
-    kit::Record(static_cast<std::uint32_t>(kGetOwnPlayer), self, args, 1, false);
-    return static_cast<std::uint32_t>(kit::Current().base + kLobbyPlayer);
-}
-std::uint32_t __fastcall CreateLocalStub(std::uint32_t self, void*, std::uint32_t name, std::uint32_t id,
-                                         std::uint32_t lobbyName) {
-    const std::uint32_t args[4] = {name, id, lobbyName, StringHash(lobbyName)};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kCreateLocalPlayer), self, args, 4, false);
-    if (g_case.create_throws) {
-        Throw();
-    }
-    return h % 3 == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kLocalPlayer);
-}
-std::uint32_t __fastcall NewLinkStub(std::uint32_t self, void*, std::uint32_t valueAddress) {
-    const std::uint32_t args[2] = {*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(valueAddress)), 0};
-    const std::uint32_t h = kit::Record(static_cast<std::uint32_t>(kNewLink), self, args, 1, false);
-    return h % 3 == 0 ? 0 : h;
-}
-std::uint32_t __fastcall ChangeStateStub(std::uint32_t self, void*, std::uint32_t state, std::uint32_t group,
-                                         std::uint32_t text) {
-    const std::uint32_t args[4] = {state, group, text, StringHash(text)};
-    return kit::Record(static_cast<std::uint32_t>(kChangeState), self, args, 4, false);
-}
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    std::uint32_t h = Mix(call.callee, g_case.salt);
-    for (std::uint32_t i = 0; i < call.count; ++i) {
-        h = Mix(h, call.args[i]);
-    }
-    if (call.callee == kIsSuperseded) {
-        return h % 6 == 0 ? (h | 1) : (h & 0xffffff00u);
-    }
-    return h;
-}
-
-void PutEmptyString(std::uint8_t* b, std::size_t offset, std::uint8_t allocator) {
-    b[offset] = allocator;
-    kit::Put(b, offset + 4, 0);
-    kit::Put(b, offset + 8, 0);
-    kit::Put(b, offset + 12, 0);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kThis + 0x44, kShared);
-    for (std::size_t field : {0xc0u, 0xd0u, 0xe0u}) {
-        PutEmptyString(b, kThis + field, static_cast<std::uint8_t>(r.Next32()));
-    }
-    for (std::size_t i = 0; i < 2; ++i) {
-        PutEmptyString(b, kArgStrings + 0x10 * i, static_cast<std::uint8_t>(r.Next32()));
-    }
-    PutEmptyString(b, kSessionBytes + 0x50, static_cast<std::uint8_t>(r.Next32()));
-    PutEmptyString(b, kLobbyPlayer + 0x1c, static_cast<std::uint8_t>(r.Next32()));
-    b[kShared + 0x15c] = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
-    const std::size_t pointers = kShared + 0x50;
-    kit::Link(b, pointers + 8, kPointerBlock);
-    kit::Put(b, pointers + 0x14, r.Below(9));
-    for (std::uint32_t i = 0; i < 8; ++i) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, kPointerBlock + 4 * i, 0);
-        } else {
-            kit::FakeObject(b, kObjects + 8 * i);
-            kit::Link(b, kPointerBlock + 4 * i, kObjects + 8 * i);
-        }
-    }
-    g_case.open_throws = r.Chance(1, 5);
-    g_case.create_throws = r.Chance(1, 5);
-    g_case.hr = 0x88770000u | r.Below(0x10000);
-    g_case.found = r.Chance(1, 5) ? (r.Next32() & 0xffffff00u) : (r.Next32() | 1);
-    g_case.flags = r.Chance(1, 4) ? 0x20 | r.Next32() : r.Next32() & ~0x20u;
-    g_case.max_players = r.Below(8);
-    g_case.current_players = r.Chance(1, 4) ? g_case.max_players : r.Below(8);
-    g_case.lobby = r.Chance(1, 2) ? 1 : (r.Chance(1, 2) ? 0 : r.Next32());
-    g_case.salt = r.Next32();
-}
-
-// After a run: heap texts of the thread's strings replaced by their hashes.
-void Normalize(std::uintptr_t base) {
-    auto* const thread = reinterpret_cast<menus::CNetThread*>(base + kThis);
-    for (String* s : {&thread->chosen.name, &thread->game_name, &thread->password}) {
-        if (s->ptr != nullptr) {
-            s->ptr = reinterpret_cast<char*>(static_cast<std::uintptr_t>(TextHash(s->ptr) | 1));
-        }
-    }
-}
-
-int CompareAll(test::Context& ctx, OpenSessionFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kBeginNetOperation, 1>()
-        .This<kEndNetOperation, 1>()
-        .This<kIsSuperseded, 0>()
-        .This<kPlayerDestroy, 0>()
-        .This<kListInsert, 1>()
-        .This<kGetLock, 0>()
-        .ThisOut<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .This<kSessionsResize, 1>()
-        .This<kPtrResize, 1>()
-        .This<kLeaveSession, 2>()
-        .This<kSetNetError, 1>();
-    test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&DebugLogStub));
-    test::ScopedJump find(kFindSession, reinterpret_cast<const void*>(&FindStub));
-    test::ScopedJump open(kOpenGame, reinterpret_cast<const void*>(&OpenGameStub));
-    test::ScopedJump own(kGetOwnPlayer, reinterpret_cast<const void*>(&OwnPlayerStub));
-    test::ScopedJump create(kCreateLocalPlayer, reinterpret_cast<const void*>(&CreateLocalStub));
-    test::ScopedJump link(kNewLink, reinterpret_cast<const void*>(&NewLinkStub));
-    test::ScopedJump state(kChangeState, reinterpret_cast<const void*>(&ChangeStateStub));
-    auto run = [](OpenSessionFn fn, std::uintptr_t base) {
-        RunningSession session;
-        std::memcpy(&session, reinterpret_cast<const void*>(base + kSessionBytes), sizeof(session));
-        const std::uint32_t eax =
-            fn(reinterpret_cast<menus::CNetThread*>(static_cast<std::uint32_t>(base + kThis)), nullptr, session, static_cast<std::uint32_t>(base + kArgStrings),
-               reinterpret_cast<const String*>(base + kArgStrings + 0x10), g_case.lobby);
-        Normalize(base);
-        return eax;
-    };
-    kit::Compare(
-        ctx, "OpenSession", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) { return run(test::AnyFunction(Original_MenuCNetThread_OpenSession), base); },
-        [&](std::uintptr_t base, test::Rng&) { return run(ours, base); }, /*eaxMask=*/0, &Effect);
-    return ctx.failures() - before;
-}
-
-// Wrong: the status text is not set.
-std::uint32_t __fastcall WrongStatus(menus::CNetThread* self, void* edx, RunningSession session, std::uint32_t playerName,
-                                     const String* password, std::uint32_t lobby) {
-    const menus::CNetThread* const thread = self;
-    const std::uint32_t status = thread->shared->status_text;
-    MenuCNetThread_OpenSession(self, edx, session, reinterpret_cast<const msvc6::String*>(playerName), password, lobby);
-    const std::uint32_t result = 0;
-    thread->shared->status_text = status;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(MenuNetThreadOpen_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&MenuCNetThread_OpenSession), 2000), 0);
-}
-
-S3RE_TEST(MenuNetThreadOpen_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongStatus, 2000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

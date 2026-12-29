@@ -21,34 +21,28 @@ struct DirectPlayName;
 // DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
 // connection (service provider) as EnumConnections reports it, with a copy
 // of its connection data (the DirectPlay address to InitializeConnection
-// with). A real C++ virtual class (docs/virtual_classes_plan.md).
+// with). A real C++ virtual class (docs/history/virtual_classes_plan.md).
 struct CConnectionShortcut {
     CConnectionShortcut();                                  // 0x5ba300
     CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
                         std::uint32_t connectionFlags);     // 0x5ba380
     CConnectionShortcut(const CConnectionShortcut& other);  // 0x5ba5f0
-    CConnectionShortcut& operator=(const CConnectionShortcut&) = delete;  // Assign 0x5ba9c0
+    CConnectionShortcut& operator=(const CConnectionShortcut& other);  // 0x5ba9c0
     virtual ~CConnectionShortcut() noexcept(false);         // slot 0 (0x5ba360); 0x5ba7b0
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)                    // +0x00
-    Guid serviceProvider;            // +0x04 the service provider's GUID
-    void* connection;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
-    std::uint32_t connectionSize;    // +0x18
+    Guid serviceProvider = {};            // +0x04 the service provider's GUID
+    void* connection = nullptr;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
+    std::uint32_t connectionSize = 0;    // +0x18
     msvc6::String shortName;         // +0x1c the DPNAME's short name
     msvc6::String longName;          // +0x2c the DPNAME's long name
-    std::uint32_t flags;             // +0x3c EnumConnections' flags
+    std::uint32_t flags = 0;         // +0x3c EnumConnections' flags
+
+    Guid* GetServiceProvider();
+    msvc6::String* GetShortName();
+    bool SameConnection(const CConnectionShortcut& other) const;
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CConnectionShortcut* Assign(const s3re::game::framework::CConnectionShortcut* other);
-    void* Construct(const s3re::game::framework::Guid* provider, const void* data, std::uint32_t size, const s3re::game::framework::DirectPlayName* name, std::uint32_t flags);
-    const s3re::game::framework::CConnectionShortcut* ConstructEmpty();
-    s3re::game::framework::CConnectionShortcut* CopyConstruct(const s3re::game::framework::CConnectionShortcut* other);
-    void Destroy();
-    s3re::game::framework::Guid* GetServiceProvider();
-    s3re::msvc6::String* GetShortName();
-    bool SameConnection(const s3re::game::framework::CConnectionShortcut* other);
-    s3re::game::framework::CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, connection) == 0x14);
@@ -105,19 +99,18 @@ static_assert(sizeof(void*) != 4 || sizeof(SessionDescription) == 0x50);
 // DirectX::CRunningSession (no vtable): a session as EnumSessions reports
 // it, with a copy of its name.
 struct CRunningSession {
-    SessionDescription desc;  // +0x00
-    msvc6::String name;       // +0x50
+    CRunningSession() = default;                                // 0x5bb040: no session
+    explicit CRunningSession(const Guid& instance);             // 0x5bb060
+    explicit CRunningSession(const SessionDescription* found);  // 0x5bb0b0 (null: no session)
+
+    SessionDescription desc = {};  // +0x00
+    msvc6::String name;            // +0x50
+
+    bool Equals(const CRunningSession* other);
+    const void* GetInstance();
+    bool Less(const CRunningSession* other);
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CRunningSession* Assign(const s3re::game::framework::CRunningSession* x);
-    void* Construct(const s3re::game::framework::Guid* instance);
-    s3re::game::framework::CRunningSession* ConstructEmpty();
-    s3re::game::framework::CRunningSession* ConstructFromDescription(const s3re::game::framework::SessionDescription* desc);
-    s3re::game::framework::CRunningSession* CopyConstruct(const s3re::game::framework::CRunningSession* other);
-    bool Equals(const s3re::game::framework::CRunningSession* other);
-    const void* GetInstance();
-    s3re::msvc6::String* GetName(s3re::msvc6::String* out);
-    bool Less(const s3re::game::framework::CRunningSession* other);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRunningSession) == 0x60);

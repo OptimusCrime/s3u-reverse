@@ -21,186 +21,38 @@
 #include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
-
-#if S3RE_WITH_TESTS
-#include <windows.h>
-#endif
 
 #include <cstdint>
 #include <cstring>
 #include <utility>
 #include <vector>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/skiplist_nodes2.cpp
-void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);
-// watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/folded_getters.cpp
-// framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-// ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n);
 
 namespace {
 
-constexpr std::uintptr_t kIndexCheck = 0x00437950;          // WCValOrderedVector<CPlayer>::IndexCheck (verified)
-constexpr std::uintptr_t kResizeClamp = 0x00438070;         // WCValOrderedVector<CPlayer>::resize_clamp_length
 constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
-
-// The inlined operator[] of this function (0x434d5a..0x434db1): growth of
-// an empty vector through resize_clamp_length(1).
-DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
-    const std::uint32_t length = vector->length;
-    const auto last = static_cast<std::int32_t>(length - 1);
-    if (index >= 0 && index <= last) {
-        return &(*vector)[index];
-    }
-    if (length != 0) {
-        return &(*vector)[index < 0 ? 0 : last];
-    }
-    if (vector->capacity == 0 && S3RE_CALL(kResizeClamp, PlayerVector_ResizeClampLength)(
-                                     vector, nullptr, 1) == 0) {
-        return &(*vector)[0];
-    }
-    vector->InitUpTo(0);
-    vector->length = 1;
-    return &(*vector)[0];
-}
 
 }  // namespace
 
 // Purpose: Lists the network ids of the local player setups, sorted (for
 // the network threads and the drawer's connection messages).
-watcom::WCValSortedVector<int>* __fastcall GameSettings_SortedPlayerIdsOfType1(
-    GameSettings* self, void*, watcom::WCValSortedVector<int>* result) {
-    GameLock lock(&self->lock);
-    watcom::WCValSortedVector<int> local;
-    PlayerSetupVector* setups = self->player_setups.get();
-    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
-        const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
-            setups, nullptr, static_cast<std::int32_t>(i));
-        if ((*setups)[checked].Type() !=
-            kTypeLocal) {
-            continue;
-        }
-        const auto id = static_cast<int>(InlinedAt(setups, static_cast<std::int32_t>(i))->PlayerId());
-        std::int32_t position = 0;
-        if (local.length != 0) {
-            local.Find(&id, watcom::FindMode::AfterLast, &position);
-        }
-        watcom::IntVectorOf(&local)->InsertAt(position, &id);
-    }
-    return ::new (static_cast<void*>(result))
-        watcom::WCValSortedVector<int>(local);
-}
-
-using SortedIdsFn = decltype(&GameSettings_SortedPlayerIdsOfType1);
-S3RE_HOOK(0x00434cd0, GameSettings_SortedPlayerIdsOfType1, SortedIdsFn, Original_GameSettings_SortedPlayerIdsOfType1,
-          GameSettings_SortedPlayerIdsOfType1);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-// Settings with a player-setup vector of 0..6 setups of random types and
-// ids (the plain fields only: the getters read nothing else).
-struct IdsSettings {
-    alignas(8) std::uint8_t bytes[sizeof(GameSettings)];
-    std::vector<DirkPlayer> setups;
-    explicit IdsSettings(const std::vector<DirkPlayer>& from) : setups(from) {
-        std::memset(bytes, 0, sizeof(bytes));
-        InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
-        PlayerSetupVector& v = *get()->player_setups;
-        v.Plain()->vtable = 0;  // not called: every index is in range
-        v.SetElements(setups.empty() ? nullptr : setups.data());
-        v.capacity = static_cast<std::uint32_t>(setups.size());
-        v.filled = static_cast<std::int32_t>(setups.size());
-        v.length = static_cast<std::uint32_t>(setups.size());
-    }
-    ~IdsSettings() { DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes)); }
-    IdsSettings(const IdsSettings&) = delete;
-    IdsSettings& operator=(const IdsSettings&) = delete;
-    GameSettings* get() { return reinterpret_cast<GameSettings*>(bytes); }
-};
-
-struct IdsOutcome {
-    std::uint32_t vtable, unk04, capacity, length, grow;
-    std::int32_t filled;
-    std::vector<std::uint32_t> ids;
-    bool operator==(const IdsOutcome& o) const {
-        return vtable == o.vtable && unk04 == o.unk04 && capacity == o.capacity && length == o.length &&
-               grow == o.grow && filled == o.filled && ids == o.ids;
-    }
-};
-
-IdsOutcome RunIds(SortedIdsFn fn, const std::vector<DirkPlayer>& setups) {
-    IdsSettings settings(setups);
-    watcom::VectorBase result;
-    std::memset(&result, 0xcd, sizeof(result));
-    fn(settings.get(), nullptr, watcom::VectorOf<watcom::WCValSortedVector<int>>(&result));
-    IdsOutcome out{result.vtable, result.unk04, result.capacity, result.length, result.grow, result.filled, {}};
-    const auto* data = static_cast<const std::uint32_t*>(result.data);
-    for (std::int32_t i = 0; data != nullptr && i < result.filled; ++i) {
-        out.ids.push_back(data[i]);
-    }
-    msvc6::GameOperatorDelete(result.data);
-    return out;
-}
-
-void CompareIds(test::Context& ctx, SortedIdsFn candidate, int cases) {
-    for (int i = 0; i < cases; ++i) {
-        std::vector<DirkPlayer> setups(ctx.rng().Below(7));
-        for (DirkPlayer& setup : setups) {
-            std::memset(&setup, 0, sizeof(setup));
-            setup.type = ctx.rng().Chance(1, 2) ? kTypeLocal : ctx.rng().Below(4);
-            setup.value10 = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(8);
-        }
-        const IdsOutcome a = RunIds(Original_GameSettings_SortedPlayerIdsOfType1, setups);
-        const IdsOutcome b = RunIds(candidate, setups);
-        if (!S3RE_EXPECT(a == b)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: %u setups, %u / %u ids", i,
-                     static_cast<unsigned>(setups.size()), static_cast<unsigned>(a.ids.size()),
-                     static_cast<unsigned>(b.ids.size()));
-            return;
+watcom::WCValSortedVector<int> GameSettings::SortedPlayerIdsOfType1() {
+    const GameLock locked(&this->lock);
+    watcom::WCValSortedVector<int> ids;
+    for (const DirkPlayer& setup : player_setups) {
+        if (setup.Type() == kTypeLocal) {
+            ids.Insert(static_cast<int>(setup.PlayerId()));
         }
     }
+    return ids;
 }
 
-// Wrong: keeps the ids in setup order.
-watcom::WCValSortedVector<int>* __fastcall WrongSortedIds(GameSettings* self, void* edx, watcom::WCValSortedVector<int>* result) {
-    GameSettings_SortedPlayerIdsOfType1(self, edx, result);
-    int* const data = result->data;
-    if (result->length >= 2 && data[0] != data[1]) {
-        std::swap(data[0], data[1]);
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(GameSettingsIds_MatchesOriginal) {
-    CompareIds(ctx, &GameSettings_SortedPlayerIdsOfType1, 2000);
-}
-
-S3RE_TEST(GameSettingsIds_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareIds(probe, &WrongSortedIds, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00434cd0, GameSettings::SortedPlayerIdsOfType1);
 
 }  // namespace s3re::game

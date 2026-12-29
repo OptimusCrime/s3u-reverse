@@ -76,30 +76,6 @@ def without_comments(text: str) -> str:
     return re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|(?<![0-9a-fA-F])\'(?:\\.|[^\'\\\n])+\'', replace, text, flags=re.S)
 
 
-def without_tests(text: str) -> str:
-    """Without the `#if S3RE_WITH_TESTS` branches and the 32-bit halves of `#if S3RE_64BIT()` (line numbers kept)."""
-    out, stack = [], []  # an entry per open #if: None (another condition) or whether we are in such a branch
-    for line in text.split("\n"):
-        directive = re.match(r"\s*#\s*(if\w*|elif|else|endif)\b(.*)", line)
-        if directive:
-            word, condition = directive[1], directive[2]
-            if word.startswith("if"):
-                test = re.search(r"(!?)\s*S3RE_WITH_TESTS\b", condition)
-                wide = re.search(r"(!?)\s*S3RE_64BIT\(\)", condition)
-                if "||" in condition or not (test or wide):
-                    stack.append(None)
-                elif test:
-                    stack.append(not test[1])
-                else:
-                    stack.append(bool(wide[1]))
-            elif word == "endif" and stack:
-                stack.pop()
-            elif word == "else" and stack and stack[-1] is not None:
-                stack[-1] = not stack[-1]
-        out.append("" if any(stack) else line)
-    return "\n".join(out)
-
-
 def own_functions(code: str) -> set[str]:
     """Functions and methods of ours, some of which have the name of a Windows function."""
     return set(re.findall(r"(?!return\b|else\b)\b\w+[*&]*\s+[*&]*(\w+)\(", code)) | set(re.findall(r"\bauto (\w+) =", code))
@@ -110,7 +86,7 @@ class File:
         self.path = os.path.relpath(path, SOURCE).replace("\\", "/")
         parts = self.path.split("/")
         self.folder = "/".join(parts[:2]) if parts[0] == "game" and len(parts) > 2 else parts[0] if len(parts) > 1 else "."
-        code = without_tests(without_comments(open(path, encoding="utf-8").read()))
+        code = without_comments(open(path, encoding="utf-8").read())
         self.headers = WINDOWS_INCLUDE.findall(code)
         body = re.sub(r"^\s*#\s*include.*", "", code, flags=re.M)
         words = collections.Counter(re.findall(r"(?<![\w.])(?<!->)(?<!\w::)[A-Za-z_]\w*", body))
@@ -123,7 +99,7 @@ class File:
 def survey() -> list[File]:
     names = declared()
     for path in glob.glob(os.path.join(SOURCE, "game", "**", "*.h"), recursive=True):  # methods that others call
-        names -= own_functions(without_tests(without_comments(open(path, encoding="utf-8").read())))
+        names -= own_functions(without_comments(open(path, encoding="utf-8").read()))
     files = []
     for path in sorted(glob.glob(os.path.join(SOURCE, "**", "*"), recursive=True)):
         relative = os.path.relpath(path, SOURCE).replace("\\", "/")
@@ -140,21 +116,11 @@ def group_of(name: str) -> str:
     return next(group for group, pattern in GROUPS if re.fullmatch(pattern, name))
 
 
-def word_size_mistakes() -> list[str]:
-    """Wrong ways to ask for the 64-bit build, which compile and mean something else (src/common/word_size.h)."""
-    bad = []
-    for path in sorted(glob.glob(os.path.join(ROOT, "src", "**", "*"), recursive=True)):
-        name = os.path.relpath(path, ROOT).replace("\\", "/")
-        if not path.endswith((".cpp", ".h")) or name == "src/common/word_size.h":
-            continue
-        code = without_comments(open(path, encoding="utf-8").read())
-        if re.search(r"\b_WIN64\b", code):
-            bad.append(f"{name}: _WIN64 exists only on Windows: S3RE_64BIT() of common/word_size.h")
-        if re.search(r"\bS3RE_64BIT\b(?!\(\))|defined\s*\(?\s*S3RE_64BIT", code):
-            bad.append(f"{name}: S3RE_64BIT() is always defined and needs its brackets: `#if S3RE_64BIT()`")
-        if "S3RE_64BIT" in code and "common/word_size.h" not in open(path, encoding="utf-8").read():
-            bad.append(f'{name}: uses S3RE_64BIT() without including "common/word_size.h" itself')
-    return bad
+def win64_uses() -> list[str]:
+    """`_WIN64` in our code: it exists only on Windows, and every build has 64 bits."""
+    return [f"{os.path.relpath(path, ROOT)}: _WIN64 exists only on Windows"
+            for path in sorted(glob.glob(os.path.join(ROOT, "src", "**", "*"), recursive=True))
+            if path.endswith((".cpp", ".h")) and re.search(r"\b_WIN64\b", without_comments(open(path, encoding="utf-8").read()))]
 
 
 def long_in_headers(files) -> list[str]:
@@ -165,7 +131,7 @@ def long_in_headers(files) -> list[str]:
         # (watcom::Long is defined in the first; the second names an intrinsic of Microsoft's compiler)
         if not file.path.endswith(".h") or file.path in ("watcom/except.h", "system/compiler.h"):
             continue
-        code = without_tests(without_comments(open(os.path.join(SOURCE, file.path), encoding="utf-8").read()))
+        code = without_comments(open(os.path.join(SOURCE, file.path), encoding="utf-8").read())
         code = re.sub(r"\blong\s+(long|double)\b|\b\w+_cast<[^<>()]*>", "", code)
         if re.search(r"\blong\b", code):
             bad.append(f"{file.path}: `long` in a header: std::int32_t (or watcom::Long as a container's element)")
@@ -173,8 +139,8 @@ def long_in_headers(files) -> list[str]:
 
 
 def findings(files) -> list[str]:
-    """The Windows names and headers in files that had none, wrong tests for 64 bits and `long` (inventory.py check)."""
-    return word_size_mistakes() + long_in_headers(files) + [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
+    """The Windows names and headers in files that had none, `_WIN64` and `long` (inventory.py check)."""
+    return win64_uses() + long_in_headers(files) + [f"{f.path}: Windows names in a file that has to be free of them ({', '.join(f.headers + sorted(f.names))}): "
             "use src/s3re/system (docs/windows_free_plan.md)"
             for f in files if (f.headers or f.names) and not LEFT.fullmatch(f.path)]
 

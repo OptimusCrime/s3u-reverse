@@ -95,17 +95,17 @@ private:
     Socket socket_;
 };
 
-std::uint32_t __stdcall Start(std::uint32_t version, void* data) {
+std::uint32_t Start(std::uint32_t version, void* data) {
     static platform::Network network;  // (until the program ends)
     const StartedVersion started{static_cast<std::uint16_t>(version), static_cast<std::uint16_t>(version)};
     std::memcpy(data, &started, sizeof(started));
     constexpr std::uint32_t kNotReady = 10091;  // WSASYSNOTREADY
     return network.started ? 0 : kNotReady;
 }
-std::uint32_t __stdcall Stop() { return 0; }
-std::uint32_t __stdcall LastError() { return t_lastError; }
+std::uint32_t Stop() { return 0; }
+std::uint32_t LastError() { return t_lastError; }
 
-std::uintptr_t __stdcall Open(std::uint32_t family, std::uint32_t kind, std::uint32_t) {
+std::uintptr_t Open(std::uint32_t family, std::uint32_t kind, std::uint32_t) {
     if (family != kInternetFamily || kind != kDatagrams) {
         Fail(kKindNotSupported);
         return kNoSocket;
@@ -118,31 +118,31 @@ std::uintptr_t __stdcall Open(std::uint32_t family, std::uint32_t kind, std::uin
     return static_cast<std::uintptr_t>(socket.Release());
 }
 
-std::uint32_t __stdcall Bind(std::uintptr_t handle, const void* address, std::uint32_t) {
+std::uint32_t Bind(std::uintptr_t handle, const void* address, std::uint32_t) {
     return Borrowed(handle)->Bind(FromRecord(address)) ? 0 : Fail(kPortInUse);
 }
 
-std::uint32_t __stdcall OwnAddress(std::uintptr_t handle, void* address, std::uint32_t* length) {
+std::uint32_t OwnAddress(std::uintptr_t handle, void* address, std::uint32_t* length) {
     ToRecord(Borrowed(handle)->Address(), address, length);
     return 0;
 }
 
-std::uint32_t __stdcall Close(std::uintptr_t handle) {
+std::uint32_t Close(std::uintptr_t handle) {
     Socket(static_cast<std::intptr_t>(handle)).Close();
     return 0;
 }
 
 // (A datagram socket has no other side to tell.)
-std::uint32_t __stdcall Shutdown(std::uintptr_t, std::uint32_t) { return 0; }
+std::uint32_t Shutdown(std::uintptr_t, std::uint32_t) { return 0; }
 
-std::uint32_t __stdcall SendTo(std::uintptr_t handle, const void* bytes, std::uint32_t size, std::uint32_t,
-                               const void* to, std::uint32_t) {
+std::uint32_t SendTo(std::uintptr_t handle, const void* bytes, std::uint32_t size, std::uint32_t,
+                     const void* to, std::uint32_t) {
     return Borrowed(handle)->SendTo(FromRecord(to), bytes, size) ? size : Fail(kNetworkUnreachable);
 }
 
 // The game asks only when something has arrived. If it was no packet, an earlier one of ours found nobody.
-std::uint32_t __stdcall ReceiveFrom(std::uintptr_t handle, void* bytes, std::uint32_t size, std::uint32_t, void* from,
-                                    std::uint32_t* fromLength) {
+std::uint32_t ReceiveFrom(std::uintptr_t handle, void* bytes, std::uint32_t size, std::uint32_t, void* from,
+                          std::uint32_t* fromLength) {
     NetAddress sender;
     const int got = Borrowed(handle)->ReceiveFrom(&sender, bytes, size);
     if (got < 0) {
@@ -153,7 +153,7 @@ std::uint32_t __stdcall ReceiveFrom(std::uintptr_t handle, void* bytes, std::uin
 }
 
 // The game only waits for one socket to have something to read.
-std::uint32_t __stdcall Select(std::uint32_t, void* readable, void* writable, void* failed, const void* time) {
+std::uint32_t Select(std::uint32_t, void* readable, void* writable, void* failed, const void* time) {
     auto* const set = static_cast<SocketSet*>(readable);
     if (set == nullptr || set->count != 1 || writable != nullptr || failed != nullptr) {
         return Fail(kBadArgument);
@@ -168,12 +168,12 @@ std::uint32_t __stdcall Select(std::uint32_t, void* readable, void* writable, vo
     return set->count;
 }
 
-std::uint32_t __stdcall SwapLong(std::uint32_t value) {
+std::uint32_t SwapLong(std::uint32_t value) {
     return value << 24 | (value & 0xff00) << 8 | (value >> 8 & 0xff00) | value >> 24;
 }
-std::uint32_t __stdcall SwapShort(std::uint32_t value) { return Swapped(static_cast<std::uint16_t>(value)); }
+std::uint32_t SwapShort(std::uint32_t value) { return Swapped(static_cast<std::uint16_t>(value)); }
 
-std::uint32_t __stdcall AddressOfText(const char* text) {
+std::uint32_t AddressOfText(const char* text) {
     unsigned part[4];
     char more = 0;
     if (std::sscanf(text, "%3u.%3u.%3u.%3u%c", &part[0], &part[1], &part[2], &part[3], &more) != 4) {
@@ -189,14 +189,14 @@ std::uint32_t __stdcall AddressOfText(const char* text) {
     return address;
 }
 
-char* __stdcall TextOfAddress(std::uint32_t address) {
+char* TextOfAddress(std::uint32_t address) {
     thread_local char text[16];
     std::snprintf(text, sizeof(text), "%u.%u.%u.%u", address & 0xff, address >> 8 & 0xff, address >> 16 & 0xff,
                   address >> 24);
     return text;
 }
 
-const Computer* __stdcall ComputerOfName(const char* name) {
+const Computer* ComputerOfName(const char* name) {
     struct Answer {
         std::string name;
         std::vector<std::uint32_t> ips;

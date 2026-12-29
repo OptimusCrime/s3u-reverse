@@ -2,11 +2,9 @@
 
 // WCExcept and WCIterExcept, the root classes of Watcom's containers and of
 // their iterators, and what every container template shares
-// (docs/virtual_containers_plan.md). The original inlines their
+// (docs/history/virtual_containers_plan.md). The original inlines their
 // constructors and destructors nearly everywhere.
 
-#include "common/word_size.h"
-#include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 
 #include <type_traits>
@@ -22,10 +20,9 @@ using UnsignedLong = std::conditional_t<sizeof(unsigned long) == 4, unsigned lon
 
 // WCExcept (vtable 0x655438): the base of every container.
 struct WCExcept {
-    S3RE_GAME_HEAP_OPERATORS
 
-    WCExcept() : exceptions(0) { S3RE_ORIGINAL_VTABLE(this, kWCExcept); }
-    virtual ~WCExcept() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCExcept); }  // slot 0: 0x405360
+    WCExcept() : exceptions(0) {}
+    virtual ~WCExcept() noexcept(false) {}  // slot 0: 0x405360
 
     WCExcept(const WCExcept&) = delete;
     WCExcept& operator=(const WCExcept&) = delete;
@@ -35,12 +32,11 @@ struct WCExcept {
 
 // WCIterExcept (vtable 0x656a38): the base of every iterator, laid out alike.
 struct WCIterExcept {
-    S3RE_GAME_HEAP_OPERATORS
 
-    WCIterExcept() : exceptions(0) { S3RE_ORIGINAL_VTABLE(this, kWCIterExcept); }
+    WCIterExcept() : exceptions(0) {}
     // slot 0: 0x4281d0. The derived iterators' destructors are this one
     // (0x499620): they store no vtable of their own.
-    virtual ~WCIterExcept() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCIterExcept); }
+    virtual ~WCIterExcept() noexcept(false) {}
 
     WCIterExcept(const WCIterExcept&) = delete;
     WCIterExcept& operator=(const WCIterExcept&) = delete;
@@ -49,21 +45,9 @@ struct WCIterExcept {
 };
 static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8));
 
-// S3RE_ORIGINAL_VTABLE for the container templates: their constructors and
-// destructors call it, and every instance in the original has a
-// specialization with its own vtable constant (the lists:
-// watcom/value_slist_vtables.h). An instance without one doesn't compile.
-// (In a 64-bit build the objects hold the compiler's vtables: nothing to store.)
-template <typename Container>
-#if S3RE_64BIT()
-void StoreOriginalVtable(Container*) {}
-#else
-void StoreOriginalVtable(Container* self) = delete;
-#endif
-
 // The destructor of an object whose memory belongs to something else (a
 // member that is msvc6::ObjectBytes, a hooked destructor): a direct call,
-// never a virtual one (docs/virtual_classes_plan.md, section 1).
+// never a virtual one (docs/history/virtual_classes_plan.md, section 1).
 template <typename Container>
 void DestroyInPlace(Container* container) {
     // (A ValueVector is only the bytes of a vector: DestroyVectorOf, watcom/vector_lifetime.h.)

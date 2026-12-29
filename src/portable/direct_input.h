@@ -8,7 +8,7 @@
 namespace s3re::portable {
 
 // A framework::DirectInputCreateFn.
-std::int32_t __stdcall CreateMouseInput(void* program, std::uint32_t version, game::framework::DirectInput** result,
-                                        void* outer);
+std::int32_t CreateMouseInput(void* program, std::uint32_t version, game::framework::DirectInput** result,
+                              void* outer);
 
 }  // namespace s3re::portable

@@ -5,7 +5,7 @@
   same bytes (the files are in normal form);
 - binary (version 1-3) -> version 4 text -> parsed again: header and every
   command byte identical; with --binary DIR also for the .bin recordings in
-  DIR (e.g. the main checkout's build/x86/bin/Debug/recordings/), and the
+  DIR (e.g. the main checkout's recordings/), and the
   converted file must equal the one in recordings/ of the same name;
 - random recordings round-trip; CRLF line endings and comments are read;
 - malformed text is rejected (the same cases as the DLL's

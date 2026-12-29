@@ -23,12 +23,10 @@
 //   82 bytes. Real chunk names are letters, so a valid PNG never gets there.
 // png_set_error_fn (0x005a9fe0): (png_ptr, error_ptr, error_fn, warning_fn).
 
-#include "common/word_size.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "hooks.h"
-#include "test/difftest.h"
+#include "registration.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
@@ -47,7 +45,6 @@ namespace {
 constexpr std::size_t kMessageCopy = 64;              // bytes of the message png_format_buffer copies
 constexpr std::size_t kChunkMessageBytes = 18 + 64;   // what png_format_buffer can write (the original has 0x50)
 
-
 // libpng's isnonalpha(): not a letter, by the 1.0.2 definition (41..122
 // without 91..96).
 bool IsNonAlpha(std::uint8_t c) {
@@ -59,13 +56,9 @@ void RaiseError(PngStruct* png, const char* message) {
     if (png->error_fn != nullptr) {
         png->error_fn(png, message);
     }
-    S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&g_crtStderr, game::texts::kPngErrorFormat,
-                                                                            message);
-#if S3RE_64BIT()
+    msvc6::HostCrt_Fprintf(&g_crtStderr, game::texts::kPngErrorFormat,
+                                                message);
     longjmp(png->jmpbuf, 1);
-#else
-    S3RE_CALL(calls::kLongjmp, msvc6::Crt_longjmp)(png->jmpbuf, 1);
-#endif
 }
 
 // png_warning's body (0x5a9e64..).
@@ -75,44 +68,41 @@ void RaiseWarning(PngStruct* png, const char* message) {
         return;
     }
     if (png != nullptr) {
-        S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(
+        msvc6::HostCrt_Fprintf(
             &g_crtStderr, game::texts::kPngWarningFormat, message);
     }
 }
 
 }  // namespace
 
+void png_error(PngStruct* png, const char* message);
+void png_warning(PngStruct* png, const char* message);
+void png_format_buffer(PngStruct* png, char* buffer, const char* message);
+void png_chunk_error(PngStruct* png, const char* message);
+void png_chunk_warning(PngStruct* png, const char* message);
+void png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
 
-void __cdecl png_error(PngStruct* png, const char* message);
-void __cdecl png_warning(PngStruct* png, const char* message);
-void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message);
-void __cdecl png_chunk_error(PngStruct* png, const char* message);
-void __cdecl png_chunk_warning(PngStruct* png, const char* message);
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
-
-S3RE_HOOK(0x005a9e20, png_error, decltype(&png_error), Original_png_error, png_error);
-S3RE_HOOK(0x005a9e60, png_warning, decltype(&png_warning), Original_png_warning, png_warning);
-using PngFormatBufferFn = decltype(&png_format_buffer);
-S3RE_HOOK(0x005a9ef0, png_format_buffer, PngFormatBufferFn, Original_png_format_buffer, png_format_buffer);
-S3RE_HOOK(0x005a9ea0, png_chunk_error, decltype(&png_chunk_error), Original_png_chunk_error, png_chunk_error);
-S3RE_HOOK(0x005a9f80, png_chunk_warning, decltype(&png_chunk_warning), Original_png_chunk_warning, png_chunk_warning);
-using PngSetErrorFn = decltype(&png_set_error_fn);
-S3RE_HOOK(0x005a9fe0, png_set_error_fn, PngSetErrorFn, Original_png_set_error_fn, png_set_error_fn);
+S3RE_FUNCTION(0x005a9e20, png_error);
+S3RE_FUNCTION(0x005a9e60, png_warning);
+S3RE_FUNCTION(0x005a9ef0, png_format_buffer);
+S3RE_FUNCTION(0x005a9ea0, png_chunk_error);
+S3RE_FUNCTION(0x005a9f80, png_chunk_warning);
+S3RE_FUNCTION(0x005a9fe0, png_set_error_fn);
 
 // Purpose: libpng's fatal error: reports the message and jumps back to the
 // decoder's setjmp (PaintLib's handler throws a CTextException first).
-void __cdecl png_error(PngStruct* png, const char* message) {
+void png_error(PngStruct* png, const char* message) {
     RaiseError(png, message);
 }
 
 // Purpose: libpng's non-fatal warning (PaintLib ignores them).
-void __cdecl png_warning(PngStruct* png, const char* message) {
+void png_warning(PngStruct* png, const char* message) {
     RaiseWarning(png, message);
 }
 
 // Purpose: Builds "<chunk name>: <message>" for the chunk error and warning
 // messages.
-void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message) {
+void png_format_buffer(PngStruct* png, char* buffer, const char* message) {
     std::size_t out = 0;
     for (std::size_t in = 0; in < 4; ++in) {
         const std::uint8_t c = png->chunk_name[in];
@@ -131,163 +121,30 @@ void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message
     }
     buffer[out++] = ':';
     buffer[out++] = ' ';
-#if S3RE_64BIT()
     std::strncpy(buffer + out, message, kMessageCopy);  // (zeros after a shorter message)
-#else
-    // Deliberately reproduced: always 64 bytes, also past a shorter message.
-    std::memcpy(buffer + out, message, kMessageCopy);
-#endif
     buffer[out + kMessageCopy - 1] = '\0';
 }
 
 // Purpose: A fatal error about the current chunk.
-void __cdecl png_chunk_error(PngStruct* png, const char* message) {
+void png_chunk_error(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
-    S3RE_CALL(calls::kPngFormatBuffer, png_format_buffer)(png, buffer, message);
+    png_format_buffer(png, buffer, message);
     RaiseError(png, buffer);
 }
 
 // Purpose: A warning about the current chunk.
-void __cdecl png_chunk_warning(PngStruct* png, const char* message) {
+void png_chunk_warning(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
-    S3RE_CALL(calls::kPngFormatBuffer, png_format_buffer)(png, buffer, message);
+    png_format_buffer(png, buffer, message);
     RaiseWarning(png, buffer);
 }
 
 // Purpose: Installs the decoder's own error and warning handlers (PaintLib's
 // CPNGDecoder does).
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn) {
+void png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn) {
     png->error_ptr = errorPtr;
     png->error_fn = errorFn;
     png->warning_fn = warningFn;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-//
-// The handlers are test callbacks: the error callback records the message
-// and throws (as PaintLib's does), so the default handler's longjmp is not
-// reached in-process (the emulator spec covers it, with longjmp probed).
-
-namespace {
-
-struct ErrorThrown {};
-
-std::vector<std::string>* g_messages = nullptr;
-
-void __cdecl RecordAndThrow(PngStruct* /*png*/, const char* message) {
-    g_messages->emplace_back(message);
-    throw ErrorThrown{};
-}
-
-void __cdecl RecordWarning(PngStruct* /*png*/, const char* message) {
-    g_messages->emplace_back(message);
-}
-
-struct ErrorFunctions {
-    PngMessageFn error;
-    PngMessageFn warning;
-    PngFormatBufferFn format;
-    PngMessageFn chunkError;
-    PngMessageFn chunkWarning;
-    PngSetErrorFn setErrorFn;
-};
-
-// Runs one function on a png_struct and returns the messages it reported.
-std::vector<std::string> RunOne(const ErrorFunctions& f, int op, PngStruct& png, char* buffer,
-                                const char* message, std::uint32_t errorPtr) {
-    std::vector<std::string> messages;
-    g_messages = &messages;
-    try {
-        switch (op) {
-            case 0: f.error(&png, message); break;
-            case 1: f.warning(&png, message); break;
-            case 2: f.format(&png, buffer, message); break;
-            case 3: f.chunkError(&png, message); break;
-            case 4: f.chunkWarning(&png, message); break;
-            default:
-                f.setErrorFn(&png, reinterpret_cast<void*>(static_cast<std::uintptr_t>(errorPtr)),
-                             &RecordAndThrow, &RecordWarning);
-                break;
-        }
-    } catch (const ErrorThrown&) {
-        messages.emplace_back("<thrown>");
-    }
-    g_messages = nullptr;
-    return messages;
-}
-
-void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int cases) {
-    const ErrorFunctions original{Original_png_error, Original_png_warning, Original_png_format_buffer,
-                                  Original_png_chunk_error, Original_png_chunk_warning,
-                                  Original_png_set_error_fn};
-    static const std::uint8_t kNameBytes[] = {'I', 'H', 'D', 'R', 'z', 'a', 'Z', 'A', ')', '(', '[', '`',
-                                              '{', 'z' + 1, 0, 0xff, 0x80, 'a' - 1, 'Z' + 1, 'p'};
-    for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(6));
-        PngStruct a{};
-        ctx.rng().Fill(&a, sizeof(a));
-        for (int k = 0; k < 4; ++k) {
-            a.chunk_name[k] = ctx.rng().Chance(1, 2) ? kNameBytes[ctx.rng().Below(sizeof(kNameBytes))]
-                                                     : static_cast<std::uint8_t>(ctx.rng().Next32());
-        }
-        if (op == 4) {
-            // The original's buffer is 80 bytes, two short: four non-letters
-            // overwrite its return address (see the file comment).
-            a.chunk_name[ctx.rng().Below(4)] = 'a' + static_cast<std::uint8_t>(ctx.rng().Below(26));
-        }
-        a.error_fn = &RecordAndThrow;
-        // No warning handler: the default prints to the game's stderr (nowhere).
-        a.warning_fn = ctx.rng().Chance(1, 2) ? &RecordWarning : nullptr;
-        PngStruct b = a;
-        char text[100];
-        ctx.rng().Fill(text, sizeof(text));
-        text[ctx.rng().Below(80)] = '\0';
-        const char* message = ctx.rng().Chance(1, 8) && op == 2 ? nullptr : text;
-        char bufferA[120], bufferB[120];
-        ctx.rng().Fill(bufferA, sizeof(bufferA));
-        std::memcpy(bufferB, bufferA, sizeof(bufferA));
-        const std::uint32_t errorPtr = ctx.rng().Next32();
-        const auto ma = RunOne(original, op, a, bufferA, message, errorPtr);
-        const auto mb = RunOne(candidate, op, b, bufferB, message, errorPtr);
-        bool same = S3RE_EXPECT(ma == mb);
-        same &= S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
-        same &= S3RE_EXPECT_MEM_EQ(bufferA, bufferB, sizeof(bufferA));
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, op %d", i, op);
-            return;
-        }
-    }
-}
-
-// Wrong: treats '[' (91) as a letter.
-void __cdecl WrongFormatBuffer(PngStruct* png, char* buffer, const char* message) {
-    png_format_buffer(png, buffer, message);
-    for (int k = 0; k < 4; ++k) {
-        if (png->chunk_name[k] == '[') {
-            buffer[0] ^= 1;  // the output differs whenever '[' is in the name
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(PngError_MatchOriginal) {
-    CompareErrors(ctx, {&png_error, &png_warning, &png_format_buffer, &png_chunk_error, &png_chunk_warning,
-                        &png_set_error_fn},
-                  4000);
-}
-
-S3RE_TEST(PngError_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareErrors(probe, {&png_error, &png_warning, &WrongFormatBuffer, &png_chunk_error, &png_chunk_warning,
-                          &png_set_error_fn},
-                  4000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::thirdparty

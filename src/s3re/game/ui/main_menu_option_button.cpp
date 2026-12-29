@@ -4,7 +4,7 @@
 //   Unknown_sub_475640; our name): (sender) ret 4, thiscall, the button's
 //   functor (re/ui_classes.md "button +0x318"). GameConfig::SetByte189
 //   0x414040 (g_config) = CButton::IsChecked 0x41a9a0 of the button; then
-//   by the new value (GetMemberByte189 0x414030):
+//   by the new value (GameConfig::GetByte189 0x414030):
 //   - set: message text 0x90172, label text 0x90170;
 //   - clear: message text 0x90173, label text 0x90171.
 //   Each text comes from CGraphicsData::TextAddress 0x5faaa0 ([this+0xc4];
@@ -17,9 +17,6 @@
 //   (&message, 1)), the label to CTextButton::SetText 0x41b810 of the
 //   button; each string then erase(0, npos) 0x407b10 and _Tidy(true).
 //   EAX: the last _Tidy's.
-// The allocator bytes of the strings are two uninitialized stack bytes in
-// the original (0 in ours); they never leave the function
-// (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 // Unwinding: none of the string callees throws (S3.EXE's operator new
 // returns null); an exception from ShowMessageBox or SetText would leave
 // the current string to the original's unwinding (~string), ours too
@@ -33,48 +30,20 @@
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/game_config_fields.cpp
-void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
-// framework/folded_getters.cpp
-// framework/game_config_fields.cpp
-void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
-// graphics/graphics_helpers.cpp
-// ui/menu_thread_members.cpp
-// ui/ui_dialog_setters.cpp
-std::uint8_t __fastcall CButton_IsChecked(CButton* self, void*);
-// ui/ui_text_button_text.cpp
-std::uint32_t __fastcall CTextButton_SetText(ui::CTextButton* self, void*, const msvc6::String* text);
 
 namespace {
 
 using msvc6::String;
-
-constexpr std::uintptr_t kIsChecked = 0x0041a9a0;       // CButton::IsChecked
-constexpr std::uintptr_t kSetByte189 = 0x00414040;      // GameConfig::SetByte189
-constexpr std::uintptr_t kGetByte189 = 0x00414030;      // GetMemberByte189
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
-constexpr std::uintptr_t kSetText = 0x0041b810;         // CTextButton::SetText
 
 constexpr std::uint32_t kTextMessageSet = 0x90172;  // raw-ok: a text id
 constexpr std::uint32_t kTextLabelSet = 0x90170;  // raw-ok: a text id
@@ -89,32 +58,21 @@ enum class Build { Assign, Construct };
 // target = string(text) through two temporaries (the original's inlined
 // string(const char*) and copy), target empty for a null text.
 void SetFromText(String* target, const char* text, Build build) {
-    const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
-    target->allocator = allocator;
     target->Tidy(0);
     if (text == nullptr) {
         return;
     }
     String first;
     if (build == Build::Assign) {
-        first.allocator = allocator;
         first.Tidy(0);
-        first.AssignChars(text,
-                                                           static_cast<std::uint32_t>(std::strlen(text)));
+        first = text;
     } else {
-        first.FromText(text, &allocator);
+        first.FromText(text);
     }
     String second;
     const String* copy =
-        second.FromSubstr(&first, 0, kWhole, &allocator);
-    target->AssignSubstr(copy, 0, g_stringNpos.get());
-    second.Tidy(1);
-    first.Tidy(1);
-}
-
-void Free(String* s) {
-    s->Erase(0, g_stringNpos.get());
-    s->Tidy(1);
+        second.FromSubstr(&first, 0, kWhole);
+    *target = *copy;
 }
 
 const char* Text(const CMainMenu* menu, std::uint32_t id) {
@@ -126,127 +84,9 @@ const char* Text(const CMainMenu* menu, std::uint32_t id) {
 // Purpose: Toggles a configuration option (GameConfig byte +0x189) from a
 // main menu check button and tells the player about it in a message box,
 // relabelling the button.
-void __fastcall CMainMenu_OnOptionButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
-    CMainMenu* const menu = self;
-    ui::CTextButton* button = &self->option_button;
-    GameConfig* config = &g_config.get();
-    config->SetByte189(
-        button->IsChecked());
-    const bool set = config->GetByte189() != 0;
-    String message;
-    SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
-                set ? Build::Assign : Build::Construct);
-    S3RE_TRY {
-        (menu->draw_thread)
-            ->ShowMessageBox(&message,
-                             kMessageBoxOk);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            message.Destroy();
-        }
-    } S3RE_END;
-    Free(&message);
-    String label;
-    SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
-    S3RE_TRY {
-        button->SetText(&label);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            label.Destroy();
-        }
-    } S3RE_END;
-    Free(&label);
-}
-
-using OnOptionButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
-S3RE_HOOK(0x00475640, CMainMenu_OnOptionButton,decltype(&CMainMenu_OnOptionButton), Original_CMainMenu_OnOptionButton,
-          CMainMenu_OnOptionButton);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the menu in the scene; recording stubs for
-// IsChecked / GetMemberByte189 (random), SetByte189, TextAddress (a random
-// text in the scene, empty or not, or null), ShowMessageBox and SetText
-// (which log the string's characters). The string functions are the real
-// ones over the scene's heap. Compared: EAX, the scene, the heap and all
-// calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kTexts = 0x100;
-constexpr std::size_t kTextSlot = 0x80;
-
-std::uint32_t LogString(const std::uint32_t* args) {
-    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0]));
-    scene::Log({0x5751u, s->len, scene::Norm(scene::Address(s->ptr))});
-    for (std::uint32_t i = 0; s->ptr != nullptr && i <= s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
-    }
-    return scene::Current().rng.Next32();
-}
-
-void Compare(test::Context& ctx, OnOptionButtonFn ours, int cases) {
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        for (int t = 0; t < 4; ++t) {
-            const std::size_t at = kTexts + kTextSlot * static_cast<std::size_t>(t);
-            const std::uint32_t length = fill.Chance(1, 5) ? 0 : 1 + fill.Below(kTextSlot - 2);
-            for (std::uint32_t k = 0; k < length; ++k) {
-                s[at + k] = static_cast<std::uint8_t>(0x20 + fill.Below(0x5f));
-            }
-            s[at + length] = 0;
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        auto run = [&](OnOptionButtonFn f) {
-            test::CalleeStubs stubs;
-            auto byte = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 2) ? 0x501u : 0x500u;
-            };
-            auto text = [](game::CGameData* world, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                test::Rng& rng = scene::Current().rng;
-                if (rng.Chance(1, 6)) {
-                    return 0;
-                }
-                return scene::Address(world) + static_cast<std::uint32_t>(kTexts + kTextSlot * rng.Below(4));
-            };
-            auto log = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
-                return LogString(args);
-            };
-            // (a clean bool: the original passes the whole EAX on, SetByte189 stores the low byte)
-            stubs.Install<0, kIsChecked>([](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
-                return scene::Current().rng.Chance(1, 2) ? 1 : 0;
-            });
-            stubs.Install<1, kSetByte189>();
-            stubs.Install<0, kGetByte189>(byte);
-            stubs.Install<2, kTextAddress>(text);
-            stubs.Install<2, kShowMessageBox>(log);
-            stubs.Install<1, kSetText>(log);
-            return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
-        };
-        const scene::Result a = run(test::AnyFunction(Original_CMainMenu_OnOptionButton));
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnOptionButton", i)) {
-            break;
-        }
-    }
-}
-
-// Wrong: the set branch's label text for both values.
-std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintptr_t) {
-    CMainMenu* const menu = self;
-    ui::CTextButton* button = &self->option_button;
+void CMainMenu::OnOptionButton(ui::CScreenElement*/*sender*/) {
+    CMainMenu* const menu = this;
+    ui::CTextButton* button = &option_button;
     GameConfig* config = &g_config.get();
     config->SetByte189(
         button->IsChecked());
@@ -255,27 +95,13 @@ std::uint32_t __fastcall WrongOnOptionButton(CMainMenu* self, void*, std::uintpt
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
     (menu->draw_thread)
-        ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)),
+        ->ShowMessageBox(&message,
                          kMessageBoxOk);
-    Free(&message);
     String label;
-    SetFromText(&label, Text(menu, kTextLabelSet), Build::Construct);
-    S3RE_CALL(kSetText, CTextButton_SetText)(button, nullptr, &label);
-    Free(&label);
-    return 0;
+    SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
+    button->SetText(&label);
 }
 
-}  // namespace
-
-S3RE_TEST(MainMenuOption_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CMainMenu_OnOptionButton), 1500);
-}
-
-S3RE_TEST(MainMenuOption_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnOptionButton, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00475640, CMainMenu::OnOptionButton);
 
 }  // namespace s3re::game

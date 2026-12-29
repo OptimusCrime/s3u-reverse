@@ -60,13 +60,9 @@
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -76,29 +72,24 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
-                                                      s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
-void __fastcall Lobby_CPlayerProtocol_Destroy(lobby_protocol::PlayerProtocol* self, void*);  // game/net/protocol_lifetime.cpp
-void __fastcall Lobby_CLobbyProtocol_Destroy(lobby_protocol::LobbyProtocol* self, void*);    // game/net/protocol_lifetime.cpp
-void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
+void Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
-void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
+void Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
-                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self, void*,
-                                                         std::int32_t index,
-                                                         const ::s3re::game::lobby_protocol::PlayerIndex* value);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self,
+                                                std::uint32_t n);  // watcom/protocol_vectors.cpp
+std::uint32_t LobbyPlayerIndexVector_InsertAt(::s3re::watcom::VectorBase* self,
+                                              std::int32_t index,
+                                              const ::s3re::game::lobby_protocol::PlayerIndex* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t LobbyPlayerIndexVector_BareResize(VectorBase* self, std::uint32_t n);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -112,27 +103,8 @@ using lobby_protocol::LobbyProtocol;
 
 using lobby_protocol::PlayerProtocol;
 
-S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerProtocolDestroy = S3RE_CODE(0x00604120, Lobby_CPlayerProtocol_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kLobbyProtocolDestroy = S3RE_CODE(0x00606ef0, Lobby_CLobbyProtocol_Destroy);
-constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;
-constexpr std::uintptr_t kPlayerIndexCopy = 0x00606630;
-constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;
-constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;
-constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;
-constexpr std::uintptr_t kMessageBlockAssign = 0x00601510;
-constexpr std::uintptr_t kMemoryBlockCopy = 0x00600e40;
-constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;
-constexpr std::uintptr_t kSkipListInsert = 0x0060bbe0;
-constexpr std::uintptr_t kHasPlayer = 0x00608ee0;
-constexpr std::uintptr_t kPlayerIndexInsertAt = 0x0060a9d0;
-constexpr std::uintptr_t kPlayerIndexOpen = 0x00606970;  // CPlayerIndex: open the player's protocol (a, b, c)
-constexpr std::uintptr_t kPlayerIndexAnswer = 0x00606a10;  // CPlayerIndex: answer the player (a, b, c, d, e)
 constexpr std::uint32_t kAnswerArg4 = 0;
 constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
-
-constexpr std::uint32_t kDeleteFlag = 1;
 
 // The index vector's find (slot 3).
 std::uint32_t FindIndex(PlayerIndexVector* index, const PlayerIndex* entry, std::uint32_t start,
@@ -145,17 +117,15 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at);
 // The entry of a key as GetPlayer finds it (an unknown key: position -1,
 // checked; an empty index first gets an entry).
 PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
-    msvc6::ObjectBytes<PlayerIndex> probe;
-    probe->Construct(key);
+    lobby_protocol::PlayerIndex probe(key);
     std::int32_t at = 0;
     std::int32_t position = -1;
-    if (players->length != 0 && FindIndex(players, probe.get(), 1, &at) != 0) {
+    if (players->length != 0 && FindIndex(players, &probe, 1, &at) != 0) {
         position = at;
     }
-    probe->Destroy();
     const std::uint32_t checked = watcom::CheckedIndex(
         players->Plain(), position,
-        [&] { return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), nullptr, 1); });
+        [&] { return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), 1); });
     return EntryAt(players, checked);
 }
 
@@ -165,109 +135,43 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at) {
 
 }  // namespace
 
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* edx, std::uint32_t flags);
-s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t flags);
-s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
-lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
-void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void* edx, const std::uint32_t* key,
-                                                       s3re::game::framework::CLMMessageBlock* value);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
-void __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
-void __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
+std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
+                                            s3re::game::framework::CLMMessageBlock* value);
+s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result);
 
-using DeletingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, s3re::game::framework::CLMMessageBlock* b);
-using BlockValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
-using GenericValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
-
-S3RE_HOOK(0x00600e20, Lobby_CMemoryBlock_ScalarDeletingDestructor, decltype(&Lobby_CMemoryBlock_ScalarDeletingDestructor),
-          Original_Lobby_CMemoryBlock_ScalarDeletingDestructor, Lobby_CMemoryBlock_ScalarDeletingDestructor);
-S3RE_HOOK(0x00603f00, Lobby_CPlayerProtocol_ScalarDeletingDestructor, decltype(&Lobby_CPlayerProtocol_ScalarDeletingDestructor),
-          Original_Lobby_CPlayerProtocol_ScalarDeletingDestructor, Lobby_CPlayerProtocol_ScalarDeletingDestructor);
-S3RE_HOOK(0x00606ed0, Lobby_CLobbyProtocol_ScalarDeletingDestructor, decltype(&Lobby_CLobbyProtocol_ScalarDeletingDestructor),
-          Original_Lobby_CLobbyProtocol_ScalarDeletingDestructor, Lobby_CLobbyProtocol_ScalarDeletingDestructor);
-S3RE_HOOK(0x00608ee0, Lobby_CLobbyProtocol_HasPlayer, decltype(&Lobby_CLobbyProtocol_HasPlayer), Original_Lobby_CLobbyProtocol_HasPlayer,
-          Lobby_CLobbyProtocol_HasPlayer);
-S3RE_HOOK(0x00608f80, Lobby_CLobbyProtocol_GetPlayerKeyAt, decltype(&Lobby_CLobbyProtocol_GetPlayerKeyAt), Original_Lobby_CLobbyProtocol_GetPlayerKeyAt,
-          Lobby_CLobbyProtocol_GetPlayerKeyAt);
-S3RE_HOOK(0x00609010, Lobby_CLobbyProtocol_GetPlayer, decltype(&Lobby_CLobbyProtocol_GetPlayer), Original_Lobby_CLobbyProtocol_GetPlayer,
-          Lobby_CLobbyProtocol_GetPlayer);
-S3RE_HOOK(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer,decltype(&Lobby_CLobbyProtocol_OpenPlayer), Original_Lobby_CLobbyProtocol_OpenPlayer,
-          Lobby_CLobbyProtocol_OpenPlayer);
-S3RE_HOOK(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer,decltype(&Lobby_CLobbyProtocol_AnswerPlayer), Original_Lobby_CLobbyProtocol_AnswerPlayer,
-          Lobby_CLobbyProtocol_AnswerPlayer);
-S3RE_HOOK(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo,decltype(&Lobby_CPlayerProtocol_AcknowledgeUpTo), Original_Lobby_CPlayerProtocol_AcknowledgeUpTo,
-          Lobby_CPlayerProtocol_AcknowledgeUpTo);
-S3RE_HOOK(0x00609b10, Lobby_MessageBlockDict_Insert, decltype(&Lobby_MessageBlockDict_Insert), Original_Lobby_MessageBlockDict_Insert,
-          Lobby_MessageBlockDict_Insert);
-S3RE_HOOK(0x0060acf0, Lobby_MessageBlockIterator_Value, decltype(&Lobby_MessageBlockIterator_Value), Original_Lobby_MessageBlockIterator_Value,
-          Lobby_MessageBlockIterator_Value);
-S3RE_HOOK(0x0060abf0, Lobby_AssignTemporaryMessageBlock, decltype(&Lobby_AssignTemporaryMessageBlock), Original_Lobby_AssignTemporaryMessageBlock,
-          Lobby_AssignTemporaryMessageBlock);
-S3RE_HOOK(0x0060ac70, Lobby_AssignTemporaryGeneric, decltype(&Lobby_AssignTemporaryGeneric), Original_Lobby_AssignTemporaryGeneric,
-          Lobby_AssignTemporaryGeneric);
-
-// Purpose: The deleting destructor of a lobby memory block.
-s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t flags) {
-    self->Destroy();
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: The deleting destructor of a player's lobby protocol state.
-s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* /*edx*/,
-                                                                       std::uint32_t flags) {
-    S3RE_CALL(kPlayerProtocolDestroy, Lobby_CPlayerProtocol_Destroy)(self, nullptr);
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
-// Purpose: The deleting destructor of the lobby protocol.
-s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* /*edx*/,
-                                                                      std::uint32_t flags) {
-    S3RE_CALL(kLobbyProtocolDestroy, Lobby_CLobbyProtocol_Destroy)(self, nullptr);
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
+S3RE_METHOD(0x00608ee0, lobby_protocol::LobbyProtocol::HasPlayer);
+S3RE_METHOD(0x00608f80, lobby_protocol::LobbyProtocol::GetPlayerKeyAt);
+S3RE_METHOD(0x00609010, lobby_protocol::LobbyProtocol::GetPlayer);
+S3RE_METHOD(0x00608a80, lobby_protocol::LobbyProtocol::OpenPlayer);
+S3RE_METHOD(0x00608c90, lobby_protocol::LobbyProtocol::AnswerPlayer);
+S3RE_METHOD(0x00605d90, lobby_protocol::PlayerProtocol::AcknowledgeUpTo);
+S3RE_FUNCTION(0x00609b10, Lobby_MessageBlockDict_Insert);
+S3RE_FUNCTION(0x0060acf0, Lobby_MessageBlockIterator_Value);
 
 // Purpose: Whether the lobby protocol has a player with this key.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    PlayerIndexVector* const index = &self->players;
-    msvc6::ObjectBytes<PlayerIndex> probe;
-    probe->Construct(key);
+std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
+    PlayerIndexVector* const index = &players;
+    lobby_protocol::PlayerIndex probe(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
-    const bool found = index->length != 0 && FindIndex(index, probe.get(), 0, &at) != 0;
-    probe->Destroy();
+    const bool found = index->length != 0 && FindIndex(index, &probe, 0, &at) != 0;
     return found ? 1 : 0;
 }
 
 // Purpose: The key of the player at a position of the lobby protocol's
 // index (positions outside are clamped).
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
-    PlayerIndexVector* const players = &self->players;
+s3re::game::lobby::SocketAddress* lobby_protocol::LobbyProtocol::GetPlayerKeyAt(std::uint32_t index) {
+    PlayerIndexVector* const players = &this->players;
     const std::uint32_t at = watcom::CheckedIndex(players->Plain(), static_cast<std::int32_t>(index), [&] {
-        return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-            players->Plain(), nullptr, 1);
+        return watcom::LobbyPlayerIndexVector_BareResize(
+            players->Plain(), 1);
     });
     return EntryAt(players, at)->key;
 }
 
 // Purpose: The protocol state of the player with this key (an unknown key
 // gives the first entry's; an empty index first gets an entry).
-lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    return FindEntry(&self->players, key)->protocol;
+lobby_protocol::PlayerProtocol* lobby_protocol::LobbyProtocol::GetPlayer(s3re::game::lobby::SocketAddress* key) {
+    return FindEntry(&players, key)->protocol;
 }
 
 namespace {
@@ -276,11 +180,9 @@ namespace {
 PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAddress* key) {
     PlayerIndexVector* const players = &self->players;
     if ((self->HasPlayer(key) & 0xFF) == 0) {
-        msvc6::ObjectBytes<PlayerIndex> entry;
-        entry->Construct(key);
-        S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-            players->Plain(), nullptr, players->length, entry.get());
-        entry->Destroy();
+        lobby_protocol::PlayerIndex entry(key);
+        watcom::LobbyPlayerIndexVector_InsertAt(
+            players->Plain(), players->length, &entry);
     }
     return FindEntry(players, key);
 }
@@ -289,26 +191,26 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
 
 // Purpose: Opens the protocol of the player with this key, adding the
 // player to the index first when it is new.
-void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    const LobbyProtocol* const lobby = self;
-    PlayerIndex* const entry = AddOrFindEntry(self, key);
-    S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->listener, lobby->localAddress,
-                                                         lobby->unk44);
+void lobby_protocol::LobbyProtocol::OpenPlayer(s3re::game::lobby::SocketAddress* key) {
+    const LobbyProtocol* const lobby = this;
+    PlayerIndex* const entry = AddOrFindEntry(this, key);
+    Lobby_CPlayerIndex_Open(entry, lobby->listener, lobby->localAddress,
+                            lobby->unk44);
 }
 
 // Purpose: Answers the connection request of the player with this key
 // (probably), adding the player to the index first when it is new.
-void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    const LobbyProtocol* const lobby = self;
-    PlayerIndex* const entry = AddOrFindEntry(self, key);
-    S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(
-        entry, nullptr, lobby->listener, lobby->localAddress, lobby->unk44, kAnswerArg4, kAnswerArg5);
+void lobby_protocol::LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
+    const LobbyProtocol* const lobby = this;
+    PlayerIndex* const entry = AddOrFindEntry(this, key);
+    Lobby_CPlayerIndex_Answer(
+        entry, lobby->listener, lobby->localAddress, lobby->unk44, kAnswerArg4, kAnswerArg5);
 }
 
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave
 // the front of the list of ids waiting for one.
-void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* /*edx*/, std::uint32_t value) {
-    PlayerProtocol* const player = self;
+void lobby_protocol::PlayerProtocol::AcknowledgeUpTo(std::uint32_t value) {
+    PlayerProtocol* const player = this;
     if (value < player->acknowledged) {
         return;
     }
@@ -339,8 +241,8 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
 
 // Purpose: Inserts a message block under a key into one of the protocol's
 // skip-list dictionaries; whether it was inserted.
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void* /*edx*/, const std::uint32_t* key,
-                                                       s3re::game::framework::CLMMessageBlock* value) {
+std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
+                                            s3re::game::framework::CLMMessageBlock* value) {
     lobby_protocol::MessageBlockPair element;
     element.key = *key;
     element.value->Copy(value);
@@ -351,282 +253,14 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBl
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
+s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result) {
     if (self->current == nullptr) {
-        msvc6::ObjectBytes<framework::CLMMessageBlock> empty;
-        empty->Construct(0, 0);
-        result->Copy(empty.get());
-        empty->Destroy();
+        framework::CLMMessageBlock empty(nullptr, 0);
+        result->Copy(&empty);
     } else {
         result->Copy(watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(self->current)->pair.Value());
     }
     return result;
 }
-
-// Purpose: Assigns a by-value message block's copy to itself and destroys
-// both (a compiler leftover; nothing is kept).
-void __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, msvc6::ObjectBytes<framework::CLMMessageBlock> value) {
-    msvc6::ObjectBytes<framework::CLMMessageBlock> copy;
-    copy->Copy(value.get());
-    copy->Assign(copy.get());
-    copy->Destroy();
-    value->Destroy();
-}
-
-// Purpose: The same for a by-value lobby message (CLMGeneric).
-void __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, msvc6::ObjectBytes<framework::CLMGeneric> value) {
-    msvc6::ObjectBytes<framework::CLMGeneric> copy;
-    msvc6::ConstructKeepingVtableWordOnThrow(copy.get(), [&] { ::new (copy.get()) framework::CLMGeneric(*value); });
-    copy->block->Assign(copy->block.get());
-    copy->Destroy();
-    value->Destroy();
-}
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the object at scene 0x100 (its vectors' vtables the
-// scene's fake thiscall one: slot 1 and the find, slot 3, recorded; the find
-// returns a random result and writes a random position), vector blocks at
-// 0x800 (index entries with null +8 or the fake vtable). The callees the
-// functions pass objects to are recording stubs (the destructors, copies,
-// base_insert); the CPlayerIndex constructor / destructor and the resizes
-// run (ours). Compared: EAX, the scene, the heap and all calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kSelf = 0x100;
-constexpr std::size_t kBlock = 0x800;
-constexpr std::size_t kOther = 0x600;
-
-struct Op {
-    const char* name;
-    std::uintptr_t original;
-    std::uintptr_t ours;
-    int kind;  // 0 deleting destructor, 1 one argument, 2 two arguments, 3 block by value, 4 generic by value,
-               // 5 acknowledge
-    std::uint32_t eaxMask;
-};
-
-template <typename Fn>
-std::uintptr_t Raw(Fn fn) {
-    return test::AnyFunction(fn).address();
-}
-
-// Wrong versions: GetPlayer passes 0 as the find's start; the
-// acknowledgement keeps the old value when the list empties.
-std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, lobby::SocketAddress* key) {
-    PlayerIndexVector* const players = &self->players;
-    msvc6::ObjectBytes<PlayerIndex> probe;
-    probe->Construct(key);
-    std::int32_t at = 0;
-    std::int32_t position = -1;
-    if (players->length != 0 && FindIndex(players, probe.get(), 0, &at) != 0) {
-        position = at;
-    }
-    probe->Destroy();
-    static_cast<void>(edx);
-    const std::uint32_t checked = watcom::CheckedIndex(
-        players->Plain(), position,
-        [&] { return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), nullptr, 1); });
-    return reinterpret_cast<std::uintptr_t>(EntryAt(players, checked)->protocol);
-}
-
-std::uint32_t __fastcall WrongAcknowledge(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value) {
-    const std::uint32_t old = self->acknowledged;
-    Lobby_CPlayerProtocol_AcknowledgeUpTo(self, edx, value);
-    self->acknowledged = old;
-    return 0;
-}
-
-std::vector<Op> Ops(bool wrong) {
-    return {
-        {"MemoryBlockDelete", Raw(Original_Lobby_CMemoryBlock_ScalarDeletingDestructor),
-         Raw(&Lobby_CMemoryBlock_ScalarDeletingDestructor), 0, 0xFFFFFFFFu},
-        {"PlayerProtocolDelete", Raw(Original_Lobby_CPlayerProtocol_ScalarDeletingDestructor),
-         Raw(&Lobby_CPlayerProtocol_ScalarDeletingDestructor), 0, 0xFFFFFFFFu},
-        {"LobbyProtocolDelete", Raw(Original_Lobby_CLobbyProtocol_ScalarDeletingDestructor),
-         Raw(&Lobby_CLobbyProtocol_ScalarDeletingDestructor), 0, 0xFFFFFFFFu},
-        {"HasPlayer", Raw(Original_Lobby_CLobbyProtocol_HasPlayer), Raw(&Lobby_CLobbyProtocol_HasPlayer), 1, 0xFFu},
-        {"GetPlayerKeyAt", Raw(Original_Lobby_CLobbyProtocol_GetPlayerKeyAt),
-         Raw(&Lobby_CLobbyProtocol_GetPlayerKeyAt), 1, 0xFFFFFFFFu},
-        {"GetPlayer", Raw(Original_Lobby_CLobbyProtocol_GetPlayer),
-         wrong ? Raw(&WrongGetPlayer) : Raw(&Lobby_CLobbyProtocol_GetPlayer), 1, 0xFFFFFFFFu},
-        {"OpenPlayer", Raw(Original_Lobby_CLobbyProtocol_OpenPlayer), Raw(&Lobby_CLobbyProtocol_OpenPlayer), 1,
-         0xFFFFFFFFu},
-        {"AnswerPlayer", Raw(Original_Lobby_CLobbyProtocol_AnswerPlayer), Raw(&Lobby_CLobbyProtocol_AnswerPlayer), 1,
-         0xFFFFFFFFu},
-        {"Acknowledge", Raw(Original_Lobby_CPlayerProtocol_AcknowledgeUpTo),
-         wrong ? Raw(&WrongAcknowledge) : Raw(&Lobby_CPlayerProtocol_AcknowledgeUpTo), 5, 0xFFFFFFFFu},
-        {"DictInsert", Raw(Original_Lobby_MessageBlockDict_Insert), Raw(&Lobby_MessageBlockDict_Insert), 2,
-         0xFFFFFFFFu},
-        {"IteratorValue", Raw(Original_Lobby_MessageBlockIterator_Value), Raw(&Lobby_MessageBlockIterator_Value), 1,
-         0xFFFFFFFFu},
-        {"AssignBlock", Raw(Original_Lobby_AssignTemporaryMessageBlock), Raw(&Lobby_AssignTemporaryMessageBlock), 3,
-         0xFFFFFFFFu},
-        {"AssignGeneric", Raw(Original_Lobby_AssignTemporaryGeneric), Raw(&Lobby_AssignTemporaryGeneric), 4,
-         0xFFFFFFFFu},
-    };
-}
-
-// A vector at `at` with its block at kBlock (entries of `size` bytes whose
-// first dword is the fake vtable and, for index entries, +8 null).
-void RandomVector(test::Rng& rng, std::size_t at, std::uint32_t size, bool plainLengths) {
-    using test::scene::Put32;
-    const std::int32_t capacity = rng.Chance(1, 8) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 6);
-    const std::int32_t room = capacity > 0 && capacity <= 6 ? capacity : 0;
-    Put32(at, test::scene::ThisVtableAddress());
-    Put32(at + 8, test::scene::SceneAt(kBlock));
-    Put32(at + 0xc, static_cast<std::uint32_t>(capacity));
-    Put32(at + 0x10, static_cast<std::uint32_t>(rng.Range(-1, room)));
-    std::uint32_t length = rng.Chance(1, 3) ? 0 : rng.Below(7);
-    if (rng.Chance(1, 10)) {
-        // (a negative last index; its entry offset wraps to the block)
-        length = plainLengths ? rng.Below(7) : 0x80000001u + rng.Below(2);
-    }
-    Put32(at + 0x14, length);
-    for (std::uint32_t k = 0; k < 8 && size == 12; ++k) {
-        Put32(kBlock + k * size, test::scene::ThisVtableAddress());
-        Put32(kBlock + k * size + 8, 0);
-    }
-}
-
-std::uint32_t g_args[3];
-std::uint8_t g_value[0x24];
-
-std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
-    void* const self = test::scene::ScenePtr(kSelf);
-    switch (op.kind) {
-        case 0:
-            return reinterpret_cast<DeletingFn>(fn)(self, nullptr, g_args[0]);
-        case 1:
-        case 5:
-            return reinterpret_cast<This1Fn>(fn)(self, nullptr, g_args[0]);
-        case 2:
-            return reinterpret_cast<This2Fn>(fn)(self, nullptr, g_args[0], test::AnyPointer(g_args[1]));
-        case 3: {
-            msvc6::ObjectBytes<framework::CLMMessageBlock> value;
-            std::memcpy(&value, g_value, sizeof(value));
-            return reinterpret_cast<BlockValueFn>(fn)(self, nullptr, value);
-        }
-        default: {
-            msvc6::ObjectBytes<framework::CLMGeneric> value;
-            std::memcpy(&value, g_value, sizeof(value));
-            return reinterpret_cast<GenericValueFn>(fn)(self, nullptr, value);
-        }
-    }
-}
-
-void Setup(test::Rng& rng, const Op& op) {
-    using test::scene::SceneAt;
-    rng.Fill(g_args, sizeof(g_args));
-    rng.Fill(g_value, sizeof(g_value));
-    if (op.kind == 0) {
-        g_args[0] = rng.Below(4);
-    } else if (op.kind == 5) {
-        RandomVector(rng, kSelf + 0x178, 4, true);
-        // Ascending ids, the value somewhere among them.
-        std::uint32_t id = rng.Below(4);
-        for (std::uint32_t k = 0; k < 8; ++k) {
-            test::scene::Put32(kBlock + 4 * k, id);
-            id += rng.Below(3);
-        }
-        const std::uint32_t acked = rng.Below(16);
-        test::scene::Put32(kSelf + 0x19c, rng.Chance(1, 8) ? rng.Next32() : acked);
-        g_args[0] = rng.Chance(1, 8) ? rng.Next32() : rng.Below(20);
-    } else if (std::strcmp(op.name, "GetPlayerKeyAt") == 0) {
-        RandomVector(rng, kSelf + 0x20, 12, false);
-        g_args[0] = rng.Chance(1, 8) ? rng.Next32() : static_cast<std::uint32_t>(rng.Range(-3, 8));
-    } else if (std::strcmp(op.name, "HasPlayer") == 0 || std::strcmp(op.name, "GetPlayer") == 0 ||
-               std::strcmp(op.name, "OpenPlayer") == 0 || std::strcmp(op.name, "AnswerPlayer") == 0) {
-        RandomVector(rng, kSelf + 0x20, 12, false);
-    } else if (std::strcmp(op.name, "IteratorValue") == 0) {  // +0xc a node or null
-        test::scene::Put32(kSelf + 0xc, rng.Chance(1, 3) ? 0 : SceneAt(kOther + 0x24));
-        g_args[0] = SceneAt(kOther + 0x80);
-    } else if (op.kind == 2) {  // DictInsert
-        g_args[0] = SceneAt(kOther);
-        g_args[1] = SceneAt(kOther + 0x40);
-    }
-}
-
-int Compare(test::Context& ctx, bool wrong, int cases) {
-    const std::vector<Op> ops = Ops(wrong);
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(0x00, 1);
-    test::scene::ThisSlot(0x04, 1);
-    test::scene::ThisSlot(0x0c, 3);
-    state.thisResult = [](int offset, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        test::Rng& r = test::scene::Current().rng;
-        if (offset == 0x0c) {  // noqa-style: offsets
-            const std::uint32_t found = r.Chance(1, 3) ? 0 : 1 + r.Below(3);
-            *reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(args[2])) =
-                r.Chance(1, 8) ? static_cast<std::int32_t>(r.Next32()) : r.Range(-2, 7);
-            return found;
-        }
-        return r.Next32();
-    };
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        const Op& op = ops[rng.Below(static_cast<std::uint32_t>(ops.size()))];
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        Setup(rng, op);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        if (rng.Chance(1, 6)) {
-            options.failAllocation = 0;
-        }
-        const auto run = [&](std::uintptr_t fn) {
-            test::CalleeStubs stubs;
-            stubs.Install<0, kMemoryBlockDestroy>();
-            stubs.Install<0, kPlayerProtocolDestroy>();
-            stubs.Install<0, kLobbyProtocolDestroy>();
-            stubs.Install<1, kPlayerIndexCopy>();
-            stubs.Install<2, kMessageBlockConstruct>();
-            stubs.Install<1, kMessageBlockCopy>();
-            stubs.Install<0, kMessageBlockDestroy>(
-                [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
-            stubs.Install<1, kMessageBlockAssign>();
-            stubs.Install<1, kMemoryBlockCopy>();
-            stubs.Install<1, kMemoryBlockAssign>();
-            stubs.Install<0, kGenericDestroy>(
-                [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
-            if (std::strcmp(op.name, "OpenPlayer") == 0 || std::strcmp(op.name, "AnswerPlayer") == 0) {
-                stubs.Install<1, kHasPlayer>(
-                    [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
-            }
-            stubs.Install<2, kPlayerIndexInsertAt>();
-            stubs.Install<5, kPlayerIndexAnswer>(
-                [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
-            stubs.Install<3, kPlayerIndexOpen>(
-                [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
-            stubs.Install<1, kSkipListInsert>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return test::scene::Current().rng.Chance(1, 2) ? 0u : test::scene::Current().rng.Next32();
-            });
-            return test::scene::Run(initial.data(), options, [&] { return RunOp(op, fn); }, &stubs);
-        };
-        const test::scene::Result a = run(op.original);
-        const test::scene::Result b = run(op.ours);
-        if (!test::scene::Same(ctx, a, b, op.eaxMask, op.name, i)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyProtocolIndex_MatchOriginal) {
-    Compare(ctx, false, 8000);
-}
-
-S3RE_TEST(LobbyProtocolIndex_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, true, 800) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

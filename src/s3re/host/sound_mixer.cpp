@@ -98,15 +98,15 @@ public:
 
     bool Primary() const { return (flags_ & kPrimaryBuffer) != 0; }
 
-    std::int32_t __stdcall QueryInterface(const void*, void** object) override {
+    std::int32_t QueryInterface(const void*, void** object) override {
         *object = nullptr;
         return kNoInterface;
     }
-    std::uint32_t __stdcall AddRef() override {
+    std::uint32_t AddRef() override {
         std::lock_guard guard(mixer_->lock);
         return ++references_;
     }
-    std::uint32_t __stdcall Release() override {
+    std::uint32_t Release() override {
         const std::shared_ptr<Mixer> mixer = mixer_;  // (outlives the buffer)
         {
             std::lock_guard guard(mixer->lock);
@@ -119,16 +119,16 @@ public:
         return 0;
     }
 
-    std::int32_t __stdcall GetCaps() override { return kNotSupported; }
-    std::int32_t __stdcall GetCurrentPosition() override { return kNotSupported; }
-    std::int32_t __stdcall GetFormat() override { return kNotSupported; }
-    std::int32_t __stdcall GetPan() override { return kNotSupported; }
-    std::int32_t __stdcall GetFrequency() override { return kNotSupported; }
-    std::int32_t __stdcall Initialize() override { return kNotSupported; }
-    std::int32_t __stdcall SetCurrentPosition() override { return kNotSupported; }
-    std::int32_t __stdcall SetFrequency() override { return kNotSupported; }
+    std::int32_t GetCaps() override { return kNotSupported; }
+    std::int32_t GetCurrentPosition() override { return kNotSupported; }
+    std::int32_t GetFormat() override { return kNotSupported; }
+    std::int32_t GetPan() override { return kNotSupported; }
+    std::int32_t GetFrequency() override { return kNotSupported; }
+    std::int32_t Initialize() override { return kNotSupported; }
+    std::int32_t SetCurrentPosition() override { return kNotSupported; }
+    std::int32_t SetFrequency() override { return kNotSupported; }
 
-    std::int32_t __stdcall GetVolume(std::int32_t* volume) override {
+    std::int32_t GetVolume(std::int32_t* volume) override {
         if (volume == nullptr) {
             return kInvalidParameter;
         }
@@ -139,7 +139,7 @@ public:
         *volume = Primary() ? mixer_->primaryVolume : volume_;
         return kOk;
     }
-    std::int32_t __stdcall SetVolume(std::int32_t volume) override {
+    std::int32_t SetVolume(std::int32_t volume) override {
         if (volume < kQuietest || volume > 0) {
             return kInvalidParameter;
         }
@@ -150,7 +150,7 @@ public:
         (Primary() ? mixer_->primaryVolume : volume_) = volume;
         return kOk;
     }
-    std::int32_t __stdcall SetPan(std::int32_t pan) override {
+    std::int32_t SetPan(std::int32_t pan) override {
         if (pan < -kPanLimit || pan > kPanLimit) {
             return kInvalidParameter;
         }
@@ -162,7 +162,7 @@ public:
         return kOk;
     }
 
-    std::int32_t __stdcall GetStatus(std::uint32_t* status) override {
+    std::int32_t GetStatus(std::uint32_t* status) override {
         if (status == nullptr) {
             return kInvalidParameter;
         }
@@ -172,15 +172,15 @@ public:
     }
 
     // (The mix has one format; the primary buffer's is accepted and not used.)
-    std::int32_t __stdcall SetFormat(const void* format) override {
+    std::int32_t SetFormat(const void* format) override {
         if (!Primary()) {
             return kInvalidCall;
         }
         return format == nullptr ? kInvalidParameter : kOk;
     }
 
-    std::int32_t __stdcall Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes,
-                                void** second, std::uint32_t* secondBytes, std::uint32_t flags) override {
+    std::int32_t Lock(std::uint32_t offset, std::uint32_t bytes, void** first, std::uint32_t* firstBytes,
+                      void** second, std::uint32_t* secondBytes, std::uint32_t flags) override {
         if (Primary()) {
             return kInvalidCall;
         }
@@ -205,13 +205,13 @@ public:
         }
         return kOk;
     }
-    std::int32_t __stdcall Unlock(void* first, std::uint32_t, void*, std::uint32_t) override {
+    std::int32_t Unlock(void* first, std::uint32_t, void*, std::uint32_t) override {
         return Primary() ? kInvalidCall : first == nullptr ? kInvalidParameter : kOk;
     }
-    std::int32_t __stdcall Restore() override { return kOk; }
+    std::int32_t Restore() override { return kOk; }
 
     // A buffer that plays already goes on where it is.
-    std::int32_t __stdcall Play(std::uint32_t reserved, std::uint32_t, std::uint32_t flags) override {
+    std::int32_t Play(std::uint32_t reserved, std::uint32_t, std::uint32_t flags) override {
         if (reserved != 0 || (Primary() && (flags & kPlayLooping) == 0)) {
             return kInvalidParameter;
         }
@@ -220,7 +220,7 @@ public:
         looping_ = (flags & kPlayLooping) != 0;
         return kOk;
     }
-    std::int32_t __stdcall Stop() override {
+    std::int32_t Stop() override {
         std::lock_guard guard(mixer_->lock);
         playing_ = false;
         looping_ = false;
@@ -318,12 +318,12 @@ public:
         return output_ != nullptr;
     }
 
-    std::int32_t __stdcall QueryInterface(const void*, void** object) override {
+    std::int32_t QueryInterface(const void*, void** object) override {
         *object = nullptr;
         return kNoInterface;
     }
-    std::uint32_t __stdcall AddRef() override { return ++references_; }
-    std::uint32_t __stdcall Release() override {
+    std::uint32_t AddRef() override { return ++references_; }
+    std::uint32_t Release() override {
         const std::uint32_t left = --references_;
         if (left == 0) {
             delete this;
@@ -331,8 +331,8 @@ public:
         return left;
     }
 
-    std::int32_t __stdcall CreateSoundBuffer(const SoundBufferDescription* description, DirectSoundBuffer** buffer,
-                                             void*) override {
+    std::int32_t CreateSoundBuffer(const SoundBufferDescription* description, DirectSoundBuffer** buffer,
+                                   void*) override {
         if (buffer == nullptr) {
             return kInvalidParameter;
         }
@@ -352,8 +352,8 @@ public:
         *buffer = new Buffer(mixer_, description->flags, description->format, description->bytes);
         return kOk;
     }
-    std::int32_t __stdcall GetCaps() override { return kNotSupported; }
-    std::int32_t __stdcall DuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy) override {
+    std::int32_t GetCaps() override { return kNotSupported; }
+    std::int32_t DuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy) override {
         if (original == nullptr || copy == nullptr) {
             return kInvalidParameter;
         }
@@ -365,7 +365,7 @@ public:
         *copy = new Buffer(*buffer);
         return kOk;
     }
-    std::int32_t __stdcall SetCooperativeLevel(SystemWindow* window, std::uint32_t level) override {
+    std::int32_t SetCooperativeLevel(SystemWindow* window, std::uint32_t level) override {
         if (window == nullptr || level == 0) {
             return kInvalidParameter;
         }

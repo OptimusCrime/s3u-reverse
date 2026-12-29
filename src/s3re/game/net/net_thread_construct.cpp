@@ -27,15 +27,10 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/texts.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "game/framework/thread_test_parts.h"
 #include "system/clock.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
@@ -43,40 +38,10 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
-                                                        void*);  // game/net/net_thread_base.cpp
-}  // namespace s3re::game
-namespace s3re::game {
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                // game/framework/win32_classes.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct SkipNonTempBase;
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_4728a0(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_468330(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_4727a0(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_462c70(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
-}  // namespace s3re::watcom
 
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
 
 constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
 constexpr std::uint32_t kVectorLength = 10;
@@ -85,10 +50,7 @@ constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
 constexpr std::uint32_t kSlot308Initial = 30000;
 constexpr std::uint32_t kSlot37cInitial = 500;
-constexpr std::uint32_t kEventFileBytes = sizeof(net::CEventFile);  // 0x80
-constexpr std::uint32_t kLineEventFile = 244;
 constexpr std::uint32_t kNone = 0xffffffffu;
-
 
 std::uint32_t Now() {
     return Milliseconds();
@@ -96,21 +58,10 @@ std::uint32_t Now() {
 
 }  // namespace
 
-s3re::game::net::NetThread* __fastcall CNetThread_Construct(s3re::game::net::NetThread* self, void* edx);
-
-using NetThreadConstructFn = decltype(&CNetThread_Construct);
-S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetThread_Construct, CNetThread_Construct);
+S3RE_METHOD(0x0046a0d0, net::NetThread::NetThread);
 
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
-s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
-    return ::new (thread) net::NetThread;
-}
-
-net::ThreadWaits::ThreadWaits() {
-    ::new (bag.get()) framework::CWaitableBag;
-}
-
 net::NetThread::NetThread()
     : execute_types(kSkipListProbability, kSkipListLevels),
       outgoing(kVectorLength, kVectorStep),
@@ -137,9 +88,6 @@ net::NetThread::NetThread()
     new_host_time = 0;
     last_overdue = Now();
     last_status = 0;
-    framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
     execute_types.exceptions = kVectorGrow;
     outgoing.exceptions = kVectorGrow;
     pending.exceptions = kVectorGrow;
@@ -149,15 +97,7 @@ net::NetThread::NetThread()
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        net::CEventFile* file = static_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
-        if (file != 0) {
-            file = file->Construct();
-        }
-        event_file = file;
-        if (file == 0) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile, texts::kNetCppFile,
-                                                                 kLineEventFile);
-        }
+        event_file = new net::CEventFile();
     }
     ping = kSlot37cInitial;
     for (std::uint32_t player = 0; player < net::kNetPlayers; ++player) {
@@ -172,91 +112,5 @@ net::NetThread::NetThread()
     SetTimesFromPing();
     last_transfer = Now() - transfer_interval;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;        // CNetThread::SetTimesFromPing (ours)
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kNewBlock = 0x2800;  // operator new's block (past the object's 0xe78 bytes)
-constexpr std::size_t kChoices = 0x2900;
-
-std::uint32_t g_clock = 0;  // the fake timeGetTime
-std::uint32_t __stdcall FakeTimeGetTime() {
-    g_clock += 37;
-    return g_clock;
-}
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t*) {
-    const std::uint8_t* const choices = reinterpret_cast<const std::uint8_t*>(kit::Current().base + kChoices);
-    const std::uint32_t h = call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
-    switch (call.callee) {
-    case kOperatorNew:
-        return choices[0] % 6 == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    case kEventFileConstruct:
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    default:
-        return h;
-    }
-}
-
-int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
-    const int before = ctx.failures();
-    const std::uint8_t record = g_optionRecord.get();
-    const std::uint8_t play = g_optionPlay.get();
-    const auto fakeTime = &FakeTimeGetTime;
-    test::PatchBytes(g_importTimeGetTime.address(), &fakeTime, 4);
-    {
-        kit::Stubs stubs;
-        stubs.This<framework::thread_parts::kEventConstruct, 0>()
-            .This<framework::thread_parts::kEventCreate, 4>()
-            .This<framework::thread_parts::kSectionConstruct, 0>()
-            .This<kSkipNonTempConstruct, 3>()
-            .Cdecl<kOperatorNew, 1>()
-            .This<kEventFileConstruct, 0>()
-            .Fast<kThrowOutOfMemory, 1>()
-            .This<kSetTimesFromPing, 0>();
-        const auto setup = [](test::Rng& r, std::uint8_t*) {
-            g_clock = static_cast<std::uint32_t>(r.Next32());
-            constexpr std::uint8_t kFlags[] = {0, 0, 1, 2};
-            *reinterpret_cast<std::uint8_t*>(g_optionRecord.address()) = kFlags[r.Range(0, 3)];
-            *reinterpret_cast<std::uint8_t*>(g_optionPlay.address()) = kFlags[r.Range(0, 3)];
-        };
-        kit::Compare(
-            ctx, "CNetThread", cases, setup,
-            [&](std::uintptr_t base, test::Rng&) { return Original_CNetThread_Construct(reinterpret_cast<s3re::game::net::NetThread*>(base + kThis), nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<s3re::game::net::NetThread*>(base + kThis), nullptr); }, 0xffffffffu, &Effects);
-    }
-    test::UnpatchBytes(g_importTimeGetTime.address());
-    *reinterpret_cast<std::uint8_t*>(g_optionRecord.address()) = record;
-    *reinterpret_cast<std::uint8_t*>(g_optionPlay.address()) = play;
-    return ctx.failures() - before;
-}
-
-// Wrong: sets +0x180 like the other vectors' +4.
-net::NetThread* __fastcall WrongConstruct(net::NetThread* self, void* edx) {
-    net::NetThread* const eax = CNetThread_Construct(self, edx);
-    self->requests_sorted.exceptions ^= 1;
-    return eax;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadConstruct_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &CNetThread_Construct, 1000), 0);
-}
-
-S3RE_TEST(NetThreadConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe, test::AnyFunction(&WrongConstruct), 200) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

@@ -10,8 +10,8 @@
 namespace s3re {
 
 // The function that gets a window's messages.
-using WindowProcedure = std::intptr_t(__stdcall*)(SystemWindow* window, std::uint32_t message, std::uintptr_t w,
-                                                  std::intptr_t l);
+using WindowProcedure = std::intptr_t (*)(SystemWindow* window, std::uint32_t message, std::uintptr_t w,
+                                          std::intptr_t l);
 
 // What the windows of a class have in common.
 struct WindowClass {

@@ -116,7 +116,7 @@ struct DrawExtraSprite {
     std::int32_t x, y;            // +0x00 map pixel position (minus the view position)
     std::int32_t column;          // +0x08 the map column (MakeDrawRecord 0x544100 stores the tile x; no reader)
     std::int32_t row;             // +0x0c the draw queue row (minus origin_row, doubled)
-    std::uint32_t animation;      // +0x10 animation id (-1: none)
+    std::uint32_t animation = 0xffffffffu;      // +0x10 animation id (-1: none)
     std::int32_t frame;           // +0x14
     std::uint32_t colour;         // +0x18 0xff: no colour layer; else the palette (+ 0x10000)
     std::int32_t param;           // +0x1c drawn when above 0x48 (the light, as the cells' param)

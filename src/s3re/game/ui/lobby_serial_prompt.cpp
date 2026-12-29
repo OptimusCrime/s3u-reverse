@@ -25,11 +25,6 @@
 //     _Tidy(true)).
 //   Finally the result is constructed as a copy (string(x, 0, -1) 0x408cc0)
 //   and the serial destroyed (~string 0x401b60).
-//   The allocator bytes of the locals and the allocator arguments are
-//   uninitialized stack bytes in the original (0 in ours); they reach only
-//   locals (the result's allocator byte is the low byte of the serial
-//   local's stack address, as 0x408cc0 makes it; frame-dependent in both)
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
 //
 // Lobby_ForgetLogin (0x004399d0, was Lobby_sub_4399d0): (bool close) ret 4,
 //   thiscall on the same dialog; called with 0 by 0x4394fb and with 1 by
@@ -52,55 +47,21 @@
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/game_config.cpp
-// framework/game_config_lobby.cpp
-void __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
-void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
-                                         const msvc6::String* b, std::uint32_t c);
-// framework/game_config_serial.cpp
-std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const msvc6::String* serial);
-// graphics/graphics_helpers.cpp
-// ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
-std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(menus::CDrawThread* self, void*, const msvc6::String* a, msvc6::String* b,
-                                                        std::uint32_t c);
-// ui/ui_group_children.cpp
 
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSerialNumber = 0x00411a90;    // GameConfig::SerialNumber(out) (ours)
-constexpr std::uintptr_t kIsValidSerial = 0x00411d10;   // GameConfig::IsValidSerial (ours)
-constexpr std::uintptr_t kSetSerial = 0x00411bc0;       // GameConfig::SetSerial (ours)
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
-constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
-constexpr std::uintptr_t kShowInputBox = 0x00496f20;    // Menus::CDrawThread::ShowMessageBox3 (ours)
-constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
-constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
-constexpr std::uintptr_t kConstructCopy = 0x00408cc0;   // string(x, pos, n) (ours)
-constexpr std::uintptr_t kErase = 0x00407b10;           // erase(pos, n) (ours)
-constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
-constexpr std::uintptr_t kDestroy = 0x00401b60;         // ~string (ours)
 constexpr std::uint32_t kPromptText = 0x90004;   // raw-ok: a text id (CGraphicsData::TextAddress)
 constexpr std::uint32_t kInvalidText = 0x90017;  // raw-ok: a text id
 constexpr std::int32_t kAllVariants = -1;
@@ -109,33 +70,18 @@ constexpr std::uint32_t kInputFlags = 15;    // ShowMessageBox3's third argument
 constexpr std::uint32_t kInputOk = 1;        // ShowMessageBox3's result for OK
 constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
 constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
-constexpr std::uint8_t kAllocator = 0;       // uninitialized stack bytes in the original
-const std::uint8_t kAllocatorByte = kAllocator;
 
 GameConfig* Config() { return &g_config.get(); }
 
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
 void Empty(String* s) {
-    s->allocator = kAllocator;
     Tidy(s, 0);
-}
-
-// erase(0, npos), then _Tidy(true): how the function destroys its locals.
-void EraseAndTidy(String* s) {
-    s->Erase(0u, msvc6::detail::Npos());
-    Tidy(s, 1);
 }
 
 // `text` copied into `out` through two constructed temporaries.
 void CopyTextInto(String* out, const char* text) {
-    String first;
-    first.FromText(text, &kAllocatorByte);
-    String second;
-    second.FromSubstr(static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
-    out->AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-    Tidy(&second, 1);
-    Tidy(&first, 1);
+    *out = text;
 }
 
 // The text `id` in a local emptied first (no text: empty).
@@ -156,7 +102,6 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
         String prompt;
         LoadText(owner, kPromptText, &prompt);
         const bool ok = drawThread->ShowMessageBox3(&prompt, serial, kInputFlags) == kInputOk;
-        EraseAndTidy(&prompt);
         if (!ok) {
             break;
         }
@@ -167,19 +112,12 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
         String message;
         LoadText(owner, kInvalidText, &message);
         drawThread->ShowMessageBox(&message, kShowFlag);
-        EraseAndTidy(&message);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
     String cleared;
-    cleared.Default(&kAllocatorByte);
     CopyTextInto(&cleared, texts::kEmpty.c_str());
     config->SetSerial(&cleared);
-    EraseAndTidy(&cleared);
-    String empty;
-    empty.FromText(texts::kEmpty.c_str(),
-                      &kAllocatorByte);
-    serial->AssignSubstr(static_cast<const String*>(&empty), 0u, msvc6::detail::Npos());
-    Tidy(&empty, 1);
+    *serial = texts::kEmpty.c_str();
 }
 
 }  // namespace
@@ -187,50 +125,37 @@ void PromptForSerial(CLogonDialog* owner, String* serial) {
 // Purpose: Returns the CD-key serial for logging on to the lobby: the
 // stored one, or one the player is asked for (an invalid entry is refused
 // and asked again; cancelling closes the dialog and leaves it empty).
-String* __fastcall Lobby_AskSerial(CLogonDialog* self, void*, String* result) {
+String* Lobby_AskSerial(CLogonDialog* self, String* result) {
     String serial;
-    Empty(&serial);
     {
         String stored;
         String* text = Config()->SerialNumber(&stored);
-        serial.AssignSubstr(static_cast<const String*>(text), 0u, msvc6::detail::Npos());
-        EraseAndTidy(&stored);
+        serial = *text;
     }
     if (serial.CompareText(texts::kEmpty.c_str()) ==
         0) {
         PromptForSerial(self, &serial);
     }
     result->FromSubstrDefault(static_cast<const String*>(&serial), 0u, kAll);
-    serial.Destroy();
     return result;
 }
 
 namespace {
 
-constexpr std::uintptr_t kSetLobbyLogin = 0x00412380; // GameConfig::SetLobbyLogin (ours)
 constexpr std::uint32_t kCloseCommand = 1;            // PostCommand(1, 0)
 
 // A copy of "" in `out` (emptied first) through two temporaries.
 void CopyEmptyText(String* out) {
     Empty(out);
     const char* empty = texts::kEmpty.c_str();
-    String first;
-    Empty(&first);
-    first.AssignChars(empty, msvc6::detail::Length(empty));
-    String second;
-    Empty(&second);
-    second.AssignSubstr(static_cast<const String*>(&first),
-                      0u, kAll);
-    out->AssignSubstr(static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-    Tidy(&second, 1);
-    Tidy(&first, 1);
+    *out = empty;
 }
 
 }  // namespace
 
 // Purpose: Probably closes the lobby log-on dialog and forgets the stored
 // lobby login (name and password set to empty).
-void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close) {
+void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close) {
     if (static_cast<std::uint8_t>(close) == 0) {
         return;  // the original: the SEH chain pointer's upper bytes (unused)
     }
@@ -240,266 +165,9 @@ void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close
     String first;
     CopyEmptyText(&first);
     Config()->SetLobbyLogin(0u, &first, &second, 0u);
-    first.Erase(0u, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&first);
-    second.Erase(0u, msvc6::detail::Npos());
-    S3RE_CALL(kTidy, msvc6::String_Tidy)(&second, nullptr, 1u);
 }
 
-using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t close);
-using AskSerialFn = decltype(&Lobby_AskSerial);
-S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
-S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, decltype(&Lobby_ForgetLogin), Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the owner in the scene (vbptr to a vbtable in the
-// scene), the GameConfig members recording stubs (SerialNumber hands out an
-// empty or a short stored serial; IsValidSerial random; SetSerial records
-// the string), TextAddress null or a text of the scene, ShowMessageBox3 a
-// stub that records the prompt and the serial, may type a new serial into
-// it (a buffer of the scene or empty) and returns 1 most of the time (the
-// loop ends after a few rounds: IsValidSerial turns true), ShowMessageBox
-// and PostCommand recording stubs. Compared: the result (EAX normalized),
-// the scene, the heap and the call log.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-template <typename R, typename F, typename... Args>
-R CallThis(F address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTable = 0x100;
-constexpr std::size_t kGraphics = 0x200;
-constexpr std::size_t kThread = 0x300;
-constexpr std::size_t kResult = 0x400;
-constexpr std::size_t kStoredChars = 0x500;  // count byte before
-constexpr std::size_t kTypedChars = 0x580;   // count byte before
-constexpr std::size_t kText = 0x600;
-
-void LogString(const String* s) {
-    scene::Log({s->len, s->ptr == nullptr ? 0u : 1u});
-    for (std::uint32_t i = 0; s->ptr != nullptr && i < s->len; ++i) {
-        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
-    }
-}
-
-void PutShortText(String* out, std::size_t chars, test::Rng& rng) {
-    static constexpr std::uint8_t kCounts[] = {0, 1, 2, 0xff};
-    std::uint8_t* p = scene::ScenePtr(chars);
-    p[-1] = kCounts[rng.Below(4)];
-    const std::uint32_t length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(24);
-    for (std::uint32_t i = 0; i < length; ++i) {
-        p[i] = static_cast<std::uint8_t>('0' + rng.Below(10));
-    }
-    p[length] = 0;
-    out->ptr = reinterpret_cast<char*>(p);
-    out->len = length;
-    out->res = length + rng.Below(4);
-}
-
-String* __fastcall SerialNumberStub(const GameConfig* config, void*, String* out) {
-    scene::Log({static_cast<std::uint32_t>(kSerialNumber), config == Config() ? 1u : 0u,
-                scene::Norm(scene::Address(out))});
-    test::Rng& rng = scene::Current().rng;
-    if (rng.Chance(2, 3)) {
-        out->ptr = nullptr;
-        out->len = 0;
-        out->res = 0;
-    } else {
-        PutShortText(out, kStoredChars, rng);
-    }
-    return out;
-}
-
-std::uint32_t __fastcall IsValidStub(const GameConfig* config, void*, const String* serial) {
-    scene::Log({static_cast<std::uint32_t>(kIsValidSerial), config == Config() ? 1u : 0u,
-                scene::Norm(scene::Address(serial))});
-    LogString(serial);
-    return 0x1a2b3c00u | (scene::Current().rng.Chance(1, 3) ? 1u : 0u);
-}
-
-std::uint32_t __fastcall SetSerialStub(const GameConfig* config, void*, const String* serial) {
-    scene::Log({static_cast<std::uint32_t>(kSetSerial), config == Config() ? 1u : 0u,
-                scene::Norm(scene::Address(serial))});
-    LogString(serial);
-    return 0x5e70000u;
-}
-
-const char* __fastcall TextStub(const void* graphics, void*, std::uint32_t id, std::int32_t variant) {
-    scene::Log({static_cast<std::uint32_t>(kTextAddress), scene::Norm(scene::Address(graphics)), id,
-                static_cast<std::uint32_t>(variant)});
-    if (scene::Current().rng.Chance(1, 5)) {
-        return nullptr;
-    }
-    return reinterpret_cast<const char*>(scene::SceneAt(kText));
-}
-
-// The serial typed in: replaced by a buffer of the scene (a string the
-// box owns, as far as the test goes) or kept.
-std::uint32_t __fastcall InputStub(const void* thread, void*, const String* text, String* serial,
-                                   std::uint32_t flags) {
-    scene::Log({static_cast<std::uint32_t>(kShowInputBox), scene::Norm(scene::Address(thread)),
-                scene::Norm(scene::Address(text)), scene::Norm(scene::Address(serial)), flags});
-    LogString(text);
-    LogString(serial);
-    test::Rng& rng = scene::Current().rng;
-    if (rng.Chance(1, 2)) {
-        PutShortText(serial, kTypedChars, rng);
-    }
-    return rng.Chance(1, 5) ? rng.Below(4) : kInputOk;
-}
-
-std::uint32_t __fastcall ShowStub(const void* thread, void*, const String* text, std::uint32_t flag) {
-    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), scene::Norm(scene::Address(thread)),
-                scene::Norm(scene::Address(text)), flag});
-    LogString(text);
-    return 0x5b0c0000u ^ flag;
-}
-
-std::uint32_t __fastcall PostStub(const void* element, void*, std::uint32_t command, std::uint32_t value) {
-    scene::Log({static_cast<std::uint32_t>(kPostCommand), scene::Norm(scene::Address(element)), command, value});
-    return 0x9057c000u ^ command;
-}
-
-void Compare(test::Context& ctx, AskSerialFn ours, int cases) {
-    test::ScopedJump serialNumber(kSerialNumber, reinterpret_cast<const void*>(&SerialNumberStub));
-    test::ScopedJump isValid(kIsValidSerial, reinterpret_cast<const void*>(&IsValidStub));
-    test::ScopedJump setSerial(kSetSerial, reinterpret_cast<const void*>(&SetSerialStub));
-    test::ScopedJump textAddress(kTextAddress, reinterpret_cast<const void*>(&TextStub));
-    test::ScopedJump input(kShowInputBox, reinterpret_cast<const void*>(&InputStub));
-    test::ScopedJump show(kShowMessageBox, reinterpret_cast<const void*>(&ShowStub));
-    test::ScopedJump post(kPostCommand, reinterpret_cast<const void*>(&PostStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0x04, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, 0x40 + 4 * fill.Below(16));
-        scene::Put32(kThis + 0xc4, scene::SceneAt(kGraphics));
-        scene::Put32(kThis + 0xc8, scene::SceneAt(kThread));
-        if (fill.Chance(1, 5)) {
-            s[kText] = 0;
-        } else {
-            scene::PutText(fill, kText);
-        }
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        auto* result = reinterpret_cast<String*>(scene::ScenePtr(kResult));
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            const std::uint32_t eax = scene::Norm(scene::Address(Original_Lobby_AskSerial(reinterpret_cast<CLogonDialog*>(self), nullptr, result)));
-            result->allocator = 0;  // the low byte of the serial local's (stack) address (0x408cc0)
-            return eax;
-        });
-        const scene::Result b =
-            scene::Run(initial, options, [&] {
-                const std::uint32_t eax = scene::Norm(scene::Address(ours(reinterpret_cast<CLogonDialog*>(self), nullptr, result)));
-                result->allocator = 0;
-                return eax;
-            });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_AskSerial", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: an invalid serial is accepted (stored without asking again).
-String* __fastcall WrongAskSerial(CLogonDialog* owner, void*, String* result) {
-    String serial;
-    Empty(&serial);
-    String stored;
-    String* text = CallThis<String*>(kSerialNumber, Config(), &stored);
-    CallThis<String*>(kAssignSubstr, &serial, static_cast<const String*>(text), 0u, msvc6::detail::Npos());
-    EraseAndTidy(&stored);
-    if (serial.len == 0) {
-        String prompt;
-        LoadText(owner, kPromptText, &prompt);
-        CallThis<std::uint32_t>(kShowInputBox, owner->draw_thread, static_cast<const String*>(&prompt), &serial,
-                                kInputFlags);
-        EraseAndTidy(&prompt);
-        CallThis<std::uint32_t>(kSetSerial, Config(),
-                                static_cast<const String*>(&serial));
-    }
-    CallThis<String*>(kConstructCopy, result, static_cast<const String*>(&serial), 0u, kAll);
-    CallThis<std::uint32_t>(kDestroy, &serial);
-    return result;
-}
-
-}  // namespace
-
-std::uint32_t __fastcall SetLoginStub(const GameConfig* config, void*, std::uint32_t flag, const String* first,
-                                      const String* second, std::uint32_t last) {
-    scene::Log({static_cast<std::uint32_t>(kSetLobbyLogin), config == Config() ? 1u : 0u, flag,
-                scene::Norm(scene::Address(first)) != 0 ? 1u : 0u, last});
-    LogString(first);
-    LogString(second);
-    return 0x10910000u;
-}
-
-void CompareForget(test::Context& ctx, ForgetLoginFn ours, int cases) {
-    test::ScopedJump setLogin(kSetLobbyLogin, reinterpret_cast<const void*>(&SetLoginStub));
-    test::ScopedJump post(kPostCommand, reinterpret_cast<const void*>(&PostStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        fill.Fill(scene::Current().scene, scene::kSceneBytes);
-        scene::Put32(kThis + 0x04, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, 0x40 + 4 * fill.Below(16));
-        std::memcpy(initial, scene::Current().scene, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t close = fill.Chance(1, 3) ? (fill.Next32() & 0xffffff00u) : fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(
-            initial, options, [&] { Original_Lobby_ForgetLogin(reinterpret_cast<game::CLogonDialog*>(self), nullptr, close); return 0u; });
-        const scene::Result b =
-            scene::Run(initial, options, [&] { ours(self, nullptr, close); return 0u; });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_ForgetLogin", i)) {
-            return;
-        }
-    }
-}
-
-// Wrong: the login stored with the first argument 1.
-std::uint32_t __fastcall WrongForgetLogin(std::uintptr_t self, void*, std::uint32_t close) {
-    if (static_cast<std::uint8_t>(close) == 0) {
-        return 0;
-    }
-    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<CLogonDialog*>(self)->Element(), kCloseCommand, 0u);
-    String second;
-    CopyEmptyText(&second);
-    String first;
-    CopyEmptyText(&first);
-    CallThis<std::uint32_t>(kSetLobbyLogin, Config(), 1u, static_cast<const String*>(&first),
-                            static_cast<const String*>(&second), 0u);
-    CallThis<String*>(kErase, &first, 0u, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(&first);
-    CallThis<String*>(kErase, &second, 0u, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(kTidy, &second, 1u);
-}
-
-S3RE_TEST(LobbySerialPrompt_MatchOriginal) {
-    Compare(ctx, &Lobby_AskSerial, 3000);
-    CompareForget(ctx, test::AnyFunction(&Lobby_ForgetLogin), 500);
-}
-
-S3RE_TEST(LobbySerialPrompt_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongAskSerial, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-    test::Context forget(ctx.name(), 2, /*quiet=*/true);
-    CompareForget(forget, &WrongForgetLogin, 100);
-    S3RE_EXPECT(forget.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_FUNCTION(0x00439540, Lobby_AskSerial);
+S3RE_FUNCTION(0x004399d0, Lobby_ForgetLogin);
 
 }  // namespace s3re::game

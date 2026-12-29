@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(s3re::game::CCampaignEndDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
-void __fastcall CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self, void* edx);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline s3re::game::CCampaignEndDialog* CCampaignEndDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00476d60, CCampaignEndDialog_Construct)(this, nullptr, graphicsData, drawThread, picture, mostDerived);
-}
-__forceinline void CCampaignEndDialog::Destroy() {
-    return S3RE_CALL(0x0049a1d0, CCampaignEndDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
-}
 
 }  // namespace s3re::game

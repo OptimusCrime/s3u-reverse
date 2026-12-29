@@ -18,25 +18,19 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements (S3RE_CALL, game/call.h; msvc6/host_crt_threads.cpp, the
+// Our replacements (msvc6/host_crt_threads.cpp, the
 // host's _Lockit).
 class GameLockit;
-GameLockit* __fastcall HostCrt_LockitEnter(GameLockit* self, void* edx);
-void __fastcall HostCrt_LockitLeave(void* self, void* edx);
-
-inline S3RE_CODE_CONSTANT std::uintptr_t kLockitEnter = S3RE_CODE(0x0061e6e3, HostCrt_LockitEnter);  // std::_Lockit::_Lockit (thiscall)
-inline S3RE_CODE_CONSTANT std::uintptr_t kLockitLeave = S3RE_CODE(0x0061e77f, HostCrt_LockitLeave);  // std::_Lockit::~_Lockit (thiscall)
+GameLockit* HostCrt_LockitEnter(GameLockit* self);
+void HostCrt_LockitLeave(void* self);
 
 // RAII like the original's local `_Lockit _Lk;`.
 class GameLockit {
 public:
-    GameLockit() { S3RE_CALL(kLockitEnter, HostCrt_LockitEnter)(this, nullptr); }
-    ~GameLockit() { S3RE_CALL(kLockitLeave, HostCrt_LockitLeave)(this, nullptr); }
+    GameLockit() { HostCrt_LockitEnter(this); }
+    ~GameLockit() { HostCrt_LockitLeave(this); }
     GameLockit(const GameLockit&) = delete;
     GameLockit& operator=(const GameLockit&) = delete;
-
-private:
-    std::uint8_t object_ = 0;  // the empty class's byte (never read)
 };
 
 }  // namespace s3re::msvc6

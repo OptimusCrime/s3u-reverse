@@ -7,8 +7,7 @@
 // through their S3.EXE addresses.
 //
 // Dirk::CPlayer::ChatLine (0x0049f620; was Net_sub_49f620): (WString*
-//   result) ret 4: result = a copy of +0x28 (allocator byte, then the
-//   inlined assign(+0x28, 0, npos): shares the buffer when it can). EAX =
+//   result) ret 4: result = a copy of +0x28. EAX =
 //   result.
 // WString_PlusChar (0x004a1240; was Net_sub_4a1240; operator+(const
 //   wstring&, unsigned short)): cdecl (result, left, ch): a local copy of
@@ -25,8 +24,7 @@
 //   line = local) and, attached, appends the key to the vector; any other
 //   key appends it to the line (WString_PlusChar) and, attached, to the
 //   vector. Then the line keeps its last 100 characters at most (a local
-//   substring, assigned back, released). The locals' allocator bytes are
-//   the key's low byte (a stack slot the compiler reused). EAX: left over,
+//   substring, assigned back, released). EAX: left over,
 //   no caller reads it (0x47130d, 0x48d829 jump to code that sets EAX).
 // Dirk::CPlayer::TakeTypedKeys (0x0049f9d0; was Dirk::CPlayer::
 //   TakeVector38): (hidden result vector*) ret 4: a local copy of the key
@@ -45,49 +43,26 @@
 //   without a network player the SEH chain head read at entry, not attached
 //   that value with its low byte replaced by the flag byte (0).
 
-#include "common/word_size.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/sound/sound_layout.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "msvc6/wstring.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/vector_base.h"
-
-#if !S3RE_64BIT()
-#include <intrin.h>
-#endif
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::msvc6 {
-void __cdecl Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
-std::size_t __cdecl Crt_wcslen(const char16_t* text);                                     // msvc6/crt_misc.cpp
+void Std_Xlen();                                                                 // msvc6/std_xthrow.cpp
 }  // namespace s3re::msvc6
-namespace s3re::watcom {
-std::uint32_t __fastcall UShortVector_CopyPart(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
-                                                std::uint32_t n);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall UShortVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                              const void* value);  // watcom/vector_insert.cpp
-}  // namespace s3re::watcom
-namespace s3re::game {
-framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
-                                                 std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
-                                                 std::uint32_t v5, std::uint32_t clanPack,
-                                                 const msvc6::String* text);  // game/net/net_help_types.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -96,109 +71,49 @@ namespace {
 using msvc6::WString;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kWcslen = 0x0061fe1b;
-constexpr std::uintptr_t kXlen = 0x0061e4fa;                 // std::_Xlen
-constexpr std::uintptr_t kPlusChar = 0x004a1240;             // WString_PlusChar (below)
-constexpr std::uintptr_t kIsAttached = 0x005ff4d0;           // CSoundData::IsEnabled (folded: the byte +0xc)
-constexpr std::uintptr_t kKeysCopyPart = 0x004a1350;         // the ushort vector's copy part
-constexpr std::uintptr_t kKeysBareResize = 0x00463d30;       // WCBareVectorBase<ushort>::resize
-constexpr std::uintptr_t kKeysInsertAt = 0x004a1000;         // WCValOrderedVector<ushort>::insertAt
-constexpr std::uintptr_t kDirectPlayVersion = 0x005c0f70;    // DirectX::CPlayer::GetDirectPlayVersion
-constexpr std::uintptr_t kPlayerdataConstruct = 0x0049ca80;  // Dirk::priv::CLMPlayerdata(8 values)
-constexpr std::uintptr_t kGenericGetSize = 0x006021b0;       // Lobby::CLMGeneric::GetSize
-constexpr std::uintptr_t kGenericGetData = 0x00602580;       // Lobby::CLMGeneric::GetData
-constexpr std::uintptr_t kSetPlayerData = 0x005c0f50;        // DirectX::CPlayer::SetPlayerData
-constexpr std::uintptr_t kGenericDestroy = 0x00602190;       // Lobby::CLMGeneric::~CLMGeneric
-
 constexpr char16_t kKeyClear = 0;
 constexpr char16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
 // assign(x, pos, n) on a 16-bit string.
-void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
+void AssignPart(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
     self->AssignSubstr(x, pos, n);
 }
 // The inlined assign(const wstring&): assign(x, 0, npos).
 void AssignWhole(WString* self, const WString* x) {
-    Assign(self, x, 0, g_wstringNpos.get());
+    AssignPart(self, x, 0, g_wstringNpos.get());
 }
-// An empty string with the given allocator byte (the inlined constructor).
-void InitEmpty(WString* s, std::uint8_t allocator) {
-    s->allocator = allocator;
+void InitEmpty(WString* s) {
     s->ptr = nullptr;
     s->len = 0;
     s->res = 0;
 }
-// The inlined destructor: _Tidy(true) (one reference less, or freed).
-void Release(WString* s) {
-    s->Tidy(1);
-}
-
-DirkPlayer* Setup(DirkPlayer* self) {
-    return self;
-}
-VectorBase* Keys(DirkPlayer* setup) {
-    return &setup->keys;
-}
-
-using KeyVector = watcom::WCValOrderedVector<unsigned short>;
-
-// The inlined copy: the copy part, then grow step and length (0 without a
-// block).
-void CopyKeys(VectorBase* to, const VectorBase* from) {
-    S3RE_CALL(kKeysCopyPart, watcom::UShortVector_CopyPart)(to, nullptr,
-                                                            from);
-    to->grow = from->grow;
-    to->length = to->data != 0 ? from->length : 0;
-}
 
 }  // namespace
 
-using ChatLineFn = WString*(__fastcall*)(DirkPlayer* self, void* edx, WString* result);
-using TypeKeyFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t ch);
-using TakeKeysFn = VectorBase*(__fastcall*)(DirkPlayer* self, void* edx, VectorBase* result);
-using SendSetupFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx);
+WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
 
-WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void* edx, WString* result);
-WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uint32_t ch);
-void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void* edx, std::uint32_t ch);
-VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void* edx, VectorBase* result);
-void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void* edx);
-
-S3RE_HOOK(0x0049f620, DirkPlayer_ChatLine, decltype(&DirkPlayer_ChatLine), Original_DirkPlayer_ChatLine,
-          DirkPlayer_ChatLine);
-using PlusCharFn = decltype(&WString_PlusChar);
-S3RE_HOOK(0x004a1240, WString_PlusChar, PlusCharFn, Original_WString_PlusChar, WString_PlusChar);
-S3RE_HOOK(0x0049f750, DirkPlayer_TypeChatKey,decltype(&DirkPlayer_TypeChatKey), Original_DirkPlayer_TypeChatKey,
-          DirkPlayer_TypeChatKey);
-S3RE_HOOK(0x0049f9d0, DirkPlayer_TakeTypedKeys, decltype(&DirkPlayer_TakeTypedKeys), Original_DirkPlayer_TakeTypedKeys,
-          DirkPlayer_TakeTypedKeys);
-S3RE_HOOK(0x0049fdf0, DirkPlayer_SendSetup,decltype(&DirkPlayer_SendSetup), Original_DirkPlayer_SendSetup,
-          DirkPlayer_SendSetup);
+S3RE_METHOD(0x0049f620, DirkPlayer::ChatLine);
+S3RE_FUNCTION(0x004a1240, WString_PlusChar);
+S3RE_METHOD(0x0049f750, DirkPlayer::TypeChatKey);
+S3RE_METHOD(0x0049f9d0, DirkPlayer::TakeTypedKeys);
+S3RE_METHOD(0x0049fdf0, DirkPlayer::SendSetup);
 
 // Purpose: A copy of the chat line the player is typing (the game launch
 // dialog shows it in the player list and the chat cell).
-WString* __fastcall DirkPlayer_ChatLine(DirkPlayer* self, void*, WString* result) {
-    const WString& line = self->wtext28;
-    InitEmpty(result, line.allocator);
-    AssignWhole(result, &line);
+WString* DirkPlayer::ChatLine(WString* result) {
+    *result = wtext28;
     return result;
 }
 
 // Purpose: Standard 16-bit string: string + one character as a new string
 // (a typed key appended to the chat line).
-WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
+WString* WString_PlusChar(WString* result, const WString* left, std::uint32_t ch) {
     WString local;
-    InitEmpty(&local, left->allocator);
-    Assign(&local, left, 0, g_wstringNpos.get());
+    InitEmpty(&local);
+    AssignPart(&local, left, 0, g_wstringNpos.get());
     if (0xFFFFFFFFu - local.len <= 1) {
-        S3RE_CALL(kXlen, msvc6::Std_Xlen)();
+        msvc6::Std_Xlen();
     }
     const std::uint32_t length = local.len + 1;
     if (static_cast<std::uint32_t>((&local)->Grow(length, 0)) & 0xff) {
@@ -206,97 +121,54 @@ WString* __cdecl WString_PlusChar(WString* result, const WString* left, std::uin
         local.len = length;
         local.ptr[length] = 0;
     }
-    InitEmpty(result, local.allocator);
+    InitEmpty(result);
     AssignWhole(result, &local);
-    if (local.ptr != nullptr) {
-        // (the inlined _Tidy(true) without clearing the dead local)
-        std::uint8_t& count = local.ReferenceCount();
-        if (count != 0 && count != 0xff) {
-            --count;
-        } else {
-            msvc6::GameOperatorDelete(local.ptr - 1);
-        }
-    }
     return result;
 }
 
 // Purpose: A key typed into the chat line of the game launch dialog: clear,
 // backspace or a character; an attached player also collects the keys to
 // send them to the others. The line keeps its last 100 characters.
-void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch) {
-    DirkPlayer* const setup = self;
-    WString& line = setup->wtext28;
-    VectorBase* const keys = Keys(setup);
+void DirkPlayer::TypeChatKey(std::uint32_t ch) {
     const auto key = static_cast<char16_t>(ch);
-    const auto localAllocator = static_cast<std::uint8_t>(ch);  // the reused stack slot of the key
     if (key == kKeyClear) {
-        const char16_t* const text = g_setupWideText.get();
-        const std::uint32_t length = static_cast<std::uint32_t>(
-            S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(text));
-        (&line)->AssignChars(text, length);
-        if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
-                                                                       nullptr, 0);
-            keys->length = 0;
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, 0, &ch);
+        wtext28 = &g_setupWideText.get()[0];
+        if (IsLocal() != 0) {
+            keys.Clear();
         }
     } else if (key == kKeyBackspace) {
-        const std::uint32_t length = line.len;
-        if (length > 0) {
+        if (wtext28.len > 0) {
             WString shorter;
-            shorter.allocator = localAllocator;
-            (&shorter)->Tidy(0);
-            Assign(&shorter, &line, 0, length - 1);
-            AssignWhole(&line, &shorter);
-            Release(&shorter);
-        }
-        if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, keys->length, &ch);
+            shorter.AssignSubstr(&wtext28, 0, wtext28.len - 1);
+            wtext28 = shorter;
         }
     } else {
         WString longer;
-        S3RE_CALL(kPlusChar, WString_PlusChar)(&longer, &line, ch);
-        AssignWhole(&line, &longer);
-        Release(&longer);
-        if (setup->IsLocal() != 0) {
-            S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, keys->length, &ch);
-        }
+        WString_PlusChar(&longer, &wtext28, key);
+        wtext28 = longer;
     }
-    // 0x49f88c: the last 100 characters at most.
-    const std::uint32_t length = line.len;
-    const std::uint32_t count = length < kMaxChatChars ? length : kMaxChatChars;
-    const std::uint32_t start = static_cast<std::int32_t>(length - kMaxChatChars) >= 0 ? length - kMaxChatChars : 0;
-    WString tail;
-    InitEmpty(&tail, localAllocator);
-    Assign(&tail, &line, start, count);
-    AssignWhole(&line, &tail);
-    Release(&tail);
+    if (IsLocal() != 0) {
+        keys.Append(key);
+    }
+    if (wtext28.len > kMaxChatChars) {  // only the last characters are kept
+        WString tail;
+        tail.AssignSubstr(&wtext28, wtext28.len - kMaxChatChars, kMaxChatChars);
+        wtext28 = tail;
+    }
 }
 
 // Purpose: Hands over the keys typed since the last call (to send them to
 // the other players) and empties the setup's list.
-VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result) {
-    VectorBase* const keys = Keys(self);
-    KeyVector local(0, 0);
-    CopyKeys(local.Plain(), keys);
-    S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
-                                                               nullptr, 0);
-    keys->length = 0;
-    ::new (static_cast<void*>(result)) KeyVector(0, 0);
-    CopyKeys(result, local.Plain());
-    return result;
+watcom::WCValOrderedVector<unsigned short> DirkPlayer::TakeTypedKeys() {
+    watcom::WCValOrderedVector<unsigned short> taken(keys);
+    keys.Clear();
+    return taken;
 }
 
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
-void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
-#if !S3RE_64BIT()
-    __readfsdword(0);
-#endif
-    DirkPlayer* const setup = self;
+void DirkPlayer::SendSetup() {
+    DirkPlayer* const setup = this;
     if (setup->net_player == nullptr) {
         return;
     }
@@ -304,228 +176,13 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
         return;
     }
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
-    msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(
-        message.get(), nullptr, flag, setup->value58, setup->race6c, setup->party70,
+    lobby::CLMPlayerdata message(flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, &setup->textBC);
-    const std::uint32_t size = message->GetSize();
-    framework::CMemoryBlock* const block = message->GetData();
+    const std::uint32_t size = message.GetSize();
+    framework::CMemoryBlock* const block = message.GetData();
     const std::uint8_t* const data = block->GetData();
     setup->net_player->SetPlayerData(data, size, 0);
-    message->Destroy();
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-using test::scene::Put32;
-using test::scene::SceneAt;
-
-constexpr std::size_t kSelf = 0x100;         // the DirkPlayer (0xcc bytes)
-constexpr std::size_t kResult = 0x300;       // a result string or vector
-constexpr std::size_t kOther = 0x340;        // PlusChar's left string
-constexpr std::size_t kLineBuffer = 0x800;   // the chat line's block
-constexpr std::size_t kOtherBuffer = 0xc00;  // the left string's block
-constexpr std::size_t kKeyBlock = 0x1000;    // the key vector's block
-
-// A 16-bit string at `offset` with its block at `block`: none (1 in 6),
-// else up to `maxLength` characters, count byte 0 mostly.
-void PutWString(test::Rng& rng, std::size_t offset, std::size_t block, std::uint32_t maxLength) {
-    std::uint8_t* const scene = test::scene::Current().scene;
-    scene[offset] = static_cast<std::uint8_t>(rng.Next32());
-    if (rng.Chance(1, 6)) {
-        Put32(offset + 4, 0);
-        Put32(offset + 8, 0);
-        Put32(offset + 12, 0);
-        return;
-    }
-    std::uint32_t length = rng.Below(maxLength + 1);
-    if (rng.Chance(1, 4)) {
-        length = rng.Chance(1, 2) ? 0 : (rng.Chance(1, 2) ? 99 + rng.Below(4) : 1);
-    }
-    static constexpr std::uint8_t kCounts[] = {0, 0, 0, 0, 1, 2, 0xfd, 0xfe, 0xff};
-    scene[block + 1] = kCounts[rng.Below(sizeof(kCounts))];
-    for (std::uint32_t i = 0; i < length; ++i) {
-        const auto c = static_cast<char16_t>(rng.Chance(1, 2) ? 'a' + rng.Below(26) : 1 + rng.Below(0xfffe));
-        std::memcpy(scene + block + 2 + 2 * i, &c, 2);
-    }
-    scene[block + 2 + 2 * length] = 0;
-    scene[block + 3 + 2 * length] = 0;
-    Put32(offset + 4, SceneAt(block + 2));
-    Put32(offset + 8, length);
-    Put32(offset + 12, length + (rng.Chance(1, 2) ? 0 : rng.Below(8)));
-}
-
-// The key vector at kSelf + 0x38: fake vtable, a block of up to 16 keys.
-void PutKeys(test::Rng& rng) {
-    const std::size_t at = kSelf + 0x38;
-    Put32(at, test::scene::ThisVtableAddress());
-    const std::uint32_t capacity = rng.Chance(1, 5) ? 0 : 1 + rng.Below(16);
-    Put32(at + 8, capacity == 0 ? 0 : SceneAt(kKeyBlock));
-    Put32(at + 0xc, capacity);
-    const std::uint32_t filled = capacity == 0 ? 0 : rng.Below(capacity + 1);
-    Put32(at + 0x10, filled);
-    Put32(at + 0x14, rng.Chance(1, 8) ? rng.Below(20) : filled);
-    Put32(at + 0x18, rng.Below(8));
-}
-
-void Setup(test::Rng& rng) {
-    PutWString(rng, kSelf + 0x28, kLineBuffer, 110);
-    PutWString(rng, kOther, kOtherBuffer, 40);
-    PutKeys(rng);
-    std::uint8_t* const scene = test::scene::Current().scene;
-    scene[kSelf + 0x0c] = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : rng.Next32());
-    Put32(kSelf, rng.Chance(1, 4) ? 0 : SceneAt(0x2000));
-    // The string +0xbc (only its address is passed).
-}
-
-std::uint32_t RandomKey(test::Rng& rng) {
-    const std::uint32_t high = rng.Chance(1, 2) ? 0 : rng.Next32() & 0xffff0000u;
-    switch (rng.Below(4)) {
-    case 0: return high | kKeyClear;
-    case 1: return high | kKeyBackspace;
-    default: return high | (rng.Chance(1, 2) ? 'a' + rng.Below(26) : rng.Below(0x10000));
-    }
-}
-
-struct Functions {
-    ChatLineFn chatLine = &DirkPlayer_ChatLine;
-    PlusCharFn plusChar = &WString_PlusChar;
-    TypeKeyFn typeKey = test::AnyFunction(&DirkPlayer_TypeChatKey);
-    TakeKeysFn takeKeys = &DirkPlayer_TakeTypedKeys;
-    SendSetupFn sendSetup = test::AnyFunction(&DirkPlayer_SendSetup);
-};
-
-enum class Op { ChatLine, PlusChar, TypeKey, TakeKeys, SendSetup };
-
-std::uint32_t RunOp(Op op, const Functions& f, std::uint32_t argument) {
-    const std::uintptr_t self = SceneAt(kSelf);
-    switch (op) {
-    case Op::ChatLine: return Word(f.chatLine(test::AnyPointer(self), nullptr, reinterpret_cast<WString*>(SceneAt(kResult))));
-    case Op::PlusChar:
-        return Word(f.plusChar(reinterpret_cast<WString*>(SceneAt(kResult)),
-                               reinterpret_cast<const WString*>(SceneAt(kOther)), argument));
-    case Op::TypeKey: f.typeKey(test::AnyPointer(self), nullptr, argument); return 0;
-    case Op::TakeKeys: return Word(f.takeKeys(test::AnyPointer(self), nullptr, reinterpret_cast<VectorBase*>(SceneAt(kResult))));
-    case Op::SendSetup: return f.sendSetup(test::AnyPointer(self), nullptr);
-    }
-    return 0;
-}
-
-int Compare(test::Context& ctx, const Functions& ours, int cases) {
-    const Functions original{Original_DirkPlayer_ChatLine, Original_WString_PlusChar,
-                             test::AnyFunction(Original_DirkPlayer_TypeChatKey), Original_DirkPlayer_TakeTypedKeys,
-                             test::AnyFunction(Original_DirkPlayer_SendSetup)};
-    static constexpr Op kOps[] = {Op::ChatLine, Op::PlusChar, Op::TypeKey, Op::TypeKey, Op::TakeKeys, Op::SendSetup};
-    static const char* const kNames[] = {"ChatLine", "PlusChar", "TypeChatKey", "TakeTypedKeys", "SendSetup"};
-    test::scene::State& state = test::scene::Current();
-    test::scene::ThisSlot(0x04, 1);  // the vectors' "length changed" slot
-    state.thisResult = [](int, std::uint32_t, std::uint32_t*) { return test::scene::Current().rng.Next32(); };
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng& rng = ctx.rng();
-        const Op op = kOps[rng.Below(sizeof(kOps) / sizeof(kOps[0]))];
-        rng.Fill(state.scene, test::scene::kSceneBytes);
-        Setup(rng);
-        std::memcpy(initial.data(), state.scene, initial.size());
-        const std::uint32_t argument = RandomKey(rng);
-        test::scene::RunOptions options;
-        options.seed = rng.Next64();
-        // A failed allocation in the string code crashes both (a null
-        // buffer written); then the original's frame unwinds its locals and
-        // ours doesn't, so only the vector code gets failures.
-        if (op == Op::TakeKeys && rng.Chance(1, 4)) {
-            options.failAllocation = static_cast<int>(rng.Below(3));
-        }
-        const auto run = [&](const Functions& f) {
-            test::CalleeStubs stubs;
-            const auto random = [](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return test::scene::Current().rng.Next32();
-            };
-            stubs.Install<0, kIsAttached>(random);
-            stubs.Install<0, kDirectPlayVersion>(random);
-            stubs.Install<8, kPlayerdataConstruct>(random);
-            stubs.Install<0, kGenericGetSize>(random);
-            stubs.Install<0, kGenericGetData>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return SceneAt(0x3000 + 4 * test::scene::Current().rng.Below(16));
-            });
-            stubs.Install<3, kSetPlayerData>(random);
-            stubs.Install<0, kGenericDestroy>(random);
-            return test::scene::Run(initial.data(), options, [&] { return RunOp(op, f, argument); }, &stubs);
-        };
-        const test::scene::Result a = run(original);
-        const test::scene::Result b = run(ours);
-        const std::uint32_t mask = op == Op::TypeKey ? 0 : 0xffffffffu;
-        if (!test::scene::Same(ctx, a, b, mask, kNames[static_cast<int>(op)], i)) {
-            ++failures;
-        }
-    }
-    state.thisResult = nullptr;
-    return failures;
-}
-
-// Wrong: compares the whole dword with the clear and backspace keys.
-std::uint32_t __fastcall WrongTypeKey(DirkPlayer* self, void* edx, std::uint32_t ch) {
-    if ((ch & 0xffff) <= kKeyBackspace && ch > 0xffff) {
-        WString& line = self->wtext28;
-        WString longer;
-        WString_PlusChar(&longer, &line, ch);
-        AssignWhole(&line, &longer);
-        Release(&longer);
-        return 0;
-    }
-    DirkPlayer_TypeChatKey(self, edx, ch);
-    return 0;
-}
-// Wrong: the member keeps its length.
-VectorBase* __fastcall WrongTakeKeys(DirkPlayer* self, void* edx, VectorBase* result) {
-    VectorBase* const keys = &self->keys;
-    const std::uint32_t length = keys->length;
-    DirkPlayer_TakeTypedKeys(self, edx, result);
-    keys->length = length;
-    return result;
-}
-// Wrong: the appended character loses its high byte.
-WString* __cdecl WrongPlusChar(WString* result, const WString* left, std::uint32_t ch) {
-    return WString_PlusChar(result, left, ch & 0xff);
-}
-// Wrong: the flag is sent as a clean byte.
-std::uint32_t __fastcall WrongSendSetup(DirkPlayer* self, void* edx) {
-    DirkPlayer* const setup = self;
-    const std::uint32_t party = setup->party70;
-    setup->party70 &= 0xff;
-    DirkPlayer_SendSetup(self, edx);
-    const std::uint32_t result = 0;
-    setup->party70 = party;
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetPlayerSetupChat_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, Functions{}, 6000), 0);
-}
-
-S3RE_TEST(NetPlayerSetupChat_ComparisonDetectsWrongImplementation) {
-    Functions a;
-    a.typeKey = &WrongTypeKey;
-    Functions b;
-    b.takeKeys = &WrongTakeKeys;
-    Functions c;
-    c.plusChar = &WrongPlusChar;
-    Functions d;
-    d.sendSetup = &WrongSendSetup;
-    for (const Functions& wrong : {a, b, c, d}) {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        S3RE_EXPECT(Compare(probe, wrong, 6000) > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

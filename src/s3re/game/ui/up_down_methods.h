@@ -10,42 +10,5 @@
 
 namespace s3re::game {
 
-s3re::game::CUpDown* __fastcall CUpDown_Construct(s3re::game::CUpDown* self, void* edx, const s3re::PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived);
-void __fastcall CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void* edx);
-std::int32_t __fastcall CUpDown_GetValue(s3re::game::CUpDown* self, void* edx);
-void __fastcall CUpDown_OnButtonClicked(s3re::game::CUpDown* self, void* edx, s3re::game::ui::CScreenElement* button);
-std::uint32_t __fastcall CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void* edx, const s3re::PixelRect* rect, const std::int32_t* delta);
-void __fastcall CUpDown_SetRange(s3re::game::CUpDown* self, void* edx, std::int32_t min, std::int32_t max);
-void __fastcall CUpDown_SetValue(s3re::game::CUpDown* self, void* edx, std::int32_t value);
-void __fastcall CUpDown_UpdateText(s3re::game::CUpDown* self, void* edx);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline s3re::game::CUpDown* CUpDown::Construct(const s3re::PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x00422830, CUpDown_Construct)(this, nullptr, rect, minimum, maximum, mostDerived);
-}
-__forceinline void CUpDown::Destroy() {
-    return S3RE_CALL(0x0042b100, CUpDown_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
-}
-__forceinline std::int32_t CUpDown::GetValue() {
-    return S3RE_CALL(0x00422b80, CUpDown_GetValue)(this, nullptr);
-}
-__forceinline void CUpDown::OnButtonClicked(s3re::game::ui::CScreenElement* button) {
-    return S3RE_CALL(0x00422e50, CUpDown_OnButtonClicked)(this, nullptr, button);
-}
-__forceinline std::uint32_t CUpDown::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return S3RE_CALL(0x00422d90, CUpDown_OnResized)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
-}
-__forceinline void CUpDown::SetRange(std::int32_t min, std::int32_t max) {
-    return S3RE_CALL(0x00422bf0, CUpDown_SetRange)(this, nullptr, min, max);
-}
-__forceinline void CUpDown::SetValue(std::int32_t value) {
-    return S3RE_CALL(0x00422b90, CUpDown_SetValue)(this, nullptr, value);
-}
-__forceinline void CUpDown::UpdateText() {
-    return S3RE_CALL(0x00422c20, CUpDown_UpdateText)(this, nullptr);
-}
 
 }  // namespace s3re::game

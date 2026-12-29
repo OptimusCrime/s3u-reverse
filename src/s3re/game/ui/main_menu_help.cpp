@@ -18,34 +18,23 @@
 //   _spawnl(P_NOWAIT, viewer, viewer, page, null) 0x620814. The three are
 //   destroyed (~string 0x401b60) viewer, page, folder. EAX: the last
 //   ~string's.
-//   The allocator bytes of the locals are uninitialized stack bytes in the
-//   original (0 in ours); they never leave the function
-//   (docs/reimplementation_notes.md, "Uninitialized stack data in
-//   general").
 
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/screen_dialogs_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "system/program.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/host_crt_files.cpp
-std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
-// msvc6/string.cpp
-String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
-void __fastcall String_Destroy(String* self, void*);
+std::intptr_t HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -54,7 +43,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSpawnl = 0x00620814;        // _spawnl (CRT)
 constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
 constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
 constexpr std::uint32_t kMaskNoUi = 0x400;            // SEE_MASK_FLAG_NO_UI (shellapi.h)
@@ -80,42 +68,31 @@ String* Concat(String* temporary, const char* text) {
 }
 
 void Take(String* to, const String* from) {
-    to->AssignSubstr(from, 0, msvc6::detail::Npos());
-}
-
-void FreeTemporary(String* temporary) {
-    temporary->Erase(0, msvc6::detail::Npos());
-    temporary->Tidy(1);
+    *to = *from;
 }
 
 void SetFromFolder(String* to, const char* text) {
     String temporary;
     Take(to, Concat(&temporary, text));
-    FreeTemporary(&temporary);
 }
 
 }  // namespace
 
 // Purpose: Opens the online manual or the tips (HTML pages in the game
 // folder) when one of the two main menu buttons is pressed.
-void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::CScreenElement* sender) {
-    const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
+void CMainMenu::OnHelpButton(s3re::game::ui::CScreenElement* sender) {
     String folder;
-    folder.Default(&allocator);
     String page;
-    page.Default(&allocator);
     String viewer;
-    viewer.Default(&allocator);
-    if (sender == ui::ElementOrNull(&self->help_button)) {
+    if (sender == ui::ElementOrNull(&help_button)) {
         SetFromFolder(&folder, texts::kManualFolder.c_str());
         SetFromFolder(&page, texts::kManualPage.c_str());
         SetFromFolder(&viewer, texts::kManualViewer.c_str());
-    } else if (sender == ui::ElementOrNull(&self->tips_button)) {
+    } else if (sender == ui::ElementOrNull(&tips_button)) {
         SetFromFolder(&folder, texts::kTipsFolder.c_str());
         SetFromFolder(&page, texts::kTipsPage.c_str());
         String temporary;
         Take(&viewer, Concat(&temporary, texts::kTipsViewer.c_str()));
-        temporary.Destroy();
     }
     ShellInfo info{};
     info.size = kInfoBytes;
@@ -128,139 +105,10 @@ void __fastcall CMainMenu_OnHelpButton(CMainMenu* self, void*, s3re::game::ui::C
     info.show = kShowDefault;
     if (OpenForUser(&info) == 0 && LastSystemError() == kErrorNoAssociation) {
         const char* program = msvc6::detail::CStr(&viewer);
-        S3RE_CALL(kSpawnl, msvc6::HostCrt_Spawnl)(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
-    }
-    viewer.Destroy();
-    page.Destroy();
-    folder.Destroy();
-}
-
-using OnHelpButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, ui::CScreenElement* sender);
-S3RE_HOOK(0x004763c0, CMainMenu_OnHelpButton,decltype(&CMainMenu_OnHelpButton), Original_CMainMenu_OnHelpButton, CMainMenu_OnHelpButton);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h): the menu in the scene with the two buttons' vbptrs;
-// the sender either button's element or random. ShellExecuteExA and
-// GetLastError recording stubs in the import table (the info by contents;
-// failing at random, ERROR_NO_ASSOCIATION or not), _spawnl a recording
-// stub. g_gameFolder as the game has it. Compared: EAX, the scene, the heap
-// and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x800;
-constexpr std::size_t kVbTables = 0x40;
-
-void LogText(const char* text) {
-    if (text == nullptr) {
-        scene::Log({0xffffffffu});
-        return;
-    }
-    const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(text));
-    scene::Log({length, text == g_stringNullBuffer.get() ? 1u : 0u});
-    for (std::uint32_t i = 0; i < length; ++i) {
-        scene::Log({static_cast<std::uint8_t>(text[i])});
+        msvc6::HostCrt_Spawnl(kSpawnNoWait, program, program, msvc6::detail::CStr(&page), nullptr);
     }
 }
 
-int __stdcall ShellStub(const ShellInfo* info) {
-    scene::Log({0x6552a4u, info->size, info->mask, info->window,
-                static_cast<std::uint32_t>(info->show), info->rest[0],
-                info->rest[6]});
-    LogText(info->verb);
-    LogText(info->file);
-    LogText(info->parameters);
-    LogText(info->directory);
-    return scene::Current().rng.Chance(1, 2) ? 1 : 0;
-}
-
-std::uint32_t __stdcall LastErrorStub() {
-    scene::Log({0x6550e8u});
-    return scene::Current().rng.Chance(2, 3) ? kErrorNoAssociation : 2;
-}
-
-std::int32_t __cdecl SpawnStub(std::int32_t mode, const char* path, const char* arg0, const char* arg1,
-                               const char* end) {
-    scene::Log({static_cast<std::uint32_t>(kSpawnl), static_cast<std::uint32_t>(mode)});
-    LogText(path);
-    LogText(arg0);
-    LogText(arg1);
-    LogText(end);
-    return 7;
-}
-
-void PatchImport(std::uintptr_t slot, const void* stub) {
-    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
-    test::PatchBytes(slot, &value, 4);
-}
-
-// The sender as the handler gets it (a scene address or a random number).
-ui::CScreenElement* SenderElement(std::uint32_t sender) {
-    return reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(sender));
-}
-
-void Compare(test::Context& ctx, OnHelpButtonFn ours, int cases) {
-    PatchImport(g_importShellExecuteExA.address(), reinterpret_cast<const void*>(&ShellStub));
-    PatchImport(g_importGetLastError.address(), reinterpret_cast<const void*>(&LastErrorStub));
-    test::ScopedJump spawn(kSpawnl, reinterpret_cast<const void*>(&SpawnStub));
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + 0x56c, scene::SceneAt(kVbTables));
-        scene::Put32(kVbTables + 4, static_cast<std::uint32_t>(-0x200 + 4 * static_cast<std::int32_t>(fill.Below(32))));
-        scene::Put32(kThis + 0x600, scene::SceneAt(kVbTables + 8));
-        scene::Put32(kVbTables + 12, static_cast<std::uint32_t>(-0x300 + 4 * static_cast<std::int32_t>(fill.Below(32))));
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        const std::uint32_t pick = fill.Below(3);
-        std::uint32_t sender = fill.Next32();
-        if (pick < 2) {
-            const std::size_t vbptr = pick == 0 ? 0x56c : 0x600;
-            std::int32_t displacement;
-            std::memcpy(&displacement, initial + kVbTables + 8 * pick + 4, 4);
-            sender = scene::SceneAt(kThis + vbptr) + static_cast<std::uint32_t>(displacement);
-        }
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = scene::Run(initial, options, [&] {
-            Original_CMainMenu_OnHelpButton(reinterpret_cast<CMainMenu*>(self), nullptr, SenderElement(sender)); return 0u;
-        });
-        const scene::Result b =
-            scene::Run(initial, options, [&] { ours(reinterpret_cast<CMainMenu*>(self), nullptr, SenderElement(sender)); return 0u; });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMainMenu_OnHelpButton", i)) {
-            break;
-        }
-    }
-    test::UnpatchBytes(g_importGetLastError.address());
-    test::UnpatchBytes(g_importShellExecuteExA.address());
-}
-
-// Wrong: the manual's page opened for both buttons.
-std::uint32_t __fastcall WrongOnHelpButton(CMainMenu* self, void*, ui::CScreenElement* sender) {
-    if (sender == ui::ElementOrNull(&self->tips_button)) {
-        sender = ui::ElementOrNull(&self->help_button);
-    }
-    CMainMenu_OnHelpButton(self, nullptr, sender);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(MainMenuHelp_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CMainMenu_OnHelpButton), 600);
-}
-
-S3RE_TEST(MainMenuHelp_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongOnHelpButton, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x004763c0, CMainMenu::OnHelpButton);
 
 }  // namespace s3re::game

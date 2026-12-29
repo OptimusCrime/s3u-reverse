@@ -54,10 +54,7 @@
 #include "game/texts.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -65,17 +62,10 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// settlers/settler_records.cpp
-// settlers/settler_records.cpp
-// buildings/building_tiles.cpp
-// settlers/settler_idle.cpp
 // map/map.cpp
-// map/map.cpp
-std::uint32_t __stdcall DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
-// environment/map_effect_spawns.cpp
+std::uint32_t DirectionFromDelta(std::int32_t dx, std::int32_t dy);  // map/map_directions.cpp
 // environment/map_effects.cpp
-std::uint32_t __fastcall Pathing_FindPath(CGameData* world, void*, std::uint32_t number);  // pathing/pathing.cpp
+std::uint32_t Pathing_FindPath(CGameData* world, std::uint32_t number);  // pathing/pathing.cpp
 
 namespace {
 
@@ -152,12 +142,9 @@ constexpr std::uint8_t kTrafficMakesPath = 12;
 
 }  // namespace
 
-using TileFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
-using JobFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t job);
-
 // Purpose: Counts a settler's step onto a tile; tiles walked on often enough become paths.
-void __fastcall CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = TileAtOffset(world, TileOffset(x, y));
+void CGameData::AddTileTraffic(std::uint32_t x, std::uint32_t y) {
+    Tile& tile = TileAtOffset(this, TileOffset(x, y));
     if (tile.traffic == kTrafficSaturated) {
         return;
     }
@@ -165,26 +152,24 @@ void __fastcall CGameData_AddTileTraffic(CGameData* world, void*, std::uint32_t 
     if (tile.traffic < kTrafficMakesPath) {
         return;
     }
-    CGameData_WearPath(world, nullptr, x, y);
+    WearPath(x, y);
 }
 
 // Purpose: Whether a job is one of the walking jobs (the settler is on its way somewhere).
-std::uint32_t __fastcall CGameData_IsWalkingJob(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData::IsWalkingJob(std::uint32_t job) {
     return WithFlagInAl(job, InWalkingList(job));
 }
 
 // Purpose: Whether a settler with this job stays where it is (it is neither walking nor idle), so
 // the pathfinder treats its tile as blocked.
-std::uint32_t __fastcall CGameData_IsStationaryJob(CGameData*, void*, std::uint32_t job) {
+std::uint32_t CGameData::IsStationaryJob(std::uint32_t job) {
     const bool moving = InWalkingList(job) || job == Value(Job::Nothing) || job == Value(Job::UnitIdle);
     return WithFlagInAl(job, !moving);
 }
 
-S3RE_HOOK(0x00503940, CGameData_AddTileTraffic, decltype(&CGameData_AddTileTraffic), Original_CGameData_AddTileTraffic,
-          CGameData_AddTileTraffic);
-S3RE_HOOK(0x004fa6d0, CGameData_IsWalkingJob, decltype(&CGameData_IsWalkingJob), Original_CGameData_IsWalkingJob, CGameData_IsWalkingJob);
-S3RE_HOOK(0x004fa880, CGameData_IsStationaryJob, decltype(&CGameData_IsStationaryJob), Original_CGameData_IsStationaryJob,
-          CGameData_IsStationaryJob);
+S3RE_METHOD(0x00503940, CGameData::AddTileTraffic);
+S3RE_METHOD(0x004fa6d0, CGameData::IsWalkingJob);
+S3RE_METHOD(0x004fa880, CGameData::IsStationaryJob);
 
 // ---------------------------------------------------------------------------
 // WalkSettler
@@ -194,31 +179,11 @@ namespace {
 
 using layout::Settler;
 
-// Callees, called through their S3.EXE addresses (Detours sends the calls
-// to our replacements in the game; tests and emulator specs replace some).
-constexpr std::uintptr_t kFindPath = 0x004a1ee0;
-constexpr std::uintptr_t kAddTimer = 0x004fefd0;
-constexpr std::uintptr_t kTileDistance = 0x004ff320;
-constexpr std::uintptr_t kNeighbourX = 0x00503700;
-constexpr std::uintptr_t kNeighbourY = 0x00503730;
-constexpr std::uintptr_t kDirectionFromDelta = 0x005037f0;
-constexpr std::uintptr_t kResetSettlerToIdle = 0x0050cf50;
-constexpr std::uintptr_t kMoveSettlerToBuildingTileA = 0x0050de90;
-constexpr std::uintptr_t kRemoveSettlerFromLists = 0x0050dff0;
-constexpr std::uintptr_t kSetSettlerAnimation = 0x0050e2c0;
-constexpr std::uintptr_t kSpawnDeathEffect = 0x00544e70;  // MapEffects::Spawn_544e70
-constexpr std::uintptr_t kSpawnProjectile = 0x00545b90;   // MapEffects::SpawnProjectile
-
-// TileDistance (stdcall) called as a thiscall on the world, as the original
-// does (the world in ECX is unused): S3RE_CALL_AS with this type.
-using TileDistanceThisFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x0, std::uint32_t y0,
-                                                      std::uint32_t x1, std::uint32_t y1);
-
 std::uint32_t NeighbourXOf(std::uint32_t x, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction);
+    return NeighbourX(x, direction);
 }
 std::uint32_t NeighbourYOf(std::uint32_t y, std::uint32_t direction) {
-    return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction);
+    return NeighbourY(y, direction);
 }
 
 // Settler::path_cache: up to three waypoints (x, y); [4] can instead mark
@@ -410,7 +375,7 @@ std::uint32_t WalkSevenTileUnit(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    const std::uint32_t path = Pathing_FindPath(world, w.n);
     if (IsPlainStep(path)) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
             TileNear(world, at, kSixDx[d], kSixDy[d]).settler = 0;
@@ -526,7 +491,7 @@ std::uint32_t WalkShip(Walk& w) {
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         savedAreas[d] = TileNear(world, at, kSixDx[d], kSixDy[d]).area;
     }
-    const std::uint32_t first = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    const std::uint32_t first = Pathing_FindPath(world, w.n);
     for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
         if (CrowdedAhead(world, s, d)) {
             const std::uint32_t nx = NeighbourXOf(s.x, d);
@@ -535,12 +500,12 @@ std::uint32_t WalkShip(Walk& w) {
         }
     }
     EnsureOnTile(w);
-    std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    std::uint32_t path = Pathing_FindPath(world, w.n);
     {
         const std::uint8_t count = s.ship_walk;
         const std::uint32_t direction = count & kShipWalkDirection;
         if ((direction == 6 || direction == 7) && count != kShipWalksLikeSettler) {
-            GameDebugLog(texts::kIllegalWalkCount, static_cast<std::uint32_t>(count), w.n);
+            DebugLog(texts::kIllegalWalkCount, static_cast<std::uint32_t>(count), w.n);
             s.ship_walk = static_cast<std::uint8_t>(s.ship_walk & ~kShipWalkDirection);
         }
     }
@@ -593,11 +558,11 @@ std::uint32_t WalkOne(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     if (TileAt(world, s.x, s.y).settler != w.n) {
-        GameDebugLog(texts::kNotThere, w.n, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(s.art),
+        DebugLog(texts::kNotThere, w.n, static_cast<std::uint32_t>(s.owner), static_cast<std::uint32_t>(s.art),
                      static_cast<std::uint32_t>(s.job));
         TileAt(world, s.x, s.y).settler = static_cast<std::uint16_t>(w.n);
     }
-    const std::uint32_t path = S3RE_CALL(kFindPath, Pathing_FindPath)(world, nullptr, w.n);
+    const std::uint32_t path = Pathing_FindPath(world, w.n);
     if (path == kPathNoWay) {
         if (!IsShip(s.art)) {
             world->ResetSettlerToIdle(w.n);
@@ -644,7 +609,7 @@ std::uint32_t WalkOne(Walk& w) {
         blocker.job != Job::SeekOwnArea) {
         const Tile& here = TileAt(world, s.x, s.y);
         if (here.owner != blocker.owner) {
-            GameDebugLog(texts::kIllegalSwap, static_cast<std::uint32_t>(here.owner),
+            DebugLog(texts::kIllegalSwap, static_cast<std::uint32_t>(here.owner),
                          static_cast<std::uint32_t>(blocker.owner), static_cast<std::uint32_t>(here.area),
                          static_cast<std::uint32_t>(next.area));
             s.counter = 0;
@@ -668,8 +633,8 @@ std::uint32_t WalkStep(Walk& w) {
     Settler& s = w.s;
     const auto size = static_cast<std::int32_t>(world->map_size);
     if (static_cast<std::int32_t>(s.target_x) >= size || static_cast<std::int32_t>(s.target_y) >= size) {
-        GameDebugLog(texts::kSpotOutOfMap);
-        GameDebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
+        DebugLog(texts::kSpotOutOfMap);
+        DebugLog(texts::kFiveNumbers, static_cast<std::uint32_t>(s.target_x), static_cast<std::uint32_t>(s.target_y),
                      static_cast<std::uint32_t>(s.art), static_cast<std::uint32_t>(s.job), w.n);
     }
     if (s.art == SettlerType::Catapult) {
@@ -715,7 +680,7 @@ bool SoldierShoot(Walk& w) {
     CGameData* world = w.world;
     Settler& s = w.s;
     const std::uint32_t cx = s.path_cache[2], cy = s.path_cache[3];
-    GameDebugLog(texts::kSearchTarget, cx, cy);
+    DebugLog(texts::kSearchTarget, cx, cy);
     std::uint32_t kind = 0;    // kShotAt*, 0 = nothing found
     std::uint32_t target = 0;  // its record number
     std::uint32_t tx = 0, ty = 0;
@@ -747,7 +712,7 @@ bool SoldierShoot(Walk& w) {
             }
             tx = b.x;
             ty = b.y;
-            GameDebugLog(texts::kAttackBuilding);
+            DebugLog(texts::kAttackBuilding);
             kind = kShotAtBuilding;
             target = number;
         } else if (t.settler != 0) {
@@ -759,7 +724,7 @@ bool SoldierShoot(Walk& w) {
             if (o.art == SettlerType::Catapult) {
                 tx = o.x;
                 ty = o.y;
-                GameDebugLog(texts::kAttackCatapult);
+                DebugLog(texts::kAttackCatapult);
                 kind = kShotAtCatapult;
                 target = number;
             } else if (IsShip(o.art) && o.job != Job::ShipBeingBuilt) {
@@ -775,7 +740,7 @@ bool SoldierShoot(Walk& w) {
     }
     // Shoot only at targets out of reach on foot.
     const std::uint32_t minimumRange = amazon ? 3 : 10;
-    if (S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, tx, ty) <
+    if (TileDistance(s.x, s.y, tx, ty) <
         minimumRange) {
         return false;
     }
@@ -806,7 +771,7 @@ bool SoldierShoot(Walk& w) {
     }
     s.counter = static_cast<std::uint16_t>(static_cast<std::uint16_t>(g_raceShotTime[Value(me.race)]) - 1u);
     // Bit 15 on top of the direction: unknown, probably "shooting".
-    s.direction = S3RE_CALL(kDirectionFromDelta, DirectionFromDelta)(tx - s.x, ty - s.y) + 0x8000;
+    s.direction = DirectionFromDelta(tx - s.x, ty - s.y) + 0x8000;
     s.job = Job::Shoot;
     if (amazon) {
         s.ammunition = 6;
@@ -977,7 +942,7 @@ std::uint32_t ArriveWaiting(Walk& w) {
         SetJobNow(s, Job::ThiefChoosePile);
         handled = true;
     } else if (state == kWalkStateShoot && s.ammunition != 0 && s.path_cache[4] == kNearMark &&
-               S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
+               TileDistance(s.x, s.y, s.path_cache[2], s.path_cache[3]) < s.path_cache[5]) {
         handled = SoldierShoot(w);
     } else if (state == kWalkStateBoardShip && CanBoardShip(s.art)) {
         handled = BoardShip(w);
@@ -1145,14 +1110,14 @@ std::uint32_t Arrive(Walk& w) {
 // waiting for or swapping with settlers in the way), or, when it has arrived, goes on with the
 // next part of its job (soldiers look for targets to shoot at, settlers board ships, ships follow
 // their waypoints).
-std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uint32_t settler) {
-    Settler& s = world->settlers[settler];
-    Walk w{world, settler, s, 0};
+std::uint32_t CGameData::WalkSettler(std::uint32_t settler) {
+    Settler& s = settlers[settler];
+    Walk w{this, settler, s, 0};
     const std::uint32_t frames = s.art == SettlerType::Catapult ? kCatapultWalkFrames : kWalkFrames;
     s.frame = static_cast<std::uint8_t>((static_cast<std::uint32_t>(s.frame) + s.step_time) % frames);
     if (s.x != s.target_x || s.y != s.target_y) {
         if (s.path_cache[4] != kNearMark ||
-            S3RE_CALL(kTileDistance, TileDistance)(s.x, s.y, s.path_cache[2], s.path_cache[3]) >= s.path_cache[5]) {
+            TileDistance(s.x, s.y, s.path_cache[2], s.path_cache[3]) >= s.path_cache[5]) {
             return WalkStep(w);
         }
     }
@@ -1160,504 +1125,6 @@ std::uint32_t __fastcall CGameData_WalkSettler(CGameData* world, void*, std::uin
     return Arrive(w);
 }
 
-using WalkFn = decltype(&CGameData_WalkSettler);
-S3RE_HOOK(0x00500860, CGameData_WalkSettler, WalkFn, Original_CGameData_WalkSettler, CGameData_WalkSettler);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kTestMapSize = 64;
-constexpr std::size_t kMapWorld = offsetof(CGameData, tiles) + kTestMapSize * kTileRowBytes;
-
-std::uint32_t Relative(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
-
-void CompareAddTileTraffic(test::Context& ctx, TileFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kMapWorld);
-    static constexpr std::uint8_t kTerrains[] = {0x10, 0x12, 0x13, 0x18, 0x1c, 0x16, 0x05};
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t x = 2 + ctx.rng().Below(kTestMapSize - 4);
-        const std::uint32_t y = 2 + ctx.rng().Below(kTestMapSize - 4);
-        const std::uint32_t pick = ctx.rng().Below(8);
-        const std::uint8_t traffic = pick < 3   ? static_cast<std::uint8_t>(11)
-                                     : pick < 4 ? static_cast<std::uint8_t>(0xff)
-                                     : pick < 5 ? static_cast<std::uint8_t>(0xfe)
-                                                : static_cast<std::uint8_t>(ctx.rng().Below(256));
-        worlds.Both([&](CGameData* w) { w->tiles[x][y].traffic = traffic; });
-        for (std::int32_t dx = -1; dx <= 1; ++dx) {
-            for (std::int32_t dy = -1; dy <= 1; ++dy) {
-                const std::uint8_t terrain = kTerrains[ctx.rng().Below(7)];
-                worlds.Both([&](CGameData* w) { w->tiles[x + dx][y + dy].terrain = terrain; });
-            }
-        }
-        const std::uint32_t expected =
-            Relative((Original_CGameData_AddTileTraffic(worlds.original(), nullptr, x, y), 0u), worlds.original());
-        const std::uint32_t actual = Relative(candidate(worlds.ours(), nullptr, x, y), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) || (i % 512 == 511 && !worlds.Checkpoint(ctx))) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 511 before it): (%u, %u)", i, x, y);
-            return;
-        }
-    }
-    S3RE_EXPECT(worlds.Checkpoint(ctx));
-}
-
-void CompareJobFn(test::Context& ctx, JobFn original, JobFn candidate) {
-    for (std::uint32_t i = 0; i < 131072; ++i) {
-        const std::uint32_t job = i < 1024 ? i : (i < 2048 ? (ctx.rng().Next32() & 0xffff0000u) | (i & 511)
-                                                             : ctx.rng().Next32());
-        const std::uint32_t expected = original(nullptr, nullptr, job);
-        const std::uint32_t actual = candidate(nullptr, nullptr, job);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  job 0x%x", job);
-            return;
-        }
-    }
-}
-
-// Wrong: the traffic limit is checked before the increment.
-std::uint32_t __fastcall WrongAddTileTraffic(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
-    Tile& tile = world->tiles[x][y];
-    if (tile.traffic == 11) {
-        ++tile.traffic;
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&tile.traffic));
-    }
-    CGameData_AddTileTraffic(world, nullptr, x, y);
-    return 0;
-}
-
-// Wrong: forgets the idle job UnitIdle.
-std::uint32_t __fastcall WrongIsStationaryJob(CGameData* world, void*, std::uint32_t job) {
-    return job == Value(Job::UnitIdle) ? 1 : CGameData_IsStationaryJob(world, nullptr, job);
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_AddTileTraffic_MatchesOriginal) {
-    CompareAddTileTraffic(ctx, test::AnyFunction(&CGameData_AddTileTraffic), 20000);
-}
-S3RE_TEST(CGameData_AddTileTraffic_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAddTileTraffic(probe, &WrongAddTileTraffic, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_IsWalkingJob_MatchesOriginal) {
-    CompareJobFn(ctx, Original_CGameData_IsWalkingJob, &CGameData_IsWalkingJob);
-}
-S3RE_TEST(CGameData_IsStationaryJob_MatchesOriginal) {
-    CompareJobFn(ctx, Original_CGameData_IsStationaryJob, &CGameData_IsStationaryJob);
-}
-S3RE_TEST(CGameData_IsStationaryJob_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareJobFn(probe, Original_CGameData_IsStationaryJob, &WrongIsStationaryJob);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// ---------------------------------------------------------------------------
-// WalkSettler tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kWalkSettlers = 400;   // settlers 1..400 take part
-constexpr std::uint32_t kWalkBuildings = 200;  // buildings 0..199
-constexpr std::uint32_t kWalkMapSize = 384;
-constexpr std::uint32_t kWalkRings = 16;       // offset table rings 0..15, then an end mark
-
-// Walking jobs, a few that follow them, and some that are not walking.
-constexpr Job kWalkJobs[] = {Job::StepAside,
-                             Job::WalkToWork,
-                             Job::DiggerWalkToSpot,
-                             Job::CarrierWalkToPile,
-                             Job::CarrierWalkToBuilding,
-                             Job::BuilderWalkToWait,
-                             Job::BuilderWalkToSpot,
-                             Job::WoodcutterWalkToTree,
-                             Job::StonecutterWalkToStone,
-                             Job::WoodcutterWalkHome,
-                             Job::StonecutterWalkHome,
-                             Job::ForesterWalkToSpot,
-                             Job::ForesterWalkHome,
-                             Job::UnitWalk,
-                             Job::CarrierWalkToSourcePile,
-                             Job::CarrierWalkToTargetPile,
-                             Job::CarrierWalkToTool,
-                             Job::FarmerWalkToSow,
-                             Job::FarmerWalkHome,
-                             Job::FarmerWalkHomeLoaded,
-                             Job::FarmerWalkToHarvest,
-                             Job::WalkToOwnArea,
-                             Job::UnitWalkCountdown,
-                             Job::FisherWalkToWater,
-                             Job::FisherWalkHome,
-                             Job::WaterworkerWalkToWater,
-                             Job::WaterworkerWalkHome,
-                             Job::RiceFarmerWalkToPlant,
-                             Job::RiceFarmerWalkHome,
-                             Job::RiceFarmerWalkHomeLoaded,
-                             Job::RiceFarmerWalkToHarvest,
-                             Job::WinegrowerWalkToPlant,
-                             Job::WinegrowerWalkHome,
-                             Job::WinegrowerWalkHomeLoaded,
-                             Job::WinegrowerWalkToHarvest,
-                             Job::DonkeyWalkToPile,
-                             Job::DonkeyWalkToMarket,
-                             Job::ShipyardWalkToSlipway,
-                             Job::ShipyardWalkHome,
-                             Job::OnBoard,
-                             Job::ShipWalkToHarbour,
-                             Job::ShipSailWithCargo,
-                             Job::ShipSailHome,
-                             Job::DonkeyWalkHome,
-                             Job::BeekeeperWalkToHiveSpot,
-                             Job::BeekeeperWalkHome,
-                             Job::BeekeeperWalkToHive,
-                             Job::BeekeeperWalkHomeLoaded,
-                             Job::Nothing,
-                             Job::UnitIdle,
-                             Job::SeekOwnArea,
-                             Job::ArriveAtWork,
-                             Job::HealerGoIn};
-constexpr std::uint32_t kWalkJobCount = sizeof(kWalkJobs) / sizeof(kWalkJobs[0]);
-constexpr SettlerType kWalkTypes[] = {
-    SettlerType::Catapult, SettlerType::Ferry,      SettlerType::TradeShip, SettlerType::Thief,
-    SettlerType::Pioneer,  SettlerType::Geologist,  SettlerType::Swordsman1, SettlerType::Bowman1,
-    SettlerType::Pikeman1, SettlerType::Mage,       SettlerType::Carrier,   SettlerType::Digger,
-    SettlerType::Swordsman2, SettlerType::ShipyardWorker, SettlerType::Ferry, SettlerType::TradeShip};
-constexpr std::uint8_t kWalkTerrains[] = {0x10, 0x30, 0x05, 0x06, 0x20, 0x21, 0x2f, 0x00, 0x12, 0x1c, 0x40, 0x08};
-
-// FindPath results: directions, waits, swaps, "no way" and odd values.
-std::uint32_t PathResult(test::Rng& rng) {
-    switch (rng.Below(10)) {
-    case 0:
-    case 1:
-    case 2: return rng.Below(6);
-    case 3: return rng.Below(8);
-    case 4: return kPathWait | rng.Below(8);
-    case 5: return kPathSwap | rng.Below(8);
-    case 6: return kPathNoWay;
-    case 7: return 8 + rng.Below(8);
-    case 8: return rng.Below(0x20);
-    default: return rng.Chance(1, 2) ? rng.Next32() & 0x1ff : rng.Below(6);
-    }
-}
-
-void FillOffsetRings(test::WorldPair& worlds) {
-    std::uint32_t k = 0;
-    for (std::int32_t r = 0; r < static_cast<std::int32_t>(kWalkRings); ++r) {
-        for (std::int32_t dx = -r; dx <= r; ++dx) {
-            for (std::int32_t dy = -r; dy <= r; ++dy) {
-                if (TileDistance(0, 0, static_cast<std::uint32_t>(dx), static_cast<std::uint32_t>(dy)) !=
-                    static_cast<std::uint32_t>(r)) {
-                    continue;
-                }
-                worlds.Both([&](CGameData* w) {
-                    w->offsets[k].dx = dx;
-                    w->offsets[k].dy = dy;
-                    w->offsets[k].distance = r;
-                });
-                ++k;
-            }
-        }
-    }
-    worlds.Both([&](CGameData* w) { w->offsets[k].distance = 1000; });
-}
-
-// One-time setup: every record a walk can reach has sane numbers and
-// coordinates (random words would index far outside the world).
-void SanitizeWalkWorld(test::Context& ctx, test::WorldPair& worlds) {
-    auto& rng = ctx.rng();
-    FillOffsetRings(worlds);
-    worlds.Both([&](CGameData* w) { w->map_size = kWalkMapSize; });
-    for (std::uint32_t x = 0; x < 400; ++x) {
-        for (std::uint32_t y = 0; y < 400; ++y) {
-            const auto settler = static_cast<std::uint16_t>(rng.Chance(2, 3) ? 0 : 1 + rng.Below(kWalkSettlers));
-            const auto object = static_cast<std::uint16_t>(rng.Below(kWalkBuildings));
-            const std::uint32_t pick = rng.Below(10);
-            const auto area = static_cast<std::uint16_t>(pick == 0   ? 0
-                                                         : pick == 1 ? 0x8000 | rng.Below(0x10000)
-                                                                     : 1 + rng.Below(0xffe));
-            const std::uint8_t terrain = kWalkTerrains[rng.Below(sizeof(kWalkTerrains))];
-            const auto region = static_cast<std::uint8_t>(1 + rng.Below(3));
-            const auto owner = static_cast<std::uint8_t>(rng.Chance(1, 5) ? 0xff : rng.Below(4));
-            const auto landscape = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : rng.Next32());
-            const auto flags = static_cast<std::uint8_t>(rng.Next32() & (rng.Chance(1, 2) ? 0xff : 0xd2));
-            worlds.Both([&](CGameData* w) {
-                Tile& t = w->tiles[x][y];
-                t.settler = settler;
-                t.object_number = object;
-                t.area = area;
-                t.terrain = terrain;
-                t.walk_region = region;
-                t.owner = owner;
-                t.object = landscape;
-                t.flags = flags;
-            });
-        }
-    }
-    for (std::uint32_t n = 0; n <= kWalkSettlers; ++n) {
-        const auto owner = static_cast<std::uint8_t>(rng.Below(4));
-        const auto race = static_cast<std::uint8_t>(rng.Below(4));
-        const auto x = static_cast<std::uint16_t>(30 + rng.Below(320));
-        const auto y = static_cast<std::uint16_t>(30 + rng.Below(320));
-        const std::uint8_t art = Value(kWalkTypes[rng.Below(sizeof(kWalkTypes))]);
-        const auto job = rng.Chance(1, 4) ? Value(Job::GuardBuilding) : Value(kWalkJobs[rng.Below(kWalkJobCount)]);
-        const auto part = static_cast<std::uint16_t>(rng.Below(kWalkSettlers + 1));
-        const auto next = static_cast<std::uint16_t>(rng.Below(kWalkSettlers + 1));
-        const auto prev = static_cast<std::uint16_t>(rng.Below(kWalkSettlers + 1));
-        const auto slot = static_cast<std::uint8_t>(rng.Below(8));
-        worlds.Both([&](CGameData* w) {
-            Settler& s = w->settlers[n];
-            s.owner = owner;
-            s.race = static_cast<Race>(race);
-            s.x = x;
-            s.y = y;
-            s.art = static_cast<SettlerType>(art);
-            s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
-            s.saved_counter = part;
-            s.next = next;
-            s.prev = prev;
-            s.slot = slot;
-        });
-    }
-    for (std::uint32_t b = 0; b < kWalkBuildings; ++b) {
-        const auto owner = static_cast<std::uint8_t>(rng.Below(4));
-        const auto x = static_cast<std::uint16_t>(30 + rng.Below(320));
-        const auto y = static_cast<std::uint16_t>(30 + rng.Below(320));
-        const auto art = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0xf + rng.Below(4) : rng.Below(0x40));
-        worlds.Both([&](CGameData* w) {
-            layout::Building& r = w->buildings[b];
-            r.owner = owner;
-            r.x = x;
-            r.y = y;
-            r.art = static_cast<BuildingType>(art);
-        });
-    }
-    for (std::uint32_t a = 0; a < 4096; ++a) {
-        const auto player = static_cast<std::uint8_t>(rng.Below(5));
-        worlds.Both([&](CGameData* w) { w->areas[a].player = player; });
-    }
-}
-
-struct WalkCase {
-    std::uint32_t n;
-    std::uint32_t paths[2];
-};
-
-// A walking settler n with a random job and type, near or at its target,
-// with path cache, soldier state, ship counter and the players' races and
-// alliances picked to reach every branch.
-WalkCase SetUpWalkCase(test::Context& ctx, test::WorldPair& worlds) {
-    auto& rng = ctx.rng();
-    WalkCase c{1 + rng.Below(kWalkSettlers), {PathResult(rng), PathResult(rng)}};
-    if (rng.Chance(1, 4)) {
-        c.paths[1] = c.paths[0];
-    }
-    const std::uint8_t art = Value(kWalkTypes[rng.Below(sizeof(kWalkTypes))]);
-    const std::uint32_t jobPick = rng.Below(10);
-    // Mostly the jobs with their own arrival code: the walk states, the ship legs (327..330).
-    const auto job = static_cast<std::uint16_t>(
-        jobPick < 3   ? Value(rng.Chance(1, 2) ? Job::UnitWalk : Job::UnitWalkCountdown)
-        : jobPick < 4 ? Value(Job::ShipWalkToHarbour) + rng.Below(4)
-        : jobPick < 5 ? Value(rng.Chance(1, 2) ? Job::DonkeyWalkToMarket : Job::WalkToOwnArea)
-                      : Value(kWalkJobs[rng.Below(kWalkJobCount)]));
-    const auto owner = static_cast<std::uint8_t>(rng.Below(4));
-    std::int32_t races[4], presence[4];
-    for (int p = 0; p < 4; ++p) {
-        races[p] = static_cast<std::int32_t>(rng.Chance(1, 8) ? 4 + rng.Below(3) : rng.Below(4));
-        presence[p] = static_cast<std::int32_t>(rng.Below(3));
-    }
-    const auto x = static_cast<std::uint16_t>(40 + rng.Below(300));
-    const auto y = static_cast<std::uint16_t>(40 + rng.Below(300));
-    const std::uint32_t where = rng.Below(10);  // 0..3 at the target, 4..5 near, else walking
-    std::uint16_t tx = x, ty = y;
-    if (where >= 4) {
-        tx = static_cast<std::uint16_t>(x + rng.Below(21) - 10);
-        ty = static_cast<std::uint16_t>(y + rng.Below(21) - 10);
-        if (rng.Chance(1, 20)) {
-            tx = static_cast<std::uint16_t>(rng.Chance(1, 2) ? kWalkMapSize + rng.Below(5) : rng.Next32());
-        }
-    }
-    std::uint16_t cache[6];
-    for (std::uint16_t& word : cache) {
-        word = static_cast<std::uint16_t>(rng.Chance(1, 2) ? kNoWaypoint : 30 + rng.Below(320));
-    }
-    if (rng.Chance(1, 2)) {
-        cache[0] = static_cast<std::uint16_t>(30 + rng.Below(320));
-        cache[1] = static_cast<std::uint16_t>(30 + rng.Below(320));
-    }
-    const std::uint32_t mark = rng.Below(4);
-    cache[4] = static_cast<std::uint16_t>(mark == 0 ? kNearMark : mark == 1 ? kPatrolMark : cache[4]);
-    if (mark == 0 || rng.Chance(1, 3)) {
-        // A post (pc[2], pc[3]) some way off, often within pc[5] steps.
-        cache[2] = static_cast<std::uint16_t>(x + rng.Below(41) - 20);
-        cache[3] = static_cast<std::uint16_t>(y + rng.Below(41) - 20);
-        cache[5] = static_cast<std::uint16_t>(rng.Chance(3, 4) ? 40 : rng.Below(20));
-    }
-    if (where >= 4 && where < 6) {
-        cache[4] = kNearMark;
-        cache[5] = static_cast<std::uint16_t>(rng.Below(30));
-    }
-    const auto state = static_cast<std::uint8_t>(rng.Below(7));
-    const auto slot = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0 : rng.Below(8));
-    const auto health = static_cast<std::uint8_t>(rng.Below(8));
-    const auto frame = static_cast<std::uint8_t>(rng.Next32());
-    const auto stepTime = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0 : rng.Next32());
-    const std::uint32_t countPick = rng.Below(5);
-    const auto walkCount = static_cast<std::uint8_t>(countPick == 0   ? 0xff
-                                                     : countPick == 1 ? 0xf0 + rng.Below(16)
-                                                     : countPick == 2 ? 6 + rng.Below(2) + 8 * rng.Below(4)
-                                                                      : rng.Next32());
-    const std::uint32_t savedDirection = rng.Chance(1, 2) ? 0xffff : rng.Below(6);
-    const auto pathMode = static_cast<std::uint8_t>(rng.Next32());
-    const bool onTile = rng.Chance(7, 8);
-    const auto race = static_cast<std::uint8_t>(rng.Below(4));
-    worlds.Both([&](CGameData* w) {
-        for (int p = 0; p < 4; ++p) {
-            w->players[p].race = static_cast<Race>(races[p]);
-            w->players[p].team = presence[p];
-        }
-        Settler& s = w->settlers[c.n];
-        s.art = static_cast<SettlerType>(art);
-        s.job = static_cast<SettlerJob>(static_cast<std::uint16_t>(job));
-        s.owner = owner;
-        s.race = static_cast<Race>(race);
-        s.x = x;
-        s.y = y;
-        s.target_x = tx;
-        s.target_y = ty;
-        for (int k = 0; k < 6; ++k) {
-            s.path_cache[k] = cache[k];
-        }
-        s.walk_state = state;
-        s.slot = slot;
-        s.health = health;
-        s.frame = frame;
-        s.step_time = stepTime;
-        s.ship_walk = walkCount;
-        s.saved_animation = savedDirection;
-        s.path_mode = pathMode;
-        if (onTile) {
-            w->tiles[x][y].settler = static_cast<std::uint16_t>(c.n);
-        }
-        // Race 3 soldiers: a building on the post tile, so the target
-        // search always looks at one first (see the known difference).
-        if (races[owner] == 3 && state == 2 && cache[2] < 400 && cache[3] < 400) {
-            w->tiles[cache[2]][cache[3]].flags |= layout::kTileHasBuilding;
-            w->tiles[cache[2]][cache[3]].object_number %= kWalkBuildings;
-        }
-    });
-    return c;
-}
-
-constexpr std::uintptr_t kStubbed[] = {kFindPath, kResetSettlerToIdle, kSpawnProjectile, kSpawnDeathEffect,
-                                       kAddTimer, kRemoveSettlerFromLists,
-                                       kMoveSettlerToBuildingTileA, kSetSettlerAnimation};
-
-void CompareWalkSettler(test::Context& ctx, WalkFn candidate, int cases) {
-    test::WorldPair worlds(ctx, sizeof(CGameData));
-    SanitizeWalkWorld(ctx, worlds);
-    test::CalleeStubs stubs;
-    WalkCase current{};
-    std::uint32_t pathCalls = 0;
-    stubs.Install<1, kFindPath>([&](CGameData*, std::uint32_t, const std::uint32_t*) {
-        const std::uint32_t result = current.paths[pathCalls % 2];
-        ++pathCalls;
-        return result;
-    });
-    stubs.Install<1, kResetSettlerToIdle>();
-    stubs.Install<10, kSpawnProjectile>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
-        return args[0] ^ 0x5a5a;  // a "projectile" number
-    });
-    stubs.Install<7, kSpawnDeathEffect>();
-    stubs.Install<10, kAddTimer>();
-    stubs.Install<1, kRemoveSettlerFromLists>();
-    stubs.Install<1, kMoveSettlerToBuildingTileA>();
-    stubs.Install<2, kSetSettlerAnimation>();
-    static_assert(sizeof(kStubbed) / sizeof(kStubbed[0]) == 8);
-    DebugLogRecorder logs;
-    const std::uint32_t savedTick = g_gameTick;
-    struct RestoreTick {
-        std::uint32_t value;
-        ~RestoreTick() { g_gameTick = value; }
-    } restoreTick{savedTick};
-    for (int i = 0; i < cases; ++i) {
-        current = SetUpWalkCase(ctx, worlds);
-        const std::uint32_t tick = ctx.rng().Next32();
-        g_gameTick = tick;
-        stubs.SetWorld(worlds.original());
-        pathCalls = 0;
-        const std::uint32_t expected = Original_CGameData_WalkSettler(worlds.original(), nullptr, current.n);
-        const std::vector<test::StubCall> expectedCalls = stubs.Take();
-        const std::vector<DebugLogCall> expectedLogs = logs.Take();
-        stubs.SetWorld(worlds.ours());
-        pathCalls = 0;
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, current.n);
-        const std::vector<test::StubCall> actualCalls = stubs.Take();
-        const std::vector<DebugLogCall> actualLogs = logs.Take();
-        const bool settlerSame =
-            worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->settlers[current.n]; });
-        if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedCalls == actualCalls) ||
-            !S3RE_EXPECT(expectedLogs == actualLogs) || !S3RE_EXPECT(settlerSame) ||
-            ((i % 64 == 63 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
-            const Settler& s = worlds.original()->settlers[current.n];
-            ctx.Fail(__FILE__, __LINE__,
-                     "  case %d (or one of the 63 before it): settler %u art 0x%x job 0x%x paths 0x%x 0x%x", i,
-                     current.n, Value(s.art), Value(s.job), current.paths[0], current.paths[1]);
-            return;
-        }
-        // A settler that died here keeps a player for later cases.
-        worlds.Both([&](CGameData* w) {
-            if (w->settlers[current.n].owner == 0xff) {
-                w->settlers[current.n].owner = 0;
-            }
-        });
-    }
-}
-
-// Wrong: a shot faces one direction off.
-std::uint32_t __fastcall WrongWalkSettlerShot(CGameData* world, void* edx, std::uint32_t settler) {
-    const std::uint32_t result = CGameData_WalkSettler(world, edx, settler);
-    if (world->settlers[settler].job == Job::Shoot) {
-        world->settlers[settler].direction ^= 1;
-    }
-    return result;
-}
-
-// Wrong: ships count disagreements in the low bits.
-std::uint32_t __fastcall WrongWalkSettlerShip(CGameData* world, void* edx, std::uint32_t settler) {
-    const bool ship = world->settlers[settler].art == SettlerType::Ferry &&
-                      (world->settlers[settler].x != world->settlers[settler].target_x ||
-                       world->settlers[settler].y != world->settlers[settler].target_y);
-    const std::uint32_t result = CGameData_WalkSettler(world, edx, settler);
-    if (ship) {
-        world->settlers[settler].ship_walk ^= 1;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_WalkSettler_MatchesOriginal) {
-    CompareWalkSettler(ctx, &CGameData_WalkSettler, 40000);
-}
-S3RE_TEST(CGameData_WalkSettler_ComparisonDetectsWrongShot) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareWalkSettler(probe, &WrongWalkSettlerShot, 20000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-S3RE_TEST(CGameData_WalkSettler_ComparisonDetectsWrongShip) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareWalkSettler(probe, &WrongWalkSettlerShip, 4000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00500860, CGameData::WalkSettler);
 
 }  // namespace s3re::game

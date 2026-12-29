@@ -57,46 +57,26 @@
 #include "game/logic/message_queue.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
-#include "game/framework/thread_test_parts.h"
-#include "test/difftest.h"
+#include "tooling/wrapped.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 namespace s3re::game {
-net::NetThreadBase* __fastcall CNetThreadBase_Construct(net::NetThreadBase* self,
-                                                        void*);  // game/net/net_thread_base.cpp
-}  // namespace s3re::game
-namespace s3re::game {
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
-                                       std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
+void Win32_ThrowOutOfMemory(const char* text, const char* file,
+                            std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t App_WaitTime(std::uint32_t kind);     // game/framework/wait_times.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
-constexpr std::uintptr_t kEventFileOpen = 0x0049db10;           // CEventFile::Open(path, mode)
-constexpr std::uintptr_t kEventFileHeaderValue = 0x0049dec0;    // GetMemberDword70 (the header's last step)
-constexpr std::uintptr_t kEventFileReadEvent = 0x0049de10;      // CEventFile::ReadEvent (ours)
-constexpr std::uintptr_t kEventFileWriteEvent = 0x0049ddf0;     // CEventFile::WriteEvent (ours)
-constexpr std::uintptr_t kSettingsString18 = 0x00431880;        // GameSettings::String18 (the map path)
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                // App::WaitTime (ECX = the kind)
-constexpr std::uintptr_t kQueuePop = 0x00430980;                // MessageQueue::Pop
-constexpr std::uintptr_t kQueuePush = 0x004309c0;               // MessageQueue::Push
-
-constexpr std::uint32_t kEventFileBytes = sizeof(net::CEventFile);  // 0x80
-constexpr std::uint32_t kEventFileLine = 2047;  // Net.cpp
 constexpr std::uint32_t kEventLine = 2179;      // Net.cpp
 constexpr std::uint32_t kOpenRead = 0;
 constexpr std::uint32_t kOpenWrite = 1;
@@ -120,7 +100,7 @@ using net::BounceThread;
 // The next dword of the logic -> net queue (its address; the queue is
 // re-read each time, as in the original).
 std::uint32_t PopDword(const BounceThread* thread) {
-    return *S3RE_CALL(kQueuePop, MessageQueue_Pop)(thread->to_net_queue, nullptr);
+    return *MessageQueue_Pop(thread->to_net_queue);
 }
 void Append(BounceThread* thread, std::uint32_t value) {
     thread->messages[thread->count] = value;
@@ -133,7 +113,7 @@ void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) 
 }
 // The bytes of the message that starts at dword `at` of the buffer.
 std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
-    return &thread->messageBytes[at * 4];
+    return reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
 }
 std::uint32_t QueueCount(const BounceThread* thread) {
     return static_cast<std::uint32_t>(thread->to_net_queue->count);
@@ -147,8 +127,8 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         thread->command_at = thread->count;
         thread->event = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + kEventSizeExtra));
         if (thread->event == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEvent.c_str(),
-                                                                 texts::kNetCppFile.c_str(), kEventLine);
+            Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(),
+                                   texts::kNetCppFile.c_str(), kEventLine);
         }
         std::uint8_t* const event = thread->event;
         event[0] = kEventType;
@@ -160,7 +140,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
         const std::uint32_t step = thread->execute_step + kStepAhead;
         std::memcpy(event + 6, &step, 4);
         if (thread->netmon != 0) {
-            GameDebugLog(texts::kNetEventRecorded, thread->execute_step + kStepAhead);
+            DebugLog(texts::kNetEventRecorded, thread->execute_step + kStepAhead);
         }
         thread->event_serial += 1;
     }
@@ -191,7 +171,7 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
             break;
         }
         if (thread->netmon != 0) {
-            GameDebugLog(texts::kNetEventQueued, step);
+            DebugLog(texts::kNetEventQueued, step);
         }
         event[0] = kMessageExecuted;
         event[2] = static_cast<std::uint8_t>(event[2] - kEventSizeExtra);
@@ -216,8 +196,8 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     thread->count -= 1;  // the step message itself is replaced
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
-    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-        thread->from_net_queue, nullptr,
+    replay::Hooked_MessageQueue_Push(
+        thread->from_net_queue,
         thread->messages, thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
@@ -227,22 +207,11 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 
 }  // namespace
 
-s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void* edx);
-void __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* self, void* edx);
-
-using ConstructFn = decltype(&CNetBounceThread_Construct);
-S3RE_HOOK(0x0046f4e0, CNetBounceThread_Construct, ConstructFn, Original_CNetBounceThread_Construct,
-          CNetBounceThread_Construct);
-using StepFn = decltype(&CNetBounceThread_Step);
-S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_Step,
-                     CNetBounceThread_Step);
+S3RE_METHOD(0x0046f4e0, net::BounceThread::BounceThread);
+S3RE_METHOD(0x0046f6f0, net::BounceThread::Step);
 
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
-s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThread* thread, void*) {
-    return ::new (thread) BounceThread;
-}
-
 net::BounceThread::BounceThread() {
     event_file = 0;
     netmon = g_optionNetMon.get();
@@ -253,18 +222,10 @@ net::BounceThread::BounceThread() {
     event_serial = 0;
     execute_step = 0;
     count = 0;
-    framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetBounceThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetBounceThread_sub4);
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        net::CEventFile* const block = static_cast<net::CEventFile*>(msvc6::GameOperatorNew(kEventFileBytes));
-        event_file = block != 0 ? block->Construct() : 0;
-        if (event_file == 0) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),
-                                                                 texts::kNetCppFile.c_str(), kEventFileLine);
-        }
+        event_file = new net::CEventFile();
     }
     if (recording != 0) {
         event_file
@@ -280,15 +241,11 @@ net::BounceThread::BounceThread() {
 // Purpose: One step of the single-player network thread: echoes the logic
 // thread's commands back with the acknowledgement of each step, recording
 // them or adding the replayed ones for -record / -play.
-void __fastcall CNetBounceThread_Step(BounceThread* thread, void*) {
-    thread->BounceThread::Step();
-}
-
 void net::BounceThread::Step() {
     // The two messages are built in the original's frame first.
     const std::uint32_t acknowledge = kAcknowledge;
     const std::uint32_t replayEnd = kReplayEnd;
-    to_net_queue->Wait(S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindNet), 0);
+    to_net_queue->Wait(App_WaitTime(kWaitKindNet), 0);
     while (QueueCount(this) != 0) {
         const std::uint32_t at = count;
         Append(this, PopDword(this));
@@ -300,231 +257,5 @@ void net::BounceThread::Step() {
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::size_t kQueueIn = 0x2000;    // the logic -> net queue (its vtable: g_queueVtable)
-constexpr std::size_t kQueueOut = 0x2040;   // the net -> logic queue
-constexpr std::size_t kStream = 0x2100;     // the dwords the queue hands out (0x200 bytes)
-constexpr std::size_t kNewBlock = 0x2400;   // operator new's block (0x100 bytes)
-constexpr std::size_t kEvents = 0x2600;     // replay events, 0x40 bytes each (12)
-constexpr std::size_t kState = 0x2f00;      // the stubs' counters
-constexpr std::size_t kEventFile = 0x3000;  // the event file object
-
-std::uint8_t* Buffer() {
-    return reinterpret_cast<std::uint8_t*>(kit::Current().base);
-}
-std::uint32_t& BufferDword(std::size_t offset) {
-    return *reinterpret_cast<std::uint32_t*>(Buffer() + offset);
-}
-
-std::uint32_t g_queueVtable[1];
-std::uint32_t __fastcall WaitStub(std::uint32_t self, void*, std::uint32_t timeout, std::uint32_t zero) {
-    const std::uint32_t args[2] = {timeout, zero};
-    return kit::Record(kit::kVirtualId, self, args, 2);
-}
-
-std::uint32_t Effects(const kit::Call& call, const std::uint32_t*) {
-    switch (call.callee) {
-    case kQueuePop: {
-        std::uint32_t& count = BufferDword(kQueueIn + 0x24);
-        std::uint32_t& cursor = BufferDword(kState);
-        if (count != 0) {
-            count -= 1;
-        }
-        const auto at = static_cast<std::uint32_t>(kit::Current().base + kStream + (cursor & 0x1fc));
-        cursor += 4;
-        return at;
-    }
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    case kEventFileReadEvent: {
-        std::uint32_t& next = BufferDword(kState + 4);
-        if (next >= 12 || (BufferDword(kState + 8) >> next) & 1) {
-            return 0;
-        }
-        return static_cast<std::uint32_t>(kit::Current().base + kEvents + 0x40 * next++);
-    }
-    case kEventFileConstruct:
-        return call.self >= 0xbe000000u ? static_cast<std::uint32_t>(kit::Current().base + (call.self - 0xbe000000u))
-                                        : call.self;
-    default: {
-        std::uint32_t hash = 0x9e3779b9u ^ call.callee;
-        for (std::uint32_t i = 0; i < call.count; ++i) {
-            hash = hash * 31 + call.args[i];
-        }
-        return hash ^ (hash >> 15);
-    }
-    }
-}
-
-void StepSetup(test::Rng& r, std::uint8_t* b) {
-    kit::Link(b, kThis + 0x48, kQueueIn);
-    kit::Link(b, kThis + 0x4c, kQueueOut);
-    kit::Link(b, kThis + 0x54, kEventFile);
-    kit::Put(b, kQueueIn, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_queueVtable)));
-    b[kThis + 0x58] = r.Chance(1, 2) ? 0 : 1;
-    b[kThis + 0x59] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
-    b[kThis + 0x5a] = r.Chance(1, 2) ? 0 : 1;
-    kit::Put(b, kThis + 0x70, r.Below(12));
-    const std::uint32_t step = r.Chance(1, 8) ? r.Next32() : r.Below(1000);
-    kit::Put(b, kThis + 0x6c, step);
-    kit::Put(b, kThis + 0x60, r.Chance(1, 3) ? step + 2 + r.Below(4) : r.Next32());
-    // The stream: messages of types 6, 0x20 (with the step), 0x21 (size 4..40),
-    // others; the queue's count the number of dwords (sometimes fewer).
-    std::uint32_t dwords = 0;
-    std::uint32_t at = 0;
-    const std::uint32_t messages = r.Below(10);
-    for (std::uint32_t m = 0; m < messages && at < 0x60; ++m) {  // noqa-style: offsets
-        std::uint8_t* const header = b + kStream + 4 * at;
-        const std::uint32_t kind = r.Below(8);
-        header[0] = kind < 3 ? kMessageCommand : (kind < 5 ? kMessageStep : (kind < 7 ? 6 : r.Below(256)));
-        header[2] = header[0] == kMessageCommand ? static_cast<std::uint8_t>(4 + r.Below(37)) : 8;
-        if (header[0] == kMessageStep) {
-            kit::Put(b, kStream + 4 * (at + 1), r.Chance(1, 2) ? step + r.Below(3) : r.Next32() % 2000);
-            at += 2;
-        } else if (header[0] == kMessageCommand) {
-            at += header[2] >> 2 > 1 ? header[2] >> 2 : 1;
-        } else {
-            at += 1;
-        }
-        dwords = at;
-    }
-    kit::Put(b, kQueueIn + 0x24, r.Chance(1, 6) ? r.Below(dwords + 1) : dwords);
-    kit::Put(b, kState, 0);
-    kit::Put(b, kState + 4, 0);
-    kit::Put(b, kState + 8, r.Next32() & r.Next32());  // the events ReadEvent doesn't hand out
-    // Replay events: sizes 12..56, steps near the current one.
-    std::uint32_t eventStep = step - 2 + r.Below(3);
-    for (std::uint32_t e = 0; e < 12; ++e) {
-        std::uint8_t* const event = b + kEvents + 0x40 * e;
-        event[2] = static_cast<std::uint8_t>(12 + r.Below(45));
-        eventStep += r.Below(2);
-        const std::uint32_t value = r.Chance(1, 10) ? r.Next32() : eventStep;
-        std::memcpy(event + 6, &value, 4);
-    }
-    kit::Put(b, kThis + 0x5c, r.Chance(1, 4) ? 0 : static_cast<std::uint32_t>(
-                                                       reinterpret_cast<std::uintptr_t>(b + kEvents + 0x3c0)));
-    b[kEvents + 0x3c0 + 2] = static_cast<std::uint8_t>(12 + r.Below(45));
-}
-
-void ConstructSetup(test::Rng& r, std::uint8_t*) {
-    g_optionNetMon.get() = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1);
-    g_optionRecord.get() = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1);
-    g_optionPlay.get() = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : r.Next32());
-}
-
-std::uint32_t NewSometimesFails(const kit::Call& call, const std::uint32_t* raw) {
-    if (call.callee == msvc6::kOperatorNew) {
-        return Buffer()[kState + 12] < 40 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kEventFile);
-    }
-    return Effects(call, raw);
-}
-
-struct Functions {
-    ConstructFn construct = &CNetBounceThread_Construct;
-    StepFn step = &CNetBounceThread_Step;
-};
-
-void CompareAll(test::Context& ctx, const Functions& f, int cases) {
-    g_queueVtable[0] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&WaitStub));
-    {
-        kit::Stubs stubs;
-        stubs.This<kWaitTime, 0>()
-            .This<kQueuePop, 0>()
-            .This<kQueuePush, 3>()
-            .Cdecl<msvc6::kOperatorNew, 1>()
-            .Cdecl<msvc6::kOperatorDelete, 1>()
-            .Fast<kThrowOutOfMemory, 1>()
-            .This<kEventFileWriteEvent, 1>()
-            .This<kEventFileReadEvent, 0>()
-            .Cdecl<kDebugLog, 2>();
-        kit::Compare(
-            ctx, "Step", cases, StepSetup,
-            [](std::uintptr_t base, test::Rng&) {
-                Original_CNetBounceThread_Step(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr);
-                return 0u;
-            },
-            [&](std::uintptr_t base, test::Rng&) {
-                f.step(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr);
-                return 0u;
-            }, 0, &Effects);
-    }
-    {
-        const std::uint8_t savedNetMon = g_optionNetMon.get();
-        const std::uint8_t savedRecord = g_optionRecord.get();
-        const std::uint8_t savedPlay = g_optionPlay.get();
-        kit::Stubs stubs;
-        stubs.This<framework::thread_parts::kEventConstruct, 0>()
-            .This<framework::thread_parts::kEventCreate, 4>()
-            .This<framework::thread_parts::kSectionConstruct, 0>()
-            .Cdecl<msvc6::kOperatorNew, 1>()
-            .This<kEventFileConstruct, 0>()
-            .Fast<kThrowOutOfMemory, 1>()
-            .This<kSettingsString18, 0>()
-            .This<kEventFileOpen, 2>()
-            .This<kEventFileHeaderValue, 0>()
-            .This<kEventFileReadEvent, 0>();
-        for (int i = 0; i < cases; ++i) {
-            test::Rng globals(ctx.rng().Next64());
-            ConstructSetup(globals, nullptr);
-            // (one case each: the globals are set outside the kit's buffer)
-            kit::Compare(
-                ctx, "Construct", 1, [](test::Rng&, std::uint8_t*) {},
-                [](std::uintptr_t base, test::Rng&) {
-                    return Original_CNetBounceThread_Construct(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr);
-                },
-                [&](std::uintptr_t base, test::Rng&) { return f.construct(reinterpret_cast<s3re::game::net::BounceThread*>(base + kThis), nullptr); }, 0xffffffffu,
-                &NewSometimesFails);
-        }
-        g_optionNetMon.get() = savedNetMon;
-        g_optionRecord.get() = savedRecord;
-        g_optionPlay.get() = savedPlay;
-    }
-}
-
-// Wrong: the acknowledgement's step is one step early.
-void __fastcall WrongStep(BounceThread* self, void* edx) {
-    BounceThread* const thread = self;
-    const std::uint32_t pushes = thread->count;
-    CNetBounceThread_Step(self, edx);
-    if (pushes == 0 && thread->count == 0) {
-        thread->messages[1] -= 1;
-    }
-}
-// Wrong: the replay flag isn't copied.
-net::BounceThread* __fastcall WrongConstruct(BounceThread* self, void* edx) {
-    CNetBounceThread_Construct(self, edx);
-    self->playing = 0;
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(NetBounceThread_MatchOriginal) {
-    CompareAll(ctx, Functions{}, 3000);
-}
-
-S3RE_TEST(NetBounceThread_ComparisonDetectsWrongImplementation) {
-    Functions a;
-    a.step = &WrongStep;
-    Functions b;
-    b.construct = test::AnyFunction(&WrongConstruct);
-    for (const Functions& wrong : {a, b}) {
-        test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 3000);
-        S3RE_EXPECT(probe.failures() > 0);
-    }
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

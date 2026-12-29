@@ -13,9 +13,7 @@
 //
 // The original builds the name through two temporaries that share one
 // buffer (assign, then two whole-string assigns); ours assigns the text
-// once, which makes the same single allocation. The name's allocator byte
-// is an uninitialized local in the original; it is destroyed before the
-// function returns, so ours uses 0 (docs/reimplementation_notes.md).
+// once, which makes the same single allocation.
 // The imports are called through S3.EXE's import table (globals.h).
 
 #include "game/call.h"
@@ -23,7 +21,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
 #include "msvc6/format.h"
 #include "system/program.h"
@@ -31,52 +29,39 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void*, const msvc6::String* name);  // logic/save_game.cpp
 
 namespace {
 
 // SaveGame's result is a bool in AL; it is passed on as the byte it is.
-constexpr std::uintptr_t kSaveGame = 0x00509980;  // CLogicThread::SaveGame (verified)
 
 // Saves under `text` (a C string) and destroys the name again; SaveGame's
 // result byte.
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
-    msvc6::String name{};
-    msvc6::String_AssignChars(&name, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
-    const auto saved = static_cast<std::uint8_t>(S3RE_CALL(kSaveGame, CLogicThread_SaveGame)(thread, nullptr, &name));
-    msvc6::String_Destroy(&name, nullptr);
+    msvc6::String name = text;
+    const auto saved = static_cast<std::uint8_t>(thread->SaveGame(&name));
     return saved;
 }
 
 }  // namespace
 
-std::uint32_t __fastcall CLogicThread_SaveGameToSlot(CLogicThread* self, void* edx, std::uint32_t multiplayer,
-                                                     std::int32_t slot);
-
-using SaveGameToSlotFn = decltype(&CLogicThread_SaveGameToSlot);
-S3RE_HOOK(0x0050ac40, CLogicThread_SaveGameToSlot, SaveGameToSlotFn, Original_CLogicThread_SaveGameToSlot,
-          CLogicThread_SaveGameToSlot);
+S3RE_METHOD(0x0050ac40, CLogicThread::SaveGameToSlot);
 
 // Purpose: Saves the running game into a numbered savegame slot ("slot 3")
 // or, in a multiplayer game, into the shared multiplayer save file.
-std::uint32_t __fastcall CLogicThread_SaveGameToSlot(CLogicThread* self, void* /*edx*/, std::uint32_t multiplayer,
-                                                     std::int32_t slot) {
+std::uint32_t CLogicThread::SaveGameToSlot(std::uint32_t multiplayer,
+                                           std::int32_t slot) {
     if (static_cast<std::uint8_t>(multiplayer) == 0) {
         char fileName[32];
         msvc6::Sprintf(fileName, texts::kSlotSaveName.c_str(), slot);
-        return SaveUnder(self, fileName);
+        return SaveUnder(this, fileName);
     }
     std::uint32_t guid[4];
     char* guidText = nullptr;  // (an uninitialized local in the original; UuidToStringA sets it)
     TextOfUniqueNumber(g_gameSettings->GameGuid(guid), &guidText);
-    const std::uint8_t saved = SaveUnder(self, texts::kMultiplayerSaveName.c_str());
+    const std::uint8_t saved = SaveUnder(this, texts::kMultiplayerSaveName.c_str());
     FreeUniqueNumberText(&guidText);
     return saved;
 }

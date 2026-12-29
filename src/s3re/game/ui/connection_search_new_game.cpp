@@ -26,7 +26,7 @@
 // - an empty player name (compare_cstr 0x40a0e0 with ""): the text 0x90070;
 // - otherwise, under the shared data's lock (GetLock 0x4672d0, CLock
 //   0x60da00): in net state 1 RequestOpenConnection as above; the
-//   configuration's player name (g_config, SetStringMember14_412130
+//   configuration's player name (g_config, GameConfig::SetPlayerName
 //   0x412130) and the shared data's string +0x13c (assign_substr 0x401d60)
 //   = the name edit's text (each read by its own GetText); the dialog's
 //   element (vbptr +4) gets PostCommand 0x416140 (12, 0); ~CLock 0x60da20,
@@ -34,6 +34,7 @@
 // Unwinding (funcinfos 0x677d48 / 0x677f88): the lock, each live string by
 // ~string 0x401b60, _Tidy_free 0x401d20 while one is built or erased.
 
+#include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -42,62 +43,33 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/string.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/string_members.cpp
-void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void*, const msvc6::String* x);
-// framework/win32_locks.cpp
-// net/menu_shared_data.cpp
-// net/menu_shared_requests.cpp
-std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(MenuSharedData* self, void*, std::uint32_t providerIndex,
-                                                               const msvc6::String* address);
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_text_getters.cpp
-msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
 
 namespace {
 
 using namespace ui::dialog;
 using msvc6::String;
-using ui::message::CopyBy;
-using ui::message::End;
-using ui::message::HeldBy;
-using ui::message::MessageForm;
-
-S3RE_CODE_CONSTANT std::uintptr_t kSetPlayerName = S3RE_CODE(0x00412130, SetStringMember14_412130);     // SetStringMember14_412130 (the string +0x14)
 
 constexpr std::uint32_t kTextBusy = 0x900b3;        // raw-ok: a text id
 constexpr std::uint32_t kTextNoConnection = 0x90018;  // raw-ok: a text id
 constexpr std::uint32_t kTextNoName = 0x90070;      // raw-ok: a text id
-constexpr std::uint32_t kAnyRace = 0xffffffffu;
 constexpr std::uint32_t kNoSelection = 0xffffffffu;
 constexpr std::uint32_t kCommandNewGame = 12;  // PostCommand's command: probably "continue to the game setup"
 
-void TidyFree(String* s) { ui::message::TidyFree(s); }
-void Destroy(String* s) { s->Destroy(); }
-
-void ShowText(CConnectionDialog* self, std::uint32_t textId, std::uint32_t race, MessageForm form) {
-    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId, race, 0, form);
+void ShowText(CConnectionDialog* self, std::uint32_t textId) {
+    ui::message::ShowTextMessage(self->graphics, self->draw_thread, textId);
 }
 
 bool Busy(CConnectionDialog* self) { return self->shared->busy != 0; }
@@ -106,28 +78,7 @@ std::uint32_t Selection(CConnectionDialog* self) {
     return self->provider_list->GetSelection();
 }
 
-// `body` while the edit's text is live (~string on unwinding), then the
-// text erased (_Tidy_free on unwinding).
-template <typename F>
-void WithText(ui::CEditControl* edit, String* text, F&& body) {
-    edit->GetText(text);
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            Destroy(text);
-        }
-    } S3RE_END;
-    S3RE_TRY {
-        msvc6::String_Erase(text, nullptr, 0, g_stringNpos.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            TidyFree(text);
-        }
-    } S3RE_END;
-}
-
-void OpenConnection(CConnectionDialog* self, String* address) {
+void OpenConnection(CConnectionDialog* self, const String* address) {
     self->shared->RequestOpenConnection(Selection(self), address);
 }
 
@@ -135,264 +86,58 @@ void OpenConnection(CConnectionDialog* self, String* address) {
 void StartNewGame(CConnectionDialog* self) {
     if (self->shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
         String address;
-        WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
-        msvc6::String_Tidy(&address, nullptr, 1);
+        OpenConnection(self, self->address_edit->GetText(&address));
     }
     String name;
-    WithText(self->name_edit, &name,
-             [&] { g_config->SetPlayerName(&name); });
-    msvc6::String_Tidy(&name, nullptr, 1);
-    String again;
-    WithText(self->name_edit, &again,
-             [&] { msvc6::String_AssignSubstr(&self->shared->player_name, nullptr, &again, 0, g_stringNpos.get()); });
-    msvc6::String_Tidy(&again, nullptr, 1);
+    self->name_edit->GetText(&name);
+    g_config->SetPlayerName(&name);
+    self->shared->player_name = name;
     self->Element()->PostCommand(kCommandNewGame, 0u);
 }
 
 }  // namespace
 
-void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uintptr_t sender);
-void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uintptr_t sender);
-using ConnectionButtonFn = decltype(&CConnectionDialog_OnSearchGames);
-
-S3RE_HOOK(0x0047df70, CConnectionDialog_OnSearchGames, decltype(&CConnectionDialog_OnSearchGames), Original_CConnectionDialog_OnSearchGames,
-          CConnectionDialog_OnSearchGames);
-S3RE_HOOK(0x0047efd0, CConnectionDialog_OnNewGame,decltype(&CConnectionDialog_OnNewGame), Original_CConnectionDialog_OnNewGame,
-          CConnectionDialog_OnNewGame);
+S3RE_METHOD(0x0047df70, CConnectionDialog::OnSearchGames);
+S3RE_METHOD(0x0047efd0, CConnectionDialog::OnNewGame);
 
 // Purpose: The connection dialog's "search games" button: opens the chosen
 // connection (with the address typed in) so that the running games can be
 // listed; refused while another network task runs or without a connection.
-void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uintptr_t) {
-    if (Busy(self)) {
-        MessageForm form;
-        form.end = End::kRelease;
-        ShowText(self, kTextBusy, kAnyRace, form);
+void CConnectionDialog::OnSearchGames(ui::CScreenElement*) {
+    if (Busy(this)) {
+        ShowText(this, kTextBusy);
         return;
     }
-    const std::uint32_t selection = Selection(self);
+    const std::uint32_t selection = Selection(this);
     if (selection == kNoSelection) {
-        MessageForm form;
-        form.copy = CopyBy::kConstruct;
-        ShowText(self, kTextNoConnection, selection, form);
+        ShowText(this, kTextNoConnection);
         return;
     }
     String address;
-    WithText(self->address_edit, &address, [&] { OpenConnection(self, &address); });
-    ui::message::ReleaseInline(&address);
+    OpenConnection(this, address_edit->GetText(&address));
 }
 
 // Purpose: The connection dialog's "new game" button: with a connection
 // and a player name, stores the name, opens the connection if needed and
 // moves on to the game setup.
-void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uintptr_t) {
-    MessageForm form;
-    form.held = HeldBy::kConstruct;
-    form.copy = CopyBy::kConstruct;
-    if (Busy(self)) {
-        ShowText(self, kTextBusy, kAnyRace, form);
+void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
+    if (Busy(this)) {
+        ShowText(this, kTextBusy);
         return;
     }
-    const std::uint32_t selection = Selection(self);
+    const std::uint32_t selection = Selection(this);
     if (selection == kNoSelection) {
-        ShowText(self, kTextNoConnection, selection, form);
+        ShowText(this, kTextNoConnection);
         return;
     }
     String name;
-    bool empty = false;
-    WithText(self->name_edit, &name,
-             [&] { empty = static_cast<std::uint32_t>(name.CompareText(texts::kEmpty.c_str())) == 0; });
-    msvc6::String_Tidy(&name, nullptr, 1);
-    if (empty) {
-        ShowText(self, kTextNoName, kAnyRace, form);
+    name_edit->GetText(&name);
+    if (name.CompareText(texts::kEmpty.c_str()) == 0) {
+        ShowText(this, kTextNoName);
         return;
     }
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
-    S3RE_TRY {
-        StartNewGame(self);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(shared->GetLock());
+    StartNewGame(this);
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene, its shared data in the scene (busy now and then, net state 1 or
-// random, its string +0x13c empty or a scene string), the edits' texts
-// kept by the stubs. Recording stubs: GetSelection (-1 now and then),
-// GetText (a real string on the fake heap: empty, or random letters),
-// RequestOpenConnection and SetStringMember14 (the string by contents),
-// TextAddress (null, "" or a scene text), ShowMessageBox (by contents;
-// marks the buffer shared now and then), the lock, PostCommand; any stub
-// may throw a game exception. The string code runs (compare too).
-// Compared: EAX, the scene, the heap and the calls.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::uint32_t kNetStateConnecting = 1;  // probably: no connection opened yet
-
-constexpr std::size_t kSharedGameName = 0x13c;  // std::string
-
-constexpr std::size_t kSharedNetState = 0xc;
-
-constexpr std::size_t kSharedBusy = 0x14;    // a DirectPlay task is running
-
-constexpr std::size_t kElementVbPtr = 4;
-
-constexpr std::size_t kShared = 0xc0;
-
-constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
-
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
-
-constexpr std::uintptr_t kGetLock = 0x004672d0;           // CMenuSharedData::GetLock
-
-constexpr std::uintptr_t kPostCommand = 0x00416140;       // CScreenElement::PostCommand
-
-S3RE_CODE_CONSTANT std::uintptr_t kOpenConnection = S3RE_CODE(0x00467390, CMenuSharedData_RequestOpenConnection);    // CMenuSharedData::RequestOpenConnection
-
-S3RE_CODE_CONSTANT std::uintptr_t kGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);           // CEditControl::GetText
-
-constexpr std::uintptr_t kGetSelection = 0x0041f3a0;      // CListBox::GetSelection
-
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
-
-constexpr std::uint32_t kAccessViolation = 0xc0000005;
-
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kSharedAt = 0x800;
-constexpr std::size_t kVbTable = 0x3800;
-constexpr std::size_t kElement = 0x3900;
-constexpr std::size_t kText = 0x3c00;
-constexpr std::size_t kTextBuffers = 0x3d00;  // four 32-byte buffers
-
-void Compare(test::Context& ctx, ConnectionButtonFn ours, ConnectionButtonFn original, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kGetSelection, 0>().This<kGetText, 1>().This<kOpenConnection, 2>().This<kSetPlayerName, 1>();
-    stubs.This<ui::message::kTextAddress, 2>().This<ui::message::kShowMessageBox, 2>();
-    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>().This<kPostCommand, 2>();
-    dt::Ctl().stringArgs[ui::message::kShowMessageBox] = 1;
-    dt::Ctl().stringArgs[kOpenConnection] = 2;
-    dt::Ctl().stringArgs[kSetPlayerName] = 1;
-    dt::Ctl().outputArgs[kGetText] = 1;
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kGetSelection) {
-            *eax = rng.Chance(1, 4) ? kNoSelection : rng.Below(4);
-        } else if (id == kGetText) {
-            // The text in a scene buffer (no allocation: a failing one
-            // would be the stub's): empty, or letters with the reference
-            // count 0, 1..3 or frozen.
-            auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
-            std::memset(s, 0, sizeof(String));
-            const std::uint32_t length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(11);
-            if (length != 0) {
-                std::uint8_t* buffer = scene::ScenePtr(kTextBuffers + 0x20 * rng.Below(4));
-                buffer[0] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Chance(1, 4) ? 0xff : 1 + rng.Below(3));
-                for (std::uint32_t k = 0; k < length; ++k) {
-                    buffer[1 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
-                }
-                buffer[1 + length] = 0;
-                s->ptr = reinterpret_cast<char*>(buffer + 1);
-                s->len = length;
-                s->res = length + rng.Below(3);
-            }
-            *eax = args[0];
-        } else if (id == ui::message::kTextAddress) {
-            const std::uint32_t pick = rng.Below(4);
-            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kText);
-        } else if (id == ui::message::kShowMessageBox) {
-            const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0]));
-            if (s->ptr != nullptr && rng.Chance(1, 3)) {
-                s->ptr[-1] = static_cast<char>(rng.Chance(1, 4) ? 0xff : 1 + rng.Below(3));
-            }
-        }
-        return true;
-    };
-    static std::uint8_t initial[scene::kSceneBytes];
-    int failures = 0;
-    for (int i = 0; i < cases && failures < 3; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + kShared, scene::SceneAt(kSharedAt));
-        s[kSharedAt + kSharedBusy] = fill.Chance(1, 5) ? 1 : 0;
-        scene::Put32(kSharedAt + kSharedNetState, fill.Chance(1, 2) ? kNetStateConnecting : fill.Below(4));
-        if (fill.Chance(1, 2)) {
-            std::memset(s + kSharedAt + kSharedGameName, 0, sizeof(String));
-        } else {
-            scene::PutString(fill, kSharedAt + kSharedGameName, 0x3a00, fill.Below(20), 0);
-        }
-        scene::Put32(kThis + kElementVbPtr, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(kElement - (kThis + kElementVbPtr)));
-        const std::uint32_t length = fill.Below(30);
-        for (std::uint32_t k = 0; k < length; ++k) {
-            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
-        }
-        s[kText + length] = 0;
-        std::memcpy(initial, s, sizeof(initial));
-        auto* self = reinterpret_cast<CConnectionDialog*>(scene::SceneAt(kThis));
-        const std::uint32_t sender = fill.Next32();
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(4)) : -1;
-        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(10)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { return original(self, nullptr, sender); });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender); });
-        if (options.failAllocation >= 0 &&
-            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
-            // A failed fake allocation: the MSVC 6 string code writes
-            // through the null block (the game's operator new never returns
-            // null here); how far that fault unwinds is not the handler's.
-            continue;
-        }
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "ConnectionButton", i)) {
-            dt::ReportLogDifference(ctx, r1, r2);
-            ++failures;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    dt::Ctl().outputArgs.clear();
-    return;
-}
-
-// Wrong: a new game is started even without a player name.
-std::uint32_t __fastcall WrongOnNewGame(CConnectionDialog* self, void* edx, std::uint32_t sender) {
-    const auto* const shared = self->shared;
-    if (shared->busy != 0 || shared->requested_state == static_cast<std::int32_t>(MenuNetState::kIdle)) {
-        CConnectionDialog_OnNewGame(self, edx, sender);
-        return 0;
-    }
-    if (Selection(self) == kNoSelection) {
-        CConnectionDialog_OnNewGame(self, edx, sender);
-        return 0;
-    }
-    std::uint32_t lock = 0;
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(reinterpret_cast<std::uintptr_t>(self), kShared)));
-    StartNewGame(self);
-    return CallThis(kLockDestroy, &lock);
-}
-
-}  // namespace
-
-S3RE_TEST(ConnectionSearchNewGame_MatchOriginal) {
-    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnSearchGames), test::AnyFunction(Original_CConnectionDialog_OnSearchGames), 3000);
-    Compare(ctx, test::AnyFunction(&CConnectionDialog_OnNewGame), test::AnyFunction(Original_CConnectionDialog_OnNewGame), 3000);
-}
-
-S3RE_TEST(ConnectionSearchNewGame_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<ConnectionButtonFn>(&WrongOnNewGame), static_cast<ConnectionButtonFn>(test::AnyFunction(Original_CConnectionDialog_OnNewGame)), 500);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

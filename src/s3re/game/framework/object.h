@@ -13,24 +13,19 @@
 namespace s3re::game::framework {
 
 // Win32::CObject: the root class (vtable only), a real C++ virtual class
-// (docs/virtual_classes_plan.md). The classes below it are converted one by
+// (docs/history/virtual_classes_plan.md). The classes below it are converted one by
 // one: until then they are created in raw memory through their hooked
 // constructors, which store the vtable word themselves
 // (msvc6::StoreVtableWord), and are held by value only as
 // msvc6::ObjectBytes<X>. No copy assignment: C++ would leave the vtable word
 // out where a struct copy took it along.
 struct CObject {
-    S3RE_GAME_HEAP_OPERATORS
     CObject();                              // 0x610320
     CObject(const CObject& other);          // 0x610800
     CObject& operator=(const CObject&) = delete;
     virtual ~CObject() noexcept(false);     // 0x610330; slot 0: 0x60bfc0
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CObject* Construct();
-    void* CopyConstruct(const void* other);
-    s3re::game::framework::CObject* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);

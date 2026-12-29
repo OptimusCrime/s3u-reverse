@@ -58,25 +58,22 @@
 
 #include "game/call.h"
 #include "game/globals.h"
-#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::game {
 
-msvc6::String* __fastcall Lobby_AskSerial(CLogonDialog* self, void*, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
-void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close);            // ui/lobby_serial_prompt.cpp
-void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
+msvc6::String* Lobby_AskSerial(CLogonDialog* self, msvc6::String* result);  // ui/lobby_serial_prompt.cpp
+void Lobby_ForgetLogin(CLogonDialog* self, std::uint32_t close);            // ui/lobby_serial_prompt.cpp
+void Lobby_ShowMessage90159(CLogonDialog* self, ui::CScreenElement* sender);  // ui/lobby_message_functor.cpp
 
 namespace {
 
@@ -94,19 +91,20 @@ const msvc6::String* StoredLoginName() { return g_config.get().String14(); }
 
 }  // namespace
 
+// Purpose: Builds the internet lobby's log-on dialog (name, password,
+// "remember me", log-on and two other buttons), filled in from the
+// configuration or, when asked to, from the caller's name and password.
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                           MenuSharedData* sharedData, std::uint8_t unknown, std::uint8_t fillIn,
+                           MenuSharedData* sharedData, std::uint32_t unknown, std::uint32_t fillIn,
                            const msvc6::String* nameText, const msvc6::String* passwordText, std::uint32_t remember)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLogonDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLogonDialog))),
-      CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
-      unk_cc(unknown),
-      prefill(fillIn),
-      name(fillIn),
-      password(fillIn),
+      unk_cc(static_cast<std::uint8_t>(unknown)),
+      prefill(static_cast<std::uint8_t>(fillIn)),
+      name(),
+      password(),
       title(Place{PixelRect{220, 150, 580, 200}}, 0x900a5, kTextFlags),
       name_caption(Place{PixelRect{220, 200, 340, 224}}, 0x900a3, kTextFlags),
       password_caption(Place{PixelRect{220, 234, 340, 258}}, 0x900a4, kTextFlags),
@@ -116,14 +114,10 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       button370(Place{PixelRect{480, 270, 580, 294}}, 0x900a1, 0, kButtonGfx),
       cancel_button(Place{PixelRect{372, 270, 472, 294}}, 0x900a2, 0, kButtonGfx),
       remember_box(Place{PixelRect{480, 200, 580, 224}}, 0x9013c, 1, kButtonGfx),
-      log_on_functor(this, S3RE_CALL(0x0043a130, CLogonDialog_LogOn)),
-      cancel_functor(this, S3RE_CALL(0x00439f30, CLogonDialog_OnCancel)),
-      edit_functor(this, S3RE_CALL(0x00439f40, Lobby_ShowMessage90159)),
-      poll_functor(this, S3RE_CALL(0x00439c20, CLogonDialog_OnPoll)) {
-    S3RE_PART_FUNCTION(CLogonDialog_ConstructPart, 44);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCLogonDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCLogonDialog_element);
+      log_on_functor(this, ui::On<&CLogonDialog::LogOn>),
+      cancel_functor(this, ui::On<&CLogonDialog::OnCancel>),
+      edit_functor(this, ui::On<&Lobby_ShowMessage90159>),
+      poll_functor(this, ui::On<&CLogonDialog::OnPoll>) {
     for (ui::CEditControl* const edit : {&name_edit, &password_edit}) {
         edit->ascii_only = 1;
         edit->SetMaxLength(kMaxLength);
@@ -166,128 +160,18 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
     {  // 0x4393b8: a serial asked for and dropped at once.
         StringResult serial;
-        S3RE_CALL(0x00439540, Lobby_AskSerial)(this, nullptr, serial.out());
+        Lobby_AskSerial(this, serial.out());
     }
-    S3RE_CALL(0x004399d0, Lobby_ForgetLogin)(this, nullptr, 0);
+    Lobby_ForgetLogin(this, 0);
 }
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
 using msvc6::String;
 
-S3RE_CONSTRUCT_PART(CLogonDialog, CLogonDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint8_t unkCC,
-                    std::uint8_t prefill, const String* name, const String* password, std::uint32_t remember,
-                    std::uint32_t mostDerived);
+S3RE_METHOD(0x00438d70, CLogonDialog::CLogonDialog);
 
-// Purpose: Builds the internet lobby's log-on dialog (name, password,
-// "remember me", log-on and two other buttons), filled in from the
-// configuration or, when asked to, from the caller's name and password.
-s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(
-    CLogonDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
-    std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
-    std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
-                                          password, remember, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x00438d70, CLogonDialog_Construct, decltype(&CLogonDialog_Construct), Original_CLogonDialog_Construct,
-          CLogonDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr std::size_t kGraphics = 0x0100;  // the graphics data, the thread, the shared data (only passed on)
-constexpr std::size_t kName = 0x0140;      // the three strings; their texts in kit::MakeString's slots
-constexpr std::size_t kPassword = 0x0150;
-constexpr std::size_t kLoginName = 0x0160;
-
-std::uint32_t __fastcall LoginNameStub(std::uint32_t, void*) {
-    kit::Record(0x00412120, 0, nullptr, 0);
-    return static_cast<std::uint32_t>(kit::Current().base + kLoginName);
-}
-// The serial: none, or up to nine digits in a block of its own, sometimes shared.
-String* __fastcall AskSerialStub(std::uint32_t self, void*, String* out) {
-    const std::uint32_t value = kit::Record(0x00439540, self, nullptr, 0);
-    framework::MakeEmpty(out, 0);
-    out->AssignChars("123456789", value % 10);
-    if (out->ptr != nullptr && (value & 0x100) != 0) {
-        ++out->ReferenceCount();
-    }
-    return out;
-}
-
-std::uint32_t __fastcall SetTextStub(std::uint32_t self, void*, const String* text) {
-    return kit::RecordText(0x00418b40, self, *text);
-}
-
-void Compare(test::Context& ctx, decltype(&CLogonDialog_Construct) ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<0x00412270, 0>()  // GameConfig::Byte24
-        .This<0x004399d0, 1>();  // Lobby_ForgetLogin
-    const test::ScopedJump loginName(0x00412120, reinterpret_cast<const void*>(&LoginNameStub));
-    const test::ScopedJump setText(0x00418b40, reinterpret_cast<const void*>(&SetTextStub));  // CEditControl::SetText
-    const test::ScopedJump askSerial(0x00439540, reinterpret_cast<const void*>(&AskSerialStub));
-    const auto with = [](decltype(&CLogonDialog_Construct) fn) {
-        return [fn](CLogonDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
-            const std::uintptr_t base = kit::Current().base;
-            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
-            std::size_t slot = 0;
-            for (const std::size_t at : {kName, kPassword, kLoginName}) {
-                kit::MakeString(r, buffer, *reinterpret_cast<String*>(base + at), slot++);
-            }
-            const std::uint32_t prefill = r.Chance(1, 2) ? r.Next32() & ~0xffu : r.Next32();
-            const std::uint32_t unknown = r.Next32();
-            const std::uint32_t remember = r.Next32();
-            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
-                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10),
-                      reinterpret_cast<MenuSharedData*>(base + kGraphics + 0x20), unknown, prefill,
-                      reinterpret_cast<const String*>(base + kName), reinterpret_cast<const String*>(base + kPassword),
-                      remember, mostDerived);
-        };
-    };
-    kit::CompareDialogConstructors<CLogonDialog>(ctx, "CLogonDialog", cases, 70, vbtables::kCLogonDialog,
-                                                 vbtables::kCLogonDialog_group,
-                                                 with(Original_CLogonDialog_Construct), with(ours),
-                                                 [](CLogonDialog* dialog) {
-                                                     for (CStaticText* const label :
-                                                          {&dialog->title, &dialog->name_caption,
-                                                           &dialog->password_caption}) {
-                                                         label->text.allocator = 0;  // a stack byte, see above
-                                                     }
-                                                 });
-}
-
-// Wrong: the third button is also the default button.
-CLogonDialog* __fastcall WrongConstruct(
-    CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
-    std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
-    std::uint32_t mostDerived) {
-    CLogonDialog* const result = CLogonDialog_Construct(self, edx, graphics, drawThread, sharedData, unkCC, prefill,
-                                                        name, password, remember, mostDerived);
-    self->SetDefaultButton(&self->cancel_button);
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyLogonDialog_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CLogonDialog_Construct, 1000);
-    S3RE_EXPECT(kit::g_dialogsThrown > 100);
-}
-
-S3RE_TEST(LobbyLogonDialog_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 100);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-}  // namespace s3re::game::ui
+}  // namespace s3re::game

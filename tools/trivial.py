@@ -5,8 +5,7 @@ Some functions are too short for a Detours hook (a lone `ret` is 1 byte, a
 hook needs 5) and have nothing to reimplement: an empty virtual function, a
 constant return, a compiler-generated thunk that adjusts `this` and jumps on.
 They are recorded in re/functions.csv as status `identified` (never
-`verified`, nothing was tested) with a note starting with NOTE_PREFIX, and
-tools/frontier.py counts them as done (forwarders only once their target is).
+`verified`, nothing was tested) with a note starting with NOTE_PREFIX.
 
 The rule (deliberately narrow). The whole body, from the function start to
 the next known start, must be one of these shapes, followed only by `nop` /
@@ -20,7 +19,7 @@ the next known start, must be one of these shapes, followed only by `nop` /
             `jmp T` (vtordisp thunk)
             T must be a known function start; a forwarder is done when T is.
 Anything else (field getters/setters, `mov ecx,global; jmp` initializer
-stubs, which frontier.py hides by shape anyway) does not qualify.
+stubs) does not qualify.
 
 How (2026-11-23): the bytes are decoded from Settlers3Ultimate/S3.EXE with
 capstone, starting exactly at each function start. (Until then the dumpbin

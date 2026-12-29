@@ -9,10 +9,7 @@
 // allocate) and calls Win32::ThrowWin32Error (0x610de0; fastcall: ECX = the
 // expression text, EDX = the source file, stack: line, GetLastError(),
 // const std::string* message), which throws a Win32::CHResult and never
-// returns. The message's allocator byte (copied into the exception's
-// location string) is the low byte of one of the function's arguments,
-// whose stack slot the compiler reused, or an uninitialized stack byte
-// (ours 0). Should ThrowWin32Error ever return (a test stub), the original
+// returns. Should ThrowWin32Error ever return (a test stub), the original
 // destroys the message and goes on; so does ours.
 
 #include "game/framework/surface_access.h"
@@ -28,29 +25,18 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here.
 // framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
+void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                           const msvc6::String* location);
 // graphics/directx_surface.cpp
-std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
-std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
-void* __stdcall Dialog_Font(std::uint32_t index);
+std::uint32_t Dialog_Color(std::uint32_t index);
+void* Dialog_Font(std::uint32_t index);
 // ui/ui_text_draws.cpp
-DeviceContext __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
-                                                     std::int32_t top, std::int32_t right, std::int32_t bottom);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::gdi {
-
-S3RE_CODE_CONSTANT std::uintptr_t kThrowWin32Error = S3RE_CODE(0x00610de0, Win32_ThrowWin32Error);  // Win32::ThrowWin32Error (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);  // DirectX::CSurface::CheckResult (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
-constexpr std::uintptr_t kDialogColor = 0x004168b0;         // Dialog::Color (ours)
-constexpr std::uintptr_t kGetClippedDC = 0x00415cd0;        // CScreenElement::GetClippedDC
-
 
 constexpr std::uint32_t kClrInvalid = 0xffffffff;  // CLR_INVALID
 constexpr std::int32_t kTransparent = 1;           // SetBkMode's TRANSPARENT
@@ -61,17 +47,16 @@ using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
 
 // VERIFY failed (see the header): never returns in the game.
-inline void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t allocator) {
-    msvc6::String message{};
-    message.allocator = allocator;
+inline void ThrowVerify(const char* expression, std::uint32_t line) {
+    msvc6::String message;
     const std::uint32_t error = LastSystemError();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kDialogFile, line, error, &message);
+    Win32_ThrowWin32Error(expression, texts::kDialogFile, line, error, &message);
 }
 
 // Dialog::Font / Dialog::Color: the font table 0x7a809c, the colour table
 // 0x7a8064 (called as the original does).
-inline void* Font(std::uint32_t index) { return S3RE_CALL(kDialogFont, Dialog_Font)(index); }
-inline std::uint32_t Color(std::uint32_t index) { return S3RE_CALL(kDialogColor, Dialog_Color)(index); }
+inline void* Font(std::uint32_t index) { return Dialog_Font(index); }
+inline std::uint32_t Color(std::uint32_t index) { return Dialog_Color(index); }
 
 // IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
 inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChecked(surface, dc); }
@@ -80,8 +65,8 @@ inline void SurfaceGetDC(CSurface* surface, DeviceContext* dc) { ddraw::GetDCChe
 inline std::int32_t SurfaceReleaseDC(CSurface* surface, DeviceContext dc) { return ddraw::ReleaseDCChecked(surface, dc); }
 
 inline DeviceContext GetClippedDC(ui::CScreenElement* element, CSurface* surface, const PixelRect& clip) {
-    return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(element, nullptr, surface, clip.left, clip.top,
-                                                                 clip.right, clip.bottom);
+    return element->GetClippedDC(surface, clip.left, clip.top,
+                                 clip.right, clip.bottom);
 }
 
 // A string's characters as the original passes them: its buffer, or the

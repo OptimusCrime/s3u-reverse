@@ -37,9 +37,7 @@
 #include "game/enums/terrain.h"
 #include "game/texts.h"
 #include "game/world.h"
-#include "hooks.h"
-#include "test/difftest.h"
-#include "test/world_buffer.h"
+#include "registration.h"
 
 #include <cstdint>
 #include <vector>
@@ -57,11 +55,10 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;  // FindPlayerByField0C: -1
 
 // Purpose: Finds the active player whose index/team field matches a value. Probably used to map between a
 // player's slot and their in-game number.
-std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
-                                                       std::uint32_t value) {
+std::uint32_t CGameData::FindPlayerByField0C(std::uint32_t value) {
     // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        const Player& record = world->players[player];
+        const Player& record = players[player];
         if (record.active != 0 && record.town_placed == 0 &&
             static_cast<std::uint32_t>(record.team) == value) {
             return player;
@@ -73,7 +70,7 @@ std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
 // Purpose: Some goods exist only for certain races (wine for the Romans,
 // rice for the Asians, ...). The goods panels and charts ask this whether to
 // show a good to the local player's race. Only the low byte of `race` counts.
-std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
+std::uint32_t GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
     const auto r = static_cast<Race>(static_cast<std::uint8_t>(race));
     switch (good) {
     case Value(Good::Wine): return r == Race::Roman;
@@ -102,25 +99,23 @@ std::uint32_t SurveyWeight(std::uint32_t index) {
 
 }  // namespace
 
-using LogLandFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t player);
-
 // Purpose: Debug output only: how much land and how many resources (trees, stone, coal, ...) lie around a
 // player's start position. Probably a leftover from tuning the maps or the computer players.
-void __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player) {
-    const Player& record = world->players[player];  // player is not checked
+void CGameData::LogPlayerLandResources(std::uint32_t player) {
+    const Player& record = players[player];  // player is not checked
     const auto px = static_cast<std::uint32_t>(record.start_x);
     const auto py = static_cast<std::uint32_t>(record.start_y);
     std::uint32_t land = 0, trees = 0, stone = 0, coal = 0, iron = 0, gold = 0, sulfur = 0, gems = 0, fish = 0,
                   swamp = 0, stream = 0;
     for (std::uint32_t i = 0; i < kSurveyEntries; ++i) {
         const std::uint32_t weight = SurveyWeight(i);
-        const std::uint32_t x = static_cast<std::uint32_t>(world->offsets[i].dx) + px;
-        const std::uint32_t y = static_cast<std::uint32_t>(world->offsets[i].dy) + py;
-        const std::uint32_t size = world->map_size;  // re-read every entry, like the original
+        const std::uint32_t x = static_cast<std::uint32_t>(offsets[i].dx) + px;
+        const std::uint32_t y = static_cast<std::uint32_t>(offsets[i].dy) + py;
+        const std::uint32_t size = map_size;  // re-read every entry, like the original
         if (x >= size || y >= size) {
             continue;
         }
-        const layout::Tile& tile = world->tiles[x][y];
+        const layout::Tile& tile = tiles[x][y];
         const std::uint32_t terrain = tile.terrain;
         if ((terrain & kTerrainClassMask) == kTerrainClassGrass) {
             land += weight;
@@ -151,189 +146,12 @@ void __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::u
         }
     }
     // Each sum is logged halved.
-    GameDebugLog(texts::kPlayerLand, player, land >> 1, trees >> 1, stone >> 1, coal >> 1, iron >> 1, gold >> 1,
+    DebugLog(texts::kPlayerLand, player, land >> 1, trees >> 1, stone >> 1, coal >> 1, iron >> 1, gold >> 1,
                  sulfur >> 1, gems >> 1, fish >> 1, swamp >> 1, stream >> 1);
 }
 
-S3RE_HOOK(0x00507f60, CGameData_LogPlayerLandResources, decltype(&CGameData_LogPlayerLandResources), Original_CGameData_LogPlayerLandResources,
-          CGameData_LogPlayerLandResources);
-using FindPlayerFn = decltype(&CGameData_FindPlayerByField0C);
-S3RE_HOOK(0x00507f10, CGameData_FindPlayerByField0C, FindPlayerFn,
-          Original_CGameData_FindPlayerByField0C, CGameData_FindPlayerByField0C);
-using RaceTypeFn = decltype(&GoodAllowedForRace);
-S3RE_HOOK(0x004ffd60, GoodAllowedForRace, RaceTypeFn, Original_GoodAllowedForRace,
-          GoodAllowedForRace);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-// Up to the end of the player records.
-constexpr std::size_t kTestWorld = offsetof(CGameData, players) + sizeof(CGameData::players);
-
-void CompareFind(test::Context& ctx, FindPlayerFn original, FindPlayerFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kTestWorld);
-    for (int i = 0; i < cases; ++i) {
-        // Small field values so that matches, near-matches and duplicates occur.
-        for (std::uint32_t player = 0; player < kPlayers; ++player) {
-            const auto active = static_cast<std::int32_t>(ctx.rng().Chance(1, 4) ? 0 : ctx.rng().Next32() | 1);
-            const auto field18 = static_cast<std::int32_t>(ctx.rng().Chance(1, 3) ? ctx.rng().Next32() | 1 : 0);
-            const auto field0c = static_cast<std::int32_t>(ctx.rng().Below(6));
-            worlds.Both([&](CGameData* w) {
-                w->players[player].active = active;
-                w->players[player].town_placed = field18;
-                w->players[player].team = field0c;
-            });
-        }
-        const std::uint32_t value = ctx.rng().Chance(1, 16) ? ctx.rng().Next32() : ctx.rng().Below(6);
-        const std::uint32_t expected = original(worlds.original(), nullptr, value);
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, value);
-        if (!S3RE_EXPECT_EQ(expected, actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: value %u", i, value);
-            return;
-        }
-    }
-    worlds.Checkpoint(ctx);
-}
-
-// Wrong: ignores field +0x18.
-std::uint32_t __fastcall WrongFindPlayerByField0C(CGameData* world, void*, std::uint32_t value) {
-    for (std::uint32_t player = 0; player < kPlayers; ++player) {
-        const Player& record = world->players[player];
-        if (record.active != 0 && static_cast<std::uint32_t>(record.team) == value) {
-            return player;
-        }
-    }
-    return kNoPlayer;
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_FindPlayerByField0C_MatchesOriginal) {
-    CompareFind(ctx, Original_CGameData_FindPlayerByField0C, &CGameData_FindPlayerByField0C, 20000);
-}
-S3RE_TEST(CGameData_FindPlayerByField0C_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFind(probe, Original_CGameData_FindPlayerByField0C, &WrongFindPlayerByField0C, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-// Exhaustive over all race bytes and the interesting goods, random elsewhere.
-S3RE_TEST(GoodAllowedForRace_MatchesOriginal) {
-    for (std::uint32_t race = 0; race < 256; ++race) {
-        for (std::uint32_t type = 0; type < 64; ++type) {
-            const std::uint32_t r = race | (ctx.rng().Next32() & 0xffffff00u);
-            const std::uint32_t expected = Original_GoodAllowedForRace(r, type) & 0xff;
-            const std::uint32_t actual = GoodAllowedForRace(r, type) & 0xff;
-            if (!S3RE_EXPECT_EQ(expected, actual)) {
-                ctx.Fail(__FILE__, __LINE__, "  race %#x, type %#x", r, type);
-                return;
-            }
-        }
-    }
-    for (int i = 0; i < 20000; ++i) {
-        const std::uint32_t race = ctx.rng().Next32();
-        const std::uint32_t type = ctx.rng().Chance(1, 2) ? ctx.rng().Next32() : 0x15 + ctx.rng().Below(16);
-        if (!S3RE_EXPECT_EQ(Original_GoodAllowedForRace(race, type) & 0xff,
-                            GoodAllowedForRace(race, type) & 0xff)) {
-            ctx.Fail(__FILE__, __LINE__, "  race %#x, type %#x", race, type);
-            return;
-        }
-    }
-}
-
-namespace {
-
-// Wrong: counts gems as sulfur (rewrites resource nibble 4 to 5 around the call).
-std::uint32_t __fastcall WrongLogPlayerLandResources(CGameData* world, void* edx, std::uint32_t player) {
-    std::vector<std::uint8_t*> changed;
-    const std::uint32_t size = world->map_size;
-    for (std::uint32_t x = 0; x < size; ++x) {
-        for (std::uint32_t y = 0; y < size; ++y) {
-            std::uint8_t& r = world->tiles[x][y].resources;
-            if ((r & 0xf0) == 0x40) {
-                r = static_cast<std::uint8_t>(r + 0x10);
-                changed.push_back(&r);
-            }
-        }
-    }
-    CGameData_LogPlayerLandResources(world, edx, player);
-    const std::uint32_t result = 0;
-    for (std::uint8_t* r : changed) {
-        *r = static_cast<std::uint8_t>(*r - 0x10);
-    }
-    return result;
-}
-
-// The player records lie beyond the offset table.
-constexpr std::size_t kSurveyTestWorld = offsetof(CGameData, players) + sizeof(CGameData::players);
-
-void CompareLandSurvey(test::Context& ctx, LogLandFn candidate, int cases) {
-    test::WorldPair worlds(ctx, kSurveyTestWorld);
-    // The real table is a spiral of offsets out to about 80 tiles; random
-    // offsets of -90..90 (and some wild ones) reach the same code.
-    for (std::uint32_t i = 0; i < kSurveyEntries; ++i) {
-        const bool wild = ctx.rng().Chance(1, 50);
-        const std::int32_t dx = wild ? static_cast<std::int32_t>(ctx.rng().Next32())
-                                     : static_cast<std::int32_t>(ctx.rng().Below(181)) - 90;
-        const std::int32_t dy = static_cast<std::int32_t>(ctx.rng().Below(181)) - 90;
-        worlds.Both([&](CGameData* w) {
-            w->offsets[i].dx = dx;
-            w->offsets[i].dy = dy;
-        });
-    }
-    DebugLogRecorder logs;
-    static constexpr std::uint8_t kTerrain[] = {0x10, 0x15, 0x60, 0x1f, 0x65, 0x20, 0x00, 0x30};
-    static constexpr std::uint8_t kObject[] = {0, 0x43, 0x44, 0x50, 0x53, 0x54, 0x72, 0x73, 0x7e, 0x7f};
-    for (int i = 0; i < cases; ++i) {
-        const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : 64 + ctx.rng().Below(320);
-        worlds.Both([&](CGameData* w) { w->map_size = size; });
-        for (std::uint32_t x = 0; x < size; ++x) {
-            for (std::uint32_t y = 0; y < size; ++y) {
-                const std::uint8_t terrain = kTerrain[ctx.rng().Below(8)];
-                const std::uint8_t object = kObject[ctx.rng().Below(10)];
-                const auto resources = static_cast<std::uint8_t>(ctx.rng().Next32() & 0x7f);
-                worlds.Both([&](CGameData* w) {
-                    layout::Tile& tile = w->tiles[x][y];
-                    tile.terrain = terrain;
-                    tile.object = object;
-                    tile.resources = resources;
-                });
-            }
-        }
-        const std::uint32_t player = ctx.rng().Below(20);
-        const auto startX = static_cast<std::int32_t>(ctx.rng().Chance(1, 10) ? ctx.rng().Next32() : ctx.rng().Below(size));
-        const auto startY = static_cast<std::int32_t>(ctx.rng().Below(size));
-        worlds.Both([&](CGameData* w) {
-            w->players[player].start_x = startX;
-            w->players[player].start_y = startY;
-        });
-        Original_CGameData_LogPlayerLandResources(worlds.original(), nullptr, player);
-        const std::uint32_t expected = 0;
-        const std::vector<DebugLogCall> expectedLogs = logs.Take();
-        const std::uint32_t actual = candidate(worlds.ours(), nullptr, player);
-        const std::vector<DebugLogCall> actualLogs = logs.Take();
-        if (!S3RE_EXPECT_EQ(expected, actual) || !S3RE_EXPECT(expectedLogs.size() == 1) ||
-            !S3RE_EXPECT(expectedLogs == actualLogs) || !worlds.Checkpoint(ctx)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: player %u, map %u", i, player, size);
-            return;
-        }
-    }
-}
-
-}  // namespace
-
-S3RE_TEST(CGameData_LogPlayerLandResources_MatchesOriginal) {
-    CompareLandSurvey(ctx, test::AnyFunction(&CGameData_LogPlayerLandResources), 40);
-}
-S3RE_TEST(CGameData_LogPlayerLandResources_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareLandSurvey(probe, &WrongLogPlayerLandResources, 5);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00507f60, CGameData::LogPlayerLandResources);
+S3RE_METHOD(0x00507f10, CGameData::FindPlayerByField0C);
+S3RE_FUNCTION(0x004ffd60, GoodAllowedForRace);
 
 }  // namespace s3re::game

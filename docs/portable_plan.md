@@ -1,6 +1,6 @@
 # Towards macOS: the portable layer
 
-Phase 2 of the project. Starts from the 64-bit direct build (`docs/64bit_plan.md`), the only
+Phase 2 of the project. Starts from the 64-bit direct build (`docs/history/64bit_plan.md`), the only
 one that can leave Windows: it uses none of S3.EXE's addresses or code.
 **Survey and order: 2026-12-25. Steps 1 and 2 are done on Windows, step 3 runs there; building on another system is not tried yet.**
 
@@ -14,11 +14,8 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   the CD audio (`src/host/cd_audio.h`). DirectSound is ours when asked for (step 3).
 - **clang builds the whole program** (still for Windows): `python tools/build_clang.py`, two
   minutes, `build/x64-clang/bin/s3re.exe`. (`x64_survey.py --clang` only compiles.)
-- **Exceptions are standard C++ in the 64-bit build.** `S3RE_TRY` / `S3RE_FINALLY`
-  (`msvc6/try_finally.h`) and `S3RE_TRY_CATCH` / `S3RE_CATCH` (`msvc6/catch_match.h`) are
-  `__try` in 32-bit, where the tests compare the frames with the original's, and a guard
-  object or a `catch` in 64-bit. A throw is a `throw` of the object's own type
-  (`msvc6/class_data.cpp`). New code uses these, never `__try` itself.
+- **Exceptions are standard C++** (`try`, `catch`, destructors; the macros that chose between C++ and `__try` went with the
+  32-bit build).
 
 - **`src/portable/`: no Windows headers.** Its `windows.h` and companions only hold an `#error`; the
   Microsoft C library's own headers (`io.h`, `process.h`, `share.h`) have stand-ins there.
@@ -45,7 +42,7 @@ None of it is left in the portable program (2026-12-25); each line has a check t
 | Microsoft's additions to the language | standard C++; calling conventions defined away (`compiler_words.h`) | `portable_abi.py --extensions` |
 | Microsoft's class layout and RTTI | the compiler's own | `portable_abi.py` |
 | `wchar_t` of 2 bytes | `char16_t`, `u""` | `portable_names.py --all` |
-| `long` of 4 bytes, `_WIN64` | `std::int32_t`, `S3RE_64BIT()` | `portable_abi.py --long`, `windows_names.py --check` |
+| `long` of 4 bytes, `_WIN64` | `std::int32_t` | `portable_abi.py --long`, `windows_names.py --check` |
 | signed plain `char` | on ARM the option `-fsigned-char` | an assertion in `src/portable/program.cpp` |
 
 The halves without `_WIN32` (`src/portable/system/files.cpp`, `src/portable/program.cpp`, `src/platform/sockets.cpp`) are
@@ -127,10 +124,10 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
    copying, `noinline`) is in `src/s3re/system/compiler.h` under our own names: Microsoft's words in the
    Windows builds, GCC's (which clang has too) in the portable program.
 
-   **Sizes (2026-12-25).** "64-bit build" is `#if S3RE_64BIT()` (`src/common/word_size.h`), not `_WIN64`. Nothing depends
+   **Sizes (2026-12-25).** Every build has 64 bits, and `_WIN64` is never asked for. Nothing depends
    on a `long` of 4 bytes: `python tools/portable_abi.py --long` reads every file with one of 8 bytes and without `_WIN32`,
    so layout checks and log formats that need Windows' sizes are errors. `tools/windows_names.py --check` keeps both that way
-   (`_WIN64`, the switch without its brackets or header, `long` in a header). `long` for a local number that stays small,
+   (`_WIN64`, `long` in a header). `long` for a local number that stays small,
    or cast for `%lu`, is fine. The original's containers of `long` have `watcom::Long` as element (`watcom/except.h`).
 
    **Compiler options another system needs:** `-include src/portable/compiler_words.h`, which defines the calling
@@ -231,6 +228,8 @@ which of two pixels is taken where a pixel's middle lies between them.
   capitals only. Not compared: summer time before 1997, where Windows applies today's rules and Linux those of the year.
 - **Saving and loading:** `tools/check_portable_saves.py`: three games saved during a run give the original's files, and the
   original's and ours loaded back its traces.
+- **Language:** the original's pictures were made on a Swedish PC (decimal comma, dates as 2026-12-29). Before `check_all_screens.py` and `check_menus.py` on Linux:
+  `localedef -i sv_SE -f UTF-8 DIR/sv_SE.UTF-8`, `export LOCPATH=DIR LC_ALL=sv_SE.UTF-8 TZ=Europe/Stockholm`. Several can run at once, each with a copy of the program in a folder of its own.
 - **LAN games:** `tools/check_multiplayer.py` on Linux plays two programs against each other
   (`--reference TRACE`: against a trace of the original): both the same as the original over 1,500 ticks.
   `python tools/check_lan_systems.py [--windows-hosts]` (on Windows, unseen) plays Linux against Windows through the relay:
@@ -284,7 +283,7 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
   `ScrollMode` 1) at the screen's edges, Cmd+Q (ends at once, without asking). Keys and pointer were sent by a program,
   not by hand.
 - **LAN:** two programs on the Mac play the same game (`check_multiplayer.py`, 1,501 ticks; host against guest, not against the
-  original's trace). **Films:** all 22 decode, none damaged; not compared, as Windows' hashes are not here. **Saving:** not
+  original's trace). **Films:** all 22 the same as with Windows' decoder (`check_films.py --hashes`). **Saving:** not
   checked: the original's files of `check_save_during_run.py` were not in the transfer.
 
 **Two faults real use showed, on every system with the portable program:**
@@ -296,6 +295,9 @@ Apple M3 Pro, macOS 27.2, Apple's clang 21, Python 3.15. The first build compile
 
 And one on macOS only: the view jumped when a drag began. SDL moves the held pointer to the window's middle and adds the way to
 the first movement, to take back what macOS would report; macOS 27.2 reports nothing. That first movement is dropped (`HoldPointer`).
+The user still saw jumps when playing (2026-12-28): the held pointer's 1x1 rectangle (`SDL_SetWindowMouseRect`) made macOS pull the pointer
+back from the middle, as movement of up to 400 pixels. Without it 177 of 180 movements in 3 drags, sent through the HID system, arrive
+exactly, and the 3 others are the dropped first ones; the place is kept by ourselves (`g_heldAt`). No check covers this: SDL's dummy driver has no such pointer.
 
 The first two are covered by `python3 tools/check_portable_use.py` (macOS and Linux, unseen, 15 seconds): the program quit by SIGTERM at 16
 moments of the film, 8 of the menu, a loading and a running game and 6 of the start, and the right button held while the mouse moves, as events given to SDL

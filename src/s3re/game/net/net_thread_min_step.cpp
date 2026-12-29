@@ -20,12 +20,8 @@
 #include "game/globals.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -41,140 +37,28 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorResize = 0x00429a00;     // resize (verified)
-constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;     // DwordVector_Assign (verified)
-constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check (verified)
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
 
 }  // namespace
 
-std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void* edx);
-using MinStepFn = decltype(&CNetThread_MinActivePlayerStep);
-
-S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetThread_MinActivePlayerStep,
-          CNetThread_MinActivePlayerStep);
+S3RE_METHOD(0x0046dc60, net::NetThread::MinActivePlayerStep);
 
 // Purpose: The lowest step any active network player has reached (the
 // lockstep's limit for how far the game may run).
-std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) {
+std::uint32_t net::NetThread::MinActivePlayerStep() {
     watcom::WCValSortedVector<int> ids;
-    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+    ids = g_gameSettings->SortedPlayerIdsOfType1();
     std::uint32_t lowest = kNoStep;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
-        if (self->player_active[ids[at]] == 0) {
+        if (player_active[ids[at]] == 0) {
             continue;
         }
-        if (lowest >= self->player_steps[ids[i]]) {
-            lowest = self->player_steps[ids[i]];
+        if (lowest >= player_steps[ids[i]]) {
+            lowest = player_steps[ids[i]];
         }
     }
     return lowest;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): the thread at kThis in a random
-// buffer; the ids fetched (a block of 0..12 ids below 20 in the buffer),
-// resize's result, operator new (a block in the buffer) chosen per case;
-// assign a stub that copies the source's block and length.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdBlock = 0x0100;
-constexpr std::size_t kNewBlock = 0x0200;
-
-struct Choices {
-    std::uint32_t resize;
-    VectorBase list;
-};
-Choices g_choices;
-
-std::uint32_t __fastcall AssignStub(std::uint32_t self, void*, std::uint32_t source) {
-    auto* const to = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
-    const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
-    to->data = from->data;
-    to->length = from->length;
-    const std::uint32_t args[2] = {reinterpret_cast<std::uintptr_t>(from->data), from->length};
-    return kit::Record(kIntVectorAssign, self, args, 2, false);
-}
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    switch (call.callee) {
-    case msvc6::kOperatorNew:
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
-    case kIntVectorResize:
-        return g_choices.resize;
-    case kIndexCheck:
-        return raw[0];
-    case kSortedPlayerIds:
-        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), &g_choices.list, sizeof(VectorBase));
-        return raw[0];
-    default:
-        return call.callee ^ call.self;
-    }
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(13);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        kit::Put(b, kIdBlock + 4 * i, r.Below(static_cast<std::uint32_t>(net::kNetPlayers)));
-    }
-    for (std::uint32_t p = 0; p < static_cast<std::uint32_t>(net::kNetPlayers); ++p) {
-        b[kThis + offsetof(NetThread, player_active) + p] = r.Chance(1, 3) ? 0 : static_cast<std::uint8_t>(1 + r.Below(255));
-        if (r.Chance(1, 4)) {  // ties and the -1 start
-            kit::Put(b, kThis + offsetof(NetThread, player_steps) + 4 * p, r.Chance(1, 2) ? kNoStep : 7);
-        }
-    }
-    r.Fill(&g_choices.list, sizeof(VectorBase));
-    g_choices.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
-    g_choices.list.length = count;
-    g_choices.resize = r.Chance(1, 4) ? 0 : 1;
-}
-
-void CompareAll(test::Context& ctx, MinStepFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.ThisOut<kSortedPlayerIds, 1>()
-        .This<kIntVectorResize, 1>()
-        .This<kIndexCheck, 1>()
-        .Cdecl<msvc6::kOperatorNew, 1>()
-        .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignStub));
-    kit::Compare(
-        ctx, "CNetThread::MinActivePlayerStep", cases, Setup,
-        [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_MinActivePlayerStep(reinterpret_cast<NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<NetThread*>(base + kThis), nullptr); },
-        0xffffffffu, Effect);
-}
-
-// Wrong: inactive players counted too.
-std::uint32_t __fastcall WrongMinStep(NetThread* self, void* edx) {
-    std::uint8_t saved[net::kNetPlayers];
-    std::memcpy(saved, self->player_active, sizeof(saved));
-    std::memset(self->player_active, 1, sizeof(saved));
-    const std::uint32_t result = CNetThread_MinActivePlayerStep(self, edx);
-    std::memcpy(self->player_active, saved, sizeof(saved));
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(NetThreadMinStep_MatchOriginal) {
-    CompareAll(ctx, &CNetThread_MinActivePlayerStep, 400);
-}
-
-S3RE_TEST(NetThreadMinStep_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, &WrongMinStep, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

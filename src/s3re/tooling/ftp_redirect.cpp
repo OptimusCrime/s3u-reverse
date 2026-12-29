@@ -60,8 +60,8 @@ using game::GetProcAddressImport;
 using game::RegCreateKeyExAImport;
 using game::SetCurrentDirectoryAImport;
 
-using FtpGetFileAFn = BOOL(__stdcall*)(void* connection, const char* remote, const char* local, BOOL failIfExists,
-                                       DWORD attributes, DWORD flags, DWORD_PTR context);
+using FtpGetFileAFn = BOOL (*)(void* connection, const char* remote, const char* local, BOOL failIfExists,
+                               DWORD attributes, DWORD flags, DWORD_PTR context);
 
 std::string g_dir;  // DIR, without a trailing backslash
 CreateFileAImport g_realCreateFile = nullptr;
@@ -90,13 +90,6 @@ std::string Redirected(const char* path, std::string* relative) {
     if (path == nullptr || g_dir.empty()) {
         return {};
     }
-    constexpr std::size_t kDriveLength = 3, kDumpExtensionLength = 4;
-    const std::size_t length = std::strlen(path);
-    if (length > kDriveLength + kDumpExtensionLength && _strnicmp(path, "d:\\", kDriveLength) == 0 &&
-        _stricmp(path + length - kDumpExtensionLength, ".dmp") == 0 && std::strchr(path + kDriveLength, '\\') == nullptr) {
-        *relative = path + kDriveLength;
-        return RedirectedDump(*relative);
-    }
     const std::string game = GameFolder();
     if (game.empty() || !StartsWithNoCase(path, game)) {
         return {};
@@ -114,16 +107,10 @@ std::string Redirected(const char* path, std::string* relative) {
 
 }  // namespace
 
-// Without S3.EXE's code (host mode, the direct build) the C runtime's fopen is
-// the system's and does not come through the import table.
-bool RedirectsDumps() { return g_realCreateFile != nullptr && !host::Active(); }
-
-std::string RedirectedDump(const std::string& name) { return g_dir + "\\" + name; }
-
 namespace {
 
-HANDLE __stdcall RedirectCreateFile(const char* name, std::uint32_t access, std::uint32_t share, void* security,
-                                    std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
+HANDLE RedirectCreateFile(const char* name, std::uint32_t access, std::uint32_t share, void* security,
+                          std::uint32_t disposition, std::uint32_t flags, void* templateFile) {
     std::string relative;
     const std::string target = Redirected(name, &relative);
     HANDLE result = g_realCreateFile(target.empty() ? name : target.c_str(), access, share, security, disposition,
@@ -138,7 +125,7 @@ HANDLE __stdcall RedirectCreateFile(const char* name, std::uint32_t access, std:
     return result;
 }
 
-int __stdcall RedirectCreateDirectory(const char* path, void* security) {
+int RedirectCreateDirectory(const char* path, void* security) {
     std::string relative;
     const std::string target = Redirected(path, &relative);
     const int result = g_realCreateDirectory(target.empty() ? path : target.c_str(), security);
@@ -150,7 +137,7 @@ int __stdcall RedirectCreateDirectory(const char* path, void* security) {
     return result;
 }
 
-int __stdcall RedirectSetCurrentDirectory(const char* path) {
+int RedirectSetCurrentDirectory(const char* path) {
     std::string relative;
     const std::string target = Redirected(path, &relative);
     const int result = g_realSetCurrentDirectory(target.empty() ? path : target.c_str());
@@ -162,8 +149,8 @@ int __stdcall RedirectSetCurrentDirectory(const char* path) {
     return result;
 }
 
-BOOL __stdcall RedirectFtpGetFile(void* connection, const char* remote, const char* local, BOOL failIfExists,
-                                  DWORD attributes, DWORD flags, DWORD_PTR context) {
+BOOL RedirectFtpGetFile(void* connection, const char* remote, const char* local, BOOL failIfExists,
+                        DWORD attributes, DWORD flags, DWORD_PTR context) {
     std::string relative;
     const std::string target = Redirected(local, &relative);
     if (target.empty()) {
@@ -184,7 +171,7 @@ BOOL __stdcall RedirectFtpGetFile(void* connection, const char* remote, const ch
     return result;
 }
 
-void* __stdcall RedirectGetProcAddress(void* module, const char* name) {
+void* RedirectGetProcAddress(void* module, const char* name) {
     void* result = g_realGetProcAddress(module, name);
     if (result != nullptr && (reinterpret_cast<std::uintptr_t>(name) >> 16) != 0 &&
         std::strcmp(name, "FtpGetFileA") == 0) {
@@ -195,10 +182,10 @@ void* __stdcall RedirectGetProcAddress(void* module, const char* name) {
     return result;
 }
 
-std::int32_t __stdcall RedirectRegCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
-                                            const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                            const void* security, RegistryKeyHandle* result,
-                                            std::uint32_t* disposition) {
+std::int32_t RedirectRegCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
+                                  const char* keyClass, std::uint32_t options, std::uint32_t sam,
+                                  const void* security, RegistryKeyHandle* result,
+                                  std::uint32_t* disposition) {
     const LONG patchThread = g_patchThread;
     if (patchThread != 0 && static_cast<DWORD>(patchThread) == GetCurrentThreadId() && subKey != nullptr) {
         const msvc6::String& patches = game::g_ftpPatchesKeyPath.get();

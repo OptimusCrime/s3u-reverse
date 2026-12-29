@@ -24,7 +24,7 @@ proves that each piece behaves exactly like the original.
   files: no executables, graphics, sounds, music, maps or texts beyond short
   excerpts needed to document the code. Nothing here is playable without
   the original game.
-- **Not a crack or a piracy tool.** The launcher only accepts the GOG build
+- **Not a crack or a piracy tool.** The program only accepts the GOG build
   of `S3.EXE` (checked by its SHA-256) and never modifies your installation.
   The project does not bypass or help bypass serial number or CD checks,
   and it publishes no serial numbers.
@@ -33,80 +33,61 @@ proves that each piece behaves exactly like the original.
   names, structure and comments.
 - **Not affiliated with or endorsed by** Ubisoft, Blue Byte or GOG.
   *The Settlers* is a trademark of Ubisoft Entertainment.
-- **Not finished.** Our code still runs inside the original executable,
-  and the newest parts are not verified yet; see the [Roadmap](#roadmap)
-  and [Progress](#progress).
+- **Not finished.** The whole game runs as our code; what is left is on the
+  [Roadmap](#roadmap).
 
 ## How it works
 
-`s3re_launcher.exe` starts your original `S3.EXE` and loads `s3re.dll`
-into it (with [Microsoft Detours](https://github.com/microsoft/Detours)).
-The DLL redirects original game functions to their reimplementations, so
-the game stays playable at every step while more and more of it runs our
-code. When nothing original is left, the same code will become a
-standalone executable, and the DirectX parts will be replaced by a
-cross-platform layer for the macOS port.
+`s3re` is a program of its own for Windows, Linux and macOS (SDL for window,
+input and sound, FreeType for letters). It reads the data tables out of your
+own `S3.EXE` and the graphics, sounds and maps from your installation; none of
+the original's code runs.
 
-Each replacement is verified in three ways:
+It behaves as the original does, and that was shown function by function: until
+the end of 2026 our code ran inside the original program, and all 16,779
+functions were compared with the original's on identical inputs, in the running
+game and in an emulator. That comparison is finished and its code is gone; it
+stands in the history of this repository. What remains are the
+**whole-game checks**: the simulation is deterministic, so games, menus and
+pictures are compared with what the original did, tick by tick and pixel by
+pixel.
 
-1. **Differential tests** inside the real game process: the original
-   function and ours run on identical random inputs, and return values and
-   all touched memory are compared byte for byte.
-2. **Emulator tests**: the original machine code and ours run in an x86
-   emulator on identical inputs; besides comparing results, this measures
-   that every branch of the original was exercised.
-3. **Whole-game checks**: the simulation is deterministic, so recorded
-   games and savegames are replayed with the original code and with ours,
-   and a hash of the game state must match on every tick.
+## Building
 
-## Building (Windows)
+The first configuration downloads the libraries.
 
-Requirements: Visual Studio 2026 with the "Desktop development with C++"
-workload (CMake comes bundled with it), and Python 3 for the tools.
+**Windows:** Visual Studio 2026 with the "Desktop development with C++"
+workload and its clang, and Python 3: `python tools/build_clang.py --portable`
+makes `build/portable/bin/s3re.exe`. (`cmake --preset x64` and
+`cmake --build --preset x64-release` make the program with Windows' own
+functions instead of SDL's, for comparison.)
 
-Open a "Developer PowerShell for VS" (or any terminal with CMake on the
-PATH) in the repository root and run:
-
-```
-cmake --preset x86
-cmake --build --preset debug
-```
-
-The first configure downloads Microsoft Detours.
+**Linux and macOS:** clang, CMake and Ninja: `cmake --preset linux` (or `macos`),
+then `cmake --build --preset linux`. `python3 tools/mac_app.py` packs an application
+for the Mac. Details: [docs/portable_plan.md](docs/portable_plan.md).
 
 ## Running
 
-Install the game from GOG, then:
-
-```
-build\x86\bin\Debug\s3re_launcher.exe [--game-dir <path to the game folder>]
-```
-
-The game folder defaults to `Settlers3Ultimate/` in the repository root
-(gitignored). You can override it with `--game-dir` or the
-`S3RE_GAME_DIR` environment variable. The DLL writes `s3re.log` next to
-itself.
-
-To play a whole game on a big random map against computer players and
-record it for later checks: `python tools/play_game.py`, see
-[docs/recording_a_game.md](docs/recording_a_game.md). The recording lands
-in [`recordings/`](recordings/README.md) as a text file (`NAME.s3rec`);
-recorded games are kept there in git.
+Install the game from GOG, and start `s3re` in the game's folder. `s3re --settings`
+shows and changes the settings the game has no menu for.
 
 ## Testing
 
 ```
-build\x86\bin\Debug\s3re_launcher.exe --test [name filter]   # in-process differential tests
-pip install -r tools/requirements.txt
-python tools/emutest/run.py --require-coverage               # emulator tests
-python tools/check_replay.py --help                          # whole-game checks
+python tools/simulate.py --program build/portable/bin/s3re.exe   # 46 games, no window, two minutes
+python tools/check_all_screens.py --portable                     # pictures of the running game
+python tools/check_menus.py --portable                           # the menus
 ```
+
+They need the original's results in `evidence/`, which show its art and are
+therefore not in this repository
+([docs/tools/runtime_checks.md](docs/tools/runtime_checks.md)).
 
 ## Roadmap
 
 <!-- roadmap:begin (generated by tools/progress.py from docs/roadmap.json; edit that file) -->
 
-Where the project stands and what comes next (updated 2026-12-28).
+Where the project stands and what comes next (updated 2026-12-29).
 
 **Phase 1: Windows, inside the original game**
 
@@ -123,11 +104,11 @@ Where the project stands and what comes next (updated 2026-12-28).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 7 | An image host: no original code runs | done | s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/standalone_plan.md). |
+| 7 | An image host: no original code runs | done | s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/history/standalone_plan.md). |
 | 8 | Game data from the user's own copy | done | A one-time import step checks the user's S3.EXE and writes the data our code needs into a separate file (s3re_image.dat, no original code in it); later starts read only that file. |
 | 9 | Our own classes and calls | done | Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: with S3.EXE's memory made inaccessible, replays, savegames, random maps and menus are identical to the original (December 2026). |
-| 10 | Ordinary C++ | **in progress** | Typed fields, calls and real C++ classes instead of casts and numbers (docs/virtual_classes_plan.md). Nearly finished: the last functions are handled along with the 64-bit work. |
-| 11 | 64-bit build | **in progress** | The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/64bit_plan.md). It simulates and looks like the original; multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md). |
+| 10 | Ordinary C++ | **in progress** | Typed fields, calls and real C++ classes instead of casts and numbers (docs/history/virtual_classes_plan.md). Nearly finished: the last functions are handled along with the 64-bit work. |
+| 11 | 64-bit build | **in progress** | The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/history/64bit_plan.md). It simulates and looks like the original; multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md). |
 
 **Phase 2: other platforms**
 
@@ -143,7 +124,7 @@ Where the project stands and what comes next (updated 2026-12-28).
 | # | Milestone | Status | What it means |
 |---|---|---|---|
 | 16 | Freeze the evidence | done | The original's traces, pictures and films kept, so that every whole-game check runs without the original's code (docs/cleanup_plan.md). |
-| 17 | Clean-up | planned | Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step. |
+| 17 | Clean-up | **in progress** | Everything that only served the comparison is deleted, and the code rewritten as C++ of today, with the frozen checks after every step. |
 
 <!-- roadmap:end -->
 
@@ -183,13 +164,12 @@ are (CI doesn't regenerate them).
 
 ## Repository layout
 
-- `src/launcher/`: the launcher (checks `S3.EXE`, starts it with the DLL).
-- `src/s3re/`: the DLL: reimplemented game code (`game/`), MSVC 6 and
-  Watcom library code the game depends on, the test harness, and the
-  record/replay and determinism tooling.
+- `src/s3re/`: the game's code (`game/`), the 1998 library code it depends
+  on, and the tooling of the checks.
+- `src/portable/`, `src/platform/`: what the program needs of a system.
 - `re/`: reverse-engineering notes and data: the function inventory,
   structure layouts, globals, analysis of larger subsystems.
-- `tools/`: inventory, progress, emulator tests and whole-game checks.
+- `tools/`: inventory, progress and whole-game checks.
 - `docs/`: progress page, the [coding style](docs/coding_style.md), tool
   guides (`docs/tools/`), the backlog by area (`docs/todo/`) and the
   logbook archive (`docs/history/`).

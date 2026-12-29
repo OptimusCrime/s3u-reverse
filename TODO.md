@@ -19,6 +19,7 @@ session entry). A new area gets a new file and a line here.
 | `docs/todo/ui.md` | pictures still to compare, settings |
 | `docs/todo/naming.md` | fields, classes and terrain without a name |
 | `docs/todo/program.md` | what the finished program still needs |
+| `docs/todo/cleanup.md` | what is left of the clean-up's steps 6 to 8 |
 
 Accepted differences from the original are not work to do: `docs/known_differences.md`. The larger plans: `docs/cleanup_plan.md`, then
 `docs/enhancements_plan.md`.

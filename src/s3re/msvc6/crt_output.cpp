@@ -38,11 +38,9 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/argument_list.h"
 #include "msvc6/crt_file.h"
-#include "msvc6/leftover_register.h"
-#include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -52,12 +50,12 @@
 
 namespace s3re::msvc6 {
 
-// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_stdio.cpp
+// Our replacements called here (msvc6/host_crt_stdio.cpp
 // and msvc6/host_crt_locale.cpp, the host's _flsbuf and wctomb).
-std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
-std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide);
+std::int32_t HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
+std::int32_t HostCrt_Wctomb(char* text, std::uint32_t wide);
 
-// Outside the anonymous namespace: other files call Crt_Output (S3RE_CALL).
+// Outside the anonymous namespace: other files call Crt_Output.
 // The CRT's FILE (_iobuf).
 // The counted string of %Z (ANSI_STRING / UNICODE_STRING).
 struct CountedString {
@@ -101,38 +99,30 @@ constexpr std::int32_t kEof = -1;
 constexpr std::int32_t kIntMax = 0x7FFFFFFF;
 constexpr std::int32_t kHexPrefixBase = 'X' - 7;  // + hexAdd: 'X' for 7, 'x' for 39
 
-const auto CrtFlsbuf = S3RE_CALL(0x00624b98, HostCrt_Flsbuf);  // _flsbuf
-const auto CrtWctomb = S3RE_CALL(0x0062b832, HostCrt_Wctomb);               // wctomb (wchar_t in the low half)
+const auto CrtFlsbuf = &HostCrt_Flsbuf;  // _flsbuf
+const auto CrtWctomb = &HostCrt_Wctomb;               // wctomb (wchar_t in the low half)
 
 }  // namespace
 
-using GetIntArgFn = std::uint32_t(__cdecl*)(ArgumentList* argptr);
+std::int32_t* Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
+void Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
+void Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
+std::uint32_t Crt_OutputGetIntArg(ArgumentList* argptr);
+std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr);
+std::uint32_t Crt_OutputGetShortArg(ArgumentList* argptr);
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
 
-std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written);
-void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written);
-void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written);
-std::uint32_t __cdecl Crt_OutputGetIntArg(ArgumentList* argptr);
-std::uint64_t __cdecl Crt_OutputGetInt64Arg(ArgumentList* argptr);
-std::uint32_t __cdecl Crt_OutputGetShortArg(ArgumentList* argptr);
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr);
-
-using WriteCharFn = decltype(&Crt_OutputWriteChar);
-S3RE_HOOK(0x006253f1, Crt_OutputWriteChar, WriteCharFn, Original_Crt_OutputWriteChar, Crt_OutputWriteChar);
-using WriteMultiCharFn = decltype(&Crt_OutputWriteMultiChar);
-S3RE_HOOK(0x00625426, Crt_OutputWriteMultiChar, WriteMultiCharFn, Original_Crt_OutputWriteMultiChar,
-          Crt_OutputWriteMultiChar);
-using WriteStringFn = decltype(&Crt_OutputWriteString);
-S3RE_HOOK(0x00625457, Crt_OutputWriteString, WriteStringFn, Original_Crt_OutputWriteString, Crt_OutputWriteString);
-S3RE_HOOK(0x0062548f, Crt_OutputGetIntArg, decltype(&Crt_OutputGetIntArg), Original_Crt_OutputGetIntArg, Crt_OutputGetIntArg);
-using GetInt64ArgFn = decltype(&Crt_OutputGetInt64Arg);
-S3RE_HOOK(0x0062549c, Crt_OutputGetInt64Arg, GetInt64ArgFn, Original_Crt_OutputGetInt64Arg, Crt_OutputGetInt64Arg);
-S3RE_HOOK(0x006254ac, Crt_OutputGetShortArg, decltype(&Crt_OutputGetShortArg), Original_Crt_OutputGetShortArg, Crt_OutputGetShortArg);
-using OutputFn = decltype(&Crt_Output);
-S3RE_HOOK(0x00624cb0, Crt_Output, OutputFn, Original_Crt_Output, Crt_Output);
+S3RE_FUNCTION(0x006253f1, Crt_OutputWriteChar);
+S3RE_FUNCTION(0x00625426, Crt_OutputWriteMultiChar);
+S3RE_FUNCTION(0x00625457, Crt_OutputWriteString);
+S3RE_FUNCTION(0x0062548f, Crt_OutputGetIntArg);
+S3RE_FUNCTION(0x0062549c, Crt_OutputGetInt64Arg);
+S3RE_FUNCTION(0x006254ac, Crt_OutputGetShortArg);
+S3RE_FUNCTION(0x00624cb0, Crt_Output);
 
 // Purpose: printf's output of one character into the stream, counting it
 // (or -1 once a write failed).
-std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written) {
+std::int32_t* Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, std::int32_t* written) {
     std::int32_t result;
     if (--stream->cnt >= 0) {
         *stream->ptr = static_cast<char>(ch);
@@ -150,7 +140,7 @@ std::int32_t* __cdecl Crt_OutputWriteChar(std::int32_t ch, Msvc6File* stream, st
 }
 
 // Purpose: printf's padding: a character `num` times.
-void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written) {
+void Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6File* stream, std::int32_t* written) {
     while (num-- > 0) {
         Crt_OutputWriteChar(ch, stream, written);
         if (*written == -1) {
@@ -160,7 +150,7 @@ void __cdecl Crt_OutputWriteMultiChar(std::int32_t ch, std::int32_t num, Msvc6Fi
 }
 
 // Purpose: printf's output of `len` characters of a text.
-void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written) {
+void Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6File* stream, std::int32_t* written) {
     while (len-- > 0) {
         Crt_OutputWriteChar(static_cast<signed char>(*string++), stream, written);
         if (*written == -1) {
@@ -170,24 +160,20 @@ void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6Fi
 }
 
 // Purpose: printf's next 32-bit argument.
-std::uint32_t __cdecl Crt_OutputGetIntArg(ArgumentList* argptr) {
+std::uint32_t Crt_OutputGetIntArg(ArgumentList* argptr) {
     return NextArgument<std::uint32_t>(*argptr);
 }
 
 // Purpose: printf's next 64-bit argument (I64).
-std::uint64_t __cdecl Crt_OutputGetInt64Arg(ArgumentList* argptr) {
+std::uint64_t Crt_OutputGetInt64Arg(ArgumentList* argptr) {
     return NextArgument<std::uint64_t>(*argptr);
 }
 
 // Purpose: printf's next 16-bit argument (a wide character); the high half
 // of EAX is the advanced pointer's.
-std::uint32_t __cdecl Crt_OutputGetShortArg(ArgumentList* argptr) {
+std::uint32_t Crt_OutputGetShortArg(ArgumentList* argptr) {
     const std::uint16_t value = NextArgument<std::uint16_t>(*argptr);
-#ifdef S3RE_PORTABLE
     return value;
-#else
-    return WordOverLeftover(*argptr, value);
-#endif
 }
 
 namespace {
@@ -428,7 +414,7 @@ void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
 
 // Purpose: The C runtime's printf engine: writes the formatted text into
 // the stream (sprintf: the game's names, numbers and paths).
-std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr) {
+std::int32_t Crt_Output(Msvc6File* stream, const char* format, ArgumentList argptr) {
     std::int32_t written = 0;
     std::int32_t state = kStateNormal;
     Conversion c;
@@ -592,315 +578,5 @@ std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, ArgumentL
     }
     return written;
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests: random formats (literal text, %%, flags, widths and precisions as
-// digits or '*' with negative values, h / l / w / I64 / I / F sizes, all
-// conversions plus unknown ones like %y and %B), each with matching
-// arguments: integers near the edges, 64-bit values, doubles (edges,
-// infinities, NaN), texts and wide texts (cut by precisions, null), wide
-// characters (some not convertible: wctomb fails), counted strings (null,
-// null buffer, "negative" lengths) and %n targets. Written into a string
-// FILE whose room is sometimes too small (_flsbuf fails: -1). Compared:
-// the result, the FILE, the output buffer with guard bytes and the %n
-// targets. The helpers are compared directly as well.
-
-namespace {
-
-struct OutputOps {
-    OutputFn output;
-    WriteCharFn writeChar;
-    WriteMultiCharFn writeMultiChar;
-    WriteStringFn writeString;
-    GetIntArgFn getInt;
-    GetInt64ArgFn getInt64;
-    GetIntArgFn getShort;
-};
-
-constexpr OutputOps kOurOutput{&Crt_Output,            &Crt_OutputWriteChar, &Crt_OutputWriteMultiChar,
-                               &Crt_OutputWriteString, &Crt_OutputGetIntArg, &Crt_OutputGetInt64Arg,
-                               &Crt_OutputGetShortArg};
-
-OutputOps OriginalOutput() {
-    return {Original_Crt_Output,            Original_Crt_OutputWriteChar, Original_Crt_OutputWriteMultiChar,
-            Original_Crt_OutputWriteString, Original_Crt_OutputGetIntArg, Original_Crt_OutputGetInt64Arg,
-            Original_Crt_OutputGetShortArg};
-}
-
-constexpr std::int32_t kStringStream = 0x02 | 0x40;  // _IOWRT | _IOSTRG
-constexpr int kMaxArgs = 96;
-
-struct OutputCase {
-    char format[256];
-    std::uint32_t args[kMaxArgs] = {};
-    int argCount = 0;
-    std::int32_t room = 0;
-};
-
-// Argument data shared by both runs; the %n targets are separate.
-struct ArgumentData {
-    char texts[4][16] = {"", "abc", "Siedler", "\xe4\xf6\xfc!"};
-    char16_t wide[3][8] = {{0}, {'a', 'b', 'c', 0}, {'x', 0x00e4, 0x263a, 'y', 0}};
-    CountedString counted[4];
-    std::int32_t nTargets[2][8];
-};
-
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-void AppendArg(OutputCase& c, std::uint32_t word) {
-    if (c.argCount < kMaxArgs) {
-        c.args[c.argCount++] = word;
-    }
-}
-
-std::uint32_t RandomInt(test::Rng& rng) {
-    const std::uint32_t edges[] = {0, 1, 7, 8, 9, 10, 15, 16, 0x7fffffff, 0x80000000u, 0xffffffffu, 0xfffe, 0x8000};
-    return rng.Chance(1, 2) ? edges[rng.Below(13)] : rng.Next32();
-}
-
-void AppendDecimal(char* format, std::size_t& pos, std::uint32_t value) {
-    char digits[12];
-    const int n = std::snprintf(digits, sizeof(digits), "%u", value);
-    for (int i = 0; i < n; ++i) {
-        format[pos++] = digits[i];
-    }
-}
-
-void BuildCase(test::Rng& rng, OutputCase& c, ArgumentData& data) {
-    static const char kConversions[] = "diuoxXpcCsSZneEfgG%yBN";
-    static const char* const kFlags[] = {"", "", "-", "+", " ", "#", "0", "-0", "+ ", "#0", "- +#0"};
-    static const char* const kSizes[] = {"", "", "", "h", "l", "w", "I64", "I", "I6", "F", "L", "hl"};
-    static const char kLiterals[] = "ab \xe4";
-    c.argCount = 0;
-    std::size_t pos = 0;
-    int nCount = 0;
-    const int parts = 1 + static_cast<int>(rng.Below(5));
-    for (int part = 0; part < parts && pos + 40 < sizeof(c.format); ++part) {
-        if (rng.Chance(1, 2)) {
-            c.format[pos++] = kLiterals[rng.Below(4)];
-        }
-        c.format[pos++] = '%';
-        const char conversion = kConversions[rng.Below(sizeof(kConversions) - 1)];
-        for (const char* f = kFlags[rng.Below(11)]; *f; ++f) {
-            c.format[pos++] = *f;
-        }
-        if (rng.Chance(1, 3)) {
-            if (rng.Chance(1, 3)) {
-                c.format[pos++] = '*';
-                AppendArg(c, static_cast<std::uint32_t>(rng.Range(-12, 12)));
-            } else {
-                AppendDecimal(c.format, pos, rng.Below(25));
-            }
-        }
-        if (rng.Chance(1, 3)) {
-            c.format[pos++] = '.';
-            if (rng.Chance(1, 4)) {
-                c.format[pos++] = '*';
-                AppendArg(c, static_cast<std::uint32_t>(rng.Range(-3, 12)));
-            } else if (rng.Chance(3, 4)) {
-                AppendDecimal(c.format, pos, rng.Below(20));
-            }
-        }
-        const char* size = kSizes[rng.Below(12)];
-        const bool int64 = std::strcmp(size, "I64") == 0;
-        // An 'I' without "64" ends the conversion: the rest is plain text
-        // (a '%' there would start a conversion: 'y' instead).
-        const bool plain = size[0] == 'I' && !int64;
-        for (const char* f = size; *f; ++f) {
-            c.format[pos++] = *f;
-        }
-        c.format[pos++] = plain && conversion == '%' ? 'y' : conversion;
-        if (conversion == 'N') {
-            c.format[pos++] = 'a';  // 'N' is a size: back to plain text, so that the next '%' starts a conversion
-        }
-        const bool wide = std::strchr(size, 'l') != nullptr || std::strchr(size, 'w') != nullptr ||
-                          ((conversion == 'S' || conversion == 'C') && std::strchr(size, 'h') == nullptr);
-        switch (plain ? 0 : conversion) {
-        case 'd': case 'i': case 'u': case 'o': case 'x': case 'X': case 'p':
-            AppendArg(c, RandomInt(rng));
-            if (int64) {
-                AppendArg(c, RandomInt(rng));
-            }
-            break;
-        case 'c': case 'C':
-            AppendArg(c, wide ? ((rng.Below(4) == 0 ? 0x263au : rng.Below(300)) | (rng.Next32() & 0xffff0000u))
-                              : rng.Next32());
-            break;
-        case 's': case 'S':
-            if (rng.Chance(1, 8)) {
-                AppendArg(c, 0);
-            } else if (wide) {
-                AppendArg(c, AddressOf(data.wide[rng.Below(3)]));
-            } else {
-                AppendArg(c, AddressOf(data.texts[rng.Below(4)]));
-            }
-            break;
-        case 'Z': {
-            const std::uint32_t k = rng.Below(5);
-            AppendArg(c, k == 4 ? 0 : AddressOf(&data.counted[k]));
-            break;
-        }
-        case 'n':
-            AppendArg(c, AddressOf(&data.nTargets[0][nCount++ & 7]));
-            break;
-        case 'e': case 'E': case 'f': case 'g': case 'G': {
-            const double edges[] = {0.0, -0.0, 1.5, -2.25, 1e300, 123456.789, 1e-300, 0.5, 999999.5, 1e15};
-            double value = rng.Chance(1, 2) ? edges[rng.Below(10)]
-                                            : static_cast<double>(static_cast<std::int32_t>(rng.Next32())) / 1000;
-            if (rng.Chance(1, 20)) {
-                const std::uint64_t bits = rng.Chance(1, 2) ? 0x7ff0000000000000ull : 0xfff8000000000001ull;
-                std::memcpy(&value, &bits, sizeof(value));
-            }
-            std::uint32_t words[2];
-            std::memcpy(words, &value, sizeof(words));
-            AppendArg(c, words[0]);
-            AppendArg(c, words[1]);
-            break;
-        }
-        default:
-            break;
-        }
-    }
-    c.format[pos] = 0;
-    c.room = rng.Chance(1, 5) ? static_cast<std::int32_t>(rng.Below(40)) : 1024;
-}
-
-bool CompareOutputCase(test::Context& ctx, const OutputOps& ours, const OutputCase& c, ArgumentData& data) {
-    const OutputOps original = OriginalOutput();
-    char bufferA[1100];
-    char bufferB[1100];
-    std::memset(bufferA, 0x5a, sizeof(bufferA));
-    std::memset(bufferB, 0x5a, sizeof(bufferB));
-    std::memset(data.nTargets, 0x77, sizeof(data.nTargets));
-    Msvc6File a{};
-    a.ptr = bufferA;
-    a.base = bufferA;
-    a.cnt = c.room;
-    a.flag = kStringStream;
-    Msvc6File b = a;
-    b.ptr = bufferB;
-    b.base = bufferB;
-    // Ours writes its %n values into the second target set.
-    std::uint32_t argsA[kMaxArgs];
-    std::uint32_t argsB[kMaxArgs];
-    std::memcpy(argsA, c.args, sizeof(argsA));
-    std::memcpy(argsB, c.args, sizeof(argsB));
-    const std::uint32_t lowN = AddressOf(&data.nTargets[0][0]);
-    const std::uint32_t highN = AddressOf(&data.nTargets[1][0]);
-    for (auto& word : argsB) {
-        if (word >= lowN && word < highN) {
-            word += highN - lowN;
-        }
-    }
-    const std::int32_t resultA = original.output(&a, c.format, reinterpret_cast<char*>(argsA));
-    const std::int32_t resultB = ours.output(&b, c.format, reinterpret_cast<char*>(argsB));
-    bool same = S3RE_EXPECT_EQ(resultA, resultB);
-    same &= S3RE_EXPECT_EQ(a.cnt, b.cnt) && S3RE_EXPECT_EQ(a.ptr - bufferA, b.ptr - bufferB) &&
-            S3RE_EXPECT_EQ(a.flag, b.flag);
-    same &= S3RE_EXPECT_EQ(std::memcmp(bufferA, bufferB, sizeof(bufferA)), 0);
-    same &= S3RE_EXPECT_EQ(std::memcmp(data.nTargets[0], data.nTargets[1], sizeof(data.nTargets[0])), 0);
-    if (!same) {
-        ctx.Fail(__FILE__, __LINE__, "format \"%s\"", c.format);
-    }
-    return same;
-}
-
-bool CompareHelpers(test::Context& ctx, const OutputOps& ours) {
-    const OutputOps original = OriginalOutput();
-    test::Rng& rng = ctx.rng();
-    bool same = true;
-    // Argument fetchers: the value and the advanced pointer.
-    std::uint32_t words[4];
-    rng.Fill(words, sizeof(words));
-    char* pa = reinterpret_cast<char*>(words);
-    char* pb = pa;
-    same &= S3RE_EXPECT_EQ(original.getInt(&pa), ours.getInt(&pb)) && S3RE_EXPECT_EQ(pa, pb);
-    same &= S3RE_EXPECT_EQ(original.getShort(&pa), ours.getShort(&pb)) && S3RE_EXPECT_EQ(pa, pb);
-    same &= S3RE_EXPECT_EQ(original.getInt64(&pa), ours.getInt64(&pb)) && S3RE_EXPECT_EQ(pa, pb);
-    // Writers into a string FILE with little room.
-    char bufferA[64];
-    char bufferB[64];
-    std::memset(bufferA, 0x33, sizeof(bufferA));
-    std::memset(bufferB, 0x33, sizeof(bufferB));
-    Msvc6File a{};
-    a.ptr = bufferA;
-    a.base = bufferA;
-    a.cnt = static_cast<std::int32_t>(rng.Below(24));
-    a.flag = kStringStream;
-    Msvc6File b = a;
-    b.ptr = bufferB;
-    b.base = bufferB;
-    std::int32_t writtenA = rng.Chance(1, 4) ? -1 : static_cast<std::int32_t>(rng.Below(50));
-    std::int32_t writtenB = writtenA;
-    const char text[] = "Hello\xe4\xff world";
-    for (int k = 0; k < 6; ++k) {
-        const std::int32_t ch = static_cast<std::int32_t>(rng.Below(300)) - 20;
-        const std::int32_t num = rng.Range(-2, 10);
-        switch (rng.Below(3)) {
-        case 0:
-            same &= S3RE_EXPECT_EQ(original.writeChar(ch, &a, &writtenA) == &writtenA,
-                                   ours.writeChar(ch, &b, &writtenB) == &writtenB);
-            break;
-        case 1:
-            original.writeMultiChar(ch, num, &a, &writtenA);
-            ours.writeMultiChar(ch, num, &b, &writtenB);
-            break;
-        default:
-            original.writeString(text, num, &a, &writtenA);
-            ours.writeString(text, num, &b, &writtenB);
-            break;
-        }
-    }
-    same &= S3RE_EXPECT_EQ(writtenA, writtenB) && S3RE_EXPECT_EQ(a.cnt, b.cnt) &&
-            S3RE_EXPECT_EQ(a.ptr - bufferA, b.ptr - bufferB) && S3RE_EXPECT_EQ(a.flag, b.flag) &&
-            S3RE_EXPECT_EQ(std::memcmp(bufferA, bufferB, sizeof(bufferA)), 0);
-    return same;
-}
-
-void CompareOutput(test::Context& ctx, const OutputOps& ours, int cases) {
-    static ArgumentData data;
-    data.counted[0] = {3, 8, data.texts[2]};
-    data.counted[1] = {0x8001, 8, data.texts[1]};  // a "negative" length: nothing written
-    data.counted[2] = {7, 8, nullptr};
-    data.counted[3] = {6, 8, reinterpret_cast<char*>(data.wide[2])};  // wide with 'w'
-    for (int i = 0; i < cases; ++i) {
-        OutputCase c;
-        BuildCase(ctx.rng(), c, data);
-        if (!CompareOutputCase(ctx, ours, c, data) || !CompareHelpers(ctx, ours)) {
-            return;
-        }
-    }
-}
-
-// Deliberately wrong: ignores the '+' flag.
-std::int32_t __cdecl WrongCrtOutput(Msvc6File* stream, const char* format, ArgumentList argptr) {
-    char copy[256];
-    std::size_t n = 0;
-    for (const char* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {
-        if (*p != '+') {
-            copy[n++] = *p;
-        }
-    }
-    copy[n] = 0;
-    return Crt_Output(stream, copy, argptr);
-}
-
-}  // namespace
-
-S3RE_TEST(CrtOutput_MatchOriginal) {
-    CompareOutput(ctx, kOurOutput, 20000);
-}
-
-S3RE_TEST(CrtOutput_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 0x5E240005, true);
-    OutputOps wrong = kOurOutput;
-    wrong.output = &WrongCrtOutput;
-    CompareOutput(probe, wrong, 2000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::msvc6

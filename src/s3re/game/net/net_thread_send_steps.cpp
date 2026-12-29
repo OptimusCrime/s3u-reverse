@@ -33,12 +33,8 @@
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
-#include "game/ui/member_test_kit.h"
-#include "game/vtables.h"
-#include "hooks.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "test/callee_stub.h"
-#include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
@@ -49,22 +45,10 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-void NoOp();                      // game/ai/ai_constant_slots.cpp
-}  // namespace s3re::game
+// Our replacements called here.
 namespace s3re::game {
 
 namespace {
-
-constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kCheckOverdue = 0x0046bd40;        // CNetThread::CheckPlayersOverdue
-constexpr std::uintptr_t kFillPingInfo = 0x0046bfe0;        // CNetThread::FillPingInfo(buffer)
-constexpr std::uintptr_t kPostStatus = 0x0046db40;          // CNetThread::PostStatus(buffer)
-constexpr std::uintptr_t kStepBase = 0x0046dc60;            // Net_sub_46dc60
-constexpr std::uintptr_t kSendMessage46d370 = 0x0046d370;   // Net_sub_46d370(message)
-constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // CNetThread::BundleNetDataServer(id, message, flag, buffer)
-constexpr std::uintptr_t kSendClient = 0x0046b940;          // CNetThread::BundleNetDataClient(0, buffer)
 
 struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
     std::uint32_t flag;      // low byte only (see the known difference)
@@ -81,208 +65,67 @@ std::uint32_t FirstPendingValue(net::NetThread* thread) {
 
 }  // namespace
 
-using SendStepMessagesFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx);
-
-void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void* edx);
-
-S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages,decltype(&CNetThread_SendStepMessages), Original_CNetThread_SendStepMessages,
-          CNetThread_SendStepMessages);
+S3RE_METHOD(0x0046b270, net::NetThread::SendStepMessages);
 
 // Purpose: Probably the net thread's regular send: the host tells every
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
-void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
+void net::NetThread::SendStepMessages() {
     watcom::WCValSortedVector<int> ids;
     StepMessage message{{{0x11, 0, 8, 1}, 0}, 0};
     alignas(4) net::PingInfoMessage status;
     std::memset(&status, 0, sizeof(status));  // filled by FillPingInfo when used
 
-    if (self->is_host == 0) {
-        if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(&status);
-            self->PostStatus(&status);
+    if (is_host == 0) {
+        if ((CheckPlayersOverdue() & 0xff) != 0) {
+            FillPingInfo(&status);
+            PostStatus(&status);
         }
-        self->BundleNetDataClient(0, &status);
+        BundleNetDataClient(0, &status);
     } else {
         // 0x46b2db: the step the others may run to.
-        const std::uint32_t limit = self->last_step;
-        if (limit > self->MinActivePlayerStep() +
-                        self->ping_steps228) {
+        const std::uint32_t limit = last_step;
+        if (limit > MinActivePlayerStep() +
+                        ping_steps228) {
             message.step = limit;
         } else {
             message.step =
-                self->MinActivePlayerStep() +
-                self->ping_steps228;
+                MinActivePlayerStep() +
+                ping_steps228;
         }
-        if (self->pending.length != 0 && message.step >= FirstPendingValue(self) - 1) {
-            message.step = FirstPendingValue(self) - 1;
+        if (pending.length != 0 && message.step >= FirstPendingValue(this) - 1) {
+            message.step = FirstPendingValue(this) - 1;
         }
         bool overdue = false;
-        if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(&status);
+        if ((CheckPlayersOverdue() & 0xff) != 0) {
+            FillPingInfo(&status);
             overdue = true;
             message.flag = 1;
         }
-        if (self->ttp_refused == 0) {
-            self->OnNetExecuteTo(&message);
+        if (ttp_refused == 0) {
+            OnNetExecuteTo(&message);
         }
         if (overdue) {
-            self->PostStatus(&status);
+            PostStatus(&status);
         }
         // 0x46b393: the players.
-        watcom::AssignDwordsClamped(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
+        ids = g_gameSettings->SortedPlayerIdsOfType1();
         const std::uint32_t flag = message.flag;
         const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const int id = ids[at(i)];
-            if (self->player_active[id] == 0) {
+            if (player_active[id] == 0) {
                 continue;
             }
-            if (self->player_marks[ids[at(i)]] != 0) {
+            if (player_marks[ids[at(i)]] != 0) {
                 continue;
             }
-            if (static_cast<std::uint32_t>(ids[i]) == self->local_index) {
+            if (static_cast<std::uint32_t>(ids[i]) == local_index) {
                 continue;
             }
-            self->BundleNetDataServer(static_cast<std::uint32_t>(ids[i]), &message, flag, &status);
+            BundleNetDataServer(static_cast<std::uint32_t>(ids[i]), &message, flag, &status);
         }
     }
 }
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-namespace {
-
-namespace kit = ui::kit;
-using kit::kThis;
-
-constexpr std::size_t kIdSource = 0x3200;  // count byte, then up to 12 id bytes for the stub
-constexpr std::size_t kPendingData = 0x3300;
-constexpr std::size_t kPendingCell = 0x3310;
-constexpr std::size_t kPendingRecord = 0x3320;
-
-std::uint32_t Hash(std::uint32_t address, std::uint32_t bytes) {
-    std::uint32_t hash = 2166136261u;
-    for (std::uint32_t i = 0; i < bytes; ++i) {
-        hash = (hash ^ reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(address))[i]) * 16777619u;
-    }
-    return hash;
-}
-
-std::uint32_t __fastcall SortedIdsStub(std::uint32_t self, void*, std::uint32_t resultAddress) {
-    const std::uint32_t args[2] = {resultAddress, 0};
-    kit::Record(static_cast<std::uint32_t>(kSortedIds), self, args, 1, false);
-    const auto* const source = reinterpret_cast<const std::uint8_t*>(kit::Current().base + kIdSource);
-    auto& v = *reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(resultAddress));
-    const std::uint32_t count = source[0] % 13;
-    int values[12] = {};
-    for (std::uint32_t i = 0; i < count; ++i) {
-        values[i] = source[1 + i] % 20;
-    }
-    std::sort(values, values + count);
-    v.vtable = vtables::kWCValSortedVector_int;
-    v.unk04 = 0;
-    v.capacity = 12;
-    v.filled = static_cast<std::int32_t>(count);
-    v.length = count;
-    v.grow = 5;
-    v.data = msvc6::GameOperatorNew(12 * 4);
-    std::memcpy(v.data, values, sizeof(values));
-    return resultAddress;
-}
-
-// Net_sub_46d370(message): the message's 8 bytes and the flag's low byte.
-std::uint32_t __fastcall MessageStub(std::uint32_t self, void*, std::uint32_t message) {
-    const std::uint32_t args[3] = {Hash(message, 8),
-                                   *reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(message + 8)), 0};
-    return kit::Record(static_cast<std::uint32_t>(kSendMessage46d370), self, args, 2, false);
-}
-// CNetThread::BundleNetDataServer(id, message, flag, buffer): the flag's low byte only.
-std::uint32_t __fastcall SendToPlayerStub(std::uint32_t self, void*, std::uint32_t id, std::uint32_t message,
-                                          std::uint32_t flag, std::uint32_t buffer) {
-    const std::uint32_t args[5] = {id, Hash(message, 8), flag & 0xff, kit::Normalize(buffer), 0};
-    return kit::Record(static_cast<std::uint32_t>(kSendToPlayer), self, args, 4, false);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    kit::Put(b, kThis + 0x224, r.Below(400));
-    kit::Put(b, kThis + 0x228, r.Below(200));
-    kit::Put(b, kThis + 0x9c, r.Below(20));
-    kit::Put(b, kThis + 0x198 + 0x14, r.Chance(1, 2) ? 0 : 1 + r.Below(3));
-    kit::Put(b, kThis + 0x198 + 0x10, 4);
-    kit::Put(b, kThis + 0x198 + 0xc, 4);
-    kit::Link(b, kThis + 0x198 + 8, kPendingData);
-    kit::Link(b, kPendingData, kPendingCell);
-    kit::Link(b, kPendingCell, kPendingRecord);
-    kit::Put(b, kPendingRecord + 6, r.Below(500));
-    for (std::uint32_t i = 0; i < 20; ++i) {
-        if (r.Chance(1, 3)) {
-            b[kThis + 0x23d + i] = 0;
-        }
-        if (r.Chance(2, 3)) {
-            b[kThis + 0x251 + i] = 0;
-        }
-    }
-    for (const std::size_t flag : {kThis + 0xa4, kThis + 0x30c}) {
-        if (r.Chance(1, 2)) {
-            b[flag] = 0;
-        }
-    }
-}
-
-int CompareAll(test::Context& ctx, SendStepMessagesFn ours, int cases) {
-    const int before = ctx.failures();
-    kit::Stubs stubs;
-    stubs.This<kCheckOverdue, 0>()
-        .This<kStepBase, 0>()
-        .ThisOut<kFillPingInfo, 1>()
-        .ThisOut<kPostStatus, 1>()
-        .ThisOut<kSendClient, 2>();
-    test::ScopedJump ids(kSortedIds, reinterpret_cast<const void*>(&SortedIdsStub));
-    test::ScopedJump message(kSendMessage46d370, reinterpret_cast<const void*>(&MessageStub));
-    test::ScopedJump send(kSendToPlayer, reinterpret_cast<const void*>(&SendToPlayerStub));
-    kit::Compare(
-        ctx, "SendStepMessages", cases, Setup,
-        [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_SendStepMessages(reinterpret_cast<net::NetThread*>(base + kThis), nullptr);
-        },
-        [&](std::uintptr_t base, test::Rng&) { return ours(reinterpret_cast<net::NetThread*>(base + kThis), nullptr); },
-        /*eaxMask=*/0);
-    return ctx.failures() - before;
-}
-
-// Wrong: the pending clamp is off by one.
-std::uint32_t __fastcall WrongClamp(net::NetThread* self, void* edx) {
-    auto* const thread = self;
-    if (thread->pending.length != 0) {
-        std::uint8_t* const record = thread->pending.At(0)->data;
-        std::uint32_t value = 0;
-        std::memcpy(&value, record + 6, 4);
-        ++value;
-        std::memcpy(record + 6, &value, 4);
-        CNetThread_SendStepMessages(self, edx);
-        const std::uint32_t result = 0;
-        --value;
-        std::memcpy(record + 6, &value, 4);
-        return result;
-    }
-    CNetThread_SendStepMessages(self, edx);
-    return 0;
-}
-
-}  // namespace
-
-S3RE_TEST(NetSendStepMessages_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, test::AnyFunction(&CNetThread_SendStepMessages), 3000), 0);
-}
-
-S3RE_TEST(NetSendStepMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongClamp, 3000) > 0);
-}
-#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::game

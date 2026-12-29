@@ -24,9 +24,7 @@
 // der Nachricht", for each collected message "LOB: Message %i Size %i" (id,
 // size; the element is looked up twice through the index check 0x60a390),
 // "LOB: Nun folgt ein Dump der Nachricht", for each byte of the block "DUMP:
-// %i %x" (index, CheckedAt), then rethrow. Ours: msvc6::CatchAllCleanUpRethrow
-// (the loop's temporary is destroyed first, then the logs, then the same
-// exception goes on; b2-part4, was an SEH filter). The original's unwinding
+// %i %x" (index, CheckedAt), then rethrow. The original's unwinding
 // (FuncInfo 0x68c5e0) destroys the temporary message (0x602190), a result
 // whose construction had begun (0x60a630), the local message (0x602190) and
 // the local vector (0x609940); ours does the same with __finally blocks.
@@ -45,14 +43,9 @@
 #include "game/net/protocol.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/catch_match.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
-#include "test/difftest.h"
-#include "test/scene.h"
 #include "watcom/except.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
@@ -62,31 +55,10 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-void* __fastcall Lobby_MessageVector_CopyContents_60a350(
-    s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
-void __fastcall Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_player_index_copy.cpp
-}  // namespace s3re::game
+// Our replacements called here.
 namespace s3re::watcom {
-std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
-                                                       std::int32_t index);  // watcom/protocol_vectors.cpp
-std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                                     const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_60a070(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_60a130(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void* edx,
-                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
-void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
+std::uint32_t LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, std::int32_t index,
+                                          const ::s3re::game::framework::CLMGeneric* value);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -96,34 +68,10 @@ namespace {
 using framework::CLMGeneric;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kVectorInsertAt = 0x0060a420;     // insertAt(index, const CLMGeneric*)
-constexpr std::uintptr_t kVectorAssign = 0x0060a350;       // operator= (contents)
-constexpr std::uintptr_t kVectorIndexCheck = 0x0060a390;   // the checked index
-constexpr std::uintptr_t kVectorDestroy = 0x0060a590;      // ~WCBareVectorBase<CLMGeneric>
-constexpr std::uintptr_t kResultUnwind = 0x0060a630;       // the result's destructor (unwinding)
-constexpr std::uintptr_t kListUnwind = 0x00609940;         // the local's destructor (unwinding)
-
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
-constexpr std::uint32_t kOrderedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;    // sizeof (MsgHeader)
 constexpr std::uint8_t kMessageIdMessage = 2;  // CLMMessageId (not collected)
 constexpr std::int32_t kLineRoomForHeader = 311;
 constexpr std::int32_t kLineWithinBlock = 323;
-
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-#if S3RE_WITH_TESTS
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
-
-#if S3RE_WITH_TESTS
-void* Ptr(std::uint32_t p) {
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
-}
-#endif  // S3RE_WITH_TESTS
 
 using lobby_protocol::MessageVector;
 
@@ -134,22 +82,15 @@ std::uint32_t BlockSize(framework::CMemoryBlock* block) {
 // The catch(...) block's log: the messages collected so far, then a dump of
 // the block's bytes.
 void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
-    GameDebugLog(texts::kLobInvalidMessageLength);
-    for (std::uint32_t i = 0; i < list->length; ++i) {
-        const std::uint32_t sizeIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-            list->Plain(), nullptr, i);
-        CLMGeneric* const forSize = &(*list)[sizeIndex];
-        const std::uint32_t idIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-            list->Plain(), nullptr, i);
-        CLMGeneric* const forId = &(*list)[idIndex];
-        const std::uint32_t size = forSize->GetSize();
-        const std::uint32_t id = forId->GetId() & 0xff;
-        GameDebugLog(texts::kLobMessageIdSize, id, size);
+    DebugLog(texts::kLobInvalidMessageLength);
+    for (CLMGeneric& message : *list) {
+        const std::uint32_t size = message.GetSize();
+        DebugLog(texts::kLobMessageIdSize, message.GetId() & 0xff, size);
     }
-    GameDebugLog(texts::kLobMessageDumpFollows);
+    DebugLog(texts::kLobMessageDumpFollows);
     for (std::uint32_t i = 0; i < BlockSize(block); ++i) {
         const std::uint32_t byte = *block->CheckedAt(i);
-        GameDebugLog(texts::kLobDumpByte, i, byte);
+        DebugLog(texts::kLobDumpByte, i, byte);
     }
 }
 
@@ -161,16 +102,11 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
                                        texts::kInvalidMessageLengthNoHeader, pos, BlockSize(block));
     }
     const std::uint8_t* const at = block->CheckedAt(pos);
-    msvc6::ObjectBytes<CLMGeneric> temporary;
-    temporary->ConstructFromData(at, 0, BlockSize(block) - pos);
-    S3RE_TRY {
-        message->block->Assign(temporary->block.get());
-    } S3RE_FINALLY {
-        temporary->Destroy();
-    } S3RE_END;
+    framework::CLMGeneric temporary(at, 0, BlockSize(block) - pos);
+    message->block.Assign(&temporary.block);
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
-        S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
-            list->Plain(), nullptr, list->length, message);
+        watcom::LobbyMessageVector_InsertAt(
+            list->Plain(), list->length, message);
     }
     pos += message->GetSize();
     if (pos > BlockSize(block)) {
@@ -182,144 +118,29 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
 
 // The loop inside try { } catch (...) { dump; throw; }.
 void TakeMessages(framework::CMemoryBlock* block, CLMGeneric* message, MessageVector* list) {
-    msvc6::CatchAllCleanUpRethrow(
-        [&] {
-            std::uint32_t pos = 0;
-            while (pos < BlockSize(block)) {
-                pos = TakeMessage(block, message, list, pos);
-            }
-        },
-        [&] { DumpMessages(block, list); });
-}
-
-}  // namespace
-
-using GetMessagesFn = VectorBase*(__fastcall*)(framework::CLMMessageBlock* self, void* edx, VectorBase* result);
-
-// Purpose: Splits a received block of lobby protocol bytes into its
-// messages (all but the message-number ones), for the receiver to handle.
-VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
-    framework::CMemoryBlock* const block = self->block.get();
-    msvc6::ObjectBytes<MessageVector> list;
-    msvc6::ObjectBytes<CLMGeneric> message;
-    bool resultBegun = false;
-    bool done = false;
-    ::new (list.get()) MessageVector(kListCapacity, kListGrow);
-    message->ConstructEmpty();
-    list->exceptions = kOrderedTag;
-    S3RE_TRY {
-        TakeMessages(block, message.get(), list.get());
-        resultBegun = true;
-        ::new (static_cast<void*>(result)) MessageVector(0, 0);
-        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, list->Plain());
-        done = true;
-    } S3RE_FINALLY {
-        if (!done && resultBegun) {
-            S3RE_CALL(kResultUnwind, watcom::ElementVectorDestructor_60a630)(
-                result, nullptr);
+    try {
+        std::uint32_t pos = 0;
+        while (pos < BlockSize(block)) {
+            pos = TakeMessage(block, message, list, pos);
         }
-        message->Destroy();
-        if (done) {
-            S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_60a590)(
-                list->Plain(), nullptr);
-        } else {
-            S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(
-                list->Plain(), nullptr);
-        }
-    } S3RE_END;
-    return result;
-}
-
-S3RE_HOOK(0x00601810, Lobby_CLMMessageBlock_GetMessages, decltype(&Lobby_CLMMessageBlock_GetMessages), Original_Lobby_CLMMessageBlock_GetMessages,
-          Lobby_CLMMessageBlock_GetMessages);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CLMMessageBlock at scene 0x100 whose bytes
-// (+4: CMemoryBlock {vtable, data, reserved, used}) are a buffer at 0x400
-// holding 0..6 messages (header: id, 0, size word; random payload), the id
-// often 2 (skipped); sometimes a message's size word is broken (0..3: the
-// GetId / GetSize checks throw; larger than the rest: the constructor's
-// check throws, and the catch block's dump runs). Compared: EAX (relative),
-// the scene and heap (the result at 0x200), the heap and DebugLog logs and a
-// thrown exception.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kBlock = 0x100;
-constexpr std::size_t kResult = 0x200;
-constexpr std::size_t kBuffer = 0x400;
-
-void Compare(test::Context& ctx, GetMessagesFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kResult, 0x1c);
-        std::vector<std::uint8_t> bytes;
-        const std::uint32_t count = rng.Below(7);
-        for (std::uint32_t m = 0; m < count; ++m) {
-            const std::uint32_t payload = rng.Below(12);
-            std::uint32_t size = kHeaderBytes + payload;
-            const std::uint8_t id = rng.Chance(1, 3) ? kMessageIdMessage : static_cast<std::uint8_t>(rng.Next32());
-            std::uint32_t written = size;
-            if (rng.Chance(1, 20)) {
-                written = rng.Chance(1, 2) ? rng.Below(4) : size + 1 + rng.Below(40);
-            }
-            bytes.push_back(id);
-            bytes.push_back(0);
-            bytes.push_back(static_cast<std::uint8_t>(written));
-            bytes.push_back(static_cast<std::uint8_t>(written >> 8));
-            for (std::uint32_t i = 0; i < payload; ++i) {
-                bytes.push_back(static_cast<std::uint8_t>(rng.Next32()));
-            }
-            if (written > size && m + 1 < count) {
-                break;  // (a message past the block's end must be the last)
-            }
-        }
-        const std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        if (!bytes.empty()) {
-            std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
-        }
-        auto run = [&](GetMessagesFn f) {
-            test::scene::RunOptions options;
-            return test::scene::Run(initial.data(), options, [&] {
-                test::scene::Put32(kBlock + 8, test::scene::SceneAt(kBuffer));
-                test::scene::Put32(kBlock + 0xc, used);
-                test::scene::Put32(kBlock + 0x10, used);
-                return Word(f(reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)), nullptr,
-                              reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
-                       test::scene::SceneAt(0);
-            });
-        };
-        const test::scene::Result a = run(Original_Lobby_CLMMessageBlock_GetMessages);
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "GetMessages", n)) {
-            return;
-        }
+    } catch (...) {
+        DumpMessages(block, list);
+        throw;
     }
 }
 
-// Wrong: the result's +4 differs.
-VectorBase* __fastcall WrongGetMessages(framework::CLMMessageBlock* self, void* edx, VectorBase* result) {
-    Lobby_CLMMessageBlock_GetMessages(self, edx, result);
-    result->unk04 ^= 1;
-    return result;
-}
-
 }  // namespace
 
-S3RE_TEST(LobbyBlockMessages_MatchOriginal) {
-    Compare(ctx, &Lobby_CLMMessageBlock_GetMessages, 2000);
+// Purpose: Splits a received block of lobby protocol bytes into its
+// messages (all but the message-number ones), for the receiver to handle.
+MessageVector framework::CLMMessageBlock::GetMessages() {
+    MessageVector list;
+    framework::CLMGeneric message;
+    TakeMessages(&block, &message, &list);
+    return list;
 }
 
-S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongGetMessages, 300);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00601810, framework::CLMMessageBlock::GetMessages);
 
 // ===========================================================================
 // Lobby::priv::CPlayerProtocol::HoldBackMessagesFrom (0x00605600; was
@@ -348,182 +169,28 @@ S3RE_TEST(LobbyBlockMessages_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-constexpr std::uintptr_t kVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
-constexpr std::uintptr_t kTemporaryDestroy = 0x0060a130;  // ~WCBareVectorBase<CLMGeneric> (the temporary)
-constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::base_insert(&pair)
-constexpr std::uintptr_t kPairUnwind = 0x0060b2d0;        // the pair's destructor (unwinding)
-
 using lobby_protocol::MessageBlockPair;  // the dictionary's key/value pair
 
-std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
-    return (block)->FirstMessageId();
-}
-
 }  // namespace
-
-using HoldBackFn = void(__fastcall*)(lobby_protocol::PlayerProtocol* self, void* edx, void* block, std::uint32_t index);
 
 // Purpose: Keeps the messages of a received block from `index` on as a
 // block of their own, stored under its first message number until the
 // messages before it have arrived (probably: an out-of-order block).
-void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* block,
-                                                           std::uint32_t index) {
-    auto* const fields = self;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> out;
-    msvc6::ObjectBytes<MessageVector> list;
-    msvc6::ObjectBytes<MessageVector> temporary;
+void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework::CLMMessageBlock* block,
+                                                          std::uint32_t index) {
+    framework::CLMMessageBlock held(block->GetAddress(), block->FirstMessageId());
+    const MessageVector messages = block->GetMessages();
+    for (std::uint32_t i = index; i < messages.length; ++i) {
+        held.AppendMessage(&messages[i]);
+    }
     MessageBlockPair pair;
-    int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair
-    const std::uint32_t firstId = FirstMessageId(block);
-    out->Construct(block->GetAddress(), firstId);
-    stage = 1;
-    S3RE_TRY {
-        ::new (list.get()) MessageVector(kListCapacity, kListGrow);
-        stage = 2;
-        block->GetMessages(temporary->Plain());
-        stage = 3;
-        if (S3RE_CALL(kVectorBareResize, watcom::LobbyMessageVector_BareResize)(list->Plain(), nullptr, 0) != 0 &&
-            list->length != 0) {
-            list->length = 0;
-        }
-        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(list->Plain(), nullptr, temporary->Plain());
-        stage = 2;
-        S3RE_CALL(kTemporaryDestroy, watcom::ElementVectorDestructor_60a130)(temporary->Plain(), nullptr);
-        for (std::uint32_t i = index; i < list->length; ++i) {
-            out->AppendMessage(&(*list)[i]);
-        }
-        pair.key = FirstMessageId(out.get());
-        pair.value->Copy(out.get());
-        stage = 4;
-        fields->blocks.Plain()->BaseInsert(&pair);
-        stage = 2;
-        pair.value->Destroy();
-        fields->pendingBlocks = FirstMessageId(out.get());
-        stage = 1;
-        watcom::DestroyInPlace(list.get());
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (stage == 4) {
-                S3RE_CALL(kPairUnwind, Lobby_MessageBlockPair_Destroy)(&pair, nullptr);
-            }
-            if (stage == 3) {
-                S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(temporary->Plain(), nullptr);
-            }
-            if (stage >= 2) {
-                S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(list->Plain(), nullptr);
-            }
-        }
-        out->Destroy();
-    } S3RE_END;
+    pair.key = held.FirstMessageId();
+    ::new (pair.value.get()) framework::CLMMessageBlock(held);
+    blocks.Plain()->BaseInsert(&pair);
+    pair.value->Destroy();
+    pendingBlocks = held.FirstMessageId();
 }
 
-S3RE_HOOK(0x00605600, Lobby_CPlayerProtocol_HoldBackMessagesFrom, decltype(&Lobby_CPlayerProtocol_HoldBackMessagesFrom),
-          Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom, Lobby_CPlayerProtocol_HoldBackMessagesFrom);
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (test/scene.h heap): a CPlayerProtocol at scene 0x1000 (random
-// bytes), a CLMMessageBlock at 0x100 whose bytes are a buffer at 0x400:
-// often a CLMMessageId first, then 0..6 messages (some of them CLMMessageIds,
-// dropped by GetMessages), index random up to past the end. The dictionary
-// insert 0x60bbe0 is a recording stub whose effect logs the pair (id, the
-// block's fields and bytes). Compared: the scene, the heap, the logs.
-// ---------------------------------------------------------------------------
-
-namespace {
-
-constexpr std::size_t kHoldBlock = 0x100;
-constexpr std::size_t kHoldBuffer = 0x400;
-constexpr std::size_t kHoldPlayer = 0x1000;
-
-void PushMessage(std::vector<std::uint8_t>& bytes, std::uint8_t id, const std::vector<std::uint8_t>& payload) {
-    const std::uint32_t size = kHeaderBytes + static_cast<std::uint32_t>(payload.size());
-    bytes.push_back(id);
-    bytes.push_back(0);
-    bytes.push_back(static_cast<std::uint8_t>(size));
-    bytes.push_back(static_cast<std::uint8_t>(size >> 8));
-    bytes.insert(bytes.end(), payload.begin(), payload.end());
-}
-
-std::uint32_t LogPair(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    const auto* pair = static_cast<const MessageBlockPair*>(Ptr(args[0]));
-    test::scene::Log({0xb10cu, pair->key, msvc6::VtableWord(pair->value.get()),
-                      msvc6::VtableWord(pair->value->block.get()), test::scene::Norm(Word(pair->value->block->data)),
-                      pair->value->block->reserved, pair->value->block->used, Word(pair->value->key),
-                      pair->value->firstSent, pair->value->resendAt, static_cast<std::uint32_t>(pair->value->resends)});
-    for (std::uint32_t i = 0; i < pair->value->block->used; ++i) {
-        test::scene::Log({pair->value->block->data[i]});
-    }
-    return 0;
-}
-
-void CompareHoldBack(test::Context& ctx, HoldBackFn ours, int cases) {
-    test::Rng& rng = ctx.rng();
-    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
-    for (int n = 0; n < cases; ++n) {
-        std::memset(initial.data(), 0, initial.size());
-        rng.Fill(initial.data() + kHoldPlayer, 0x2ac);
-        rng.Fill(initial.data() + kHoldBlock, 0x24);
-        std::vector<std::uint8_t> bytes;
-        auto randomPayload = [&](std::uint32_t count) {
-            std::vector<std::uint8_t> payload(count);
-            for (auto& b : payload) {
-                b = static_cast<std::uint8_t>(rng.Next32());
-            }
-            return payload;
-        };
-        if (rng.Chance(3, 4)) {
-            PushMessage(bytes, kMessageIdMessage, randomPayload(4));
-        }
-        const std::uint32_t count = (bytes.empty() ? 1 : 0) + rng.Below(7);
-        for (std::uint32_t m = 0; m < count; ++m) {
-            const bool idMessage = rng.Chance(1, 5);
-            PushMessage(bytes, idMessage ? kMessageIdMessage : static_cast<std::uint8_t>(rng.Next32()),
-                        randomPayload(idMessage ? 4 : rng.Below(12)));
-        }
-        const std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
-        std::memcpy(initial.data() + kHoldBuffer, bytes.data(), bytes.size());
-        const std::uint32_t index = rng.Chance(1, 10) ? rng.Next32() : rng.Below(count + 2);
-        auto run = [&](HoldBackFn f) {
-            test::CalleeStubs stubs;
-            stubs.Install<1, kDictInsert>(&LogPair);
-            test::scene::RunOptions options;
-            return test::scene::Run(
-                initial.data(), options,
-                [&] {
-                    test::scene::Put32(kHoldBlock + 8, test::scene::SceneAt(kHoldBuffer));
-                    test::scene::Put32(kHoldBlock + 0xc, used);
-                    test::scene::Put32(kHoldBlock + 0x10, used);
-                    f(reinterpret_cast<lobby_protocol::PlayerProtocol*>(test::scene::ScenePtr(kHoldPlayer)), nullptr, test::scene::ScenePtr(kHoldBlock), index);
-                    return 0u;
-                },
-                &stubs);
-        };
-        const test::scene::Result a = run(test::AnyFunction(Original_Lobby_CPlayerProtocol_HoldBackMessagesFrom));
-        const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0, "HoldBackMessagesFrom", n)) {
-            return;
-        }
-    }
-}
-
-// Wrong: +0x244 off by one.
-void __fastcall WrongHoldBack(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block, std::uint32_t index) {
-    Lobby_CPlayerProtocol_HoldBackMessagesFrom(self, edx, block, index);
-    self->pendingBlocks += 1;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyHoldBackMessages_MatchOriginal) {
-    CompareHoldBack(ctx, test::AnyFunction(&Lobby_CPlayerProtocol_HoldBackMessagesFrom), 1000);
-}
-
-S3RE_TEST(LobbyHoldBackMessages_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareHoldBack(probe, reinterpret_cast<HoldBackFn>(&WrongHoldBack), 200);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
+S3RE_METHOD(0x00605600, lobby_protocol::PlayerProtocol::HoldBackMessagesFrom);
 
 }  // namespace s3re::game

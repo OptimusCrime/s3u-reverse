@@ -20,7 +20,6 @@
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
-#include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "msvc6/format.h"
@@ -37,8 +36,6 @@
 
 namespace s3re::game {
 // Types of the declarations below.
-struct DirkPlayer;
-struct GameSettings;
 }  // namespace s3re::game
 
 namespace s3re::game::ai {
@@ -52,18 +49,11 @@ struct WString;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
-msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
+// Our replacements called here.
+void CLogicThread_ShowMessage(CLogicThread* self, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
+msvc6::WString* NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 }  // namespace s3re::game
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-}  // namespace s3re::msvc6
 
 namespace s3re::game::commands {
 
@@ -74,24 +64,6 @@ using layout::Player;
 using msvc6::String;
 
 using msvc6::WString;
-
-S3RE_CODE_CONSTANT std::uintptr_t kCrushBuilding = S3RE_CODE(0x004d9250, CGameData_CrushBuilding);
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;  // CGraphicsData: text by id
-constexpr std::uintptr_t kStringFromChars = 0x00401a10;
-constexpr std::uintptr_t kWiden = 0x0060b840;           // fastcall (wide string out, narrow string)
-constexpr std::uintptr_t kShowMessage = 0x0051e440;     // thiscall on the thread (wide string, colour)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;     // thiscall on g_gameSettings (player)
-constexpr std::uintptr_t kPlayerName = 0x005db260;      // thiscall (std::string* out) -> out
-S3RE_CODE_CONSTANT std::uintptr_t kGameOverFor = S3RE_CODE(0x00540500, CLogicThread_SendGameStatusToLobby);     // thiscall on the thread (0)
-S3RE_CODE_CONSTANT std::uintptr_t kUpdatePlayers = S3RE_CODE(0x005411b0, CLogicThread_CheckLobbyConnections);   // thiscall on the thread
-constexpr std::uintptr_t kNewComputerPlayer = 0x00550900;  // CComputerPlayer::CComputerPlayer
-constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // fastcall (text, file, line)
-constexpr std::uintptr_t kSyncDump = 0x004ff6d0;        // thiscall on the world (start, end, kind)
-S3RE_CODE_CONSTANT std::uintptr_t kSaveStart = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);       // thiscall on the thread (1, 0) -> bool
-S3RE_CODE_CONSTANT std::uintptr_t kSaveCommit = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);      // thiscall on the thread -> bool
-S3RE_CODE_CONSTANT std::uintptr_t kSaveRollBack = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);    // thiscall on the thread -> bool
-constexpr std::uintptr_t kPostAppMessage = 0x0060f480;  // thiscall on app + 0xc (message, 0, 0)
 
 // Text ids of the graphics data.
 constexpr std::uint32_t kTextCannotDestroy = 0x8018e;  // raw-ok: text id, not an offset
@@ -111,16 +83,12 @@ constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::uint32_t kPlayers = 20;
 constexpr std::int32_t kPlayerActive = 1;
 constexpr std::int32_t kPlayerDropped = 2;
-constexpr std::uint32_t kWholeString = 0xffffffff;  // std::string(text, npos)
-constexpr std::uint32_t kComputerPlayerBytes = sizeof(ai::ComputerPlayer);  // 0x780
 constexpr std::uint32_t kLagLimit = 5000;            // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;     // 0xfa: a new save only this long after the last
 constexpr std::uint32_t kQuitMessage = 0x12;         // posted to the application window (FilmEnd)
 constexpr std::uint32_t kSyncKinds = 7;
 constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
-constexpr std::uint32_t kDropAssertLine = 2448;
-constexpr std::uint32_t kLeftAssertLine = 2485;
 
 std::uint32_t ColourOf(std::uint32_t player) {
     return g_playerColourIndex[player];
@@ -136,7 +104,6 @@ Building& BuildingAt(CGameData* world, std::uint32_t n) {
 
 // The text `id` of the graphics data.
 const char* GfxText(std::uint32_t id) {
-    using Fn = const char*(__fastcall*)(void* gfx, void* edx, std::uint32_t id, std::uint32_t variant);
     return g_gfxData.get()->TextAddress(id, kCurrentLanguage);
 }
 
@@ -146,19 +113,16 @@ void Format(char* buffer, const char* format, Args... args) {
 }
 
 void ShowWide(Run& run, const WString& text, std::uint32_t colour) {
-    S3RE_CALL(kShowMessage, game::CLogicThread_ShowMessage)(run.thread, nullptr, text, colour);
+    game::CLogicThread_ShowMessage(run.thread, text, colour);
 }
 
 // Shows the narrow text in `buffer` (std::string, widened) in `colour`.
 void ShowBuffer(Run& run, const char* buffer, std::uint32_t colourPlayer) {
-    String text;
-    using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
-    text.FromChars(buffer, kWholeString);
+    String text(buffer);
     const std::uint32_t colour = ColourOf(colourPlayer);
     WString wide;
-    S3RE_CALL(kWiden, game::NarrowToWideString)(&wide, &text);
+    game::NarrowToWideString(&wide, &text);
     ShowWide(run, wide, colour);
-    text.Destroy();
 }
 
 // Shows the text `id` of the graphics data (formatted without arguments).
@@ -172,21 +136,17 @@ void ShowGfxText(Run& run, std::uint32_t id, std::uint32_t colourPlayer) {
 void ShowPlayerText(Run& run, std::uint32_t id, std::uint32_t player, std::uint32_t colourPlayer) {
     void* setup = g_gameSettings->PlayerSetup(player);
     String name;
-    using NameFn = String*(__fastcall*)(void*, void*, String*);
     String* got = static_cast<lobby::Group*>(setup)->GetText(&name);
     const char* nameText = got->CStr();
     char buffer[2048];
     Format(buffer, GfxText(id), nameText);
-    name.Destroy();
     ShowBuffer(run, buffer, colourPlayer);
 }
 
 // Shows a wide text of S3.EXE (0x53ba60 builds the string).
 void ShowWideText(Run& run, const char16_t* text, std::uint32_t colourPlayer) {
     const std::uint32_t colour = ColourOf(colourPlayer);
-    const std::uint8_t allocator = 0;  // the original passes an unrelated frame byte; not kept by 0x51e440
-    WString wide;
-    wide.FromWcs(text, &allocator);
+    WString wide(text);
     ShowWide(run, wide, colour);
 }
 
@@ -229,32 +189,20 @@ bool IsBigTemple(BuildingType type) {
 enum class Departure { Dropped, Left };
 
 void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
-    const std::uint32_t assertLine = departure == Departure::Dropped ? kDropAssertLine : kLeftAssertLine;
     CGameData* world = run.world();
     Player& p = PlayerAt(world, player);
     if (p.active != kPlayerActive) {
         return;
     }
-    GameDebugLog(texts::kDroppedPlayer, player, static_cast<std::uint32_t>(p.net_slot));
+    DebugLog(texts::kDroppedPlayer, player, static_cast<std::uint32_t>(p.net_slot));
     PlayerAt(run.world(), player).active = kPlayerDropped;
     if (run.world()->objectives_enabled != 0) {
         return;
     }
-    void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kComputerPlayerBytes);
-    ai::ComputerPlayer* computer = nullptr;
-    if (block != nullptr) {
-        world = run.world();
-        const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
-        const std::uint32_t flag = departure == Departure::Dropped
-                                       ? (player * 41 & ~0xffu) | firstComputer
-                                       : msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(firstComputer));
-        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(world, run.thread->toNet, player, flag);
-    }
-    run.thread->computer_players[player] = computer;
-    GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
-    if (run.thread->computer_players[player] == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, game::Win32_ThrowOutOfMemory)(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
-    }
+    world = run.world();
+    run.thread->computer_players[player] =
+        new ai::ComputerPlayer(world, run.thread->toNet, player, world->flag15394b0 == 0 ? 1 : 0);
+    DebugLog(texts::kNewComputer, player, g_gameTick.get());
     run.world()->flag15394b0 = 1;
 }
 
@@ -322,7 +270,7 @@ void ReportDesync(Run& run, std::uint32_t kind) {
         return;  // kind 3: no check behind it (jump table 0x53ba34)
     }
     ShowWideText(run, part.wide->c_str(), LocalPlayer(run));
-    GameDebugLog(*part.log);
+    DebugLog(*part.log);
     // The records of that part, from the first to one past the high water mark.
     CGameData* world = run.world();
     const void* start = nullptr;
@@ -353,7 +301,7 @@ void SyncCheck(Run& run) {
         const std::uint32_t checksum = BigEndian32(run, 2 + 4 * kind);
         if (stamp == checkStamp && stamp != 0) {
             if (checks[kind] != checksum && g_simulationPaused == 0) {
-                GameDebugLog(texts::kCheckSumPlayer, static_cast<std::uint32_t>(run.Byte(1)), checksum, player, kind,
+                DebugLog(texts::kCheckSumPlayer, static_cast<std::uint32_t>(run.Byte(1)), checksum, player, kind,
                              checks[kind]);
                 ++mismatches;
                 ReportDesync(run, kind);
@@ -375,7 +323,7 @@ void SyncCheck(Run& run) {
 void SaveRequest(Run& run) {
     run.thread->save_acks = 0;
     run.thread->save_failures = 0;
-    GameDebugLog(texts::kStartingMultiplayerSave);
+    DebugLog(texts::kStartingMultiplayerSave);
     if (static_cast<std::uint8_t>(run.thread->SaveGameToSlot(1, 0)) != 0) {
         run.thread->save_request_tick = g_gameTick;
         PushReply(run, CommandId::SaveDone, static_cast<std::uint8_t>(run.world()->local_player));
@@ -399,7 +347,7 @@ void SaveDone(Run& run) {
     }
     char buffer[2048];
     Format(buffer, GfxText(kTextSaveAllPlayersDone));
-    GameDebugLog(texts::kMultiplayerSaveOk);
+    DebugLog(texts::kMultiplayerSaveOk);
     if (static_cast<std::uint8_t>(run.thread->CommitMultiplayerSave()) == 0) {
         ShowWideText(run, texts::kWideSaveError.c_str(), LocalPlayer(run));
         return;
@@ -421,7 +369,7 @@ void SaveFailed(Run& run) {
         return;
     }
     run.thread->save_request_tick = 0;
-    GameDebugLog(texts::kMultiplayerSaveFailed);
+    DebugLog(texts::kMultiplayerSaveFailed);
     if (static_cast<std::uint8_t>(run.thread->DiscardMultiplayerTempSave()) == 0) {
         ShowWideText(run, texts::kWideCannotDeleteTemp.c_str(), LocalPlayer(run));
     }
@@ -452,7 +400,7 @@ void SyncRandomCheck(Run& run) {
         return;
     }
     ShowGfxText(run, kTextDesync, player);
-    GameDebugLog(texts::kDesync);
+    DebugLog(texts::kDesync);
     run.thread->desync_detected = 1;
 }
 
@@ -518,9 +466,9 @@ void PlayerLeft(Run& run) {
 // 3 (0x53b3bc): a player lost because of lag: the kill message for its
 // network id (byte 1) and, if it is active, 0xfe for it.
 void NetPlayerLost(Run& run) {
-    GameDebugLog(texts::kMessagePlayerLost);
+    DebugLog(texts::kMessagePlayerLost);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Id());
-    GameDebugLog(texts::kKillBecauseOfLag);
+    DebugLog(texts::kKillBecauseOfLag);
     if (player >= kPlayers) {
         return;
     }
@@ -534,13 +482,13 @@ void NetPlayerLost(Run& run) {
 
 // 4 (0x53b4fc): the end of a recorded film: quit (window message 0x12).
 void NetFilmEnd(Run&) {
-    GameDebugLog(texts::kMessageFilmEnd);
+    DebugLog(texts::kMessageFilmEnd);
     framework::AppMessagedThread()->Post(kQuitMessage, 0, 0);
 }
 
 // 5 (0x53b483): kill the player with network id byte 1: 0xff for it.
 void NetKillPlayer(Run& run) {
-    GameDebugLog(texts::kMessageKillPlayer);
+    DebugLog(texts::kMessageKillPlayer);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Id());
     if (player >= kPlayers || PlayerAt(run.world(), player).active == 0) {
         return;
@@ -550,7 +498,7 @@ void NetKillPlayer(Run& run) {
 
 // 6 (0x53b521): a chat line (wide text from message byte 12) of network id byte 4.
 void NetInGameChat(Run& run) {
-    GameDebugLog(texts::kMessageInGameChat);
+    DebugLog(texts::kMessageInGameChat);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Byte(0));
     if (player >= kPlayers) {
         return;
@@ -560,7 +508,7 @@ void NetInGameChat(Run& run) {
 
 // 8 (0x53b59a): another machine's checksums differ (network id byte 4).
 void NetChecksumFailure(Run& run) {
-    GameDebugLog(texts::kMessageChecksumFailure);
+    DebugLog(texts::kMessageChecksumFailure);
     const std::uint32_t player = PlayerOfNetId(run.world(), run.Byte(0));
     if (player >= kPlayers) {
         return;
@@ -592,351 +540,3 @@ void NetLagReport(Run& run) {
 }
 
 }  // namespace s3re::game::commands
-
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (execute_commands_test.h): only this file's commands and messages.
-// The UI and lobby callees are replaced by recorders that log what they get
-// (texts, not stack addresses; offsets of world and thread pointers) into a
-// log compared between the original and ours; the simulation callees by
-// CalleeStubs. std::string, the wide-string conversions and sprintf run as
-// they are.
-// ---------------------------------------------------------------------------
-
-#include "game/logic/commands/execute_commands_test.h"
-#include "msvc6/wstring.h"
-
-#include <cstdarg>
-#include <cstdio>
-#include <string>
-
-namespace s3re::game::commands {
-
-namespace {
-
-using bench::Bench;
-using bench::MessageBuilder;
-
-constexpr std::uint32_t kTestBuildings = 30;
-
-// What the recorders saw, per side.
-struct NetTestState {
-    CGameData* world = nullptr;
-    std::string log;
-    std::uint32_t saveStart = 0, saveCommit = 0, saveRollBack = 0;  // per case, the results of the save calls
-};
-NetTestState& NetState() {
-    static NetTestState state;
-    return state;
-}
-
-void Log(const char* format, ...) {
-    char line[512];
-    va_list args;
-    va_start(args, format);
-    std::vsnprintf(line, sizeof(line), format, args);
-    va_end(args);
-    NetState().log += line;
-    NetState().log += "; ";
-}
-
-std::uint32_t Rel(const void* pointer) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer) -
-                                      reinterpret_cast<std::uintptr_t>(NetState().world));
-}
-
-const char* __fastcall FakeGfxText(void*, void*, std::uint32_t id, std::uint32_t variant) {
-    Log("text %x/%x", id, variant);
-    switch (id) {
-    case kTextPlayerLost:
-    case kTextPlayerDropped:
-    case kTextPlayerLeft:
-    case kTextLagging:
-    case kTextYouLag:
-        return "%s: player text";
-    default:
-        return id % 2 == 0 ? "even text" : "odd text";
-    }
-}
-
-void __fastcall FakeShowMessage(CLogicThread* thread, void*, WString text, std::uint32_t colour) {
-    std::string content;
-    const auto* chars = text.ptr;
-    for (std::uint32_t i = 0; chars != nullptr && i < text.len && i < 200; ++i) {
-        content += static_cast<char>(chars[i]);
-    }
-    // Word 0 holds the allocator byte (a frame leftover) and padding: not compared.
-    Log("show %x '%s' len %u res %u colour %u", Rel(thread), content.c_str(), text.len, text.res, colour);
-}
-
-void* __fastcall FakePlayerSetup(GameSettings* settings, void*, std::uint32_t player) {
-    Log("setup %u%s", player, settings == &g_gameSettings ? "" : " (other object)");
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x1000 + player));
-}
-
-String* __fastcall FakePlayerName(void* setup, void*, String* out) {
-    char name[32];
-    std::snprintf(name, sizeof(name), "Name%u", static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(setup)) - 0x1000);
-    Log("name of %s", name);
-    using FromCharsFn = String*(__fastcall*)(String*, void*, const char*, std::uint32_t);
-    S3RE_CALL(kStringFromChars, msvc6::String_FromChars)(out, nullptr, name, kWholeString);
-    return out;
-}
-
-std::uint32_t __fastcall FakeComputerPlayer(void*, void*, CGameData* world, MessageQueue* toNet, std::uint32_t player,
-                                            std::uint32_t flag) {
-    // The constructor reads only the low byte of the flag (the original leaves a register's upper bytes there).
-    Log("computer %x %x %u %u", Rel(world), Rel(toNet), player, flag & 0xff);
-    return 0x5000 + player;
-}
-
-void __fastcall FakeSyncDump(CGameData* world, void*, const void* start, const void* end, std::uint32_t kind) {
-    Log("dump %x %x %x %u", Rel(world), Rel(start), Rel(end), kind);
-}
-
-void __fastcall FakePostAppMessage(void* self, void*, std::uint32_t message, std::uint32_t a, std::uint32_t b) {
-    Log("post %d %x %x %x", static_cast<int>(static_cast<std::uint8_t*>(self) - reinterpret_cast<std::uint8_t*>(g_app.get())), message, a, b);
-}
-
-struct NetTestPatches {
-    test::ScopedJump gfx{kTextAddress, reinterpret_cast<const void*>(&FakeGfxText)};
-    test::ScopedJump show{kShowMessage, reinterpret_cast<const void*>(&FakeShowMessage)};
-    test::ScopedJump setup{kPlayerSetup, reinterpret_cast<const void*>(&FakePlayerSetup)};
-    test::ScopedJump name{kPlayerName, reinterpret_cast<const void*>(&FakePlayerName)};
-    test::ScopedJump computer{kNewComputerPlayer, reinterpret_cast<const void*>(&FakeComputerPlayer)};
-    test::ScopedJump dump{kSyncDump, reinterpret_cast<const void*>(&FakeSyncDump)};
-    test::ScopedJump post{kPostAppMessage, reinterpret_cast<const void*>(&FakePostAppMessage)};
-};
-
-void InstallNetStubs(test::CalleeStubs& stubs) {
-    stubs.Install<1, kCrushBuilding>([](CGameData*, std::uint32_t, const std::uint32_t* a) { return a[0] % 3 == 0; });
-    stubs.Install<1, kGameOverFor>();
-    stubs.Install<0, kUpdatePlayers>();
-    stubs.Install<2, kSaveStart>([](CGameData*, std::uint32_t, const std::uint32_t*) { return NetState().saveStart; });
-    stubs.Install<0, kSaveCommit>([](CGameData*, std::uint32_t, const std::uint32_t*) { return NetState().saveCommit; });
-    stubs.Install<0, kSaveRollBack>(
-        [](CGameData*, std::uint32_t, const std::uint32_t*) { return NetState().saveRollBack; });
-}
-
-std::uint8_t Hi(std::uint32_t v) {
-    return static_cast<std::uint8_t>(v >> 8);
-}
-std::uint8_t Lo(std::uint32_t v) {
-    return static_cast<std::uint8_t>(v);
-}
-
-void SetUpNetWorld(test::Context& ctx, Bench& bench) {
-    test::Rng& rng = ctx.rng();
-    bench.worlds.Both([&](CGameData* w) {
-        w->building_high_water = kTestBuildings;
-        w->map_size = 384;
-        w->area_high_water = 100;
-        w->trade_high_water = 50;
-        w->pile_high_water = 500;
-        w->settler_high_water = 900;
-    });
-    const std::uint8_t types[] = {15, 16, 18, 41, 43, 45, 55, 2, 1, 33};
-    for (std::uint32_t n = 0; n <= kTestBuildings + 1; ++n) {
-        const auto owner = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Below(4));
-        const std::uint8_t type = types[rng.Below(10)];
-        const auto buildup = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(200));
-        bench.worlds.Both([&](CGameData* w) {
-            w->buildings[n].owner = owner;
-            w->buildings[n].art = static_cast<BuildingType>(type);
-            w->buildings[n].buildup = buildup;
-        });
-    }
-}
-
-// Per case: players, UI and save state, globals.
-void RandomizeNetCase(test::Context& ctx, Bench& bench) {
-    test::Rng& rng = ctx.rng();
-    const auto local = static_cast<std::int32_t>(rng.Below(4));
-    const auto objectives = static_cast<std::uint8_t>(rng.Below(2));
-    const auto countersDisabled = static_cast<std::uint8_t>(rng.Below(2));
-    const auto firstComputer = static_cast<std::uint8_t>(rng.Below(2));
-    std::int32_t active[20];
-    std::int32_t netId[20];
-    for (std::uint32_t p = 0; p < 20; ++p) {
-        active[p] = static_cast<std::int32_t>(rng.Chance(2, 3) ? 1 : rng.Below(3));
-        netId[p] = static_cast<std::int32_t>(rng.Chance(1, 8) ? rng.Below(20) : (p + 3) % 20);
-    }
-    const auto acks = rng.Below(6);
-    const auto failures = rng.Below(3);
-    const std::uint32_t tick = 5000 + rng.Below(5000);
-    const std::uint32_t saveTick = rng.Chance(1, 3) ? 0 : tick - rng.Below(2000);
-    bench.worlds.Both([&](CGameData* w) {
-        w->local_player = local;
-        w->objectives_enabled = objectives;
-        w->counters_disabled = countersDisabled;
-        w->flag15394b0 = firstComputer;
-        for (std::uint32_t p = 0; p < 20; ++p) {
-            w->players[p].active = active[p];
-            w->players[p].net_slot = netId[p];
-        }
-        CLogicThread* thread = bench.Thread(w);
-        thread->save_acks = acks;
-        thread->save_failures = failures;
-        thread->save_request_tick = saveTick;
-    });
-    g_gameTick = tick;
-    g_selectedBuilding = static_cast<std::int32_t>(rng.Below(kTestBuildings + 2));
-    if (rng.Chance(1, 4)) {
-        g_simulationPaused = static_cast<std::uint16_t>(rng.Below(2));
-    }
-    NetState().saveStart = rng.Below(2);
-    NetState().saveCommit = rng.Below(2) * 0x101;  // only AL counts
-    NetState().saveRollBack = rng.Below(2) ? 0x100 : 1;
-}
-
-void AddNetMessage(test::Context& ctx, MessageBuilder& m) {
-    test::Rng& rng = ctx.rng();
-    const auto player = static_cast<std::uint8_t>(rng.Chance(1, 8) ? rng.Below(20) : rng.Below(4));
-    switch (rng.Below(20)) {
-    case 0: {
-        const std::uint32_t b = rng.Below(kTestBuildings + 1);
-        m.Command(CommandId::DestroyBuilding, {Hi(b), Lo(b), player});
-        break;
-    }
-    case 1: m.Command(CommandId::ClearPlayerFlag, {player}); break;
-    case 2:
-    case 3: {
-        const std::uint32_t p = rng.Below(4);
-        std::vector<std::uint8_t> payload = {static_cast<std::uint8_t>(p), Lo(rng.Next32())};
-        const std::uint32_t current = g_syncChecksums[p][7];
-        for (std::uint32_t k = 0; k < 7; ++k) {
-            const std::uint32_t value = rng.Chance(3, 4) ? g_syncChecksums[p][k] : rng.Below(4);
-            payload.insert(payload.end(), {Lo(value >> 24), Lo(value >> 16), Hi(value), Lo(value)});
-        }
-        const std::uint32_t stamps[] = {current, current + 1, current - 1, 0, current, current};
-        const std::uint32_t stamp = stamps[rng.Below(6)];
-        payload.insert(payload.end(), {Lo(stamp >> 24), Lo(stamp >> 16), Hi(stamp), Lo(stamp)});
-        std::vector<std::uint8_t> bytes = {Value(NetMessage::Command), Value(CommandId::SyncCheck), 0, 0};
-        bytes.insert(bytes.end(), payload.begin(), payload.end());
-        while (bytes.size() % 4 != 0) {
-            bytes.push_back(0);
-        }
-        bytes[2] = static_cast<std::uint8_t>(bytes.size());
-        m.Bytes(bytes);
-        break;
-    }
-    case 4: m.Command(CommandId::SaveRequest, {player}); break;
-    case 5: m.Command(CommandId::SaveDone, {player}); break;
-    case 6: m.Command(CommandId::SaveFailed, {player}); break;
-    case 7: m.Command(CommandId::SaveAllowed, {player}); break;
-    case 8: {
-        const std::uint32_t index = rng.Below(32);
-        const std::uint32_t word = rng.Chance(1, 2) ? g_syncRandomHistory[index] : rng.Below(65536);
-        m.Command(CommandId::SyncRandomCheck, {Hi(index), Lo(index), Hi(word), Lo(word), player});
-        break;
-    }
-    case 9: m.Command(CommandId::PlayerLost, {player}); break;
-    case 10: m.Command(CommandId::PlayerWon, {player}); break;
-    case 11: m.Command(CommandId::DropPlayer, {player}); break;
-    case 12: m.Command(CommandId::PlayerLeft, {player}); break;
-    case 13: m.Raw(Value(NetMessage::PlayerLost), Lo(rng.Below(22)), {}); break;
-    case 14: m.Raw(Value(NetMessage::FilmEnd), 0, {}); break;
-    case 15: m.Raw(Value(NetMessage::KillPlayer), Lo(rng.Below(22)), {}); break;
-    case 16:
-        m.Raw(Value(NetMessage::InGameChat), 0,
-              {Lo(rng.Below(22)), 1, 2, 3, 4, 5, 6, 7, 'H', 0, 'i', 0, Lo('0' + rng.Below(10)), 0, 0, 0});
-        break;
-    case 17: m.Raw(Value(NetMessage::ChecksumFailure), 0, {Lo(rng.Below(22)), Lo(rng.Next32())}); break;
-    default: {
-        std::vector<std::uint8_t> payload(6 + 4 * 20 + 2);
-        const std::uint16_t lags[] = {0, 4000, 5000, 5001, 60000};
-        for (std::size_t at = 2; at + 1 < payload.size(); at += 4) {
-            const std::uint16_t lag = lags[rng.Below(5)];
-            payload[at] = Lo(lag);
-            payload[at + 1] = Hi(lag);
-        }
-        std::vector<std::uint8_t> bytes = {Value(NetMessage::LagReport), 0, 0, 0};
-        bytes.insert(bytes.end(), payload.begin(), payload.end());
-        bytes[2] = static_cast<std::uint8_t>(bytes.size());
-        m.Bytes(bytes);
-        break;
-    }
-    }
-}
-
-struct SavedNetGlobals {
-    std::uint32_t tick = g_gameTick;
-    std::int32_t selected = g_selectedBuilding;
-    std::uint16_t paused = g_simulationPaused;
-    std::int32_t flag7deb50 = g_global7deb50;
-    std::uint32_t lastSave = g_lastSaveTick;
-    std::uint32_t checks[20][8];
-    SavedNetGlobals() { std::memcpy(checks, &g_syncChecksums, sizeof(checks)); }
-    ~SavedNetGlobals() {
-        g_gameTick = tick;
-        g_selectedBuilding = selected;
-        g_simulationPaused = paused;
-        g_global7deb50 = flag7deb50;
-        g_lastSaveTick = lastSave;
-        std::memcpy(&g_syncChecksums, checks, sizeof(checks));
-    }
-};
-
-void CompareNetCommands(test::Context& ctx, ExecuteCommandsFn candidate, int cases) {
-    SavedNetGlobals saved;
-    Bench bench(ctx);
-    SetUpNetWorld(ctx, bench);
-    InstallNetStubs(bench.stubs);
-    NetTestPatches patches;
-    bench.globalRegions = {{g_simulationPaused.address(), 2},
-                           {g_syncChecksums.address(), sizeof(std::uint32_t) * 20 * 8},
-                           {g_global7deb50.address(), 4},
-                           {g_lastSaveTick.address(), 4},
-                           {g_selectedBuilding.address(), 4}};
-    bench.beforeSide = [](CGameData* world) {
-        NetState().world = world;
-        NetState().log.clear();
-    };
-    bench.afterSide = [](CGameData*) { return NetState().log; };
-    // Start with small, partly matching checksum tables.
-    for (std::uint32_t p = 0; p < 20; ++p) {
-        for (std::uint32_t k = 0; k < 8; ++k) {
-            g_syncChecksums[p][k] = ctx.rng().Below(4);
-        }
-    }
-    test::Rng& rng = ctx.rng();
-    for (int i = 0; i < cases; ++i) {
-        RandomizeNetCase(ctx, bench);
-        const std::uint32_t step = 1 + rng.Below(1000);
-        bench.SetStep(step);
-        MessageBuilder messages;
-        const std::uint32_t count = 1 + rng.Below(4);
-        for (std::uint32_t k = 0; k < count; ++k) {
-            AddNetMessage(ctx, messages);
-        }
-        messages.Grant(step + 1);
-        if (!bench.Run(ctx, i, messages, -1, candidate)) {
-            return;
-        }
-    }
-    bench.Finish(ctx);
-}
-
-// Wrong: SyncCheck doesn't pause the simulation after a mismatch.
-std::uint32_t __fastcall WrongNetCommands(CLogicThread* self, void* edx) {
-    const std::uint16_t paused = g_simulationPaused;
-    const std::uint32_t result = CLogicThread_ExecuteCommands(self, edx);
-    if (g_simulationPaused != paused) {
-        g_simulationPaused = paused;
-    }
-    return result;
-}
-
-}  // namespace
-
-S3RE_TEST(CLogicThread_ExecuteCommands_Net_MatchesOriginal) {
-    CompareNetCommands(ctx, &CLogicThread_ExecuteCommands, 3000);
-}
-S3RE_TEST(CLogicThread_ExecuteCommands_Net_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareNetCommands(probe, &WrongNetCommands, 1000);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-
-}  // namespace s3re::game::commands
-#endif  // S3RE_WITH_TESTS

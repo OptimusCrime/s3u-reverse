@@ -7,7 +7,7 @@
 //
 // CScreenGroup and CControl derive virtually from CScreenElement (RTTI): real
 // C++ classes with a virtual base (msvc6/virtual_base.h,
-// docs/virtual_bases_plan.md). An object starts with its own vtable and a
+// docs/history/virtual_bases_plan.md). An object starts with its own vtable and a
 // vbtable pointer; the CScreenElement part sits at the end of the complete
 // object, behind a displacement correction (vtordisp, 4 bytes). The offsets
 // "this-0x.." below count from the CScreenElement part, which the overrides
@@ -18,7 +18,6 @@
 #include "game/ui/functors.h"
 #include "game/ui/ui_message.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
@@ -35,16 +34,13 @@ struct CStaticText;
 namespace s3re::game::ui {
 
 // CScreenElement (vtable 0x655a68, 32 slots), 0x20 bytes: a real C++ virtual
-// class (docs/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
+// class (docs/history/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
 // of them EAX. The virtual functions with a function of ours are defined by the
 // generated methods; a direct call of this class's version is
 // element->CScreenElement::Invalidate().
 struct CScreenElement {
-    S3RE_GAME_HEAP_OPERATORS
-    // FromMostDerived: built as a virtual base (S3RE_ORIGINAL_VBTABLE). No
-    // delegating constructors: they store the compiler's vtable again.
-    explicit CScreenElement(msvc6::FromMostDerived = {});                            // 0x415610: an empty rectangle
-    CScreenElement(msvc6::FromMostDerived, const PixelRect* place);                       // 0x415660: leaves flag1f as it was
+    CScreenElement();                            // 0x415610: an empty rectangle
+    CScreenElement(const PixelRect* place);                       // 0x415660: leaves flag1f as it was
     CScreenElement(const CScreenElement&) = delete;
     CScreenElement& operator=(const CScreenElement&) = delete;
     virtual ~CScreenElement() noexcept(false);       // 0x4156b0; slot 0: 0x415640
@@ -90,24 +86,23 @@ struct CScreenElement {
     std::uint8_t needs_redraw;  // 0x1e
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
 
-    // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
-    s3re::game::ui::CScreenElement* ConstructRect(const s3re::PixelRect* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
-    s3re::game::ui::CScreenElement* DeletingDestroy(std::uint32_t flags);
-    void Destroy();
-    void DrawClipped(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip);
-    s3re::game::ddraw::DeviceContext GetClippedDC(s3re::game::framework::CSurface* surface, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);
-    std::int32_t GetLineHeight(std::uint32_t arg2);
-    s3re::PixelRect* IntersectRects(s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
+    void DrawClipped(framework::CSurface* surface, const PixelRect* clip);
+    ddraw::DeviceContext GetClippedDC(framework::CSurface* surface, std::int32_t left, std::int32_t top,
+                                      std::int32_t right, std::int32_t bottom);
+    std::int32_t GetLineHeight(std::uint32_t arg1);
     std::uint32_t IsOffScreen();
     std::uint32_t MoveBy(std::int32_t dx, std::int32_t dy);
     std::uint32_t NeedsRedraw();
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
-    s3re::PixelRect* Rect();
-    std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
-    std::uint32_t SetRect(const s3re::PixelRect* rect);
-    std::uint32_t TrackMouse(s3re::game::ui::Message message);
+    PixelRect* Rect();
+    std::int32_t ReleaseDC(framework::CSurface* surface, ddraw::DeviceContext dc);
+    std::uint32_t SetRect(const PixelRect* rect);
+    std::uint32_t TrackMouse(Message message);
+
+    PixelRect* IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CScreenElement) == 0x20);
@@ -144,15 +139,13 @@ struct CStaticText : CStaticControl {
     // header with a shadow, 0xc a tooltip with a shadow). Was `style`.
     std::uint32_t font_type;
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CStaticText* Construct(const s3re::PixelRect* rect, const s3re::msvc6::String* text, std::uint32_t font);
-    s3re::game::ui::CStaticText* ConstructTextId(const s3re::PixelRect* rect, std::uint32_t textId, std::uint32_t font);
-    void Destroy();
     void SetColor(std::uint32_t colour);
     void SetFontType(std::uint32_t fontType);
     void SetFormat(std::uint32_t format);
     void SetHighlight(std::uint32_t highlight);
     void SetTextId(std::uint32_t textId);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CStaticText, text_colour) == 0x24);
@@ -189,26 +182,25 @@ struct CScreenGroup : virtual CScreenElement {
     std::uint8_t only_inside;      // 0x08 (this-0x78) 1 after construction; probably "only messages
                                    //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
-    msvc6::ObjectBytes<ChildVector> children;  // 0x0c (this-0x74)
+    ChildVector children;  // 0x0c (this-0x74)
     CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input
     // What PushModal saved for PopModal (WCStacks; the last pushed is first).
-    msvc6::ObjectBytes<watcom::WCStack<CScreenElement*>> saved_captured;  // 0x34
-    msvc6::ObjectBytes<watcom::WCStack<CScreenElement*>> saved_focus;     // 0x4c
-    msvc6::ObjectBytes<watcom::WCStack<bool>> saved_added;                // 0x64 PushModal added the child
+    watcom::WCStack<CScreenElement*> saved_captured;  // 0x34
+    watcom::WCStack<CScreenElement*> saved_focus;     // 0x4c
+    watcom::WCStack<bool> saved_added;                // 0x64 PushModal added the child
 
     // The CScreenElement virtual base.
     CScreenElement* Element() const {
         return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this));
     }
 
+    void PopModal(CScreenElement* child);
+    void PushModal(CScreenElement* element);
+    std::uint32_t ShowChild(std::uint32_t show, CScreenElement* child);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CScreenGroup* Construct(const s3re::PixelRect* rect, std::uint32_t mostDerived);
-    void Destroy();
-    void PopModal(s3re::game::ui::CScreenElement* child);
-    void PushModal(s3re::game::ui::CScreenElement* element);
-    std::uint32_t ShowChild(std::uint32_t show, s3re::game::ui::CScreenElement* child);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
@@ -227,24 +219,23 @@ struct CScreen : CScreenGroup {
     virtual ~CScreen() noexcept(false);              // 0x42a750
     std::uint32_t OnMessage(Message message) override;        // slot 2: 0x417e70
     std::uint32_t RouteMessage(Message message) override;  // slot 9: 0x417f60
-    CScreenGroup* GetScreen() override { return this; }       // slot 30: 0x417f90
+    CScreen* GetScreen() override { return this; }            // slot 30: 0x417f90
     std::uint32_t QueueMessage(Message message) override;      // slot 31: 0x417fa0
 
-    msvc6::ObjectBytes<watcom::WCQueue<Message>> messages;  // 0x7c queued console messages
+    watcom::WCQueue<Message> messages;  // 0x7c queued console messages
+
+    std::uint32_t HasQueuedMessages() const;
+    void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
+    void ProcessQueuedMessage();
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CScreen* Construct(std::uint32_t mostDerived);
-    void Destroy();
-    std::uint32_t HasQueuedMessages() const;
-    void* InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
-    void ProcessQueuedMessage();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CScreen) == 0xb8);
 
 // CControl (a UI element with a tooltip; RTTI: virtual base CScreenElement
 // at +0x3c): vtable 0x655d28 (1 slot), the element's 0x655ca4, vbptr at
-// +0x04, vtordisp at +0x38. CControl_DeleteTooltip gets the control itself.
+// +0x04, vtordisp at +0x38. CControl::DeleteTooltip gets the control itself.
 struct CControl : virtual CScreenElement {
     explicit CControl(PixelRect place);                   // 0x417fe0
     virtual ~CControl() noexcept(false);             // 0x4180a0
@@ -274,12 +265,11 @@ struct CControl : virtual CScreenElement {
         return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this));
     }
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CControl* Construct(s3re::PixelRect rect, std::uint32_t mostDerived);
     void DeleteTooltip();
-    void Destroy();
     void SetTooltipTextId(std::uint32_t textId);
     void ShowTooltip();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CControl, timer_functor) == 0x08);
@@ -318,8 +308,6 @@ struct CGroupControl : CControl, CScreenGroup {
     using CControl::Element;  // both parts lead to the same element
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CGroupControl* Construct(s3re::PixelRect rect, std::uint32_t mostDerived);
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CGroupControl) == 0xd8);
@@ -399,71 +387,12 @@ inline constexpr std::uint8_t kCommand = 0x40;
 constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
 constexpr std::ptrdiff_t kControlThis = 0x3c;
 
-#if S3RE_WITH_TESTS
-inline CScreenElement* AsElement(void* self) {
-    return static_cast<CScreenElement*>(self);
-}
-#endif
-
-// The "this" of a class's destructor and of its functions that override one
-// of CScreenElement's: MSVC passes them not the object but the place where
-// its virtual base lies in a complete object of exactly that class, at its
-// end. In an object of a derived class nothing of type CScreenElement need be
-// there, so that place has its own pointer type, ElementThis<Object>*
-// (class_types.h; never defined, so it can't be dereferenced): those
-// functions take it as `self` and start with ObjectFromElement; the methods
-// generated for them (tools/class_methods.py, AT_ELEMENT) pass ElementPlace.
-// These two are the only conversions between an object and that place.
-template <typename Object>
-ElementThis<Object>* ElementPlace(Object* object) {
-    return reinterpret_cast<ElementThis<Object>*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) -
-                                                  sizeof(CScreenElement));
-}
-template <typename Object>
-Object* ObjectFromElement(ElementThis<Object>* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(self) + sizeof(CScreenElement) - sizeof(Object));
-}
-
 // The element of an object known to be complete (a member, a new object):
 // found by its place, as the compiler does there, not through the vbtable.
 template <typename Object>
 CScreenElement& CompleteElement(Object& object) {
-#ifdef S3RE_PORTABLE  // (other compilers may lay it out otherwise)
     return object;
-#else
-    return *reinterpret_cast<CScreenElement*>(ElementPlace(&object));
-#endif
 }
-
-// The vbtable pointer of a control or group: what the original's functions
-// leave in EAX after they looked up the element with it, or its displacement
-// (entry 1). For CGroupControl and below, the control part's.
-template <typename Object>
-const std::int32_t* Vbtable(const Object* object) {
-#ifdef S3RE_PORTABLE  // (nobody reads what is left in EAX, and other compilers have no such table)
-    static constexpr std::int32_t kNoTable[2] = {};
-    static_cast<void>(object);
-    return kNoTable;
-#else
-    return RawAt<const std::int32_t*>(object, kVbptrOffset);
-#endif
-}
-
-// The displacement the compiler stores in front of the element (a virtual
-// base) while its object is being constructed: the vtordisp.
-inline std::int32_t* VtordispOf(CScreenElement* element) { return reinterpret_cast<std::int32_t*>(element) - 1; }
-
-#if S3RE_WITH_TESTS
-// The objects the tests build by hand: the vbtable pointer stored.
-template <typename Object>
-void StoreVbptr(Object* object, std::uint32_t vbtable) {
-    msvc6::StoreVtableWord(reinterpret_cast<std::uint8_t*>(object) + kVbptrOffset, vbtable);
-}
-template <typename Object>
-void StoreVbptr(Object* object, const std::int32_t* vbtable) {
-    StoreVbptr(object, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vbtable)));
-}
-#endif
 
 }  // namespace s3re::game::ui
 

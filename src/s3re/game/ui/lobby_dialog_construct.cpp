@@ -68,15 +68,11 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
 #include "game/ui/lobby_dialog_layout.h"
-#include "game/ui/lobby_dialog_test_kit.h"
 #include "game/ui/lobby_manager_layout.h"
-#include "game/vtables.h"
-#include "hooks.h"
-#include "msvc6/allocator_byte.h"
+#include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_base.h"
-#include "test/difftest.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -84,9 +80,9 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall SetStringMember10_4181f0(ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
+// Our replacements called here.
+void SetStringMember10_4181f0(ui::CControl* self, const msvc6::String* x);  // framework/string_members.cpp
+::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);  // framework/framework_helpers.cpp
 
 namespace {
 
@@ -127,17 +123,19 @@ void FillStatusList(gfx::CGraphicsData* graphics, ui::CListView& list) {
 }
 
 void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
-    S3RE_CALL(0x004181f0, SetStringMember10_4181f0)(&button, nullptr, TextCopy(tip.c_str()).get());
+    SetStringMember10_4181f0(&button, TextCopy(tip.c_str()).get());
 }
 
 }  // namespace
 
-BannerImage::BannerImage() { S3RE_CALL(0x005ebfb0, Lobby_CImageDescription_Construct)(this, nullptr); }
+BannerImage::BannerImage() { Lobby_CImageDescription_Construct(this); }
 
+// Purpose: Builds the online lobby's main screen: its seven pages (status,
+// side menu, rooms, chat, games with their filters, private chats) with
+// all their controls, the lobby's lists and the button handlers, then
+// passes the stored lobby options on to the lobby manager.
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
-    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLobbyDialog_group),
-                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLobbyDialog))),
-      CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
+    : CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
       menu_thread(owner),
       graphics(graphicsData),
       shared(sharedData),
@@ -214,7 +212,7 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       previous_button(Place{Scaled(110, 15, 135, 25)}, 0x9004d, 0, kPageButtonGfx),
       last_button(Place{Scaled(170, 15, 195, 25)}, 0x9004f, 0, kPageButtonGfx),
       info_caption(Place{Scaled(110, 29, 195, 35)}, TextCopy(texts::kEmpty.c_str()).get(), kFont),
-      group_name(msvc6::AllocatorByteFrom(&private_chats)),
+      group_name(),
       selected(kAll),
       first_shown(kAll),
       shown_offset(0),
@@ -223,32 +221,28 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       option_mask(g_config.get().LobbyValue68()),
       default_send_button(nullptr),
       leaving(0),
-      idle_functor(this, S3RE_CALL(0x004465e0, ui::CLobbyDialog_OnIdle)),
-      zone_functor(this, S3RE_CALL(0x004424a0, ui::CLobbyDialog_OnZoneButton)),
-      exit_functor(this, S3RE_CALL(0x004427c0, CLobbyDialog_OnExitButton)),
-      leave_functor(this, S3RE_CALL(0x004427e0, ui::CLobbyDialog_OnLeaveButton)),
-      create_group_functor(this, S3RE_CALL(0x00442fb0, ui::CLobbyDialog_CreateGroup)),
-      show_message_functor(this, S3RE_CALL(0x00443340, ui::CLobbyDialog_ShowLobbyMessage)),
-      send_chat_functor(this, S3RE_CALL(0x00443de0, ui::CLobbyDialog_OnSendChat)),
-      move_selection_functor(this, S3RE_CALL(0x00445f90, CLobbyDialog_OnMoveSelectionButton)),
-      room_cell_functor(this, S3RE_CALL(0x00442a30, CLobbyDialog_OnRoomListCell)),
-      join_group_functor(this, S3RE_CALL(0x00442c90, ui::CLobbyDialog_JoinGroupAt)),
-      join_game_functor(this, S3RE_CALL(0x004435f0, ui::CLobbyDialog_OnJoinGame)),
-      chat_player_selection_functor(this, S3RE_CALL(0x004449a0, ui::CLobbyDialog_OnChatPlayerSelection)),
-      chat_player_cell_functor(this, S3RE_CALL(0x004440d0, CLobbyDialog_OnChatPlayerCell)),
-      chat_player_selected_functor(this, S3RE_CALL(0x004447a0, CLobbyDialog_OnChatPlayerSelected)),
-      group_cell_functor(this, S3RE_CALL(0x00445d30, CLobbyDialog_OnGroupListCell)),
-      option_functor(this, S3RE_CALL(0x00444b40, ui::CLobbyDialog_OnOptionBox)),
-      private_chat_functor(this, S3RE_CALL(0x00444f50, ui::CLobbyDialog_OnPrivateChatButton)),
-      private_chat_send_functor(this, S3RE_CALL(0x00445700, ui::CLobbyDialog_OnPrivateChatSend)),
-      edit_activated_functor(this, S3RE_CALL(0x00443d10, CLobbyDialog_OnEditActivated)),
-      close_private_chat_functor(this, S3RE_CALL(0x00445bf0, CLobbyDialog_OnClosePrivateChat)),
-      private_chat_invite_functor(this, S3RE_CALL(0x004453d0, CLobbyDialog_OnPrivateChatInvite)),
-      chat_command_functor(this, S3RE_CALL(0x00446270, ui::CLobbyDialog_OnChatCommandButton)) {
-    S3RE_PART_FUNCTION(CLobbyDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLobbyDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCLobbyDialog_element);
+      idle_functor(this, ui::On<&CLobbyDialog::OnIdle>),
+      zone_functor(this, ui::On<&CLobbyDialog::OnZoneButton>),
+      exit_functor(this, ui::On<&CLobbyDialog::OnExitButton>),
+      leave_functor(this, ui::On<&CLobbyDialog::OnLeaveButton>),
+      create_group_functor(this, ui::On<&CLobbyDialog::CreateGroup>),
+      show_message_functor(this, ui::On<&CLobbyDialog::ShowLobbyMessage>),
+      send_chat_functor(this, ui::On<&CLobbyDialog::OnSendChat>),
+      move_selection_functor(this, ui::On<&CLobbyDialog::OnMoveSelectionButton>),
+      room_cell_functor(this, ui::On<&CLobbyDialog::OnRoomListCell>),
+      join_group_functor(this, ui::On<&CLobbyDialog::JoinGroupAt>),
+      join_game_functor(this, ui::On<&CLobbyDialog::OnJoinGame>),
+      chat_player_selection_functor(this, ui::On<&CLobbyDialog::OnChatPlayerSelection>),
+      chat_player_cell_functor(this, ui::On<&CLobbyDialog::OnChatPlayerCell>),
+      chat_player_selected_functor(this, ui::On<&CLobbyDialog::OnChatPlayerSelected>),
+      group_cell_functor(this, ui::On<&CLobbyDialog::OnGroupListCell>),
+      option_functor(this, ui::On<&CLobbyDialog::OnOptionBox>),
+      private_chat_functor(this, ui::On<&CLobbyDialog::OnPrivateChatButton>),
+      private_chat_send_functor(this, ui::On<&CLobbyDialog::OnPrivateChatSend>),
+      edit_activated_functor(this, ui::On<&CLobbyDialog::OnEditActivated>),
+      close_private_chat_functor(this, ui::On<&CLobbyDialog::OnClosePrivateChat>),
+      private_chat_invite_functor(this, ui::On<&CLobbyDialog::OnPrivateChatInvite>),
+      chat_command_functor(this, ui::On<&CLobbyDialog::OnChatCommandButton>) {
     timer_functor = &idle_functor;
 
     // Step 6: the status page (0x440443..0x4409cd).
@@ -410,122 +404,9 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 
 }  // namespace s3re::game
 
-namespace s3re::game::ui {
+namespace s3re::game {
+using namespace ui;
 
-S3RE_CONSTRUCT_PART(CLobbyDialog, CLobbyDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    menus::CDrawThread* owner, MenuSharedData* shared, std::uint32_t mostDerived);
+S3RE_METHOD(0x0043e800, CLobbyDialog::CLobbyDialog);
 
-// Purpose: Builds the online lobby's main screen: its seven pages (status,
-// side menu, rooms, chat, games with their filters, private chats) with
-// all their controls, the lobby's lists and the button handlers, then
-// passes the stored lobby options on to the lobby manager.
-s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                            menus::CDrawThread* owner, MenuSharedData* shared,
-                                                            std::uint32_t mostDerived) {
-    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLobbyDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, shared, mostDerived);
-    });
-}
-
-S3RE_HOOK(0x0043e800, CLobbyDialog_Construct, decltype(&CLobbyDialog_Construct), Original_CLobbyDialog_Construct,
-          CLobbyDialog_Construct);
-
-#if S3RE_WITH_TESTS
-namespace {
-
-namespace kit = ui::kit;
-
-constexpr int kRecordedCalls = 480;  // about as many as a construction makes
-
-std::uint32_t __fastcall CellTextStub(std::uint32_t self, void*, std::uint32_t row, std::uint32_t column,
-                                      const msvc6::String* text) {
-    const std::uint32_t cell[] = {row, column};
-    kit::Record(0x004245c0, self, cell, 2, false);
-    return kit::RecordText(0x004245c0, self, *text);
-}
-// The banner's description: its name is destroyed when the dialog's constructor throws.
-std::uint32_t __fastcall BannerStub(game::lobby::ImageDescription* self, void*) {
-    msvc6::detail::Clear(&self->name);
-    return kit::Record(0x005ebfb0, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), nullptr, 0);
-}
-// The cells' labels: not built, only passed on to CStaticText::SetFormat.
-std::uint32_t __fastcall CellStub(std::uint32_t self, void*, std::uint32_t row, std::uint32_t column) {
-    const std::uint32_t cell[] = {row, column};
-    kit::Record(0x00424f10, self, cell, 2, false);
-    return static_cast<std::uint32_t>(kit::Current().base + kit::kLobbyLabel);
-}
-
-void Compare(test::Context& ctx, decltype(&CLobbyDialog_Construct) ours, int cases) {
-    const kit::LobbyStubs lobbyStubs;
-    kit::Stubs stubs;
-    stubs.This<0x00423ab0, 4>()    // CListView::AddColumn
-        .This<0x00423d30, 5>()     // CListView::AddColumnWithTextId
-        .This<0x00423fe0, 2>()     // CListView::SetColumnTooltip
-        .This<0x004240f0, 2>()     // CListView::AddLine
-        .This<0x00413b60, 0>()     // GameConfig::LobbyValue68
-        .This<0x00413b80, 2>()     // GameConfig::GetLobbyPair148
-        .This<0x00457030, 1>()     // CLobbyManager::SetOptionMask
-        .This<0x004489d0, 0>();    // CLobbyDialog::LoadBanner
-    const test::ScopedJump cellText(0x004245c0, reinterpret_cast<const void*>(&CellTextStub));
-    const test::ScopedJump banner(0x005ebfb0, reinterpret_cast<const void*>(&BannerStub));
-    const test::ScopedJump cell(0x00424f10, reinterpret_cast<const void*>(&CellStub));
-    const auto with = [](decltype(&CLobbyDialog_Construct) fn) {
-        return [fn](std::uintptr_t base, test::Rng& r) {
-            auto* const dialog = reinterpret_cast<CLobbyDialog*>(base + kit::kLobbyThis);
-            kit::g_dialogRun.salt = r.Next32();
-            const std::uint32_t mostDerived = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            if (r.Chance(1, 4)) {
-                static constexpr std::uint32_t kSizes[] = {
-                    10 * sizeof(game::lobby::Group), 10 * sizeof(game::lobby::Player),
-                    10 * sizeof(game::lobby::PrivateChat), 120};
-                kit::g_dialogRun.failingSize = kSizes[r.Below(4)];
-            } else if (r.Chance(1, 2)) {  // (one exception per run)
-                kit::g_dialogRun.throwAt = static_cast<int>(r.Below(kRecordedCalls));
-            }
-            std::uint32_t result = 0;
-            const std::uint32_t threw = kit::CatchingDialog([&] {
-                result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kit::kLobbyShared - 0x20),
-                       reinterpret_cast<menus::CDrawThread*>(base + kit::kLobbyShared - 0x10),
-                       reinterpret_cast<MenuSharedData*>(base + kit::kLobbyShared), mostDerived)));
-            });
-            for (CStaticText* const label : {&dialog->zones_caption, &dialog->channels_caption,
-                                             &dialog->channel_caption2, &dialog->title, &dialog->info_caption}) {
-                label->text.allocator = 0;  // a stack byte, see above
-            }
-            return threw != 0 ? threw : result;
-        };
-    };
-    kit::CompareLobbyDialog(
-        ctx, "CLobbyDialog", cases,
-        [](test::Rng&, std::uint8_t* b) {  // (when not most derived: the caller's vbtables)
-            kit::Put(b, kit::kLobbyThis + kVbptrOffset, vbtables::kCLobbyDialog);
-            kit::Put(b, kit::kLobbyThis + kit::kGroupVbptr, vbtables::kCLobbyDialog_group);
-        },
-        with(Original_CLobbyDialog_Construct), with(ours), &kit::DialogEffect);
-}
-
-// Wrong: the second filter reads bit 1 (the "obvious" order).
-CLobbyDialog* __fastcall WrongConstruct(CLobbyDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                        menus::CDrawThread* owner, MenuSharedData* shared, std::uint32_t mostDerived) {
-    CLobbyDialog_Construct(self, edx, graphics, owner, shared, mostDerived);
-    self->filter_buttons[1].checked = static_cast<std::uint8_t>((self->option_mask >> 1) & 1);
-    return self;
-}
-
-}  // namespace
-
-S3RE_TEST(LobbyDialogConstruct_MatchOriginal) {
-    kit::g_dialogsThrown = 0;
-    Compare(ctx, &CLobbyDialog_Construct, 600);
-    S3RE_EXPECT(kit::g_dialogsThrown > 150);
-}
-
-S3RE_TEST(LobbyDialogConstruct_ComparisonDetectsWrongImplementation) {
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongConstruct, 60);
-    S3RE_EXPECT(probe.failures() > 0);
-}
-#endif  // S3RE_WITH_TESTS
-
-}  // namespace s3re::game::ui
+}  // namespace s3re::game
