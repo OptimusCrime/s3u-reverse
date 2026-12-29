@@ -46,9 +46,13 @@ Linux) in their documents and the archive.
   `desync_test`, the deleting destructors, about 370 declarations nothing used. Finished plans are in `docs/history/`.
   `check_directplay.py` and `check_relay.py` ran tests of the deleted build (with the kept DLL they would have passed without testing today's code): deleted; whole mixed games
   (`check_multiplayer.py --mixed`) and `go test ./relay` cover their ground.
-- **Checks, without the user's screen:** @RESULTS@
-- **Pictures on Linux need a decimal comma:** the statistics showed "0.8" for the evidence's "0,8" (2 to 8 pixels). It is the system's language, not a fault, and the build of 2026-12-28
-  did the same: `localedef -i nb_NO -f UTF-8 DIR/nb_NO.UTF-8`, then `LOCPATH=DIR LC_NUMERIC=nb_NO.UTF-8`.
+- **Checks, without the user's screen:** 46 of 46 simulations with the 64-bit Windows program, the portable one, the memory checker (no finding) and Linux; ARM64 (in qemu) 17 of 17 over 1,000 ticks;
+  Linux on a screen of its own: all 38 sets of pictures and all 12 menu scripts as the original's (but the list of the user's own won missions, as always); network games on Linux
+  (own packets, DirectPlay's, three players) and Linux with Windows (`check_lan_systems.py`, each as host); `go test ./...`. The Mac build itself was not tried.
+- **Checks on Linux need the PC's language (Swedish):** the statistics showed "0.8" for "0,8", the saved games other dates; the build of 2026-12-28 did the same. Not a fault:
+  `localedef -i sv_SE -f UTF-8 DIR/sv_SE.UTF-8`, then `LOCPATH=DIR LC_ALL=sv_SE.UTF-8 TZ=Europe/Stockholm` (`docs/portable_plan.md`).
+- **Found by the menus on Linux:** the script `input-single-player` read the map selection's player list, a list box, as the other kind of list and crashed, or not, by luck
+  (the test's fault, not the game's); it now clicks where the original's run did.
 - `check_all_screens.py NAME` runs only that set when it is a whole name (`mission-1` ran `mission-10` to `-19` too).
 - **Not run on the merged state, as they need the screen:** pictures and menus of the Windows programs, the lobby, mixed network games (all passed on `67432282`, before the last batches
   and before the Mac's fixes, which also touch `platform_sdl.cpp` for Windows).

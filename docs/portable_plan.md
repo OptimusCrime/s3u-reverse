@@ -228,6 +228,8 @@ which of two pixels is taken where a pixel's middle lies between them.
   capitals only. Not compared: summer time before 1997, where Windows applies today's rules and Linux those of the year.
 - **Saving and loading:** `tools/check_portable_saves.py`: three games saved during a run give the original's files, and the
   original's and ours loaded back its traces.
+- **Language:** the original's pictures were made on a Swedish PC (decimal comma, dates as 2026-12-29). Before `check_all_screens.py` and `check_menus.py` on Linux:
+  `localedef -i sv_SE -f UTF-8 DIR/sv_SE.UTF-8`, `export LOCPATH=DIR LC_ALL=sv_SE.UTF-8 TZ=Europe/Stockholm`. Several can run at once, each with a copy of the program in a folder of its own.
 - **LAN games:** `tools/check_multiplayer.py` on Linux plays two programs against each other
   (`--reference TRACE`: against a trace of the original): both the same as the original over 1,500 ticks.
   `python tools/check_lan_systems.py [--windows-hosts]` (on Windows, unseen) plays Linux against Windows through the relay:

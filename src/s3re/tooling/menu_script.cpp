@@ -214,6 +214,7 @@ enum class Op {
     MouseHigh,      // a left click in its upper part
     MouseRight,     // a right click in the middle of the control
     ListBoxLine,    // a left click on visible line arg2 of the CListBox
+    MiddleBoth,     // a left, then a right click in the control's middle
     ListViewLine,   // a left click on line arg2 of the CListView (first column), then a right click there
     Keys,           // the keys of `text` (input_script.cpp's names, separated by spaces)
     Type,           // WM_CHAR for each character of `text`
@@ -400,7 +401,7 @@ const std::vector<Step> kInputSinglePlayerScript = {
     {"single maps tab (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapSelectSingleTab},
     {"map-select-single", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
     {"map list line 1 (mouse)", kSetup, kCGameSetupDialog, kModal, Op::ListBoxLine, kMapSelectList, 1},
-    {"player list (mouse)", kSetup, kCGameSetupDialog, kModal, Op::ListViewLine, kMapSelectPlayerList, 0},
+    {"player list (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MiddleBoth, kMapSelectPlayerList},
     {"choose the map", kSetup, kCGameSetupDialog, kModal, Op::ChooseMap, 0},
     {"map-select-chosen", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
     {"map selection: OK (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapSelectOk},
@@ -832,6 +833,10 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         break;
     case Op::ListBoxLine:
         ClickListBoxLine(control, step.arg2);
+        break;
+    case Op::MiddleBoth:
+        MouseClickControl(control, false);
+        MouseClickControl(control, true);
         break;
     case Op::ListViewLine:
         ClickListViewLine(control, step.arg2);
