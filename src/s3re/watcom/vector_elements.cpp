@@ -257,7 +257,7 @@ std::uint32_t ClassElement<game::framework::CRunningSession>::Less(const game::f
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Construct(game::framework::CConnectionShortcut* element,
                                                                    std::int32_t) {
-    element->ConstructEmpty();
+    ::new (element) game::framework::CConnectionShortcut();
 }
 template <>
 void ClassElement<game::framework::CConnectionShortcut>::Destroy(game::framework::CConnectionShortcut* element) {
@@ -296,7 +296,7 @@ std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Less(const game
 // LobbyClient::CPlayer
 template <>
 void ClassElement<game::lobby::Player>::Construct(game::lobby::Player* element, std::int32_t) {
-    element->Construct();
+    ::new (element) game::lobby::Player();
 }
 template <>
 void ClassElement<game::lobby::Player>::Destroy(game::lobby::Player* element) {
@@ -314,7 +314,7 @@ std::uint32_t ClassElement<game::lobby::Player>::Less(const game::lobby::Player*
 // LobbyClient::CGroup
 template <>
 void ClassElement<game::lobby::Group>::Construct(game::lobby::Group* element, std::int32_t) {
-    element->Construct();
+    ::new (element) game::lobby::Group();
 }
 template <>
 void ClassElement<game::lobby::Group>::Destroy(game::lobby::Group* element) {
@@ -332,7 +332,7 @@ std::uint32_t ClassElement<game::lobby::Group>::Less(const game::lobby::Group* a
 // LobbyClient::CChatMessage
 template <>
 void ClassElement<game::lobby::ChatMessage>::Construct(game::lobby::ChatMessage* element, std::int32_t) {
-    element->Construct();
+    ::new (element) game::lobby::ChatMessage();
 }
 template <>
 void ClassElement<game::lobby::ChatMessage>::Destroy(game::lobby::ChatMessage* element) {
@@ -347,7 +347,7 @@ std::uint32_t ClassElement<game::lobby::ChatMessage>::Equal(const game::lobby::C
 // LobbyClient::CPrivateChat
 template <>
 void ClassElement<game::lobby::PrivateChat>::Construct(game::lobby::PrivateChat* element, std::int32_t) {
-    element->Construct();
+    ::new (element) game::lobby::PrivateChat();
 }
 template <>
 void ClassElement<game::lobby::PrivateChat>::Destroy(game::lobby::PrivateChat* element) {
@@ -416,7 +416,7 @@ std::uint32_t ClassElement<game::lobby::ServerData>::Equal(const game::lobby::Se
 // Lobby::CSocketAddress
 template <>
 void ClassElement<game::lobby::SocketAddress>::Construct(game::lobby::SocketAddress* element, std::int32_t) {
-    element->Construct(0, 0);
+    ::new (element) game::lobby::SocketAddress(0, 0);
 }
 template <>
 void ClassElement<game::lobby::SocketAddress>::Destroy(game::lobby::SocketAddress* element) {
@@ -469,7 +469,7 @@ std::uint32_t ClassElement<game::lobby::GamePlayerStatus>::Less(const game::lobb
 // Lobby::CLMGeneric
 template <>
 void ClassElement<game::framework::CLMGeneric>::Construct(game::framework::CLMGeneric* element, std::int32_t) {
-    element->ConstructEmpty();
+    ::new (element) game::framework::CLMGeneric();
 }
 template <>
 void ClassElement<game::framework::CLMGeneric>::Destroy(game::framework::CLMGeneric* element) {
@@ -485,7 +485,7 @@ std::uint32_t ClassElement<game::framework::CLMGeneric>::Equal(const game::frame
 template <>
 void ClassElement<game::framework::CLMMessageBlock>::Construct(game::framework::CLMMessageBlock* element,
                                                                std::int32_t) {
-    element->Construct(nullptr, 0);
+    ::new (element) game::framework::CLMMessageBlock(nullptr, 0);
 }
 template <>
 void ClassElement<game::framework::CLMMessageBlock>::Destroy(game::framework::CLMMessageBlock* element) {
@@ -501,7 +501,7 @@ std::uint32_t ClassElement<game::framework::CLMMessageBlock>::Equal(const game::
 template <>
 void ClassElement<game::lobby_protocol::PlayerIndex>::Construct(game::lobby_protocol::PlayerIndex* element,
                                                                 std::int32_t) {
-    element->Construct(nullptr);
+    ::new (element) game::lobby_protocol::PlayerIndex(nullptr);
 }
 template <>
 void ClassElement<game::lobby_protocol::PlayerIndex>::Destroy(game::lobby_protocol::PlayerIndex* element) {

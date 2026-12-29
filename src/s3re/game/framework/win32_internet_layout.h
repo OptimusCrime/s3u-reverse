@@ -33,7 +33,6 @@ struct CInternetHandle : CWininetLoader {
     CInternetHandle* Assign(CInternetHandle* other);
     std::uint32_t Attach(void* handle, std::uint32_t owns);
     std::uint32_t Close();
-    CInternetHandle* Construct(void* handle, std::uint32_t owns);
     void Destroy();
     CInternetHandle* ScalarDeletingDestructor(std::uint32_t flags);
 
@@ -59,7 +58,6 @@ struct CFTPSession : CInternetHandle {
 
     std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
 
-    CFTPSession* Construct(void* handle);
     std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes,
                           std::uint32_t flags);
 

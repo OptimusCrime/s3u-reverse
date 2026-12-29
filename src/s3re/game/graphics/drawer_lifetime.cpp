@@ -87,15 +87,11 @@ T* NewConstructed(T* (T::*constructor)()) {
 
 }  // namespace
 
-S3RE_METHOD(0x0042c820, CDrawer::Construct);
+S3RE_METHOD(0x0042c820, CDrawer::CDrawer);
 S3RE_METHOD(0x0042ca00, CDrawer::Destroy);
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
-void* CDrawer::Construct(gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
-    return ::new (this) CDrawer(thread, directDraw, lobby);
-}
-
 CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag)
     : CGameDrawer(directDraw) {
     for (ShadowRecord& record : shadows.records) {

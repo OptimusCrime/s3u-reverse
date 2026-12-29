@@ -128,7 +128,7 @@ void AssignShortcuts(ShortcutVector* to, const ShortcutVector* from) {
             for (std::int32_t i = 0; i < to->filled; ++i) {
                 framework::CConnectionShortcut* const element = to->data + i;
                 if (element != nullptr) {
-                    element->CopyConstruct(from->data + i);
+                    ::new (element) framework::CConnectionShortcut(*(from->data + i));
                 }
             }
         } else {

@@ -200,7 +200,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {
-        f.chat->ConstructWithId(f.player->GetId());
+        ::new (f.chat.get()) lobby::PrivateChat(f.player->GetId());
         f.stage = kCloseLocalChat;
         session->ClosePrivateChat(f.chat.get());
         f.stage = kPlayer;
@@ -212,7 +212,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
         &f.status, kChatCategory, reason == 0 ? 0 : 2,
         f.player->GetId());
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
-    f.chat->ConstructWithId(f.player->GetId());
+    ::new (f.chat.get()) lobby::PrivateChat(f.player->GetId());
     f.stage = kRemoveLocalChat;
     RemoveChat(f, session);
     f.stage = kPlayer;
@@ -250,7 +250,7 @@ void Unwind(Frame& f) {
 void Body(Frame& f, LobbySession* session, lobby::SocketAddress* address, std::uint32_t byLocal,
           std::uint32_t reason) {
     S3RE_TRY {
-        f.player->Construct();
+        ::new (f.player.get()) lobby::Player();
         f.stage = kPlayer;
         lobby::SocketAddress* const socket = msvc6::DynamicCast<lobby::SocketAddress>(
             address, type_descriptor::kLobbyCAddress, type_descriptor::kLobbyCSocketAddress);

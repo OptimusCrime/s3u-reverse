@@ -324,7 +324,7 @@ void CLoadGameDialog::FillSaveGameList() {
         JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
         S3RE_TRY {
             EraseThenTidy(&joinedPattern);
-            mapFileAt->Construct(0u);
+            ::new (mapFileAt) fileformats::CMapFile(0u);
             S3RE_TRY {
                 auto* names = this->names.Plain();
                 watcom::StringVector_Resize(names, 0u);

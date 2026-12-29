@@ -23,7 +23,6 @@ std::uint32_t DirectX_CDirectDraw_RestoreLostSurfaces(framework::CDirectDraw* se
 std::uint32_t DirectX_CSurface_RestoreIfLost(framework::CSurface* self);
 
 // ---- DirectX::CFlipSurface (`base` = the CSurface part where noted)
-framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, std::uint32_t backBuffers);
 void* DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
 framework::CSimpleSurface* DirectX_CFlipSurface_GetBackBuffer(s3re::game::framework::CFlipSurface* self);
 std::int32_t DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self, s3re::game::ddraw::Surface* target);

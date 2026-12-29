@@ -63,6 +63,9 @@ void FillView(ui::CTextView& view, const msvc6::String* text) {
 
 }  // namespace
 
+// Purpose: Builds the mission briefing screen: the briefing text and its
+// title in two text views over the briefing background, with two buttons
+// (start and back, probably).
 CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  const msvc6::String* text, const msvc6::String* title)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
@@ -85,15 +88,6 @@ CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 }
 
 
-// Purpose: Builds the mission briefing screen: the briefing text and its
-// title in two text views over the briefing background, with two buttons
-// (start and back, probably).
-s3re::game::CBriefingDialog* CBriefingDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, const msvc6::String* text,
-                                                    const msvc6::String* title) {
-    return ::new (static_cast<void*>(this)) CBriefingDialog(graphicsData, drawThread, text, title);
-}
-
-S3RE_METHOD(0x00479de0, CBriefingDialog::Construct);
+S3RE_METHOD(0x00479de0, CBriefingDialog::CBriefingDialog);
 
 }  // namespace s3re::game

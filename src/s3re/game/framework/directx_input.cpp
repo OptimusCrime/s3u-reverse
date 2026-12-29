@@ -174,8 +174,6 @@ String* DescribeResultException(const Exception* self, String* result, const cha
 
 }  // namespace
 
-s3re::game::framework::CDirectInputException* DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, std::int32_t hr,
-                                                         const char* where);
 String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, String* result);
 s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, String* result);
@@ -189,14 +187,10 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32
 // CDirectInputException and CheckResult
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005b9160, DirectX_CDirectInputException_Construct);
+S3RE_METHOD(0x005b9160, framework::CDirectInputException::CDirectInputException);
 
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectInputException* DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, std::int32_t hr, const char* where) {
-    return ::new (static_cast<void*>(self)) framework::CDirectInputException(hr, where);
-}
-
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
@@ -391,7 +385,7 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = DirectX_CDirectInputException_Construct(static_cast<framework::CDirectInputException*>(exception), hr, where);
+            exception = ::new (exception) framework::CDirectInputException(hr, where);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectInputException);
         return hr;  // not reached
@@ -415,17 +409,13 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
 // CDirectInputDevice
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005b9d80, framework::CDirectInputDevice::Construct);
-
-// Purpose: constructor of a DirectInput device (no device yet; Create makes
-// it).
-s3re::game::framework::CDirectInputDevice* framework::CDirectInputDevice::Construct() {
-    return ::new (this) CDirectInputDevice();
-}
+S3RE_METHOD(0x005b9d80, framework::CDirectInputDevice::CDirectInputDevice);
 
 framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {
 }
 
+// Purpose: constructor of a DirectInput device (no device yet; Create makes
+// it).
 framework::CDirectInputDevice::CDirectInputDevice() : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {
 }
 
@@ -537,14 +527,10 @@ std::int32_t framework::CDirectInputDevice::DISetProperty(framework::PropertyId 
 // CDIMouse
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005ba0d0, framework::CDIMouse::Construct);
+S3RE_METHOD(0x005ba0d0, framework::CDIMouse::CDIMouse);
 
 // Purpose: constructor of the DirectInput mouse: the device and the event
 // DirectInput signals for new mouse input.
-s3re::game::framework::CDIMouse* framework::CDIMouse::Construct() {
-    return ::new (this) CDIMouse();
-}
-
 framework::CDIMouse::CDIMouse() : event(nullptr) {
     framework::CEvent* newEvent = framework::AllocateObject<framework::CEvent>(kEventBytes);
     if (newEvent != nullptr) {

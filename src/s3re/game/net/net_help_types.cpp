@@ -162,14 +162,9 @@ std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
 // Dirk::priv::CLMPlayerdata
 // ---------------------------------------------------------------------------
 
+// Purpose: Builds a player-data message from received bytes.
 // Purpose: Builds the lobby message with a player's data (seven values and a
 // text; logged as the clan pack).
-framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t flag, std::uint32_t v1,
-                                                 std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
-                                                 std::uint32_t v5, std::uint32_t clanPack, const String* text) {
-    return ::new (self) lobby::CLMPlayerdata(flag, v1, v2, v3, v4, v5, clanPack, text);
-}
-
 lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
                                     std::uint32_t v4, std::uint32_t v5, std::uint32_t clanPack, const String* text)
     : CLMGeneric(kPlayerdataMessageId) {
@@ -179,12 +174,6 @@ lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::u
     WriteString(text);
     const char* chars = text->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
-}
-
-// Purpose: Builds a player-data message from received bytes.
-framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
-                                                         std::uint32_t size) {
-    return ::new (self) lobby::CLMPlayerdata(data, size);
 }
 
 lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
@@ -239,6 +228,8 @@ CRequestType::CRequestType(std::uint8_t* packet, std::uint32_t value) {
     this->value = value;
 }
 
+// Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
+// Purpose: Key without a packet, for looking a request up.
 CRequestType::CRequestType(std::uint32_t a, std::uint32_t b) {
     packet = nullptr;
     byte4 = a;
@@ -252,17 +243,6 @@ CRequestType::~CRequestType() noexcept(false) {
 }
 
 }  // namespace net
-
-// Purpose: Key of a received request packet (its bytes 4 and 5) with a value.
-net::CRequestType* net::CRequestType::Construct(std::uint8_t* packet,
-                                                std::uint32_t value) {
-    return ::new (this) CRequestType(packet, value);
-}
-
-// Purpose: Key without a packet, for looking a request up.
-net::CRequestType* net::CRequestType::ConstructKey(std::uint32_t a, std::uint32_t b) {
-    return ::new (this) CRequestType(a, b);
-}
 
 // Purpose: Destructor: frees the packet.
 void net::CRequestType::Destroy() {
@@ -412,6 +392,7 @@ std::uint32_t LobbyGroup_GetFlags(const lobby::Group* self) {
 // CEventFile
 // ---------------------------------------------------------------------------
 
+// Purpose: Constructor of the `-record` / `-play` event file.
 net::CEventFile::CEventFile() {
     msvc6::old_ios::Host_Fstream_Ctor(stream.get());
     buffer = nullptr;
@@ -424,25 +405,20 @@ net::CEventFile::~CEventFile() noexcept(false) {
                                        &msvc6::old_ios::Host_Ios_Dtor);
 }
 
-// Purpose: Constructor of the `-record` / `-play` event file.
-s3re::game::net::CEventFile* net::CEventFile::Construct() {
-    return ::new (this) CEventFile();
-}
-
 // Purpose: Destructor of the event file (closes the stream).
 void net::CEventFile::Destroy() {
     this->CEventFile::~CEventFile();
 }
 
-S3RE_FUNCTION(0x0049ca80, CLMPlayerdata_Construct);
-S3RE_FUNCTION(0x0049cb70, CLMPlayerdata_ConstructFromData);
+S3RE_METHOD(0x0049ca80, lobby::CLMPlayerdata::CLMPlayerdata);
+S3RE_METHOD(0x0049cb70, lobby::CLMPlayerdata::CLMPlayerdata);
 S3RE_FUNCTION(0x0049cba0, CLMPlayerdata_IsFlagSet);
 S3RE_FUNCTION(0x0049cbc0, CLMPlayerdata_Value4);
 S3RE_FUNCTION(0x0049cbe0, CLMPlayerdata_Value5);
 S3RE_FUNCTION(0x0049cc00, CLMPlayerdata_ClanPack);
 S3RE_FUNCTION(0x0049cc20, CLMPlayerdata_Text);
-S3RE_METHOD(0x0049d760, net::CRequestType::Construct);
-S3RE_METHOD(0x0049d7b0, net::CRequestType::ConstructKey);
+S3RE_METHOD(0x0049d760, net::CRequestType::CRequestType);
+S3RE_METHOD(0x0049d7b0, net::CRequestType::CRequestType);
 S3RE_METHOD(0x0049d7d0, net::CRequestType::Destroy);
 S3RE_METHOD(0x0049d790, net::CRequestType::ScalarDeletingDestructor);
 S3RE_METHOD(0x0049d7f0, net::CRequestType::Equal);
@@ -460,7 +436,7 @@ S3RE_METHOD(0x0049d8d0, net::CAnnounceType::CountResend);
 S3RE_METHOD(0x0049d8e0, net::CAnnounceType::Resends);
 S3RE_METHOD(0x0049d8f0, net::CAnnounceType::GetSentTime);
 using Member0 = std::uint32_t (*)(std::uintptr_t);
-S3RE_METHOD(0x0049da20, net::CEventFile::Construct);
+S3RE_METHOD(0x0049da20, net::CEventFile::CEventFile);
 S3RE_METHOD(0x0049dab0, net::CEventFile::Destroy);
 
 }  // namespace s3re::game

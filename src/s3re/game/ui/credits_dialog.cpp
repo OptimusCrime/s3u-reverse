@@ -55,6 +55,9 @@ constexpr std::uint32_t kTrackDefault = 12;
 
 }  // namespace
 
+// Purpose: Builds the credits screen: a full-screen background with the
+// scrolling credits view, one invisible button over the whole screen that
+// closes it, and starts the credits music on the CD audio.
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     : CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
       close_button(kScreen, 0) {
@@ -70,13 +73,6 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
 }
 
 
-// Purpose: Builds the credits screen: a full-screen background with the
-// scrolling credits view, one invisible button over the whole screen that
-// closes it, and starts the credits music on the CD audio.
-s3re::game::CCreditsDialog* CCreditsDialog::Construct(gfx::CGraphicsData* graphics) {
-    return ::new (static_cast<void*>(this)) CCreditsDialog(graphics);
-}
-
-S3RE_METHOD(0x004923d0, CCreditsDialog::Construct);
+S3RE_METHOD(0x004923d0, CCreditsDialog::CCreditsDialog);
 
 }  // namespace s3re::game

@@ -197,7 +197,7 @@ menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
     framework::UndoOnUnwind(
         [&] {
             const String* const server = StringAt(&shared->patch_servers, 0, Resize::Inline);
-            thread = static_cast<menus::CFTPThread*>(block)->ConstructFiles(server, &shared->patch_files,
+            thread = ::new (block) menus::CFTPThread(server, &shared->patch_files,
                                                                             &shared->patch_versions, 0);
         },
         [&] { msvc6::GameOperatorDelete(block); });
@@ -226,6 +226,8 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the dialog shown while a game update is downloaded from
+// the lobby's FTP servers, and starts the thread that downloads it.
 CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                  MenuSharedData* sharedData)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, dld::kBackground)),
@@ -253,14 +255,6 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 namespace s3re::game {
 using namespace ui;
 
-// Purpose: Builds the dialog shown while a game update is downloaded from
-// the lobby's FTP servers, and starts the thread that downloads it.
-s3re::game::CDownloadDialog* CDownloadDialog::Construct(gfx::CGraphicsData* graphics,
-                                                        menus::CDrawThread* drawThread,
-                                                        MenuSharedData* sharedData) {
-    return ::new (static_cast<void*>(this)) CDownloadDialog(graphics, drawThread, sharedData);
-}
-
-S3RE_METHOD(0x0043cad0, CDownloadDialog::Construct);
+S3RE_METHOD(0x0043cad0, CDownloadDialog::CDownloadDialog);
 
 }  // namespace s3re::game

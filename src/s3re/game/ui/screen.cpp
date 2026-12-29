@@ -67,12 +67,6 @@ ui::CScreen::CScreen()
     queue->exceptions = kAllExceptions;
 }
 
-// Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
-// empty message queue.
-s3re::game::ui::CScreen* ui::CScreen::Construct() {
-    return ::new (static_cast<void*>(this)) ui::CScreen();
-}
-
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
 watcom::SLink* MsgConsoleList_NewLink(watcom::IsvSList* self, const Message* message) {
@@ -99,7 +93,7 @@ std::uint32_t ui::CScreen::QueueMessage(Message message) {
     return result;
 }
 
-S3RE_METHOD(0x00417d10, ui::CScreen::Construct);
+S3RE_METHOD(0x00417d10, ui::CScreen::CScreen);
 S3RE_FUNCTION(0x00429900, MsgConsoleList_NewLink);
 S3RE_METHOD(0x00417fa0, ui::CScreen::QueueMessage);
 

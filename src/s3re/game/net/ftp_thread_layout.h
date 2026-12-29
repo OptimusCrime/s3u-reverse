@@ -48,9 +48,6 @@ struct CFTPThread : framework::CMessagedThread {
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
     void Delete() { delete static_cast<framework::CThread*>(this); }
 
-    CFTPThread* ConstructFile(const msvc6::String* url, std::uint32_t value, std::uint32_t owner);
-    CFTPThread* ConstructFiles(const msvc6::String* url, const watcom::VectorBase* files,
-                               const watcom::VectorBase* sizes, std::uint32_t owner);
     void CloseConnection();
     std::uint32_t Position();
     msvc6::String* ResponseText(msvc6::String* result);

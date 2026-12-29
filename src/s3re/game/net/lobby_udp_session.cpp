@@ -230,7 +230,7 @@ std::int32_t SelectReadable(const CUDPSession* session, const TimeVal* timeout) 
 
 }  // namespace
 
-S3RE_METHOD(0x005edfd0, lobby::CUDPSession::Construct);
+S3RE_METHOD(0x005edfd0, lobby::CUDPSession::CUDPSession);
 S3RE_METHOD(0x005ee0e0, lobby::CUDPSession::Destroy);
 S3RE_METHOD(0x005ee0c0, lobby::CUDPSession::ScalarDeletingDestructor);
 S3RE_METHOD(0x005ee280, lobby::CUDPSession::Open);
@@ -242,13 +242,9 @@ S3RE_METHOD(0x005eeb60, lobby::CUDPSession::Wait);
 
 // Purpose: Constructor of the lobby's UDP socket object: no socket yet, an
 // empty sender list, and WinSock started.
-void* lobby::CUDPSession::Construct() {
-    return ::new (this) CUDPSession();
-}
-
 lobby::CUDPSession::CUDPSession() {
     Lobby_CWinsockLoader_Construct(this);
-    local->Construct(0, 0);
+    ::new (local.get()) lobby::SocketAddress(0, 0);
     socket = kInvalidSocket;
     ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
     StartWinsock(this);
@@ -295,7 +291,7 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
     // getsockname's address replaces it, i.e. only after a failed socket /
     // bind); ours zeroes it (deterministic; bind ignores sin_zero).
     msvc6::ObjectBytes<SocketAddress> requested{};
-    requested->Construct(0, port);
+    ::new (requested.get()) lobby::SocketAddress(0, port);
     AssignLocal(session, requested.get());
     session->socket = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
     if (session->socket == kInvalidSocket) {
@@ -313,7 +309,7 @@ std::uint32_t lobby::CUDPSession::Open(std::uint32_t port) {
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
     msvc6::ObjectBytes<SocketAddress> actual;
-    actual->ConstructFromSockAddr(bound);
+    ::new (actual.get()) lobby::SocketAddress(bound);
     AssignLocal(session, actual.get());
     return 0;
 }

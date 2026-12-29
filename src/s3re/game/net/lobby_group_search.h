@@ -49,7 +49,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId(message);
-    group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    ::new (group.get()) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
     c.Push(&lobby::Group::Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t index = 0;

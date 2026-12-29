@@ -98,7 +98,7 @@ __forceinline const GroupRecord* GroupRecord::ConstructInfo() {
 
 // Whether the record holds a group (id != 0). In EAX: only AL is defined.
 __forceinline const Group* Group::ConstructDefault() {
-    return Construct();
+    return ::new (this) Group();
 }
 __forceinline std::uint32_t Group::IsValidEax() const {
     return LobbyClient_CGroup_IsValid(this);

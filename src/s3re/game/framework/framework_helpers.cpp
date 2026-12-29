@@ -82,7 +82,6 @@ using framework::CRunningSession;
 s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self);
 std::uint32_t* Lobby_CGamePlayerStatus_Construct(std::uint32_t* numbers);
 credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self);
-s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self);
 ::s3re::game::lobby::ImageDescription* Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self);
 void Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self);
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);
@@ -110,14 +109,10 @@ S3RE_FUNCTION(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
     return self;
 }
 
-S3RE_METHOD(0x006065f0, lobby_protocol::PlayerIndex::Construct);
+S3RE_METHOD(0x006065f0, lobby_protocol::PlayerIndex::PlayerIndex);
 
 // Purpose: Constructor of the online lobby's player index (a player number
 // with one more field).
-s3re::game::lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::Construct(s3re::game::lobby::SocketAddress* key) {
-    return ::new (this) PlayerIndex(key);
-}
-
 lobby_protocol::PlayerIndex::PlayerIndex(lobby::SocketAddress* key_) {
     key = key_;
     protocol = nullptr;
@@ -161,14 +156,10 @@ credits::TextStyle* Credits_TextStyle_Construct(s3re::game::credits::TextStyle* 
     return self;
 }
 
-S3RE_FUNCTION(0x006195c0, Win32_CFile_Construct);
+S3RE_METHOD(0x006195c0, framework::CFile::CFile);
 
 // Purpose: Constructor of the framework's file object (a Windows handle
 // wrapper without a file yet).
-s3re::game::framework::CFile* Win32_CFile_Construct(framework::CFile* self) {
-    return ::new (self) framework::CFile();
-}
-
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {
 }
 
@@ -243,15 +234,11 @@ std::uint32_t framework::CWin32Handle::Close() {
     return result;
 }
 
-S3RE_METHOD(0x0060df70, framework::CThread::Construct);
+S3RE_METHOD(0x0060df70, framework::CThread::CThread);
 
 // Purpose: Constructor of the framework's thread class (the base of the
 // game's logic, draw and network threads); the thread itself is started
 // later.
-s3re::game::framework::CThread* framework::CThread::Construct(std::uint32_t a, std::uint32_t b) {
-    return ::new (this) CThread(a, b);
-}
-
 framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
     : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
 }

@@ -52,7 +52,7 @@ ui::CTextView& View(CLobbyDialog* self, int k) {
 // The chat's index in the vector, or -1.
 std::int32_t FindChat(CLobbyDialog* self, Dword id) {
     msvc6::ObjectBytes<PrivateChat> key;
-    key->ConstructWithId(id);
+    ::new (key.get()) game::lobby::PrivateChat(id);
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (self->private_chats.length != 0 &&

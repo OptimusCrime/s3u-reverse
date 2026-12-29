@@ -45,12 +45,6 @@ ui::CGroupControl::CGroupControl(PixelRect place)
       CScreenGroup(&place) {
 }
 
-// Purpose: Builds a control that is also a group of elements (list boxes,
-// dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* ui::CGroupControl::Construct(PixelRect rect) {
-    return ::new (static_cast<void*>(this)) ui::CGroupControl(rect);
-}
-
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
 std::uint32_t ui::CGroupControl::OnTimer() {
@@ -61,7 +55,7 @@ std::uint32_t ui::CGroupControl::OnTimer() {
     return 0;
 }
 
-S3RE_METHOD(0x0041a5a0, ui::CGroupControl::Construct);
+S3RE_METHOD(0x0041a5a0, ui::CGroupControl::CGroupControl);
 S3RE_METHOD(0x00429f10, ui::CGroupControl::OnTimer);
 
 }  // namespace s3re::game

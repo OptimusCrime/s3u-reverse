@@ -239,7 +239,7 @@ net::BounceThread::BounceThread() {
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
         net::CEventFile* const block = static_cast<net::CEventFile*>(msvc6::GameOperatorNew(kEventFileBytes));
-        event_file = block != 0 ? block->Construct() : 0;
+        event_file = block != 0 ? ::new (block) net::CEventFile() : 0;
         if (event_file == 0) {
             Win32_ThrowOutOfMemory(texts::kLpEventFile.c_str(),
                                    texts::kNetCppFile.c_str(), kEventFileLine);

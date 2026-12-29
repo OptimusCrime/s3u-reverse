@@ -64,9 +64,6 @@ struct SocketAddress : CAddress, CWinsockLoader {
     msvc6::String host;     // +0x14 the host name until resolved
 
     SocketAddress* Assign(const SocketAddress* x);
-    void* Construct(std::uint32_t address, std::uint32_t port);
-    SocketAddress* ConstructFromSockAddr(const void* sockaddr);
-    SocketAddress* ConstructFromText(const msvc6::String* text);
     SocketAddress* Copy(const SocketAddress* other);
     void* CopySockAddr(void* result);
     std::uint32_t Equal(const SocketAddress* other);

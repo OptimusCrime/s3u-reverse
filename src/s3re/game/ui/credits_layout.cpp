@@ -174,7 +174,6 @@ void* Credits_TextLayout_Construct(s3re::game::credits::TextLayout* self);
 void* Credits_TextStueck_Destroy(s3re::game::credits::TextPiece* self);
 TextPiece* Credits_TextStueck_DeletingDestroy(TextPiece* self, std::uint32_t flags);
 void* Credits_FontCache_Destroy(TextStyle** self);
-Scroller* Credits_Scroller_Construct(Scroller* self, TextLayout* layout, std::int32_t interval);
 void Credits_Scroller_Tick(Scroller* self, std::int32_t now);
 void* Credits_CreditsView_ClearSurface(s3re::game::credits::CreditsView* self);
 
@@ -190,7 +189,7 @@ S3RE_FUNCTION(0x005a1e80, Credits_TextLayout_Construct);
 S3RE_FUNCTION(0x005a19a0, Credits_TextStueck_Destroy);
 S3RE_FUNCTION(0x005a1910, Credits_TextStueck_DeletingDestroy);
 S3RE_FUNCTION(0x005a1a60, Credits_FontCache_Destroy);
-S3RE_FUNCTION(0x005a1b70, Credits_Scroller_Construct);
+S3RE_METHOD(0x005a1b70, Scroller::Scroller);
 S3RE_FUNCTION(0x005a1bb0, Credits_Scroller_Tick);
 S3RE_FUNCTION(0x005a4220, Credits_CreditsView_ClearSurface);
 
@@ -641,16 +640,11 @@ void* Credits_FontCache_Destroy(TextStyle** self) {
 
 Taktbar::Taktbar() {}
 
+// Purpose: Sets up the credits scroller: it moves the text up by one pixel
+// per tick of its timer.
 Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textLayout), offset(0.0), speed(kSpeed) {
     cmy_impuls_Timer_Construct(&timer, this);
     timer.interval = interval;
-}
-
-// Purpose: Sets up the credits scroller: it moves the text up by one pixel
-// per tick of its timer.
-Scroller* Credits_Scroller_Construct(Scroller* self, TextLayout* layout,
-                                     std::int32_t interval) {
-    return ::new (self) Scroller(layout, interval);
 }
 
 void Scroller::Tick(std::int32_t /*now*/) {

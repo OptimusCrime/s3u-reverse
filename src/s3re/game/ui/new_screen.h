@@ -38,8 +38,7 @@ template <typename Dialog, typename... Args>
 Dialog* ConstructScreen(void* block, Args... args) {
     Dialog* dialog = nullptr;
     S3RE_TRY {
-        // (the last argument: also construct the virtual base)
-        dialog = static_cast<Dialog*>(block)->Construct(args...);
+        dialog = ::new (block) Dialog(args...);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);

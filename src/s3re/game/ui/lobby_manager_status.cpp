@@ -77,7 +77,7 @@ void BuildFrame(GroupFrame& f, const StatusMessage* message, EmptyStart start, S
     std::memset(&f.entry, 0, sizeof(f.entry));  // frame leftovers in the original (see the header)
     const GroupRecord* const entry = f.entry.ConstructEntry();
     const Dword id = message->GetId();
-    f.group->ConstructFull(id, 0, &f.second, &f.first, 0, entry, 0, 0);
+    ::new (f.group.get()) game::lobby::Group(id, 0, &f.second, &f.first, 0, entry, nullptr, 0);
 }
 
 enum class EntryEnd { kErase, kDestructor };

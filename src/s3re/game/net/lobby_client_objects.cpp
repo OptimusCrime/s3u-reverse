@@ -76,7 +76,6 @@ using lobby::LobbyClient;
 using lobby::LobbySession;
 using lobby::Player;
 
-s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self);
 
 namespace {
 
@@ -101,7 +100,7 @@ void BuildPlayer(Player* player, std::uint32_t id) {
     EmptyString(player->name);
     EmptyString(player->text1c);
     S3RE_TRY {
-        player->address->Construct(0, 0);
+        ::new (player->address.get()) lobby::SocketAddress(0, 0);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             player->text1c.Destroy();
@@ -119,7 +118,7 @@ lobby::LobbySession* AllocateSession() {
     }
     lobby::LobbySession* session = nullptr;
     S3RE_TRY {
-        session = block->Construct();
+        session = ::new (block) lobby::LobbySession();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -130,14 +129,10 @@ lobby::LobbySession* AllocateSession() {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005e16f0, Lobby_CLMGetLobbyServerList_Construct);
+S3RE_METHOD(0x005e16f0, lobby::CLMGetLobbyServerList::CLMGetLobbyServerList);
 
 // Purpose: constructor of the lobby message that asks for the list of
 // lobby servers.
-s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(framework::CLMGeneric* self) {
-    return ::new (self) lobby::CLMGetLobbyServerList();
-}
-
 lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {
 }
 
@@ -163,25 +158,15 @@ void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     lock.Unlock();
 }
 
-S3RE_METHOD(0x005d9e20, lobby::Player::Construct);
+S3RE_METHOD(0x005d9e20, lobby::Player::Player);
 
+// Purpose: constructor of a lobby player record for a player id.
 // Purpose: constructor of an empty lobby player record.
-s3re::game::lobby::Player* lobby::Player::Construct() {
-    ::new (this) Player();
-    return this;
-}
-
 lobby::Player::Player() {
     BuildPlayer(this, 0);
 }
 
-S3RE_METHOD(0x005d9ec0, lobby::Player::ConstructWithId);
-
-// Purpose: constructor of a lobby player record for a player id.
-lobby::Player* lobby::Player::ConstructWithId(std::uint32_t id) {
-    ::new (this) Player(id);
-    return this;
-}
+S3RE_METHOD(0x005d9ec0, lobby::Player::Player);
 
 lobby::Player::Player(std::uint32_t id) {
     BuildPlayer(this, id);

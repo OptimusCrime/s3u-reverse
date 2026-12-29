@@ -32,7 +32,7 @@ namespace s3re::game {
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                 std::uint8_t unknown, std::uint8_t fillIn, const msvc6::String* nameText,
+                 std::uint32_t unknown, std::uint32_t fillIn, const msvc6::String* nameText,
                  const msvc6::String* passwordText, std::uint32_t remember);  // 0x438d70
     virtual ~CLogonDialog() noexcept(false);  // 0x44f340
 
@@ -59,9 +59,6 @@ struct CLogonDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CLogonDialog> edit_functor;  // 0x0560
     ui::CDefaultFunctor<CLogonDialog> poll_functor;  // 0x0578
 
-    CLogonDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                            std::uint32_t unkCC, std::uint32_t prefill, const msvc6::String* name,
-                            const msvc6::String* password, std::uint32_t remember);
     void LogOn(ui::CScreenElement* sender);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
@@ -82,8 +79,8 @@ static_assert(sizeof(void*) != 4 || sizeof(CLogonDialog) == 0x5b4);
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                       const msvc6::String* nameText, const msvc6::String* passwordText, std::uint8_t newPlayer,
-                       std::uint8_t rememberLogin);  // 0x43a5a0
+                       const msvc6::String* nameText, const msvc6::String* passwordText, std::uint32_t newPlayer,
+                       std::uint32_t rememberLogin);  // 0x43a5a0
     virtual ~CLogonStatusDialog() noexcept(false);  // 0x44f780
 
     s3re::game::MenuSharedData* shared;  // 0x00c0
@@ -104,9 +101,6 @@ struct CLogonStatusDialog : ui::CDialog {
     ui::CDefaultFunctor<CLogonStatusDialog> cancel_functor;  // 0x0208
 
     std::uint32_t Close(std::uint32_t command);
-    CLogonStatusDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
-                                  MenuSharedData* sharedData, const msvc6::String* name,
-                                  const msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember);
     void OnCancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();
@@ -136,8 +130,6 @@ struct CDownloadDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> cancel_functor;  // 0x00f0
 
     std::uint32_t Cancel(ui::CScreenElement* arg1);
-    CDownloadDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
-                               MenuSharedData* sharedData);
     std::uint32_t OnPoll(ui::CScreenElement* arg1);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -164,7 +156,6 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint8_t unk046c[0x4];
     ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
-    CCreatePlayerDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner);
     std::uint32_t GetTexts(msvc6::String* name, msvc6::String* password);
     void OnConfirm(ui::CScreenElement* arg1);
     void SetNameText(const msvc6::String* text);
@@ -198,7 +189,6 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CDefaultFunctor<CCreateGroupDialog> ok_functor;  // 0x0500
     ui::CDefaultFunctor<CCreateGroupDialog> third_functor;  // 0x0518
 
-    CCreateGroupDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner);
     std::uint32_t GetTexts(msvc6::String* name, msvc6::String* description, msvc6::String* password);
     void OnConfirm(ui::CScreenElement* arg1);
     const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);

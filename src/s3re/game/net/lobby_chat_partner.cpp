@@ -72,7 +72,7 @@ s3re::game::lobby::Player* lobby::LobbySession::GetPrivateChatPartner(s3re::game
     msvc6::ObjectBytes<lobby::Player> local;
     volatile int stage = -1;
     volatile bool resultBuilt = false;
-    local->Construct();
+    ::new (local.get()) lobby::Player();
     S3RE_TRY {
         stage = 1;
         std::uint32_t i = 0;

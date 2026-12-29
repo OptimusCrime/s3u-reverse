@@ -151,7 +151,7 @@ void DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self);
 
 S3RE_METHOD(0x005b6130, framework::CGameThread::Start);
 S3RE_FUNCTION(0x005b6520, DirectX_CGameThread_OnActivate);
-S3RE_METHOD(0x005b6530, framework::CGameDrawThread::Construct);
+S3RE_METHOD(0x005b6530, framework::CGameDrawThread::CGameDrawThread);
 S3RE_FUNCTION(0x005b65c0, DirectX_CGameDrawThread_StartWithWindow);
 S3RE_FUNCTION(0x005b65d0, DirectX_CGameDrawThread_OnStart);
 S3RE_FUNCTION(0x005b6670, DirectX_CGameDrawThread_OnExit);
@@ -180,10 +180,6 @@ void framework::CGameThread::OnActivate(std::uint32_t active_) {
 
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
-s3re::game::framework::CGameDrawThread* framework::CGameDrawThread::Construct() {
-    return ::new (this) GameDrawThreadPart;
-}
-
 framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {
     g_drawThread = this;
 }

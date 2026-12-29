@@ -123,11 +123,6 @@ void HostExit(int code);  // ../host/game_start.cpp
 namespace s3re::game {
 
 // Our replacements called here.
-MessageQueue* CEventQueue_Construct(MessageQueue* self,
-                                    std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
-CSiedlerMainWindow* CSiedlerMainWindow_Construct(
-    CSiedlerMainWindow* self, s3re::game::CConsoleThread* consoleThread,
-    s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self,
                                  framework::CDIMouse* mouse);  // framework/main_window_members.cpp
@@ -227,7 +222,7 @@ void CreateConsoleQueue(CConsoleThread* self) {
         return;
     }
     self->console_queue = NewObject<MessageQueue>(kConsoleQueueBytes, [](MessageQueue* block) {
-        return CEventQueue_Construct(block, kConsoleQueueSize);
+        return ::new (block) MessageQueue(kConsoleQueueSize);
     });
     if (self->console_queue == 0) {
         ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
@@ -262,7 +257,7 @@ void CreateMainWindowBody(CConsoleThread* self) {
     }
     self->main_window =
         NewObject<CSiedlerMainWindow>(kMainWindowBytes, [self](CSiedlerMainWindow* block) {
-            return CSiedlerMainWindow_Construct(block, self, self->console_queue);
+            return ::new (block) CSiedlerMainWindow(self, self->console_queue);
         });
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
@@ -285,7 +280,7 @@ void CreateDirectDraw(CConsoleThread* self) {
         return;
     }
     self->direct_draw = NewObject<framework::CDirectDraw>(
-        kDirectDrawBytes, [](framework::CDirectDraw* block) { return block->Construct(nullptr); });
+        kDirectDrawBytes, [](framework::CDirectDraw* block) { return ::new (block) framework::CDirectDraw(nullptr); });
     if (self->direct_draw == 0) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
@@ -329,7 +324,7 @@ void CreateMouse(CConsoleThread* self) {
     }
     framework::DirectInputNumber bufferSize{{sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0, framework::kPropertyOfWholeDevice}, kMouseBufferEvents};
     self->mouse =
-        NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return block->Construct(); });
+        NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return ::new (block) framework::CDIMouse(); });
     if (self->mouse == 0) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
@@ -382,7 +377,7 @@ void CreateLobby(CConsoleThread* self) {
     }
     if (self->lobby_manager == 0) {
         self->lobby_manager = NewObject<CLobbyManager>(
-            kLobbyManagerBytes, [self](CLobbyManager* block) { return block->Construct(self->lobby); });
+            kLobbyManagerBytes, [self](CLobbyManager* block) { return ::new (block) CLobbyManager(self->lobby); });
         if (self->lobby_manager == 0) {
             ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
         }
@@ -392,7 +387,7 @@ void CreateLobby(CConsoleThread* self) {
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(CConsoleThread* self) {
     self->net_session =
-        NewObject<net::NetSession>(kNetSessionBytes, [](net::NetSession* block) { return block->Construct(); });
+        NewObject<net::NetSession>(kNetSessionBytes, [](net::NetSession* block) { return ::new (block) net::NetSession(); });
     if (self->net_session == 0) {
         ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
     }

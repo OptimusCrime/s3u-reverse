@@ -166,6 +166,9 @@ void SetUpButtons(CGameLaunchDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the multiplayer game launch screen: the player list with
+// its columns (depending on lobby, host and savegame), the race buttons,
+// cancel / warp / start buttons and captions, then fills the player list.
 CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData, std::uint32_t inLobby)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
@@ -222,15 +225,6 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
 }
 
 
-// Purpose: Builds the multiplayer game launch screen: the player list with
-// its columns (depending on lobby, host and savegame), the race buttons,
-// cancel / warp / start buttons and captions, then fills the player list.
-CGameLaunchDialog* CGameLaunchDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                std::uint32_t inLobby) {
-    return ::new (static_cast<void*>(this)) CGameLaunchDialog(graphicsData, drawThread, sharedData, inLobby);
-}
-
-S3RE_METHOD(0x0048b8d0, CGameLaunchDialog::Construct);
+S3RE_METHOD(0x0048b8d0, CGameLaunchDialog::CGameLaunchDialog);
 
 }  // namespace s3re::game

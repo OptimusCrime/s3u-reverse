@@ -171,7 +171,7 @@ lobby::SocketAddress* AddressField(framework::CLMGeneric* self, lobby::SocketAdd
     AssertSize(self, check);
     std::uint8_t sockaddr[16];
     std::memcpy(sockaddr, FieldAt(self, offset), sizeof(sockaddr));
-    result->ConstructFromSockAddr(sockaddr);
+    ::new (result) lobby::SocketAddress(sockaddr);
     return result;
 }
 
@@ -470,7 +470,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
         msvc6::ObjectBytes<SocketAddress> address;
-        address->ConstructFromSockAddr(sockaddr);
+        ::new (address.get()) lobby::SocketAddress(sockaddr);
         local.address->Assign(address.get());
         address->host.Erase(0, g_stringNpos.get());
         address->host.Tidy(1);

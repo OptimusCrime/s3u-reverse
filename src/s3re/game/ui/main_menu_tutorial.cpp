@@ -139,8 +139,7 @@ fileformats::CMapFile* NewMapFile() {
     }
     fileformats::CMapFile* map = nullptr;
     S3RE_TRY {
-        map = static_cast<fileformats::CMapFile*>(block)
-                  ->Construct(0);
+        map = ::new (block) fileformats::CMapFile(0);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);

@@ -148,7 +148,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 framework::SurfaceCopyFn SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);  // framework/directx_surface_copy.cpp
 std::uint32_t CLandscapeSurface_Create(framework::CLandscapeSurface* self, std::int32_t width, std::int32_t height, framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom);  // graphics/landscape_surface.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CLandscapeSurface* CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
 framework::SurfaceCopyFn CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
 
 namespace {
@@ -266,7 +265,7 @@ void CreateMainSurfaces(Setup& s) {
         self->back_surface->SetDirectDraw(self);
         DirectX_CPrimarySurface_Create(self->back_surface);
         void* const backMemory = New(kOffscreenBytes);
-        self->draw_surface = backMemory != nullptr ? static_cast<framework::COffscreenSurface*>(backMemory)->Construct() : nullptr;
+        self->draw_surface = backMemory != nullptr ? ::new (backMemory) framework::COffscreenSurface() : nullptr;
         if (self->draw_surface == nullptr) {
             OutOfMemory(texts::kLpBack, withCaps ? kLineBack : kLineBackNoCaps);
         }
@@ -441,7 +440,7 @@ void CreateMouseSurface(Setup& s) {
     void* const memory = New(kMouseBytes);
     self->mouse_surface =
         memory != nullptr
-            ? static_cast<gfx::CMouseSurface*>(memory)->Construct()
+            ? ::new (memory) gfx::CMouseSurface()
             : nullptr;
     if (self->mouse_surface == nullptr) {
         OutOfMemory(texts::kLpMouseSurface, kLineMouseSurface);
@@ -471,8 +470,7 @@ void CreateLandscapeSurface(Setup& s) {
     CDrawer* const self = s.self;
     void* const memory = New(kLandscapeBytes);
     self->surface_5f6cc = memory != nullptr
-                              ? CLandscapeSurface_Construct(
-                                    static_cast<framework::CLandscapeSurface*>(memory), self->graphics)
+                              ? ::new (memory) framework::CLandscapeSurface(self->graphics)
                               : nullptr;
     if (self->surface_5f6cc == nullptr) {
         OutOfMemory(texts::kLpLandscape, kLineLandscape);
@@ -576,7 +574,7 @@ void BuildSurfaces(Setup& s) {
     CLandscapeSurface_SetBlitFunction(
         self->surface_5f6cc, self->landscape_blit);
     void* const textMemory = New(kTextBytes);
-    self->text_surface = textMemory != nullptr ? static_cast<CTextSurface*>(textMemory)->Construct() : nullptr;
+    self->text_surface = textMemory != nullptr ? ::new (textMemory) CTextSurface() : nullptr;
     if (self->text_surface == nullptr) {
         OutOfMemory(texts::kLpTextSurface, kLineTextSurface);
     }

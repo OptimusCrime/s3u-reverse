@@ -182,7 +182,7 @@ void AddLine(Cleanups& c, LobbySession* session, const lobby::Group* group, cons
     }
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const chatMade =
-        chat->ConstructFull(group->GetId(), static_cast<std::uint32_t>(own), made, 0);
+        ::new (chat) lobby::ChatMessage(group->GetId(), static_cast<std::uint32_t>(own), made, 0);
     c.Push(&lobby::ChatMessage::Destroy, chat);
     session->AddChatMessage(chatMade);
     c.Pop();

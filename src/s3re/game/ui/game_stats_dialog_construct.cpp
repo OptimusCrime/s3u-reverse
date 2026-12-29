@@ -150,6 +150,10 @@ void AddPlayer(CGameStatsDialog* dialog, PlayerInfo& info, const Statistics& max
 
 }  // namespace
 
+// Purpose: Builds the statistics screen shown after a game: a title that
+// says whether the game was won, and a table with one row per player (row
+// number, colour, name and nine statistics as bars against the best
+// player's value).
 CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       graphics(graphicsData),
@@ -176,14 +180,6 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
 }
 
 
-// Purpose: Builds the statistics screen shown after a game: a title that
-// says whether the game was won, and a table with one row per player (row
-// number, colour, name and nine statistics as bars against the best
-// player's value).
-CGameStatsDialog* CGameStatsDialog::Construct(gfx::CGraphicsData* graphicsData) {
-    return ::new (static_cast<void*>(this)) CGameStatsDialog(graphicsData);
-}
-
-S3RE_METHOD(0x00491820, CGameStatsDialog::Construct);
+S3RE_METHOD(0x00491820, CGameStatsDialog::CGameStatsDialog);
 
 }  // namespace s3re::game

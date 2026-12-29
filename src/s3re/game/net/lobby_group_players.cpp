@@ -167,7 +167,7 @@ void HandlePlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game:
     Cleanups c;
     msvc6::ObjectBytes<lobby::Player> unused{};
     Guarded(c, [&] {
-        unused->Construct();
+        ::new (unused.get()) lobby::Player();
         c.Push(&lobby::Player::Destroy, unused.get());
         if (sender != session->server) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);

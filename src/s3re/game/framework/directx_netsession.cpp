@@ -153,6 +153,11 @@ void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }
 // DirectX::CConnectionShortcut
 // ---------------------------------------------------------------------------
 
+// Purpose: an empty connection record (no service provider, no data).
+// Purpose: copy constructor of a connection record (with its own copy of
+// the address data).
+// Purpose: the record of one DirectPlay connection as EnumConnections
+// reports it (service provider, address data, names, flags).
 framework::CConnectionShortcut::CConnectionShortcut() {
     std::memcpy(&serviceProvider, &g_guidNull, sizeof(Guid));
     connection = nullptr;
@@ -160,11 +165,6 @@ framework::CConnectionShortcut::CConnectionShortcut() {
     InitString(&shortName);
     InitString(&longName);
     flags = 0;
-}
-
-// Purpose: an empty connection record (no service provider, no data).
-const framework::CConnectionShortcut* framework::CConnectionShortcut::ConstructEmpty() {
-    return ::new (this) CConnectionShortcut();
 }
 
 // Purpose: destroys a connection record and frees it when asked.
@@ -193,15 +193,6 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
     CopyConnectionUnwindingNames(this, data, kLineConstructor);
 }
 
-// Purpose: the record of one DirectPlay connection as EnumConnections
-// reports it (service provider, address data, names, flags).
-void* framework::CConnectionShortcut::Construct(const Guid* provider, const void* data,
-                                                std::uint32_t size, const framework::DirectPlayName* name,
-                                                std::uint32_t flags) {
-    ::new (this) CConnectionShortcut(provider, data, size, name, flags);
-    return this;
-}
-
 framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& other) {
     serviceProvider = other.serviceProvider;
     connection = nullptr;
@@ -214,13 +205,6 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
     if (other.connection != nullptr) {
         CopyConnectionUnwindingNames(this, other.connection, kLineCopy);
     }
-}
-
-// Purpose: copy constructor of a connection record (with its own copy of
-// the address data).
-framework::CConnectionShortcut* framework::CConnectionShortcut::CopyConstruct(const CConnectionShortcut* other) {
-    ::new (this) CConnectionShortcut(*other);
-    return this;
 }
 
 framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
@@ -279,10 +263,10 @@ Guid* framework::CConnectionShortcut::GetServiceProvider() {
     return &serviceProvider;
 }
 
-S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::ConstructEmpty);
+S3RE_METHOD(0x005ba300, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba360, framework::CConnectionShortcut::ScalarDeletingDestructor);
-S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::Construct);
-S3RE_METHOD(0x005ba5f0, framework::CConnectionShortcut::CopyConstruct);
+S3RE_METHOD(0x005ba380, framework::CConnectionShortcut::CConnectionShortcut);
+S3RE_METHOD(0x005ba5f0, framework::CConnectionShortcut::CConnectionShortcut);
 S3RE_METHOD(0x005ba7b0, framework::CConnectionShortcut::Destroy);
 S3RE_METHOD(0x005ba970, framework::CConnectionShortcut::SameConnection);
 S3RE_METHOD(0x005ba9c0, framework::CConnectionShortcut::Assign);

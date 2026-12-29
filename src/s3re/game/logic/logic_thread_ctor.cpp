@@ -84,7 +84,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp
-framework::CTimer* Win32_CTimer_Construct(framework::CTimer* self, std::uint32_t resolution);  // framework/win32_timer.cpp
 void Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self);  // framework/win32_app_destructors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
@@ -103,9 +102,8 @@ void DestroyMessageLine(void* element) { msvc6::WString_Destroy(static_cast<msvc
 
 }  // namespace
 
-CLogicThread* CLogicThread_Construct(CLogicThread* self);
 
-S3RE_FUNCTION(0x0053c5e0, CLogicThread_Construct);
+S3RE_METHOD(0x0053c5e0, CLogicThread::CLogicThread);
 
 namespace {
 
@@ -133,7 +131,7 @@ void ConstructRest(CLogicThread* self) {
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {
         S3RE_TRY {
-            timer = Win32_CTimer_Construct(static_cast<framework::CTimer*>(block), 0);
+            timer = ::new (block) framework::CTimer(0);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 msvc6::GameOperatorDelete(block);
@@ -206,12 +204,6 @@ void ConstructParts(CLogicThread* self) {
 }
 
 }  // namespace
-
-// Purpose: Builds the logic thread object (the simulation's thread) with its
-// message lines, wait set and 64 ms timer, before the game starts it.
-CLogicThread* CLogicThread_Construct(CLogicThread* self) {
-    return ::new (self) CLogicThread;
-}
 
 // (the members are built and, when a later one throws, destroyed by
 // ConstructParts: the states 1..5 of the original's unwind map; state 0, the

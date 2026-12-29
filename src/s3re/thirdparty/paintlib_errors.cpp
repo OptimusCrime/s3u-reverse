@@ -38,7 +38,6 @@ std::int32_t HostCrt_Fclose(Msvc6File* file);                            // msvc
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, std::int32_t code, const char* text);  // paintlib2.cpp
 
 namespace {
 
@@ -69,7 +68,7 @@ void CPicDecoder_raiseError(std::int32_t code, const char* text) {
     msvc6::Sprintf(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
     msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-    CTextException_Construct(exception.get(), code, message);
+    ::new (exception.get()) CTextException(code, message);
     msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
 }
 

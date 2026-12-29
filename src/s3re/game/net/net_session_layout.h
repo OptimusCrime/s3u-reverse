@@ -73,7 +73,6 @@ struct NetSession : framework::CGameNetSession {
     void CloseJoining();
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
-    NetSession* Construct();
     framework::CLocalPlayer* CreateLocalPlayer(const msvc6::String* name, std::uint32_t clan, msvc6::String* text);
     void Destroy();
     watcom::VectorBase* GetUsableConnections(watcom::VectorBase* result);

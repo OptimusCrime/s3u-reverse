@@ -254,14 +254,10 @@ void framework::CLMGeneric::SetHeader(std::uint32_t header) {
     }
 }
 
-S3RE_METHOD(0x00601e80, framework::CLMGeneric::Construct);
+S3RE_METHOD(0x00601e80, framework::CLMGeneric::CLMGeneric);
 
 // Purpose: Constructor of a protocol message with the given message id and
 // an empty body (header only).
-s3re::game::framework::CLMGeneric* framework::CLMGeneric::Construct(std::uint32_t id) {
-    return ::new (this) CLMGeneric(id);
-}
-
 framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
     Lobby_CMemoryBlock_Construct(block.get());
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);

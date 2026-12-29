@@ -303,10 +303,6 @@ void* GameNew(std::uint32_t bytes) {
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
-s3re::game::framework::CLandscapeSurface* CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, s3re::game::gfx::CGraphicsData* graphics) {
-    return ::new (self) CLandscapeSurface(graphics);
-}
-
 framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData) {
     width = 0;
     height = 0;
@@ -333,6 +329,6 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
     }
 }
 
-S3RE_FUNCTION(0x0054bd30, CLandscapeSurface_Construct);
+S3RE_METHOD(0x0054bd30, framework::CLandscapeSurface::CLandscapeSurface);
 
 }  // namespace s3re::game

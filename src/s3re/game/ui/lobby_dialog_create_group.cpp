@@ -88,7 +88,7 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*/*unused*/) {
     ui::lobby::StartEmpty(&description);
     ui::lobby::StartEmpty(&password);
     msvc6::ObjectBytes<game::lobby::Group> group;
-    group->Construct();
+    ::new (group.get()) game::lobby::Group();
     // 0x44301f..0x443091: group = the manager's group 2, under the lock.
     WithSharedLock(shared, [&] {
         msvc6::ObjectBytes<game::lobby::Group> copy;
@@ -121,7 +121,7 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*/*unused*/) {
             msvc6::Crt_OperatorNew(sizeof(ui::WithElement<CCreateGroupDialog>));
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
-            dialog = static_cast<CCreateGroupDialog*>(block)->Construct(graphics, menu_thread);
+            dialog = ::new (block) CCreateGroupDialog(graphics, menu_thread);
         }
         if (dialog == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpDialog, texts::kLobbyDialogsFile,

@@ -348,7 +348,7 @@ std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
     is_savegame = 1;
     void* block = msvc6::GameOperatorNew(kMapFileSize);
     CMapFile* file =
-        block != nullptr ? static_cast<fileformats::CMapFile*>(block)->Construct(0) : nullptr;
+        block != nullptr ? ::new (block) fileformats::CMapFile(0) : nullptr;
     map_file = file;
     if (file == nullptr) {
         using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line);

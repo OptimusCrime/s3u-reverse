@@ -31,7 +31,6 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint8_t lobby;                  // +0x70
     std::uint8_t unk71[3];
 
-    CDrawThread* Construct();
     void FetchDrawData();
     std::uint32_t Setup(void* slot, framework::CEvent* producer, framework::CEvent* frameDone,
                         framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,

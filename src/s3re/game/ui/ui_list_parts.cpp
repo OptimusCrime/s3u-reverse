@@ -81,7 +81,7 @@ ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, con
     self->header = nullptr;
     const PixelRect rect{0, 0, kHeaderSize, kHeaderSize};
     self->header = NewObject<ui::CStaticText>(kStaticTextBytes, [&](ui::CStaticText* header) {
-        return header->Construct(&rect, text, kHeaderFont);
+        return ::new (header) ui::CStaticText(&rect, text, kHeaderFont);
     });
     if (self->header == nullptr) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
@@ -100,7 +100,7 @@ ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32
     self->cells = nullptr;
     const PixelRect rect{0, 0, 0, 0};
     self->cells = NewObject<ui::CScreenGroup>(kScreenGroupBytes,
-                                              [&](ui::CScreenGroup* cells) { return cells->Construct(&rect); });
+                                              [&](ui::CScreenGroup* cells) { return ::new (cells) ui::CScreenGroup(&rect); });
     if (self->cells == nullptr) {
         ThrowOutOfMemory(texts::kLpGroup.c_str(), kGroupLine);
     }

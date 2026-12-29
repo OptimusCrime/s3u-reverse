@@ -113,8 +113,6 @@ struct Player {
     SocketAddress* GetAddress();
     std::uint32_t GetUnk50();
 
-    Player* Construct();
-    Player* ConstructWithId(std::uint32_t id);
     void Destroy();
     msvc6::String* GetName(msvc6::String* result);
 
@@ -273,9 +271,6 @@ struct Group {
     void SetBlock84(const std::uint32_t* source);
     void SetPlayerCounts(std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
-    Group* Construct();
-    Group* ConstructFull(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name, const msvc6::String* text,
-                         std::uint32_t unk2c, const GroupRecord* entry, const void* data, std::uint32_t size);
     void Destroy();
     PlayerVector* GetPlayers();
 
@@ -317,9 +312,6 @@ struct ChatMessage {
     std::uint32_t GetMember4() const;
     std::uint32_t GetMember8() const;
 
-    ChatMessage* Construct();
-    ChatMessage* ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const msvc6::String* text,
-                               std::uint32_t unk1c);
     std::uint32_t Equal(const ChatMessage* other);
     std::uint32_t GetUnk1c();
 
@@ -358,10 +350,6 @@ struct PrivateChat {
     Group* GetGroup();
 
     PrivateChat* Assign(const PrivateChat* other);
-    PrivateChat* Construct();
-    PrivateChat* ConstructFrom(const Group* group, const Player* partner, SocketAddress* address,
-                               std::uint32_t flag175);
-    PrivateChat* ConstructWithId(std::uint32_t id);
     PrivateChat* Copy(const PrivateChat* other);
     std::uint32_t Equal(const PrivateChat* other);
     SocketAddress** GetAddress();
@@ -531,7 +519,6 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void AdjustConnectionTimeout(std::uint32_t timeout);
     std::uint32_t AnswerPrivateChat(const PrivateChat* key, std::uint32_t accept);
     void ClosePrivateChat(const PrivateChat* key);
-    LobbySession* Construct();
     std::uint32_t CreateGameGroup(const Group* parent, const msvc6::String* a2, const msvc6::String* a3,
                                   std::uint32_t flags, const msvc6::String* a5, std::uint32_t a6,
                                   const framework::Guid* guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10,

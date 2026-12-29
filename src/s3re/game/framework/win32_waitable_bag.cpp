@@ -90,7 +90,6 @@ namespace s3re::game {
 void NoOp();  // ai/ai_constant_slots.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);      // framework/win32_errors.cpp
-s3re::game::framework::CTimeout* Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, const msvc6::String* msg);  // framework/win32_throwers.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
 framework::CWin32Waitable* WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self,
@@ -145,7 +144,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
             copy.Tidy(1);
             text.Tidy(1);
             messageLive = true;
-            thrown = Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), &message);
+            thrown = ::new (block) framework::CTimeout(&message);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
     } S3RE_FINALLY {

@@ -106,7 +106,7 @@ template <typename Dialog, typename... Args>
 Dialog* ConstructDialog(void* memory, Args... args) {
     Dialog* dialog = nullptr;
     S3RE_TRY {
-        dialog = static_cast<Dialog*>(memory)->Construct(args...);
+        dialog = ::new (memory) Dialog(args...);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(memory);

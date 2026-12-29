@@ -216,10 +216,13 @@ constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 
 }  // namespace
 
+// Purpose: Builds a static control that shows an off-screen surface of its
+// own size (probably a map preview in the menus), cleared to colour 0 and
+// registered with the game drawer (so it is restored with the others).
 ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(place), surface(nullptr) {
     if (void* const block = msvc6::GameOperatorNew(kOffscreenSurfaceBytes); block != nullptr) {
         framework::COffscreenSurface* made = nullptr;
-        framework::UndoOnUnwind([&] { made = static_cast<framework::COffscreenSurface*>(block)->Construct(); },
+        framework::UndoOnUnwind([&] { made = ::new (block) framework::COffscreenSurface(); },
                                 [&] { msvc6::GameOperatorDelete(block); });
         surface = made;
     }
@@ -238,13 +241,6 @@ ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(plac
     const std::uint32_t size = kBltFxBytes;
     std::memcpy(fx, &size, 4);
     surface->DDBlt(0, 0, 0, ddraw::kBltColorFill, fx);
-}
-
-// Purpose: Builds a static control that shows an off-screen surface of its
-// own size (probably a map preview in the menus), cleared to colour 0 and
-// registered with the game drawer (so it is restored with the others).
-s3re::game::ui::CStaticSurface* ui::CStaticSurface::Construct(const PixelRect* rect) {
-    return ::new (this) ui::CStaticSurface(rect);
 }
 
 ui::CStaticSurface::~CStaticSurface() noexcept(false) {
@@ -295,6 +291,8 @@ s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, 
     return control;
 }
 
+// Purpose: Builds a multi-line text display with a scroll bar (the lobby
+// chat, mission texts), empty; word wrap unless flags bit 0 is set.
 ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
     : CGroupControl(*place),
       scroll_listener(nullptr),
@@ -324,12 +322,8 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
 }
 
 
-// Purpose: Builds a multi-line text display with a scroll bar (the lobby
-// chat, mission texts), empty; word wrap unless flags bit 0 is set.
-s3re::game::ui::CTextView* ui::CTextView::Construct(const PixelRect* rect, std::uint32_t flags) {
-    return ::new (static_cast<void*>(this)) ui::CTextView(rect, flags);
-}
-
+// Purpose: Builds a list box (selectable lines of text with a scroll bar),
+// empty; its line height is the list box font's.
 ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     : CGroupControl(place),
       listener(nullptr),
@@ -373,12 +367,8 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
 }
 
 
-// Purpose: Builds a list box (selectable lines of text with a scroll bar),
-// empty; its line height is the list box font's.
-s3re::game::ui::CListBox* ui::CListBox::Construct(PixelRect rect, std::uint32_t flags) {
-    return ::new (static_cast<void*>(this)) ui::CListBox(rect, flags);
-}
-
+// Purpose: Builds a drop-down list (a read-only field, an arrow button and
+// a list box that opens below the field), empty.
 CDropdown::CDropdown(const PixelRect* place)
     : CGroupControl(*place),
       listener(nullptr),
@@ -403,17 +393,11 @@ CDropdown::CDropdown(const PixelRect* place)
 }
 
 
-// Purpose: Builds a drop-down list (a read-only field, an arrow button and
-// a list box that opens below the field), empty.
-s3re::game::CDropdown* CDropdown::Construct(const PixelRect* rect) {
-    return ::new (static_cast<void*>(this)) CDropdown(rect);
-}
-
-S3RE_METHOD(0x0041dd60, ui::CStaticSurface::Construct);
+S3RE_METHOD(0x0041dd60, ui::CStaticSurface::CStaticSurface);
 S3RE_METHOD(0x0041dea0, ui::CStaticSurface::Destroy);
 S3RE_FUNCTION(0x00418820, CEditControl_Construct);
-S3RE_METHOD(0x00420510, ui::CTextView::Construct);
-S3RE_METHOD(0x0041ea20, ui::CListBox::Construct);
-S3RE_METHOD(0x00421c90, CDropdown::Construct);
+S3RE_METHOD(0x00420510, ui::CTextView::CTextView);
+S3RE_METHOD(0x0041ea20, ui::CListBox::CListBox);
+S3RE_METHOD(0x00421c90, CDropdown::CDropdown);
 
 }  // namespace s3re::game

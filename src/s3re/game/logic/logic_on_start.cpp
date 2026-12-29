@@ -247,7 +247,7 @@ ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::
         CGameData* world = self->world;
         const std::uint32_t first = world->flag15394b0 == 0 ? 1 : 0;
         computer = ConstructOrFree(block, [&] {
-            return static_cast<ai::ComputerPlayer*>(block)->Construct(world, self->toNet, i,
+            return ::new (block) ai::ComputerPlayer(world, self->toNet, i,
                                                                       static_cast<std::uint32_t>(first));
         });
     }
@@ -301,7 +301,7 @@ void CreateWorld(CLogicThread* self) {
     void* block = msvc6::GameOperatorNew(kGameDataBytes);
     CGameData* world = nullptr;
     if (block != nullptr) {
-        world = ConstructOrFree(block, [&] { return static_cast<CGameData*>(block)->Construct(); });
+        world = ConstructOrFree(block, [&] { return ::new (block) CGameData(); });
     }
     self->world = world;
     if (world == nullptr) {

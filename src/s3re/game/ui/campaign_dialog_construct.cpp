@@ -152,6 +152,10 @@ void AddCampaignMissions(const CCampaignDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the screen before a campaign mission: its briefing and a
+// second text, a picture of the campaign, start and back buttons; asks
+// for the mission's CD and plays the spoken briefing, and marks the
+// missions of the group up to this one as available (probably).
 CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
@@ -185,15 +189,6 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 }
 
 
-// Purpose: Builds the screen before a campaign mission: its briefing and a
-// second text, a picture of the campaign, start and back buttons; asks
-// for the mission's CD and plays the spoken briefing, and marks the
-// missions of the group up to this one as available (probably).
-s3re::game::CCampaignDialog* CCampaignDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, std::int32_t mission) {
-    return ::new (static_cast<void*>(this)) CCampaignDialog(graphicsData, drawThread, mission);
-}
-
-S3RE_METHOD(0x00478b90, CCampaignDialog::Construct);
+S3RE_METHOD(0x00478b90, CCampaignDialog::CCampaignDialog);
 
 }  // namespace s3re::game

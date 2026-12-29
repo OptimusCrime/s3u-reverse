@@ -376,7 +376,7 @@ void CMapSelectDialog::FillMapList() {
         constructed = 1;
         ::new (l.found.get()) watcom::WCValSortedVector<String>();
         constructed = 2;
-        l.mapFile->Construct(0u);
+        ::new (l.mapFile.get()) fileformats::CMapFile(0u);
         constructed = 3;
         ::new (l.times.get()) watcom::WCValOrderedVector<watcom::Long>();
         constructed = 4;

@@ -207,7 +207,7 @@ void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender)
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    key->ConstructWithId(Lobby_CLMResult_GetDword8(message));
+    ::new (key.get()) lobby::PrivateChat(Lobby_CLMResult_GetDword8(message));
     c.Push(&lobby::PrivateChat::Destroy, key.get());
     const std::uint32_t index =
         watcom::SortedVector_Index_5dfca0(ChatsOf(session), key.get());

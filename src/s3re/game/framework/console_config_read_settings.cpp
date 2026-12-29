@@ -415,7 +415,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 // cleared and marked to be stored again.
 void GameConfig_ReadSettings(GameConfig* self) {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+    ::new (key.get()) framework::CRegistryKey();
     S3RE_TRY {
         ReadAll(self, key.get());
     } S3RE_FINALLY {

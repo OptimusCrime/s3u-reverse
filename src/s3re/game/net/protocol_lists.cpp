@@ -57,7 +57,7 @@ namespace s3re::game {
 namespace s3re::watcom {
 template <>
 void ClassValue<game::framework::CLMMessageBlock>::Construct(game::framework::CLMMessageBlock* value) {
-    value->Construct(nullptr, 0);
+    ::new (value) game::framework::CLMMessageBlock(nullptr, 0);
 }
 template <>
 void ClassValue<game::framework::CLMMessageBlock>::CopyIntoNode(game::framework::CLMMessageBlock* to,

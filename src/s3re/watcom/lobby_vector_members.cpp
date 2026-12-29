@@ -294,7 +294,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value) {
 // The default result: a local CPrivateChat assigned to the result.
 void AssignDefaultChat(PrivateChat* result) {
     msvc6::ObjectBytes<PrivateChat> local;
-    local->Construct();
+    ::new (local.get()) game::lobby::PrivateChat();
     S3RE_TRY {
         result->Assign(local.get());
     } S3RE_FINALLY {

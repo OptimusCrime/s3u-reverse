@@ -133,7 +133,7 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 // The current shortcut = a default one (states 6 / 5).
 void ResetCurrentShortcut(MenuSharedData& shared) {
     msvc6::ObjectBytes<framework::CConnectionShortcut> local;
-    const auto* const made = local->ConstructEmpty();
+    const auto* const made = ::new (local.get()) framework::CConnectionShortcut();
     S3RE_TRY {
         shared.shortcut->Assign(made);
     } S3RE_FINALLY {

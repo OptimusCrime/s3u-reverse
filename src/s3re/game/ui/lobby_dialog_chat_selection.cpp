@@ -65,7 +65,7 @@ std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
 // The selected player's position in the vector (-1: not found).
 std::int32_t FindSelected(CLobbyDialog* self) {
     msvc6::ObjectBytes<Player> player;
-    player->ConstructWithId(self->selected);
+    ::new (player.get()) game::lobby::Player(self->selected);
     std::int32_t position = -1;
     S3RE_TRY {
         PlayerVector& players = ListOf(self->players);

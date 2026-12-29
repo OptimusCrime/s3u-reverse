@@ -485,7 +485,7 @@ std::uint32_t LobbyGroupVector_Find(VectorBase* self, const s3re::game::lobby::G
         return 1;
     }
     msvc6::ObjectBytes<Group> none;
-    none->Construct();
+    ::new (none.get()) game::lobby::Group();
     S3RE_TRY {
         AssignElement(out, none.get());
     } S3RE_FINALLY {

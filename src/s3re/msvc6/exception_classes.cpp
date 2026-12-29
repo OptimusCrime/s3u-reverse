@@ -108,9 +108,13 @@ void LengthError::Doraise() const {
     S3RE_UNREACHABLE();
 }
 
+// Purpose: Constructor of the error __RTtypeid throws for an object
+// without run-time type information.
 NonRttiObject::NonRttiObject(const char* text) : BadTypeid(text) {
 }
 
+// Purpose: Constructor of the error a failed dynamic_cast to a reference
+// throws (bad_cast).
 BadCast::BadCast(const char* const& text) : Exception(text) {
 }
 
@@ -122,8 +126,6 @@ LengthError* LengthError_Copy(LengthError* self, const LengthError* x);
 void LengthError_Destroy(LengthError* self);
 LengthError* LengthError_DeletingDestructor(LengthError* self, std::uint32_t flags);
 void LengthError_Doraise(LengthError* self);
-NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, const char* what);
-BadCast* BadCast_Construct(BadCast* self, const char* const* what);
 
 S3RE_FUNCTION(0x006215c3, Exception_FromText);
 S3RE_FUNCTION(0x00621600, Exception_Copy);
@@ -133,8 +135,8 @@ S3RE_FUNCTION(0x0061e62e, LengthError_Copy);
 S3RE_FUNCTION(0x0061e5b8, LengthError_Destroy);
 S3RE_FUNCTION(0x0061e612, LengthError_DeletingDestructor);
 S3RE_FUNCTION(0x0061e5f5, LengthError_Doraise);
-S3RE_FUNCTION(0x0061f8ba, NonRttiObject_Construct);
-S3RE_FUNCTION(0x0061fb07, BadCast_Construct);
+S3RE_METHOD(0x0061f8ba, NonRttiObject::NonRttiObject);
+S3RE_METHOD(0x0061fb07, BadCast::BadCast);
 
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).
@@ -181,18 +183,6 @@ LengthError* LengthError_DeletingDestructor(LengthError* self, std::uint32_t fla
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
 void LengthError_Doraise(LengthError* self) {
     self->LengthError::Doraise();
-}
-
-// Purpose: Constructor of the error __RTtypeid throws for an object
-// without run-time type information.
-NonRttiObject* NonRttiObject_Construct(NonRttiObject* self, const char* what) {
-    return ::new (self) NonRttiObject(what);
-}
-
-// Purpose: Constructor of the error a failed dynamic_cast to a reference
-// throws (bad_cast).
-BadCast* BadCast_Construct(BadCast* self, const char* const* what) {
-    return ::new (self) BadCast(*what);
 }
 
 }  // namespace s3re::msvc6

@@ -511,9 +511,9 @@ void CConsoleThread::RunPatches() {
     framework::MakeEmpty(&r.fileName);
     S3RE_TRY {
         r.lastIndex = kNoIndex;
-        r.patches->Construct();
+        ::new (r.patches.get()) framework::CRegistryKey();
         S3RE_TRY {
-            r.patch->Construct();
+            ::new (r.patch.get()) framework::CRegistryKey();
             S3RE_TRY {
                 RunWithStrings(&r);
             } S3RE_FINALLY {

@@ -144,7 +144,7 @@ Control* NewBlock(std::uint32_t size) {
 template <typename Control, typename... Arguments>
 ui::CScreenElement* MakeStatic(std::uint32_t size, std::uint32_t line, const Arguments&... arguments) {
     Control* const block = NewBlock<Control>(size);
-    ui::CScreenElement* const object = block == nullptr ? nullptr : block->Construct(arguments...);
+    ui::CScreenElement* const object = block == nullptr ? nullptr : ::new (static_cast<void*>(block)) Control(arguments...);
     if (object == nullptr) {
         ThrowOutOfMemory(texts::kLpCell.c_str(), line);
     }
@@ -193,7 +193,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
             String caption;
             MakeCaption(&caption);
             const std::uint32_t font = ColumnChecked(this, column).image;
-            text = ConstructGuarded(block, &caption, [&] { return block->Construct(&rect, &caption, font); });
+            text = ConstructGuarded(block, &caption, [&] { return ::new (block) ui::CStaticText(&rect, &caption, font); });
             DestroyCaption(&caption);
         }
         if (text == nullptr) {
@@ -238,7 +238,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         if (block != nullptr) {
             const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, nullptr,
-                                      [&] { return block->Construct(&rect, image, kNone, 0, 1, kNone); });
+                                      [&] { return ::new (block) ui::CImageButton(&rect, image, kNone, 0, 1, kNone); });
         }
         if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
@@ -254,7 +254,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
             MakeCaption(&caption);
             const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, &caption, [&] {
-                return block->ui::CTextButton::Construct(&rect, &caption, image, kTextButtonStyle);
+                return ::new (block) ui::CTextButton(&rect, &caption, image, kTextButtonStyle);
             });
             DestroyCaption(&caption);
         }
@@ -271,7 +271,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         auto* const block = NewBlock<CUpDown>(kUpDownBytes);
         CUpDown* const upDown =
             block == nullptr ? nullptr
-                             : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect, 0, 0); });
+                             : ConstructGuarded(block, nullptr, [&] { return ::new (block) CUpDown(&rect, 0, 0); });
         if (upDown == nullptr) {
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
@@ -285,7 +285,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     case kProgressColumn: {
         auto* const block = NewBlock<ui::CProgressBar>(kProgressBytes);
         ui::CProgressBar* const bar =
-            block == nullptr ? nullptr : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect); });
+            block == nullptr ? nullptr : ConstructGuarded(block, nullptr, [&] { return ::new (block) ui::CProgressBar(&rect); });
         cell = bar == nullptr ? nullptr : bar->Element();
         if (cell == nullptr) {
             ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);

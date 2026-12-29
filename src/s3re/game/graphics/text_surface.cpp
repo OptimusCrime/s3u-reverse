@@ -265,20 +265,16 @@ constexpr std::uint32_t kFontsLevels = 8;
 
 }  // namespace
 
-S3RE_METHOD(0x004a77c0, CTextSurface::Construct);
+S3RE_METHOD(0x004a77c0, CTextSurface::CTextSurface);
 
+// Purpose: constructor of the text surface (no bitmap yet, an empty font
+// dictionary).
 CTextSurface::CTextSurface() {
     ::new (fonts.get()) FontDict(kFontsProbability, kFontsLevels);
     bitmap = nullptr;
     bits = nullptr;
     pitch = 0;
     busy = 0;
-}
-
-// Purpose: constructor of the text surface (no bitmap yet, an empty font
-// dictionary).
-s3re::game::CTextSurface* CTextSurface::Construct() {
-    return ::new (this) CTextSurface();
 }
 
 S3RE_METHOD(0x004a7860, CTextSurface::Destroy);

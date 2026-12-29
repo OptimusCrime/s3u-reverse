@@ -141,22 +141,14 @@ Fn Proc(void* module, const GameText& name) {
 
 }  // namespace
 
-CTimer* Win32_CTimer_Construct(CTimer* self, std::uint32_t resolution);
 std::uint32_t Win32_CTimer_Start(CTimer* self, const std::int64_t* due, std::uint32_t period,
                                  std::uint32_t resume);
 std::uint32_t Win32_CTimer_Stop(CTimer* self);
 
-S3RE_FUNCTION(0x0060cc70, Win32_CTimer_Construct);
+S3RE_METHOD(0x0060cc70, framework::CTimer::CTimer);
 S3RE_FUNCTION(0x0060d0a0, Win32_CTimer_Start);
 S3RE_FUNCTION(0x0060d3e0, Win32_CTimer_Stop);
 S3RE_METHOD(0x0060d740, framework::CMessageQueue::ProcessMessage);
-
-// Purpose: builds a timer the game's threads wait on (the logic, drawing
-// and network threads each have one): a waitable timer where Windows has
-// them, else a multimedia timer that sets an event.
-CTimer* Win32_CTimer_Construct(CTimer* self, std::uint32_t resolution) {
-    return ::new (self) CTimer(resolution);
-}
 
 namespace {
 

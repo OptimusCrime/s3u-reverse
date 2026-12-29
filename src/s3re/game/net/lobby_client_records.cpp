@@ -186,12 +186,7 @@ void lobby::Group::SetBlock84(const std::uint32_t* source) {
 // CChatMessage
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::Construct);
-
-// Purpose: constructor of an empty chat message.
-s3re::game::lobby::ChatMessage* lobby::ChatMessage::Construct() {
-    return ::new (this) ChatMessage();
-}
+S3RE_METHOD(0x005dc1e0, lobby::ChatMessage::ChatMessage);
 
 S3RE_METHOD(0x005dc4d0, lobby::ChatMessage::GetUnk1c);
 

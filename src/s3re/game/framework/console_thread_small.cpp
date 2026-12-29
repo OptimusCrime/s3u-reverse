@@ -184,20 +184,14 @@ void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* se
                                    std::uint32_t gameCounter);  // net/net_thread_base.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                                // framework/win32_errors.cpp
-s3re::game::menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, s3re::game::MessageQueue* eventQueue,
-                                                   s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
-                                                   std::uint32_t menuState);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self,
                                          s3re::game::framework::CGameThread* thread);            // framework/directx_game_app.cpp
 std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);  // framework/directx_game_app.cpp
-MessageQueue* CEventQueue_Construct(MessageQueue* self,
-                                    std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self);          // framework/win32_app_members.cpp
 void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
 s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self);  // net/net_bounce_thread.cpp
-CLogicThread* CLogicThread_Construct(CLogicThread* self);  // logic/logic_thread_ctor.cpp
 void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self);  // framework/directx_game_app.cpp
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
                                                  void* exception);  // framework/win32_unhandled.cpp
@@ -422,15 +416,14 @@ void CConsoleThread::EnterMenus(std::uint32_t flag) {
         ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
     }
     menu_draw_thread = NewConstructed<menus::CDrawThread>(kMenuDrawBytes, [&](menus::CDrawThread* block) {
-        return MenusDrawThread_Construct(
-            block, console_queue, direct_draw, menu_shared, flag, value_bc);
+        return ::new (block) menus::CDrawThread(console_queue, direct_draw, menu_shared, flag, value_bc);
     });
     if (menu_draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
     }
     if (network_b2 != 0) {
         menu_net = NewConstructed<menus::CNetThread>(kMenuNetBytes, [&](menus::CNetThread* block) {
-            return block->Construct(net_session, menu_shared, flag);
+            return ::new (block) menus::CNetThread(net_session, menu_shared, flag);
         });
         if (menu_net == nullptr) {
             ThrowOutOfMemory(texts::kLpMenuNetThread, kMenuNetLine);
@@ -486,7 +479,7 @@ void CConsoleThread::EnterGame() {
     steps_b4 = 1;
     ++step_key_b8;
     const auto makeQueue = [](MessageQueue* block) {
-        return CEventQueue_Construct(block, kQueueSize);
+        return ::new (block) MessageQueue(kQueueSize);
     };
     object4c = NewObject<MessageQueue>(kQueueBytes, makeQueue);
     MessageQueue* const fromQueueBlock = framework::AllocateObject<MessageQueue>(kQueueBytes);
@@ -514,7 +507,7 @@ void CConsoleThread::EnterGame() {
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
         netThread = NewObject<net::NetThread>(kNetThreadBytes, [](net::NetThread* block) {
-            return block->Construct();
+            return ::new (block) net::NetThread;
         });
     } else {
         netThread = NewObject<net::BounceThread>(kBounceThreadBytes, [](net::BounceThread* block) {
@@ -529,7 +522,7 @@ void CConsoleThread::EnterGame() {
                                   object50, step_key_b8);
     StartAndAdd(this, net_thread);
     draw_thread =
-        NewObject<gfx::CDrawThread>(kDrawThreadBytes, [](gfx::CDrawThread* block) { return block->Construct(); });
+        NewObject<gfx::CDrawThread>(kDrawThreadBytes, [](gfx::CDrawThread* block) { return ::new (block) gfx::CDrawThread; });
     if (draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
@@ -540,7 +533,7 @@ void CConsoleThread::EnterGame() {
                        step_key_b8, static_cast<std::uint32_t>(lobby ? 1 : 0));
     DirectX_CGameAppDraw_Initialize(this);
     logic_90 = NewObject<CLogicThread>(kLogicThreadBytes, [](CLogicThread* block) {
-        return CLogicThread_Construct(block);
+        return ::new (block) CLogicThread;
     });
     if (logic_90 == nullptr) {
         ThrowOutOfMemory(texts::kLpLogicThread, kLogicThreadLine);

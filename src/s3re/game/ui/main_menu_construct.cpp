@@ -139,6 +139,10 @@ void SetGraphics(CMainMenu* menu, std::uint32_t file) {
 
 }  // namespace
 
+// Purpose: Builds the game's main menu: the column of menu buttons
+// (tutorial, campaigns, single player, LAN, options, help, credits, quit and
+// others; the Amazon add-on or another graphics set re-skins them), the
+// handlers behind them and the version text.
 CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
       draw_thread(drawThread),
@@ -239,15 +243,6 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
 }
 
 
-// Purpose: Builds the game's main menu: the column of menu buttons
-// (tutorial, campaigns, single player, LAN, options, help, credits, quit and
-// others; the Amazon add-on or another graphics set re-skins them), the
-// handlers behind them and the version text.
-s3re::game::CMainMenu* CMainMenu::Construct(gfx::CGraphicsData* graphicsData,
-                                              menus::CDrawThread* drawThread) {
-    return ::new (static_cast<void*>(this)) CMainMenu(graphicsData, drawThread);
-}
-
-S3RE_METHOD(0x00474010, CMainMenu::Construct);
+S3RE_METHOD(0x00474010, CMainMenu::CMainMenu);
 
 }  // namespace s3re::game

@@ -22,6 +22,7 @@
 // temporaries' allocator bytes are uninitialized frame bytes in the
 // original, 0 in ours; the message's constructor only reads the texts.
 
+#include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -48,7 +49,6 @@ struct GroupRecord;
 }  // namespace s3re::game::lobby
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b, const s3re::msvc6::String* text1, const s3re::msvc6::String* text2, const s3re::msvc6::String* text3, std::uint32_t flags, std::uint32_t d, const s3re::game::lobby::GroupRecord* group);  // 0x5e2d60
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -114,8 +114,7 @@ void lobby::LobbySession::CreateGroup(const s3re::game::lobby::Group* group,
         c.Push(&DestroyStringMember14_455170, &info);
         const std::uint32_t parentId = parent->GetId();
         const std::uint32_t groupId = group->GetId();
-        framework::CLMGeneric* const made = Lobby_CLMAddGroupToGroup_Construct(
-            message.get(), groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
+        framework::CLMGeneric* const made = ::new (message.get()) lobby::CLMAddGroupToGroup(groupId, parentId, &third, &second, &first, 0, 0, madeInfo);
         c.Push(MessageUnwind(), message.get());
         connection->SendProtocolMessage(server, made, 0);
         c.Pop();

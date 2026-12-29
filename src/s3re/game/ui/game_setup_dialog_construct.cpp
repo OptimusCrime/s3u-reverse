@@ -226,6 +226,10 @@ void AddMultiplayerControls(CGameSetupDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the multiplayer "game setup" dialog the host fills in:
+// game name, map choice, goods, timeout, team setup, team counts, the
+// game type and Amazons buttons and the team list, then applies
+// the default team setup and updates the controls.
 CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    MenuSharedData* sharedData, std::uint32_t singlePlayer)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
@@ -327,16 +331,6 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
 }
 
 
-// Purpose: Builds the multiplayer "game setup" dialog the host fills in:
-// game name, map choice, goods, timeout, team setup, team counts, the
-// game type and Amazons buttons and the team list, then applies
-// the default team setup and updates the controls.
-CGameSetupDialog* CGameSetupDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                              menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                              std::uint32_t singlePlayer) {
-    return ::new (static_cast<void*>(this)) CGameSetupDialog(graphicsData, drawThread, sharedData, singlePlayer);
-}
-
-S3RE_METHOD(0x00484410, CGameSetupDialog::Construct);
+S3RE_METHOD(0x00484410, CGameSetupDialog::CGameSetupDialog);
 
 }  // namespace s3re::game

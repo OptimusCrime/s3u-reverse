@@ -27,6 +27,7 @@
 // literal through two temporaries) and destroyed by erase + _Tidy(true).
 // Not mirrored: the unwinding (funcinfo of 0x636d9b).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
@@ -49,7 +50,6 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data, std::uint32_t size);  // 0x450560
 s3re::msvc6::String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, s3re::msvc6::String* result);  // 0x450590
 }  // namespace s3re::game
 namespace s3re::game::framework {
@@ -136,7 +136,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
         Group* const dataOf = Game(games, k);
         const std::uint32_t size = CGroup_GetUserDataSize(sizeOf);
         const void* const data = CGroup_GetUserData(dataOf);
-        CLMGameDescription_ConstructFromData(description.get(), data, size);
+        ::new (description.get()) game::lobby::CLMGameDescription(data, size);
     }
     list->AddLine(gl::kNoLine, 0);
     char buffer[1024];

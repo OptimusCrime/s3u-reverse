@@ -58,7 +58,7 @@ void ShowBox(CLobbyDialog* self, const char* text, TextTemp temp, Dword kind) {
 
 bool IsOwnPlayer(const Player& own, Dword selected) {
     msvc6::ObjectBytes<Player> player;
-    player->ConstructWithId(selected);
+    ::new (player.get()) game::lobby::Player(selected);
     const bool same = own.IsSame(player.get());
     player->Destroy();
     return same;
@@ -67,7 +67,7 @@ bool IsOwnPlayer(const Player& own, Dword selected) {
 void StartChat(CLobbyDialog* self) {
     WithSharedLock(self->shared, [&] {
         msvc6::ObjectBytes<Player> player;
-        player->ConstructWithId(self->selected);
+        ::new (player.get()) game::lobby::Player(self->selected);
         msvc6::ObjectBytes<Group> group;
         const Group* const got = self->shared->lobby_manager->GetStateGroup(group.get(), 0);
         self->shared->lobby_client->OpenPrivateChat(got, player.get(), 0);
@@ -86,7 +86,7 @@ S3RE_METHOD(0x00444f50, CLobbyDialog::OnPrivateChatButton);
 // else first.
 void CLobbyDialog::OnPrivateChatButton(ui::CScreenElement*) {
     msvc6::ObjectBytes<Player> own;
-    own->Construct();
+    ::new (own.get()) game::lobby::Player();
     WithSharedLock(shared, [&] {
         msvc6::ObjectBytes<Player> mine;
         own->Assign(shared->lobby_client->GetOwnPlayer(mine.get()));

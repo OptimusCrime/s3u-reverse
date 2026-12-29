@@ -30,7 +30,6 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
 
     SocketAddress* AddSender(const SocketAddress* address);
     std::int32_t Close();
-    void* Construct();
     void Destroy();
     std::uint32_t IsReadable();
     std::uint32_t Open(std::uint32_t port);

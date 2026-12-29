@@ -56,6 +56,7 @@
 // 0x5dc7a0, the virtual destructor (slot 0, 0) of the last one, length
 // and filled - 1), otherwise i + 1. The section left; EAX: Leave's.
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/virtuals.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
@@ -83,14 +84,7 @@ void JmpThunk_434680();                                             // msvc6/thu
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
-                                                 const ::s3re::msvc6::String* text,
-                                                 std::uint32_t d);  // game/net/lobby_messages.cpp
 void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMResult_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a,
-                                           std::uint32_t b);             // game/net/lobby_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMRemovePlayerFromGroup_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a,
-                                                          std::uint32_t b);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyPrivateChatVector_BareResize(::s3re::watcom::VectorBase* self,
@@ -115,7 +109,7 @@ constexpr std::uint32_t kFindModeIndex = 1;
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
     msvc6::ObjectBytes<lobby::PrivateChat> local;
-    local->Construct();
+    ::new (local.get()) lobby::PrivateChat();
     S3RE_TRY {
         (chat)->Assign(local.get());
     } S3RE_FINALLY {
@@ -151,7 +145,7 @@ S3RE_METHOD(0x005ca100, lobby::LobbySession::ClosePrivateChat);
 // server through the protocol).
 void lobby::LobbySession::ClosePrivateChat(const s3re::game::lobby::PrivateChat* key) {
     msvc6::ObjectBytes<lobby::PrivateChat> chat;
-    chat->Construct();
+    ::new (chat.get()) lobby::PrivateChat();
     S3RE_TRY {
         CloseUnderSection(this, key, chat.get());
     } S3RE_FINALLY {
@@ -167,8 +161,7 @@ namespace {
 // The lobby message to the server, sent to the chat's id.
 void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = Lobby_CLMChatMessage2_Construct(
-        message.get(), kChatMessage2First,
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMChatMessage2(kChatMessage2First,
         session->ownPlayer->GetId(),
         text, kChatMessage2Last);
     S3RE_TRY {
@@ -186,7 +179,7 @@ void AddOwnCopy(LobbySession* session, lobby::PrivateChat* chat, const msvc6::St
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t partner = (chat)->GetPartner()->GetId();
     msvc6::ObjectBytes<lobby::ChatMessage> message;
-    lobby::ChatMessage* const built = message->ConstructFull(partner, own, text, kPrivateMessage);
+    lobby::ChatMessage* const built = ::new (message.get()) lobby::ChatMessage(partner, own, text, kPrivateMessage);
     S3RE_TRY {
         session->AddChatMessage(built);
     } S3RE_FINALLY {
@@ -218,7 +211,7 @@ void lobby::LobbySession::SendPrivateChatMessage(const s3re::game::lobby::Privat
                                                                          const msvc6::String* text) {
     auto* const session = this;
     msvc6::ObjectBytes<lobby::PrivateChat> chat;
-    chat->Construct();
+    ::new (chat.get()) lobby::PrivateChat();
     S3RE_TRY {
         if ((session->IsConnectionLost() & 0xFF) == 0) {
             SendUnderSection(session, key, text, chat.get());
@@ -269,8 +262,7 @@ lobby::PrivateChat* ChatAt(const lobby::PrivateChatVector* chats, std::int32_t i
 template <typename Pick>
 void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = Lobby_CLMResult_Construct(
-        message.get(), code,
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMResult(code,
         session->ownPlayer->GetId());
     S3RE_TRY {
         lobby::PrivateChat* const chat = pick();
@@ -345,7 +337,7 @@ void LeaveUnderSection(LobbySession* session, const lobby::Group* group) {
         const std::uint32_t own = session->ownPlayer->GetId();
         const std::uint32_t groupId = group->GetId();
         msvc6::ObjectBytes<framework::CLMGeneric> message;
-        framework::CLMGeneric* const built = Lobby_CLMRemovePlayerFromGroup_Construct(message.get(), groupId, own);
+        framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMRemovePlayerFromGroup(groupId, own);
         S3RE_TRY {
             session->connection->SendProtocolMessage(session->server, built, kSendLast);
         } S3RE_FINALLY {

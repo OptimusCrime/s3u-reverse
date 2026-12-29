@@ -51,6 +51,7 @@
 // WCIsvSListBase::find (0x0060b4e0): (index) EAX = the first dword of
 //   base_bfind(index) (0x60b4b0), or 0 when that is null.
 
+#include "game/net/lobby_message_classes.h"
 #include "watcom/isv_slist.h"
 #include "game/net/protocol_layout.h"
 #include "game/framework/virtuals.h"
@@ -74,10 +75,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMAdjustConnectionTimeout_Construct(
-    s3re::game::framework::CLMGeneric* self, std::uint32_t value);                           // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(
-    s3re::game::framework::CLMGeneric* self, std::uint32_t value);                           // game/net/protocol_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct IsvSList;
@@ -166,14 +163,9 @@ std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self, std::uint32_
 
 // --- CLMGeneric ---------------------------------------------------------------
 
-S3RE_METHOD(0x006045a0, framework::CLMGeneric::CopyConstruct);
+S3RE_METHOD(0x006045a0, framework::CLMGeneric::CLMGeneric);
 
 // Purpose: Copy constructor of a protocol message.
-s3re::game::framework::CLMGeneric* framework::CLMGeneric::CopyConstruct(const s3re::game::framework::CLMGeneric* other) {
-    ::new (this) CLMGeneric(*other);
-    return this;
-}
-
 framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) {
     block->Copy(other.block.get());
 }
@@ -258,7 +250,7 @@ S3RE_METHOD(0x00606580, lobby_protocol::PlayerProtocol::AdjustConnectionTimeout)
 void lobby_protocol::PlayerProtocol::AdjustConnectionTimeout(std::uint32_t value) {
     timeout = value;
     msvc6::ObjectBytes<CLMGeneric> message;
-    Lobby_CLMAdjustConnectionTimeout_Construct(message.get(), value);
+    ::new (message.get()) lobby::CLMAdjustConnectionTimeout(value);
     Send(message.get());
     message->Destroy();
 }

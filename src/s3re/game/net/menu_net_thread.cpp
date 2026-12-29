@@ -104,8 +104,6 @@ namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t WCIsvList_Insert(s3re::watcom::IsvSList* self,
                                s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
-::s3re::game::framework::CTimer* Win32_CTimer_Construct(
-    ::s3re::game::framework::CTimer* self, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 s3re::game::framework::CWin32Waitable* Menu_RemoveWaitable(s3re::watcom::IsvSList* self,
@@ -142,11 +140,6 @@ std::uint32_t Now() {
 
 // Purpose: Constructs the menu's network thread (session, shared menu data,
 // and whether it starts by refreshing the connection list, probably).
-s3re::game::menus::CNetThread* menus::CNetThread::Construct(s3re::game::net::NetSession* session,
-                                                  s3re::game::MenuSharedData* shared, std::uint32_t flag) {
-    return ::new (this) menus::CNetThread(session, shared, flag);
-}
-
 menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_, std::uint32_t fromSession) {
     const auto flagByte = static_cast<std::uint8_t>(fromSession);
     session = session_;
@@ -165,7 +158,7 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     poll_time = Now();
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
-        block != nullptr ? Win32_CTimer_Construct(block, 0) : nullptr;
+        block != nullptr ? ::new (block) framework::CTimer(0) : nullptr;
     this->timer = timer;
     if (timer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpTimer, texts::kMenuNetThreadFile,
@@ -247,7 +240,7 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
 
 // The destructor under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.
-S3RE_METHOD(0x0045eee0, menus::CNetThread::Construct);
+S3RE_METHOD(0x0045eee0, menus::CNetThread::CNetThread);
 S3RE_METHOD(0x004625e0, menus::CNetThread::PollSession);
 S3RE_METHOD(0x0045ffd0, framework::CRunningSession::CopyConstruct);
 

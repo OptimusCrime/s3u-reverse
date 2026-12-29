@@ -31,6 +31,7 @@
 // then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
 // player SendSetup's.
 
+#include "game/net/lobby_message_classes.h"
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -58,8 +59,6 @@ namespace s3re::game {
 // net/lobby_socket_address.cpp
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
-framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
-                                                         std::uint32_t size);
 std::uint32_t CLMPlayerdata_IsFlagSet(s3re::game::framework::CLMGeneric* self);
 msvc6::String* CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, msvc6::String* result);
 std::uint32_t CLMPlayerdata_Value4(s3re::game::framework::CLMGeneric* self);
@@ -123,7 +122,7 @@ void ReadInto(DirkPlayer* setup) {
         return;
     }
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    CLMPlayerdata_ConstructFromData(message.get(), data, size);
+    ::new (message.get()) lobby::CLMPlayerdata(data, size);
     CopyFields(setup, message.get());
     message->Destroy();
 }

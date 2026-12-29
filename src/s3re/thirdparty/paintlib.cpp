@@ -89,24 +89,22 @@ char* CopyString(const char* text) {
 
 }  // namespace
 
-CPicDecoder* CPicDecoder_Construct(CPicDecoder* self);
 std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp);
 std::uint32_t CBmp_Create(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height,
                           std::uint32_t bpp, std::uint32_t alpha);
 void CBmp_initLocals(s3re::thirdparty::CBmp* self, std::int32_t width, std::int32_t height, std::uint32_t bpp,
                      std::uint32_t alpha);
-s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(s3re::thirdparty::CAnyBmp* self);
 void CAnyBmp_Destroy(s3re::thirdparty::CAnyBmp* self);
 void CTextException_Destroy(s3re::thirdparty::CTextException* self);
 std::uint8_t* CDataSource_Attach(s3re::thirdparty::CDataSource* self, const char* name, std::uint8_t* data,
                                  std::uint32_t size);
 std::uint32_t CDataSource_Close(s3re::thirdparty::CDataSource* self);
 
-S3RE_FUNCTION(0x005a4980, CPicDecoder_Construct);
+S3RE_METHOD(0x005a4980, CPicDecoder::CPicDecoder);
 S3RE_FUNCTION(0x005a4cc0, CPicDecoder_CalcDestBPP);
 S3RE_FUNCTION(0x005a4d20, CBmp_Create);
 S3RE_FUNCTION(0x005a4d50, CBmp_initLocals);
-S3RE_FUNCTION(0x005a4350, CAnyBmp_Construct);
+S3RE_METHOD(0x005a4350, CAnyBmp::CAnyBmp);
 S3RE_FUNCTION(0x005a43e0, CAnyBmp_Destroy);
 S3RE_FUNCTION(0x005a4330, CTextException_Destroy);
 S3RE_FUNCTION(0x005b04a0, CDataSource_Attach);
@@ -120,11 +118,6 @@ S3RE_FUNCTION(0x005b0500, CDataSource_Close);
 // runs it).
 CPicDecoder::CPicDecoder() {
     busy = 0;
-}
-
-// The hooked constructor.
-CPicDecoder* CPicDecoder_Construct(CPicDecoder* self) {
-    return ::new (self) CPicDecoder();
 }
 
 // Purpose: The decoder's destructor: frees PaintLib's trace file name.
@@ -216,11 +209,6 @@ CAnyBmp::CAnyBmp() {
     bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
     palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
     CBmp_initLocals(this, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
-}
-
-// The hooked constructor (the lobby's banner calls it).
-s3re::thirdparty::CAnyBmp* CAnyBmp_Construct(CAnyBmp* self) {
-    return ::new (self) CAnyBmp();
 }
 
 // Purpose: Frees an in-memory bitmap's pixels, palette and row pointers.

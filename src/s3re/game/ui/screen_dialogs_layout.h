@@ -58,7 +58,6 @@ struct CMainMenu : ui::CDialog {
     ui::CDefaultFunctor<CMainMenu> quit_functor;  // 0x0950
 
     std::uint32_t CheckSerialNumber();
-    CMainMenu* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);
 
     void OnCampaignButton(ui::CScreenElement* sender);
     std::uint32_t OnCredits(ui::CScreenElement* arg1);
@@ -122,7 +121,6 @@ struct CNationSelectDialog : ui::CDialog {
     ui::CStaticText caption2;  // 0x0b28 mode 2
     CButton close_button;  // 0x0b6c the whole screen
 
-    CNationSelectDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t mode);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -163,7 +161,6 @@ struct CCampaignDialog : ui::CDialog {
     std::uint8_t unk0acc[0x4];
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
-    CCampaignDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t mission);
 
     std::uint32_t OnStartMission(ui::CScreenElement* sender);
 
@@ -193,8 +190,6 @@ struct CBriefingDialog : ui::CDialog {
     ui::CTextButton back_button;  // 0x0a08
     std::uint8_t unk0a9c[0x4];
 
-    CBriefingDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                               const msvc6::String* text, const msvc6::String* title);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -215,7 +210,6 @@ struct CGameStatsDialog : ui::CDialog {
     CButton close_button;  // 0x06c4 the whole screen
     std::uint8_t unk0734[0x4];
 
-    CGameStatsDialog* Construct(gfx::CGraphicsData* graphicsData);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -232,8 +226,6 @@ struct CCampaignEndDialog : ui::CDialog {
     ui::CStaticImage picture;  // 0x00c0
     CButton close_button;  // 0x00e4 the whole screen
 
-    CCampaignEndDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                  std::int32_t picture);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -250,7 +242,6 @@ struct CCreditsDialog : ui::CDialog {
     credits::CreditsView view;  // 0x00c0
     CButton close_button;  // 0x0134 the whole screen
 
-    CCreditsDialog* Construct(gfx::CGraphicsData* graphics);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -271,8 +262,6 @@ struct CMessageBox : ui::CDialog {
     std::uint8_t unk00d4[0x4];
     ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 
-    CMessageBox* Construct(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* text,
-                           std::uint32_t flags);
 
     void OnOk(ui::CScreenElement* arg1);
 

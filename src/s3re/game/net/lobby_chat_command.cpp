@@ -34,6 +34,7 @@
 // string(const char*, n) (0x401a10) and plain destructors.
 // Unwinding (EH map 0x683a00, 140 states) with Cleanups.
 
+#include "game/net/lobby_message_classes.h"
 #include "common/word_size.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/framework_layout.h"
@@ -59,7 +60,6 @@
 // Our replacements called here.
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMChatCommand_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, const s3re::msvc6::String* text, std::uint32_t c);  // 0x5e2c80
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -69,9 +69,6 @@ struct String;
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
-                                                 const ::s3re::msvc6::String* text,
-                                                 std::uint32_t d);           // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
@@ -217,7 +214,7 @@ void Command::FindLocalGroup() {
         }
     }
     lobby::Group* const empty = frame_->emptyGroup.get();
-    empty->Construct();
+    ::new (empty) lobby::Group();
     c_.Push(&lobby::Group::Destroy, empty);
     local->Assign(empty);
     c_.Pop();
@@ -251,7 +248,7 @@ void Command::AddLine(const msvc6::String* line) {
     lobby::ChatMessage* const chat = frame_->chat.get();
     const std::uint32_t own = session_->ownPlayer->GetId();
     lobby::ChatMessage* const made =
-        chat->ConstructFull(group_->GetId(), own, line, 0);
+        ::new (chat) lobby::ChatMessage(group_->GetId(), own, line, 0);
     c_.Push(&lobby::ChatMessage::Destroy, chat);
     session_->AddChatMessage(made);
     c_.Pop();
@@ -340,8 +337,7 @@ bool Command::IsPlayer(const Whisper& w, std::uint32_t i, msvc6::String* upperNa
 void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     framework::CLMGeneric* const message = frame_->lobbyMessage.get();
     const std::uint32_t own = session_->ownPlayer->GetId();
-    framework::CLMGeneric* const made = Lobby_CLMChatMessage2_Construct(message,
-                                                            LocalGroup()->GetId(),
+    framework::CLMGeneric* const made = ::new (message) lobby::CLMChatMessage2(LocalGroup()->GetId(),
                                                             own, Message(), kWhisperFlag);
     c_.Push(MessageUnwind(), message);
     lobby::SocketAddress* const address = PlayerAt(i)->GetAddress();
@@ -443,8 +439,7 @@ void Command::RunWhisper(const Whisper& w) {
 
 void Command::SendCommand() {
     framework::CLMGeneric* const message = frame_->lobbyMessage.get();
-    framework::CLMGeneric* const made = Lobby_CLMChatCommand_Construct(message,
-                                                           group_->GetId(), text_, 0);
+    framework::CLMGeneric* const made = ::new (message) lobby::CLMChatCommand(group_->GetId(), text_, 0);
     c_.Push(MessageUnwind(), message);
     session_->connection->SendProtocolMessage(session_->server, made, kSendServer);
     c_.Pop();
@@ -489,7 +484,7 @@ std::uint32_t lobby::LobbySession::RunChatCommand(const lobby::Group* group,
     Guarded(c, [&] {
         lock->Lock(session->lock);
         c.Push(&framework::CLock::Unlock, lock);
-        local->Construct();
+        ::new (local) lobby::Group();
         c.Push(&lobby::Group::Destroy, local);
         name->Default();
         c.Push(&msvc6::String::Destroy, name);

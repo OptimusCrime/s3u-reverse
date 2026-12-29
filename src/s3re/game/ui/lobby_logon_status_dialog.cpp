@@ -81,18 +81,21 @@ std::uint32_t Now() { return Milliseconds(); }
 
 }  // namespace
 
+// Purpose: Builds the dialog shown while the game logs on to the internet
+// lobby (a status text and Cancel) and starts the connection with the
+// player's name.
 CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                        MenuSharedData* sharedData, const msvc6::String* nameText,
-                                       const msvc6::String* passwordText, std::uint8_t newPlayer,
-                                       std::uint8_t rememberLogin)
+                                       const msvc6::String* passwordText, std::uint32_t newPlayer,
+                                       std::uint32_t rememberLogin)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
       state(kStateStart),
       state_time(Now()),
-      new_player(newPlayer),
-      remember(rememberLogin),
+      new_player(static_cast<std::uint8_t>(newPlayer)),
+      remember(static_cast<std::uint8_t>(rememberLogin)),
       name(nameText),
       password(passwordText),
       status_text(Place{Scaled(55, 45, 145, 75)}, kStatusText, kTextFlags),
@@ -123,14 +126,6 @@ using namespace ui;
 using msvc6::String;
 
 
-// Purpose: Builds the dialog shown while the game logs on to the internet
-// lobby (a status text and Cancel) and starts the connection with the
-// player's name.
-s3re::game::CLogonStatusDialog* CLogonStatusDialog::Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
-    const String* password, std::uint32_t newPlayer, std::uint32_t remember) {
-    return ::new (static_cast<void*>(this)) CLogonStatusDialog(graphics, drawThread, sharedData, name, password, static_cast<std::uint8_t>(newPlayer), static_cast<std::uint8_t>(remember));
-}
-
-S3RE_METHOD(0x0043a5a0, CLogonStatusDialog::Construct);
+S3RE_METHOD(0x0043a5a0, CLogonStatusDialog::CLogonStatusDialog);
 
 }  // namespace s3re::game

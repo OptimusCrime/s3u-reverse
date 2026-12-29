@@ -220,7 +220,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // files, at startup.
 void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) {
     msvc6::ObjectBytes<framework::CRegistryKey> sub{};
-    sub->Construct();
+    ::new (sub.get()) framework::CRegistryKey();
     String file{};
     String name{};
     framework::MakeEmpty(&file);

@@ -128,8 +128,7 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
     bool constructed = false;
     void* drawer = nullptr;
     S3RE_TRY {
-        drawer = static_cast<CDrawer*>(block)->Construct(
-            thread, thread->drawer_arg,
+        drawer = ::new (block) CDrawer(thread, thread->drawer_arg,
             static_cast<std::uint32_t>(lobby));
         constructed = true;
     } S3RE_FINALLY {
@@ -145,17 +144,13 @@ void* ConstructDrawer(void* block, CDrawThread* thread) {
 void CDrawThread_OnExit(gfx::CDrawThread* self);
 std::uint32_t CDrawThread_Draw(gfx::CDrawThread* self, std::uint32_t fullRedraw);
 
-S3RE_METHOD(0x0042c2d0, gfx::CDrawThread::Construct);
+S3RE_METHOD(0x0042c2d0, gfx::CDrawThread::CDrawThread);
 S3RE_METHOD(0x0042c350, gfx::CDrawThread::Setup);
 S3RE_FUNCTION(0x0042c670, CDrawThread_OnExit);
 S3RE_FUNCTION(0x0042c710, CDrawThread_Draw);
 S3RE_METHOD(0x0042c780, gfx::CDrawThread::FetchDrawData);
 
 // Purpose: constructor of the in-game draw thread.
-s3re::game::gfx::CDrawThread* gfx::CDrawThread::Construct() {
-    return ::new (this) CDrawThread;
-}
-
 gfx::CDrawThread::CDrawThread()
     : drawer_arg(nullptr),
       shared_slot(nullptr),

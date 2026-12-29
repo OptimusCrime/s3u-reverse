@@ -74,8 +74,6 @@ void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_timer.cpp
-game::framework::CTimer* Win32_CTimer_Construct(game::framework::CTimer* self,
-                                                std::uint32_t resolution);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 
@@ -113,7 +111,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
     wait_inactive = 1;
     timer = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     if (timer != nullptr) {
-        timer = Win32_CTimer_Construct(timer, 0);
+        timer = ::new (timer) framework::CTimer(0);
     }
     if (timer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
@@ -130,16 +128,6 @@ menus::CDrawThread::~CDrawThread() noexcept(false) {
     delete timer;
 }
 
-// The two under their second names: the constructor with
-// its hidden last argument, the destructor of the own part.
-// Purpose: Builds the menu thread (the thread that runs the menus and their
-// dialogs) with its timer.
-s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, s3re::game::MessageQueue* eventQueue,
-                                                   s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
-                                                   std::uint32_t menuState) {
-    return ::new (static_cast<void*>(self)) CDrawThread(eventQueue, a2, a3, startInSetup, menuState);
-}
-
-S3RE_FUNCTION(0x00492f50, MenusDrawThread_Construct);
+S3RE_METHOD(0x00492f50, menus::CDrawThread::CDrawThread);
 
 }  // namespace s3re::game

@@ -220,7 +220,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
 
 void OpenConnection(menus::CNetThread& thread, const framework::CConnectionShortcut& from) {
     Shortcut copy;
-    copy->CopyConstruct(&from);
+    ::new (copy.get()) framework::CConnectionShortcut(from);
     MenuCNetThread_OpenConnection(&thread, copy);
 }
 
@@ -363,7 +363,7 @@ void UpdateSession(menus::CNetThread& thread) {
 void menus::CNetThread::Step() {
     auto& thread = *this;
     Locals l;
-    l.shortcut->ConstructEmpty();
+    ::new (l.shortcut.get()) framework::CConnectionShortcut();
     l.session.ConstructEmpty();
     MakeEmpty(&l.game_name);
     MakeEmpty(&l.player_name);

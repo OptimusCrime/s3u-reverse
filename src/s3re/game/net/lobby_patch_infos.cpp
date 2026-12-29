@@ -43,6 +43,7 @@
 // the original's [ebp-18h]) while a constructor runs, the temporaries, the
 // message (0x434680), and the catch (...)'s Leave.
 
+#include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
@@ -72,10 +73,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
-    s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code);  // game/net/lobby_player_records.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
-                                                     std::uint32_t c);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self,
@@ -137,7 +134,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
         c.Pop();
         flags = flags | built;
         c.PushIf(&msvc6::String::Destroy, text, &flags, built);
-        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, code);
+        error = ::new (block) lobby::CLobbyClientError(text, code);
     }
     c.PopTo(base);
     c.PushIf(&msvc6::String::Destroy, text, &flags, built);
@@ -205,8 +202,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&vers
         lobby::SocketAddress* const server = session->AddSender(AddressAt(session, i));
         session->connection->OpenPlayer(server);
         msvc6::ObjectBytes<framework::CLMGeneric> request{};
-        framework::CLMGeneric* const made = Lobby_CLMCheckFileVersion_Construct(
-            request.get(), version[0], version[1], version[2]);
+        framework::CLMGeneric* const made = ::new (request.get()) lobby::CLMCheckFileVersion(version[0], version[1], version[2]);
         c.Push(MessageUnwind(), request.get());
         session->connection->SendProtocolMessage(server, made, 0);
         c.Pop();

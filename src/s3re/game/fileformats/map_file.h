@@ -82,7 +82,6 @@ struct CMapFile {
                             std::uint32_t tailSize, const std::uint8_t* tail);
 
     void AddChunk(std::uint32_t type, std::uint32_t subIndex, const ChunkHeader* data);
-    CMapFile* Construct(std::uint32_t rethrow);
     ChunkHeader* GetChunk(std::uint32_t type, std::uint32_t subIndex);
     std::uint32_t ReleaseChunk(std::uint32_t type, std::uint32_t subIndex);
     void SetMemoryOnly();

@@ -109,6 +109,7 @@
 // (0x450ae0); during the inline destructions 0x401d20 on the string (and
 // the entry after the copy's).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/virtuals.h"
 #include "msvc6/leftover_register.h"
 #include "game/net/lobby_udp_session_layout.h"
@@ -142,28 +143,13 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMLogout_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMAddGroupToGroup2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
-                                                     const ::s3re::msvc6::String* text1,
-                                                     const ::s3re::msvc6::String* text2,
-                                                     const ::s3re::msvc6::String* text3, std::uint32_t flags,
-                                                     std::uint32_t d,
-                                                     const lobby::GroupRecord* group);  // game/net/lobby_messages.cpp
 void Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
-s3re::game::framework::CLMGeneric* Lobby_CLMGetTextMessage_Construct(s3re::game::framework::CLMGeneric* self,
-                                                   std::uint32_t id);  // game/net/lobby_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMAddPlayerToGroup_Construct(
-    s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b, const ::s3re::msvc6::String* text1, const s3re::game::lobby::SocketAddress* address,
-    const ::s3re::msvc6::String* text2);  // game/net/lobby_messages.cpp
 void Lobby_AppendSizedBlock(s3re::game::framework::CLMGeneric* self, const void* bytes,
                                                 std::uint32_t size);  // game/net/lobby_socket_address.cpp
 void DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self);      // game/framework/string_members.cpp
 void DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self);      // game/framework/string_members.cpp
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self);      // game/net/lobby_socket_address.cpp
 void NoOp();                                                           // game/ai/ai_constant_slots.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMLogon_Construct(s3re::game::framework::CLMGeneric* self, const ::s3re::msvc6::String* user,
-                                          const ::s3re::msvc6::String* password, std::uint32_t version,
-                                          const ::s3re::msvc6::String* serial);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t StringVector_Resize(::s3re::watcom::PtrVector* self,
@@ -208,7 +194,7 @@ constexpr std::uint32_t kSendLast = 0;
 
 void SendLogout(LobbySession* session) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = Lobby_CLMLogout_Construct(message.get());
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMLogout();
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(session->server, built, kSendLast);
@@ -319,7 +305,7 @@ void ResetStrings(watcom::VectorBase* strings) {
 void RequestText(LobbySession* session, std::uint32_t id) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built =
-        Lobby_CLMGetTextMessage_Construct(message.get(), id);
+        ::new (message.get()) lobby::CLMGetTextMessage(id);
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(session->server, built, kSendLast);
@@ -490,8 +476,7 @@ void SendAddPlayer(LobbySession* session, const lobby::Group* group, const msvc6
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t groupId = group->GetId();
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = Lobby_CLMAddPlayerToGroup_Construct(
-        message.get(), groupId, own, a2,
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMAddPlayerToGroup(groupId, own, a2,
         address, text);
     S3RE_TRY {
         session->connection
@@ -572,7 +557,7 @@ void SendAddGroup(LobbySession* session, const GameGroupArgs& g, lobby::GroupRec
                   volatile GroupStage* stage) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t parentId = g.parent->GetId();
-    Lobby_CLMAddGroupToGroup2_Construct(message.get(), parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
+    ::new (message.get()) lobby::CLMAddGroupToGroup2(parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
     *stage = GroupStage::Message;
     S3RE_TRY {
         if ((g.flags & kFlagSizedBlock) != 0) {
@@ -754,8 +739,7 @@ struct LogonArgs {
 
 void SendLogon(LobbySession* session, s3re::game::lobby::SocketAddress* sender, const LogonArgs& a) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
-    framework::CLMGeneric* const built = Lobby_CLMLogon_Construct(
-        message.get(), a.user, a.password, a.version, a.serial);
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMLogon(a.user, a.password, a.version, a.serial);
     S3RE_TRY {
         session->connection
             ->SendProtocolMessage(sender, built, kSendLast);

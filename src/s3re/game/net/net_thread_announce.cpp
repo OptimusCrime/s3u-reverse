@@ -237,7 +237,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 // whether none was found (`missed`).
 bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
     net::CRequestType* const request = NewObject<net::CRequestType>(kRequestTypeBytes, [packet](void* block) {
-        return static_cast<net::CRequestType*>(block)->ConstructKey(packet[kPacketSender], packet[kPacketSequence]);
+        return ::new (block) net::CRequestType(packet[kPacketSender], packet[kPacketSequence]);
     });
     if (request == nullptr) {
         ThrowOutOfMemory(texts::kNetLpReq, kLineRequest);

@@ -124,10 +124,10 @@ void TrySound(GameConfig* self, framework::CDirectSound* sound) {
 class DirectXProbes {
 public:
     DirectXProbes() {
-        draw->Construct(0);
-        play->Construct();
-        sound->Construct();
-        input->Construct();
+        ::new (draw.get()) framework::CDirectDraw(nullptr);
+        ::new (play.get()) framework::CDirectPlay();
+        ::new (sound.get()) framework::CDirectSound();
+        ::new (input.get()) framework::CDirectInputDevice();
     }
     ~DirectXProbes() {
         input->Destroy();

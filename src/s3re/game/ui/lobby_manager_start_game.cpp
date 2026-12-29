@@ -94,7 +94,7 @@ S3RE_METHOD(0x00455340, CLobbyManager::StartGame);
 // flag 0x1000, probably "open") and remembers the game as started.
 void CLobbyManager::StartGame(Dword mask) {
     msvc6::ObjectBytes<Group> option{};  // CGroup() leaves bytes unset: frame leftovers in the original
-    option->Construct();
+    ::new (option.get()) game::lobby::Group();
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
         if ((mask & (1u << bit)) != 0) {
             AssignOptionGroup(option.get(), bit);

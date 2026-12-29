@@ -104,7 +104,7 @@ framework::CEvent* ConstructEvent(framework::CEvent* block) { return block->Cons
 }  // namespace
 
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all);
-S3RE_METHOD(0x005b5f60, framework::CGameThread::Construct);
+S3RE_METHOD(0x005b5f60, framework::CGameThread::CGameThread);
 S3RE_METHOD(0x0060f390, framework::CMessagedThread::Start);
 S3RE_FUNCTION(0x0060edb0, Win32_CApplication_DetachFromMedium);
 
@@ -139,10 +139,6 @@ struct S3RE_NO_VTABLE GameThreadPart : framework::CGameThread {
 // Purpose: constructor of the game's threads' base class (logic, draw,
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
-framework::CGameThread* framework::CGameThread::Construct() {
-    return ::new (this) GameThreadPart;
-}
-
 framework::CGameThread::CGameThread()
     : CThread(0, 0),
       active(0),

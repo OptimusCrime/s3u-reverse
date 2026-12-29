@@ -121,7 +121,7 @@ S3RE_METHOD(0x004435f0, CLobbyDialog::OnJoinGame);
 // otherwise explains in a message box why it cannot be joined.
 void CLobbyDialog::OnJoinGame(ui::CScreenElement*, Dword index) {
     msvc6::ObjectBytes<Group> game;
-    game->Construct();
+    ::new (game.get()) game::lobby::Group();
     if (index != jg::kNoIndex && games.length != 0) {
         bool busy = false;
         WithSharedLock(shared, [&] {

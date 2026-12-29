@@ -27,7 +27,6 @@ struct CMouseSurface : framework::COverlaySurface {
     ddraw::OverlayFx overlay_fx;       // +0x8c
 
     void Clear();
-    CMouseSurface* Construct();
     void Create(framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX,
                 std::int32_t hotY);
     void Destroy();

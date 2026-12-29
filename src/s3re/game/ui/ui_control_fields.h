@@ -46,7 +46,6 @@ struct CButton : ui::CControl {
     std::uint8_t pad4b;
 
     void Click();
-    CButton* Construct(PixelRect rect, std::uint32_t toggle);
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
     void SetChecked(std::uint32_t checked);

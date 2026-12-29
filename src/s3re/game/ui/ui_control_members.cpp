@@ -281,6 +281,8 @@ void ListColumn::SetPosition(std::uint32_t x, std::uint32_t y,
         ->SetRect(&rect);
 }
 
+// Purpose: Constructors of the static picture controls (a GUI image, a GFX
+// frame, a colour-indexed frame).
 ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {
 }
 ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
@@ -289,21 +291,6 @@ ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, st
 ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
                                                        std::uint32_t palette)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {
-}
-
-// Purpose: Constructors of the static picture controls (a GUI image, a GFX
-// frame, a colour-indexed frame).
-ui::CStaticImage* ui::CStaticImage::Construct(const PixelRect* rect,
-                                                   std::uint32_t image) {
-    return ::new (this) ui::CStaticImage(rect, image);
-}
-ui::CStaticFrame* ui::CStaticFrame::Construct(const PixelRect* rect,
-                                                   std::uint32_t file, std::uint32_t frame) {
-    return ::new (this) ui::CStaticFrame(rect, file, frame);
-}
-ui::CStaticColorIndexedFrame* ui::CStaticColorIndexedFrame::Construct(const PixelRect* rect, std::uint32_t file,
-                                                                           std::uint32_t frame, std::uint32_t colour) {
-    return ::new (this) ui::CStaticColorIndexedFrame(rect, file, frame, colour);
 }
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
@@ -433,9 +420,9 @@ S3RE_METHOD(0x004277a0, ListLine::CopyConstruct);
 S3RE_METHOD(0x00427800, ListLine::Assign);
 S3RE_METHOD(0x00427830, ListColumn::Equal);
 S3RE_METHOD(0x00427650, ListColumn::SetPosition);
-S3RE_METHOD(0x0041d7a0, ui::CStaticImage::Construct);
-S3RE_METHOD(0x0041d960, ui::CStaticFrame::Construct);
-S3RE_METHOD(0x0041db90, ui::CStaticColorIndexedFrame::Construct);
+S3RE_METHOD(0x0041d7a0, ui::CStaticImage::CStaticImage);
+S3RE_METHOD(0x0041d960, ui::CStaticFrame::CStaticFrame);
+S3RE_METHOD(0x0041db90, ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame);
 S3RE_FUNCTION(0x00418cf0, UI_MoveWords);
 S3RE_METHOD(0x0041e940, CVScrollBar::OnResized);
 S3RE_METHOD(0x004224c0, CDropdown::OnResized);

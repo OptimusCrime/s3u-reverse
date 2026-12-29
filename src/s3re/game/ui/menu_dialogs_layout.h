@@ -132,8 +132,6 @@ struct CGameSetupDialog : ui::CDialog {
     watcom::WCValSkipListDict<int, msvc6::String> team_setups;  // 0x3254 the map's own setups
 
     void ApplyTeamSetup();
-    CGameSetupDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                MenuSharedData* sharedData, std::uint32_t singlePlayer);
     void ReadControls();
     std::uint32_t TeamRow(std::uint32_t team);
     std::uint32_t UpdateControls();
@@ -230,7 +228,6 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint8_t use_map2654;  // 0x2690 set by Cancel: hand back map2654, the map before
     std::uint8_t unk2691[0x7];
 
-    CMapSelectDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner, std::uint32_t showSavedTab);
     void FillMapList();
     void GetSelectedMap(msvc6::String* directory, msvc6::String* name, std::uint8_t* isType1,
                         fileformats::CMapFile** map);
@@ -308,8 +305,6 @@ struct CGameLaunchDialog : ui::CDialog {
 
     std::uint32_t CanStartGame();
     void CheckLobbyConnection();
-    CGameLaunchDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                 MenuSharedData* sharedData, std::uint32_t inLobby);
     std::int32_t PlayerIdForRow(std::uint32_t row);
     void UpdatePlayerList();
 
@@ -372,8 +367,6 @@ struct CConnectionDialog : ui::CDialog {
     watcom::WCValSortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
 
-    CConnectionDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                 MenuSharedData* sharedData);
 
     std::uint32_t OnGameSelected(ui::CScreenElement* arg1, std::uint32_t index);
     std::uint32_t OnIdle(ui::CScreenElement* arg1);
@@ -408,7 +401,6 @@ struct CLoadGameDialog : ui::CDialog {
     ui::CSelectFunctor<CLoadGameDialog> select_functor;  // 0x08e0
     ui::CDefaultFunctor<CLoadGameDialog> tab_functor;  // 0x08f8
 
-    CLoadGameDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);
     void FillCampaignList();
     void FillList();
     void FillSaveGameList();

@@ -320,11 +320,6 @@ framework::CRemotePlayer::CRemotePlayer(std::uint32_t playerId, const DirectPlay
     DirectX_CRemotePlayer_Set(this, playerId, name);
 }
 
-// Purpose: makes the record of another computer's player in the session.
-s3re::game::framework::CPlayer* DirectX_CRemotePlayer_Construct(framework::CPlayer* self, std::uint32_t id, const DirectPlayName* name) {
-    return ::new (self) framework::CRemotePlayer(id, name);
-}
-
 std::uint32_t framework::CRemotePlayer::DestroyPlayer() {
     DestroyIfExists(this);
     return Clear();
@@ -335,7 +330,7 @@ std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer
     return static_cast<framework::CRemotePlayer*>(self)->CRemotePlayer::DestroyPlayer();
 }
 
-S3RE_FUNCTION(0x005c14d0, DirectX_CRemotePlayer_Construct);
+S3RE_METHOD(0x005c14d0, framework::CRemotePlayer::CRemotePlayer);
 S3RE_FUNCTION(0x005c1530, DirectX_CRemotePlayer_Set);
 S3RE_FUNCTION(0x005c1560, DirectX_CRemotePlayer_DestroyPlayer);
 

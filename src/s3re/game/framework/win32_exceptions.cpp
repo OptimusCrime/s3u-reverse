@@ -95,7 +95,6 @@ void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t l
 void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
                                    const char* format, ...);
 s3re::game::lobby::CSyncError* Lobby_CSyncError_Construct(s3re::game::lobby::CSyncError* self, const String* msg);
-s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const String* msg);
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
@@ -132,14 +131,10 @@ lobby::CSyncError::CSyncError(const String* text)
     : CRunTimeError(text) {
 }
 
-S3RE_FUNCTION(0x00600a90, Lobby_CReparseError_Construct);
+S3RE_METHOD(0x00600a90, lobby::CReparseError::CReparseError);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-lobby::CReparseError* Lobby_CReparseError_Construct(lobby::CReparseError* self, const String* msg) {
-    return ::new (static_cast<void*>(self)) lobby::CReparseError(msg);
-}
-
 lobby::CReparseError::CReparseError(const String* text)
     : CRunTimeError(text) {
 }

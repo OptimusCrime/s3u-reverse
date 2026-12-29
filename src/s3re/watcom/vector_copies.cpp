@@ -63,8 +63,7 @@ void CopyRaw(void* to, const void* from, std::uint32_t size) {
 }
 
 void CopyShortcut(void* to, const void* from, std::uint32_t) {
-    static_cast<game::framework::CConnectionShortcut*>(to)->CopyConstruct(
-        static_cast<const game::framework::CConnectionShortcut*>(from));
+    ::new (to) game::framework::CConnectionShortcut(*(static_cast<const game::framework::CConnectionShortcut*>(from)));
 }
 
 template <typename CopyElement>

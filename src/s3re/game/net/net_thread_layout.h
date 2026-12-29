@@ -155,7 +155,6 @@ struct NetThread : NetThreadBase {
     void BundleNetDataServer(std::uint32_t id, const ExecuteToMessage* message, std::uint32_t withStatus,
                              const PingInfoMessage* status);
     std::uint32_t CheckPlayersOverdue();
-    NetThread* Construct();
     std::uint32_t CorrectExecuteTo(const ExecuteToMessage* message);
     std::uint32_t Crc32(const void* data, std::int32_t dwords);
     void FillPingInfo(PingInfoMessage* message);

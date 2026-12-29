@@ -87,7 +87,7 @@ void DestroyText(SocketAddress* address) {
 // temporary CSocketAddress).
 bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
     msvc6::ObjectBytes<SocketAddress> temporary;
-    temporary->ConstructFromSockAddr(from);
+    ::new (temporary.get()) lobby::SocketAddress(from);
     bool found = false;
     S3RE_TRY {
         SocketAddress* key = temporary.get();
@@ -101,7 +101,7 @@ bool IsKnownSender(Senders* senders, const std::uint8_t* from) {
 
 std::uint32_t SenderIndex(Senders* senders, const std::uint8_t* from) {
     msvc6::ObjectBytes<SocketAddress> temporary;
-    temporary->ConstructFromSockAddr(from);
+    ::new (temporary.get()) lobby::SocketAddress(from);
     std::uint32_t result = 0;
     S3RE_TRY {
         SocketAddress* key = temporary.get();
@@ -140,7 +140,7 @@ std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
         void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
         SocketAddress* address = nullptr;
         if (block != nullptr) {
-            address = static_cast<SocketAddress*>(block)->ConstructFromSockAddr(from);
+            address = ::new (block) lobby::SocketAddress(from);
         }
         *lplpFrom = address;
         if (address == nullptr) {

@@ -240,7 +240,7 @@ void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t typ
 // The common start: the group, the lobby flag; false when the handler does
 // nothing more (the group then destroyed). States 0..2.
 bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inLobby) {
-    frame.group->Construct();
+    ::new (frame.group.get()) lobby::Group();
     state = 0;
     if (static_cast<std::uint8_t>(
             g_gameSettings.get().FirstSetupHasParty()) == 0) {

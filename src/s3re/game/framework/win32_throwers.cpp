@@ -148,19 +148,14 @@ char* Number(std::uint32_t value, char* digits) {
 
 }  // namespace
 
-s3re::game::framework::CHResult* Win32_CHResult_Construct(s3re::game::framework::CHResult* self, const String* msg, std::uint32_t code,
-                                          const String* location);
 String* Win32_CHResult_Describe(s3re::game::framework::CHResult* self, String* result);
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const String* location);
 void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const String* location);
-s3re::game::framework::CTimeout* Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, const String* msg);
 void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
-s3re::game::framework::CMMException* Win32_CMMException_Construct(s3re::game::framework::CMMException* self, const String* msg, std::uint32_t code);
 String* Win32_CMMException_Describe(s3re::game::framework::CMMException* self, String* result);
 void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
-s3re::game::framework::CMCIException* Win32_CMCIException_Construct(s3re::game::framework::CMCIException* self, const String* msg, std::uint32_t code);
 String* Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, String* result);
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self);
@@ -170,14 +165,10 @@ void Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredExcept
 // ---------------------------------------------------------------------------
 
 // The constructors under their second names, with the most-derived flag
-S3RE_FUNCTION(0x00613220, Win32_CHResult_Construct);
+S3RE_METHOD(0x00613220, framework::CHResult::CHResult);
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
-framework::CHResult* Win32_CHResult_Construct(framework::CHResult* self, const String* msg, std::uint32_t code, const String* location) {
-    return ::new (static_cast<void*>(self)) framework::CHResult(msg, code, location);
-}
-
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
     : CRunTimeError(text), code(code_) {
     framework::MakeEmpty(&location);
@@ -274,7 +265,7 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kHResultBytes,
         [&](void* block) {
-            return Win32_CHResult_Construct(static_cast<s3re::game::framework::CHResult*>(block), &message, hr,
+            return ::new (block) framework::CHResult(&message, hr,
                                                               location);
         },
         throw_info::kCHResultPointer);
@@ -304,14 +295,10 @@ void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, s
 // CTimeout
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00615120, Win32_CTimeout_Construct);
+S3RE_METHOD(0x00615120, framework::CTimeout::CTimeout);
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
-framework::CTimeout* Win32_CTimeout_Construct(framework::CTimeout* self, const String* msg) {
-    return ::new (static_cast<void*>(self)) framework::CTimeout(msg);
-}
-
 framework::CTimeout::CTimeout(const String* text)
     : CRunTimeError(text) {
 }
@@ -325,7 +312,7 @@ void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
     framework::ThrowWithMessage(
         &message, kTimeoutBytes,
         [&](void* block) {
-            return Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), &message);
+            return ::new (block) framework::CTimeout(&message);
         },
         throw_info::kCTimeoutPointer);
 }
@@ -334,14 +321,10 @@ void Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
 // CMMException, CMCIException
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00613a40, Win32_CMMException_Construct);
+S3RE_METHOD(0x00613a40, framework::CMMException::CMMException);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
-framework::CMMException* Win32_CMMException_Construct(framework::CMMException* self, const String* msg, std::uint32_t code) {
-    return ::new (static_cast<void*>(self)) framework::CMMException(msg, code);
-}
-
 framework::CMMException::CMMException(const String* text, std::uint32_t code_)
     : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Win32_CMMException_Describe);
@@ -384,19 +367,15 @@ void Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, s
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return Win32_CMMException_Construct(static_cast<framework::CMMException*>(block), &message, code);
+            return ::new (block) framework::CMMException(&message, code);
         },
         throw_info::kCMMExceptionPointer);
 }
 
-S3RE_FUNCTION(0x00613fc0, Win32_CMCIException_Construct);
+S3RE_METHOD(0x00613fc0, framework::CMCIException::CMCIException);
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
-framework::CMCIException* Win32_CMCIException_Construct(framework::CMCIException* self, const String* msg, std::uint32_t code) {
-    return ::new (static_cast<void*>(self)) framework::CMCIException(msg, code);
-}
-
 framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
     : CRunTimeError(text), code(code_) {
     framework::DropDescription(this, &Win32_CMCIException_Describe);
@@ -475,7 +454,7 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
         [&](void* block) {
-            return Win32_CMCIException_Construct(static_cast<framework::CMCIException*>(block), &message, code);
+            return ::new (block) framework::CMCIException(&message, code);
         },
         throw_info::kCMCIExceptionPointer);
 }

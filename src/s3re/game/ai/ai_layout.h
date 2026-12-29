@@ -411,7 +411,6 @@ struct ComputerPlayer : framework::CObject {
                                const BlackBoardAgent* requester);
     std::uint32_t AddPendingNote(std::uint32_t id);
     void AddRootNote(std::uint32_t id);
-    ComputerPlayer* Construct(CGameData* world, MessageQueue* queue, std::uint32_t player, std::uint32_t first);
     void DeactivateNote(std::uint32_t id);
     void DeactivateNoteOf(BlackBoardNote* note);
     void DeleteAgent(BlackBoardAgent* agentAddress);

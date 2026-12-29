@@ -121,7 +121,7 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at);
 // checked; an empty index first gets an entry).
 PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
     msvc6::ObjectBytes<PlayerIndex> probe;
-    probe->Construct(key);
+    ::new (probe.get()) lobby_protocol::PlayerIndex(key);
     std::int32_t at = 0;
     std::int32_t position = -1;
     if (players->length != 0 && FindIndex(players, probe.get(), 1, &at) != 0) {
@@ -177,7 +177,7 @@ s3re::game::lobby_protocol::LobbyProtocol* lobby_protocol::LobbyProtocol::Scalar
 std::uint32_t lobby_protocol::LobbyProtocol::HasPlayer(s3re::game::lobby::SocketAddress* key) {
     PlayerIndexVector* const index = &players;
     msvc6::ObjectBytes<PlayerIndex> probe;
-    probe->Construct(key);
+    ::new (probe.get()) lobby_protocol::PlayerIndex(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
     const bool found = index->length != 0 && FindIndex(index, probe.get(), 0, &at) != 0;
     probe->Destroy();
@@ -208,7 +208,7 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
     PlayerIndexVector* const players = &self->players;
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         msvc6::ObjectBytes<PlayerIndex> entry;
-        entry->Construct(key);
+        ::new (entry.get()) lobby_protocol::PlayerIndex(key);
         watcom::LobbyPlayerIndexVector_InsertAt(
             players->Plain(), players->length, entry.get());
         entry->Destroy();
@@ -285,7 +285,7 @@ std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* se
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, s3re::game::framework::CLMMessageBlock* result) {
     if (self->current == nullptr) {
         msvc6::ObjectBytes<framework::CLMMessageBlock> empty;
-        empty->Construct(0, 0);
+        ::new (empty.get()) framework::CLMMessageBlock(nullptr, 0);
         result->Copy(empty.get());
         empty->Destroy();
     } else {

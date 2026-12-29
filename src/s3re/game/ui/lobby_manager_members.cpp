@@ -342,7 +342,7 @@ lobby::Group* CLobbyManager::GetStateGroup(lobby::Group* result,
     default: break;
     }
     if (group == nullptr) {
-        result->Construct();
+        ::new (result) lobby::Group();
     } else {
         result->Copy(group);
     }

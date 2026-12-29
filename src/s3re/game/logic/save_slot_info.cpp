@@ -172,7 +172,7 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
         CallEraseAndFree(&withPrefix);
     }
     msvc6::ObjectBytes<CMapFile> file;  // built and destroyed explicitly, as the original
-    file->Construct(0);
+    ::new (file.get()) fileformats::CMapFile(0);
     std::uint8_t valid = 0;
 
     // 0x50b70a..0x50b8b7: the slot's file name; open it.

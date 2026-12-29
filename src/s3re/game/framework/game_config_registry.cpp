@@ -279,7 +279,7 @@ char* DecodeSlot(String* s, std::uint32_t i) {
 // taken as it is and marked to be stored encoded later.
 void GameConfig::ReadSerial() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+    ::new (key.get()) framework::CRegistryKey();
     String raw;
     framework::MakeEmpty(&raw);
     // An exception passing through to the caller destroys raw and the key
@@ -330,7 +330,7 @@ S3RE_METHOD(0x0040fb40, GameConfig::ReadSerial);
 // when the settings are saved).
 void GameConfig::WriteSerial() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+    ::new (key.get()) framework::CRegistryKey();
     String twice;
     String thrice;
     String fourTimes;
@@ -537,7 +537,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
 // registry (two coded bit sets) into the configuration's sorted id list.
 void GameConfig::ReadCampaigns() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+    ::new (key.get()) framework::CRegistryKey();
     S3RE_TRY {
         CampaignValue campaigns{};
         CampaignValue plus{};
@@ -696,7 +696,7 @@ void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaig
 // the coding is there.
 void GameConfig::WriteCampaigns() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+    ::new (key.get()) framework::CRegistryKey();
     S3RE_TRY {
         CampaignValue campaigns{};
         CampaignValue plus{};
@@ -765,7 +765,7 @@ void StoreDword(framework::CRegistryKey* key, String* name, bool* nameLive, cons
 // campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
 void GameConfig::WriteSettings() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
-    key->Construct();
+    ::new (key.get()) framework::CRegistryKey();
     // An exception passing through destroys the live name and the key (the
     // original's unwind map 0x630a08).
     String name{};

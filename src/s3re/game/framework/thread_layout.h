@@ -35,7 +35,6 @@ struct CWin32Handle : CObject {
     Win32Handle handle;    // +0x04
     std::uint32_t owned;   // +0x08 1: closed by Close (probably "close on destruction")
 
-    CWin32Handle* Construct(void* handle, std::uint32_t b);
     void Destroy();
     void* Set(void* handle, std::uint32_t owned);
 
@@ -102,7 +101,6 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     // ~CWin32Waitable 0x60bfe0 clears and deletes it)
     CWin32WaitableBag<CWin32Waitable>* bag;
 
-    CWin32Waitable* Construct(void* handle, std::uint32_t b);
     std::uint32_t IsSame(void* other);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -203,7 +201,6 @@ struct CThread : CWin32Waitable {
     std::uint32_t unk20;   // +0x20 second constructor argument
     CThread* unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 
-    CThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Equal(const void* other);
     std::uint32_t SetPriority(std::uint32_t priority);
     std::uint32_t Start(CThread* parameter);
@@ -227,7 +224,6 @@ struct CMessageQueue : CObject {
 
     SystemWindow* window;  // +0x04 the window filter passed to GetMessageA (null = all windows)
 
-    CMessageQueue* Construct(SystemWindow* window);
     std::uint32_t HasPendingMessage() const;
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
@@ -252,7 +248,6 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
     CEvent* startedEvent;         // +0x04
 
-    CMessagedThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
 
@@ -284,7 +279,6 @@ struct CGameThread : CThread {
     std::uint32_t stop_result;     // +0x3c what Main returns after a stop request
     std::int32_t com_count;        // +0x40 iCoInitOpen: COM initializations not undone yet
 
-    CGameThread* Construct();
     void RequestQuit();
     void RequestStop(std::uint32_t result);
     std::uint32_t SetActive(std::uint32_t active);
@@ -319,7 +313,6 @@ struct CGameDrawThread : CGameThread {
     std::uint32_t frames;       // +0x4c Step count
     std::uint32_t full_redraw;  // +0x50 the next frame is drawn completely
 
-    CGameDrawThread* Construct();
     std::uint32_t RequestFullRedraw();
 
     // <generated methods: python tools/class_methods.py gen>

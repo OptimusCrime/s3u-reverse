@@ -48,6 +48,7 @@
 //   +0x494, and DebugLog "GFX: Animation not found %u:%u" (group, frame)
 //   when frame >= the word +6 of the group's table (it reads on anyway).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -196,13 +197,9 @@ s3re::game::framework::CMemoryBlock* framework::CMemoryBlock::Assign(const s3re:
     return this;
 }
 
-S3RE_METHOD(0x00616430, framework::CRegistryKey::Construct);
+S3RE_METHOD(0x00616430, framework::CRegistryKey::CRegistryKey);
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
-s3re::game::framework::CRegistryKey* framework::CRegistryKey::Construct() {
-    return ::new (this) CRegistryKey();
-}
-
 framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
 S3RE_METHOD(0x0060c510, framework::CEvent::Construct);

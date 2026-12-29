@@ -99,6 +99,10 @@ void EmptyHost(String* host) {
 lobby::CAddress::CAddress() {
 }
 
+// Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
+// sender of a received packet).
+// Purpose: Makes a lobby socket address from an IPv4 address and a port
+// (host order).
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
     Lobby_CWinsockLoader_Construct(this);
     EmptyHost(&host);
@@ -117,18 +121,6 @@ lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     Lobby_CWinsockLoader_Construct(this);
     std::memcpy(&family, &other.family, kSockAddrBytes);
     host.FromSubstr(&other.host, 0, g_stringNpos.get());
-}
-
-// Purpose: Makes a lobby socket address from an IPv4 address and a port
-// (host order).
-void* lobby::SocketAddress::Construct(std::uint32_t address, std::uint32_t port) {
-    return ::new (this) SocketAddress(address, port);
-}
-
-// Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
-// sender of a received packet).
-lobby::SocketAddress* lobby::SocketAddress::ConstructFromSockAddr(const void* sockaddr) {
-    return ::new (this) SocketAddress(sockaddr);
 }
 
 // Purpose: Copies a lobby socket address (the sockaddr and the host name).
@@ -166,7 +158,7 @@ std::uint32_t lobby::SocketAddress::IsEqual(const s3re::game::lobby::SocketAddre
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
 s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self) {
-    self->address.get()->Construct(0, 0);
+    ::new (self->address.get()) lobby::SocketAddress(0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
     return self;
@@ -175,7 +167,7 @@ s3re::game::lobby::GroupRecord* Lobby_CGroupInfo_Construct(s3re::game::lobby::Gr
 // Purpose: Constructor of a lobby group entry (a group description with
 // two more values, cleared).
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self) {
-    self->address.get()->Construct(0, 0);
+    ::new (self->address.get()) lobby::SocketAddress(0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
     self->flags = 0;
@@ -264,8 +256,8 @@ std::uint32_t Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self,
     return static_cast<std::int32_t>(self->lobbyId) < static_cast<std::int32_t>(other->lobbyId) ? 1u : 0u;
 }
 
-S3RE_METHOD(0x005ec9f0, lobby::SocketAddress::Construct);
-S3RE_METHOD(0x005ecd00, lobby::SocketAddress::ConstructFromSockAddr);
+S3RE_METHOD(0x005ec9f0, lobby::SocketAddress::SocketAddress);
+S3RE_METHOD(0x005ecd00, lobby::SocketAddress::SocketAddress);
 S3RE_METHOD(0x005ecd50, lobby::SocketAddress::Copy);
 S3RE_METHOD(0x005ecec0, lobby::SocketAddress::SetPortNumber);
 S3RE_METHOD(0x005ed200, lobby::SocketAddress::GetSockAddr);

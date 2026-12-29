@@ -137,7 +137,6 @@ struct CDrawer : framework::CGameDrawer {
     sound::CSoundData* sound;         // +0x9c the menus' sound data; constructor argument 3
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
-    CDrawer* Construct(const framework::CDirectDraw* a, gfx::CGraphicsData* graphics, sound::CSoundData* c);
     std::uint32_t DrawAndFlip(ui::CScreenElement* element);
     std::uint32_t PlayVideo(const msvc6::String* file);
     std::uint32_t SetCursor(std::int32_t cursor);

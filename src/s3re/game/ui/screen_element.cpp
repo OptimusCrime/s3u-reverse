@@ -101,6 +101,7 @@ void* Dialog_Pen();
 // Construction and destruction
 // ---------------------------------------------------------------------------
 
+// Purpose: Constructor of a UI element with an empty rectangle.
 ui::CScreenElement::CScreenElement()
     : background(kDefaultBackground), rect{}, parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1), flag1f(0) {
 }
@@ -116,12 +117,7 @@ ui::CScreenElement::~CScreenElement() noexcept(false) {
     }
 }
 
-S3RE_METHOD(0x00415610, ui::CScreenElement::Construct);
-
-// Purpose: Constructor of a UI element with an empty rectangle.
-void* ui::CScreenElement::Construct() {
-    return ::new (this) CScreenElement();
-}
+S3RE_METHOD(0x00415610, ui::CScreenElement::CScreenElement);
 
 S3RE_METHOD(0x004156b0, ui::CScreenElement::Destroy);
 
@@ -549,18 +545,13 @@ std::uint32_t ui::CGroupControl::OnParentChanged(std::uint32_t attached) {
 // CStaticControl (RTTI name; vtable 0x6560d8): a CScreenElement with its
 // own vtable (probably static text or pictures in the menus).
 
-ui::CStaticControl* CStaticControl_Construct(ui::CStaticControl* self, const PixelRect* rect);
-
-ui::CStaticControl::CStaticControl(const PixelRect* place) : CScreenElement(place) {
-}
-
-S3RE_FUNCTION(0x0041c3c0, CStaticControl_Construct);
 
 // Purpose: Constructor of a static control (probably a text or picture
 // element of a menu) at a screen rectangle.
-ui::CStaticControl* CStaticControl_Construct(ui::CStaticControl* self, const PixelRect* rect) {
-    return ::new (self) ui::CStaticControl(rect);
+ui::CStaticControl::CStaticControl(const PixelRect* place) : CScreenElement(place) {
 }
+
+S3RE_METHOD(0x0041c3c0, ui::CStaticControl::CStaticControl);
 
 // ---------------------------------------------------------------------------
 // CScreenGroup: the container of child elements (the "group class" above;

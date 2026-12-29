@@ -108,6 +108,10 @@ void WakeNetThread(CConnectionDialog* dialog) {
 
 }  // namespace
 
+// Purpose: Builds the multiplayer connection screen: the provider, game and
+// player lists, the join / create / back buttons, the name and address
+// fields and their captions; then signals the network side through the
+// shared data's events.
 CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                      MenuSharedData* sharedData)
     : CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
@@ -184,15 +188,6 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
 }
 
 
-// Purpose: Builds the multiplayer connection screen: the provider, game and
-// player lists, the join / create / back buttons, the name and address
-// fields and their captions; then signals the network side through the
-// shared data's events.
-CConnectionDialog* CConnectionDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData) {
-    return ::new (static_cast<void*>(this)) CConnectionDialog(graphicsData, drawThread, sharedData);
-}
-
-S3RE_METHOD(0x0047bf20, CConnectionDialog::Construct);
+S3RE_METHOD(0x0047bf20, CConnectionDialog::CConnectionDialog);
 
 }  // namespace s3re::game

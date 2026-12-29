@@ -88,12 +88,6 @@ ui::CScreenGroup::CScreenGroup(const PixelRect* place)
 }
 
 
-// Purpose: Builds a group of UI elements (dialogs, list rows): no children
-// yet, room for ten, placed at `rect`.
-s3re::game::ui::CScreenGroup* ui::CScreenGroup::Construct(const PixelRect* rect) {
-    return ::new (static_cast<void*>(this)) ui::CScreenGroup(rect);
-}
-
-S3RE_METHOD(0x00416c70, ui::CScreenGroup::Construct);
+S3RE_METHOD(0x00416c70, ui::CScreenGroup::CScreenGroup);
 
 }  // namespace s3re::game

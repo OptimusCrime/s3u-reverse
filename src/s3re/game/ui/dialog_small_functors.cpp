@@ -214,7 +214,7 @@ void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     S3RE_TRY {
         msvc6::ObjectBytes<lobby::PrivateChat> chat;
         lobby::PrivateChat* const chatAddress = chat.get();
-        chatAddress->ConstructWithId(partner);
+        ::new (chatAddress) lobby::PrivateChat(partner);
         S3RE_TRY {
             shared->lobby_client->ClosePrivateChat(chatAddress);
         } S3RE_FINALLY {

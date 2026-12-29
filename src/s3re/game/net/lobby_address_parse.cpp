@@ -46,7 +46,7 @@ std::uint32_t Lobby_Winsock_inet_addr(const char* text);
 
 using msvc6::String;
 
-S3RE_METHOD(0x005eca70, lobby::SocketAddress::ConstructFromText);
+S3RE_METHOD(0x005eca70, lobby::SocketAddress::SocketAddress);
 
 namespace {
 
@@ -85,6 +85,8 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 
 }  // namespace
 
+// Purpose: makes a lobby socket address from "host:port" text (the host
+// either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress::SocketAddress(const String* text) {
     Lobby_CWinsockLoader_Construct(this);
     MakeEmpty(&host);
@@ -122,12 +124,6 @@ lobby::SocketAddress::SocketAddress(const String* text) {
                                 [&] { hostText.TidyFree(); });
         hostText.Tidy(1);
     });
-}
-
-// Purpose: makes a lobby socket address from "host:port" text (the host
-// either a dotted IPv4 address or a name resolved later).
-lobby::SocketAddress* lobby::SocketAddress::ConstructFromText(const String* text) {
-    return ::new (this) lobby::SocketAddress(text);
 }
 
 }  // namespace s3re::game

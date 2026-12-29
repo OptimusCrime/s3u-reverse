@@ -92,15 +92,18 @@ const msvc6::String* StoredLoginName() { return g_config.get().String14(); }
 
 }  // namespace
 
+// Purpose: Builds the internet lobby's log-on dialog (name, password,
+// "remember me", log-on and two other buttons), filled in from the
+// configuration or, when asked to, from the caller's name and password.
 CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                           MenuSharedData* sharedData, std::uint8_t unknown, std::uint8_t fillIn,
+                           MenuSharedData* sharedData, std::uint32_t unknown, std::uint32_t fillIn,
                            const msvc6::String* nameText, const msvc6::String* passwordText, std::uint32_t remember)
     : CDialog(kScreen, ui::build::GuiImage(graphicsData, kBackground)),
       shared(sharedData),
       graphics(graphicsData),
       draw_thread(drawThread),
-      unk_cc(unknown),
-      prefill(fillIn),
+      unk_cc(static_cast<std::uint8_t>(unknown)),
+      prefill(static_cast<std::uint8_t>(fillIn)),
       name(),
       password(),
       title(Place{PixelRect{220, 150, 580, 200}}, 0x900a5, kTextFlags),
@@ -171,14 +174,6 @@ using namespace ui;
 using msvc6::String;
 
 
-// Purpose: Builds the internet lobby's log-on dialog (name, password,
-// "remember me", log-on and two other buttons), filled in from the
-// configuration or, when asked to, from the caller's name and password.
-s3re::game::CLogonDialog* CLogonDialog::Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
-    std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember) {
-    return ::new (static_cast<void*>(this)) CLogonDialog(graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name, password, remember);
-}
-
-S3RE_METHOD(0x00438d70, CLogonDialog::Construct);
+S3RE_METHOD(0x00438d70, CLogonDialog::CLogonDialog);
 
 }  // namespace s3re::game

@@ -131,6 +131,10 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 
 BannerImage::BannerImage() { Lobby_CImageDescription_Construct(this); }
 
+// Purpose: Builds the online lobby's main screen: its seven pages (status,
+// side menu, rooms, chat, games with their filters, private chats) with
+// all their controls, the lobby's lists and the button handlers, then
+// passes the stored lobby options on to the lobby manager.
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
     : CDialog(PixelRect{0, 0, 800, 600}, ui::build::GuiImage(graphicsData, kBackground)),
       menu_thread(owner),
@@ -405,15 +409,6 @@ namespace s3re::game {
 using namespace ui;
 
 
-// Purpose: Builds the online lobby's main screen: its seven pages (status,
-// side menu, rooms, chat, games with their filters, private chats) with
-// all their controls, the lobby's lists and the button handlers, then
-// passes the stored lobby options on to the lobby manager.
-s3re::game::CLobbyDialog* CLobbyDialog::Construct(gfx::CGraphicsData* graphics,
-                                                  menus::CDrawThread* owner, MenuSharedData* shared) {
-    return ::new (static_cast<void*>(this)) CLobbyDialog(graphics, owner, shared);
-}
-
-S3RE_METHOD(0x0043e800, CLobbyDialog::Construct);
+S3RE_METHOD(0x0043e800, CLobbyDialog::CLobbyDialog);
 
 }  // namespace s3re::game

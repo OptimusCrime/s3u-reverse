@@ -102,9 +102,7 @@ void NoOp();  // game/ai/ai_constant_slots.cpp
 namespace s3re::thirdparty {
 
 // Our replacements called here.
-s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSource* self);                                          // paintlib2.cpp
 std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, std::int32_t srcBpp);            // paintlib.cpp
-CTextException* CTextException_Construct(s3re::thirdparty::CTextException* self, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
                                   PngMessageFn warnFn);  // png_create_read.cpp
 void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);  // paintlib2.cpp
@@ -303,7 +301,7 @@ CFileSource* NewFileSource() {
     }
     CFileSource* source = nullptr;
     S3RE_TRY {
-        source = CFileSource_Construct(block);
+        source = ::new (block) CFileSource();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             msvc6::GameOperatorDelete(block);
@@ -320,7 +318,7 @@ CFileSource* NewFileSource() {
     msvc6::Sprintf(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
     msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
-    CTextException_Construct(exception.get(), code, text);
+    ::new (exception.get()) CTextException(code, text);
     msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
     S3RE_UNREACHABLE();
 }

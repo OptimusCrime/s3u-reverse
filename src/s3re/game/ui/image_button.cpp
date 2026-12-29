@@ -24,6 +24,7 @@
 
 namespace s3re::game {
 
+// Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
 ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t gfxFile,
                                std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
     : CButton(*place, isToggle) {
@@ -34,13 +35,6 @@ ui::CImageButton::CImageButton(const PixelRect* place, std::uint32_t isToggle, s
 }
 
 
-// Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
-s3re::game::ui::CImageButton* ui::CImageButton::Construct(const PixelRect* rect, std::uint32_t toggle,
-                                                 std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
-                                                 std::uint32_t hover) {
-    return ::new (static_cast<void*>(this)) ui::CImageButton(rect, toggle, file, normal, pressed, hover);
-}
-
-S3RE_METHOD(0x0041abe0, ui::CImageButton::Construct);
+S3RE_METHOD(0x0041abe0, ui::CImageButton::CImageButton);
 
 }  // namespace s3re::game

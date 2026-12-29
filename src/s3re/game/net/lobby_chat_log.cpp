@@ -188,7 +188,7 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(&DestroyStringMember14_450ae0, &entry);
     const std::uint32_t id = readId()->GetMember4();
-    group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    ::new (group.get()) lobby::Group(id, 0, &second, &first, 0, entryAddress, nullptr, 0);
     c.Push(&lobby::Group::Destroy, group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
@@ -247,7 +247,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         return;
     }
     msvc6::ObjectBytes<lobby::Player> player{};
-    player->ConstructWithId(message()->GetMember8());
+    ::new (player.get()) lobby::Player(message()->GetMember8());
     c.Push(&lobby::Player::Destroy, player.get());
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
@@ -390,7 +390,7 @@ namespace {
 void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
     msvc6::ObjectBytes<lobby::ChatMessage> chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const made = chat->ConstructFull(group->GetId(), own, text, 0);
+    lobby::ChatMessage* const made = ::new (chat.get()) lobby::ChatMessage(group->GetId(), own, text, 0);
     c.Push(&lobby::ChatMessage::Destroy, chat.get());
     session->AddChatMessage(made);
     c.Pop();

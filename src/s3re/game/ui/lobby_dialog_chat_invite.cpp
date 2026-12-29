@@ -120,7 +120,7 @@ void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
 // The requester's index in the player vector (-1: not there).
 std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
     msvc6::ObjectBytes<lobby::Player> player;
-    player->ConstructWithId(id);
+    ::new (player.get()) lobby::Player(id);
     std::uint32_t index = 0xffffffffu;
     S3RE_TRY {
         std::int32_t found = 0;
@@ -178,7 +178,7 @@ void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
 void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
     WithSharedLock(self->shared, [&] {
         msvc6::ObjectBytes<lobby::PrivateChat> chat;
-        chat->ConstructWithId(id);
+        ::new (chat.get()) lobby::PrivateChat(id);
         S3RE_TRY {
             self->shared->lobby_client->AnswerPrivateChat(chat.get(), yes ? 1u : 0u);
         } S3RE_FINALLY {

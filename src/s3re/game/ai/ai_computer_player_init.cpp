@@ -116,9 +116,11 @@ void StartArea(ComputerPlayer& self, std::uint32_t area) {
 
 }  // namespace
 
-S3RE_METHOD(0x00550900, ai::ComputerPlayer::Construct);
+S3RE_METHOD(0x00550900, ai::ComputerPlayer::ComputerPlayer);
 S3RE_METHOD(0x00550a30, ai::ComputerPlayer::Init);
 
+// Purpose: Makes a computer player at the start of a game (or when a human
+// player drops out of a network game).
 ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
                                    std::uint32_t first) {
     world = gameData;
@@ -137,13 +139,6 @@ ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue
         g_aiMilitaryResetRequest = firstByte;
     }
     Init();
-}
-
-// Purpose: Makes a computer player at the start of a game (or when a human
-// player drops out of a network game).
-ComputerPlayer* ai::ComputerPlayer::Construct(s3re::game::CGameData* world,
-                                              s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
-    return ::new (this) ComputerPlayer(world, queue, player, first);
 }
 
 // Purpose: Sets a computer player up: empty blackboard, its agents, the

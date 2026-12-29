@@ -173,7 +173,7 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     ddraw::UnlockChecked(primary, desc->surface);
 
     auto* const back = static_cast<framework::COffscreenSurface*>(NewObject(kOffscreenBytes, [](void* block) {
-        return static_cast<framework::COffscreenSurface*>(block)->Construct();
+        return ::new (block) framework::COffscreenSurface();
     }));
     self->back = back;
     if (back == nullptr) {
@@ -283,7 +283,7 @@ bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 // 0x498169..0x4984fb: the software cursor's surface; false without one.
 bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const mouse = static_cast<gfx::CMouseSurface*>(NewObject(
-        sizeof(gfx::CMouseSurface), [](void* block) { return static_cast<gfx::CMouseSurface*>(block)->Construct(); }));
+        sizeof(gfx::CMouseSurface), [](void* block) { return ::new (block) gfx::CMouseSurface(); }));
     self->mouse_surface = mouse;
     if (mouse == nullptr) {
         OutOfMemory(texts::kLpMouse, kLineMouse);

@@ -84,8 +84,10 @@ void ui::CStaticText::Destroy() {
     this->CStaticText::~CStaticText();
 }
 
-S3RE_METHOD(0x0041c3e0, ui::CStaticText::Construct);
+S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
 
+// Purpose: Builds a text label showing a text from the game's text table.
+// Purpose: Constructor of a text label of the menus (also the tooltip's).
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
     unk20 = 0;
     text.FromSubstr(label, 0, msvc6::detail::Npos());
@@ -93,12 +95,6 @@ ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::u
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     flag1f = 1;
-}
-
-// Purpose: Constructor of a text label of the menus (also the tooltip's).
-ui::CStaticText* ui::CStaticText::Construct(const PixelRect* rect, const String* text,
-                                            std::uint32_t font) {
-    return ::new (this) CStaticText(rect, text, font);
 }
 
 ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
@@ -112,13 +108,7 @@ ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::
                             [&] { text.Destroy(); });  // state 1
 }
 
-// Purpose: Builds a text label showing a text from the game's text table.
-ui::CStaticText* ui::CStaticText::ConstructTextId(const PixelRect* rect,
-                                                      std::uint32_t textId, std::uint32_t font) {
-    return ::new (this) CStaticText(rect, textId, font);
-}
-
-S3RE_METHOD(0x0041c680, ui::CStaticText::ConstructTextId);
+S3RE_METHOD(0x0041c680, ui::CStaticText::CStaticText);
 
 S3RE_METHOD(0x0041ca60, ui::CStaticText::SetFontType);
 

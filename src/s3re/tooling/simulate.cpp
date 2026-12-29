@@ -51,9 +51,6 @@
 namespace s3re::game {
 void CNetThreadBase_SetConnections(net::NetThreadBase* self, net::NetSession* session, MessageQueue* toNetQueue,
                                    MessageQueue* fromNetQueue, std::uint32_t gameCounter);  // net/net_thread_base.cpp
-menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, MessageQueue* eventQueue,
-                                              framework::CDirectDraw* a2, MenuSharedData* a3,
-                                              std::uint32_t startInSetup, std::uint32_t menuState);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
 void DrawData_Destroy(DrawDataView* self);  // framework/console_thread_members.cpp
 void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
@@ -160,7 +157,7 @@ bool ChooseGame(const char* commandLine) {
     auto* const menu =
         static_cast<menus::CDrawThread*>(msvc6::GameOperatorNew(sizeof(menus::CDrawThread)));
     auto* const events = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kConsoleQueueDwords);
-    MenusDrawThread_Construct(menu, events, nullptr, nullptr, 0, kStartupMap);
+    ::new (menu) game::menus::CDrawThread(events, nullptr, nullptr, 0, kStartupMap);
     const bool started = StartGameFromStartMap(menu);
     S3RE_LOG("simulate: new game (%s): %s", commandLine, started ? "set up" : "refused (the game's CD?)");
     return started;

@@ -81,7 +81,6 @@ struct CConsoleThread : framework::CGameAppDraw {
     framework::CMutex mutex_c0;  // +0xc0
                                   // (+0xd4 the virtual bases follow)
 
-    void* Construct(void* instance, const char* cmdLine, std::uint32_t showCmd);
     std::uint32_t CountStartupStep(std::uint32_t value);
     void EnterGame();
     void EnterMenus(std::uint32_t flag);

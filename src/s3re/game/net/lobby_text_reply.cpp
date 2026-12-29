@@ -637,7 +637,7 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
         groupId == GroupIdOf::FirstDword
             ? message->FirstDword()
             : Lobby_CLMRemoveGroupFromGroup_GetDword4(message);
-    frame->group->ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
+    ::new (frame->group.get()) lobby::Group(id, 0, &frame->second, &frame->first, 0, entry, nullptr, 0);
     *stage = kGroupBuilt;
     lobby::GroupVector* groups = &session->groups;
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
@@ -1153,7 +1153,7 @@ void RemoveFromParentSteps(RemoveFrame* frame, lobby::GroupVector* groups, std::
     *stage = kRemoveEntry;
     const std::uint32_t id =
         Lobby_CLMRemoveGroupFromGroup_GetDword8(message);
-    frame->group->ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
+    ::new (frame->group.get()) lobby::Group(id, 0, &frame->second, &frame->first, 0, entry, nullptr, 0);
     *stage = kRemoveGroup;
     Lobby_HideGroup(&(*groups)[groups->FixIndex(index)], frame->group.get());
     *stage = kRemoveEntry;
@@ -1483,7 +1483,7 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
         stage = 10;
         const msvc6::String* const text = list->At(i);
         const std::uint32_t id = message->FirstDword();
-        lobby::ChatMessage* const made = chat->ConstructFull(id, 0, text, 0);
+        lobby::ChatMessage* const made = ::new (chat.get()) lobby::ChatMessage(id, 0, text, 0);
         stage = 11;
         session->AddChatMessage(made);
         stage = 10;

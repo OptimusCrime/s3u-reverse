@@ -78,7 +78,7 @@ void SendToEntry(LobbyProtocol* self, std::uint32_t index, const framework::CLMG
 std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
-    probe->Construct(key);
+    ::new (probe.get()) lobby_protocol::PlayerIndex(key);
     S3RE_TRY {
         std::int32_t index = 0;
         lobby_protocol::PlayerIndexVector* const players = &self->players;
@@ -131,7 +131,7 @@ void SendProtocolMessageBody(LobbyProtocol* self, lobby::SocketAddress* key, fra
 std::uint32_t lobby_protocol::LobbyProtocol::SendProtocolMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    block->Construct(key, 0);
+    ::new (block.get()) framework::CLMMessageBlock(key, 0);
     S3RE_TRY {
         SendProtocolMessageBody(this, key, message, static_cast<std::uint8_t>(direct) != 0,
                     block.get());

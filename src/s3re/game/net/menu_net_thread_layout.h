@@ -54,7 +54,6 @@ struct CNetThread : framework::CGameThread {
     std::int32_t poll_countdown;       // +0xf4 PollSession: polls left without waiting
     std::uint32_t poll_time;           // +0xf8 PollSession: the last poll
 
-    CNetThread* Construct(net::NetSession* session, MenuSharedData* shared, std::uint32_t flag);
     void CreateSession(const msvc6::String* playerName, const msvc6::String* sessionName,
                        const msvc6::String* password);
     void EnterSession();

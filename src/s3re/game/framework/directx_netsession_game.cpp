@@ -290,8 +290,6 @@ std::uint32_t DirectX_CDirectPlay_CollectSession(const framework::SessionDescrip
                                                           std::uint32_t flags, watcom::VectorBase* list);
 
 // Our replacements called here.
-s3re::game::framework::CPlayer* DirectX_CRemotePlayer_Construct(
-    s3re::game::framework::CPlayer* self, std::uint32_t id, const framework::DirectPlayName* name);  // framework/directx_play_players.cpp
 std::uint32_t DirectX_CPlayer_Clear(framework::CPlayer* self);  // framework/framework_helpers.cpp
 std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data, std::uint32_t* size,
                                             std::uint32_t flags);  // framework/directx_play.cpp
@@ -543,19 +541,15 @@ int UnwindThen(Target unwind, Self* self) {
 // CGameNetSession
 // ---------------------------------------------------------------------------
 
+// Purpose: the game's DirectPlay session object (empty player index and
+// connection list, no connection chosen).
 framework::CGameNetSession::CGameNetSession(const Guid* applicationGuid) {
     watcom::ConstructVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex, kIndexCapacity, kListGrow);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts, kIndexCapacity, kListGrow);
     application = applicationGuid;
     open = 0;
-    shortcut->ConstructEmpty();
+    ::new (shortcut.get()) framework::CConnectionShortcut();
     playerList = nullptr;
-}
-
-// Purpose: the game's DirectPlay session object (empty player index and
-// connection list, no connection chosen).
-s3re::game::framework::CGameNetSession* framework::CGameNetSession::Construct(const s3re::game::framework::Guid* application) {
-    return ::new (this) CGameNetSession(application);
 }
 
 namespace {
@@ -677,7 +671,7 @@ int FreeBlock(void* block) {
 CPlayer* ConstructRemote(void* block, std::uint32_t id, const framework::DirectPlayName* name) {
     CPlayer* made = nullptr;
     S3RE_TRY {
-        made = DirectX_CRemotePlayer_Construct(static_cast<CPlayer*>(block), id, name);
+        made = ::new (block) framework::CRemotePlayer(id, name);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             FreeBlock(block);
@@ -807,10 +801,6 @@ std::uint32_t framework::SessionPlayerIndex::Less(const framework::SessionPlayer
 // ---------------------------------------------------------------------------
 
 // Purpose: the local player of the game's session.
-framework::CPlayer* DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self) {
-    return ::new (self) framework::CGameLocalPlayer();
-}
-
 framework::CGameLocalPlayer::CGameLocalPlayer() : sessionLost(0) {
 }
 
@@ -951,13 +941,9 @@ std::uint8_t framework::CGameLocalPlayer::ReceiveFrom(void* data, std::uint32_t*
 // CGameRemotePlayer
 // ---------------------------------------------------------------------------
 
+// Purpose: the record of another computer's player in the game's session.
 framework::CGameRemotePlayer::CGameRemotePlayer(std::uint32_t playerId, const DirectPlayName* name)
     : CRemotePlayer(playerId, name) {
-}
-
-// Purpose: the record of another computer's player in the game's session.
-framework::CPlayer* DirectX_CGameRemotePlayer_Construct(s3re::game::framework::CPlayer* self, std::uint32_t id, const s3re::game::framework::DirectPlayName* name) {
-    return ::new (self) framework::CGameRemotePlayer(id, name);
 }
 
 framework::CGameRemotePlayer::~CGameRemotePlayer() noexcept(false) {
@@ -1000,7 +986,7 @@ std::uint32_t framework::CGameRemotePlayer::DestroyPlayer() {
     return kAfterCatchRemoteDestroyPlayer;
 }
 
-S3RE_METHOD(0x005bb410, framework::CGameNetSession::Construct);
+S3RE_METHOD(0x005bb410, framework::CGameNetSession::CGameNetSession);
 S3RE_METHOD(0x005bb500, framework::CGameNetSession::ScalarDeletingDestructor);
 S3RE_METHOD(0x005bb520, framework::CGameNetSession::Destroy);
 S3RE_METHOD(0x005bb790, framework::CGameNetSession::Close);
@@ -1013,9 +999,9 @@ S3RE_FUNCTION(0x005bdcb0, DirectX_CGameNetSession_ResizeIndex);
 S3RE_METHOD(0x005bd220, framework::SessionPlayerIndex::Construct);
 S3RE_METHOD(0x005bd240, framework::SessionPlayerIndex::DeletePlayer);
 S3RE_METHOD(0x005bd260, framework::SessionPlayerIndex::Less);
-S3RE_FUNCTION(0x005bd270, DirectX_CGameLocalPlayer_Construct);
+S3RE_METHOD(0x005bd270, framework::CGameLocalPlayer::CGameLocalPlayer);
 S3RE_FUNCTION(0x005bd330, DirectX_CGameLocalPlayer_Clear);
-S3RE_FUNCTION(0x005bd960, DirectX_CGameRemotePlayer_Construct);
+S3RE_METHOD(0x005bd960, framework::CGameRemotePlayer::CGameRemotePlayer);
 S3RE_FUNCTION(0x005bd9f0, DirectX_CGameRemotePlayer_Clear);
 
 // ---------------------------------------------------------------------------
@@ -1609,7 +1595,7 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
 // (A throw destroys the CConnectionShortcut part.)
 framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const msvc6::String& host) {
     msvc6::ObjectBytes<CDirectPlay> play;
-    play->Construct();
+    ::new (play.get()) framework::CDirectPlay();
     BuildTcpConnection(this, play.get(), &host);
     play->Destroy();
 }
@@ -1731,12 +1717,12 @@ void AppendShortcut(ShortcutVector* list, const CConnectionShortcut* shortcut) {
     const auto length = static_cast<std::int32_t>(list->length);
     if (at == length) {
         if (elements + at != nullptr) {
-            elements[at].CopyConstruct(shortcut);
+            ::new (&elements[at]) framework::CConnectionShortcut(*shortcut);
         }
     } else {
         CConnectionShortcut* const last = elements + length;
         if (last != nullptr) {
-            last->CopyConstruct(last - 1);
+            ::new (last) framework::CConnectionShortcut(*(last - 1));
         }
         for (std::int32_t i = length - 2; i >= at; --i) {
             elements[i + 1].Assign(&elements[i]);
@@ -1765,7 +1751,7 @@ std::uint32_t DirectX_CGameNetSession_CollectConnection(const s3re::game::framew
                                                         std::uint32_t size, const framework::DirectPlayName* name,
                                                         std::uint32_t flags, CGameNetSession* session) {
     msvc6::ObjectBytes<CConnectionShortcut> shortcut;
-    const void* const made = shortcut->Construct(provider, connection, size, name, flags);
+    const void* const made = ::new (shortcut.get()) framework::CConnectionShortcut(provider, connection, size, name, flags);
     AppendShortcutUnwinding(&session->shortcuts, static_cast<const CConnectionShortcut*>(made), shortcut.get());
     shortcut->Destroy();
     return 1;

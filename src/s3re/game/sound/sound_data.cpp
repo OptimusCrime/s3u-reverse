@@ -163,8 +163,6 @@ void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, s
                         const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self,
                                                    std::int32_t index);  // ui/ui_list_vectors.cpp
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);  // framework/win32_describe.cpp
-s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self);  // framework/framework_helpers.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
@@ -458,7 +456,7 @@ sound::CSoundData::CSoundData()
         auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
         framework::CFileMapping* mapping = nullptr;
         if (block != nullptr) {
-            mapping = block->Construct();
+            mapping = ::new (block) framework::CFileMapping();
         }
         mappings[file] = mapping;
         if (mapping == nullptr) {
@@ -684,8 +682,7 @@ String* sound::CSoundData::FindDirectoryContainingFile(String* result,
         auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
         void* thrown = nullptr;
         if (object != nullptr) {
-            thrown = Win32_CFileNotFound_Construct(
-                object, CStr(file));
+            thrown = ::new (object) framework::CFileNotFound(CStr(file));
         }
         msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
     }
@@ -750,7 +747,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
         auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
         framework::CFile* fileObject = nullptr;
         if (block != nullptr) {
-            fileObject = Win32_CFile_Construct(block);
+            fileObject = ::new (block) framework::CFile();
         }
         if (fileObject == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpFile, texts::kSoundDataFile,

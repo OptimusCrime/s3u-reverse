@@ -86,8 +86,6 @@ namespace s3re::game {
 s3re::game::framework::CPlayer* NetPlayerOfId(std::uint32_t id);               // game/net/net_small.cpp
 void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part);  // game/net/net_thread_base.cpp
 void NoOp();                                                                  // game/ai/ai_constant_slots.cpp
-framework::CPlayer* DirectX_CGameRemotePlayer_Construct(
-    s3re::game::framework::CPlayer* self, std::uint32_t id, const s3re::game::framework::DirectPlayName* name);  // game/framework/directx_netsession_game.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -281,8 +279,7 @@ framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::u
     GameDebugLog(texts::kNetCreateRemotePlayer, id);
     void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     framework::CPlayer* const player =
-        block != nullptr ? DirectX_CGameRemotePlayer_Construct(
-                               static_cast<framework::CPlayer*>(block), id, data)
+        block != nullptr ? ::new (block) framework::CGameRemotePlayer(id, data)
                          : nullptr;
     if (player == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,

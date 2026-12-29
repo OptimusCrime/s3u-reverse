@@ -216,14 +216,10 @@ void AddPixelFormat(const CSurface* surface, SurfaceDesc& desc, std::uint32_t fl
 // DirectX::CDirectDraw
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005bead0, framework::CDirectDraw::Construct);
+S3RE_METHOD(0x005bead0, framework::CDirectDraw::CDirectDraw);
 
 // Purpose: Constructor of the DirectDraw wrapper; constructed from another
 // one it shares (but does not own) that one's DirectDraw object.
-s3re::game::framework::CDirectDraw* framework::CDirectDraw::Construct(const s3re::game::framework::CDirectDraw* other) {
-    return ::new (this) CDirectDraw(other);
-}
-
 framework::CDirectDraw::CDirectDraw(const CDirectDraw* other) : directDraw(nullptr), owns(other == nullptr ? 1 : 0) {
     if (other != nullptr) {
         directDraw = other->directDraw;
@@ -587,14 +583,10 @@ std::int32_t framework::CSurface::DDRestore() {
 // DirectX::CFlipSurface
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005bf5c0, DirectX_CFlipSurface_Construct);
+S3RE_METHOD(0x005bf5c0, framework::CFlipSurface::CFlipSurface);
 
 // Purpose: Constructor of the flip-chain part of a surface (the number of
 // back buffers); the most derived object also builds the CSurface base.
-framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, std::uint32_t backBuffers) {
-    return ::new (static_cast<void*>(self)) framework::CFlipSurface(backBuffers);
-}
-
 framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
     : backBufferCount(backBuffers),
       unk08(nullptr),
@@ -744,14 +736,10 @@ std::uint32_t DirectX_CPrimaryFlipSurface_Create(framework::CPrimaryFlipSurface*
 // DirectX::COffscreenSurface / DirectX::COverlaySurface / DirectX::CPalette
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005bfab0, framework::COffscreenSurface::Construct);
+S3RE_METHOD(0x005bfab0, framework::COffscreenSurface::COffscreenSurface);
 
 // Purpose: Constructor of an off-screen surface wrapper (back buffers,
 // the landscape and static images are drawn into such surfaces).
-s3re::game::framework::COffscreenSurface* framework::COffscreenSurface::Construct() {
-    return ::new (this) COffscreenSurface();
-}
-
 framework::COffscreenSurface::COffscreenSurface() {
     contentsValid = 0;
 }
@@ -812,14 +800,10 @@ std::uint32_t framework::COffscreenSurface::RestoreIfLost() {
     return restored;
 }
 
-S3RE_METHOD(0x005bfba0, framework::COverlaySurface::Construct);
+S3RE_METHOD(0x005bfba0, framework::COverlaySurface::COverlaySurface);
 
 // Purpose: Constructor of an overlay surface wrapper (the hardware mouse
 // cursor).
-s3re::game::framework::COverlaySurface* framework::COverlaySurface::Construct() {
-    return ::new (this) COverlaySurface();
-}
-
 framework::COverlaySurface::COverlaySurface() {}
 
 S3RE_METHOD(0x005bfbc0, framework::COverlaySurface::Create);

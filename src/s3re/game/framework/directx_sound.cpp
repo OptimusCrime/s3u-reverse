@@ -105,8 +105,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(
-    s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where);  // framework/directx_sound_files.cpp
 
 namespace {
 
@@ -148,7 +146,7 @@ std::uint32_t DirectX_CheckDSResult(void* /*self*/, std::int32_t hr, const char*
     if (hr != 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = DirectX_CDirectSoundException_Construct(static_cast<framework::CDirectSoundException*>(exception), hr, where);
+            exception = ::new (exception) framework::CDirectSoundException(hr, where);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
     }
@@ -159,14 +157,10 @@ std::uint32_t DirectX_CheckDSResult(void* /*self*/, std::int32_t hr, const char*
 // CDirectSound
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005c1cc0, framework::CDirectSound::Construct);
+S3RE_METHOD(0x005c1cc0, framework::CDirectSound::CDirectSound);
 
 // Purpose: constructor of the DirectSound object (not connected yet); it
 // becomes the one the sound buffers use.
-framework::CDirectSound* framework::CDirectSound::Construct() {
-    return ::new (this) CDirectSound();
-}
-
 framework::CDirectSound::CDirectSound() : sound(nullptr) {
     g_directSound = this;
 }
@@ -301,14 +295,10 @@ framework::CPrimaryBuffer* framework::CPrimaryBuffer::DeletingDestroy(std::uint3
     return this;
 }
 
-S3RE_METHOD(0x005c1fb0, framework::CDirectSoundBuffer::CopyConstruct);
+S3RE_METHOD(0x005c1fb0, framework::CDirectSoundBuffer::CDirectSoundBuffer);
 
 // Purpose: copy constructor of a sound buffer wrapper (both share the
 // DirectSound buffer, which gets one more reference).
-framework::CDirectSoundBuffer* framework::CDirectSoundBuffer::CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other) {
-    return ::new (this) CDirectSoundBuffer(*other);
-}
-
 framework::CDirectSoundBuffer::CDirectSoundBuffer(const CDirectSoundBuffer& other)
     : buffer(other.buffer), createFlags(other.createFlags) {
     if (buffer != nullptr) {
@@ -411,14 +401,10 @@ std::int32_t framework::CDirectSoundBuffer::DSGetVolume(std::int32_t* volume) {
 // CPrimaryBuffer, CSecondaryBuffer, CSoundEffectBuffer
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005c2180, framework::CPrimaryBuffer::Construct);
+S3RE_METHOD(0x005c2180, framework::CPrimaryBuffer::CPrimaryBuffer);
 
 // Purpose: constructor of the primary buffer wrapper (the sound card's
 // mixing buffer: its format and the master volume).
-framework::CPrimaryBuffer* framework::CPrimaryBuffer::Construct() {
-    return ::new (this) CPrimaryBuffer();
-}
-
 framework::CPrimaryBuffer::CPrimaryBuffer() {
 }
 
@@ -430,13 +416,9 @@ framework::DirectSoundBuffer* framework::CPrimaryBuffer::Create() {
     return DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(this, &desc);
 }
 
-S3RE_METHOD(0x005c2200, framework::CSecondaryBuffer::Construct);
+S3RE_METHOD(0x005c2200, framework::CSecondaryBuffer::CSecondaryBuffer);
 
 // Purpose: constructor of a secondary buffer wrapper (one sound's samples).
-framework::CSecondaryBuffer* framework::CSecondaryBuffer::Construct() {
-    return ::new (this) CSecondaryBuffer();
-}
-
 framework::CSecondaryBuffer::CSecondaryBuffer() {
 }
 
@@ -452,14 +434,10 @@ framework::DirectSoundBuffer* framework::CSecondaryBuffer::Create(framework::Wav
     return DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(this, &desc);
 }
 
-S3RE_METHOD(0x005c28b0, framework::CSoundEffectBuffer::Construct);
+S3RE_METHOD(0x005c28b0, framework::CSoundEffectBuffer::CSoundEffectBuffer);
 
 // Purpose: constructor of the buffer of one playing sound effect (it
 // remembers its effect for restoring).
-framework::CSoundEffectBuffer* framework::CSoundEffectBuffer::Construct(framework::CSoundEffect* effect) {
-    return ::new (this) CSoundEffectBuffer(effect);
-}
-
 framework::CSoundEffectBuffer::CSoundEffectBuffer(CSoundEffect* owner) : effect(owner) {
 }
 

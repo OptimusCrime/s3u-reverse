@@ -43,6 +43,7 @@
 //   and operator=: 0x0060a9d0 CPlayerIndex (0x606630, 0x606ae0), 0x0060aea0
 //   CLMMessageBlock (0x601470, 0x601510).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/virtuals.h"
 #include "watcom/vector_base.h"
 #include "game/net/protocol_layout.h"

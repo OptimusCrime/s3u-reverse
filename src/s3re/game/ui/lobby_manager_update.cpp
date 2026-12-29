@@ -277,7 +277,7 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
         const GroupRecord* const builtEntry = entry.ConstructEntry();
         const Dword id = MessageAt(messages, i)->GetMember4();
         msvc6::ObjectBytes<Group> group;
-        group->ConstructFull(id, 0, &second, &first, 0, builtEntry, 0, 0);
+        ::new (group.get()) game::lobby::Group(id, 0, &second, &first, 0, builtEntry, nullptr, 0);
         bool take = self->chat_group->IsSame(group.get());
         if (!take) {
             take = MessageAt(messages, i)->GetMember8() == 0;
@@ -316,7 +316,7 @@ std::uint32_t CLobbyManager::Update(Dword) {
     StatusMessage unused;
     LobbyClient_CStatusMessage_ConstructEmpty(&unused);
     msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
-    english->Construct();
+    ::new (english.get()) game::lobby::Group();
     const char* const themes[up::kLanguages] = {
         texts::kMessageThemesGerman,  texts::kMessageThemesEnglish, texts::kMessageThemesItalian,
         texts::kMessageThemesFrench,  texts::kMessageThemesPolish,  texts::kMessageThemesSpanish,

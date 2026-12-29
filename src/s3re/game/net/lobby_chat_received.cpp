@@ -138,7 +138,7 @@ void AssignOrDefault(Cleanups& c, Record* target, bool found, const Record* at,
         return;
     }
     msvc6::ObjectBytes<Record> temporary{};
-    temporary->Construct();
+    ::new (temporary.get()) Record();
     c.Push(destroy, temporary.get());
     target->Assign(temporary.get());
     c.Pop();
@@ -158,7 +158,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
 
     // The sender must be a member of the group.
     msvc6::ObjectBytes<lobby::Player> key{};
-    key->ConstructWithId(h.readPlayerId(message));
+    ::new (key.get()) lobby::Player(h.readPlayerId(message));
     c.Push(&lobby::Player::Destroy, key.get());
     std::uint32_t index = 0;
     const bool member = VectorFind(
@@ -172,7 +172,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
 
     // The group's record of the sender.
     msvc6::ObjectBytes<lobby::Player> key2{};
-    key2->ConstructWithId(h.readPlayerId(message));
+    ::new (key2.get()) lobby::Player(h.readPlayerId(message));
     c.Push(&lobby::Player::Destroy, key2.get());
     auto* const players =
         group->GetPlayers();
@@ -198,7 +198,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::C
         std::swap(playerId, groupId);
     }
     msvc6::ObjectBytes<lobby::ChatMessage> chatMessage{};
-    lobby::ChatMessage* const made = chatMessage.get()->ConstructFull(groupId, playerId, textRead, last);
+    lobby::ChatMessage* const made = ::new (chatMessage.get()) lobby::ChatMessage(groupId, playerId, textRead, last);
     c.Push(&lobby::ChatMessage::Destroy, chatMessage.get());
     session->AddChatMessage(made);
     c.Pop();
@@ -213,7 +213,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
                       const ChatHandler& h, lobby::PrivateChat* chat) {
     VectorBase* const chats = &session->privateChats;
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    key->ConstructWithId(h.readPlayerId(message));
+    ::new (key.get()) lobby::PrivateChat(h.readPlayerId(message));
     c.Push(&lobby::PrivateChat::Destroy, key.get());
     std::uint32_t index = 0;
     const bool known = VectorFind(chats, key.get(), kContainsMode, &index);
@@ -222,7 +222,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
     if (!known) {
         Assert(kDefaultTemps, texts::kPrivateChatsContain, kFromChars, &Lobby_ThrowSyncError, h.firstLine + 13);
     }
-    key->ConstructWithId(h.readPlayerId(message));
+    ::new (key.get()) lobby::PrivateChat(h.readPlayerId(message));
     c.Push(&lobby::PrivateChat::Destroy, key.get());
     watcom::PrivateChatVector_Find(chats, key.get(), chat);
     c.Pop();
@@ -243,7 +243,7 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
         std::swap(playerId, partner);
     }
     msvc6::ObjectBytes<lobby::ChatMessage> chatMessage{};
-    lobby::ChatMessage* const made = chatMessage.get()->ConstructFull(partner, playerId, textRead, 1);
+    lobby::ChatMessage* const made = ::new (chatMessage.get()) lobby::ChatMessage(partner, playerId, textRead, 1);
     c.Push(&lobby::ChatMessage::Destroy, chatMessage.get());
     session->AddChatMessage(made);
     c.Pop();
@@ -259,11 +259,11 @@ void HandleChat(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobby::S
     msvc6::ObjectBytes<lobby::Player> player{};
     msvc6::ObjectBytes<lobby::PrivateChat> chat{};
     Guarded(c, [&] {
-        group->Construct();
+        ::new (group.get()) lobby::Group();
         c.Push(&lobby::Group::Destroy, group.get());
-        player->Construct();
+        ::new (player.get()) lobby::Player();
         c.Push(&lobby::Player::Destroy, player.get());
-        chat->Construct();
+        ::new (chat.get()) lobby::PrivateChat();
         c.Push(&lobby::PrivateChat::Destroy, chat.get());
         if (h.readGroupId(message) != 0) {
             OnGroupMessage(c, session, message, h, group.get(), player.get());

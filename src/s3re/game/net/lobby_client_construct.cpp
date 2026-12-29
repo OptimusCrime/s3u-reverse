@@ -80,7 +80,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
             serverTexts.Plain(), static_cast<std::int32_t>(i));
         const String* const text = &serverTexts[at];
         msvc6::ObjectBytes<SocketAddress> address{};  // (zeroed: the padding the parse leaves, frame leftovers in the original)
-        address.get()->ConstructFromText(text);
+        ::new (address.get()) lobby::SocketAddress(text);
         const std::uint32_t length = indexServerAddresses.length;
         watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length,
                                              address.get());

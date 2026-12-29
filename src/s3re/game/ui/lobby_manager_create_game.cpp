@@ -24,6 +24,7 @@
 // The original's SEH frame only unwinds the locals when a callee throws;
 // none of the callees here throws in the lobby (no unwinding mirrored).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/replacements.h"
@@ -97,7 +98,7 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     lobby::GroupRecord entry;
     msvc6::ObjectBytes<lobby::Group> group;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    group->ConstructFull(kNewGroupKind, 0, &c, &b, 0, builtEntry, 0, 0);
+    ::new (group.get()) lobby::Group(kNewGroupKind, 0, &c, &b, 0, builtEntry, nullptr, 0);
     self->SwitchGroup(group.get(), self->group258.get(), &a);
     group->Destroy();
     entry.address->host.Destroy();
@@ -179,9 +180,6 @@ S3RE_METHOD(0x004542c0, CLobbyManager::CreateChatGroup);
 namespace s3re::game {
 // Our replacements called here.
 // game/net/lobby_game_description.cpp
-framework::CLMGeneric* CLMGameDescription_Construct(framework::CLMGeneric* self,
-                                                    const msvc6::String* name, std::uint32_t a,
-                                                    std::uint32_t b, std::uint32_t c);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -235,10 +233,9 @@ void EmptyThroughTemporaries(msvc6::String* s) {
 }
 
 void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& args, volatile int* stage) {
-    CLMGameDescription_Construct(
-        frame->description.get(), args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
+    ::new (frame->description.get()) lobby::CLMGameDescription(args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
     *stage = 0;
-    frame->group->Construct();
+    ::new (frame->group.get()) lobby::Group();
     *stage = 1;
     switch (self->state) {
     case kStateZoneChat:

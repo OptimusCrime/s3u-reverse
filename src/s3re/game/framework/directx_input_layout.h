@@ -62,7 +62,6 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     DirectInput* directInput;        // +0x18 (only during Create)
     DirectInputDevice* device;       // +0x1c
 
-    CDirectInputDevice* Construct();
     std::uint32_t Create(const Guid* guid);
     std::int32_t DIGetDeviceData(std::uint32_t size, DirectInputEvent* data, std::uint32_t* count,
                                  std::uint32_t flags);
@@ -91,7 +90,6 @@ struct CDIMouse : CDirectInputDevice {
 
     CEvent* event;            // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
-    CDIMouse* Construct();
     void Destroy();
     std::uint32_t HasBufferedData();
     std::uint32_t Initialize();

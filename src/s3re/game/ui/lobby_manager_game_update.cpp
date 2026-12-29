@@ -24,6 +24,7 @@
 // the strings' addresses; the test records their contents without the
 // allocator byte.
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/tables.h"
@@ -38,7 +39,6 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, const s3re::msvc6::String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // 0x4504e0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -66,7 +66,7 @@ void CLobbyManager::UpdateGameGroup(const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
     msvc6::ObjectBytes<framework::CLMGeneric> description;
-    CLMGameDescription_Construct(description.get(), name, a, b, c);
+    ::new (description.get()) lobby::CLMGameDescription(name, a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {

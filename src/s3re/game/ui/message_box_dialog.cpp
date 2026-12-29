@@ -83,6 +83,9 @@ void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line)
 
 }  // namespace
 
+// Purpose: Builds the menus' message box: a title text, optionally an OK
+// and a Cancel button and an input field whose text OK writes back into
+// the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
 CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* callersText,
                          std::uint32_t flags)
     : CDialog(Scaled(50, 40, 150, 90), build::GuiImage(graphics, kBoxImage)),
@@ -133,14 +136,6 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
 }
 
 
-// Purpose: Builds the menus' message box: a title text, optionally an OK
-// and a Cancel button and an input field whose text OK writes back into
-// the caller's string (flags 1, 2, 4; flags 8..32 are input field options).
-s3re::game::CMessageBox* CMessageBox::Construct(gfx::CGraphicsData* graphics,
-                                                const msvc6::String* title, msvc6::String* text, std::uint32_t flags) {
-    return ::new (static_cast<void*>(this)) CMessageBox(graphics, title, text, flags);
-}
-
-S3RE_METHOD(0x004927e0, CMessageBox::Construct);
+S3RE_METHOD(0x004927e0, CMessageBox::CMessageBox);
 
 }  // namespace s3re::game

@@ -64,6 +64,9 @@ constexpr std::uint32_t kCancelResult = 1;
 
 }  // namespace
 
+// Purpose: Builds the lobby's "create player" dialog: three labelled input
+// lines (name, password and its repetition), OK (runs OnConfirm) and
+// Cancel.
 CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread)
     : CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
       owner(drawThread),
@@ -106,14 +109,6 @@ namespace s3re::game {
 using namespace ui;
 
 
-// Purpose: Builds the lobby's "create player" dialog: three labelled input
-// lines (name, password and its repetition), OK (runs OnConfirm) and
-// Cancel.
-s3re::game::CCreatePlayerDialog* CCreatePlayerDialog::Construct(gfx::CGraphicsData* graphics,
-                                                                s3re::game::menus::CDrawThread* owner) {
-    return ::new (static_cast<void*>(this)) CCreatePlayerDialog(graphics, owner);
-}
-
-S3RE_METHOD(0x0043bf90, CCreatePlayerDialog::Construct);
+S3RE_METHOD(0x0043bf90, CCreatePlayerDialog::CCreatePlayerDialog);
 
 }  // namespace s3re::game

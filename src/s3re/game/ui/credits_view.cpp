@@ -83,7 +83,6 @@ namespace s3re::game::credits {
 void Credits_Scroller_Draw(Scroller* self, void* dc, const std::int32_t* rect);
 // ui/credits_layout.cpp
 Scanner* Credits_Scanner_Construct(Scanner* self, FileData** source);
-Scroller* Credits_Scroller_Construct(Scroller* self, TextLayout* layout, std::int32_t interval);
 std::uint32_t Credits_Scanner_NextToken(Scanner* self);
 void Credits_TextLayout_AddToken(TextLayout* self, const char* token, std::uint32_t length, void* dc,
                                  std::int32_t width, std::int32_t);
@@ -314,9 +313,7 @@ std::uint32_t Credits_CreditsText_Load(CreditsText* self, const char* file, void
         FreeScanner(state);
         Scroller* scroller = static_cast<Scroller*>(msvc6::GameOperatorNew(sizeof(Scroller)));
         if (scroller != nullptr) {
-            scroller = Credits_Scroller_Construct(
-                scroller,
-                &self->layout, self->layout.frameLimit);
+            scroller = ::new (scroller) Scroller(&self->layout, self->layout.frameLimit);
         }
         self->scroller = scroller;
     } S3RE_FINALLY {

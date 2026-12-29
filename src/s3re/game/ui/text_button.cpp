@@ -47,6 +47,8 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 }  // namespace
 
+// Purpose: Builds a button labelled with a text from the game's text table.
+// Purpose: Builds a button with a text label (most menu buttons).
 ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label, std::uint32_t isToggle,
                              std::uint32_t gfxFile)
     : CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
@@ -67,19 +69,7 @@ ui::CTextButton::~CTextButton() noexcept(false) {
     text.Destroy();
 }
 
-// Purpose: Builds a button with a text label (most menu buttons).
-s3re::game::ui::CTextButton* ui::CTextButton::Construct(const PixelRect* rect,
-                                                const msvc6::String* text, std::uint32_t toggle, std::uint32_t file) {
-    return ::new (static_cast<void*>(this)) ui::CTextButton(rect, text, toggle, file);
-}
-
-// Purpose: Builds a button labelled with a text from the game's text table.
-s3re::game::ui::CTextButton* ui::CTextButton::ConstructTextId(const PixelRect* rect,
-                                                      std::uint32_t textId, std::uint32_t toggle, std::uint32_t file) {
-    return ::new (static_cast<void*>(this)) ui::CTextButton(rect, textId, toggle, file);
-}
-
-S3RE_METHOD(0x0041b470, ui::CTextButton::Construct);
-S3RE_METHOD(0x0041b640, ui::CTextButton::ConstructTextId);
+S3RE_METHOD(0x0041b470, ui::CTextButton::CTextButton);
+S3RE_METHOD(0x0041b640, ui::CTextButton::CTextButton);
 
 }  // namespace s3re::game

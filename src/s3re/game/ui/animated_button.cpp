@@ -59,14 +59,6 @@ ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isTog
 }
 
 
-// Purpose: Builds an animated button (GFX sequences for its states),
-// showing the first sequence's last frame.
-s3re::game::ui::CAnimatedButton* ui::CAnimatedButton::Construct(const PixelRect* rect,
-                                                    std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
-                                                    std::uint32_t c, std::uint32_t d) {
-    return ::new (static_cast<void*>(this)) ui::CAnimatedButton(rect, toggle, a, b, c, d);
-}
-
-S3RE_METHOD(0x0041b0a0, ui::CAnimatedButton::Construct);
+S3RE_METHOD(0x0041b0a0, ui::CAnimatedButton::CAnimatedButton);
 
 }  // namespace s3re::game

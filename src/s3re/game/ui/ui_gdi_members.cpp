@@ -282,7 +282,7 @@ void ui::CControl::ShowTooltip() {
 
     void* block = msvc6::Crt_OperatorNew(kStaticTextBytes);
     tooltip = block != nullptr
-                        ? static_cast<ui::CStaticText*>(block)->Construct(&box, &tooltip_text, kTooltipTextFont)
+                        ? ::new (block) ui::CStaticText(&box, &tooltip_text, kTooltipTextFont)
                         : nullptr;
     if (tooltip == nullptr) {
         Win32_ThrowOutOfMemory(texts::kTooltipExpression, texts::kDialogFile,

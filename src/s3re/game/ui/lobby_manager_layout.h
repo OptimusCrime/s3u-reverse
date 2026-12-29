@@ -74,7 +74,6 @@ struct CLobbyManager {
     std::uint32_t CanToggleGameFlag();
     void ChangeState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);
     void ClearSuspended();
-    CLobbyManager* Construct(lobby::LobbyClient* client);
     void CreateChatGroup(const msvc6::String* name, const msvc6::String* description, const msvc6::String* password);
     void Destroy();
     std::uint32_t EnterState(std::uint32_t state, const lobby::Group* group, const msvc6::String* password);

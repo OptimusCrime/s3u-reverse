@@ -145,6 +145,9 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 
 }  // namespace
 
+// Purpose: Builds an empty world: every table cleared and its records
+// marked free, the player records set to their starting values, the
+// offset, reciprocal and statistics tables computed.
 CGameData::CGameData() {
     MapEffects_Construct(&map_effects);
     GameDebugLog(texts::kInitialisingGlobals);
@@ -193,13 +196,6 @@ CGameData::CGameData() {
     std::memset(&g_syncChecksums.get(), 0, kSyncBlockBytes);
 }
 
-// Purpose: Builds an empty world: every table cleared and its records
-// marked free, the player records set to their starting values, the
-// offset, reciprocal and statistics tables computed.
-CGameData* CGameData::Construct() {
-    return ::new (this) CGameData();
-}
-
-S3RE_METHOD(0x004fc990, CGameData::Construct);
+S3RE_METHOD(0x004fc990, CGameData::CGameData);
 
 }  // namespace s3re::game

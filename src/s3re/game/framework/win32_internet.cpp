@@ -297,10 +297,6 @@ S3RE_FUNCTION(0x006184d0, Win32_CWininetLoader_FtpGetFileA);
 // ---------------------------------------------------------------------------
 
 // Purpose: makes the owner of a WinINet handle (loads wininet.dll first).
-framework::CInternetHandle* framework::CInternetHandle::Construct(void* handle, std::uint32_t owns) {
-    return ::new (this) CInternetHandle(handle, owns);
-}
-
 framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt) {
     Win32_CWininetLoader_Construct(&static_cast<CWininetLoader&>(*this));  // the empty base at +4
     handle = internet;
@@ -374,7 +370,7 @@ std::uint32_t framework::CInternetHandle::OnStatusCallback(std::uint32_t status,
     return status;
 }
 
-S3RE_METHOD(0x00618510, framework::CInternetHandle::Construct);
+S3RE_METHOD(0x00618510, framework::CInternetHandle::CInternetHandle);
 S3RE_METHOD(0x00618540, framework::CInternetHandle::ScalarDeletingDestructor);
 S3RE_METHOD(0x00618560, framework::CInternetHandle::Destroy);
 S3RE_METHOD(0x00618580, framework::CInternetHandle::Close);
@@ -426,15 +422,11 @@ framework::CFTPSession* Win32_CInternetConnection_FTPConnect(s3re::game::framewo
         }
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineConnect);
     }
-    result->Construct(connection);
+    ::new (result) framework::CFTPSession(connection);
     return result;
 }
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
-framework::CFTPSession* framework::CFTPSession::Construct(void* handle) {
-    return ::new (this) CFTPSession(handle);
-}
-
 framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {
 }
 
@@ -460,7 +452,7 @@ std::uint32_t framework::CFTPSession::GetFile(const char* remote, const char* lo
 
 S3RE_FUNCTION(0x00618a90, Win32_CInternetConnection_Open);
 S3RE_FUNCTION(0x00618cf0, Win32_CInternetConnection_FTPConnect);
-S3RE_METHOD(0x00619110, framework::CFTPSession::Construct);
+S3RE_METHOD(0x00619110, framework::CFTPSession::CFTPSession);
 S3RE_METHOD(0x00619140, framework::CFTPSession::GetFile);
 
 // Purpose: the FTP session's status callback: besides remembering the

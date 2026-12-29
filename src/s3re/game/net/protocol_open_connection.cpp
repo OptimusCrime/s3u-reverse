@@ -72,7 +72,7 @@ constexpr std::uint32_t kAnswerAccept = 1;
 std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {
     msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
-    probe->Construct(key);
+    ::new (probe.get()) lobby_protocol::PlayerIndex(key);
     S3RE_TRY {
         std::int32_t index = 0;
         if (players->length != 0) {
@@ -134,7 +134,7 @@ void lobby_protocol::LobbyProtocol::OnOpenConnection(s3re::game::lobby::SocketAd
         static_cast<std::uint8_t>(HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
         msvc6::ObjectBytes<PlayerIndex> probe;
-        probe->Construct(key);
+        ::new (probe.get()) lobby_protocol::PlayerIndex(key);
         S3RE_TRY {
             watcom::LobbyPlayerIndexVector_InsertAt(
                 players->Plain(), players->length, probe.get());

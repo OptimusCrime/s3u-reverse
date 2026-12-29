@@ -297,7 +297,7 @@ framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
     menus::CDrawer* drawer = nullptr;
     if (block != nullptr) {
         S3RE_TRY {
-            drawer = block->Construct(direct_draw,
+            drawer = ::new (block) menus::CDrawer(direct_draw,
                                       graphics, sound);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
@@ -658,11 +658,6 @@ std::uint32_t menus::CDrawThread::SetCursor(std::uint32_t cursor) {
 
 // Purpose: Constructor of the menus' drawer: the menu resolution from the
 // configuration (640 x 480 when the config asks for it).
-s3re::game::menus::CDrawer* menus::CDrawer::Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics,
-                                              s3re::game::sound::CSoundData* c) {
-    return ::new (this) CDrawer(a, graphics, c);
-}
-
 CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics, sound::CSoundData* menuSound)
     : CGameDrawer(other) {
     const GameConfig* const config = &g_config.get();
@@ -734,7 +729,7 @@ S3RE_METHOD(0x00496d50, menus::CDrawThread::ShowMessageBox);
 S3RE_METHOD(0x00497020, menus::CDrawThread::IsCDPresent);
 S3RE_METHOD(0x00497c40, menus::CDrawThread::OnVideoFinished);
 S3RE_METHOD(0x00497d20, menus::CDrawThread::SetCursor);
-S3RE_METHOD(0x00497d50, menus::CDrawer::Construct);
+S3RE_METHOD(0x00497d50, menus::CDrawer::CDrawer);
 S3RE_METHOD(0x00497e50, menus::CDrawer::DrawAndFlip);
 
 }  // namespace s3re::game

@@ -127,8 +127,7 @@ framework::CLobbyServer* ServerAt(lobby::LobbyServerVector* servers, std::uint32
 void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServer* server, SocketAddress* local) {
     Cleanups c;
     Guarded(c, [&] {
-        lobby::SocketAddress* const made = local->ConstructFromText(
-            static_cast<const s3re::msvc6::String*>(ReturnThis(server)));
+        lobby::SocketAddress* const made = ::new (local) lobby::SocketAddress(static_cast<const s3re::msvc6::String*>(ReturnThis(server)));
         c.Push(&DestroyStringMember14_411980, local);
         watcom::SocketAddressVector_InsertAt(addresses->Plain(),
                                              addresses->length, made);

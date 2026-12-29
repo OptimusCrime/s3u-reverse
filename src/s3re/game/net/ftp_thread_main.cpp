@@ -570,9 +570,9 @@ std::uint32_t CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadP
     Frame f{};
     f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;
-    f.patches->Construct();
+    ::new (f.patches.get()) framework::CRegistryKey();
     S3RE_TRY {
-        f.patch->Construct();
+        ::new (f.patch.get()) framework::CRegistryKey();
         S3RE_TRY {
             framework::MakeEmpty(&f.folder);
             S3RE_TRY {

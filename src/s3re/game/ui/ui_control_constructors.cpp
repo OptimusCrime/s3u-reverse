@@ -146,17 +146,13 @@ constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
 }  // namespace
 
+// Purpose: Builds a control (the base of the menu dialogs) with an optional
+// background image and no default or cancel button.
 ui::CDialog::CDialog(PixelRect place, gfx::GfxDword image)
     : CGroupControl(place),
       background{image},
       default_button(nullptr),
       cancel_button(nullptr) {
-}
-
-// Purpose: Builds a control (the base of the menu dialogs) with an optional
-// background image and no default or cancel button.
-s3re::game::ui::CDialog* ui::CDialog::Construct(PixelRect rect, gfx::GfxDword background) {
-    return ::new (static_cast<void*>(this)) ui::CDialog(rect, background);
 }
 
 // A member that throws is not there yet: the compiler destroys the members
@@ -175,11 +171,8 @@ ui::CProgressBar::CProgressBar(const PixelRect* place)
     CScreenGroup::AddChild(&text);
 }
 
-// Purpose: Builds a progress bar (a bar with its number as text).
-s3re::game::ui::CProgressBar* ui::CProgressBar::Construct(const PixelRect* rect) {
-    return ::new (static_cast<void*>(this)) ui::CProgressBar(rect);
-}
-
+// Purpose: Builds a number spinner (a text and up / down buttons) with its
+// range; the value starts at the minimum.
 CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t maximum)
     : CGroupControl(*place),
       listener(nullptr),
@@ -201,13 +194,8 @@ CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t ma
     UpdateText();
 }
 
-// Purpose: Builds a number spinner (a text and up / down buttons) with its
-// range; the value starts at the minimum.
-s3re::game::CUpDown* CUpDown::Construct(const PixelRect* rect, std::uint32_t minimum,
-                                            std::uint32_t maximum) {
-    return ::new (static_cast<void*>(this)) CUpDown(rect, minimum, maximum);
-}
-
+// Purpose: Builds a list view (a table of typed cells with a header row and
+// a scroll bar); no columns or lines yet.
 ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint32_t lineHeight)
     : CGroupControl(*place),
       selection_listener(nullptr),
@@ -243,13 +231,8 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
     LayoutLines();
 }
 
-// Purpose: Builds a list view (a table of typed cells with a header row and
-// a scroll bar); no columns or lines yet.
-s3re::game::ui::CListView* ui::CListView::Construct(const PixelRect* rect, std::uint32_t flags,
-                                              std::uint32_t lineHeight) {
-    return ::new (static_cast<void*>(this)) ui::CListView(rect, flags, lineHeight);
-}
-
+// Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
+// track between them); no range yet.
 CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
     : CGroupControl(*place),
       scroll_functor(nullptr),
@@ -275,16 +258,10 @@ CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
     CScreenGroup::AddChild(buttons[1].button.Element());
 }
 
-// Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
-// track between them); no range yet.
-s3re::game::CVScrollBar* CVScrollBar::Construct(const PixelRect* rect, std::uint32_t unused) {
-    return ::new (static_cast<void*>(this)) CVScrollBar(rect, unused);
-}
-
-S3RE_METHOD(0x00427850, ui::CDialog::Construct);
-S3RE_METHOD(0x00422ef0, ui::CProgressBar::Construct);
-S3RE_METHOD(0x00422830, CUpDown::Construct);
-S3RE_METHOD(0x0041df70, CVScrollBar::Construct);
-S3RE_METHOD(0x00423540, ui::CListView::Construct);
+S3RE_METHOD(0x00427850, ui::CDialog::CDialog);
+S3RE_METHOD(0x00422ef0, ui::CProgressBar::CProgressBar);
+S3RE_METHOD(0x00422830, CUpDown::CUpDown);
+S3RE_METHOD(0x0041df70, CVScrollBar::CVScrollBar);
+S3RE_METHOD(0x00423540, ui::CListView::CListView);
 
 }  // namespace s3re::game

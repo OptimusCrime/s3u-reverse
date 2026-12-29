@@ -439,7 +439,7 @@ void OpenPrivateChat(game::CLobbyDialog* dialog, const std::string& name) {
     msvc6::ObjectBytes<game::lobby::Player> player{};
     msvc6::ObjectBytes<game::lobby::Group> group{};
     lock.Lock(shared->GetLock());
-    player.get()->ConstructWithId(id);
+    ::new (player.get()) game::lobby::Player(id);
     shared->lobby_manager->GetStateGroup(group.get(), 0);
     shared->lobby_client->OpenPrivateChat(group.get(), player.get(), 0);
     group.get()->Destroy();

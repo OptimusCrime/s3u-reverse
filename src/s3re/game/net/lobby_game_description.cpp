@@ -51,22 +51,13 @@ void AppendString(framework::CLMGeneric* self, const String* text) {
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
-framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, const String* name, std::uint32_t a,
-                                              std::uint32_t b, std::uint32_t c) {
-    return ::new (self) lobby::CLMGameDescription(name, a, b, c);
-}
-
+// Purpose: Rebuilds a received game description message from its bytes.
 lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c)
     : CLMGeneric(kGameDescriptionId) {
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c & 0xff);
     AppendString(this, name);
-}
-
-// Purpose: Rebuilds a received game description message from its bytes.
-framework::CLMGeneric* CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data, std::uint32_t size) {
-    return ::new (self) lobby::CLMGameDescription(data, size);
 }
 
 lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
@@ -84,8 +75,8 @@ String* CLMGameDescription_GetName(s3re::game::framework::CLMGeneric* self, Stri
     return result;
 }
 
-S3RE_FUNCTION(0x004504e0, CLMGameDescription_Construct);
-S3RE_FUNCTION(0x00450560, CLMGameDescription_ConstructFromData);
+S3RE_METHOD(0x004504e0, lobby::CLMGameDescription::CLMGameDescription);
+S3RE_METHOD(0x00450560, lobby::CLMGameDescription::CLMGameDescription);
 S3RE_FUNCTION(0x00450590, CLMGameDescription_GetName);
 
 }  // namespace s3re::game

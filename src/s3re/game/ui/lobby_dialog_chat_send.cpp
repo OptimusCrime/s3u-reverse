@@ -76,7 +76,7 @@ std::uint32_t CLobbyDialog::OnPrivateChatSend(ui::CScreenElement* sender) {
     if (static_cast<std::uint32_t>(text.CompareText(texts::kEmpty.c_str())) != 0) {
         WithSharedLock(shared, [&] {
             msvc6::ObjectBytes<PrivateChat> chat;
-            chat->ConstructWithId(partner);
+            ::new (chat.get()) game::lobby::PrivateChat(partner);
             shared->lobby_client->SendPrivateChatMessage(chat.get(), &text);
             chat->Destroy();
         });

@@ -95,22 +95,18 @@ void ResetPlayerFields(net::NetSession* session) {
 
 }  // namespace
 
-S3RE_METHOD(0x0046f9c0, net::NetSession::Construct);
+S3RE_METHOD(0x0046f9c0, net::NetSession::NetSession);
 S3RE_METHOD(0x0046fad0, net::NetSession::Destroy);
 S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 
+// Purpose: builds the game's network session object (the DirectPlay
+// session with the game's GUID, its player names and the sync table).
 net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
     ResetPlayerFields(this);
     MakeEmpty(&long_name);
     MakeEmpty(&short_name);
     ::new (sync_list.get()) SyncInfoDictionary(kSkipListProbability, kSkipListLevels);
     *sync_list->last.Value() = SyncInfo{};
-}
-
-// Purpose: builds the game's network session object (the DirectPlay
-// session with the game's GUID, its player names and the sync table).
-s3re::game::net::NetSession* net::NetSession::Construct() {
-    return ::new (this) net::NetSession();
 }
 
 namespace {

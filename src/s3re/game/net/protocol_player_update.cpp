@@ -42,6 +42,7 @@
 // Unwinding (EH map 0x68cee8) by stage; the copies of the first and third
 // block are not in it (not destroyed when their callees throw).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -84,9 +85,6 @@ void NoOp();  // 0x59f200
 }  // namespace s3re::game
 
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
-    s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 }  // namespace s3re::game
@@ -155,11 +153,11 @@ void lobby_protocol::PlayerProtocol::Update(std::uint32_t now) {
     msvc6::ObjectBytes<framework::CLMGeneric> minMissing{};
     Cleanups c;
     Guarded(c, [&] {
-        block->Construct(0, 0);
+        ::new (block.get()) framework::CLMMessageBlock(nullptr, 0);
         c.Push(&framework::CLMMessageBlock::Destroy, block.get());
-        Lobby_CLMAcknowledgeMessages_Construct(acknowledge.get());
+        ::new (acknowledge.get()) lobby::CLMAcknowledgeMessages();
         c.Push(MessageUnwind(), acknowledge.get());
-        Lobby_CLMMinMissingAcknowledge_Construct(minMissing.get(), 0);
+        ::new (minMissing.get()) lobby::CLMMinMissingAcknowledge(0);
         c.Push(MessageUnwind(), minMissing.get());
 
         bool idle = false;

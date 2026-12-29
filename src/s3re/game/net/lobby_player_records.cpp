@@ -94,8 +94,6 @@ s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::
                                                           std::uint32_t unk08, const String* name,
                                                           const String* text, msvc6::ObjectBytes<SocketAddress> address,
                                                           std::uint32_t unk50);
-s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, msvc6::String* text,
-                                                                std::uint32_t code);
 s3re::msvc6::String* LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, s3re::msvc6::String* result);
 
 namespace {
@@ -365,14 +363,10 @@ s3re::game::lobby::Player* lobby::Player::Assign(const s3re::game::lobby::Player
     return this;
 }
 
-S3RE_FUNCTION(0x005d9a30, LobbyClient_CLobbyClientError_Construct);
+S3RE_METHOD(0x005d9a30, lobby::CLobbyClientError::CLobbyClientError);
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code) {
-    return ::new (static_cast<void*>(self)) lobby::CLobbyClientError(text, code);
-}
-
 lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
     : CRunTimeError(text), code(code_) {
     DescribeAndDrop(this);

@@ -49,15 +49,10 @@ constexpr std::uint32_t kValueBc = 13;
 
 }  // namespace
 
-S3RE_METHOD(0x004043d0, CConsoleThread::Construct);
+S3RE_METHOD(0x004043d0, CConsoleThread::CConsoleThread);
 
 // Purpose: constructor of the application object (CConsoleThread): the
 // framework bases, its events, mutex and state, and the game folder.
-void* CConsoleThread::Construct(void* instance, const char* cmdLine,
-                                std::uint32_t showCmd) {
-    return ::new (static_cast<void*>(this)) CConsoleThread(instance, cmdLine, showCmd);
-}
-
 CConsoleThread::CConsoleThread(void* programInstance, const char* programCommandLine, std::uint32_t show)
     : CThread(0, 0),
       CMessageQueue(nullptr),

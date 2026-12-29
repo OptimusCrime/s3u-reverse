@@ -206,7 +206,7 @@ void AssignThroughTemporary(String* target, const char* text) {
 // a call throws, as the original's exception frame does.
 struct LocalKey {
     msvc6::ObjectBytes<CRegistryKey> key;
-    LocalKey() { key->Construct(); }
+    LocalKey() { ::new (key.get()) framework::CRegistryKey(); }
     ~LocalKey() { key->Destroy(); }
     LocalKey(const LocalKey&) = delete;
     LocalKey& operator=(const LocalKey&) = delete;

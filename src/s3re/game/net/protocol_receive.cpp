@@ -591,9 +591,9 @@ void lobby_protocol::LobbyProtocol::ReceiveData(s3re::game::lobby::SocketAddress
     msvc6::ObjectBytes<framework::CLMMessageBlock> held;
     ReceiveFrame frame{this, key, messages.get(), block.get(), held.get(), 0, false};
     S3RE_TRY {
-        block->ConstructFromBytes(key, data, size);
+        ::new (block.get()) framework::CLMMessageBlock(key, data, size);
         S3RE_TRY {
-            held->Construct(0, 0);
+            ::new (held.get()) framework::CLMMessageBlock(nullptr, 0);
         } S3RE_FINALLY {
             if (S3RE_UNWINDING) {
                 block->Destroy();

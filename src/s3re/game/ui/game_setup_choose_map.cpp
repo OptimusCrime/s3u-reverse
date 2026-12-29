@@ -273,7 +273,7 @@ CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
     bool built = false;
     CMapSelectDialog* dialog = 0;
     S3RE_TRY {
-        dialog = memory->Construct(self->graphics, self->draw_thread, singlePlayer);
+        dialog = ::new (memory) CMapSelectDialog(self->graphics, self->draw_thread, singlePlayer);
         built = true;
     } S3RE_FINALLY {
         if (!built) {

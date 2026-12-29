@@ -43,6 +43,7 @@
 //   without a network player the SEH chain head read at entry, not attached
 //   that value with its low byte replaced by the flag byte (0).
 
+#include "game/net/lobby_message_classes.h"
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -74,10 +75,6 @@ std::uint32_t UShortVectorInsertAt(::s3re::watcom::VectorBase* self, std::int32_
                                    const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t flag, std::uint32_t v1,
-                                                 std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
-                                                 std::uint32_t v5, std::uint32_t clanPack,
-                                                 const msvc6::String* text);  // game/net/net_help_types.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -253,8 +250,7 @@ void DirkPlayer::SendSetup() {
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
-    CLMPlayerdata_Construct(
-        message.get(), flag, setup->value58, setup->race6c, setup->party70,
+    ::new (message.get()) lobby::CLMPlayerdata(flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, &setup->textBC);
     const std::uint32_t size = message->GetSize();
     framework::CMemoryBlock* const block = message->GetData();

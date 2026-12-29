@@ -107,10 +107,7 @@ void CallEraseAndFree(String* s) {
 }  // namespace
 
 String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, String* result);
-framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, const char* expression,
-                                                   const char* file, std::uint32_t line);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-s3re::game::framework::COutOfMemory* Win32_COutOfMemory_Construct(s3re::game::framework::COutOfMemory* self, const String* msg);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
@@ -156,14 +153,10 @@ String* framework::CAssertmentFailed::Describe(String* result) {
     return result;
 }
 
-S3RE_FUNCTION(0x00612a20, Win32_CAssertmentFailed_Construct);
+S3RE_METHOD(0x00612a20, framework::CAssertmentFailed::CAssertmentFailed);
 
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
-framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(framework::CAssertmentFailed* self, const char* expression, const char* file, std::uint32_t line) {
-    return ::new (static_cast<void*>(self)) framework::CAssertmentFailed(expression, file, line);
-}
-
 framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
     : CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       expression(expression_), file(file_), line(line_) {
@@ -178,20 +171,15 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
     // The block is freed if the constructor throws (the original's EH state
     // 0, funclet 0x652f90).
     void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
-        return Win32_CAssertmentFailed_Construct(
-            static_cast<s3re::game::framework::CAssertmentFailed*>(block), expression, file, static_cast<std::uint32_t>(line));
+        return ::new (block) framework::CAssertmentFailed(expression, file, static_cast<std::uint32_t>(line));
     });
     framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
 }
 
-S3RE_FUNCTION(0x006124a0, Win32_COutOfMemory_Construct);
+S3RE_METHOD(0x006124a0, framework::COutOfMemory::COutOfMemory);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-framework::COutOfMemory* Win32_COutOfMemory_Construct(framework::COutOfMemory* self, const String* msg) {
-    return ::new (static_cast<void*>(self)) framework::COutOfMemory(msg);
-}
-
 framework::COutOfMemory::COutOfMemory(const String* text)
     : CRunTimeError(text) {
     String fullStop;
@@ -243,7 +231,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
     framework::ThrowWithMessage(
         &message, kOutOfMemoryBytes,
         [&](void* block) {
-            return Win32_COutOfMemory_Construct(static_cast<framework::COutOfMemory*>(block), &message);
+            return ::new (block) framework::COutOfMemory(&message);
         },
         throw_info::kCOutOfMemory);
 }

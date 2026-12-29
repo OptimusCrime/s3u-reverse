@@ -40,10 +40,6 @@ struct CConnectionShortcut {
     std::uint32_t flags;             // +0x3c EnumConnections' flags
 
     CConnectionShortcut* Assign(const CConnectionShortcut* other);
-    void* Construct(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
-                    std::uint32_t flags);
-    const CConnectionShortcut* ConstructEmpty();
-    CConnectionShortcut* CopyConstruct(const CConnectionShortcut* other);
     Guid* GetServiceProvider();
     msvc6::String* GetShortName();
     bool SameConnection(const CConnectionShortcut* other);

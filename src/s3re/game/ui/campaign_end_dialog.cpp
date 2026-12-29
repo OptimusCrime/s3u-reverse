@@ -42,6 +42,9 @@ constexpr PixelRect kScreen{0, 0, 800, 600};
 
 }  // namespace
 
+// Purpose: Builds the screen shown when a campaign is finished: a full-screen
+// picture (chosen by `picture` / 8) covered by one invisible button that
+// closes the dialog.
 CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, menus::CDrawThread* /*drawThread*/,
                                        std::int32_t pictureNumber)
     : CDialog(kScreen, gfx::GfxDword{}),
@@ -55,14 +58,6 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
 }
 
 
-// Purpose: Builds the screen shown when a campaign is finished: a full-screen
-// picture (chosen by `picture` / 8) covered by one invisible button that
-// closes the dialog.
-s3re::game::CCampaignEndDialog* CCampaignEndDialog::Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-    std::int32_t picture) {
-    return ::new (static_cast<void*>(this)) CCampaignEndDialog(graphicsData, drawThread, picture);
-}
-
-S3RE_METHOD(0x00476d60, CCampaignEndDialog::Construct);
+S3RE_METHOD(0x00476d60, CCampaignEndDialog::CCampaignEndDialog);
 
 }  // namespace s3re::game

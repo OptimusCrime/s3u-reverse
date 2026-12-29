@@ -373,7 +373,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
             if (block != nullptr) {
                 framework::UndoOnUnwind(  // state 2
                     [&] {
-                        file = static_cast<fileformats::CMapFile*>(block)->Construct(0);
+                        file = ::new (block) fileformats::CMapFile(0);
                     },
                     [&] { msvc6::GameOperatorDelete(block); });
             }

@@ -192,9 +192,7 @@ void ApplyConversion(CMemorySoundFile* file) {
 }  // namespace
 
 s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, const String* name);
-s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, String* result);
-s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(s3re::game::framework::CAppNotActiveException* self, const String* msg);
 
 // ---------------------------------------------------------------------------
 // CSoundFile, CMemorySoundFile
@@ -218,17 +216,11 @@ framework::CSoundFile::~CSoundFile() noexcept(false) {
     game::EraseAndFree(&name);
 }
 
-S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::Construct);
+S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::CMemorySoundFile);
 
 // Purpose: constructor of the sound source that reads a sample from memory
 // (a sample of the mapped SND files), optionally converted to 8 bits and
 // half the rate for slower machines.
-framework::CMemorySoundFile* framework::CMemorySoundFile::Construct(const void* format, const void* data,
-                                                    std::uint32_t bytes, std::uint32_t mode) {
-    ::new (this) CMemorySoundFile(format, data, bytes, mode);
-    return this;
-}
-
 framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
                                               std::uint32_t conversion)
     : CSoundFile(MemoryFileName().get()), data(static_cast<const std::uint8_t*>(samples)), bytes(sampleBytes),
@@ -284,14 +276,10 @@ void* framework::CMemorySoundFile::Read(std::uint32_t count, void* dest) {
 // CDirectSoundException, CAppNotActiveException
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x005c15d0, DirectX_CDirectSoundException_Construct);
+S3RE_METHOD(0x005c15d0, framework::CDirectSoundException::CDirectSoundException);
 
 // Purpose: constructor of the exception a failed DirectSound call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(framework::CDirectSoundException* self, std::int32_t hr, const char* where) {
-    return ::new (static_cast<void*>(self)) framework::CDirectSoundException(hr, where);
-}
-
 framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
@@ -327,14 +315,10 @@ String* framework::CDirectSoundException::Describe(String* result) {
     return result;
 }
 
-S3RE_FUNCTION(0x005b8890, DirectX_CAppNotActiveException_Construct);
+S3RE_METHOD(0x005b8890, framework::CAppNotActiveException::CAppNotActiveException);
 
 // Purpose: constructor of the exception thrown when lost sound or surface
 // memory is to be restored while the game is not the active application.
-framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(framework::CAppNotActiveException* self, const String* msg) {
-    return ::new (static_cast<void*>(self)) framework::CAppNotActiveException(msg);
-}
-
 framework::CAppNotActiveException::CAppNotActiveException(const String* text)
     : CRunTimeError(text) {
 }

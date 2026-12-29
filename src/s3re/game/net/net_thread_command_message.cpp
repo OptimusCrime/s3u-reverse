@@ -105,7 +105,7 @@ net::CRequestType* NewPacket(const net::NetThread* thread, std::uint8_t* copy) {
     if (block == nullptr) {
         return nullptr;
     }
-    return static_cast<net::CRequestType*>(block)->Construct(copy, thread->now);
+    return ::new (block) net::CRequestType(copy, thread->now);
 }
 
 }  // namespace

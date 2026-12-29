@@ -84,18 +84,14 @@ std::uint32_t Now() {
 
 }  // namespace
 
-S3RE_METHOD(0x0046a0d0, net::NetThread::Construct);
-
-// Purpose: builds the network thread object (the lockstep command queues,
-// the per-player timing tables and, with -record / -play, the event file).
-s3re::game::net::NetThread* net::NetThread::Construct() {
-    return ::new (this) net::NetThread;
-}
+S3RE_METHOD(0x0046a0d0, net::NetThread::NetThread);
 
 net::ThreadWaits::ThreadWaits() {
     ::new (bag.get()) framework::CWaitableBag;
 }
 
+// Purpose: builds the network thread object (the lockstep command queues,
+// the per-player timing tables and, with -record / -play, the event file).
 net::NetThread::NetThread()
     : execute_types(kSkipListProbability, kSkipListLevels),
       outgoing(kVectorLength, kVectorStep),
@@ -133,7 +129,7 @@ net::NetThread::NetThread()
     if (recording != 0 || playing != 0) {
         net::CEventFile* file = static_cast<net::CEventFile*>(msvc6::Crt_OperatorNew(kEventFileBytes));
         if (file != 0) {
-            file = file->Construct();
+            file = ::new (file) net::CEventFile();
         }
         event_file = file;
         if (file == 0) {

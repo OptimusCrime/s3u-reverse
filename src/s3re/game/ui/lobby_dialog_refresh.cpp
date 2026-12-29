@@ -79,7 +79,7 @@ game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {
 // The players-list line of player `id` (the vector's find), or -1.
 Dword FindPlayer(CLobbyDialog* self, Dword id) {
     msvc6::ObjectBytes<game::lobby::Player> player;
-    player->ConstructWithId(id);
+    ::new (player.get()) game::lobby::Player(id);
     std::int32_t line = 0;
     Dword result = rf::kNone;
     if (self->players.length != 0 && self->players.Find(player.get(), rf::kFindExact, &line) != 0) {

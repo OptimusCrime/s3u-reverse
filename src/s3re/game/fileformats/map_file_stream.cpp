@@ -56,7 +56,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self);  // framework/framework_helpers.cpp
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);  // framework/win32_mapping.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
@@ -232,7 +231,7 @@ using namespace fileformats;
 // Purpose: sets up the file stream of a map or savegame file object.
 CMapFileStream* CMapFileStream_Construct(CMapFileStream* self, std::uint32_t rethrow) {
     self->rethrow = static_cast<std::uint8_t>(rethrow);
-    Win32_CFile_Construct(self->file.get());
+    ::new (self->file.get()) framework::CFile();
     self->error = 0;
     return self;
 }

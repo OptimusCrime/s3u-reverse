@@ -864,7 +864,6 @@ struct CGameData : layout::CGameDataFields {
     void ClearSettlerJob(std::uint32_t settler);
     void ClearSightSlice(std::uint32_t first);
     void ClearTileOwner(std::uint32_t x, std::uint32_t y);
-    CGameData* Construct();
     std::uint32_t CountAreaSettlersOfClass0(std::uint32_t area);
     std::uint32_t CountAreaSettlersOfType(std::uint32_t area, std::uint32_t type);
     std::uint32_t CountBuildings(std::uint32_t player, std::uint32_t type);

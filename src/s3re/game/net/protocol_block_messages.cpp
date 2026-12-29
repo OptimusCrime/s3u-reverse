@@ -135,7 +135,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     }
     const std::uint8_t* const at = block->CheckedAt(pos);
     msvc6::ObjectBytes<CLMGeneric> temporary;
-    temporary->ConstructFromData(at, 0, BlockSize(block) - pos);
+    ::new (temporary.get()) framework::CLMGeneric(at, 0, BlockSize(block) - pos);
     S3RE_TRY {
         message->block->Assign(temporary->block.get());
     } S3RE_FINALLY {
@@ -176,7 +176,7 @@ VectorBase* framework::CLMMessageBlock::GetMessages(VectorBase* result) {
     bool resultBegun = false;
     bool done = false;
     ::new (list.get()) MessageVector(kListCapacity, kListGrow);
-    message->ConstructEmpty();
+    ::new (message.get()) framework::CLMGeneric();
     list->exceptions = kOrderedTag;
     S3RE_TRY {
         TakeMessages(block, message.get(), list.get());
@@ -250,7 +250,7 @@ void lobby_protocol::PlayerProtocol::HoldBackMessagesFrom(s3re::game::framework:
     MessageBlockPair pair;
     int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair
     const std::uint32_t firstId = FirstMessageId(block);
-    out->Construct(block->GetAddress(), firstId);
+    ::new (out.get()) framework::CLMMessageBlock(block->GetAddress(), firstId);
     stage = 1;
     S3RE_TRY {
         ::new (list.get()) MessageVector(kListCapacity, kListGrow);

@@ -106,19 +106,14 @@ void DestroyString(msvc6::String* string) {
 
 }  // namespace
 
-// Purpose: Builds the lobby manager (the state of the lobby screens: the
-// client, the groups of each lobby state, the chat messages and the
-// selection lists), empty.
-CLobbyManager* CLobbyManager::Construct(lobby::LobbyClient* client) {
-    ::new (this) CLobbyManager(client);
-    return this;
-}
-
 }  // namespace s3re::game
 
 namespace s3re::game {
 using namespace ui;  // (the helpers above)
 
+// Purpose: Builds the lobby manager (the state of the lobby screens: the
+// client, the groups of each lobby state, the chat messages and the
+// selection lists), empty.
 CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     client = client_;
     suspended = 0;
@@ -136,7 +131,7 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     // 0x45082c..0x450859: the lobby group from a default entry.
     lobby::GroupRecord entry;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    lobby_group->ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
+    ::new (lobby_group.get()) lobby::Group(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, nullptr, 0);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
     DestroyString(&entry.address->host);
     DestroyString(&second);
@@ -145,15 +140,15 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     // 0x4508e9..0x4509f1: the groups and the two group vectors.
     for (lobby::Group* group : {group13c.get(), group258.get(), group374.get(),
                                 chat_group.get(), group5ac.get()}) {
-        group->Construct();
+        ::new (group) lobby::Group();
     }
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&zone_groups, ctor::kVectorGrow, ctor::kVectorSecond);
     option_mask = 0;
-    game_group->Construct();
+    ::new (game_group.get()) lobby::Group();
     watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&game_groups, ctor::kVectorGrow, ctor::kVectorSecond);
     for (lobby::Group* group : {group824.get(), group940.get(), group_a5c.get(),
                                 saved_group_b7c.get(), last_chat_group.get()}) {
-        group->Construct();
+        ::new (group) lobby::Group();
     }
 
     // 0x4509f6..0x450aa9: the text, the chat messages, the entry lists.
@@ -173,6 +168,6 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
 
 namespace s3re::game::ui {
 
-S3RE_METHOD(0x004506c0, CLobbyManager::Construct);
+S3RE_METHOD(0x004506c0, CLobbyManager::CLobbyManager);
 
 }  // namespace s3re::game::ui

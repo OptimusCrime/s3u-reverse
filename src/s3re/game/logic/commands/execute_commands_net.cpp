@@ -223,7 +223,7 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
         const std::uint32_t flag = departure == Departure::Dropped
                                        ? (player * 41 & ~0xffu) | firstComputer
                                        : msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(firstComputer));
-        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(world, run.thread->toNet, player, flag);
+        computer = ::new (block) ai::ComputerPlayer(world, run.thread->toNet, player, flag);
     }
     run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());

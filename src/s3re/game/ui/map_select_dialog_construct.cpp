@@ -196,6 +196,10 @@ void FillDropdowns(CMapSelectDialog* dialog, watcom::WCValOrderedVector<msvc6::S
 
 }  // namespace
 
+// Purpose: Builds the "other maps" dialog of the game setup: the map type
+// tabs (random, single, multi, user, saved), the map list, the random-map
+// settings (size, two options, seed) and the saved-game info, with OK and
+// Cancel; fills the list for the first tab.
 CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                    std::uint32_t showSavedTab)
     : CDialog(Scaled(25, 25, 175, 125), build::GuiImage(graphicsData, kBackgroundImage)),
@@ -259,15 +263,6 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
 }
 
 
-// Purpose: Builds the "other maps" dialog of the game setup: the map type
-// tabs (random, single, multi, user, saved), the map list, the random-map
-// settings (size, two options, seed) and the saved-game info, with OK and
-// Cancel; fills the list for the first tab.
-CMapSelectDialog* CMapSelectDialog::Construct(gfx::CGraphicsData* graphics,
-                                              menus::CDrawThread* owner, std::uint32_t showSavedTab) {
-    return ::new (static_cast<void*>(this)) CMapSelectDialog(graphics, owner, showSavedTab);
-}
-
-S3RE_METHOD(0x0047fea0, CMapSelectDialog::Construct);
+S3RE_METHOD(0x0047fea0, CMapSelectDialog::CMapSelectDialog);
 
 }  // namespace s3re::game

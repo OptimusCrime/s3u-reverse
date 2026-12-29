@@ -91,7 +91,7 @@ s3re::game::lobby::Player* lobby::LobbySession::GetOwnPlayer(s3re::game::lobby::
     if (own != 0) {
         result->Copy(own);
     } else {
-        result->Construct();
+        ::new (result) lobby::Player();
     }
     return result;
 }

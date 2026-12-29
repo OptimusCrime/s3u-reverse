@@ -75,7 +75,7 @@ static_assert(sizeof(BareGameDrawer) == sizeof(CGameDrawer));
 std::uint32_t DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* self);
 
 S3RE_METHOD(0x005b69c0, framework::DirectDrawDevice::IsEqual);
-S3RE_METHOD(0x005b6c80, framework::CGameDrawer::Construct);
+S3RE_METHOD(0x005b6c80, framework::CGameDrawer::CGameDrawer);
 S3RE_FUNCTION(0x005b6f00, DirectX_CGameDrawer_Shutdown);
 
 // Purpose: whether two DirectDraw devices are the same (by their GUID).
@@ -85,11 +85,6 @@ std::uint32_t framework::DirectDrawDevice::IsEqual(const framework::DirectDrawDe
 
 // Purpose: constructor of the framework drawer: its surface and palette
 // lists, the device and display-mode lists, and registration as g_drawer.
-void* framework::CGameDrawer::Construct(const s3re::game::framework::CDirectDraw* directDraw) {
-    ::new (this) BareGameDrawer(directDraw);
-    return this;
-}
-
 framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(other), window(nullptr) {
     ::new (devices.get()) DeviceVector();
     ::new (modes.get()) ModeVector();

@@ -104,8 +104,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-framework::CStructuredException* Win32_CStructuredException_Construct(
-    s3re::game::framework::CStructuredException* self, std::uint32_t code, const ExceptionPointers* pointers);  // framework/win32_structured_exception.cpp
 msvc6::String* Win32_CStructuredException_Describe(
     s3re::game::framework::CStructuredException* self, msvc6::String* result);  // framework/win32_structured_exception.cpp
 
@@ -171,9 +169,6 @@ struct DescribeFrame {
 }  // namespace
 
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
-framework::CStructuredException* Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, std::uint32_t code,
-                                                      const ExceptionPointers* pointers);
-framework::CStructuredException* Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, const s3re::game::framework::CStructuredException* other);
 String* Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, String* result);
 void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self);
 
@@ -181,40 +176,31 @@ void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_FUNCTION(0x00610380, Win32_TranslateStructuredException);
-S3RE_FUNCTION(0x00614610, Win32_CStructuredException_Construct);
-S3RE_FUNCTION(0x006103c0, Win32_CStructuredException_CopyConstruct);
+S3RE_METHOD(0x00614610, framework::CStructuredException::CStructuredException);
+S3RE_METHOD(0x006103c0, framework::CStructuredException::CStructuredException);
 S3RE_FUNCTION(0x00614870, Win32_CStructuredException_Describe);
 S3RE_FUNCTION(0x00614c40, OstrstreamCompleteDestructor);
-S3RE_METHOD(0x00610800, framework::CObject::CopyConstruct);
+S3RE_METHOD(0x00610800, framework::CObject::CObject);
 
 // Purpose: the framework threads' translator of Windows structured
 // exceptions: throws them as a C++ CStructuredException (with the record and
 // the context), which the thread's catch blocks report.
 void Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
     msvc6::ObjectBytes<framework::CStructuredException> object;
-    Win32_CStructuredException_Construct(object.get(), code, pointers);
+    ::new (object.get()) framework::CStructuredException(code, pointers);
     msvc6::ThrowObject(object.get(), throw_info::kCStructuredException);
 }
 
 // Purpose: builds the exception object for a structured exception: message
 // "could not be specified", the code, copies of the record and the context;
 // also writes the crash report (errorlog.txt).
-framework::CStructuredException* Win32_CStructuredException_Construct(framework::CStructuredException* self, std::uint32_t code, const ExceptionPointers* pointers) {
-    return ::new (static_cast<void*>(self)) framework::CStructuredException(code, pointers);
-}
-
+// Purpose: copies a structured exception (the compiler's copy for a catch
+// by value: the message, the code, the record and the context).
 framework::CStructuredException::CStructuredException(std::uint32_t code_, const ExceptionPointers* pointers)
     : CRunTimeError(framework::TextMessage(texts::kCouldNotBeSpecified.c_str()).get()),
       code(code_), record(*pointers->record), context(*pointers->state) {
     thirdparty::Win32_RecordExceptionInfo(pointers, texts::kStructuredExceptionTitle.c_str());
     framework::DropDescription(this, &Win32_CStructuredException_Describe);
-}
-
-// Purpose: copies a structured exception (the compiler's copy for a catch
-// by value: the message, the code, the record and the context).
-framework::CStructuredException* Win32_CStructuredException_CopyConstruct(framework::CStructuredException* self, const framework::CStructuredException* other) {
-    ::new (static_cast<void*>(self)) framework::CStructuredException(*other);
-    return self;
 }
 
 framework::CStructuredException::CStructuredException(const CStructuredException& other)
@@ -298,12 +284,6 @@ String* framework::CStructuredException::Describe(String* result) {
 void OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self) {
     msvc6::old_ios::DestroyWholeStream(self, &msvc6::old_ios::Host_Ostrstream_Dtor,
                                        &msvc6::old_ios::Host_Ios_Dtor);
-}
-
-// Purpose: copies the root class part of an exception (its vtable; used
-// when a CStructuredException is caught as a CObject by value).
-void* framework::CObject::CopyConstruct(const void* other) {
-    return ::new (this) framework::CObject(*static_cast<const framework::CObject*>(other));
 }
 
 }  // namespace s3re::game

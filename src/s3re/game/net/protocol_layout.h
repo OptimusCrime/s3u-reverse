@@ -162,7 +162,6 @@ struct PlayerIndex {
     PlayerProtocol* protocol;  // +8 the player's CPlayerProtocol (owned)
 
     PlayerIndex* Assign(const PlayerIndex* otherPtr);
-    PlayerIndex* Construct(lobby::SocketAddress* key);
     PlayerIndex* Copy(const PlayerIndex* otherPtr);
     void Destroy();
     PlayerIndex* ScalarDeletingDestructor(std::uint32_t flags);

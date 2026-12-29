@@ -71,12 +71,6 @@ ui::CControl::~CControl() noexcept(false) {
     tooltip_text.Destroy();
 }
 
-// Purpose: Builds a control (the base of buttons, edit fields and dialogs):
-// no tooltip yet, enabled, the movement clock started, placed at `rect`.
-s3re::game::ui::CControl* ui::CControl::Construct(PixelRect rect) {
-    return ::new (static_cast<void*>(this)) ui::CControl(rect);
-}
-
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has
 // rested on it for 600 ms, and runs its timer functor (animations, blinking
 // cursors). Only AL is defined: 1 when a functor ran.
@@ -96,7 +90,7 @@ std::uint32_t ui::CControl::OnTimer() {
     return (timer_functor->Invoke(Element()) & ~0xffu) | 1;
 }
 
-S3RE_METHOD(0x00417fe0, ui::CControl::Construct);
+S3RE_METHOD(0x00417fe0, ui::CControl::CControl);
 S3RE_METHOD(0x004183c0, ui::CControl::OnTimer);
 
 }  // namespace s3re::game

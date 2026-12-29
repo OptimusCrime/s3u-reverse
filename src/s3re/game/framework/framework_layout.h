@@ -58,7 +58,6 @@ struct CFileMapping : CWin32Handle {
     CFile* file;                // +0x0c the file or null (a mapping of the paging file)
     msvc6::ObjectBytes<ViewVector> views;  // +0x10 addresses returned by MapView
 
-    CFileMapping* Construct();
     void* Create(CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow,
                  const char* name);
     CFileMapping* DeletingDestroy(std::uint32_t flags);
@@ -82,7 +81,6 @@ struct CWindowBase : CObject {
 
     WindowHandle window;           // +0x04 the window handle
 
-    CWindowBase* Construct();
     void Destroy();
     void Destructor();
     std::uint32_t QueueMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
@@ -103,7 +101,6 @@ struct CWindow : CWindowBase {
     virtual WindowClass* GetWindowClass(WindowClass* result);        // slot 2: 0x60ffa0
     virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 3: 0x610020
 
-    CWindow* Construct();
     SystemWindow* CreateEx(const void* createStruct);
     void Destructor();
 
@@ -118,7 +115,6 @@ struct CMainWindow : CWindow {
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x6100e0
     virtual std::uint32_t OnDestroy(SystemWindow* hwnd);      // slot 4: 0x6100d0
 
-    CMainWindow* Construct();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -131,7 +127,6 @@ struct CDirectXMainWindow : CMainWindow {
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b9020
     virtual std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);  // slot 5: 0x5b9000
 
-    CDirectXMainWindow* Construct();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -150,7 +145,6 @@ struct CGameMainWindow : CDirectXMainWindow {
     virtual std::uint32_t OnSetCursor(SystemWindow* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // slot 9: 0x5b5e20
     virtual std::uint32_t OnSysCommand(SystemWindow* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // slot 10: 0x5b5e50
 
-    CGameMainWindow* Construct();
     void Destructor();
 
     // <generated methods: python tools/class_methods.py gen>
@@ -171,7 +165,6 @@ struct CRegistryKey {
 
     CRegistryKey* Assign(const CRegistryKey* other);
     std::uint32_t Close();
-    CRegistryKey* Construct();
     CRegistryKey* Copy(const CRegistryKey* other);
     std::uint32_t* Create(RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options,
                           std::uint32_t sam, const void* security, std::uint32_t* disposition);
@@ -257,8 +250,6 @@ struct CSimpleSurface : CObject {
     std::uint32_t version;   // +0x10 interface version (1 or 3, DDCreateSurface); masks the DDLOCK flags
 
     std::int32_t CheckResult(std::int32_t hr, const char* where);
-    CSimpleSurface* Construct();
-    CSimpleSurface* Construct4(CDirectDraw* a, ddraw::Surface* b, ddraw::Surface* c, std::uint32_t d);
     std::uint32_t DDBlt(const PixelRect* dst, CSimpleSurface* src, const PixelRect* srcRect, std::uint32_t flags,
                         void* fx);
     std::uint32_t DDBltFast(std::uint32_t x, std::uint32_t y, CSimpleSurface* src, const PixelRect* srcRect,
@@ -289,7 +280,6 @@ struct CSurface : CSimpleSurface {
     std::int32_t rect[4];         // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
     std::uint32_t unk48;          // +0x48 zeroed by the constructor (unknown)
 
-    CSurface* Construct();
     std::int32_t DDGetDC(ddraw::DeviceContext* dcOut);
     std::uint32_t DDGetSurfaceDesc();
     std::int32_t DDRestore();
@@ -319,7 +309,6 @@ struct COffscreenSurface : CSurface {
 
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
-    COffscreenSurface* Construct();
     void Create(std::uint32_t width, std::uint32_t height);
     COffscreenSurface* DeletingDestroy(std::uint32_t flags);
 
@@ -331,7 +320,6 @@ static_assert(sizeof(void*) != 4 || sizeof(COffscreenSurface) == 0x50);
 struct COverlaySurface : CSurface {
     COverlaySurface();  // 0x5bfba0
 
-    COverlaySurface* Construct();
     void Create(std::uint32_t width, std::uint32_t height);
     std::uint32_t DDUpdateOverlay(void* sourceRect, CSurface* destination, void* destinationRect, std::uint32_t flags,
                                   void* fx);
@@ -395,7 +383,6 @@ struct CDirectDraw : CObject {
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
     std::uint8_t pad09[3];
 
-    CDirectDraw* Construct(const CDirectDraw* other);
     std::uint32_t DDCreateSurface(ddraw::SurfaceDesc* desc, ddraw::Surface** out);
     std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
     std::uint32_t DDGetDisplayMode(ddraw::SurfaceDesc* desc);
@@ -439,7 +426,6 @@ struct CGameDrawer : CDirectDraw {
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     void AddSurface(void* surface);
-    void* Construct(const CDirectDraw* directDraw);
     void Destroy();
     CSurface* RemoveSurface(void* surface);
     void SetPrimarySurface(CPrimarySurface* primary);
@@ -521,7 +507,6 @@ struct CDirectSound {
     DirectSound* sound;    // +0x04 (null until Connect)
 
     std::uint32_t Connect(const void* device);
-    CDirectSound* Construct();
     std::uint32_t DSDuplicateSoundBuffer(DirectSoundBuffer* original, DirectSoundBuffer** copy);
     CDirectSound* DeletingDestroy(std::uint32_t flags);
     void Destroy();
@@ -552,8 +537,6 @@ struct CDirectSoundBuffer {
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
 
     std::int32_t CheckResult(std::int32_t hr, const char* where);
-    CDirectSoundBuffer* Construct();
-    CDirectSoundBuffer* CopyConstruct(const CDirectSoundBuffer* other);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
     CDirectSoundBuffer* DeletingDestroy(std::uint32_t flags);
@@ -573,7 +556,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CDirectSoundBuffer) == 12);
 struct CPrimaryBuffer : CDirectSoundBuffer {
     CPrimaryBuffer();  // 0x5c2180
 
-    CPrimaryBuffer* Construct();
     DirectSoundBuffer* Create();
     CPrimaryBuffer* DeletingDestroy(std::uint32_t flags);
 
@@ -588,7 +570,6 @@ struct CSecondaryBuffer : CDirectSoundBuffer {
     CSecondaryBuffer(const CSecondaryBuffer& other);
     CSecondaryBuffer& operator=(const CSecondaryBuffer& other) = default;
 
-    CSecondaryBuffer* Construct();
     DirectSoundBuffer* Create(WaveFormat* format, std::uint32_t bytes);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -604,7 +585,6 @@ struct CSoundEffectBuffer : CSecondaryBuffer {
 
     CSoundEffect* effect;             // +0x0c the DirectX::CSoundEffect this buffer plays
 
-    CSoundEffectBuffer* Construct(CSoundEffect* effect);
     CSoundEffect* DuplicateInto(CSoundEffectBuffer* dest);
     std::uint32_t Restore();
 
@@ -642,7 +622,6 @@ struct CDirectPlay {
     std::uint32_t DPDisconnect() { return DirectX_CDirectPlay_DPDisconnect(this); }
 
     std::uint32_t Connect();
-    void* Construct();
     std::uint32_t DPConnect();
     std::uint32_t DPDestroyPlayer(std::uint32_t id);
     std::uint32_t DPEnumConnections(const Guid* application, std::uintptr_t callback, CGameNetSession* context,
@@ -689,7 +668,6 @@ struct CPlayer {
     msvc6::String name0c;     // +0x0c probably the player name
     msvc6::String name1c;     // +0x1c probably the computer name
 
-    CPlayer* ConstructDefault();
     void Destroy();
     std::uint32_t Equals(const CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
@@ -796,10 +774,6 @@ struct CLMGeneric {
     // (the vptr)                             // +0x00
     msvc6::ObjectBytes<CMemoryBlock> block;  // +0x04
 
-    CLMGeneric* Construct(std::uint32_t id);
-    CLMGeneric* ConstructEmpty();
-    CLMGeneric* ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
-    CLMGeneric* CopyConstruct(const CLMGeneric* other);
     std::uint32_t Equal(const CLMGeneric* other);
     std::uint32_t GetDwordPayload();
     std::uint32_t ReadDword(std::int32_t* offset);
@@ -852,8 +826,6 @@ struct CLMMessageBlock {
     void AppendMessageId(std::uint32_t id);
     CLMMessageBlock* Assign(const CLMMessageBlock* other);
     std::uint32_t Clear();
-    CLMMessageBlock* Construct(lobby::SocketAddress* key, std::uint32_t messageId);
-    CLMMessageBlock* ConstructFromBytes(lobby::SocketAddress* key, const void* p, std::uint32_t n);
     CLMMessageBlock* Copy(const CLMMessageBlock* other);
     std::uint32_t FirstMessageId();
     watcom::VectorBase* GetMessages(watcom::VectorBase* result);

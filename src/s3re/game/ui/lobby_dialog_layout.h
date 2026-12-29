@@ -155,7 +155,6 @@ struct CLobbyDialog : ui::CDialog {
     ui::CDefaultFunctor<CLobbyDialog> chat_command_functor;  // 0x60a0
 
     void CloseDownloadDialog();
-    CLobbyDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner, MenuSharedData* shared);
     void CreateGroup(ui::CScreenElement* unused);
     void FillGameList(ui::CListView* list);
     void FillGroupList(ui::CListBox* listBox, lobby::GroupVector* groups);

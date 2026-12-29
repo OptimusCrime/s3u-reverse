@@ -80,10 +80,6 @@ Object* NewObject(std::uint32_t bytes, Result* (Object::*constructor)()) {
 
 // Purpose: Builds a message queue (the ring of command dwords between the
 // logic and network threads) with its event and lock.
-MessageQueue* CEventQueue_Construct(MessageQueue* self, std::uint32_t capacity) {
-    return ::new (self) MessageQueue(capacity);
-}
-
 MessageQueue::MessageQueue(std::uint32_t capacity_)
     : CWin32Waitable(nullptr, 0),
       buffer(nullptr),
@@ -116,6 +112,6 @@ MessageQueue::~MessageQueue() noexcept(false) {
     msvc6::GameOperatorDelete(buffer);
 }
 
-S3RE_FUNCTION(0x00430780, CEventQueue_Construct);
+S3RE_METHOD(0x00430780, MessageQueue::MessageQueue);
 
 }  // namespace s3re::game

@@ -68,7 +68,6 @@ struct CGameNetSession : CDirectPlay {
 
     std::uint32_t Close();
     CConnectionShortcut* Connect(const CConnectionShortcut* shortcut);
-    CGameNetSession* Construct(const Guid* application);
     void Destroy();
     std::uint8_t FindSession(SessionDescription* desc, std::uint32_t flags);
     watcom::VectorBase* GetConnections();

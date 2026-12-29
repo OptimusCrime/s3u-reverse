@@ -227,14 +227,7 @@ void OpenSocket(LobbySession* self) {
 
 }  // namespace
 
-S3RE_METHOD(0x005c4930, lobby::LobbySession::Construct);
-
-// Purpose: builds the lobby session: its lists, its lock, the UDP socket
-// (first free port from 3343), the protocol on top of it and the helper
-// thread that runs it.
-LobbySession* lobby::LobbySession::Construct() {
-    return ::new (this) LobbySession();
-}
+S3RE_METHOD(0x005c4930, lobby::LobbySession::LobbySession);
 
 // The UDP socket base is destroyed when the body throws; the members are built and unwound here, as the original's frame does.
 lobby::LobbySession::LobbySession() {

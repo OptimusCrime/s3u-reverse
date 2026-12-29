@@ -219,12 +219,6 @@ CMapFile::~CMapFile() noexcept(false) {
 
 }  // namespace fileformats
 
-// Purpose: sets up an empty map or savegame file object (the menus and the
-// savegame code create one before opening a file).
-CMapFile* fileformats::CMapFile::Construct(std::uint32_t rethrow) {
-    return ::new (this) CMapFile(rethrow);
-}
-
 // Purpose: destroys a map or savegame file object (closing the file if it
 // is still open); every CMapFile ends here.
 void fileformats::CMapFile::Destruct() {
@@ -332,7 +326,7 @@ void fileformats::CMapFile::WriteChunkData(std::uint32_t type, std::uint32_t sub
     msvc6::GameOperatorDelete(buffer);
 }
 
-S3RE_METHOD(0x004a5a70, fileformats::CMapFile::Construct);
+S3RE_METHOD(0x004a5a70, fileformats::CMapFile::CMapFile);
 S3RE_METHOD(0x004a5c80, fileformats::CMapFile::Open);
 S3RE_METHOD(0x004a5b50, fileformats::CMapFile::Destruct);
 S3RE_METHOD(0x004a5f40, fileformats::CMapFile::Close);

@@ -67,6 +67,7 @@
 // Known difference (as elsewhere): an exception in a callee leaves the
 // local setup undestroyed (the original's EH frame destroys it).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
@@ -102,8 +103,6 @@ namespace s3re::game {
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
 std::uint32_t CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self);
-framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, const void* data,
-                                                         std::uint32_t size);
 // net/net_player_setup.cpp
 // ui/game_player_setup_net_data.cpp
 // ui/game_settings.cpp
@@ -220,7 +219,7 @@ std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player,
         alignas(4) std::uint8_t data[kPlayerDataBytes];
         player->GetPlayerData(data, &size, 0);
         msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-        CLMPlayerdata_ConstructFromData(message.get(), data, size);
+        ::new (message.get()) lobby::CLMPlayerdata(data, size);
         const std::uint32_t freeId = LowestFreeNetId();
         auto setupField = [this](auto getter, std::uint32_t i) {
             const std::int32_t checked = PlayerVector_Index(

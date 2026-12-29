@@ -73,6 +73,7 @@
 //   message's id (0x6021a0, read twice through the checked index
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
+#include "game/net/lobby_message_classes.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/framework/game_new.h"
 #include "game/framework/virtuals.h"
@@ -117,13 +118,6 @@ std::uint32_t Lobby_CTimeStamp_Since(const lobby_protocol::TimeStamp* self,
                                      std::uint32_t t);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self,
                                    std::uint32_t t);  // game/net/protocol_players.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self,
-                                                           std::uint32_t value);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
-s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const ::s3re::msvc6::String* msg);  // game/framework/win32_exceptions.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
-    s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // game/net/protocol_messages.cpp
 std::uint32_t Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self,
                                                 std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, const std::uint32_t* key,
@@ -257,12 +251,12 @@ void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
     const auto element = [queue](std::uint32_t i) { return queue->Elements() + i; };
     if (static_cast<std::uint32_t>(index) == queue->length) {
         if (element(index) != nullptr) {
-            element(index)->CopyConstruct(message);
+            ::new (element(index)) framework::CLMGeneric(*message);
         }
     } else {
         framework::CLMGeneric* const end = element(queue->length);
         if (end != nullptr) {
-            end->CopyConstruct(end - 1);
+            ::new (end) framework::CLMGeneric(*(end - 1));
         }
         for (std::int32_t k = static_cast<std::int32_t>(queue->length) - 2; k >= index; --k) {
             element(k + 1)->block->Assign(element(k)->block.get());
@@ -282,8 +276,7 @@ void lobby_protocol::PlayerProtocol::Open() {
     Reset();
     p->unk29c = 1;
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMOpenConnection (a CLMGeneric)
-    framework::CLMGeneric* const built = Lobby_CLMOpenConnection_Construct(
-        message.get(), p->randomId);
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMOpenConnection(p->randomId);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     message->Destroy();
     p->state = kStateOpening;
@@ -304,7 +297,7 @@ std::uint32_t lobby_protocol::PlayerProtocol::Close() {
     }
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMCloseConnection (a CLMGeneric)
     framework::CLMGeneric* const built =
-        Lobby_CLMCloseConnection_Construct(message.get());
+        ::new (message.get()) lobby::CLMCloseConnection();
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     message->Destroy();
     const std::int32_t state = p->state;
@@ -373,7 +366,7 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
         message.String::AssignSubstr(&copy, 0, g_stringNpos);
         copy.Tidy(1);
         text.Tidy(1);
-        error = Lobby_CReparseError_Construct(block, &message);
+        error = ::new (block) lobby::CReparseError(&message);
         message.Destroy();  // ~string 0x401b60, as the original's unwinding
     }
     msvc6::ThrowObject(&error, throw_info::kCReparseErrorPointer);
@@ -424,8 +417,7 @@ void lobby_protocol::PlayerProtocol::Answer(std::uint32_t accept,
     }
     p->unk2a4 = value;
     msvc6::ObjectBytes<framework::CLMGeneric> message;  // Lobby::CLMOpenConnection (a CLMGeneric)
-    framework::CLMGeneric* const built = Lobby_CLMOpenConnection_Construct(
-        message.get(), p->randomId);
+    framework::CLMGeneric* const built = ::new (message.get()) lobby::CLMOpenConnection(p->randomId);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     message->Destroy();
     p->state = kStateAnswered;
@@ -438,9 +430,9 @@ void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;        // Lobby::CLMMessageBlock
     msvc6::ObjectBytes<framework::CLMGeneric> acknowledge;    // Lobby::CLMAcknowledgeMessages
     msvc6::ObjectBytes<framework::CLMGeneric> minMissing;     // Lobby::CLMMinMissingAcknowledge
-    block->Construct(p->key, 0);
-    Lobby_CLMAcknowledgeMessages_Construct(acknowledge.get());
-    Lobby_CLMMinMissingAcknowledge_Construct(minMissing.get(), 0);
+    ::new (block.get()) framework::CLMMessageBlock(p->key, 0);
+    ::new (acknowledge.get()) lobby::CLMAcknowledgeMessages();
+    ::new (minMissing.get()) lobby::CLMMinMissingAcknowledge(0);
     block->AppendMessageId(p->unk274);
     lobby_protocol::IdVector* const pending = &p->pending;
     if (pending->length != 0) {
@@ -464,7 +456,7 @@ void lobby_protocol::PlayerProtocol::SendAcknowledgements() {
 void lobby_protocol::PlayerProtocol::SendQueuedMessages(std::uint32_t value) {
     PlayerProtocol* const p = this;
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-    block->Construct(p->key, 0);
+    ::new (block.get()) framework::CLMMessageBlock(p->key, 0);
     ++p->unk274;
     block->AppendMessageId(p->unk274);
     block->SetSent(value);

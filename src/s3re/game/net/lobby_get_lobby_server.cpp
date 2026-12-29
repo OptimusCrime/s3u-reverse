@@ -25,6 +25,7 @@
 // Unwinding (EH map 0x6836e0) by stage; the result destroyed (0x5ddba0)
 // only once constructed (flag bit 1), the error's text by flag bit 2.
 
+#include "game/net/lobby_message_classes.h"
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -64,9 +65,6 @@ void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_client_objects.cpp
-s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
-    s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -116,7 +114,7 @@ void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerLocals*
     session->protocolPending = 1;
     session->answerReceived = 0;
     framework::CLMGeneric* const request = locals->request.get();
-    framework::CLMGeneric* const made = Lobby_CLMGetLobbyServerList_Construct(request);
+    framework::CLMGeneric* const made = ::new (request) lobby::CLMGetLobbyServerList();
     c.Push(MessageUnwind(), request);
     session->connection->SendProtocolMessage(session->server, made, 0);
     c.Pop();
@@ -137,7 +135,7 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerLocals* locals, volatile std::uint
         c.Pop();
         flags = flags | kTextBuilt;
         c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);
-        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, kErrorCode);
+        error = ::new (block) lobby::CLobbyClientError(text, kErrorCode);
     }
     c.PopTo(base);
     c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);

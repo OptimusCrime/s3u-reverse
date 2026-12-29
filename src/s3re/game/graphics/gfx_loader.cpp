@@ -118,7 +118,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);  // framework/win32_describe.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);  // ui/ui_list_vectors.cpp
 std::uint32_t IsPathOnRemovableDrive(void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
@@ -127,7 +126,6 @@ void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, s
 msvc6::String* String_ConstructEmpty(msvc6::String* self);  // logic/draw_data.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t Win32_CFile_GetSize(s3re::game::framework::CFile* self, std::uint32_t* high);  // framework/win32_mapping.cpp
-s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self);  // framework/framework_helpers.cpp
 void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
 // win32_classes.cpp
@@ -239,7 +237,7 @@ void ThrowFileNotFound(const char* name) {
     auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = Win32_CFileNotFound_Construct(object, name);
+        thrown = ::new (object) framework::CFileNotFound(name);
     }
     msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }
@@ -321,7 +319,7 @@ gfx::CGraphicsData::CGraphicsData() {
         auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
         framework::CFileMapping* mapping = nullptr;
         if (block != nullptr) {
-            mapping = block->Construct();
+            mapping = ::new (block) framework::CFileMapping();
         }
         mappings[group] = mapping;
         if (mapping == nullptr) {
@@ -559,7 +557,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
         framework::CFile* fileObject = nullptr;
         if (block != nullptr) {
-            fileObject = Win32_CFile_Construct(block);
+            fileObject = ::new (block) framework::CFile();
         }
         if (fileObject == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpFile, texts::kGraphicsDataFile, kLineNewFile);

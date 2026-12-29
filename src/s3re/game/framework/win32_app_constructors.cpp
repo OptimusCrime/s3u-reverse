@@ -92,10 +92,13 @@ using framework::CWindowedApp;
 
 namespace framework {
 
+// Purpose: constructor of a thread with a message queue.
 CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b)
     : CThread(a, b), CMessageQueue(nullptr), startedEvent(nullptr) {
 }
 
+// Purpose: constructor of the (one) application object: remembers it in
+// the application pointer and makes the current thread its thread.
 CApplication::CApplication(void* programInstance)
     : CThread(0, 0), instance(programInstance) {
     if (g_app.get() != nullptr) {
@@ -157,21 +160,8 @@ static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 
 // The constructors under their second names: with the
 // hidden last argument, which C++ can't write.
-CApplication* Win32_CApplication_Construct(CApplication* self, void* instance);
 
-S3RE_METHOD(0x0060f290, framework::CMessagedThread::Construct);
-S3RE_FUNCTION(0x0060ec50, Win32_CApplication_Construct);
-
-// Purpose: constructor of a thread with a message queue.
-CMessagedThread* framework::CMessagedThread::Construct(std::uint32_t a,
-                                                       std::uint32_t b) {
-    return ::new (static_cast<void*>(this)) CMessagedThread(a, b);
-}
-
-// Purpose: constructor of the (one) application object: remembers it in
-// the application pointer and makes the current thread its thread.
-CApplication* Win32_CApplication_Construct(CApplication* self, void* instance) {
-    return ::new (static_cast<void*>(self)) CApplication(instance);
-}
+S3RE_METHOD(0x0060f290, framework::CMessagedThread::CMessagedThread);
+S3RE_METHOD(0x0060ec50, framework::CApplication::CApplication);
 
 }  // namespace s3re::game

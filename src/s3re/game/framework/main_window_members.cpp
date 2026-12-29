@@ -78,11 +78,6 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
 // Purpose: Constructs the game's main window object (before the window
 // itself exists).
-Self* CSiedlerMainWindow_Construct(Self* self, s3re::game::CConsoleThread* consoleThread,
-                                   s3re::game::MessageQueue* consoleQueue) {
-    return ::new (self) Self(consoleThread, consoleQueue);
-}
-
 CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue) {
     console_thread = consoleThread;
     console_queue = consoleQueue;
@@ -160,7 +155,7 @@ WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
     return result;
 }
 
-S3RE_FUNCTION(0x0045aca0, CSiedlerMainWindow_Construct);
+S3RE_METHOD(0x0045aca0, CSiedlerMainWindow::CSiedlerMainWindow);
 S3RE_METHOD(0x0045ade0, CSiedlerMainWindow::Create);
 S3RE_METHOD(0x0045aeb0, CSiedlerMainWindow::GetWindowClass);
 

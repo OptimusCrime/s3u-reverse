@@ -98,11 +98,10 @@ String* DescribeAs(const CException* self, String* result, const char* text, boo
 }  // namespace
 
 String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, String* result);
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);
 
 // The constructors under their second names, with the most-derived flag
 S3RE_FUNCTION(0x006121f0, Win32_CFileNotFound_Describe);
-S3RE_FUNCTION(0x00611db0, Win32_CFileNotFound_Construct);
+S3RE_METHOD(0x00611db0, framework::CFileNotFound::CFileNotFound);
 
 String* framework::CException::Describe(String* result) {
     return DescribeAs(this, result, texts::kUnspecifiedExceptionAt.c_str(), true);
@@ -167,10 +166,6 @@ String* framework::CFileNotFound::Describe(String* result) {
 
 // Purpose: constructor of the exception thrown when a file can't be opened
 // (keeps the file name for the report).
-framework::CFileNotFound* Win32_CFileNotFound_Construct(framework::CFileNotFound* self, const char* name) {
-    return ::new (static_cast<void*>(self)) framework::CFileNotFound(name);
-}
-
 framework::CFileNotFound::CFileNotFound(const char* fileName)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()) {
     framework::MakeEmpty(&name);

@@ -24,8 +24,6 @@ struct CRequestType {
     std::uint32_t byte5;    // +0x0c the packet's byte 5
     std::uint32_t value;    // +0x10
 
-    CRequestType* Construct(std::uint8_t* packet, std::uint32_t value);
-    CRequestType* ConstructKey(std::uint32_t a, std::uint32_t b);
     void Destroy();
     std::uint32_t Equal(CRequestType* other);
     CRequestType* ScalarDeletingDestructor(std::uint32_t flags);

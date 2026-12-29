@@ -43,7 +43,6 @@ struct CDialog : CGroupControl {
     s3re::game::CButton* default_button;  // 0xb8 clicked by Enter
     s3re::game::CButton* cancel_button;   // 0xbc clicked by Escape
 
-    CDialog* Construct(PixelRect rect, gfx::GfxDword background);
     void SetCancelButton(CButton* button);
     CButton* SetDefaultButton(CButton* button);
 
@@ -67,8 +66,6 @@ struct CImageButton : CButton {
     std::uint32_t pressed;  // 0x54
     std::uint32_t hover;    // 0x58
 
-    CImageButton* Construct(const PixelRect* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal,
-                            std::uint32_t pressed, std::uint32_t hover);
     void SetGfxFile(std::uint32_t file);
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
 
@@ -89,8 +86,6 @@ struct CAnimatedButton : CButton {
     std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 
-    CAnimatedButton* Construct(const PixelRect* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
-                               std::uint32_t c, std::uint32_t d);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -104,7 +99,6 @@ struct CStaticImage : CStaticControl {
 
     std::uint32_t image;  // 0x20
 
-    CStaticImage* Construct(const PixelRect* rect, std::uint32_t image);
     void SetImage(std::uint32_t image);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -117,7 +111,6 @@ struct CStaticSurface : CStaticControl {
 
     framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
 
-    CStaticSurface* Construct(const PixelRect* rect);
     void Destroy();
     framework::CSurface* GetSurface();
 
@@ -131,7 +124,6 @@ struct CStaticFrame : CStaticControl {
     std::uint32_t file;   // 0x20 the GFX file
     std::uint32_t frame;  // 0x24
 
-    CStaticFrame* Construct(const PixelRect* rect, std::uint32_t file, std::uint32_t frame);
     void SetFrame(std::uint32_t file, std::uint32_t frame);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -146,8 +138,6 @@ struct CStaticColorIndexedFrame : CStaticControl {
     std::uint32_t frame;   // 0x24
     std::uint32_t colour;  // 0x28 probably which palette
 
-    CStaticColorIndexedFrame* Construct(const PixelRect* rect, std::uint32_t file, std::uint32_t frame,
-                                        std::uint32_t colour);
     void SetFrame(std::uint32_t file, std::uint32_t frame, std::uint32_t colour);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -182,7 +172,6 @@ struct CVScrollBar : ui::CGroupControl {
     std::int32_t page;           // 0x2e8 the visible part
     std::uint32_t unk2ec;        // 0x2ec 0x1111 after construction (the elements' fill colour)
 
-    CVScrollBar* Construct(const PixelRect* rect, std::uint32_t unused);
     std::uint32_t GetPosition() const;
     std::uint32_t ScrollBy(std::int32_t delta);
     void SetPosition(std::int32_t position);
@@ -215,7 +204,6 @@ struct CProgressBar : CGroupControl {
     std::uint32_t value;          // 0x100
     std::uint32_t maximum;        // 0x104
 
-    CProgressBar* Construct(const PixelRect* rect);
     void SetProgress(std::uint32_t maximum, std::uint32_t value);
 
     // <generated methods: python tools/class_methods.py gen>
@@ -257,7 +245,6 @@ struct CListBox : CGroupControl {
 
     void AddItem(const msvc6::String* item, std::uint32_t scrollTo);
     std::uint32_t Clear();
-    CListBox* Construct(PixelRect rect, std::uint32_t flags);
     watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
     void SelectString(const msvc6::String* text, std::uint32_t ensureVisible);
@@ -302,7 +289,6 @@ struct CTextView : CGroupControl {
 
     void AppendLine(const msvc6::String* line, std::uint32_t scroll);
     std::uint32_t Clear();
-    CTextView* Construct(const PixelRect* rect, std::uint32_t flags);
     msvc6::String* GetText(msvc6::String* result);
     std::int32_t Reflow();
     void SetMaxLines(std::uint32_t maxLines);
@@ -363,7 +349,6 @@ struct CListView : CGroupControl {
                              CellCallback* listener);
     void AddLine(std::uint32_t height, std::uint32_t flag);
     std::uint32_t Clear();
-    CListView* Construct(const PixelRect* rect, std::uint32_t flags, std::uint32_t lineHeight);
     void CreateCell(std::uint32_t line, std::uint32_t column);
     CScreenElement* GetCell(std::uint32_t line, std::uint32_t column);
     CEditControl* GetCellEdit(std::uint32_t line, std::uint32_t column);
@@ -461,9 +446,6 @@ struct CTextButton : CImageButton {
     msvc6::String text;         // 0x5c
     std::uint32_t style;        // 0x6c
 
-    CTextButton* Construct(const PixelRect* rect, const msvc6::String* text, std::uint32_t toggle, std::uint32_t file);
-    CTextButton* ConstructTextId(const PixelRect* rect, std::uint32_t textId, std::uint32_t toggle,
-                                 std::uint32_t file);
     void SetStyle(std::uint32_t style);
     std::uint32_t SetText(const msvc6::String* text);
 
@@ -492,7 +474,6 @@ struct CUpDown : ui::CGroupControl {
     std::int32_t value;                 // 0x204
     ui::CDefaultFunctor<CUpDown> button_callback;       // 0x208 calls OnButtonClicked
 
-    CUpDown* Construct(const PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum);
     std::int32_t GetValue();
     void SetRange(std::int32_t min, std::int32_t max);
     void SetValue(std::int32_t value);
@@ -531,7 +512,6 @@ struct CDropdown : ui::CGroupControl {
     std::uint8_t pad661[3];
     std::int32_t list_height;           // 0x664
 
-    CDropdown* Construct(const PixelRect* rect);
     void SetItems(watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
 

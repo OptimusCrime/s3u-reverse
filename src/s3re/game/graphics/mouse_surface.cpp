@@ -171,14 +171,10 @@ void UpdateOverlay(CMouseSurface* surface, PixelRect* source, PixelRect* clip) {
 
 }  // namespace
 
-S3RE_METHOD(0x00468fe0, gfx::CMouseSurface::Construct);
+S3RE_METHOD(0x00468fe0, gfx::CMouseSurface::CMouseSurface);
 
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
-s3re::game::gfx::CMouseSurface* gfx::CMouseSurface::Construct() {
-    return ::new (this) CMouseSurface();
-}
-
 gfx::CMouseSurface::CMouseSurface() {
     lock.Construct();
     target = nullptr;

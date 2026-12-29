@@ -150,6 +150,9 @@ void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 }  // namespace
 
+// Purpose: Builds the race selection screen (and, by `mode`, two related
+// pages of the same dialog): its buttons, picture buttons and texts, and
+// picks the background and the children shown for the page.
 CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* /*unused*/,
                                          std::uint32_t page)
     : CDialog(kScreen, gfx::GfxDword{}),
@@ -193,14 +196,6 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
 }
 
 
-// Purpose: Builds the race selection screen (and, by `mode`, two related
-// pages of the same dialog): its buttons, picture buttons and texts, and
-// picks the background and the children shown for the page.
-s3re::game::CNationSelectDialog* CNationSelectDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                        menus::CDrawThread* unused, std::uint32_t mode) {
-    return ::new (static_cast<void*>(this)) CNationSelectDialog(graphicsData, unused, mode);
-}
-
-S3RE_METHOD(0x00476f10, CNationSelectDialog::Construct);
+S3RE_METHOD(0x00476f10, CNationSelectDialog::CNationSelectDialog);
 
 }  // namespace s3re::game

@@ -15,6 +15,7 @@
 //   IsHost 0x4318a0 (AL): GameSettings::SetupLocalPlayer(player, clan)
 //   0x433e50. ~CLMGeneric 0x602190 on the local. EAX: the player (+0xf8).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
@@ -34,11 +35,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t flag, std::uint32_t v1,
-                                                 std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
-                                                 std::uint32_t v5, std::uint32_t clanPack,
-                                                 const msvc6::String* text);  // game/net/net_help_types.cpp
-framework::CPlayer* DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self);  // game/framework/directx_netsession_game.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 void DirectX_CLocalPlayer_CreateWithDefaultFlags(
@@ -75,7 +71,7 @@ S3RE_METHOD(0x00470250, net::NetSession::CreateLocalPlayer);
 framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::String* name,
                                                             std::uint32_t clan, msvc6::String* text) {
     msvc6::ObjectBytes<framework::CLMGeneric> playerdata;  // a Dirk::priv::CLMPlayerdata
-    CLMPlayerdata_Construct(playerdata.get(), 0, 0, kNoParty, kNoParty, 0, 0, clan, text);
+    ::new (playerdata.get()) lobby::CLMPlayerdata(0, 0, kNoParty, kNoParty, 0, 0, clan, text);
     framework::DirectPlayName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
@@ -93,8 +89,7 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
     GameDebugLog(texts::kNetNames, short_text, long_text);
     framework::CLocalPlayer* player = static_cast<framework::CLocalPlayer*>(msvc6::Crt_OperatorNew(kLocalPlayerBytes));
     if (player != 0) {
-        player = static_cast<framework::CLocalPlayer *>(DirectX_CGameLocalPlayer_Construct(
-            player));
+        player = static_cast<framework::CLocalPlayer *>(::new (player) framework::CGameLocalPlayer());
     }
     local_player = player;
     if (player == 0) {

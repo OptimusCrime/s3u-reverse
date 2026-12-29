@@ -65,30 +65,19 @@ void Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby
 
 }  // namespace
 
-S3RE_METHOD(0x005dc4e0, lobby::PrivateChat::Construct);
-
-// Purpose: constructor of an empty private chat.
-s3re::game::lobby::PrivateChat* lobby::PrivateChat::Construct() {
-    ::new (this) PrivateChat();
-    return this;
-}
-
-lobby::PrivateChat::PrivateChat() {
-    group->Construct();
-    BuildPartner(this, [this] { partner->Construct(); });
-    Finish(this, 0, 0, 0);
-}
-
-S3RE_METHOD(0x005dc570, lobby::PrivateChat::ConstructFrom);
+S3RE_METHOD(0x005dc4e0, lobby::PrivateChat::PrivateChat);
 
 // Purpose: constructor of a private chat from its group, the partner and
 // two values.
-s3re::game::lobby::PrivateChat* lobby::PrivateChat::ConstructFrom(const s3re::game::lobby::Group* group,
-                                                               const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address,
-                                                               std::uint32_t flag175) {
-    ::new (this) PrivateChat(group, partner, address, static_cast<std::uint8_t>(flag175));
-    return this;
+// Purpose: constructor of a private chat with the partner's id only.
+// Purpose: constructor of an empty private chat.
+lobby::PrivateChat::PrivateChat() {
+    ::new (group.get()) lobby::Group();
+    BuildPartner(this, [this] { ::new (partner.get()) lobby::Player(); });
+    Finish(this, 0, 0, 0);
 }
+
+S3RE_METHOD(0x005dc570, lobby::PrivateChat::PrivateChat);
 
 lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, SocketAddress* address_, std::uint8_t flag175_) {
     group->Copy(group_);
@@ -98,18 +87,12 @@ lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, Soc
     Finish(this, 0, flag175_, address_);
 }
 
-S3RE_METHOD(0x005dc5f0, lobby::PrivateChat::ConstructWithId);
-
-// Purpose: constructor of a private chat with the partner's id only.
-s3re::game::lobby::PrivateChat* lobby::PrivateChat::ConstructWithId(std::uint32_t id) {
-    ::new (this) PrivateChat(id);
-    return this;
-}
+S3RE_METHOD(0x005dc5f0, lobby::PrivateChat::PrivateChat);
 
 lobby::PrivateChat::PrivateChat(std::uint32_t id) {
-    group->Construct();
+    ::new (group.get()) lobby::Group();
     BuildPartner(this, [this, id] {
-        partner->ConstructWithId(id);
+        ::new (partner.get()) lobby::Player(id);
     });
     Finish(this, 0, 0, 0);
 }

@@ -155,16 +155,12 @@ std::uint32_t DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* data
 // CDirectPlay
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005c0700, framework::CDirectPlay::Construct);
-
-framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0) {
-}
+S3RE_METHOD(0x005c0700, framework::CDirectPlay::CDirectPlay);
 
 // Purpose: constructor of the DirectPlay object (nothing created yet; the
 // game makes one to check whether DirectPlay is installed and one per
 // network session).
-void* framework::CDirectPlay::Construct() {
-    return ::new (this) CDirectPlay();
+framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0) {
 }
 
 S3RE_METHOD(0x005c0740, framework::CDirectPlay::Destroy);
@@ -367,8 +363,9 @@ std::uint32_t framework::CDirectPlay::DPLSetConnectionSettings(std::uint32_t fla
 // CPlayer
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005c0b50, framework::CPlayer::ConstructDefault);
+S3RE_METHOD(0x005c0b50, framework::CPlayer::CPlayer);
 
+// Purpose: constructor of an empty network player record.
 framework::CPlayer::CPlayer() {
     directPlay = nullptr;
     id = 0;
@@ -377,11 +374,6 @@ framework::CPlayer::CPlayer() {
         name->len = 0;
         name->res = 0;
     }
-}
-
-// Purpose: constructor of an empty network player record.
-framework::CPlayer* framework::CPlayer::ConstructDefault() {
-    return ::new (this) CPlayer();
 }
 
 S3RE_FUNCTION(0x005c0bb0, DirectX_CPlayer_Construct);

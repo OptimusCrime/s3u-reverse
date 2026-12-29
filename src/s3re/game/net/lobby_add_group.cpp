@@ -60,6 +60,7 @@
 // search strings' and the temporaries' allocator bytes are uninitialized
 // frame bytes in the original, 0 in ours (as the other handlers).
 
+#include "game/net/lobby_message_classes.h"
 #include "game/net/protocol_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -90,7 +91,6 @@ struct GroupRecord;
 
 namespace s3re::game {
 s3re::game::lobby::GroupRecord* Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, const s3re::game::lobby::GroupRecord* other);  // 0x5e3af0
-s3re::game::framework::CLMGeneric* Lobby_CLMGetImageList_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // 0x5ebf50
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CLMGeneric;
@@ -185,7 +185,7 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     const void* const data = h.readData(message);
     const std::uint32_t flags = message->DwordAt8();
     const std::uint32_t id = message->DwordAt4();
-    lobby::Group* const made = group->ConstructFull(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
+    lobby::Group* const made = ::new (group.get()) lobby::Group(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
     c.Push(&lobby::Group::Destroy, group.get());
     use(made);
     c.Pop();
@@ -234,8 +234,7 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     });
     if ((message->DwordAt8() & kWantsImages) != 0) {
         msvc6::ObjectBytes<framework::CLMGeneric> request{};
-        framework::CLMGeneric* const made = Lobby_CLMGetImageList_Construct(
-            request.get(), message->DwordAt4());
+        framework::CLMGeneric* const made = ::new (request.get()) lobby::CLMGetImageList(message->DwordAt4());
         c.Push(MessageUnwind(), request.get());
         session->connection->SendProtocolMessage(session->server, made, 0);
         c.Pop();
@@ -282,7 +281,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
 
     VectorBase* const chats = &session->privateChats;
     msvc6::ObjectBytes<lobby::PrivateChat> key{};
-    key->ConstructWithId(player->GetId());
+    ::new (key.get()) lobby::PrivateChat(player->GetId());
     c.Push(&lobby::PrivateChat::Destroy, key.get());
     const bool known = watcom::SortedVector_Contains_5dfba0(chats, key.get()) != 0;
     c.Pop();
@@ -292,7 +291,7 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     }
     session->connection->AnswerPlayer(sender);
     msvc6::ObjectBytes<lobby::PrivateChat> chat{};
-    const lobby::PrivateChat* const made = chat->ConstructFrom(group, player, sender, 0);
+    const lobby::PrivateChat* const made = ::new (chat.get()) lobby::PrivateChat(group, player, sender, static_cast<std::uint8_t>(0));
     c.Push(&lobby::PrivateChat::Destroy, chat.get());
     watcom::PrivateChatVector_InsertAt(chats, chats->length, made);
     c.Pop();
@@ -306,9 +305,9 @@ void HandleAddGroup(s3re::game::lobby::CLMMessageHandler* self, s3re::game::lobb
     msvc6::ObjectBytes<lobby::Player> player{};
     msvc6::ObjectBytes<lobby::Group> group{};
     Guarded(c, [&] {
-        player->Construct();
+        ::new (player.get()) lobby::Player();
         c.Push(&lobby::Player::Destroy, player.get());
-        group->Construct();
+        ::new (group.get()) lobby::Group();
         c.Push(&lobby::Group::Destroy, group.get());
         if (sender == session->server) {
             if (message->FirstDword() != 0) {

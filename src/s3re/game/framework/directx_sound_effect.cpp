@@ -133,7 +133,7 @@ namespace s3re::watcom {
 using game::framework::CSoundEffectBuffer;
 template <>
 void ClassValue<CSoundEffectBuffer>::Construct(CSoundEffectBuffer* value) {
-    value->Construct(nullptr);
+    ::new (value) game::framework::CSoundEffectBuffer(nullptr);
 }
 template <>
 void ClassValue<CSoundEffectBuffer>::CopyIntoNode(CSoundEffectBuffer* to, const CSoundEffectBuffer& from,
@@ -154,8 +154,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::SkipListIterBase* self,
                                             s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
-s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(
-    s3re::game::framework::CAppNotActiveException* self, const msvc6::String* msg);                                                     // framework/directx_sound_files.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self,
@@ -306,7 +304,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
         message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         text.Tidy(1);
-        object = DirectX_CAppNotActiveException_Construct(static_cast<framework::CAppNotActiveException*>(object), &message);
+        object = ::new (object) framework::CAppNotActiveException(&message);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     S3RE_UNREACHABLE();
@@ -334,13 +332,9 @@ s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::Sk
 // CSoundEffect
 // ---------------------------------------------------------------------------
 
-S3RE_METHOD(0x005c2aa0, framework::CSoundEffect::Construct);
+S3RE_METHOD(0x005c2aa0, framework::CSoundEffect::CSoundEffect);
 
 // Purpose: constructor of a sound effect (no sample loaded yet).
-framework::CSoundEffect* framework::CSoundEffect::Construct() {
-    return ::new (this) CSoundEffect();
-}
-
 framework::CSoundEffect::CSoundEffect()
     : duplicates(kDictProbability, kDictLevels), master(this), bytes(0), lastPurge(0) {
 }

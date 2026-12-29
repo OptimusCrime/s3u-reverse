@@ -328,19 +328,16 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_METHOD(0x005da750, lobby::Group::Construct);
+S3RE_METHOD(0x005da750, lobby::Group::Group);
 S3RE_METHOD(0x005dac50, lobby::Group::Destroy);
 S3RE_METHOD(0x005db7e0, lobby::Group::RemovePlayer);
 S3RE_METHOD(0x005dbe30, lobby::Group::AssignTextIds);
 S3RE_METHOD(0x005dd3d0, lobby::LobbyClient::GetGroups);
 
+// Purpose: builds a lobby group record from the server's data (id, name,
+// text, flags, its entry and an optional data block).
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
-s3re::game::lobby::Group* lobby::Group::Construct() {
-    ::new (this) Group();
-    return this;
-}
-
 lobby::Group::Group() {
     volatile std::int32_t state = -1;
     S3RE_TRY {
@@ -584,18 +581,8 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
 
 }  // namespace
 
-S3RE_METHOD(0x005da8a0, lobby::Group::ConstructFull);
+S3RE_METHOD(0x005da8a0, lobby::Group::Group);
 S3RE_METHOD(0x005daa50, lobby::Group::Copy);
-
-// Purpose: builds a lobby group record from the server's data (id, name,
-// text, flags, its entry and an optional data block).
-s3re::game::lobby::Group* lobby::Group::ConstructFull(std::uint32_t id,
-                                                         std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text,
-                                                         std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data,
-                                                         std::uint32_t size) {
-    ::new (this) Group(id, unk28, name, text, unk2c, entry, data, size);
-    return this;
-}
 
 lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String* name_, const msvc6::String* text,
                     std::uint32_t unk2c, const GroupRecord* entry_, const void* data, std::uint32_t size) {

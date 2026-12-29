@@ -503,8 +503,8 @@ S3RE_METHOD(0x004465e0, CLobbyDialog::OnIdle);
 std::uint32_t CLobbyDialog::OnIdle(ui::CScreenElement*) {
     Locals l;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<ui::lobby::ChatMessage>>(&l.messages, oi::kInitialCapacity, oi::kGrowBy);
-    l.zoneToSelect->Construct();
-    l.channelToSelect->Construct();
+    ::new (l.zoneToSelect.get()) game::lobby::Group();
+    ::new (l.channelToSelect.get()) game::lobby::Group();
     l.text.Tidy(0);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings, oi::kInitialCapacity, oi::kGrowBy);
     Lobby_CGamePlayerStatus_Construct(l.stats);

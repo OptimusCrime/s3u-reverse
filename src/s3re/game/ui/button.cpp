@@ -47,11 +47,6 @@ CButton::~CButton() noexcept(false) {
     }
 }
 
-// Purpose: Builds a push or toggle button (not pressed, no listeners).
-s3re::game::CButton* CButton::Construct(PixelRect rect, std::uint32_t toggle) {
-    return ::new (static_cast<void*>(this)) CButton(rect, toggle);
-}
-
-S3RE_METHOD(0x0041a830, CButton::Construct);
+S3RE_METHOD(0x0041a830, CButton::CButton);
 
 }  // namespace s3re::game

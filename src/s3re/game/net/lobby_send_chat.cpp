@@ -24,6 +24,7 @@
 //   The empty string erased and freed, ~CGroup, ~string, ~CLock.
 // Unwinding (EH map 0x683950) by stage.
 
+#include "game/net/lobby_message_classes.h"
 #include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -56,9 +57,6 @@ std::uint32_t LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self,
                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
-                                                 const ::s3re::msvc6::String* text,
-                                                 std::uint32_t d);           // game/net/lobby_messages.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -145,8 +143,7 @@ void SendToGroup(Cleanups& c, SendChatLocals* locals, LobbySession* session, con
             continue;
         }
         const std::uint32_t from = session->ownPlayer->GetId();
-        framework::CLMGeneric* const made = Lobby_CLMChatMessage2_Construct(
-            message, local->GetId(), from, copy, 0);
+        framework::CLMGeneric* const made = ::new (message) lobby::CLMChatMessage2(local->GetId(), from, copy, 0);
         c.Push(MessageUnwind(), message);
         players = local->GetPlayers();
         lobby::Player* const to =
@@ -158,7 +155,7 @@ void SendToGroup(Cleanups& c, SendChatLocals* locals, LobbySession* session, con
     }
     const std::uint32_t own = session->ownPlayer->GetId();
     lobby::ChatMessage* const block = locals->chat.get();  // the same bytes, now a chat message
-    lobby::ChatMessage* const chat = block->ConstructFull(group->GetId(), own, copy, 0);
+    lobby::ChatMessage* const chat = ::new (block) lobby::ChatMessage(group->GetId(), own, copy, 0);
     c.Push(&lobby::ChatMessage::Destroy, block);
     session->AddChatMessage(chat);
     c.Pop();
@@ -193,7 +190,7 @@ std::uint32_t lobby::LobbySession::SendChatMessage(const lobby::Group* group,
             return;
         }
         lobby::Group* const local = locals->group.get();
-        local->Construct();
+        ::new (local) lobby::Group();
         c.Push(&lobby::Group::Destroy, local);
         String* const empty = &locals->empty;
         empty->Tidy(0);

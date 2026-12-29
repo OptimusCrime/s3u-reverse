@@ -88,7 +88,6 @@ struct CScreenElement {
     std::uint8_t needs_redraw;  // 0x1e
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
 
-    void* Construct();
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     CScreenElement* DeletingDestroy(std::uint32_t flags);
     void Destroy();
@@ -144,8 +143,6 @@ struct CStaticText : CStaticControl {
     // header with a shadow, 0xc a tooltip with a shadow). Was `style`.
     std::uint32_t font_type;
 
-    CStaticText* Construct(const PixelRect* rect, const msvc6::String* text, std::uint32_t font);
-    CStaticText* ConstructTextId(const PixelRect* rect, std::uint32_t textId, std::uint32_t font);
     void Destroy();
     void SetColor(std::uint32_t colour);
     void SetFontType(std::uint32_t fontType);
@@ -204,7 +201,6 @@ struct CScreenGroup : virtual CScreenElement {
         return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this));
     }
 
-    CScreenGroup* Construct(const PixelRect* rect);
     void PopModal(CScreenElement* child);
     void PushModal(CScreenElement* element);
     std::uint32_t ShowChild(std::uint32_t show, CScreenElement* child);
@@ -233,7 +229,6 @@ struct CScreen : CScreenGroup {
 
     msvc6::ObjectBytes<watcom::WCQueue<Message>> messages;  // 0x7c queued console messages
 
-    CScreen* Construct();
     std::uint32_t HasQueuedMessages() const;
     void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
     void ProcessQueuedMessage();
@@ -275,7 +270,6 @@ struct CControl : virtual CScreenElement {
         return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this));
     }
 
-    CControl* Construct(PixelRect rect);
     void DeleteTooltip();
     void SetTooltipTextId(std::uint32_t textId);
     void ShowTooltip();
@@ -318,7 +312,6 @@ struct CGroupControl : CControl, CScreenGroup {
 
     using CControl::Element;  // both parts lead to the same element
 
-    CGroupControl* Construct(PixelRect rect);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>

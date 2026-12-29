@@ -144,7 +144,7 @@ inline void EndString(String* s, End end) {
 inline const Group* BuildGroup(Group* group, GroupRecord* entry, Dword id, const String* name, const String* text) {
     std::memset(entry, 0, sizeof(*entry));
     const GroupRecord* const built = entry->ConstructEntry();
-    return group->ConstructFull(id, 0, name, text, 0, built, 0, 0);
+    return ::new (group) lobby::Group(id, 0, name, text, 0, built, nullptr, 0);
 }
 
 // ---------------------------------------------------------------------------

@@ -176,7 +176,7 @@ CMapFile* MakeRandomMapFile(const recording::GameSetup& params) {
     }
     std::memset(memory, 0, kMapFileSize);
     CMapFile* file = static_cast<CMapFile*>(memory);
-    file->Construct(0);
+    ::new (file) game::fileformats::CMapFile(0);
     file->SetMemoryOnly();
 
     RandomMapChunk random;

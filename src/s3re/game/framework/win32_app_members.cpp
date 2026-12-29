@@ -75,10 +75,10 @@ s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framew
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);
 
-S3RE_METHOD(0x0060fe50, framework::CWindow::Construct);
-S3RE_METHOD(0x006100a0, framework::CMainWindow::Construct);
-S3RE_METHOD(0x005b8fc0, framework::CDirectXMainWindow::Construct);
-S3RE_METHOD(0x005b5cf0, framework::CGameMainWindow::Construct);
+S3RE_METHOD(0x0060fe50, framework::CWindow::CWindow);
+S3RE_METHOD(0x006100a0, framework::CMainWindow::CMainWindow);
+S3RE_METHOD(0x005b8fc0, framework::CDirectXMainWindow::CDirectXMainWindow);
+S3RE_METHOD(0x005b5cf0, framework::CGameMainWindow::CGameMainWindow);
 S3RE_FUNCTION(0x0060c770, Win32_CSemaphore_Construct);
 S3RE_METHOD(0x0060c500, framework::CWin32Waitable::IsSame);
 S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
@@ -86,31 +86,15 @@ S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
 
 // Purpose: Constructor of a framework window (no window handle yet).
-s3re::game::framework::CWindow* framework::CWindow::Construct() {
-    return ::new (this) framework::CWindow();
-}
-
 framework::CWindow::CWindow() {}
 
 // Purpose: Constructor of the framework's main window class.
-s3re::game::framework::CMainWindow* framework::CMainWindow::Construct() {
-    return ::new (this) framework::CMainWindow();
-}
-
 framework::CMainWindow::CMainWindow() {}
 
 // Purpose: Constructor of the DirectX layer's main window class.
-s3re::game::framework::CDirectXMainWindow* framework::CDirectXMainWindow::Construct() {
-    return ::new (this) framework::CDirectXMainWindow();
-}
-
 framework::CDirectXMainWindow::CDirectXMainWindow() {}
 
 // Purpose: Constructor of the game's main window; remembers it globally.
-s3re::game::framework::CGameMainWindow* framework::CGameMainWindow::Construct() {
-    return ::new (this) framework::CGameMainWindow();
-}
-
 framework::CGameMainWindow::CGameMainWindow() {
     g_gameMainWindow = this;
 }

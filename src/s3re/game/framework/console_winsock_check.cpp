@@ -92,7 +92,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         // original, uninitialized bytes of its frame, copied into `local`
         // and passed to bind (which ignores them); ours 0.
         msvc6::ObjectBytes<SocketAddress> any{};
-        any.get()->Construct(0, 0);
+        ::new (any.get()) lobby::SocketAddress(0, 0);
         AssignFromTemporary(local, any.get());
         if (config->winsock_works != 0) {
             s = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
@@ -117,7 +117,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         return;
     }
     msvc6::ObjectBytes<SocketAddress> bound;
-    bound.get()->ConstructFromSockAddr(name);
+    ::new (bound.get()) lobby::SocketAddress(name);
     AssignFromTemporary(local, bound.get());
 }
 
@@ -139,7 +139,7 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 void GameConfig::CheckWinsock() {
     GameConfig* const config = this;
     msvc6::ObjectBytes<SocketAddress> local;
-    local.get()->Construct(0, 0);
+    ::new (local.get()) lobby::SocketAddress(0, 0);
     S3RE_TRY {
         lobby::CWinsockLoader loader;  // (an empty object)
         Lobby_CWinsockLoader_Construct(&loader);
