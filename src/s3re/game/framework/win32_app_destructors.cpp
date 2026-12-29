@@ -173,41 +173,22 @@ constexpr bool kWithQueue = true;
 namespace framework {
 
 CMessagedThread::~CMessagedThread() noexcept(false) {
-    S3RE_PART_FUNCTION(MessagedThread_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCMessagedThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCMessagedThread_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCMessagedThread_queue);
     delete startedEvent;
 }
 
 CWindowedApp::~CWindowedApp() noexcept(false) {
-    S3RE_PART_FUNCTION(WindowedApp_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCWindowedApp);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCWindowedApp_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCWindowedApp_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCWindowedApp_queue);
 }
 
 // (The thread bag deletes the threads still in it.)
 CGameApp::~CGameApp() noexcept(false) {
-    S3RE_PART_FUNCTION(GameApp_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCGameApp);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameApp_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameApp_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameApp_queue);
 }
 
 CGameAppDraw::~CGameAppDraw() noexcept(false) {
-    S3RE_PART_FUNCTION(GameAppDraw_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCGameAppDraw);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameAppDraw_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameAppDraw_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameAppDraw_queue);
 }
 
 }  // namespace framework
 
-// The destructors under their second names (S3RE_PART_FUNCTION). They get
+// The destructors under their second names. They get
 // the CThread, whose virtual destructor they override; the original's (and
 // so the hooked functions) its CWin32Handle part.
 extern "C" {
@@ -309,7 +290,6 @@ void DirectX_CApplication_Destructor(ThreadThis<CDirectXApplication>* self, void
     Win32_CWindowedApp_Destructor(
         framework::ThreadPlace<CWindowedApp>(framework::ObjectFromThread(self)), nullptr);
 }
-S3RE_FOLDED(0x005b53c0, msvc6::AdjustorThunk_5b53c0, DirectX_CApplication_Destructor);
 
 // Purpose: deleting destructor of the DirectX application (its destructor is
 // CWindowedApp's, through a thunk that moves `this` by -4).

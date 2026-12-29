@@ -303,10 +303,6 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       game_name(g_config.get().String14(), 0),
       updating(0),
       team_setups(3, 8) {
-    S3RE_PART_FUNCTION(CGameSetupDialog_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameSetupDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCGameSetupDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGameSetupDialog_element);
     watcom::WCValOrderedVector<msvc6::String> items;
 
     // 0x485137: the variant, the game name's suffix, the map file.
@@ -348,7 +344,7 @@ CGameSetupDialog* CGameSetupDialog_Construct(CGameSetupDialog* dialog, void*, gf
                                              menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                              std::uint32_t singlePlayer, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameSetupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, singlePlayer,
+        return CGameSetupDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, singlePlayer,
                                               mostDerived);
     });
 }

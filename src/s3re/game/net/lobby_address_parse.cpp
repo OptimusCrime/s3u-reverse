@@ -95,7 +95,6 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 }  // namespace
 
 lobby::SocketAddress::SocketAddress(const String* text) {
-    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     const auto textByte = msvc6::AllocatorByteFrom(text);  // (the argument's stack slot)
     Lobby_CWinsockLoader_Construct(this, nullptr);
     MakeEmpty(&host, textByte);

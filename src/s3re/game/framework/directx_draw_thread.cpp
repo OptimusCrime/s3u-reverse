@@ -23,7 +23,7 @@
 // CGameDrawThread::StartWithWindow (0x005b65c0): vtable slot 11, (window)
 //   ret 4: +0x48 = window, then CGameThread::Start. EAX = Start's.
 // CGameDrawThread::OnStart (0x005b65d0): vtable slot 4: CGameThread::OnStart
-//   (0x5b6160); then, inside `try { } catch (...) { if (drawer) delete
+//   (0x5b6160); then, inside `try {} catch (...) { if (drawer) delete
 //   drawer (slot 0 with 1, +0x44 not cleared); CGameThread::OnExit
 //   (0x5b6470); throw; }`: slot 12 (CreateDrawer), Win32::ThrowOutOfMemory
 //   ("lpDrawer", Gamebase.cpp line 506) when +0x44 is still null, and the
@@ -34,7 +34,7 @@
 //   drawer the caller's (ours: 0; CThread::Execute 0x60e2d0 ignores slot
 //   6's EAX).
 // CGameDrawThread::Step (0x005b66a0): vtable slot 9: +0x4c += 1; inside
-//   `try { } catch (DirectX::CAppNotActiveException* e) { delete e (slot 0
+//   `try {} catch (DirectX::CAppNotActiveException* e) { delete e (slot 0
 //   with 1, if not null); }`: slot 13 (Draw) with the full redraw flag,
 //   then the flag = 0 (skipped when the exception came). EAX: slot 13's;
 //   after a caught exception the continuation address 0x5b66dd (MSVC's
@@ -218,8 +218,6 @@ s3re::game::framework::CGameDrawThread* DirectX_CGameDrawThread_Construct(s3re::
 
 framework::CGameDrawThread::CGameDrawThread() : drawer(nullptr), window(nullptr), frames(0), full_redraw(1) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCGameDrawThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCGameDrawThread_sub4);
     g_drawThread = this;
 }
 
@@ -231,8 +229,6 @@ void DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Handle* handle
 
 framework::CGameDrawThread::~CGameDrawThread() noexcept(false) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCGameDrawThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCGameDrawThread_sub4);
     g_drawThread = nullptr;
 }
 

@@ -115,11 +115,10 @@ std::uint32_t DestroyNode(const SkipNonTempBase* self, SkipLinks* links, std::ui
 }
 
 // The adjustor thunk 0x60b2d0 (the destructor of a member at +4) under the
-// pair's type (S3RE_FOLDED, game/call.h).
+// pair's type.
 void DestroyMessageBlockPair(MessageBlockKeyVal* self, void*) {
     self->value->Destroy();
 }
-S3RE_FOLDED(0x0060b2d0, game::Lobby_DestroyMessageBlockAt4, DestroyMessageBlockPair);
 
 }  // namespace
 

@@ -249,8 +249,6 @@ S3RE_HOOK_ALWAYS(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_Deb
 // DebugLog's bare `ret` (debug_log.h): typed aliases of 0x428720.
 void EmptyDestructor(const void* /*object*/, void* /*edx*/) {}
 void EmptyCleanup(const void* /*first*/, const void* /*second*/) {}
-S3RE_FOLDED(0x00428720, Hooked_DebugLog, EmptyDestructor);
-S3RE_FOLDED(0x00428720, Hooked_DebugLog, EmptyCleanup);
 
 void SetDebugLogCapture(std::vector<DebugLogCall>* calls) {
     g_capture = calls;

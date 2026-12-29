@@ -69,7 +69,6 @@ msvc6::WString* WString_EmptyHighByteAllocator(msvc6::WString* self, void* /*edx
     self->res = 0;
     return self;
 }
-S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, WString_EmptyHighByteAllocator);
 
 // Purpose: Prepares a new draw-data buffer, which the logic thread fills
 // with what the draw thread shows next (texts, messages, effects).

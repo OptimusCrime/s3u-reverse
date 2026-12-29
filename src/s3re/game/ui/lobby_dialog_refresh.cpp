@@ -141,7 +141,6 @@ String* ChatMessage_GetText(const ChatMessage* self, void*, String* result) {
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
     return result;
 }
-S3RE_FOLDED(0x005da3b0, LobbyClient_CPlayer_GetName, ChatMessage_GetText);
 
 void FillPlayers(CLobbyDialog* self) {
     ui::CListView& list = self->player_list;

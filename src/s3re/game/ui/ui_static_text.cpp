@@ -86,7 +86,6 @@ void CStaticText_Destroy(s3re::game::ui::CStaticText* self, void* edx);
 S3RE_HOOK(0x0041c580, CStaticText_Destroy, decltype(&CStaticText_Destroy), Original_CStaticText_Destroy, CStaticText_Destroy);
 
 ui::CStaticText::~CStaticText() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticText);
     msvc6::String_Destroy(&text, nullptr);
 }
 
@@ -101,7 +100,6 @@ S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticT
           CStaticText_Construct);
 
 ui::CStaticText::CStaticText(const PixelRect* place, const String* label, std::uint32_t font) : CStaticControl(place) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticText);
     unk20 = 0;
     const auto allocator = msvc6::AllocatorByteFrom(place);
     msvc6::String_FromSubstr(&text, nullptr, label, 0, msvc6::detail::Npos(), &allocator);
@@ -118,7 +116,6 @@ ui::CStaticText* CStaticText_Construct(s3re::game::ui::CStaticText* self, void* 
 }
 
 ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::uint32_t font) : CStaticControl(place) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticText);
     unk20 = 0;
     EmptyString(text, msvc6::AllocatorByteFrom(place));
     unk38 = 0;

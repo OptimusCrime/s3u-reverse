@@ -61,8 +61,6 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 // The strings' constructor and destructor as the array iterators take them.
 void ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
 void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
-S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
-S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
 
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
 void AssignInline(msvc6::String* s, const char* text) {

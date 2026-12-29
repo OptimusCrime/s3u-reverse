@@ -169,8 +169,6 @@ void PaintlibPngWarning(PngStruct*, const char*) {}
 void PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
     CPNGDecoder_ReadData(png, data, length);
 }
-S3RE_FOLDED(0x0059f200, game::NoOp, PaintlibPngWarning);
-S3RE_FOLDED(0x005a4610, CPNGDecoder_ReadData, PaintlibPngRead);
 S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, CFileSource_Construct);  // thiscall
 S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
 S3RE_CODE_CONSTANT std::uintptr_t kCxxThrowException = S3RE_CODE(0x0061f027, Crt_CxxThrowException);

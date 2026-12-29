@@ -113,10 +113,6 @@ void CloseTransfer(CLobbyDialog* dialog) {
 BannerImage::~BannerImage() noexcept(false) { name.Destroy(); }
 
 CLobbyDialog::~CLobbyDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CLobbyDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLobbyDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCLobbyDialog_element);
     EmptyLists(this);
     for (ui::CScreenGroup* const page :
          {&status_page, &menu_page, &room_page, &chat_page, &game_page, &private_page}) {

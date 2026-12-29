@@ -103,9 +103,6 @@ constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 void ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
 void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
 void DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
-S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
-S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
-S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);
 
 }  // namespace
 
@@ -143,8 +140,6 @@ void ConstructRest(CLogicThread* self) {
     self->game_status_sent = 0;
     self->desync_detected = 0;
     framework::CWin32Handle* const handlePart = self;
-    S3RE_ORIGINAL_VTABLE(self, kCLogicThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCLogicThread_sub4);
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
     framework::CTimer* timer = nullptr;
     if (block != nullptr) {

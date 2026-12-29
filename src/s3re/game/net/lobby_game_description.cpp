@@ -65,7 +65,6 @@ framework::CLMGeneric* CLMGameDescription_Construct(s3re::game::framework::CLMGe
 
 lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c)
     : CLMGeneric(kGameDescriptionId) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGameDescription);
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c & 0xff);
@@ -78,7 +77,6 @@ framework::CLMGeneric* CLMGameDescription_ConstructFromData(s3re::game::framewor
 }
 
 lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGameDescription);
 }
 
 // Purpose: Reads the name of the game a received game description message

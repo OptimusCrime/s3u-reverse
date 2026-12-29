@@ -240,8 +240,6 @@ net::BounceThread::BounceThread() {
     execute_step = 0;
     count = 0;
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetBounceThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetBounceThread_sub4);
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {

@@ -161,8 +161,6 @@ framework::CGameThread::CGameThread()
       stop_result(0),
       com_count(0) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCGameThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCGameThread_sub4);
     event = NewSignalEvent();
     if (event == nullptr) {
         Win32_ThrowOutOfMemory(

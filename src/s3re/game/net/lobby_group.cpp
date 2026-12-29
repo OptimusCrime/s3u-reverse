@@ -404,7 +404,7 @@ S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, decltype(&LobbyClient_
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
 s3re::game::lobby::Group* LobbyClient_CGroup_Construct(Group* self, void* /*edx*/) {
-    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kLobbyClientCGroup, ::new (self) Group());
+    ::new (self) Group();
     return self;
 }
 
@@ -412,7 +412,6 @@ lobby::Group::Group() {
     volatile std::int32_t state = -1;
     S3RE_TRY {
         BuildGroup(this, &state);
-        S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
         Clear();
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
@@ -427,7 +426,6 @@ void LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
 }
 
 lobby::Group::~Group() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
     volatile std::int32_t state = -1;
     S3RE_TRY {
         DestroyGroup(this, &state);
@@ -560,7 +558,6 @@ msvc6::String* LobbyClient_CGroup_GetText(lobby::Group* self, void* /*edx*/, msv
 msvc6::String* DirkPlayer_GetName(const DirkPlayer* self, void* /*edx*/, msvc6::String* result) {
     return CopyString(&self->text18, result);
 }
-S3RE_FOLDED(0x005db260, LobbyClient_CGroup_GetText, DirkPlayer_GetName);
 
 namespace {
 
@@ -671,7 +668,7 @@ s3re::game::lobby::Group* LobbyClient_CGroup_ConstructFull(Group* group, void* /
                                                          std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text,
                                                          std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data,
                                                          std::uint32_t size) {
-    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(group, kLobbyClientCGroup, ::new (group) Group(id, unk28, name, text, unk2c, entry, data, size));
+    ::new (group) Group(id, unk28, name, text, unk2c, entry, data, size);
     return group;
 }
 
@@ -680,7 +677,6 @@ lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String*
     volatile std::int32_t state = -1;
     S3RE_TRY {
         BuildFullGroup(this, id_, unk28, name_, text, unk2c, entry_, &state);
-        S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
         if ((flags & kFlagAppendBlock) != 0) {
             user_data->AppendBytes(data, size);
         }
@@ -693,7 +689,7 @@ lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String*
 
 // Purpose: copies a lobby group record.
 s3re::game::lobby::Group* LobbyClient_CGroup_Copy(lobby::Group* self, void* /*edx*/, const s3re::game::lobby::Group* other) {
-    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kLobbyClientCGroup, ::new (self) Group(*other));
+    ::new (self) Group(*other);
     return self;
 }
 
@@ -701,7 +697,6 @@ lobby::Group::Group(const Group& other) {
     volatile std::int32_t state = -1;
     S3RE_TRY {
         CopyGroup(this, &other, &state);
-        S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             UnwindCopy(this, state);

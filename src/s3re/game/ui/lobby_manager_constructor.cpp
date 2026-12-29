@@ -143,7 +143,6 @@ namespace s3re::game {
 using namespace ui;  // (the helpers above)
 
 CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyManager);  // the original stores it last
     client = client_;
     suspended = 0;
     state = 0;

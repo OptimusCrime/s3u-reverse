@@ -55,12 +55,10 @@ VectorBase* VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capa
 }
 VectorBase* VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<DirectDrawDevice>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CDirectDrawDevice);
     return self;
 }
 VectorBase* VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<SurfaceDesc>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CDisplayMode);
     return self;
 }
 

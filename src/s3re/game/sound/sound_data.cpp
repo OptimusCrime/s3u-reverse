@@ -32,7 +32,7 @@
 //   slot 1 (Release) if there is one.
 // CSoundData::Restore (0x005fdef0, vtable slot 3): CSoundEffect::Restore
 //   (0x5c2d20) on every effect (not checked for null) inside
-//   try { } catch (DirectX::CDirectSoundException* e) { delete e;
+//   try {} catch (DirectX::CDirectSoundException* e) { delete e;
 //   DebugLog("DSOUND: Cannot restore DSound object"); enabled = 0; }.
 // CSoundData::SetVolume (0x005ff9f0): (volume) ret 4: if enabled and there
 //   is a primary buffer: IDirectSoundBuffer::SetVolume (COM 0x3c),
@@ -481,7 +481,6 @@ sound::CSoundData::CSoundData()
       folder(std::uint8_t{0}),  // the original's byte is an uninitialized local (known difference)
       effects(kDictProbability, kDictMaxLevels),
       lastUse(kDictProbability, kDictMaxLevels) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundData);
     primary = nullptr;
     createdTime = Milliseconds();
     unk148 = kNoValue;
@@ -510,7 +509,6 @@ void CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*edx*/) {
 }
 
 sound::CSoundData::~CSoundData() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundData);
     if (views[0] != nullptr) {
         Close();
     }

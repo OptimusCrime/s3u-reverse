@@ -90,7 +90,6 @@ watcom::SLink* ElementList_NewLink(watcom::IsvSList* self, void*, ui::CScreenEle
     void* const value = *element;
     return watcom::WCPtrListBase_NewLink(self, nullptr, &value);
 }
-S3RE_FOLDED(0x00463b50, watcom::WCPtrListBase_NewLink, ElementList_NewLink);
 
 // A new link for the value pushed on the stack (none: nothing).
 void Push(watcom::IsvSList& stack, watcom::SLink* link) {

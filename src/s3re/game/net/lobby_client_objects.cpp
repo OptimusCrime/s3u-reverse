@@ -164,7 +164,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(framewo
 }
 
 lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServerListId) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGetLobbyServerList);
 }
 
 S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, decltype(&LobbyClient_CHelperThread_DeletingDestructor),
@@ -218,7 +217,6 @@ s3re::game::lobby::Player* LobbyClient_CPlayer_Construct(s3re::game::lobby::Play
 }
 
 lobby::Player::Player() {
-    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);
     BuildPlayer(this, 0, 0);  // allocator bytes: see the header
 }
 
@@ -232,7 +230,6 @@ lobby::Player* LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* se
 }
 
 lobby::Player::Player(std::uint32_t id) {
-    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);
     BuildPlayer(this, id, static_cast<std::uint8_t>(id));  // allocator bytes: the id's slot
 }
 

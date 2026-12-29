@@ -97,8 +97,8 @@ S3RE_HOOK(0x0056faa0, BLACK_BOARD_AGENT_DeletingDestructor, decltype(&BLACK_BOAR
 
 // ---------------------------------------------------------------- the classes
 
-BlackBoardAgent::BlackBoardAgent() { S3RE_ORIGINAL_VTABLE(this, kBlackBoardAgent); }
-BlackBoardAgent::~BlackBoardAgent() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kBlackBoardAgent); }
+BlackBoardAgent::BlackBoardAgent() {}
+BlackBoardAgent::~BlackBoardAgent() noexcept(false) {}
 
 // The base class's slots (the injected build calls the shared originals'
 // replacements, ai_constant_slots.cpp and ai_small_helpers.cpp).

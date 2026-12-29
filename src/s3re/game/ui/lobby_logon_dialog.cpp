@@ -118,10 +118,6 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       cancel_functor(this, &CLogonDialog_OnCancel),
       edit_functor(this, &Lobby_ShowMessage90159),
       poll_functor(this, &CLogonDialog_OnPoll) {
-    S3RE_PART_FUNCTION(CLogonDialog_ConstructPart, 44);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCLogonDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCLogonDialog_element);
     for (ui::CEditControl* const edit : {&name_edit, &password_edit}) {
         edit->ascii_only = 1;
         edit->SetMaxLength(kMaxLength);
@@ -188,7 +184,7 @@ s3re::game::CLogonDialog* CLogonDialog_Construct(
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
+        return CLogonDialog_ConstructPart(dialog, graphics, drawThread, sharedData, static_cast<std::uint8_t>(unkCC), static_cast<std::uint8_t>(prefill), name,
                                           password, remember, mostDerived);
     });
 }

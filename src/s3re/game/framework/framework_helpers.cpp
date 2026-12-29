@@ -132,7 +132,6 @@ s3re::game::lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Construct(s3re::game
 }
 
 lobby_protocol::PlayerIndex::PlayerIndex(lobby::SocketAddress* key_) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayerIndex);
     key = key_;
     protocol = nullptr;
 }
@@ -146,7 +145,6 @@ s3re::game::framework::CMemoryBlock* Lobby_CMemoryBlock_Construct(CMemoryBlock* 
 }
 
 framework::CMemoryBlock::CMemoryBlock() {
-    S3RE_ORIGINAL_VTABLE(this, kCMemoryBlock);
     data = nullptr;
     reserved = 0;
     used = 0;
@@ -187,7 +185,6 @@ s3re::game::framework::CFile* Win32_CFile_Construct(framework::CFile* self, void
 }
 
 framework::CFile::CFile() : CWin32Handle(nullptr, 0) {
-    S3RE_ORIGINAL_VTABLE(this, kCFile);
 }
 
 S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, decltype(&DirectX_CRunningSession_ConstructEmpty), Original_DirectX_CRunningSession_ConstructEmpty, DirectX_CRunningSession_ConstructEmpty);
@@ -275,8 +272,6 @@ s3re::game::framework::CThread* Win32_CThread_Construct(CThread* thread, void* /
 framework::CThread::CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived)
     : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
-    S3RE_ORIGINAL_VTABLE(this, kCThread);
 }
 
 // ---------------------------------------------------------------------------

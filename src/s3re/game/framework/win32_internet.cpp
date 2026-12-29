@@ -320,7 +320,6 @@ framework::CInternetHandle* Win32_CInternetHandle_Construct(s3re::game::framewor
 }
 
 framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt) {
-    S3RE_ORIGINAL_VTABLE(this, kCInternetHandle);
     Win32_CWininetLoader_Construct(&static_cast<CWininetLoader&>(*this), nullptr);  // the empty base at +4
     handle = internet;
     owns = static_cast<std::uint8_t>(ownsIt);
@@ -341,7 +340,6 @@ void Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self,
 }
 
 framework::CInternetHandle::~CInternetHandle() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCInternetHandle);
     if (handle != nullptr) {
         Close();
     }
@@ -434,7 +432,6 @@ framework::CInternetHandle* Win32_CInternetConnection_Construct(s3re::game::fram
 }
 
 framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {
-    S3RE_ORIGINAL_VTABLE(this, kCInternetConnection);
 }
 
 // Purpose: destroys a session or FTP connection object and frees it when
@@ -484,7 +481,6 @@ framework::CFTPSession* Win32_CFTPSession_Construct(s3re::game::framework::CFTPS
 }
 
 framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {
-    S3RE_ORIGINAL_VTABLE(this, kCFTPSession);
 }
 
 // Purpose: downloads one file from the FTP server; a failure becomes an

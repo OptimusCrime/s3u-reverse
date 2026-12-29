@@ -566,7 +566,6 @@ int UnwindThen(Target unwind, Self* self) {
 // ---------------------------------------------------------------------------
 
 framework::CGameNetSession::CGameNetSession(const Guid* applicationGuid) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameNetSession);
     watcom::ConstructVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex, kIndexCapacity, kListGrow);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts, kIndexCapacity, kListGrow);
     application = applicationGuid;
@@ -603,7 +602,6 @@ void CloseUnwinding(CGameNetSession* session) {
 }  // namespace
 
 framework::CGameNetSession::~CGameNetSession() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameNetSession);
     msvc6::DestroyingBaseOnFault([this] { CloseUnwinding(this); }, [this] { this->CDirectPlay::~CDirectPlay(); });
     shortcut->Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts);
@@ -861,9 +859,6 @@ framework::CPlayer* DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CP
 framework::CGameLocalPlayer::CGameLocalPlayer() : sessionLost(0) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCGameLocalPlayer_handle);
 }
 
 // Purpose: destroys the local player and frees it when asked.
@@ -883,9 +878,6 @@ void DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void
 framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCGameLocalPlayer_handle);
     if (id != 0) {
         msvc6::DestroyingBaseOnFault([this] { DirectX_CGameLocalPlayer_Clear(this, nullptr); },
                                      [this] { this->CLocalPlayer::~CLocalPlayer(); });
@@ -1069,7 +1061,6 @@ framework::CPlayer* DirectX_CGameRemotePlayer_ScalarDeletingDestructor(s3re::gam
 
 framework::CGameRemotePlayer::CGameRemotePlayer(std::uint32_t playerId, const DirectPlayName* name)
     : CRemotePlayer(playerId, name) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameRemotePlayer);
 }
 
 // Purpose: the record of another computer's player in the game's session.
@@ -1078,7 +1069,6 @@ framework::CPlayer* DirectX_CGameRemotePlayer_Construct(s3re::game::framework::C
 }
 
 framework::CGameRemotePlayer::~CGameRemotePlayer() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameRemotePlayer);
     if (id != 0) {
         msvc6::DestroyingBaseOnFault([this] { DirectX_CGameRemotePlayer_Clear(this, nullptr); },
                                      [this] { this->CRemotePlayer::~CRemotePlayer(); });
@@ -1798,7 +1788,6 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, framework::CDirectPlay* p
 
 // (A throw destroys the CConnectionShortcut part.)
 framework::CTCPConnectionShortcut::CTCPConnectionShortcut(const msvc6::String& host) {
-    S3RE_ORIGINAL_VTABLE(this, kCTCPConnectionShortcut);
     msvc6::ObjectBytes<CDirectPlay> play;
     play->Construct();
     BuildTcpConnection(this, play.get(), &host);

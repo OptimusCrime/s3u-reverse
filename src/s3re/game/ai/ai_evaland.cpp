@@ -35,7 +35,6 @@ namespace {
 
 // std::list<Area>::~list as the array iterator takes it.
 void DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(element), nullptr); }
-S3RE_FOLDED(0x005591e0, AI_AreaList_Destruct, DestroyList);
 
 }  // namespace
 

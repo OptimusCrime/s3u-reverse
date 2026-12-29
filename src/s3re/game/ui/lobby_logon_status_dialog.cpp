@@ -101,10 +101,6 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
       cancel_button(Place{Scaled(120, 79, 145, 85)}, kCancelText, 0, kButtonGfx),
       poll_functor(this, &ui::CLogonStatusDialog_OnPoll),
       cancel_functor(this, &CLogonStatusDialog_OnCancel) {
-    S3RE_PART_FUNCTION(CLogonStatusDialog_ConstructPart, 40);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonStatusDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCLogonStatusDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCLogonStatusDialog_element);
     cancel_button.click_functor = &cancel_functor;
     cancel_button.timer_functor = &poll_functor;
     status_text.SetFormat(kTextFormat);
@@ -139,7 +135,7 @@ s3re::game::CLogonStatusDialog* CLogonStatusDialog_Construct(
     CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
     const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonStatusDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, name, password,
+        return CLogonStatusDialog_ConstructPart(dialog, graphics, drawThread, sharedData, name, password,
                                                 static_cast<std::uint8_t>(newPlayer), static_cast<std::uint8_t>(remember), mostDerived);
     });
 }

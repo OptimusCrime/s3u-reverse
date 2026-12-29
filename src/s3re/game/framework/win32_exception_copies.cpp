@@ -62,7 +62,7 @@ String* GetMemberString1c(const framework::CHResult* self, void* edx, String* re
 std::uint32_t GetMemberDword18(const framework::CHResult* self, void* edx);
 
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(framework::CException, Win32_CException_CopyConstructPart, const framework::CException* other,
                     std::uint32_t mostDerived);
@@ -81,29 +81,25 @@ S3RE_HOOK(0x00613900, GetMemberDword18, DwordGetterFn, Original_GetMemberDword18
 
 // Purpose: copies a framework exception (its message).
 framework::CException* Win32_CException_CopyConstruct(framework::CException* self, void* edx, const framework::CException* other, std::uint32_t mostDerived) {
-    Win32_CException_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
+    Win32_CException_CopyConstructPart(self, other, mostDerived);
     self->message.allocator = LowByte(mostDerived);
     return self;
 }
 
 framework::CException::CException(const CException& other)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject(other) {
-    S3RE_PART_FUNCTION(Win32_CException_CopyConstructPart, 16);
     CopyString(&message, 0, &other.message);
-    S3RE_ORIGINAL_VTABLE(this, kCException);
 }
 
 // Purpose: copies a run-time error exception (its message).
 framework::CRunTimeError* Win32_CRunTimeError_CopyConstruct(framework::CRunTimeError* self, void* edx, const framework::CRunTimeError* other, std::uint32_t mostDerived) {
-    Win32_CRunTimeError_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
+    Win32_CRunTimeError_CopyConstructPart(self, other, mostDerived);
     self->message.allocator = LowByte(mostDerived);
     return self;
 }
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCRunTimeError)), CException(other) {
-    S3RE_PART_FUNCTION(Win32_CRunTimeError_CopyConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCRunTimeError);
 }
 
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
@@ -113,13 +109,12 @@ String* GetMemberString1c(const framework::CHResult* self, void* /*edx*/, String
     return result;
 }
 
-// The same function under a lobby player's type (S3RE_FOLDED, game/call.h):
+// The same function under a lobby player's type:
 // Purpose: returns a copy of a lobby player's second text.
 String* LobbyPlayer_GetText1c(const lobby::Player* self, void*, String* result) {
     CopyString(result, msvc6::AllocatorByteFrom(result), &self->text1c);
     return result;
 }
-S3RE_FOLDED(0x00613910, GetMemberString1c, LobbyPlayer_GetText1c);
 
 // Purpose: returns an object's dword member at +0x18 (a getter shared by
 // several classes).
@@ -133,6 +128,5 @@ std::uint32_t GetMemberDword18(const framework::CHResult* self, void* /*edx*/) {
 std::uint32_t CException_GetCode(const framework::CException* self, void*) {
     return static_cast<const framework::CHResult*>(self)->code;
 }
-S3RE_FOLDED(0x00613900, GetMemberDword18, CException_GetCode);
 
 }  // namespace s3re::game

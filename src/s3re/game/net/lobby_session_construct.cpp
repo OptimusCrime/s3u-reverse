@@ -256,8 +256,6 @@ LobbySession* SessionConstructBody(LobbySession* self, std::uint8_t* frame,
 
 // The UDP socket base is destroyed when the body throws; the members are built and unwound here, as the original's frame does.
 lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
-    S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(this), kCUDPSession);
-    S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(this), kCLMMessageHandler);
     LobbySession* const session = this;
     Cleanups c;
     const auto buildMembers = [&] {
@@ -302,8 +300,6 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         c.Push(&msvc6::OfstreamCompleteDestructor, session->chatLog.get());
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         &watcom::ElementVectorDestructor_44cbe0);
-        S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(session), kCLobbySession);
-        S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(session), kCLobbySession_messageHandler);
 
         session->lock = static_cast<framework::CCriticalSection*>(
             NewObject(c, kGuardBytes, &Win32_CCriticalSection_Construct));

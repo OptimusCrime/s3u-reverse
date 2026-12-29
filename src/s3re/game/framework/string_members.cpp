@@ -360,7 +360,6 @@ s3re::game::framework::CRegistryValueInfo* CRegistryValueInfo_Construct(CRegistr
 
 framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType,
                                                   std::uint8_t allocator) {
-    S3RE_ORIGINAL_VTABLE(this, kCRegistryValueInfo);
     name.allocator = allocator;
     sd::Clear(&name);
     msvc6::String_AssignSubstr(&name, nullptr, &valueName, 0, 0xFFFFFFFFu);

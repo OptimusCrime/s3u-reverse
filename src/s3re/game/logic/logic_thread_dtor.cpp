@@ -77,8 +77,6 @@ constexpr std::int32_t kSaveSlotCaptions = 16;
 // The strings' destructors as the array iterator takes them.
 void DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
 void DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
-S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);  // std::string::~string
-S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);
 
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
@@ -108,8 +106,6 @@ void CLogicThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
 
 CLogicThread::~CLogicThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCLogicThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCLogicThread_sub4);
     delete timer;
     if (world != nullptr) {
         framework::DestructorOf(world).DeletingDestructor(1);

@@ -135,8 +135,6 @@ net::ThreadWaits::~ThreadWaits() noexcept(false) {
 
 net::NetThread::~NetThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
     DeleteExecuteTypes(this);
     execute_types.Clear();
     for (std::uint32_t i = 0; i < outgoing.length; ++i) {

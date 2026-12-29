@@ -101,7 +101,6 @@ void DirectX_CGameDrawer_Destroy(framework::CGameDrawer* self, void* /*edx*/) {
 }
 
 framework::CGameDrawer::~CGameDrawer() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameDrawer);
     ShutdownIfConnected(this);
     g_drawer = nullptr;
     watcom::DestroyInPlace(modes.get());

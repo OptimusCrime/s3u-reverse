@@ -36,7 +36,7 @@
 //   without one (the debug switch): FetchDrawData, SignalFrameDone
 //   (0x42c810), Sleep(60). EAX is not used (CGameDrawThread::Step returns
 //   it, CGameThread::Main ignores it); ours: 0x4b26c0's, else 0.
-// CDrawThread::FetchDrawData (0x0042c780): inside `try { } catch
+// CDrawThread::FetchDrawData (0x0042c780): inside `try {} catch
 //   (Win32::CTimeout* e) { DebugLog "DRAW: Kein Daten %i %i"; delete e
 //   (slot 0 with 1, if not null); }`: waits on +0x60 (slot 0 (App::WaitTime
 //   (3), 1)), then swaps its draw data with the shared slot
@@ -188,8 +188,6 @@ gfx::CDrawThread::CDrawThread()
       initialized(0),
       lobby(0) {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCDrawThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCDrawThread_sub4);
     wait_inactive = 1;
 }
 

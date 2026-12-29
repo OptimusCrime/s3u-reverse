@@ -445,7 +445,6 @@ std::uint32_t DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::uint32_t type
 std::uint32_t GameSettings_PlayerCount(const GameSettings* self, void*) {
     return self->player_setups->length;
 }
-S3RE_FOLDED(0x0049f540, DirkPlayer_RequestedRace, GameSettings_PlayerCount);
 
 DirkPlayer* GameSettings_PlayerSetup(GameSettings* self, void* edx, std::int32_t index);
 void GameSettings_SaveSetup(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,

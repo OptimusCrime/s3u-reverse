@@ -134,7 +134,6 @@ net::CExecuteType* CExecuteType_Construct(net::CExecuteType* self, void*, std::u
     self->sequence = sequence;
     return self;
 }
-S3RE_FOLDED(0x005dc820, LobbyClient_CStatusMessage_Construct, CExecuteType_Construct);
 
 // CAcknowledgeType's constructor, folded with the other pairs of dwords.
 net::CAcknowledgeType* CAcknowledgeType_Construct(net::CAcknowledgeType* self, void*, std::uint8_t* block,
@@ -143,7 +142,6 @@ net::CAcknowledgeType* CAcknowledgeType_Construct(net::CAcknowledgeType* self, v
     self->step = step;
     return self;
 }
-S3RE_FOLDED(0x005bd200, DirectX_CPlayerIndex_ConstructFromId, CAcknowledgeType_Construct);
 
 constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
 constexpr std::uint32_t kCommandHeader = 4;      // the logic's command block's payload starts here

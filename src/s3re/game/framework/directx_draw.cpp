@@ -241,7 +241,6 @@ s3re::game::framework::CDirectDraw* DirectX_CDirectDraw_Construct(s3re::game::fr
 }
 
 framework::CDirectDraw::CDirectDraw(const CDirectDraw* other) : directDraw(nullptr), owns(other == nullptr ? 1 : 0) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectDraw);
     if (other != nullptr) {
         directDraw = other->directDraw;
     }
@@ -257,7 +256,6 @@ void DirectX_CDirectDraw_Destroy(framework::CDirectDraw* self, void* /*edx*/) {
 }
 
 framework::CDirectDraw::~CDirectDraw() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectDraw);
     if (directDraw != nullptr) {
         CDirectDraw::Disconnect();
     }
@@ -639,7 +637,7 @@ S3RE_HOOK(0x005bf5c0, DirectX_CFlipSurface_Construct, decltype(&DirectX_CFlipSur
 // back buffers); the most derived object also builds the CSurface base.
 framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, void* /*edx*/, std::uint32_t backBuffers,
                                                 std::uint32_t mostDerived) {
-    return CFlipSurface_ConstructPart(self, S3RE_PART_EDX(nullptr) backBuffers, mostDerived);
+    return CFlipSurface_ConstructPart(self, backBuffers, mostDerived);
 }
 
 framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
@@ -647,8 +645,6 @@ framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
       backBufferCount(backBuffers),
       unk08(nullptr),
       backBuffer(nullptr) {
-    S3RE_PART_FUNCTION(CFlipSurface_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCFlipSurface_base);
 }
 
 S3RE_HOOK(0x005bf640, DirectX_CFlipSurface_Destroy, decltype(&DirectX_CFlipSurface_Destroy),
@@ -662,8 +658,6 @@ void DirectX_CFlipSurface_Destroy(void* base, void* /*edx*/) {
 }
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) {
-    S3RE_PART_FUNCTION(CFlipSurface_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCFlipSurface_base);
     if (unk08 != nullptr) {
         framework::DestructorOf(unk08).DeletingDestructor(1);
     }
@@ -743,12 +737,10 @@ S3RE_HOOK(0x005bf790, DirectX_CPrimarySurface_Construct, decltype(&DirectX_CPrim
 
 // Purpose: Constructor of the primary (visible screen) surface wrapper.
 s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(framework::CPrimarySurface* primary, void* /*edx*/, std::uint32_t mostDerived) {
-    return CPrimarySurface_ConstructPart(primary, S3RE_PART_EDX(nullptr) mostDerived);
+    return CPrimarySurface_ConstructPart(primary, mostDerived);
 }
 
 framework::CPrimarySurface::CPrimarySurface() : CSurface(S3RE_ORIGINAL_VBTABLE(this, 0, kCPrimarySurface)) {
-    S3RE_PART_FUNCTION(CPrimarySurface_ConstructPart, 12);
-    S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCPrimarySurface_base);
 }
 
 S3RE_HOOK(0x005bf7d0, DirectX_CPrimarySurface_DeletingDestroy, decltype(&DirectX_CPrimarySurface_DeletingDestroy),
@@ -788,15 +780,13 @@ S3RE_HOOK(0x005bf890, DirectX_CPrimaryFlipSurface_Construct, decltype(&DirectX_C
 // attached back buffers).
 s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurface* object, void* /*edx*/, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived) {
-    return CPrimaryFlipSurface_ConstructPart(object, S3RE_PART_EDX(nullptr) backBuffers, mostDerived);
+    return CPrimaryFlipSurface_ConstructPart(object, backBuffers, mostDerived);
 }
 
 framework::CPrimaryFlipSurface::CPrimaryFlipSurface(std::uint32_t backBuffers)
     : CSurface((S3RE_ORIGINAL_VBTABLE(this, 0, kCPrimaryFlipSurface),
                 S3RE_ORIGINAL_VBTABLE(this, 4, kCPrimaryFlipSurface_flip))),
       CFlipSurface(backBuffers) {
-    S3RE_PART_FUNCTION(CPrimaryFlipSurface_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCPrimaryFlipSurface_base);
 }
 
 S3RE_HOOK(0x005bf960, DirectX_CPrimaryFlipSurface_Destroy, decltype(&DirectX_CPrimaryFlipSurface_Destroy),
@@ -876,7 +866,6 @@ s3re::game::framework::COffscreenSurface* DirectX_COffscreenSurface_Construct(s3
 
 framework::COffscreenSurface::COffscreenSurface() {
     contentsValid = 0;
-    S3RE_ORIGINAL_VTABLE(this, kCOffscreenSurface);
 }
 
 S3RE_HOOK(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy,
@@ -948,7 +937,7 @@ s3re::game::framework::COverlaySurface* DirectX_COverlaySurface_Construct(framew
     return ::new (self) COverlaySurface();
 }
 
-framework::COverlaySurface::COverlaySurface() { S3RE_ORIGINAL_VTABLE(this, kCOverlaySurface); }
+framework::COverlaySurface::COverlaySurface() {}
 
 S3RE_HOOK(0x005bfbc0, DirectX_COverlaySurface_Create,decltype(&DirectX_COverlaySurface_Create),
           Original_DirectX_COverlaySurface_Create, DirectX_COverlaySurface_Create);

@@ -64,7 +64,6 @@ std::uint32_t ElementVectorDestructor_429480(VectorBase* self, void*) {
 // elements and a growth step (of the abstract base, whose vtable it leaves).
 VectorBase* VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<Long>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_long);
     return self;
 }
 

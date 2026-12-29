@@ -124,7 +124,6 @@ const TypeDescriptor* Rtti_Typeid(const void*) {
 }
 
 BadTypeid::BadTypeid(const char* text) : Exception(text) {
-    S3RE_ORIGINAL_VTABLE(this, kBadTypeid);
 }
 
 // Purpose: Constructor of the error typeid of a null pointer throws

@@ -73,7 +73,6 @@ lobby::ChatMessage* LobbyClient_CChatMessage_ConstructFull(s3re::game::lobby::Ch
 
 lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, const String* text_,
                                 std::uint32_t unk1c_) {
-    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);  // the original stores it after the text
     unk08 = unk08_;
     unk04 = unk04_;
     CopyText(&text, text_, static_cast<std::uint8_t>(unk04_));
@@ -81,7 +80,6 @@ lobby::ChatMessage::ChatMessage(std::uint32_t unk04_, std::uint32_t unk08_, cons
 }
 
 lobby::ChatMessage::ChatMessage(const ChatMessage& other, std::uint8_t allocator) {
-    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);  // the original stores it after the text
     unk04 = other.unk04;
     unk08 = other.unk08;
     CopyText(&text, &other.text, allocator);
@@ -89,7 +87,6 @@ lobby::ChatMessage::ChatMessage(const ChatMessage& other, std::uint8_t allocator
 }
 
 lobby::ChatMessage::ChatMessage(std::uint8_t allocator) {
-    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);
     unk04 = 0;
     unk08 = 0;
     text.allocator = allocator;
@@ -104,7 +101,6 @@ void LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void
 }
 
 lobby::ChatMessage::~ChatMessage() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCChatMessage);
     S3RE_TRY {
         DestroyText(&text);
     } S3RE_FINALLY {

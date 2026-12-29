@@ -24,8 +24,8 @@ using UnsignedLong = std::conditional_t<sizeof(unsigned long) == 4, unsigned lon
 struct WCExcept {
     S3RE_GAME_HEAP_OPERATORS
 
-    WCExcept() : exceptions(0) { S3RE_ORIGINAL_VTABLE(this, kWCExcept); }
-    virtual ~WCExcept() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCExcept); }  // slot 0: 0x405360
+    WCExcept() : exceptions(0) {}
+    virtual ~WCExcept() noexcept(false) {}  // slot 0: 0x405360
 
     WCExcept(const WCExcept&) = delete;
     WCExcept& operator=(const WCExcept&) = delete;
@@ -37,10 +37,10 @@ struct WCExcept {
 struct WCIterExcept {
     S3RE_GAME_HEAP_OPERATORS
 
-    WCIterExcept() : exceptions(0) { S3RE_ORIGINAL_VTABLE(this, kWCIterExcept); }
+    WCIterExcept() : exceptions(0) {}
     // slot 0: 0x4281d0. The derived iterators' destructors are this one
     // (0x499620): they store no vtable of their own.
-    virtual ~WCIterExcept() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCIterExcept); }
+    virtual ~WCIterExcept() noexcept(false) {}
 
     WCIterExcept(const WCIterExcept&) = delete;
     WCIterExcept& operator=(const WCIterExcept&) = delete;

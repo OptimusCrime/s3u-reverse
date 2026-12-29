@@ -104,22 +104,18 @@ std::uint32_t ElementVectorDestructor_4633d0(VectorBase* self, void*) {
 // they leave; the elements are constructed later).
 VectorBase* VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_voidp);
     return self;
 }
 VectorBase* VectorConstructor_472820(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CConnectionShortcut>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CConnectionShortcut);
     return self;
 }
 VectorBase* VectorConstructor_462cf0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<CRunningSession>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CRunningSession);
     return self;
 }
 VectorBase* VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_voidp);
     return self;
 }
 

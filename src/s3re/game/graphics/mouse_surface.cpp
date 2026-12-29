@@ -126,7 +126,7 @@ void CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
 //   rect.right, clip.bottom - r.bottom + rect.bottom) (as the original
 //   computes it); when shown > 0: COverlaySurface::UpdateOverlay(&source,
 //   target base or 0, &clip, DDOVER_SHOW | DDOVER_DDFX | 0x80000 (0x86000),
-//   &fx +0x8c) (0x5bfc70). The update sits in `try { } catch
+//   &fx +0x8c) (0x5bfc70). The update sits in `try {} catch
 //   (DirectX::CAppNotActiveException** e) { delete e; }` (the type
 //   descriptor 0x69c3a0, ".PAPAV..."), which nothing in the game throws; ours
 //   is an SEH filter (msvc6/catch_match.h). EAX = Leave's.
@@ -208,7 +208,6 @@ gfx::CMouseSurface::CMouseSurface() {
     x = kStartX;
     y = kStartY;
     shown = 1;
-    S3RE_ORIGINAL_VTABLE(this, kCMouseSurface);
 }
 
 S3RE_HOOK(0x00469070, CMouseSurface_Destroy,decltype(&CMouseSurface_Destroy), Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
@@ -220,7 +219,6 @@ void CMouseSurface_Destroy(gfx::CMouseSurface* self, void* /*edx*/) {
 
 // (The original stores no vtable: the compiler saw that nothing reads it.)
 gfx::CMouseSurface::~CMouseSurface() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCMouseSurface);
     lock.Destroy();
 }
 

@@ -111,7 +111,7 @@ template <typename Sender, typename Owner>
 struct CFunctor1 : CFunctor1Base<Sender> {
     using Member = MemberPointer<Owner, Sender>;
 
-    CFunctor1(Owner* owner, Member handler) : object(owner), member(handler) { S3RE_ORIGINAL_INSTANCE_VTABLE(this); }
+    CFunctor1(Owner* owner, Member handler) : object(owner), member(handler) {}
     CFunctor1(const CFunctor1&) = delete;
     CFunctor1& operator=(const CFunctor1&) = delete;
     std::uint32_t Invoke(Sender sender) override { return member.Call(object, sender); }
@@ -129,7 +129,7 @@ template <typename Sender, typename Value, typename Owner>
 struct CFunctor2 : CFunctor2Base<Sender, Value> {
     using Member = MemberPointer<Owner, Sender, Value>;
 
-    CFunctor2(Owner* owner, Member handler) : object(owner), member(handler) { S3RE_ORIGINAL_INSTANCE_VTABLE(this); }
+    CFunctor2(Owner* owner, Member handler) : object(owner), member(handler) {}
     CFunctor2(const CFunctor2&) = delete;
     CFunctor2& operator=(const CFunctor2&) = delete;
     std::uint32_t Invoke(Sender sender, Value value) override { return member.Call(object, sender, value); }
@@ -167,7 +167,6 @@ template <typename Owner>
 struct CDefaultFunctor : CFunctor1<CScreenElement*, Owner> {
     using Base = CFunctor1<CScreenElement*, Owner>;
     CDefaultFunctor(Owner* owner, typename Base::Member handler) : Base(DerivedFunctor{}, owner, handler) {
-        S3RE_ORIGINAL_INSTANCE_VTABLE(this);
     }
 };
 
@@ -175,7 +174,6 @@ template <typename Owner>
 struct CSelectFunctor : CFunctor2<CScreenElement*, std::int32_t, Owner> {
     using Base = CFunctor2<CScreenElement*, std::int32_t, Owner>;
     CSelectFunctor(Owner* owner, typename Base::Member handler) : Base(DerivedFunctor{}, owner, handler) {
-        S3RE_ORIGINAL_INSTANCE_VTABLE(this);
     }
 };
 
@@ -183,7 +181,6 @@ template <typename Owner>
 struct CScrollFunctor : CFunctor2<CScreenElement*, std::int32_t, Owner> {
     using Base = CFunctor2<CScreenElement*, std::int32_t, Owner>;
     CScrollFunctor(Owner* owner, typename Base::Member handler) : Base(DerivedFunctor{}, owner, handler) {
-        S3RE_ORIGINAL_INSTANCE_VTABLE(this);
     }
 };
 
@@ -191,7 +188,6 @@ template <typename Owner>
 struct CListViewFunctor : CFunctor3<CScreenElement*, std::int32_t, std::int32_t, Owner> {
     using Base = CFunctor3<CScreenElement*, std::int32_t, std::int32_t, Owner>;
     CListViewFunctor(Owner* owner, typename Base::Member handler) : Base(DerivedFunctor{}, owner, handler) {
-        S3RE_ORIGINAL_INSTANCE_VTABLE(this);
     }
 };
 
@@ -203,35 +199,4 @@ static_assert(sizeof(void*) != 4 || sizeof(CListViewFunctor<CGameSetupDialog>) =
 
 // The instances' vtables in S3.EXE.
 namespace s3re::msvc6 {
-S3RE_INSTANCE_VTABLE(kCDropdownArrowFunctor, game::ui::CDefaultFunctor<game::CDropdown>);
-S3RE_INSTANCE_VTABLE(kListViewCellFunctor, game::ui::CDefaultFunctor<game::ui::CListView>);
-S3RE_INSTANCE_VTABLE(kCUpDownButtonFunctor, game::ui::CDefaultFunctor<game::CUpDown>);
-S3RE_INSTANCE_VTABLE(kCVScrollBarButtonFunctor, game::ui::CDefaultFunctor<game::CVScrollBar>);
-S3RE_INSTANCE_VTABLE(kCampaignDefaultFunctor, game::ui::CDefaultFunctor<game::CCampaignDialog>);
-S3RE_INSTANCE_VTABLE(kCCreateGroupDialog_functor, game::ui::CDefaultFunctor<game::CCreateGroupDialog>);
-S3RE_INSTANCE_VTABLE(kCCreatePlayerDialog_okFunctor, game::ui::CDefaultFunctor<game::CCreatePlayerDialog>);
-S3RE_INSTANCE_VTABLE(kGameLaunchDefaultFunctor, game::ui::CDefaultFunctor<game::CGameLaunchDialog>);
-S3RE_INSTANCE_VTABLE(kGameSetupDefaultFunctor, game::ui::CDefaultFunctor<game::CGameSetupDialog>);
-S3RE_INSTANCE_VTABLE(kLoadGameDefaultFunctor, game::ui::CDefaultFunctor<game::CLoadGameDialog>);
-S3RE_INSTANCE_VTABLE(kCLobbyDialog_functor1, game::ui::CDefaultFunctor<game::CLobbyDialog>);
-S3RE_INSTANCE_VTABLE(kCLogonDialog_functor578, game::ui::CDefaultFunctor<game::CLogonDialog>);
-S3RE_INSTANCE_VTABLE(kCLogonStatusDialog_functor, game::ui::CDefaultFunctor<game::CLogonStatusDialog>);
-S3RE_INSTANCE_VTABLE(kCMainMenuFunctor, game::ui::CDefaultFunctor<game::CMainMenu>);
-S3RE_INSTANCE_VTABLE(kCMapSelectDialog_functor, game::ui::CDefaultFunctor<game::CMapSelectDialog>);
-S3RE_INSTANCE_VTABLE(kConnectionElementFunctor, game::ui::CFunctor1<game::ui::CScreenElement*, game::CConnectionDialog>);
-S3RE_INSTANCE_VTABLE(kCDownloadDialog_functor, game::ui::CFunctor1<game::ui::CScreenElement*, game::CDownloadDialog>);
-S3RE_INSTANCE_VTABLE(kCLogonDialog_functor, game::ui::CFunctor1<game::ui::CScreenElement*, game::CLogonDialog>);
-S3RE_INSTANCE_VTABLE(kCMessageBoxOkFunctor, game::ui::CFunctor1<game::ui::CScreenElement*, game::CMessageBox>);
-S3RE_INSTANCE_VTABLE(kConnectionSelectFunctor, game::ui::CFunctor2<game::ui::CScreenElement*, std::int32_t, game::CConnectionDialog>);
-S3RE_INSTANCE_VTABLE(kGameLaunchListViewFunctor, game::ui::CListViewFunctor<game::CGameLaunchDialog>);
-S3RE_INSTANCE_VTABLE(kGameSetupListViewFunctor, game::ui::CListViewFunctor<game::CGameSetupDialog>);
-S3RE_INSTANCE_VTABLE(kCListBoxScrollFunctor, game::ui::CScrollFunctor<game::ui::CListBox>);
-S3RE_INSTANCE_VTABLE(kListViewScrollFunctor, game::ui::CScrollFunctor<game::ui::CListView>);
-S3RE_INSTANCE_VTABLE(kCTextViewScrollFunctor, game::ui::CScrollFunctor<game::ui::CTextView>);
-S3RE_INSTANCE_VTABLE(kCLobbyDialog_functor2b, game::ui::CScrollFunctor<game::CLobbyDialog>);
-S3RE_INSTANCE_VTABLE(kCDropdownListFunctor, game::ui::CSelectFunctor<game::CDropdown>);
-S3RE_INSTANCE_VTABLE(kGameSetupSelectFunctor, game::ui::CSelectFunctor<game::CGameSetupDialog>);
-S3RE_INSTANCE_VTABLE(kLoadGameSelectFunctor, game::ui::CSelectFunctor<game::CLoadGameDialog>);
-S3RE_INSTANCE_VTABLE(kCLobbyDialog_functor2, game::ui::CSelectFunctor<game::CLobbyDialog>);
-S3RE_INSTANCE_VTABLE(kCMapSelectDialog_listFunctor, game::ui::CSelectFunctor<game::CMapSelectDialog>);
 }  // namespace s3re::msvc6

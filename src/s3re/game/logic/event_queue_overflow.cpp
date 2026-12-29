@@ -64,7 +64,7 @@ String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, void
 
 using OverflowConstructFn = decltype(&CEventQueueOverflow_Construct);
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(CEventQueueOverflow, CEventQueueOverflow_ConstructPart, const String* msg,
                     std::uint32_t mostDerived);
@@ -81,13 +81,11 @@ S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
 CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return CEventQueueOverflow_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    return CEventQueueOverflow_ConstructPart(self, msg, mostDerived);
 }
 
 CEventQueueOverflow::CEventQueueOverflow(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCEventQueueOverflow)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION(CEventQueueOverflow_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCEventQueueOverflow);
 }
 
 // Purpose: Destructor of the queue-overflow exception (frees its message).

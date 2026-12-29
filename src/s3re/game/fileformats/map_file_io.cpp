@@ -195,7 +195,6 @@ namespace fileformats {
 
 // The constructor (0x4a5a70).
 CMapFile::CMapFile(std::uint32_t rethrow) {
-    S3RE_ORIGINAL_VTABLE(this, kCMapFile);
     memory_only = 0;
     open = 0;
     CMapFileStream_Construct(&stream, nullptr, rethrow);
@@ -210,7 +209,6 @@ CMapFile::CMapFile(std::uint32_t rethrow) {
 
 // The destructor (0x4a5b50).
 CMapFile::~CMapFile() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCMapFile);
     if (open != 0) {
         // Through its S3.EXE address (our Close, hooked there).
         Close();

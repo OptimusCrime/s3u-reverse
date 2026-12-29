@@ -243,10 +243,6 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       close_private_chat_functor(this, &CLobbyDialog_OnClosePrivateChat),
       private_chat_invite_functor(this, &CLobbyDialog_OnPrivateChatInvite),
       chat_command_functor(this, &ui::CLobbyDialog_OnChatCommandButton) {
-    S3RE_PART_FUNCTION(CLobbyDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLobbyDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCLobbyDialog_element);
     timer_functor = &idle_functor;
 
     // Step 6: the status page (0x440443..0x4409cd).
@@ -421,7 +417,7 @@ s3re::game::CLobbyDialog* CLobbyDialog_Construct(CLobbyDialog* dialog, void*, gf
                                                  menus::CDrawThread* owner, MenuSharedData* shared,
                                                  std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLobbyDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, shared, mostDerived);
+        return CLobbyDialog_ConstructPart(dialog, graphics, owner, shared, mostDerived);
     });
 }
 

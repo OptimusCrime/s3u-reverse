@@ -136,10 +136,6 @@ void GameDelete(void* block) {
 }  // namespace
 
 CMessageBox::~CMessageBox() noexcept(false) {
-    S3RE_PART_FUNCTION(CMessageBox_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMessageBox);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMessageBox_element);
     delete text_control;  // (the input field stays)
     delete cancel_button;
     delete ok_button;
@@ -153,10 +149,6 @@ void CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self, void*) {
 }
 
 CCreditsDialog::~CCreditsDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CCreditsDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
     g_cdAudio.get().Stop();
     game::credits::Credits_CreditsView_ClearSurface(&view, nullptr);
 }
@@ -187,10 +179,6 @@ void CreditsView_Destroy(credits::CreditsView* self, void*) {
 }
 
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CGameStatsDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameStatsDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCGameStatsDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGameStatsDialog_element);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CGameStatsDialog>, CGameStatsDialog_DestroyPart);
@@ -201,7 +189,6 @@ void CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self, void*) {
 }
 
 CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CCampaignEndDialog_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CCampaignEndDialog>, CCampaignEndDialog_DestroyPart);
@@ -212,7 +199,6 @@ void CCampaignEndDialog_Destroy(ui::ElementThis<CCampaignEndDialog>* self, void*
 }
 
 CBriefingDialog::~CBriefingDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CBriefingDialog_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CBriefingDialog>, CBriefingDialog_DestroyPart);
@@ -223,7 +209,6 @@ void CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self, void*) {
 }
 
 CLoadGameDialog::~CLoadGameDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CLoadGameDialog_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CLoadGameDialog>, CLoadGameDialog_DestroyPart);

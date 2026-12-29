@@ -14,7 +14,6 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-S3RE_INSTANCE_VTABLE(kCScreenGroup, ::s3re::game::ui::CScreenGroup);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

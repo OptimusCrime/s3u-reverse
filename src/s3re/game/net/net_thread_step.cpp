@@ -170,10 +170,9 @@ constexpr std::uint8_t kMessageBadPacket = 8;   // ReportBadPacket's message to 
 constexpr std::uint8_t kMessagePingInfo = 0x22;  // FillPingInfo's message
 
 // Purpose: The ignored net message's handler (NoOp_ret8 0x45c380 in the
-// table) under this type (S3RE_FOLDED, game/call.h). Does nothing.
+// table) under this type. Does nothing.
 void NetThread_IgnoreMessage(const net::NetThread* /*self*/, void* /*edx*/,
                              const std::uint8_t* /*message*/, std::uint32_t /*sender*/) {}
-S3RE_FOLDED(0x0045c380, NoOp_ret8, NetThread_IgnoreMessage);
 using Member0 = std::uint32_t (*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t (*)(net::NetThread* self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t (*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);

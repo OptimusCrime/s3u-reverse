@@ -243,10 +243,6 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       button(nullptr),
       poll_functor(this, &CDownloadDialog_OnPoll),
       cancel_functor(this, &ui::CDownloadDialog_Cancel) {
-    S3RE_PART_FUNCTION(CDownloadDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDownloadDialog_ScreenGroup);
-    S3RE_ORIGINAL_VTABLE(this, kCDownloadDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCDownloadDialog_ScreenElement);
     WithSharedLock(shared, [this] { StartDownloadLocked(this); });
 
     button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, dld::kButtonTextId, 0, dld::kButtonGfx);
@@ -273,7 +269,7 @@ s3re::game::CDownloadDialog* CDownloadDialog_Construct(CDownloadDialog* dialog, 
                                                        MenuSharedData* sharedData,
                                                        std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDownloadDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, mostDerived);
+        return CDownloadDialog_ConstructPart(dialog, graphics, drawThread, sharedData, mostDerived);
     });
 }
 

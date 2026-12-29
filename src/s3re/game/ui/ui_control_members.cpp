@@ -291,16 +291,13 @@ void CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, std::uint32_t
 }
 
 ui::CStaticImage::CStaticImage(const PixelRect* place, std::uint32_t picture) : CStaticControl(place), image(picture) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticImage);
 }
 ui::CStaticFrame::CStaticFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticFrame);
 }
 ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const PixelRect* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
                                                        std::uint32_t palette)
     : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticColorIndexedFrame);
 }
 
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
@@ -358,9 +355,6 @@ std::uint32_t CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const Pix
 
 // Releases the text; ~CControl follows.
 ui::CEditControl::~CEditControl() noexcept(false) {
-    S3RE_PART_FUNCTION(CEditControl_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCEditControl);
-    S3RE_ORIGINAL_VTABLE(Element(), kCEditControl_element);
     if (text.ptr != nullptr) {
         std::uint8_t& count = text.ReferenceCount();
         if (count != 0 && count != 0xff) {

@@ -105,7 +105,7 @@ s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobb
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(framework::CException, Win32_CException_ConstructPart, const String* msg,
                     std::uint32_t mostDerived);
@@ -123,17 +123,15 @@ S3RE_HOOK(0x00611a20, Win32_CException_Construct, decltype(&Win32_CException_Con
 // Purpose: Constructor of the framework's base exception with a message
 // (the text shown in the game's error report).
 framework::CException* Win32_CException_Construct(framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    Win32_CException_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    Win32_CException_ConstructPart(self, msg, mostDerived);
     self->message.allocator = static_cast<std::uint8_t>(mostDerived);
     return self;
 }
 
 framework::CException::CException(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject() {
-    S3RE_PART_FUNCTION(Win32_CException_ConstructPart, 16);
     const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
     msvc6::String_FromSubstr(&message, nullptr, text, 0, Npos(), &allocator);
-    S3RE_ORIGINAL_VTABLE(this, kCException);
 }
 
 S3RE_HOOK(0x00614c60, Win32_CRunTimeError_Construct, decltype(&Win32_CRunTimeError_Construct), Original_Win32_CRunTimeError_Construct,
@@ -142,13 +140,11 @@ S3RE_HOOK(0x00614c60, Win32_CRunTimeError_Construct, decltype(&Win32_CRunTimeErr
 // Purpose: Constructor of the framework's run-time error (an exception with
 // a message, the base of the lobby's data errors).
 framework::CRunTimeError* Win32_CRunTimeError_Construct(framework::CRunTimeError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Win32_CRunTimeError_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    return Win32_CRunTimeError_ConstructPart(self, msg, mostDerived);
 }
 
 framework::CRunTimeError::CRunTimeError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCRunTimeError)), CException(text) {
-    S3RE_PART_FUNCTION(Win32_CRunTimeError_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCRunTimeError);
 }
 
 S3RE_HOOK(0x006003b0, Lobby_CDataError_Construct, decltype(&Lobby_CDataError_Construct), Original_Lobby_CDataError_Construct,
@@ -157,13 +153,11 @@ S3RE_HOOK(0x006003b0, Lobby_CDataError_Construct, decltype(&Lobby_CDataError_Con
 // Purpose: Constructor of the "data error" exception (thrown when a data
 // file or a lobby message is malformed).
 lobby::CDataError* Lobby_CDataError_Construct(lobby::CDataError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Lobby_CDataError_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    return Lobby_CDataError_ConstructPart(self, msg, mostDerived);
 }
 
 lobby::CDataError::CDataError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDataError)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION(Lobby_CDataError_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCDataError);
 }
 
 S3RE_HOOK(0x00600720, Lobby_CSyncError_Construct, decltype(&Lobby_CSyncError_Construct), Original_Lobby_CSyncError_Construct,
@@ -172,13 +166,11 @@ S3RE_HOOK(0x00600720, Lobby_CSyncError_Construct, decltype(&Lobby_CSyncError_Con
 // Purpose: Constructor of the lobby's "sync error" exception (lobby data
 // that is invalid or out of sync).
 lobby::CSyncError* Lobby_CSyncError_Construct(lobby::CSyncError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Lobby_CSyncError_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    return Lobby_CSyncError_ConstructPart(self, msg, mostDerived);
 }
 
 lobby::CSyncError::CSyncError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSyncError)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION(Lobby_CSyncError_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCSyncError);
 }
 
 S3RE_HOOK(0x00600a90, Lobby_CReparseError_Construct, decltype(&Lobby_CReparseError_Construct), Original_Lobby_CReparseError_Construct,
@@ -187,13 +179,11 @@ S3RE_HOOK(0x00600a90, Lobby_CReparseError_Construct, decltype(&Lobby_CReparseErr
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
 lobby::CReparseError* Lobby_CReparseError_Construct(lobby::CReparseError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Lobby_CReparseError_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    return Lobby_CReparseError_ConstructPart(self, msg, mostDerived);
 }
 
 lobby::CReparseError::CReparseError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCReparseError)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION(Lobby_CReparseError_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCReparseError);
 }
 
 namespace {

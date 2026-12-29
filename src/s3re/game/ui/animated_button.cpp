@@ -43,9 +43,6 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 ui::CAnimatedButton::CAnimatedButton(const PixelRect* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
                                      std::uint32_t c, std::uint32_t d)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCAnimatedButton)), CButton(*place, isToggle) {
-    S3RE_PART_FUNCTION(CAnimatedButton_ConstructPart, 36);
-    S3RE_ORIGINAL_VTABLE(this, kCAnimatedButton);
-    S3RE_ORIGINAL_VTABLE(Element(), kCAnimatedButton_element);
     state = 0;
     frame = 0;
     sequences[0] = a;
@@ -69,7 +66,7 @@ S3RE_CONSTRUCT_PART(ui::CAnimatedButton, CAnimatedButton_ConstructPart, const Pi
 s3re::game::ui::CAnimatedButton* CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const PixelRect* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
-    return CAnimatedButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, a, b, c, d, mostDerived);
+    return CAnimatedButton_ConstructPart(button, rect, toggle, a, b, c, d, mostDerived);
 }
 
 using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);

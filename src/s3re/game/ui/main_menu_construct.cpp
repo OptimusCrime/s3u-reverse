@@ -85,10 +85,8 @@ namespace s3re::game {
 void NoOp_ret4();
 
 // Purpose: The handler of the main menu's quit button: nothing (the button's
-// result ends the menu): NoOp_ret4 (0x582530) under this type (S3RE_FOLDED,
-// game/call.h).
+// result ends the menu): NoOp_ret4 (0x582530) under this type.
 void CMainMenu_OnQuitButton(CMainMenu* /*self*/, void* /*edx*/, ui::CScreenElement* /*sender*/) {}
-S3RE_FOLDED(0x00582530, NoOp_ret4, CMainMenu_OnQuitButton);
 
 namespace {
 
@@ -175,10 +173,6 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       lan_functor(this, &CMainMenu_OnLanButton),
       internet_functor(this, &CMainMenu_OnInternetButton),
       quit_functor(this, &CMainMenu_OnQuitButton) {
-    S3RE_PART_FUNCTION(CMainMenu_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMainMenu_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMainMenu);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMainMenu_element);
     GameConfig& config = g_config.get();
     option_button.SetChecked(config.GetByte189());
     // 0x474818 / 0x474a2c: the option button's text.
@@ -261,7 +255,7 @@ S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* grap
 s3re::game::CMainMenu* CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMainMenu_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mostDerived);
+        return CMainMenu_ConstructPart(dialog, graphicsData, drawThread, mostDerived);
     });
 }
 

@@ -122,7 +122,6 @@ namespace {
 
 // Purpose: The time in milliseconds (cmy::impuls::Now 0x59f2b0, a jump to GetTickCount).
 std::int32_t Now() { return static_cast<std::int32_t>(MillisecondsSinceStart()); }
-S3RE_FOLDED(0x0059f2b0, msvc6::Impuls_Now, Now);
 
 }  // namespace
 

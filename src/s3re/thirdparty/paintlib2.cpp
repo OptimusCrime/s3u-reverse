@@ -156,7 +156,6 @@ void ReleaseFile(CFileSource* source) {
 // Purpose: Constructs PaintLib's exception (an error code and a copy of the
 // message).
 CTextException::CTextException(std::int32_t code, const char* text) {
-    S3RE_ORIGINAL_VTABLE(this, kCTextException);
     SetErrorWindows(0);
     const auto size = static_cast<std::uint32_t>(std::strlen(text) + 1);
     this->text = static_cast<char*>(msvc6::GameOperatorNew(size));
@@ -179,7 +178,6 @@ constexpr std::int32_t kEndOfFileCode = 11;
 // CTextException into a catch by value, e.g. the lobby's banner). The other's
 // code and text through its virtual functions, the text read twice.
 CTextException::CTextException(const CTextException& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCTextException);
     code = other.GetCode();
     text = static_cast<char*>(msvc6::GameOperatorNew(static_cast<std::uint32_t>(std::strlen(other.GetText()) + 1)));
     const char* const from = other.GetText();
@@ -221,7 +219,6 @@ void* CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t len
 
 // Purpose: Constructs the PNG decoder object (the lobby's banner).
 CPNGDecoder::CPNGDecoder() {
-    S3RE_ORIGINAL_VTABLE(this, kCPNGDecoder);
 }
 
 // The hooked constructor (the lobby's banner calls it).
@@ -231,7 +228,6 @@ CPNGDecoder* CPNGDecoder_Construct(s3re::thirdparty::CPNGDecoder* self, void*) {
 
 // Purpose: The PNG decoder's destructor.
 CPNGDecoder::~CPNGDecoder() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCPNGDecoder);
 }
 
 // The hooked destructor.
@@ -250,7 +246,6 @@ CPNGDecoder* CPNGDecoder_DeletingDestructor(s3re::thirdparty::CPNGDecoder* self,
 
 // Purpose: Constructs the decoder's file source (no file open yet).
 CFileSource::CFileSource() {
-    S3RE_ORIGINAL_VTABLE(this, kCFileSource);
     file = nullptr;
     mapping = nullptr;
 }
@@ -262,7 +257,6 @@ s3re::thirdparty::CFileSource* CFileSource_Construct(s3re::thirdparty::CFileSour
 
 // Purpose: The file source's destructor: closes an open file.
 CFileSource::~CFileSource() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCFileSource);
     if (file != nullptr) {
         ReleaseFile(this);
     }

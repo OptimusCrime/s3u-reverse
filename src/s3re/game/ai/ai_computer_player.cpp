@@ -729,7 +729,6 @@ using NoteVoidFn = decltype(&CComputerPlayer_Destroy);
 S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPlayer_Destroy, CComputerPlayer_Destroy);
 
 ai::ComputerPlayer::~ComputerPlayer() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCComputerPlayer);
     world = nullptr;
     message_queue = nullptr;
     CComputerPlayer_Shutdown(this, nullptr);

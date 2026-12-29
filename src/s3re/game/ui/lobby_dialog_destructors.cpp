@@ -157,26 +157,18 @@ namespace s3re::game {
 using namespace ui;  // (the helpers above)
 
 CCreatePlayerDialog::~CCreatePlayerDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CCreatePlayerDialog_DestroyPart, 4);
 }
 
 CCreateGroupDialog::~CCreateGroupDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CCreateGroupDialog_DestroyPart, 4);
 }
 
 CLogonDialog::~CLogonDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CLogonDialog_DestroyPart, 4);
 }
 
 CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CLogonStatusDialog_DestroyPart, 4);
 }
 
 CDownloadDialog::~CDownloadDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CDownloadDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDownloadDialog_ScreenGroup);
-    S3RE_ORIGINAL_VTABLE(this, kCDownloadDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCDownloadDialog_ScreenElement);
     thread->Stop(kStopTimeout, 1);
     delete button;
     delete text;
@@ -186,7 +178,6 @@ CDownloadDialog::~CDownloadDialog() noexcept(false) {
 }
 
 CLobbyManager::~CLobbyManager() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyManager);
     client = nullptr;
     watcom::DestroyDictionaryOf<unsigned, watcom::WCValOrderedVector<msvc6::String>>(&text_lists);
     watcom::DestroyDictionaryOf<unsigned, msvc6::String>(&texts);

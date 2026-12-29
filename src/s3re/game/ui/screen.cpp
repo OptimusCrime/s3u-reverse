@@ -63,10 +63,7 @@ constexpr PixelRect kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 // Builds a screen: an 800 x 600 group with an empty message queue.
 ui::CScreen::CScreen()
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreen)), CScreenGroup(&kWholeScreen) {
-    S3RE_PART_FUNCTION(CScreen_ConstructPart, 12);
     auto* const queue = ::new (messages.get()) watcom::WCQueue<Message>();
-    S3RE_ORIGINAL_VTABLE(this, kCScreen);
-    S3RE_ORIGINAL_VTABLE(Element(), kCScreen_element);
     queue->exceptions = kAllExceptions;
 }
 
@@ -76,7 +73,7 @@ S3RE_CONSTRUCT_PART(ui::CScreen, CScreen_ConstructPart, std::uint32_t mostDerive
 // empty message queue.
 s3re::game::ui::CScreen* CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(screen, mostDerived, KeptWords::kAll,
-                                      [&] { return CScreen_ConstructPart(screen, S3RE_PART_EDX(nullptr) mostDerived); });
+                                      [&] { return CScreen_ConstructPart(screen, mostDerived); });
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of

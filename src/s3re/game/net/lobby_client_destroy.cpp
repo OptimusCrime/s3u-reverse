@@ -41,7 +41,6 @@ S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CL
           LobbyClient_CLobbyClient_Destroy);
 
 lobby::LobbyClient::~LobbyClient() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyClient);
     if (session != nullptr) {
         Logout();
         if (session != nullptr) {

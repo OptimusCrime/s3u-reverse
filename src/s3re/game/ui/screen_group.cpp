@@ -65,15 +65,12 @@ void ConstructStack(msvc6::ObjectBytes<Stack>& member, void (*destroy)(watcom::I
 // part is destroyed again when a later one throws (EH states 1..4).
 ui::CScreenGroup::CScreenGroup(const PixelRect* place)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreenGroup), place) {
-    S3RE_PART_FUNCTION(CScreenGroup_ConstructPart, 16);
     only_inside = 1;
     ::new (children.get()) ui::ChildVector();
     focus = nullptr;
     unk2c = 0;
     captured = nullptr;
     const auto placeGroup = [&] {
-        S3RE_ORIGINAL_VTABLE(this, kCScreenGroup);
-        S3RE_ORIGINAL_VTABLE(Element(), kCScreenGroup_element);
         SetRect(place);
     };
     framework::UndoOnUnwind(
@@ -97,7 +94,7 @@ S3RE_CONSTRUCT_PART(ui::CScreenGroup, CScreenGroup_ConstructPart, const PixelRec
 s3re::game::ui::CScreenGroup* CScreenGroup_Construct(ui::CScreenGroup* group, void*, const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(group, mostDerived, KeptWords::kAll, [&] {
-        return CScreenGroup_ConstructPart(group, S3RE_PART_EDX(nullptr) rect, mostDerived);
+        return CScreenGroup_ConstructPart(group, rect, mostDerived);
     });
 }
 

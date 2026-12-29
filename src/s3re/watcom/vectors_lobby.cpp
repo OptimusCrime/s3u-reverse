@@ -188,57 +188,46 @@ std::uint32_t ElementVectorDestructor_5e0170(VectorBase* self, void*) {
 // added). They are constructors of the abstract bases, whose vtable they leave.
 VectorBase* VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ChatMessage>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CChatMessage);
     return self;
 }
 VectorBase* VectorConstructor_457fb0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ChatMessage>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CChatMessage);
     return self;
 }
 VectorBase* VectorConstructor_457f20(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<Group>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_CGroup);
     return self;
 }
 VectorBase* VectorConstructor_458500(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<Group>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CGroup);
     return self;
 }
 VectorBase* VectorConstructor_5dde00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<CLobbyServer>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_CLobbyServer);
     return self;
 }
 VectorBase* VectorConstructor_5de010(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ServerData>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CServerData);
     return self;
 }
 VectorBase* VectorConstructor_5de090(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<CLobbyServer>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CLobbyServer);
     return self;
 }
 VectorBase* VectorConstructor_5f3f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ServerData>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CServerData);
     return self;
 }
 VectorBase* VectorConstructor_5dde80(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<Player>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_LobbyPlayer);
     return self;
 }
 VectorBase* VectorConstructor_5ddf90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<SocketAddress>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CSocketAddress);
     return self;
 }
 VectorBase* VectorConstructor_5ddf10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<ImageDescription>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CImageDescription);
     return self;
 }
 

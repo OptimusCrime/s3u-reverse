@@ -68,7 +68,6 @@ using Link = watcom::SLink;
 // ours calls, build one.
 struct BareGameDrawer : CGameDrawer {
     explicit BareGameDrawer(const framework::CDirectDraw* other) : CGameDrawer(other) {
-        S3RE_ORIGINAL_VTABLE(this, kCGameDrawer);
     }
     std::uint32_t SetConfiguredDisplayMode() override { return 0; }
     std::uint32_t CreateSurfaces(std::uint32_t /*keepGraphics*/) override { return 0; }
@@ -109,7 +108,6 @@ framework::CGameDrawer::CGameDrawer(const CDirectDraw* other) : CDirectDraw(othe
     ::new (modes.get()) ModeVector();
     primary = nullptr;
     surfacesMade = 0;
-    S3RE_ORIGINAL_VTABLE(this, kCGameDrawer);
     surfaces.exceptions = kAllExceptions;
     palettes.exceptions = kAllExceptions;
     devices->exceptions = kAllExceptions;

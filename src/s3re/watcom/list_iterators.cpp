@@ -71,23 +71,18 @@ using IsvListConstructFn = IsvListBase* (*)(IsvListBase* self, void* edx);
 // Purpose: Constructors of empty intrusive lists (the screen groups' child
 // lists, the network thread's waitables).
 IsvListBase* IsvListConstructor_41b080(IsvListBase* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
     return ConstructIsvList(self);
 }
 IsvListBase* IsvListConstructor_428bd0(IsvListBase* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CScreenElementP);
     return ConstructIsvList(self);
 }
 IsvListBase* IsvListConstructor_428bf0(IsvListBase* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_bool);
     return ConstructIsvList(self);
 }
 IsvListBase* IsvListConstructor_5de110(IsvListBase* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CStatusMessage);
     return ConstructIsvList(self);
 }
 IsvListBase* IsvListConstructor_53ea60(IsvListBase* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CWin32WaitableP);
     return ConstructIsvList(self);
 }
 
@@ -98,7 +93,6 @@ using SListConstructFn = IsvSList* (*)(IsvSList* self, void* edx, IsvSList::Allo
 // thread's surface and palette lists (with their link allocators).
 IsvSList* SListConstructor_4639e0(IsvSList* self, void*, IsvSList::Allocator allocate,
                                               IsvSList::Deallocator deallocate) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrListBase_CWin32Waitable);  // (abstract)
     ConstructIsvList(self);
     self->allocator = allocate;
     self->deallocator = deallocate;
@@ -140,7 +134,6 @@ s3re::watcom::IsvSListIter* ListIterConstructor_463be0(s3re::watcom::IsvSListIte
     return ::new (self) WCPtrSListIter<game::framework::CWin32Waitable>(list);
 }
 s3re::watcom::IsvSListIter* ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValListIterBase_CGameThreadP);  // (abstract)
     self->exceptions = 0;
     self->list = list;
     self->Reset();
@@ -153,10 +146,8 @@ using BaseDestructorFn = void (*)(Base* self, void* edx);
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
 void WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIterExcept);
 }
 void WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCExcept);
 }
 
 // Purpose: Advances an iterator over a skip-list dictionary (the menus'

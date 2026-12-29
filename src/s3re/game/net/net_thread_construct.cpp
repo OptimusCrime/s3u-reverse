@@ -128,8 +128,6 @@ net::NetThread::NetThread()
     last_overdue = Now();
     last_status = 0;
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
     execute_types.exceptions = kVectorGrow;
     outgoing.exceptions = kVectorGrow;
     pending.exceptions = kVectorGrow;

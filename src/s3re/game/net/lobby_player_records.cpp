@@ -306,7 +306,7 @@ void AssignThroughCopies(String* result, const char* buffer) {
 
 using PlayerFullFn = decltype(&LobbyClient_CPlayer_ConstructFull);
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(lobby::CLobbyClientError, LobbyClient_CLobbyClientError_ConstructPart, msvc6::String* text,
                     std::uint32_t code, std::uint32_t mostDerived);
@@ -331,7 +331,6 @@ s3re::game::lobby::Player* LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::
 
 lobby::Player::Player(std::uint32_t id_, std::uint32_t clan_, const msvc6::String* name_, const msvc6::String* text,
                       SocketAddress* address_, std::uint32_t unk50_) {
-    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);  // the original stores it after unk50
     id = id_;
     clan = clan_;
     BuildPlayerFromParameter(this, name_, text, static_cast<std::uint8_t>(id_), address_);
@@ -347,7 +346,6 @@ s3re::game::lobby::Player* LobbyClient_CPlayer_Copy(lobby::Player* self, void* /
 }
 
 lobby::Player::Player(const Player& other) {
-    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);  // the original stores it after unk50
     id = other.id;
     clan = other.clan;
     CopyPlayerStrings(this, &other);
@@ -363,7 +361,6 @@ void LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* /*edx*/)
 }
 
 lobby::Player::~Player() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCPlayer);
     DestroyPlayer(this);
 }
 
@@ -404,13 +401,11 @@ S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Origin
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
 lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
-    return LobbyClient_CLobbyClientError_ConstructPart(self, S3RE_PART_EDX(edx) text, code, mostDerived);
+    return LobbyClient_CLobbyClientError_ConstructPart(self, text, code, mostDerived);
 }
 
 lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCLobbyClientError)), CRunTimeError(text), code(code_) {
-    S3RE_PART_FUNCTION(LobbyClient_CLobbyClientError_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyClientError);
     DescribeAndDrop(this);
 }
 

@@ -183,17 +183,14 @@ std::uint32_t DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface* self, void
 
 ui::CScreenElement::CScreenElement(msvc6::FromMostDerived)
     : background(kDefaultBackground), rect{}, parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1), flag1f(0) {
-    S3RE_ORIGINAL_VTABLE(this, kCScreenElement);
 }
 
 // Byte +0x1f is left as it was (the original doesn't set it here).
 ui::CScreenElement::CScreenElement(msvc6::FromMostDerived, const PixelRect* place)
     : background(kDefaultBackground), rect(*place), parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1) {
-    S3RE_ORIGINAL_VTABLE(this, kCScreenElement);
 }
 
 ui::CScreenElement::~CScreenElement() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCScreenElement);
     if (parent != nullptr) {
         parent->RemoveChild(this);
     }
@@ -668,7 +665,6 @@ std::uint32_t CGroupControl_OnParentChanged(ui::ElementThis<ui::CGroupControl>* 
 ui::CStaticControl* CStaticControl_Construct(ui::CStaticControl* self, void* edx, const PixelRect* rect);
 
 ui::CStaticControl::CStaticControl(const PixelRect* place) : CScreenElement({}, place) {
-    S3RE_ORIGINAL_VTABLE(this, kCStaticControl);
 }
 
 using CtorRectFn = decltype(&CStaticControl_Construct);

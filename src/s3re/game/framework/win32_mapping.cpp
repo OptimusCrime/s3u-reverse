@@ -317,7 +317,6 @@ s3re::game::framework::CFileMapping* Win32_CFileMapping_Construct(CFileMapping* 
 
 framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {
     ::new (views.get()) ViewVector();
-    S3RE_ORIGINAL_VTABLE(this, kCFileMapping);
     views->exceptions = kAllExceptions;
 }
 
@@ -331,7 +330,6 @@ void Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void*
 }
 
 framework::CFileMapping::~CFileMapping() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCFileMapping);
     CFileMapping::Close();
     // The list cleared, then destroyed.
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;

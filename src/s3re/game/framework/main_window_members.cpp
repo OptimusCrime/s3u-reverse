@@ -92,7 +92,6 @@ Self* CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::CConsoleThread
 }
 
 CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue) {
-    S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
     console_thread = consoleThread;
     console_queue = consoleQueue;
     mouse = nullptr;
@@ -116,7 +115,6 @@ CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQue
 void CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*, framework::CDIMouse* mouse) {
     self->mouse = mouse;
 }
-S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
 
 // Purpose: Destroys the main window object: its cursor cache, then the
 // base window.
@@ -125,7 +123,6 @@ void CSiedlerMainWindow_Destroy(Self* self, void*) {
 }
 
 CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
     watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
 }
 

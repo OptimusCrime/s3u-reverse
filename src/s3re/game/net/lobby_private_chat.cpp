@@ -89,7 +89,6 @@ s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Construct(s3re::game::l
 }
 
 lobby::PrivateChat::PrivateChat() {
-    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
     group->Construct();
     BuildPartner(this, [this] { partner->Construct(); });
     Finish(this, 0, 0, 0);
@@ -108,7 +107,6 @@ s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructFrom(s3re::gam
 }
 
 lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, SocketAddress* address_, std::uint8_t flag175_) {
-    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
     group->Copy(group_);
     BuildPartner(this, [this, partner_] {
         partner->Copy(partner_);
@@ -126,7 +124,6 @@ s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_ConstructWithId(s3re::g
 }
 
 lobby::PrivateChat::PrivateChat(std::uint32_t id) {
-    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
     group->Construct();
     BuildPartner(this, [this, id] {
         partner->ConstructWithId(id);
@@ -144,7 +141,6 @@ s3re::game::lobby::PrivateChat* LobbyClient_CPrivateChat_Copy(lobby::PrivateChat
 }
 
 lobby::PrivateChat::PrivateChat(const PrivateChat& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
     group->Copy(other.group.get());
     BuildPartner(this, [this, &other] {
         partner->Copy(other.partner.get());
@@ -161,7 +157,6 @@ void LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void
 }
 
 lobby::PrivateChat::~PrivateChat() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
     BuildPartner(this, [this] { partner->Destroy(); });
     group->Destroy();
 }

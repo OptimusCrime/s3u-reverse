@@ -192,9 +192,8 @@ S3RE_HOOK(0x0055ec00, AI_BlackBoardEmptyVirtual, ThisValueFn, Original_AI_BlackB
           AI_BlackBoardEmptyVirtual);
 
 // Purpose: The empty base slot the notes' and agents' empty virtual calls:
-// NoOp_ret4 (0x582530) under this type (S3RE_FOLDED, game/call.h).
+// NoOp_ret4 (0x582530) under this type.
 void BlackBoard_EmptyBaseSlot(const void* /*self*/, void* /*edx*/, std::uint32_t /*value*/) {}
-S3RE_FOLDED(0x00582530, NoOp_ret4, BlackBoard_EmptyBaseSlot);
 
 // Purpose: A virtual of the AI notes and agents that does nothing (none of
 // the computer player's code calls those slots, as far as seen).

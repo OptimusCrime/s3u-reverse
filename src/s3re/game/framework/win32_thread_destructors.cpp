@@ -82,7 +82,6 @@ void Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*
 }
 
 framework::CWin32Handle::~CWin32Handle() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
     Win32_CWin32Handle_Close(this, nullptr);
 }
 
@@ -94,8 +93,6 @@ void Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, voi
 
 framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
     if (bag != nullptr) {
         bag->ClearAndDestroy();
         delete bag;
@@ -111,8 +108,6 @@ void Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
 
 framework::CThread::~CThread() noexcept(false) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
     if ((state & kThreadRunning) != 0) {
         using ThrowFn = void (*)(const char*, const char*, std::uint32_t);
         Win32_ThrowAssertmentFailed(
@@ -133,8 +128,6 @@ void DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void
 
 framework::CGameThread::~CGameThread() noexcept(false) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCGameThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCGameThread_sub4);
     if (com_count != 0) {
         GameDebugLog(texts::kGameThreadCoInitOpen);
     }

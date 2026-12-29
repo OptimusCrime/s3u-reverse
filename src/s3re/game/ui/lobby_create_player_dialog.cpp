@@ -79,10 +79,6 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
       ok_functor(this, &CCreatePlayerDialog_OnConfirm) {
-    S3RE_PART_FUNCTION(CCreatePlayerDialog_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreatePlayerDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCreatePlayerDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCreatePlayerDialog_element);
     ok_button.click_functor = &ok_functor;
     cancel_button.command_id = kCancelResult;
     password_edit.password = 1;
@@ -121,7 +117,7 @@ s3re::game::CCreatePlayerDialog* CCreatePlayerDialog_Construct(CCreatePlayerDial
                                                                s3re::game::menus::CDrawThread* owner,
                                                                std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreatePlayerDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, mostDerived);
+        return CCreatePlayerDialog_ConstructPart(dialog, graphics, owner, mostDerived);
     });
 }
 

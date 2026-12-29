@@ -86,19 +86,17 @@ std::uint32_t GetMemberDword84(const GameConfig* self, void*) {
 }
 
 // The same function (0x412340) under the types of two of its callers
-// (S3RE_FOLDED, game/call.h):
+//:
 // Purpose: The configuration's sound format (registry "SoundFormat": 1, 2 or
 // 4, GameConfig::ReadSettings; CSoundData::Open's format).
 std::uint32_t GameConfig_SoundFormat(const GameConfig* self, void*) {
     return self->sound_format;  // +0x84
 }
-S3RE_FOLDED(0x00412340, GetMemberDword84, GameConfig_SoundFormat);
 
 // Purpose: The map or savegame the game settings start.
 fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self, void*) {
     return self->map_file;
 }
-S3RE_FOLDED(0x00412340, GetMemberDword84, GameSettings_MapFile);
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
@@ -117,13 +115,11 @@ std::uint32_t GetMemberDword90(const GameConfig* self, void*) {
 std::uint32_t CTextSurface_GetPitch(const CTextSurface* self, void*) {
     return self->pitch;
 }
-S3RE_FOLDED(0x00412350, GetMemberDword8C, CTextSurface_GetPitch);
 
 // Purpose: The code of the error an FTP thread caught.
 std::uint32_t CFTPThread_GetError(const menus::CFTPThread* self, void*) {
     return self->error;
 }
-S3RE_FOLDED(0x00412360, GetMemberDword90, CFTPThread_GetError);
 
 // Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
 void GameConfig_SetDword28(GameConfig* self, void*, std::uint32_t value) {
@@ -147,17 +143,14 @@ std::uint32_t GameConfig_HasDirectDraw(const GameConfig* self, void*) {
 std::uint32_t CSiedlerMainWindow_IsRightButtonHeld(const CSiedlerMainWindow* self, void*) {
     return self->unk30;
 }
-S3RE_FOLDED(0x004120d0, GameConfig_HasDirectDraw, CSiedlerMainWindow_IsRightButtonHeld);
 
 std::uint32_t DirkPlayer_Byte60(DirkPlayer* self, void*);  // game/net/net_player_setup.cpp
 
-// DirkPlayer::Byte60 (0x49f4c0) under the configuration's type (S3RE_FOLDED;
-// the method GameConfig::GetByte60):
+// DirkPlayer::Byte60 (0x49f4c0) under the configuration's type (// the method GameConfig::GetByte60):
 // Purpose: The configuration's "Intro" setting (+0x60, a byte).
 std::uint32_t GameConfig_Byte60(const GameConfig* self, void*) {
     return self->unk060[0];
 }
-S3RE_FOLDED(0x0049f4c0, DirkPlayer_Byte60, GameConfig_Byte60);
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t GameConfig_HasDirectInput(const GameConfig* self, void*) {

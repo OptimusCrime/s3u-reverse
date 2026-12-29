@@ -176,7 +176,6 @@ framework::CLMGeneric* CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric
 lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
                                     std::uint32_t v4, std::uint32_t v5, std::uint32_t clanPack, const String* text)
     : CLMGeneric(kPlayerdataMessageId) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMPlayerdata);
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
         WriteDword(value);
     }
@@ -192,7 +191,6 @@ framework::CLMGeneric* CLMPlayerdata_ConstructFromData(s3re::game::framework::CL
 }
 
 lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMPlayerdata);
 }
 
 // Purpose: Reads the player-data message's flag (its first value).
@@ -239,7 +237,6 @@ namespace net {
 
 // The constructors (0x49d760, 0x49d7b0) and the destructor (0x49d7d0).
 CRequestType::CRequestType(std::uint8_t* packet, std::uint32_t value) {
-    S3RE_ORIGINAL_VTABLE(this, kCRequestType);
     this->packet = packet;
     byte4 = packet[4];
     byte5 = packet[5];
@@ -247,14 +244,12 @@ CRequestType::CRequestType(std::uint8_t* packet, std::uint32_t value) {
 }
 
 CRequestType::CRequestType(std::uint32_t a, std::uint32_t b) {
-    S3RE_ORIGINAL_VTABLE(this, kCRequestType);
     packet = nullptr;
     byte4 = a;
     byte5 = b;
 }
 
 CRequestType::~CRequestType() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCRequestType);
     byte4 = 0xffffffffu;
     byte5 = 0xffffffffu;
     msvc6::GameOperatorDelete(packet);
@@ -406,25 +401,22 @@ std::uint32_t GetMemberDword2C(const CAnnounceType* self, void*) {
     return self->sent_time;
 }
 
-// The same function under its other callers' types (S3RE_FOLDED, game/call.h):
+// The same function under its other callers' types:
 // Purpose: The configuration's detach flags.
 std::uint32_t GameConfig_DetachFlags(const GameConfig* self, void*) {
     return self->dword2c;
 }
-S3RE_FOLDED(0x0049d8f0, GetMemberDword2C, GameConfig_DetachFlags);
 
 // Purpose: A lobby group's flags.
 std::uint32_t LobbyGroup_GetFlags(const lobby::Group* self, void*) {
     return self->flags;
 }
-S3RE_FOLDED(0x0049d8f0, GetMemberDword2C, LobbyGroup_GetFlags);
 
 // ---------------------------------------------------------------------------
 // CEventFile
 // ---------------------------------------------------------------------------
 
 net::CEventFile::CEventFile() {
-    S3RE_ORIGINAL_VTABLE(this, kCEventFile);
     msvc6::old_ios::Host_Fstream_Ctor(stream.get(), nullptr, kConstructVirtualBase);
     buffer = nullptr;
     header[0] = kEventFileMagic;
@@ -432,7 +424,6 @@ net::CEventFile::CEventFile() {
 }
 
 net::CEventFile::~CEventFile() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCEventFile);
     msvc6::old_ios::DestroyWholeStream(stream.get(), &msvc6::old_ios::Host_Fstream_Dtor,
                                        &msvc6::old_ios::Host_Ios_Dtor);
 }

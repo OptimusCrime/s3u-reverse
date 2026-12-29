@@ -110,8 +110,6 @@ S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, decltype(&WCIsvListBase_Destroy), O
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
 void WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
-    S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
-    S3RE_ORIGINAL_VTABLE(self, kWCExcept);
 }
 
 S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
@@ -137,7 +135,6 @@ S3RE_HOOK(0x004376b0, WCIntVector_Construct, decltype(&WCIntVector_Construct), O
 // entries.
 watcom::IntVector* WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<int>>(self, capacity, b);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_int);  // (of the abstract base)
     return self;
 }
 
@@ -176,7 +173,6 @@ s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Copy(framework::CL
 }
 
 framework::CLMMessageBlock::CLMMessageBlock(const CLMMessageBlock& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);  // the original stores it last
     Lobby_MemoryBlock_Copy(block.get(), nullptr, other.block.get());
     key = other.key;
     firstSent = other.firstSent;
@@ -227,7 +223,7 @@ s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Construct(CRegistryKey* 
     return ::new (self) CRegistryKey();
 }
 
-framework::CRegistryKey::CRegistryKey() : key(nullptr) { S3RE_ORIGINAL_VTABLE(this, kCRegistryKey); }
+framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
 S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct), Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
 
@@ -238,8 +234,6 @@ s3re::game::framework::CEvent* Win32_CEvent_Construct(s3re::game::framework::CEv
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCEvent);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCEvent_sub4);
 }
 
 S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0), Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);

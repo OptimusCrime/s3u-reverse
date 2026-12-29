@@ -234,7 +234,7 @@ std::uint32_t DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse*
 // ---------------------------------------------------------------------------
 
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(framework::CDirectInputException, DirectX_CDirectInputException_ConstructPart, std::int32_t hr,
                     const char* where, std::uint32_t mostDerived);
@@ -250,14 +250,12 @@ S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, decltype(&DirectX
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectInputException* DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectInputException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
+    return DirectX_CDirectInputException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectInputException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION(DirectX_CDirectInputException_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(this, kCDirectInputException);
     framework::DropDescription(this, &DirectX_CDirectInputException_GetDescription);
 }
 
@@ -312,14 +310,12 @@ S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, decltype(&DirectX_
 // (network; keeps the result code and the call's name for the error
 // report).
 framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectPlayException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
+    return DirectX_CDirectPlayException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectPlayException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION(DirectX_CDirectPlayException_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(this, kCDirectPlayException);
     framework::DropDescription(this, &DirectX_CDirectPlayException_GetDescription);
 }
 
@@ -343,14 +339,12 @@ S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, decltype(&DirectX_
 // Purpose: constructor of the exception a failed DirectDraw call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectDrawException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
+    return DirectX_CDirectDrawException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectDrawException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION(DirectX_CDirectDrawException_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(this, kCDirectDrawException);
     framework::DropDescription(this, &DirectX_CDirectDrawException_GetDescription);
 }
 
@@ -504,15 +498,11 @@ s3re::game::framework::CDirectInputDevice* DirectX_CDirectInputDevice_Construct(
 }
 
 framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectInputDevice_construct);
 }
 
 framework::CDirectInputDevice::CDirectInputDevice() : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCDirectInputDevice);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCDirectInputDevice_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCDirectInputDevice_handle);
 }
 
 S3RE_HOOK(0x005b9e40, DirectX_CDirectInputDevice_Destroy, decltype(&DirectX_CDirectInputDevice_Destroy), Original_DirectX_CDirectInputDevice_Destroy,
@@ -527,9 +517,6 @@ void DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevic
 framework::CDirectInputDevice::~CDirectInputDevice() noexcept(false) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCDirectInputDevice);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCDirectInputDevice_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCDirectInputDevice_handle);
     if (device != nullptr) {
         Release();
     }
@@ -655,9 +642,6 @@ s3re::game::framework::CDIMouse* DirectX_CDIMouse_Construct(s3re::game::framewor
 framework::CDIMouse::CDIMouse() : event(nullptr) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCDIMouse);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCDIMouse_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCDIMouse_handle);
     framework::CEvent* newEvent = framework::AllocateObject<framework::CEvent>(kEventBytes);
     if (newEvent != nullptr) {
         newEvent = newEvent->Construct();
@@ -682,9 +666,6 @@ void DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* /*edx
 framework::CDIMouse::~CDIMouse() noexcept(false) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCDIMouse);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCDIMouse_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCDIMouse_handle);
     delete event;
 }
 

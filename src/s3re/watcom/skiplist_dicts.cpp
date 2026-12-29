@@ -88,7 +88,6 @@ std::uint32_t DestroySkipList(SkipNonTempBase* list) {
         watcom::ErrorHook(list);
     }
     const std::uint32_t result = list->Clear();
-    S3RE_ORIGINAL_VTABLE(list, kWCExcept);
     return result;
 }
 
@@ -115,7 +114,6 @@ std::uint32_t SkipListDestructor_5ffc00(s3re::watcom::SkipNonTempBase* self, voi
 // Purpose: destructor of an effect's dictionary of duplicate buffers.
 std::uint32_t SkipListDestructor_5c33e0(s3re::watcom::SkipNonTempBase* self, void*) {
     // The value is a CSoundEffectBuffer (a CDirectSoundBuffer).
-    S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_IntSoundEffectBuffer);
     DictionaryOf<int, game::framework::CSoundEffectBuffer>(self)->last.Value()->Destroy();
     return DestroySkipList<int, game::framework::CSoundEffectBuffer>(self);
 }
@@ -178,7 +176,6 @@ std::uint32_t SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, voi
     return DestroySkipList<SystemWindow*, game::framework::CCDAudio*>(self);
 }
 std::uint32_t SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_UIntMessageBlock);
     self->last.value->Destroy();
     return DestroySkipList<unsigned, game::framework::CLMMessageBlock>(self);
 }
@@ -186,22 +183,18 @@ std::uint32_t SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* s
 // Purpose: destructors of the menus' string dictionaries and the network's
 // request tables, whose values are strings or vectors.
 std::uint32_t SkipListDestructor_457a90(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_UIntString);
     msvc6::String_Destroy(&self->last.value, nullptr);
     return DestroySkipList<unsigned, msvc6::String>(self);
 }
 std::uint32_t SkipListDestructor_499150(s3re::watcom::SkipListDict<s3re::msvc6::String>* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_IntString);
     msvc6::String_Destroy(&self->last.value, nullptr);
     return DestroySkipList<int, msvc6::String>(self);
 }
 std::uint32_t SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_UIntStringVector);
     DestroyVectorOf<WCValOrderedVector<msvc6::String>>(&self->last.value);
     return DestroySkipList<unsigned, WCValOrderedVector<msvc6::String>>(self);
 }
 std::uint32_t SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_ULongExecuteTypes);
     DestroyVectorOf<WCPtrSortedVector<game::net::CExecuteType>>(&self->last.value);
     return DestroySkipList<UnsignedLong, WCPtrSortedVector<game::net::CExecuteType>>(self);
 }

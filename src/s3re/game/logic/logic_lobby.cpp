@@ -327,7 +327,6 @@ String* ChatMessage_GetText(const lobby::ChatMessage* self, void* /*edx*/, Strin
     result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
     return result;
 }
-S3RE_FOLDED(0x005da3b0, LobbyClient_CPlayer_GetName, ChatMessage_GetText);
 
 // The server message at `index` of `messages`, shown in `colour`.
 void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, std::uint32_t index,

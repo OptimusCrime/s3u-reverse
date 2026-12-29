@@ -503,14 +503,10 @@ namespace s3re::watcom {
 template <>
 inline void StoreOriginalVtable(game::framework::CWaitableBag* self) {
     WCPtrSList<game::framework::CWin32Waitable>* const list = self;
-    S3RE_ORIGINAL_VTABLE(self, kCWin32WaitableBag);
-    S3RE_ORIGINAL_VTABLE(list, kWaitablePtrSList);
 }
 template <>
 inline void StoreOriginalVtable(game::framework::CGameThreadBag* self) {
     WCPtrSList<game::framework::CGameThread>* const list = self;
-    S3RE_ORIGINAL_VTABLE(self, kGameThreadBag);
-    S3RE_ORIGINAL_VTABLE(list, kGameThreadPtrSList);
 }
 template <>
 inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread* a,

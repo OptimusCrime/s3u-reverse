@@ -102,7 +102,6 @@ using PrepareDrawDataFn = std::uint32_t (*)(CLogicThread* self, void* edx, std::
 std::uint32_t GameConfig_FogSpeed(const GameConfig* self, void*) {
     return self->fog_speed;
 }
-S3RE_FOLDED(0x00412300, GameSettings_StartGoods, GameConfig_FogSpeed);
 
 namespace prepare_draw_data {
 

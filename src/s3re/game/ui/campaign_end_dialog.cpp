@@ -49,10 +49,6 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
       CDialog(kScreen, gfx::GfxDword{}),
       picture(&kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
       close_button(kScreen, 0) {
-    S3RE_PART_FUNCTION(CCampaignEndDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignEndDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCampaignEndDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignEndDialog_element);
     close_button.command_id = kCloseResult;
     SetCancelButton(&close_button);
     SetDefaultButton(&close_button);
@@ -70,7 +66,7 @@ s3re::game::CCampaignEndDialog* CCampaignEndDialog_Construct(
     CCampaignEndDialog* dialog, void*, gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
     std::int32_t picture, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignEndDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, picture, mostDerived);
+        return CCampaignEndDialog_ConstructPart(dialog, graphicsData, drawThread, picture, mostDerived);
     });
 }
 

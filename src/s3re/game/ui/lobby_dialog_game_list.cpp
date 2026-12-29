@@ -90,11 +90,8 @@ constexpr Dword kHighlight = 0xff;
 std::int32_t CListView_GetTopLine(const ui::CListView* self, void*) {
     return static_cast<std::int32_t>(self->scroll_bar.GetPosition());
 }
-S3RE_FOLDED(0x00425140, msvc6::AdjustorThunk_425140, CListView_GetTopLine);
 std::uint32_t CGroup_GetUserDataSize(Group* self, void*) { return self->user_data->Size(); }
-S3RE_FOLDED(0x005dc1a0, msvc6::AdjustorThunk_5dc1a0, CGroup_GetUserDataSize);
 const void* CGroup_GetUserData(Group* self, void*) { return self->user_data->GetData(); }
-S3RE_FOLDED(0x005dc1b0, msvc6::AdjustorThunk_5dc1b0, CGroup_GetUserData);
 
 Group* Game(GroupVector& games, Dword k) {
     Group* const elements = games.Elements();

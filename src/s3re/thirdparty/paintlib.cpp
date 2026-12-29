@@ -168,7 +168,6 @@ S3RE_HOOK(0x005b0500, CDataSource_Close, decltype(&CDataSource_Close), Original_
 // Purpose: Constructs the decoder base class (CPNGDecoder's constructor
 // runs it).
 CPicDecoder::CPicDecoder() {
-    S3RE_ORIGINAL_VTABLE(this, kCPicDecoder);
     busy = 0;
 }
 
@@ -179,7 +178,6 @@ CPicDecoder* CPicDecoder_Construct(CPicDecoder* self, void* /*edx*/) {
 
 // Purpose: The decoder's destructor: frees PaintLib's trace file name.
 CPicDecoder::~CPicDecoder() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCPicDecoder);
     if (g_paintlibTraceFile != nullptr) {
         GameOperatorDelete(g_paintlibTraceFile);
     }
@@ -223,7 +221,6 @@ std::int32_t CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void* 
 
 // Purpose: Constructs the bitmap base class (CAnyBmp's constructor runs it).
 CBmp::CBmp() {
-    S3RE_ORIGINAL_VTABLE(this, kCBmp);
 }
 
 // The hooked constructor. CBmp is abstract (C++ can't build one on its
@@ -231,13 +228,11 @@ CBmp::CBmp() {
 // injected build; no code of ours calls it (CAnyBmp's constructor runs
 // CBmp's directly).
 CBmp* CBmp_Construct(s3re::thirdparty::CBmp* self, void* /*edx*/) {
-    S3RE_ORIGINAL_VTABLE(self, kCBmp);
     return self;
 }
 
 // Purpose: The bitmap base class's destructor (nothing to free).
 CBmp::~CBmp() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCBmp);
 }
 
 // The hooked destructor.
@@ -303,7 +298,6 @@ void CBmp_initLocals(s3re::thirdparty::CBmp* self, void* /*edx*/, std::int32_t w
 
 // Purpose: Constructs an in-memory bitmap: a 16 x 16, 8-bit default.
 CAnyBmp::CAnyBmp() {
-    S3RE_ORIGINAL_VTABLE(this, kCAnyBmp);
     bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
     palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
     CBmp_initLocals(this, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
@@ -332,7 +326,6 @@ void CAnyBmp_freeMembers(s3re::thirdparty::CAnyBmp* self, void* /*edx*/) {
 
 // Purpose: The in-memory bitmap's destructor.
 CAnyBmp::~CAnyBmp() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCAnyBmp);
     CAnyBmp::FreeMembers();  // inlined in the original
 }
 
@@ -414,7 +407,6 @@ std::uint32_t CAnyBmp_initLineArray(s3re::thirdparty::CAnyBmp* self, void* /*edx
 
 // Purpose: The PaintLib exception's destructor: frees its text.
 CTextException::~CTextException() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCTextException);
     GameOperatorDelete(text);
 }
 
@@ -438,7 +430,6 @@ CTextException* CTextException_DeletingDestructor(s3re::thirdparty::CTextExcepti
 
 // Purpose: Constructs the decoder's input source (base of CFileSource).
 CDataSource::CDataSource() {
-    S3RE_ORIGINAL_VTABLE(this, kCDataSource);
     name = nullptr;
     data = nullptr;
     cursor = nullptr;
@@ -452,7 +443,6 @@ CDataSource* CDataSource_Construct(s3re::thirdparty::CDataSource* self, void* /*
 
 // Purpose: The input source's destructor: forgets the attached data.
 CDataSource::~CDataSource() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCDataSource);
     if (data == nullptr) {
         return;
     }

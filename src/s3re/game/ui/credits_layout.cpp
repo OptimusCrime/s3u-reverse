@@ -726,11 +726,10 @@ void* Credits_Scanner_Destroy(Scanner* self, void* /*edx*/) {
 
 // ---------------------------------------------------------------- scroller and view
 
-Taktbar::Taktbar() { S3RE_ORIGINAL_VTABLE(this, kCmyTaktbar); }
+Taktbar::Taktbar() {}
 
 Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textLayout), offset(0.0), speed(kSpeed) {
     cmy_impuls_Timer_Construct(&timer, nullptr, this);
-    S3RE_ORIGINAL_VTABLE(this, kCreditsScroller);
     timer.interval = interval;
 }
 

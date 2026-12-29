@@ -175,16 +175,11 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
       winsock_b3(0),
       steps_b4(kStateB4),
       step_key_b8(0) {
-    S3RE_PART_FUNCTION(ConsoleThread_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(this, kCConsoleThread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCConsoleThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCConsoleThread_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCConsoleThread_queue);
     value_bc = kValueBc;
     SetGameFolder();
 }
 
-// The constructor under its second name (S3RE_PART_FUNCTION), with the hidden
+// The constructor under its second name, with the hidden
 // last argument.
 S3RE_CONSTRUCT_PART(CConsoleThread, ConsoleThread_ConstructPart, void* instance, const char* cmdLine,
                     std::uint32_t showCmd, std::uint32_t mostDerived);
@@ -193,7 +188,7 @@ S3RE_CONSTRUCT_PART(CConsoleThread, ConsoleThread_ConstructPart, void* instance,
 // framework bases, its events, mutex and state, and the game folder.
 void* CConsoleThread_ConstructBody(CConsoleThread* self, void*, void* instance, const char* cmdLine,
                                    std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return ConsoleThread_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, cmdLine, showCmd, mostDerived);
+    return ConsoleThread_ConstructPart(self, instance, cmdLine, showCmd, mostDerived);
 }
 
 }  // namespace s3re::game

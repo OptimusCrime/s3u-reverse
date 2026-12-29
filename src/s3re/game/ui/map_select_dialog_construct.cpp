@@ -241,10 +241,6 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_file(nullptr),
       map2654(nullptr),
       use_map2654(0) {
-    S3RE_PART_FUNCTION(CMapSelectDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMapSelectDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMapSelectDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMapSelectDialog_element);
     watcom::WCValOrderedVector<msvc6::String> items;
     map_file = NewMapFile();
     SetUpControls(this);
@@ -277,7 +273,7 @@ CMapSelectDialog* CMapSelectDialog_Construct(CMapSelectDialog* dialog, void*, gf
                                              menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                              std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMapSelectDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, showSavedTab, mostDerived);
+        return CMapSelectDialog_ConstructPart(dialog, graphics, owner, showSavedTab, mostDerived);
     });
 }
 

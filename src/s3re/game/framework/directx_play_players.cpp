@@ -207,9 +207,6 @@ s3re::game::framework::CPlayer* DirectX_CLocalPlayer_Construct(framework::CPlaye
 framework::CLocalPlayer::CLocalPlayer() : CWin32Waitable(nullptr, 0), messageEvent(nullptr) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCLocalPlayer);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCLocalPlayer_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCLocalPlayer_handle);
     msvc6::DestroyingBaseOnFault([this] { CreateMessageEvent(this); }, [this] { DestroyBases(this); });
 }
 
@@ -230,9 +227,6 @@ void DirectX_CLocalPlayer_Destroy(framework::CPlayer* self, void*) {
 framework::CLocalPlayer::~CLocalPlayer() noexcept(false) {
     CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCLocalPlayer);
-    S3RE_ORIGINAL_VTABLE(waitablePart, kCLocalPlayer_waitable);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCLocalPlayer_handle);
     msvc6::DestroyingBaseOnFault([this] { ClearAndDeleteEvent(this); }, [this] { DestroyBases(this); });
 }
 
@@ -375,7 +369,6 @@ msvc6::String* DirectX_CRemotePlayer_Set(s3re::game::framework::CPlayer* self, v
 
 // (A throw in Set destroys the CPlayer part, as the original's frame 0x646ef8.)
 framework::CRemotePlayer::CRemotePlayer(std::uint32_t playerId, const DirectPlayName* name) {
-    S3RE_ORIGINAL_VTABLE(this, kCRemotePlayer);
     DirectX_CRemotePlayer_Set(this, nullptr, playerId, name);
 }
 

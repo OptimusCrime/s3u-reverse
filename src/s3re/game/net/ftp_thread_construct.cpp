@@ -148,13 +148,9 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
       done(0),
       error(0),
       status(msvc6::AllocatorByteFrom(url)) {
-    S3RE_PART_FUNCTION(FTPThread_ConstructFilesPart, 28);
     const auto allocator = msvc6::AllocatorByteFrom(url);
     watcom::IntVectorOf(&versions)->Assign(sizes);
     SetStatusText(this, std::uint8_t{1}, static_cast<std::uint8_t>(threadOwner));
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCFTPThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCFTPThread_waitable);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCFTPThread_queue);
     String unused{};  // an unused local string
     unused.allocator = allocator;
     msvc6::String_Tidy(&unused, nullptr, 0);
@@ -184,13 +180,9 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
       done(0),
       error(0),
       status(std::uint8_t{1}) {  // (the original's allocator byte: the "most derived" argument)
-    S3RE_PART_FUNCTION(FTPThread_ConstructFilePart, 24);
     const auto allocator = msvc6::AllocatorByteFrom(url);
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
     SetStatusText(this, static_cast<std::uint8_t>(threadOwner), uninitialized[0]);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCFTPThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCFTPThread_waitable);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCFTPThread_queue);
     String directory{};
     String file{};
     directory.Default(&uninitialized[0]);
@@ -229,7 +221,7 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
 
 }  // namespace menus
 
-// The constructors under their second names (S3RE_PART_FUNCTION), with the
+// The constructors under their second names, with the
 // hidden last argument.
 extern "C" {
 S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilesPart, const String* url, const VectorBase* files,
@@ -244,7 +236,7 @@ S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, 
 CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
                                       const VectorBase* sizes, std::uint32_t owner,
                                       std::uint32_t mostDerived) {
-    return FTPThread_ConstructFilesPart(ftp, S3RE_PART_EDX(nullptr) url, files, sizes, owner, mostDerived);
+    return FTPThread_ConstructFilesPart(ftp, url, files, sizes, owner, mostDerived);
 }
 
 // Purpose: Sets up the lobby's FTP download thread for one file given by
@@ -252,7 +244,7 @@ CFTPThread* CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url,
 // name are split off the address.
 CFTPThread* CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
                                      std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const self = FTPThread_ConstructFilePart(ftp, S3RE_PART_EDX(nullptr) url, value, owner, mostDerived);
+    CFTPThread* const self = FTPThread_ConstructFilePart(ftp, url, value, owner, mostDerived);
     self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
     return self;
 }

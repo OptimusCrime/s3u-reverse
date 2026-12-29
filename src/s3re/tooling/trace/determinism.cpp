@@ -7,7 +7,6 @@
 #include "system/c_library.h"
 #include "system/memory.h"
 #include "msvc6/system_c.h"
-#include "msvc6/vtable_tables.h"
 #include "system/environment_variables.h"
 #include "tooling/shutdown.h"
 
@@ -209,11 +208,11 @@ bool DumpHeadersEnabled() {
 // wrong one still shows; the table is searched by the low 32 bits). Unchanged otherwise (original mode included).
 std::uint32_t WorldVtable(const std::uint8_t* world) {
     if (typeid(*reinterpret_cast<const CGameData*>(world)) == typeid(CGameData)) {
-        return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(game::vtables::kCGameData));
+        return static_cast<std::uint32_t>(game::vtables::kCGameData);
     }
     std::uintptr_t vtable;
     std::memcpy(&vtable, world, sizeof(vtable));
-    return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(vtable));
+    return static_cast<std::uint32_t>(vtable);
 }
 
 // The world's bytes in the trace are S3.EXE's: there its first word is a 32-bit

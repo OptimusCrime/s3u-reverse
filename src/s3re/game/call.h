@@ -16,27 +16,8 @@
 // - for a replacement whose C++ type is not the one it is called with (S3RE_CALL_AS), and for one our tooling
 //   wraps, called through its wrapper (S3RE_CALL_TOOLED).
 //
-// A folded function under one of its other types (user decision
-// 2026-12-19). The linker merged identical code, so one original address
-// serves callers with different C++ types: the empty functions (`NoOp`,
-// `NoOp_retN`), the jump and adjustor thunks, the shared field getters.
-// Each signature gets an alias: a function of its own, with that type and
-// the trivial body the shared code amounts to for it, registered for the
-// same address:
-//
-//   void __fastcall Container_ErrorHook(const VectorBase* self, void* edx) {}
-//   S3RE_FOLDED(0x0059f200, NoOp, Container_ErrorHook);
-//   ...
-//   Container_ErrorHook(&list, nullptr);
-//
-// The registration names the shared function (the one hooked at the address) and the alias, so that
-// `tools/call_lint.py` accepts the alias for it. An alias that more than one file needs is declared in a header
-// and defined once, next to the shared function.
-#define S3RE_FOLDED(address, function, alias)                                   \
-    [[maybe_unused]] static constexpr auto S3RE_DETAIL_FOLDED_NAME(__COUNTER__) = \
-        (static_cast<void>(&function), &alias)
-#define S3RE_DETAIL_FOLDED_NAME(counter) S3RE_DETAIL_FOLDED_NAME2(counter)
-#define S3RE_DETAIL_FOLDED_NAME2(counter) s3re_folded_##counter
+// A function the linker merged with others of the same code (NoOp, shared getters) is a function of its own here for
+// each signature it is called with (an "alias", registered nowhere: its comment names the address).
 
 #include <cstdint>
 

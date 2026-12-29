@@ -226,7 +226,7 @@ s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Co
 
 using SoundFileConstructFn = decltype(&DirectX_CSoundFile_Construct);
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(framework::CDirectSoundException, DirectX_CDirectSoundException_ConstructPart, std::int32_t hr,
                     const char* where, std::uint32_t mostDerived);
@@ -245,7 +245,6 @@ s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(CSoundFile* file
 }
 
 framework::CSoundFile::CSoundFile(const String* fileName) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundFile);
     // The copy constructor's allocator byte: the low byte of the argument
     // (deliberate, see the header).
     const auto allocator = msvc6::AllocatorByteFrom(fileName);
@@ -261,7 +260,6 @@ void DirectX_CSoundFile_Destroy(CSoundFile* file, void* /*edx*/) {
 }
 
 framework::CSoundFile::~CSoundFile() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundFile);
     game::EraseAndFree(&name);
 }
 
@@ -282,7 +280,6 @@ framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const vo
                                               std::uint32_t conversion)
     : CSoundFile(MemoryFileName(sourceFormat).get()), data(static_cast<const std::uint8_t*>(samples)), bytes(sampleBytes),
       position(0), mode(conversion) {
-    S3RE_ORIGINAL_VTABLE(this, kCMemorySoundFile);
     std::memcpy(&format, sourceFormat, sizeof(format));
     ApplyConversion(this);
 }
@@ -344,14 +341,12 @@ S3RE_HOOK(0x005c15d0, DirectX_CDirectSoundException_Construct, DSExceptionConstr
 // Purpose: constructor of the exception a failed DirectSound call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectSoundException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
+    return DirectX_CDirectSoundException_ConstructPart(self, hr, where, mostDerived);
 }
 
 framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectSoundException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION(DirectX_CDirectSoundException_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(this, kCDirectSoundException);
     framework::DropDescription(this, &DirectX_CDirectSoundException_Describe);
 }
 
@@ -424,13 +419,11 @@ S3RE_HOOK(0x005b8890, DirectX_CAppNotActiveException_Construct, AppNotActiveCons
 // Purpose: constructor of the exception thrown when lost sound or surface
 // memory is to be restored while the game is not the active application.
 framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(framework::CAppNotActiveException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return DirectX_CAppNotActiveException_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
+    return DirectX_CAppNotActiveException_ConstructPart(self, msg, mostDerived);
 }
 
 framework::CAppNotActiveException::CAppNotActiveException(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCAppNotActiveException)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION(DirectX_CAppNotActiveException_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCAppNotActiveException);
 }
 
 }  // namespace s3re::game

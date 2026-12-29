@@ -540,9 +540,8 @@ JobResult WorkshopCheck(SettlerContext& ctx, std::uint32_t k) {
 }
 
 // Purpose: The empty function jobs 0x186..0x18f call with the world and the
-// settler: NoOp_ret4 (0x582530) under this type (S3RE_FOLDED, game/call.h).
+// settler: NoOp_ret4 (0x582530) under this type.
 void CGameData_EmptyJob(const CGameData* /*world*/, void* /*edx*/, std::uint32_t /*settler*/) {}
-S3RE_FOLDED(0x00582530, NoOp_ret4, CGameData_EmptyJob);
 
 }  // namespace
 

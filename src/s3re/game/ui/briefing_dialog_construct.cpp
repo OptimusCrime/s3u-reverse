@@ -74,10 +74,6 @@ CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       title_view(Place{Scaled(83, 83, 175, 135)}, 0),
       ok_button(Place{Scaled(170, 139, 195, 145)}, kOkText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle) {
-    S3RE_PART_FUNCTION(CBriefingDialog_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCBriefingDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCBriefingDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCBriefingDialog_element);
     FillView(text_view, text);
     FillView(title_view, title);
     back_button.command_id = kBackResult;
@@ -101,7 +97,7 @@ s3re::game::CBriefingDialog* CBriefingDialog_Construct(CBriefingDialog* dialog, 
                                                     menus::CDrawThread* drawThread, const msvc6::String* text,
                                                     const msvc6::String* title, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CBriefingDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, text, title, mostDerived);
+        return CBriefingDialog_ConstructPart(dialog, graphicsData, drawThread, text, title, mostDerived);
     });
 }
 

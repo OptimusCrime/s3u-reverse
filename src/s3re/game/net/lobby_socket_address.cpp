@@ -105,11 +105,9 @@ std::uint8_t LowByte(std::uint32_t value) {
 }  // namespace
 
 lobby::CAddress::CAddress() {
-    S3RE_ORIGINAL_VTABLE(this, kCAddress);
 }
 
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
-    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     Lobby_CWinsockLoader_Construct(this, nullptr);
     EmptyHost(&host, LowByte(port_));
     family = kAfInet;
@@ -118,14 +116,12 @@ lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_)
 }
 
 lobby::SocketAddress::SocketAddress(const void* sockaddr) {
-    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     Lobby_CWinsockLoader_Construct(this, nullptr);
     std::memcpy(&family, sockaddr, kSockAddrBytes);
     EmptyHost(&host, msvc6::AllocatorByteFrom(sockaddr));
 }
 
 lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
-    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     Lobby_CWinsockLoader_Construct(this, nullptr);
     std::memcpy(&family, &other.family, kSockAddrBytes);
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(&other);

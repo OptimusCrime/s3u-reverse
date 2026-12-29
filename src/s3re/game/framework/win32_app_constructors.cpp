@@ -95,18 +95,10 @@ namespace framework {
 
 CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b)
     : CThread(a, b, S3RE_ORIGINAL_VBTABLE(this, 0, kCMessagedThread)), CMessageQueue(nullptr), startedEvent(nullptr) {
-    S3RE_PART_FUNCTION(MessagedThread_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCMessagedThread_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCMessagedThread_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCMessagedThread_queue);
 }
 
 CApplication::CApplication(void* programInstance)
     : CThread(0, 0, S3RE_ORIGINAL_VBTABLE(this, 4, kWin32CApplication)), instance(programInstance) {
-    S3RE_PART_FUNCTION(Application_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(this, kCApplication);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCApplication_vbase);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCApplication_vbase4);
     if (g_app.get() != nullptr) {
         Win32_ThrowAssertmentFailed(
             texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
@@ -129,11 +121,6 @@ CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine
       CMessagedThread(0, 0),
       commandLine(programCommandLine),
       showCommand(show) {
-    S3RE_PART_FUNCTION(WindowedApp_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(this, kCWindowedApp);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCWindowedApp_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCWindowedApp_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCWindowedApp_queue);
 }
 
 CDirectXApplication::CDirectXApplication(void* programInstance, const char* programCommandLine, std::uint32_t show)
@@ -143,11 +130,6 @@ CDirectXApplication::CDirectXApplication(void* programInstance, const char* prog
       CMessageQueue(nullptr),
       CWindowedApp(programInstance, programCommandLine, show),
       active(0) {
-    S3RE_PART_FUNCTION(DirectXApplication_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(this, kDirectXCApplication);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kDirectXCApplication_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kDirectXCApplication_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kDirectXCApplication_queue);
 }
 
 CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::uint32_t show)
@@ -156,22 +138,12 @@ CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::u
                S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCGameApp_messaged))),
       CMessageQueue(nullptr),
       CDirectXApplication(programInstance, programCommandLine, show) {
-    S3RE_PART_FUNCTION(GameApp_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(this, kCGameApp);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameApp_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameApp_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameApp_queue);
 }
 
 CGameAppDraw::CGameAppDraw(void* programInstance, const char* programCommandLine, std::uint32_t show)
     : CGameApp(programInstance, programCommandLine, show),
       mainWindow(nullptr),
       ownsWindow(1) {
-    S3RE_PART_FUNCTION(GameAppDraw_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(this, kCGameAppDraw);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameAppDraw_thread);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameAppDraw_handle);
-    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameAppDraw_queue);
 }
 
 // A complete CGameAppDraw. C++ has no such object, the class is abstract, and
@@ -184,10 +156,6 @@ struct CGameAppDrawAlone final : CGameAppDraw {
                    S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCGameAppDraw_messaged))),
           CMessageQueue(nullptr),
           CGameAppDraw(programInstance, programCommandLine, show) {
-        S3RE_ORIGINAL_VTABLE(this, kCGameAppDraw);
-        S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameAppDraw_thread);
-        S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameAppDraw_handle);
-        S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameAppDraw_queue);
     }
     CWindow* CreateMainWindow(std::uint8_t*) override { return nullptr; }  // (pure in CGameAppDraw)
     CGameDrawThread* GetDrawThread() override { return nullptr; }          // (pure in CGameAppDraw)
@@ -196,7 +164,7 @@ static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 
 }  // namespace framework
 
-// The constructors under their second names (S3RE_PART_FUNCTION): with the
+// The constructors under their second names: with the
 // hidden last argument, which C++ can't write.
 extern "C" {
 S3RE_CONSTRUCT_PART(CMessagedThread, MessagedThread_ConstructPart, std::uint32_t a, std::uint32_t b,
@@ -246,35 +214,35 @@ S3RE_HOOK(0x005b58d0, DirectX_CGameAppDraw_Construct, decltype(&DirectX_CGameApp
 // Purpose: constructor of a thread with a message queue.
 CMessagedThread* Win32_CMessagedThread_Construct(CMessagedThread* self, void* /*edx*/, std::uint32_t a,
                                                  std::uint32_t b, std::uint32_t mostDerived) {
-    return MessagedThread_ConstructPart(self, S3RE_PART_EDX(nullptr) a, b, mostDerived);
+    return MessagedThread_ConstructPart(self, a, b, mostDerived);
 }
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
 CApplication* Win32_CApplication_Construct(CApplication* self, void* /*edx*/, void* instance,
                                            std::uint32_t mostDerived) {
-    return Application_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, mostDerived);
+    return Application_ConstructPart(self, instance, mostDerived);
 }
 
 // Purpose: constructor of a windowed application.
 CWindowedApp* Win32_CWindowedApp_Construct(CWindowedApp* self, void* /*edx*/, void* instance,
                                            const char* commandLine, std::uint32_t showCommand,
                                            std::uint32_t mostDerived) {
-    return WindowedApp_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
+    return WindowedApp_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
 }
 
 // Purpose: constructor of the DirectX application (inactive at first).
 CDirectXApplication* DirectX_CApplication_Construct(CDirectXApplication* self, void* /*edx*/,
                                                     void* instance, const char* commandLine,
                                                     std::uint32_t showCommand, std::uint32_t mostDerived) {
-    return DirectXApplication_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
+    return DirectXApplication_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
 }
 
 // Purpose: constructor of the game application (an empty thread list).
 CGameApp* DirectX_CGameApp_Construct(CGameApp* self, void* /*edx*/, void* instance,
                                      const char* commandLine, std::uint32_t showCommand,
                                      std::uint32_t mostDerived) {
-    return GameApp_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
+    return GameApp_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
 }
 
 // Purpose: constructor of the drawing game application (its main window
@@ -285,7 +253,7 @@ CGameAppDraw* DirectX_CGameAppDraw_Construct(CGameAppDraw* self, void* /*edx*/, 
     if (mostDerived != 0) {
         return ::new (static_cast<void*>(self)) framework::CGameAppDrawAlone(instance, commandLine, showCommand);
     }
-    return GameAppDraw_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, commandLine, showCommand, mostDerived);
+    return GameAppDraw_ConstructPart(self, instance, commandLine, showCommand, mostDerived);
 }
 
 }  // namespace s3re::game

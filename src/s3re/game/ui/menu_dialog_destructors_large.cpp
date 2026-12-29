@@ -98,10 +98,6 @@ constexpr std::int32_t kSecondCampaignStart = 48;
 }  // namespace
 
 CCampaignDialog::~CCampaignDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CCampaignDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
     if (mission >= 0 && mission < kFirstCampaignMissions) {
         Menus_StopBriefingAudio(draw_thread, nullptr);
     }
@@ -119,10 +115,6 @@ void CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self, void*) {
 }
 
 CMapSelectDialog::~CMapSelectDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CMapSelectDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMapSelectDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMapSelectDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMapSelectDialog_element);
     delete map_file;
     delete map2654;
 }
@@ -136,10 +128,6 @@ void CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self, void*) {
 }
 
 CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CGameSetupDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameSetupDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCGameSetupDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGameSetupDialog_element);
     delete map_file;
     map_file = nullptr;
 }
@@ -153,7 +141,6 @@ void CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self, void*) {
 }
 
 CMainMenu::~CMainMenu() noexcept(false) {
-    S3RE_PART_FUNCTION(CMainMenu_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CMainMenu>, CMainMenu_DestroyPart);
@@ -164,7 +151,6 @@ void CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self, void*) {
 }
 
 CNationSelectDialog::~CNationSelectDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CNationSelectDialog_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CNationSelectDialog>, CNationSelectDialog_DestroyPart);
@@ -175,7 +161,6 @@ void CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>* self, voi
 }
 
 CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CGameLaunchDialog_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<CGameLaunchDialog>, CGameLaunchDialog_DestroyPart);
@@ -202,10 +187,6 @@ void ReleaseNetThread(MenuSharedData& shared) {
 }  // namespace
 
 CConnectionDialog::~CConnectionDialog() noexcept(false) {
-    S3RE_PART_FUNCTION(CConnectionDialog_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
     delete address_edit;
     delete name_edit;
     delete provider_list;

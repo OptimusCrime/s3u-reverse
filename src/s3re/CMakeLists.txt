@@ -85,7 +85,6 @@ set(S3RE_SOURCES
     msvc6/thunks_adjustor.cpp
     msvc6/class_data.cpp
     msvc6/virtual_base.cpp
-    msvc6/vtable_tables.cpp
     msvc6/thunks_vtordisp.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp

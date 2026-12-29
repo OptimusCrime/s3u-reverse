@@ -538,7 +538,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ConstructFromData(s3re::game
 }
 
 framework::CLMGeneric::CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
     Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     if (data != nullptr) {
         if (size == 0) {
@@ -566,7 +565,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_ConstructEmpty(s3re::game::f
 }
 
 framework::CLMGeneric::CLMGeneric() {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
     Lobby_CMemoryBlock_Construct(block.get(), nullptr);
 }
 
@@ -594,7 +592,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMMessageId_Construct(s3re::game::fram
 }
 
 lobby::CLMMessageId::CLMMessageId(std::uint32_t id) : CLMGeneric(IdNumber(MessageId::MessageId)) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMessageId);
     Write(&id, sizeof(id));
 }
 
@@ -630,7 +627,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::
 }
 
 lobby::CLMAcknowledgeMessages::CLMAcknowledgeMessages() : CLMGeneric(IdNumber(MessageId::AcknowledgeMessages)) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMAcknowledgeMessages);
 }
 
 S3RE_HOOK(0x00603880, Lobby_CLMMinMissingAcknowledge_Construct, decltype(&Lobby_CLMMinMissingAcknowledge_Construct),
@@ -644,7 +640,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(s3re
 
 lobby::CLMMinMissingAcknowledge::CLMMinMissingAcknowledge(std::uint32_t value)
     : CLMGeneric(IdNumber(MessageId::MinMissingAcknowledge)) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMinMissingAcknowledge);
     if (value != 0) {
         Write(&value, sizeof(value));
     }
@@ -677,7 +672,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game
 }
 
 lobby::CLMCloseConnection::CLMCloseConnection() : CLMGeneric(IdNumber(MessageId::CloseConnection)) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMCloseConnection);
 }
 
 S3RE_HOOK(0x00603b60, Lobby_CLMOpenConnection_Construct, decltype(&Lobby_CLMOpenConnection_Construct), Original_Lobby_CLMOpenConnection_Construct,
@@ -690,7 +684,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(framework::
 }
 
 lobby::CLMOpenConnection::CLMOpenConnection(std::uint32_t value) : CLMGeneric(IdNumber(MessageId::OpenConnection)) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMOpenConnection);
     WriteDword(value);
 }
 
@@ -705,7 +698,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMAdjustConnectionTimeout_Construct(fr
 
 lobby::CLMAdjustConnectionTimeout::CLMAdjustConnectionTimeout(std::uint32_t value)
     : CLMGeneric(IdNumber(MessageId::AdjustConnectionTimeout)) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMAdjustConnectionTimeout);
     WriteDword(value);
 }
 
@@ -722,7 +714,6 @@ s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_Construct(framewor
 }
 
 framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, std::uint32_t messageId) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);
     Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     key = key_;
     firstSent = 0;
@@ -744,7 +735,6 @@ s3re::game::framework::CLMMessageBlock* Lobby_CLMMessageBlock_ConstructFromBytes
 }
 
 framework::CLMMessageBlock::CLMMessageBlock(lobby::SocketAddress* key_, const void* data, std::uint32_t size) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);
     Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     key = key_;
     firstSent = 0;
@@ -762,7 +752,6 @@ void Lobby_CLMMessageBlock_Destroy(framework::CLMMessageBlock* self, void* /*edx
 }
 
 framework::CLMMessageBlock::~CLMMessageBlock() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMMessageBlock);
     Clear();
     block->Destroy();
 }

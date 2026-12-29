@@ -79,15 +79,12 @@ s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Construct(
 s3re::game::framework::CSurface* DirectX_CSurface_Construct(s3re::game::framework::CSurface* self, void* edx);
 
 framework::CObject::CObject() {
-    S3RE_ORIGINAL_VTABLE(this, kCObject);
 }
 
 framework::CObject::CObject(const CObject& /*other*/) {
-    S3RE_ORIGINAL_VTABLE(this, kCObject);
 }
 
 framework::CObject::~CObject() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCObject);
 }
 
 S3RE_HOOK(0x00610320, Win32_CObject_Construct, decltype(&Win32_CObject_Construct), Original_Win32_CObject_Construct,
@@ -122,17 +119,13 @@ framework::CObject* Win32_CObject_DeletingDestroy(s3re::game::framework::CObject
 }
 
 framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {
-    S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
 }
 
 framework::CWaitable::CWaitable() {
-    S3RE_ORIGINAL_VTABLE(this, kCWaitable);
 }
 
 framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
-    S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
 }
 
 S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle_Construct), Original_Win32_CWin32Handle_Construct,
@@ -162,7 +155,7 @@ s3re::game::framework::CWindowBase* Win32_CWindowBase_Construct(CWindowBase* sel
     return ::new (self) CWindowBase();
 }
 
-framework::CWindowBase::CWindowBase() : window(nullptr) { S3RE_ORIGINAL_VTABLE(this, kCWindowBase); }
+framework::CWindowBase::CWindowBase() : window(nullptr) {}
 
 using Ctor1Fn = decltype(&Win32_CMessageQueue_Construct);
 S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMessageQueue_Construct,
@@ -174,7 +167,6 @@ s3re::game::framework::CMessageQueue* Win32_CMessageQueue_Construct(CMessageQueu
 }
 
 framework::CMessageQueue::CMessageQueue(SystemWindow* ownerWindow) : window(ownerWindow) {
-    S3RE_ORIGINAL_VTABLE(this, kCMessageQueue);
 }
 
 S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpleSurface_Construct), Original_DirectX_CSimpleSurface_Construct,
@@ -187,7 +179,6 @@ s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct(CSimpleS
 }
 
 framework::CSimpleSurface::CSimpleSurface() {
-    S3RE_ORIGINAL_VTABLE(this, kCSimpleSurface);
     createdInterface = nullptr;
     surface = nullptr;
     owner = nullptr;
@@ -207,7 +198,6 @@ s3re::game::framework::CSimpleSurface* DirectX_CSimpleSurface_Construct4(CSimple
 framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
                                           std::uint32_t interfaceVersion)
     : createdInterface(created), surface(drawing), owner(directDraw), version(interfaceVersion) {
-    S3RE_ORIGINAL_VTABLE(this, kCSimpleSurface);
 }
 
 S3RE_HOOK(0x005c1f70, DirectX_CDirectSoundBuffer_Construct, decltype(&DirectX_CDirectSoundBuffer_Construct),
@@ -219,7 +209,6 @@ s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Construct(
 }
 
 framework::CDirectSoundBuffer::CDirectSoundBuffer() : buffer(nullptr), createFlags(0) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectSoundBuffer);
 }
 
 S3RE_HOOK(0x005bf200, DirectX_CSurface_Construct, decltype(&DirectX_CSurface_Construct), Original_DirectX_CSurface_Construct,
@@ -232,7 +221,6 @@ s3re::game::framework::CSurface* DirectX_CSurface_Construct(CSurface* object, vo
 }
 
 framework::CSurface::CSurface(msvc6::FromMostDerived) {
-    S3RE_ORIGINAL_VTABLE(this, kCSurface);
     caps = 0;
     unk48 = 0;
     pixelFormat[0] = 0;

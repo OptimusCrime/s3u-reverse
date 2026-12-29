@@ -134,10 +134,6 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       search_functor(this, &CConnectionDialog_OnSearchGames),
       new_game_functor(this, &CConnectionDialog_OnNewGame),
       join_functor(this, &CConnectionDialog_OnJoinGame) {
-    S3RE_PART_FUNCTION(CConnectionDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
     title.SetFontType(7);
 
     // 0x47c194: the children on the heap.
@@ -202,7 +198,7 @@ CConnectionDialog* CConnectionDialog_Construct(CConnectionDialog* dialog, void*,
                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CConnectionDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, mostDerived);
+        return CConnectionDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, mostDerived);
     });
 }
 

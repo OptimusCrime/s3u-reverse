@@ -167,10 +167,6 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
       start_functor(this, &CCampaignDialog_OnStartMission) {
-    S3RE_PART_FUNCTION(CCampaignDialog_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
     FillView(this, briefing_view, (&g_missionBriefingTexts.get()[0])[mission]);
     FillView(this, goals_view, (&g_missionSecondTexts.get()[0])[mission]);
     SetPicture(frame, mission);
@@ -203,7 +199,7 @@ s3re::game::CCampaignDialog* CCampaignDialog_Construct(CCampaignDialog* dialog, 
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mission, mostDerived);
+        return CCampaignDialog_ConstructPart(dialog, graphicsData, drawThread, mission, mostDerived);
     });
 }
 

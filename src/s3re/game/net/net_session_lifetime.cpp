@@ -17,7 +17,7 @@
 //   (CLock(ReturnThis(&g_gameSettings)) 0x60da00): DebugLog "NET:
 //   CloseSession"; GameSettings::Reset 0x433810; +0xf8, +0xfc and the bytes
 //   +0x100..+0x107 = 0; the sync dictionary cleared (0x60bd80);
-//   CGameNetSession::DPClose 0x5bb950 inside try { } catch
+//   CGameNetSession::DPClose 0x5bb950 inside try {} catch
 //   (CDirectPlayException* e) { delete e; } (0x470234: slot 0 with 1 when
 //   not null); other exceptions go on (~CLock on the unwind). EAX:
 //   ~CLock's 0x60da20. (The catch was missing in ours until 2026-12-10:
@@ -118,7 +118,6 @@ S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSessio
           CNetSession_CloseSession);
 
 net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
-    S3RE_ORIGINAL_VTABLE(this, kCNetSession);
     ResetPlayerFields(this);
     MakeEmpty(&long_name);
     MakeEmpty(&short_name);
@@ -142,7 +141,6 @@ void EraseAll(msvc6::String* s) {
 }  // namespace
 
 net::NetSession::~NetSession() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCNetSession);
     watcom::DestroyInPlace(sync_list.get());
     EraseAll(&short_name);
     msvc6::String_Tidy(&short_name, nullptr, 1);

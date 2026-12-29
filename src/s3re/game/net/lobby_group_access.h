@@ -13,8 +13,7 @@
 #include <cstdint>
 
 namespace s3re::game {
-// Getters whose code the linker shared with another class's (S3RE_FOLDED;
-// net/lobby_client_records.cpp).
+// Getters whose code the linker shared with another class's (// net/lobby_client_records.cpp).
 s3re::game::lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(
     const s3re::game::framework::CLMMessageBlock* self, void* edx);
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self, void* edx);
@@ -29,7 +28,7 @@ msvc6::String* LobbyClient_CChatMessage_GetText(const s3re::game::lobby::ChatMes
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
 std::uint32_t Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 // The same function as the comparison of the records that compare by their
-// id (S3RE_FOLDED; net/lobby_client_records.cpp). Only AL is defined.
+// id (net/lobby_client_records.cpp). Only AL is defined.
 std::uint32_t LobbyClient_CGroup_IsSame(const s3re::game::lobby::Group* self, void* edx,
                                         const s3re::game::lobby::Group* other);
 std::uint32_t LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, void* edx,

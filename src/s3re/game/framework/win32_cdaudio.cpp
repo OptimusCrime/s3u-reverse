@@ -153,7 +153,6 @@ void* Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* /*ed
 }
 
 framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr), notified(0) {  // (+0x10 is left)
-    S3RE_ORIGINAL_VTABLE(this, kCCDAudio);
 }
 
 S3RE_HOOK(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF, decltype(&Win32_CCDAudio_SetTimeFormatTMSF), Original_Win32_CCDAudio_SetTimeFormatTMSF,
@@ -283,7 +282,6 @@ void Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* /*edx*/
 }
 
 framework::CCDAudio::~CCDAudio() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCCDAudio);
     if (device != 0) {
         Close();
     }

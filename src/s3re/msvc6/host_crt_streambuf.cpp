@@ -118,12 +118,10 @@ Streambuf::Streambuf() {
     eback = nullptr;
     gptr = nullptr;
     egptr = nullptr;
-    S3RE_ORIGINAL_VTABLE(this, kOldStreambuf);
     Host_MtLockInit(lock);
 }
 
 Streambuf::~Streambuf() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kOldStreambuf);
     Host_MtLockTerm(lock);
     Streambuf::Sync();
     if (allocated != 0 && base != nullptr) {
@@ -457,17 +455,14 @@ S3RE_HOST_IOS(0x0061d00c, streambuf_in_avail, Host_Streambuf_InAvail);
 Filebuf::Filebuf() {
     opened = 0;
     fd = -1;
-    S3RE_ORIGINAL_VTABLE(this, kOldFilebuf);
 }
 
 Filebuf::Filebuf(std::int32_t descriptor) {
     opened = 0;
     fd = descriptor;
-    S3RE_ORIGINAL_VTABLE(this, kOldFilebuf);
 }
 
 Filebuf::~Filebuf() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kOldFilebuf);
     Lock();  // not unlocked: ~streambuf deletes the lock
     if (opened != 0) {
         Close();
@@ -783,7 +778,6 @@ static char* UnboundedEnd() noexcept { return reinterpret_cast<char*>(-1); }
 
 Strstreambuf::Strstreambuf(char* text, std::int32_t size, char* putStart) {
     dynamic = 0;
-    S3RE_ORIGINAL_VTABLE(this, kOldStrstreambuf);
     isStatic = 1;
     char* end;
     if (size == 0) {
@@ -811,7 +805,6 @@ Strstreambuf::Strstreambuf(char* text, std::int32_t size, char* putStart) {
 }
 
 Strstreambuf::~Strstreambuf() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kOldStrstreambuf);
     if (dynamic != 0 && base != nullptr) {
         FreeBuffer(base);
     }

@@ -156,10 +156,6 @@ ui::CDialog::CDialog(PixelRect place, gfx::GfxDword image)
       background{image},
       default_button(nullptr),
       cancel_button(nullptr) {
-    S3RE_PART_FUNCTION(CDialog_ConstructPart, 32);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCDialog_element);
 }
 
 S3RE_CONSTRUCT_PART(ui::CDialog, CDialog_ConstructPart, PixelRect place, gfx::GfxDword image, std::uint32_t mostDerived);
@@ -169,7 +165,7 @@ S3RE_CONSTRUCT_PART(ui::CDialog, CDialog_ConstructPart, PixelRect place, gfx::Gf
 s3re::game::ui::CDialog* CDialog_Construct(ui::CDialog* control, void*, PixelRect rect, gfx::GfxDword background,
                                             std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDialog_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, background, mostDerived);
+        return CDialog_ConstructPart(control, rect, background, mostDerived);
     });
 }
 
@@ -186,10 +182,6 @@ ui::CProgressBar::CProgressBar(const PixelRect* place)
       back_colour(kBackColour),
       value(0),
       maximum(0) {
-    S3RE_PART_FUNCTION(CProgressBar_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCProgressBar_group);
-    S3RE_ORIGINAL_VTABLE(this, kCProgressBar);
-    S3RE_ORIGINAL_VTABLE(Element(), kCProgressBar_element);
     CScreenGroup::SetFlag1F(1);
     text.SetFlag1F(1);
     CScreenGroup::AddChild(&text);
@@ -201,7 +193,7 @@ S3RE_CONSTRUCT_PART(ui::CProgressBar, CProgressBar_ConstructPart, const PixelRec
 s3re::game::ui::CProgressBar* CProgressBar_Construct(ui::CProgressBar* control, void*, const PixelRect* rect,
                                                  std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CProgressBar_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
+        return CProgressBar_ConstructPart(control, rect, mostDerived);
     });
 }
 
@@ -220,10 +212,6 @@ CUpDown::CUpDown(const PixelRect* place, std::uint32_t minimum, std::uint32_t ma
       max(static_cast<std::int32_t>(maximum)),
       value(static_cast<std::int32_t>(minimum)),
       button_callback(this, &CUpDown_OnButtonClicked) {
-    S3RE_PART_FUNCTION(CUpDown_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCUpDown_group);
-    S3RE_ORIGINAL_VTABLE(this, kCUpDown);
-    S3RE_ORIGINAL_VTABLE(Element(), kCUpDown_element);
     up.click_functor = &button_callback;
     down.click_functor = &button_callback;
     CScreenGroup::AddChild(&text);
@@ -240,7 +228,7 @@ S3RE_CONSTRUCT_PART(CUpDown, CUpDown_ConstructPart, const PixelRect* place, std:
 s3re::game::CUpDown* CUpDown_Construct(CUpDown* control, void*, const PixelRect* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CUpDown_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, minimum, maximum, mostDerived);
+        return CUpDown_ConstructPart(control, rect, minimum, maximum, mostDerived);
     });
 }
 
@@ -265,10 +253,6 @@ ui::CListView::CListView(const PixelRect* place, std::uint32_t flags, std::uint3
       no_highlight(static_cast<std::uint8_t>(flags & kNoHighlightFlag)),
       headers_shown(static_cast<std::uint8_t>((flags & kHeadersFlag) != 0)),
       header_group(Place{*place}) {
-    S3RE_PART_FUNCTION(CListView_ConstructPart, 24);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCListView_group);
-    S3RE_ORIGINAL_VTABLE(this, kCListView);
-    S3RE_ORIGINAL_VTABLE(Element(), kCListView_element);
     if (default_line_height == kNoLineHeight) {
         default_line_height = GetLineHeight(kTextLineHeight);
     }
@@ -293,7 +277,7 @@ S3RE_CONSTRUCT_PART(ui::CListView, CListView_ConstructPart, const PixelRect* pla
 s3re::game::ui::CListView* CListView_Construct(ui::CListView* control, void*, const PixelRect* rect, std::uint32_t flags,
                                               std::uint32_t lineHeight, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CListView_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, flags, lineHeight, mostDerived);
+        return CListView_ConstructPart(control, rect, flags, lineHeight, mostDerived);
     });
 }
 
@@ -317,10 +301,6 @@ CVScrollBar::CVScrollBar(const PixelRect* place, std::uint32_t /*unused*/)
       position(0),
       page(1),
       unk2ec(kScrollUnk2ecValue) {
-    S3RE_PART_FUNCTION(CVScrollBar_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCVScrollBar_group);
-    S3RE_ORIGINAL_VTABLE(this, kCVScrollBar);
-    S3RE_ORIGINAL_VTABLE(Element(), kCVScrollBar_element);
     background = kNoBackground;
     buttons[0].button.click_functor = &button_callback;
     buttons[1].button.click_functor = &button_callback;
@@ -336,7 +316,7 @@ S3RE_CONSTRUCT_PART(CVScrollBar, CVScrollBar_ConstructPart, const PixelRect* pla
 s3re::game::CVScrollBar* CVScrollBar_Construct(CVScrollBar* control, void*, const PixelRect* rect, std::uint32_t unused,
                                                 std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CVScrollBar_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, unused, mostDerived);
+        return CVScrollBar_ConstructPart(control, rect, unused, mostDerived);
     });
 }
 

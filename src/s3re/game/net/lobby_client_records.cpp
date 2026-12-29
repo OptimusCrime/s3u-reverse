@@ -291,19 +291,17 @@ std::uint32_t LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*e
 }
 
 // Lobby::EqualField4 (0x606ac0) under the record classes that compare by
-// their id at +4 (S3RE_FOLDED, game/call.h): AL = equal ids, the upper
+// their id at +4: AL = equal ids, the upper
 // bytes of EAX those of this +4.
 // Purpose: Whether two group records are the same group.
 std::uint32_t LobbyClient_CGroup_IsSame(const lobby::Group* self, void*, const lobby::Group* other) {
     return (self->id & 0xffffff00u) | (self->id == other->id ? 1u : 0u);
 }
-S3RE_FOLDED(0x00606ac0, Lobby_EqualField4, LobbyClient_CGroup_IsSame);
 
 // Purpose: Whether two player records are the same player.
 std::uint32_t LobbyClient_CPlayer_IsSame(const lobby::Player* self, void*, const lobby::Player* other) {
     return (self->id & 0xffffff00u) | (self->id == other->id ? 1u : 0u);
 }
-S3RE_FOLDED(0x00606ac0, Lobby_EqualField4, LobbyClient_CPlayer_IsSame);
 
 // Getters of the lobby's records under their own types: the linker kept one
 // function for every class with the same code (the first name below).
@@ -312,35 +310,28 @@ S3RE_FOLDED(0x00606ac0, Lobby_EqualField4, LobbyClient_CPlayer_IsSame);
 lobby::SocketAddress* Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessageBlock* self, void*) {
     return self->key;
 }
-S3RE_FOLDED(0x0049f590, GetMemberDword14, Lobby_CLMMessageBlock_GetAddress);
 
 // Purpose: The bytes of a message block.
 const std::uint8_t* Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self, void*) {
     return self->block->data;
 }
-S3RE_FOLDED(0x00601500, Lobby_GetMemberOfPartAt4, Lobby_CLMMessageBlock_GetBytes);
 
 // Purpose: The group of a private chat.
 lobby::Group* LobbyClient_CPrivateChat_GetGroup(lobby::PrivateChat* self, void*) {
     return self->group.get();
 }
-S3RE_FOLDED(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, LobbyClient_CPrivateChat_GetGroup);
 
 // Purpose: Whether a group's or a player's record is a real one (id not 0).
 std::uint32_t LobbyClient_CGroup_IsValid(const lobby::Group* self, void*) { return self->id != 0 ? 1 : 0; }
 std::uint32_t LobbyClient_CPlayer_IsValid(const lobby::Player* self, void*) { return self->id != 0 ? 1 : 0; }
-S3RE_FOLDED(0x005da3a0, Lobby_HasField4_5da3a0, LobbyClient_CGroup_IsValid);
-S3RE_FOLDED(0x005da3a0, Lobby_HasField4_5da3a0, LobbyClient_CPlayer_IsValid);
 
 // Purpose: Whether the client has joined a group (probably).
 std::uint8_t LobbyClient_CGroup_IsJoined(const lobby::Group* self, void*) { return self->joined; }
-S3RE_FOLDED(0x004373c0, GameSettings_IsSavegame, LobbyClient_CGroup_IsJoined);
 
 // Purpose: What a status message reports.
 std::uint32_t LobbyClient_CStatusMessage_GetKind(const lobby::StatusMessage* self, void*) {
     return self->kind;
 }
-S3RE_FOLDED(0x0049fbb0, DirkPlayer_NetPlayer, LobbyClient_CStatusMessage_GetKind);
 
 // Purpose: A copy of a chat message's text.
 msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, void*, msvc6::String* result) {
@@ -351,7 +342,6 @@ msvc6::String* LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, 
     msvc6::String_AssignSubstr(result, nullptr, &self->text, 0, msvc6::detail::Npos());
     return result;
 }
-S3RE_FOLDED(0x005da3b0, LobbyClient_CPlayer_GetName, LobbyClient_CChatMessage_GetText);
 
 // ---------------------------------------------------------------------------
 // CStatusMessage

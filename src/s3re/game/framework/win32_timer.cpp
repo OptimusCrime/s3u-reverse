@@ -210,8 +210,6 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
       set_waitable_timer(nullptr),
       cancel_waitable_timer(nullptr) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCTimer);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCTimer_handle);
     void* const kernel = LoadedLibrary(texts::kKernel32.c_str());
     if (kernel == nullptr) {
         ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
@@ -244,8 +242,6 @@ void Win32_CTimer_Destroy(s3re::game::framework::CWin32Handle* handlePart, void*
 
 framework::CTimer::~CTimer() noexcept(false) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCTimer);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCTimer_handle);
     if (create_waitable_timer == nullptr) {
         if (timer_id != 0) {
             Win32_CTimer_Stop(this, nullptr);

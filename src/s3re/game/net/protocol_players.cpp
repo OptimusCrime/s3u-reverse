@@ -160,7 +160,6 @@ lobby_protocol::TimeStamp* Lobby_CTimeStamp_Construct(lobby_protocol::TimeStamp*
     self->ms = t;
     return self;
 }
-S3RE_FOLDED(0x00609900, GfxDword_Construct_609900, Lobby_CTimeStamp_Construct);
 
 S3RE_HOOK(0x00604410, Lobby_CTimeStamp_Now, decltype(&Lobby_CTimeStamp_Now), Original_Lobby_CTimeStamp_Now, Lobby_CTimeStamp_Now);
 
@@ -197,12 +196,10 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_CopyConstruct(CLMGeneric* me
 }
 
 framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);  // the original stores it after the copy
     block->Copy(other.block.get());
 }
 
 framework::CLMGeneric::CLMGeneric(BlockIsBuilt) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
 }
 
 // --- CPlayerProtocol ----------------------------------------------------------
@@ -307,7 +304,6 @@ void Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void* /*edx*/
 }
 
 lobby_protocol::PlayerIndex::~PlayerIndex() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayerIndex);
     delete protocol;
 }
 
@@ -401,7 +397,6 @@ void Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, vo
     self->last.key = *key;
     self->Plain()->BaseRemove(&self->last.key);
 }
-S3RE_FOLDED(0x00609c10, Lobby_RemoveKey_609c10, Lobby_MessageBlockDict_RemoveKey);
 
 S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, decltype(&Lobby_MessageBlockNode_Construct), Original_Lobby_MessageBlockNode_Construct,
           Lobby_MessageBlockNode_Construct);

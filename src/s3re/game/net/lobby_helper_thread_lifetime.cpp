@@ -181,9 +181,6 @@ S3RE_HOOK(0x005c43c0, LobbyClient_CHelperThread_Construct, Thread4Fn, Original_L
 
 // The class's vtables (the constructor and the destructor store them).
 static void StoreHelperThreadVtables([[maybe_unused]] CHelperThread* self) {
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CThread*>(self), kCHelperThreadThreadBase);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(self), kCHelperThreadThreadBase2);
-    S3RE_ORIGINAL_VTABLE(static_cast<framework::CMessageQueue*>(self), kCHelperThreadQueueBase);
 }
 
 CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
@@ -194,16 +191,14 @@ CHelperThread::CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbyS
       protocol(frameHandler),
       session(servedSession),
       lock(sessionLock) {
-    S3RE_PART_FUNCTION(HelperThread_ConstructPart, 24);
     StoreHelperThreadVtables(this);
 }
 
 CHelperThread::~CHelperThread() noexcept(false) {
-    S3RE_PART_FUNCTION(HelperThread_DestroyPart, 4);
     StoreHelperThreadVtables(this);
 }
 
-// Both under their second names (S3RE_PART_FUNCTION). The destructor gets the
+// Both under their second names. The destructor gets the
 // CThread, the hooked function its CWin32Handle part.
 extern "C" {
 S3RE_CONSTRUCT_PART(CHelperThread, HelperThread_ConstructPart, lobby_protocol::LobbyProtocol* protocol,
@@ -216,7 +211,7 @@ S3RE_DESTROY_PART(framework::CThread, HelperThread_DestroyPart);
 s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(CHelperThread* thread, void* /*edx*/, lobby_protocol::LobbyProtocol* protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived) {
-    return HelperThread_ConstructPart(thread, S3RE_PART_EDX(nullptr) protocol, session, lock, mostDerived);
+    return HelperThread_ConstructPart(thread, protocol, session, lock, mostDerived);
 }
 
 S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, decltype(&LobbyClient_CHelperThread_Destroy), Original_LobbyClient_CHelperThread_Destroy,

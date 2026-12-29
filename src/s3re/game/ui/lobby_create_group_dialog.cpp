@@ -99,10 +99,6 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
       third_button(Place{Scaled(55, 79, 80, 85)}, kThirdText, 0, kButtonGfx),
       ok_functor(this, &CCreateGroupDialog_OnConfirm),
       third_functor(this, &CCreateGroupDialog_OnThirdButton) {
-    S3RE_PART_FUNCTION(CCreateGroupDialog_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreateGroupDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCreateGroupDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCreateGroupDialog_element);
     third_button.click_functor = &third_functor;
     ok_button.click_functor = &ok_functor;
     cancel_button.command_id = kCancelResult;
@@ -139,7 +135,7 @@ s3re::game::CCreateGroupDialog* CCreateGroupDialog_Construct(CCreateGroupDialog*
                                                              s3re::game::menus::CDrawThread* owner,
                                                              std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreateGroupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, mostDerived);
+        return CCreateGroupDialog_ConstructPart(dialog, graphics, owner, mostDerived);
     });
 }
 

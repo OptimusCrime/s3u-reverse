@@ -79,7 +79,6 @@ SkipNonTempBase* WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::
     self->level = 0;
     self->count = 0;
     self->allowDuplicates = allowDuplicates;
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipNonTempBase);  // (each caller stores its own class's after)
     self->BaseInit(probability, levels);
     return self;
 }
@@ -89,19 +88,16 @@ SkipNonTempBase* WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::
 SkipNonTempBase* SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
                                             std::uint32_t b, std::uint32_t c) {
     self->Construct(a, b, c);
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntInt);  // (abstract)
     return self;
 }
 SkipNonTempBase* SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
                                             std::uint32_t b, std::uint32_t c) {
     self->Construct(a, b, c);
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntMessageBlock);  // (abstract)
     return self;
 }
 SkipNonTempBase* SkipListConstructor_458030(SkipNonTempBase* self, void*, std::uint32_t a,
                                             std::uint32_t b, std::uint32_t c) {
     self->Construct(a, b, c);
-    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntString);  // (abstract)
     return self;
 }
 

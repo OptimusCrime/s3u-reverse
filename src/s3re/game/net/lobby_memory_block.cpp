@@ -129,7 +129,6 @@ std::uint32_t Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* /*edx*
 std::uint32_t CLobbyManager_GetState(const CLobbyManager* self, void*) {
     return self->state;
 }
-S3RE_FOLDED(0x00601270, Lobby_MemoryBlock_Size, CLobbyManager_GetState);
 
 namespace {
 
@@ -245,7 +244,6 @@ s3re::game::framework::CMemoryBlock* Lobby_MemoryBlock_Copy(framework::CMemoryBl
 }
 
 framework::CMemoryBlock::CMemoryBlock(const CMemoryBlock& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCMemoryBlock);
     data = nullptr;
     reserved = 0;
     used = 0;
@@ -261,7 +259,6 @@ void Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void* 
 }
 
 framework::CMemoryBlock::~CMemoryBlock() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCMemoryBlock);
     Lobby_FreeBlock_601250(this, nullptr);
 }
 
@@ -291,7 +288,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGeneric_Construct(s3re::game::framew
 }
 
 framework::CLMGeneric::CLMGeneric(std::uint32_t id) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
     Lobby_CMemoryBlock_Construct(block.get(), nullptr);
     const std::uint32_t header = (id & 0xFFu) | (4u << 16);
     Lobby_CLMGeneric_SetHeader(this, nullptr, header);
@@ -312,7 +308,6 @@ void Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* /*e
 }
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
     Lobby_MemoryBlock_Destroy(block.get(), nullptr);
 }
 

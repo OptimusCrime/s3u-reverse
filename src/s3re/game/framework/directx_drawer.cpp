@@ -374,7 +374,6 @@ S3RE_HOOK(0x005b72b0, WCListIterBase_Construct, decltype(&WCListIterBase_Constru
 // Purpose: Constructor of a Watcom list iterator (before the first
 // element).
 s3re::watcom::IsvSListIter* WCListIterBase_Construct(s3re::watcom::IsvSListIter* iterator, void* /*edx*/, s3re::watcom::IsvSList* list) {
-    S3RE_ORIGINAL_VTABLE(iterator, kWCListIterBase);  // (abstract)
     iterator->exceptions = 0;
     iterator->list = list;
     iterator->Reset();

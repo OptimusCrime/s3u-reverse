@@ -131,7 +131,6 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 
 ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
                                    std::uint32_t first) {
-    S3RE_ORIGINAL_VTABLE(this, kCComputerPlayer);
     world = gameData;
     message_queue = queue;
     steps = 0;

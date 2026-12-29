@@ -185,7 +185,6 @@ std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const Pix
 
 // CButton's own Draw: the shared empty function 0x41abd0 (`ret 0Ch`).
 void CButton_DrawNothing(ui::ElementThis<CButton>*, void*, framework::CSurface*, const PixelRect*, const PixelRect*) {}
-S3RE_FOLDED(0x0041abd0, CMessageQueue_vf02, CButton_DrawNothing);
 
 // The buttons' fallback is an empty function (`ret 0Ch`, called on
 // the CButton part): EAX keeps what the call's setup left in it, the clip

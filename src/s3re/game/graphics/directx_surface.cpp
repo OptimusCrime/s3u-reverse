@@ -283,7 +283,6 @@ void DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx
 }
 
 framework::CSurface::~CSurface() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCSurface);
     if (createdInterface != nullptr) {
         CSurface::Release();
     }
@@ -313,7 +312,6 @@ void CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, v
 }
 
 framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCLandscapeSurface);
     msvc6::GameOperatorDelete(table94);
     msvc6::GameOperatorDelete(table9c);
     msvc6::GameOperatorDelete(colours);
@@ -378,7 +376,6 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
     unk8c = 0;
     graphics = graphicsData;
     table9c = nullptr;
-    S3RE_ORIGINAL_VTABLE(this, kCLandscapeSurface);
     constexpr std::uint32_t kTextureStartsBytes = 217 * sizeof(void*);
     static_assert(sizeof(void*) != 4 || kTextureStartsBytes == 0x364);
     static constexpr LandscapeTable kTables[] = {

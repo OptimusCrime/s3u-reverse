@@ -45,10 +45,6 @@ ui::CGroupControl::CGroupControl(PixelRect place)
                      &place),
       CControl(place),
       CScreenGroup(&place) {
-    S3RE_PART_FUNCTION(CGroupControl_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGroupControl_group);
-    S3RE_ORIGINAL_VTABLE(static_cast<CControl*>(this), kCGroupControl);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGroupControl_element);
 }
 
 S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);
@@ -57,7 +53,7 @@ S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect pl
 // dropdowns, scroll bars).
 s3re::game::ui::CGroupControl* CGroupControl_Construct(ui::CGroupControl* control, void*, PixelRect rect, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGroupControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
+        return CGroupControl_ConstructPart(control, rect, mostDerived);
     });
 }
 

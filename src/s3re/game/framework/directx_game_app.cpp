@@ -205,7 +205,6 @@ void DirectX_CApplication_OnExit(framework::ThreadOverrideThis<framework::CDirec
                                  void* /*edx*/) {
     StopComponents();
 }
-S3RE_FOLDED(0x005b8fb0, msvc6::ImportThunk_5b8fb0, DirectX_CApplication_OnExit);
 
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.

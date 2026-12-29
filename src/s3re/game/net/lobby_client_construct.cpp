@@ -77,7 +77,6 @@ S3RE_HOOK(0x005dc870, LobbyClient_CLobbyClient_Construct, LobbyClientConstructFn
 lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game,
                                 std::uint8_t addressAllocator)
     : session(nullptr) {
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyClient);
     application = *game;
     const auto allocator = msvc6::AllocatorByteFrom(game);
     for (String* text : {&logon6c, &logon80, &logon90, &serverName}) {

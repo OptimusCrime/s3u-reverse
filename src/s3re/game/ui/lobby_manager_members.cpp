@@ -838,24 +838,21 @@ std::uint32_t Folded_GetMember8(const lobby::Player* self, void*) {
     return self->clan;
 }
 
-// The same function under its other callers' types (S3RE_FOLDED, game/call.h):
+// The same function under its other callers' types:
 // Purpose: The id in a lobby status message (a group, or an error code).
 std::uint32_t StatusMessage_GetId(const lobby::StatusMessage* self, void*) {
     return self->id;
 }
-S3RE_FOLDED(0x00451100, Folded_GetMember8, StatusMessage_GetId);
 
 // Purpose: A chat message's second number (its sender, 0 = the server).
 std::uint32_t ChatMessage_GetMember8(const lobby::ChatMessage* self, void*) {
     return self->unk08;
 }
-S3RE_FOLDED(0x00451100, Folded_GetMember8, ChatMessage_GetMember8);
 
 // Purpose: Whether the lobby manager's state changes are suspended.
 std::uint32_t CLobbyManager_IsSuspended(const CLobbyManager* self, void*) {
     return self->suspended;
 }
-S3RE_FOLDED(0x00451100, Folded_GetMember8, CLobbyManager_IsSuspended);
 
 using GetMember8Fn = decltype(&Folded_GetMember8);
 S3RE_HOOK(0x00451100, Folded_GetMember8, GetMember8Fn, Original_Folded_GetMember8, Folded_GetMember8);

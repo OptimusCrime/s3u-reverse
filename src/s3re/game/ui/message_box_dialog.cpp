@@ -94,10 +94,6 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
       cancel_button(nullptr),
       input_field(nullptr),
       ok_functor(this, &CMessageBox_OnOk) {
-    S3RE_PART_FUNCTION(CMessageBox_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
-    S3RE_ORIGINAL_VTABLE(this, kCMessageBox);
-    S3RE_ORIGINAL_VTABLE(Element(), kCMessageBox_element);
     if ((flags & kFlagOk) != 0) {  // 0x492909
         ok_button = new ui::CTextButton(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonFile);
         ok_button->click_functor = &ok_functor;
@@ -148,7 +144,7 @@ s3re::game::CMessageBox* CMessageBox_Construct(CMessageBox* dialog, void*, gfx::
                                                 const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMessageBox_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, title, text, flags, mostDerived);
+        return CMessageBox_ConstructPart(dialog, graphics, title, text, flags, mostDerived);
     });
 }
 

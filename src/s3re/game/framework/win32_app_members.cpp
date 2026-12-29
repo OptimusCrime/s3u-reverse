@@ -120,21 +120,21 @@ s3re::game::framework::CWindow* Win32_CWindow_Construct(s3re::game::framework::C
     return ::new (self) framework::CWindow();
 }
 
-framework::CWindow::CWindow() { S3RE_ORIGINAL_VTABLE(this, kCWindow); }
+framework::CWindow::CWindow() {}
 
 // Purpose: Constructor of the framework's main window class.
 s3re::game::framework::CMainWindow* Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* /*edx*/) {
     return ::new (self) framework::CMainWindow();
 }
 
-framework::CMainWindow::CMainWindow() { S3RE_ORIGINAL_VTABLE(this, kCMainWindow); }
+framework::CMainWindow::CMainWindow() {}
 
 // Purpose: Constructor of the DirectX layer's main window class.
 s3re::game::framework::CDirectXMainWindow* DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self, void* /*edx*/) {
     return ::new (self) framework::CDirectXMainWindow();
 }
 
-framework::CDirectXMainWindow::CDirectXMainWindow() { S3RE_ORIGINAL_VTABLE(this, kCDirectXMainWindow); }
+framework::CDirectXMainWindow::CDirectXMainWindow() {}
 
 // Purpose: Constructor of the game's main window; remembers it globally.
 s3re::game::framework::CGameMainWindow* DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* /*edx*/) {
@@ -142,7 +142,6 @@ s3re::game::framework::CGameMainWindow* DirectX_CGameMainWindow_Construct(s3re::
 }
 
 framework::CGameMainWindow::CGameMainWindow() {
-    S3RE_ORIGINAL_VTABLE(this, kCGameMainWindow);
     g_gameMainWindow = this;
 }
 
@@ -153,8 +152,6 @@ s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framew
 
 framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCSemaphore);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCSemaphore_sub4);
 }
 
 // Purpose: Constructor of a mutex wrapper (no Windows object yet).
@@ -164,8 +161,6 @@ s3re::game::framework::CMutex* Win32_CMutex_Construct(s3re::game::framework::CMu
 
 framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCMutex);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCMutex_sub4);
 }
 
 // Purpose: Whether two waitable objects are the same object (used when
@@ -184,7 +179,7 @@ std::uint32_t DirectX_GetTimeout(std::uint32_t kind) {
     return Timeout(g_directXTimeouts.get(), kind);
 }
 
-// ~CApplication under its second name (S3RE_PART_FUNCTION): it gets the
+// ~CApplication under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.
 S3RE_DESTROY_PART(framework::CThread, Application_DestroyPart);
 
@@ -196,10 +191,6 @@ void Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::fr
 }
 
 framework::CApplication::~CApplication() noexcept(false) {
-    S3RE_PART_FUNCTION(Application_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCApplication);
-    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCApplication_vbase);
-    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCApplication_vbase4);
     g_app = nullptr;
 }
 

@@ -166,7 +166,6 @@ void DeleteBlock(void* block) { msvc6::GameOperatorDelete(block); }
 // ---------------------------------------------------------------------------
 
 framework::CConnectionShortcut::CConnectionShortcut() {
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionShortcut);
     // The allocator bytes: the compiler reads byte 3 of the pushed ECX.
     const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
     std::memcpy(&serviceProvider, &g_guidNull, sizeof(Guid));
@@ -204,7 +203,6 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
         AssignText(&longName, name->longName);
     }
     flags = connectionFlags;
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionShortcut);  // here in the original: the assignments can throw
     serviceProvider = *provider;
     CopyConnectionUnwindingNames(this, data, kLineConstructor);
 }
@@ -214,8 +212,7 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
 void* DirectX_CConnectionShortcut_Construct(s3re::game::framework::CConnectionShortcut* self, void*, const Guid* provider, const void* data,
                                             std::uint32_t size, const framework::DirectPlayName* name,
                                             std::uint32_t flags) {
-    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kCConnectionShortcut,
-                                       ::new (self) CConnectionShortcut(provider, data, size, name, flags));
+    ::new (self) CConnectionShortcut(provider, data, size, name, flags);
     return self;
 }
 
@@ -227,7 +224,6 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
     msvc6::String_AssignSubstr(&shortName, nullptr, &other.shortName, 0, kWholeString);
     InitString(&longName, msvc6::AllocatorByteFrom(&other));
     msvc6::String_AssignSubstr(&longName, nullptr, &other.longName, 0, kWholeString);
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionShortcut);  // here in the original: the assignments can throw
     flags = other.flags;
     if (other.connection != nullptr) {
         CopyConnectionUnwindingNames(this, other.connection, kLineCopy);
@@ -237,12 +233,11 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
 // Purpose: copy constructor of a connection record (with its own copy of
 // the address data).
 framework::CConnectionShortcut* DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void*, const CConnectionShortcut* other) {
-    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kCConnectionShortcut, ::new (self) CConnectionShortcut(*other));
+    ::new (self) CConnectionShortcut(*other);
     return self;
 }
 
 framework::CConnectionShortcut::~CConnectionShortcut() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCConnectionShortcut);
     DeleteBlock(connection);
     msvc6::String_Destroy(&longName, nullptr);
     msvc6::String_Destroy(&shortName, nullptr);

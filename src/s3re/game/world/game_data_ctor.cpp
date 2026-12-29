@@ -146,7 +146,6 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 }  // namespace
 
 CGameData::CGameData() {
-    S3RE_ORIGINAL_VTABLE(this, kCGameData);
     MapEffects_Construct(&map_effects, nullptr);
     GameDebugLog(texts::kInitialisingGlobals);
     pending_event_index = {0, 0};

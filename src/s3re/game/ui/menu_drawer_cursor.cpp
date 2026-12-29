@@ -19,7 +19,7 @@
 //     (COM slot 0x80 of the surface's +8) checked by
 //     CSurface::CheckResult(hr, "CSurface::DDUnlock") 0x5bf2e0, both once
 //     more when that returns DDERR_SURFACELOST. Negate and DrawSprite are
-//     inside `try { } catch (...) { unlock as above; throw; }` (ours:
+//     inside `try {} catch (...) { unlock as above; throw; }` (ours:
 //     msvc6::CatchAllCleanUpRethrow, as in the in-game drawer).
 //   - without: PostMessageA(window +0xc, 0x802, resource, 0), the resource
 //     -1 for cursor -1, else from the table 0x6577ac (pairs (cursor,
@@ -124,7 +124,6 @@ std::uint32_t PostWindowsCursor(CDrawer* self, std::int32_t cursor) {
 framework::CSurface* MenuDrawer_BackSurface(const menus::CDrawer* self, void*) {
     return self->back;
 }
-S3RE_FOLDED(0x00412360, GetMemberDword90, MenuDrawer_BackSurface);
 
 // Purpose: changes the mouse cursor in the menus (hidden while a video
 // plays, the pointer, the wait cursor): drawn into the software cursor's

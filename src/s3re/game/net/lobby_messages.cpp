@@ -163,7 +163,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMLogon_Construct(s3re::game::framewor
 lobby::CLMLogon::CLMLogon(const String* user, const String* password, std::uint32_t version,
                           const String* serial)
     : CLMGeneric(kIdLogon) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMLogon);
     AppendDword(this, kLogonFormat);
     AppendString(this, user);
     AppendString(this, password);
@@ -177,7 +176,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMResult_Construct(s3re::game::framewo
 }
 
 lobby::CLMResult::CLMResult(std::uint32_t a, std::uint32_t b) : CLMGeneric(kIdResult) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMResult);
     AppendDword(this, a);
     AppendDword(this, b);
 }
@@ -188,7 +186,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMLogout_Construct(s3re::game::framewo
 }
 
 lobby::CLMLogout::CLMLogout() : CLMGeneric(kIdLogout) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMLogout);
 }
 
 // Purpose: Builds a lobby chat message (three values and the text).
@@ -199,7 +196,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMChatMessage2_Construct(s3re::game::f
 
 lobby::CLMChatMessage2::CLMChatMessage2(std::uint32_t a, std::uint32_t b, const String* text, std::uint32_t d)
     : CLMGeneric(kIdChatMessage2) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMChatMessage2);
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, d);
@@ -214,7 +210,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMChatCommand_Construct(s3re::game::fr
 
 lobby::CLMChatCommand::CLMChatCommand(std::uint32_t a, const String* text, std::uint32_t c)
     : CLMGeneric(kIdChatCommand) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMChatCommand);
     AppendDword(this, a);
     AppendDword(this, c);
     AppendString(this, text);
@@ -228,7 +223,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMRemoveGroupFromGroup_Construct(s3re:
 
 lobby::CLMRemoveGroupFromGroup::CLMRemoveGroupFromGroup(std::uint32_t a, std::uint32_t b)
     : CLMGeneric(kIdRemoveGroupFromGroup) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMRemoveGroupFromGroup);
     AppendField(this, &a, sizeof(a));
     AppendField(this, &b, sizeof(b));
 }
@@ -241,7 +235,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMRemovePlayerFromGroup_Construct(s3re
 
 lobby::CLMRemovePlayerFromGroup::CLMRemovePlayerFromGroup(std::uint32_t a, std::uint32_t b)
     : CLMGeneric(kIdRemovePlayerFromGroup) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMRemovePlayerFromGroup);
     AppendField(this, &a, sizeof(a));
     AppendField(this, &b, sizeof(b));
 }
@@ -255,7 +248,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::gam
 
 lobby::CLMCheckFileVersion::CLMCheckFileVersion(std::uint32_t a, std::uint32_t b, std::uint32_t c)
     : CLMGeneric(kIdCheckFileVersion) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMCheckFileVersion);
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c);
@@ -267,7 +259,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetTextMessage_Construct(s3re::game:
 }
 
 lobby::CLMGetTextMessage::CLMGetTextMessage(std::uint32_t id) : CLMGeneric(kIdGetTextMessage) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGetTextMessage);
     AppendDword(this, id);
 }
 
@@ -277,7 +268,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGetImageList_Construct(s3re::game::f
 }
 
 lobby::CLMGetImageList::CLMGetImageList(std::uint32_t value) : CLMGeneric(kIdGetImageList) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGetImageList);
     AppendDword(this, value);
 }
 
@@ -314,7 +304,6 @@ lobby::CLMAddGroupToGroup::CLMAddGroupToGroup(std::uint32_t a, std::uint32_t b, 
                                               const String* text2, const String* text3, std::uint32_t flags,
                                               std::uint32_t d, const GroupRecord* group)
     : CLMGeneric(kIdAddGroupToGroup) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMAddGroupToGroup);
     AppendGroupRequest(this, false, a, b, text1, text2, text3, flags, d, group);
 }
 
@@ -330,7 +319,6 @@ lobby::CLMAddGroupToGroup2::CLMAddGroupToGroup2(std::uint32_t a, std::uint32_t b
                                                 std::uint32_t flags, std::uint32_t d,
                                                 const GroupRecord* group)
     : CLMGeneric(kIdAddGroupToGroup2) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMAddGroupToGroup2);
     AppendGroupRequest(this, true, a, b, text1, text2, text3, flags, d, group);
 }
 
@@ -345,7 +333,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMAddPlayerToGroup_Construct(s3re::gam
 lobby::CLMAddPlayerToGroup::CLMAddPlayerToGroup(std::uint32_t a, std::uint32_t b, const String* text1,
                                                 const lobby::SocketAddress* address, const String* text2)
     : CLMGeneric(kIdAddPlayerToGroup) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMAddPlayerToGroup);
     AppendField(this, &a, sizeof(a));
     AppendField(this, &b, sizeof(b));
     AppendSockAddr(this, address);
@@ -367,7 +354,6 @@ lobby::CLMUpdateGroup::CLMUpdateGroup(std::uint32_t a, std::uint32_t b, const St
                                       std::uint32_t d, const GroupRecord* group, const void* data,
                                       std::uint32_t size)
     : CLMGeneric(kIdUpdateGroup) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMUpdateGroup);
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c);
@@ -413,7 +399,6 @@ s3re::game::framework::CLMGeneric* Lobby_CLMGameStatus_Construct(s3re::game::fra
 lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorBase* players,
                                     std::uint32_t b, std::uint32_t c, std::uint32_t d)
     : CLMGeneric(kIdGameStatus) {
-    S3RE_ORIGINAL_VTABLE(this, kCLMGameStatus);
     AppendDword(this, a);
     AppendDword(this, b);
     AppendDword(this, c);

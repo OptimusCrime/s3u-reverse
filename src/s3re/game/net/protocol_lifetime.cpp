@@ -231,7 +231,6 @@ void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::Socke
 s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_Construct(PlayerProtocol* p, void* edx, lobby::CLMMessageHandler* connection,
                                                          s3re::game::lobby::SocketAddress* localAddress, s3re::game::lobby::SocketAddress* key,
                                                          std::uint32_t arg250) {
-    static_cast<void>(edx);
     msvc6::ConstructKeepingVtableWordOnThrow(p, [&] { ::new (p) PlayerProtocol(connection, localAddress, key, arg250); });
     return p;
 }
@@ -258,7 +257,6 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
       unk24c(0),
       stamp250(arg250),
       timer(StampTwice()) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);  // the original stores it after the containers
     connection = connection_;
     unk274 = 0;
     state = 0;
@@ -286,12 +284,10 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(lobby::CLMMessageHandler* connect
 // Purpose: destroys a lobby player's protocol state (its queues and
 // lists).
 void Lobby_CPlayerProtocol_Destroy(PlayerProtocol* p, void* edx) {
-    static_cast<void>(edx);
     p->PlayerProtocol::~PlayerProtocol();
 }
 
 lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);
     watcom::LobbyMessageVector_BareResize(sendQueue.Plain(), nullptr, 0);
     sendQueue.length = 0;
     sentBlocks.Clear();
@@ -306,7 +302,6 @@ lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
 // protocol state on first use.
 void Lobby_CPlayerIndex_Open(PlayerIndex* entry, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                  std::uint32_t c) {
-    static_cast<void>(edx);
     EnsureProtocol(entry, a, b, c, kOpenCheckLine);
     entry->protocol
         ->Open();
@@ -316,7 +311,6 @@ void Lobby_CPlayerIndex_Open(PlayerIndex* entry, void* edx, lobby::CLMMessageHan
 // creating the player's protocol state on first use.
 void Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
-    static_cast<void>(edx);
     EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
     entry->protocol
         ->Answer(accept, value);
@@ -325,7 +319,6 @@ void Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, lobby::CLMMessageH
 lobby_protocol::LobbyProtocol::LobbyProtocol(lobby::CLMMessageHandler* handler, lobby::SocketAddress* local,
                                              std::uint32_t c)
     : players(kListCapacity, kListGrow), listener(handler), localAddress(local), unk44(c) {
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyProtocol);
     players.exceptions = kIndexMark;
     // Each table with the total that follows it.
     std::uint32_t* const bytes = bytesById;
@@ -344,7 +337,6 @@ s3re::game::lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(LobbyP
 }
 
 lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCLobbyProtocol);
     // WCValOrderedVector<CPlayerIndex>::clear, inlined.
     for (std::int32_t i = 0; i < players.filled; ++i) {
         players.data[i].~PlayerIndex();
@@ -364,7 +356,6 @@ void Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p, void* /*edx*/) {
 // Purpose: the size of a lobby message block's data, checked to fit the
 // 16-bit size field of the protocol.
 std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx) {
-    static_cast<void>(edx);
     if (self->block->Size() > kMaxBlockSize) {
         protocol::CheckFailed(texts::kDataLengthAtMostUshrtMax, kBlockSizeCheckLine);
     }
@@ -375,7 +366,6 @@ std::uint32_t Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, vo
 // checking that the player is known.
 void Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                                   std::uint32_t timeout) {
-    static_cast<void>(edx);
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
@@ -387,7 +377,6 @@ void Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* sel
 // protocol state (probably the acknowledgements it carries).
 void Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
                                                                     s3re::game::framework::CLMGeneric* message) {
-    static_cast<void>(edx);
     lobby_protocol::IdVector local(kListCapacity, kListGrow);
     msvc6::ObjectBytes<lobby_protocol::IdVector> temporary;
     const watcom::VectorBase* const result = message->ReadDwordList(temporary->Plain());
@@ -414,7 +403,6 @@ void Lobby_CLobbyProtocol_AcknowledgeMessageIds(lobby_protocol::LobbyProtocol* s
 // Purpose: asserts that a lobby player's connection is idle (throws the
 // lobby's sync error otherwise).
 void Lobby_CPlayerProtocol_CheckIdle(lobby_protocol::PlayerProtocol* self, void* edx) {
-    static_cast<void>(edx);
     const std::uint32_t idle = self->IsIdle_606550();
     if ((idle & 0xFF) == 0) {
         protocol::CheckFailedThrowing(&Lobby_ThrowSyncError, texts::kFalse, kIdleCheckLine);

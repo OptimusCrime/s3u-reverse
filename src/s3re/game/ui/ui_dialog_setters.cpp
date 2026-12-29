@@ -190,11 +190,10 @@ std::uint32_t CListBox_GetSelection(ui::CListBox* self, void*) {
 
 // Purpose: The selected item of a dropdown (-1: none): its list's. The
 // adjustor thunk 0x422110 (add ecx,1C8h; jmp CListBox::GetSelection) under
-// this type (S3RE_FOLDED, game/call.h).
+// this type.
 std::uint32_t CDropdown_GetSelection(CDropdown* self, void*) {
     return CListBox_GetSelection(&self->list, nullptr);
 }
-S3RE_FOLDED(0x00422110, msvc6::AdjustorThunk_422110, CDropdown_GetSelection);
 
 // Purpose: How many lines of a list view fit into its client area.
 std::uint32_t CListView_GetFullyVisibleLineCount(ui::CListView* self, void*) {
@@ -436,7 +435,6 @@ std::uint32_t CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
     return self->Element()->Invalidate();
 }
-S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
 
 // Purpose: Resizes a list view's column vector.
 std::uint32_t WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size) {

@@ -447,7 +447,6 @@ void Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void*
 }
 
 framework::CRegistryKey::~CRegistryKey() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCRegistryKey);
     Close();
 }
 
@@ -460,7 +459,6 @@ s3re::game::framework::CRegistryKey* Win32_CRegistryKey_Copy(framework::CRegistr
 }
 
 framework::CRegistryKey::CRegistryKey(const CRegistryKey& other) : key(nullptr) {
-    S3RE_ORIGINAL_VTABLE(this, kCRegistryKey);
     Reopen(this, &other);
 }
 
@@ -580,7 +578,6 @@ void Win32_CRegistryValueInfo_Destroy(framework::CRegistryValueInfo* info, void*
 }
 
 framework::CRegistryValueInfo::~CRegistryValueInfo() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCRegistryValueInfo);
     framework::EraseAndFree(&name);
 }
 

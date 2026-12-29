@@ -170,7 +170,6 @@ framework::CDirectSound* DirectX_CDirectSound_Construct(s3re::game::framework::C
 }
 
 framework::CDirectSound::CDirectSound() : sound(nullptr) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectSound);
     g_directSound = this;
 }
 
@@ -201,7 +200,6 @@ void DirectX_CDirectSound_Destroy(s3re::game::framework::CDirectSound* self, voi
 }
 
 framework::CDirectSound::~CDirectSound() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectSound);
     if (sound != nullptr) {
         Disconnect();
     }
@@ -275,7 +273,6 @@ std::uint32_t DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self, voi
     self->play = nullptr;
     return references;
 }
-S3RE_FOLDED(0x005c2030, DirectX_CDirectSoundBuffer_Release, DirectX_CDirectPlay_DPDisconnect);
 
 S3RE_HOOK(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy,decltype(&DirectX_CDirectSoundBuffer_Destroy), Original_DirectX_CDirectSoundBuffer_Destroy,
           DirectX_CDirectSoundBuffer_Destroy);
@@ -286,7 +283,6 @@ void DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffe
 }
 
 framework::CDirectSoundBuffer::~CDirectSoundBuffer() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectSoundBuffer);
     if (buffer != nullptr) {
         CDirectSoundBuffer::Release();
     }
@@ -328,7 +324,6 @@ framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_CopyConstruct(s3re::ga
 
 framework::CDirectSoundBuffer::CDirectSoundBuffer(const CDirectSoundBuffer& other)
     : buffer(other.buffer), createFlags(other.createFlags) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectSoundBuffer);
     if (buffer != nullptr) {
         buffer->AddRef();
     }
@@ -446,7 +441,6 @@ framework::CPrimaryBuffer* DirectX_CPrimaryBuffer_Construct(s3re::game::framewor
 }
 
 framework::CPrimaryBuffer::CPrimaryBuffer() {
-    S3RE_ORIGINAL_VTABLE(this, kCPrimaryBuffer);
 }
 
 S3RE_HOOK(0x005c21c0, DirectX_CPrimaryBuffer_Create, decltype(&DirectX_CPrimaryBuffer_Create), Original_DirectX_CPrimaryBuffer_Create,
@@ -467,11 +461,9 @@ framework::CSecondaryBuffer* DirectX_CSecondaryBuffer_Construct(s3re::game::fram
 }
 
 framework::CSecondaryBuffer::CSecondaryBuffer() {
-    S3RE_ORIGINAL_VTABLE(this, kCSecondaryBuffer);
 }
 
 framework::CSecondaryBuffer::CSecondaryBuffer(const CSecondaryBuffer& other) : CDirectSoundBuffer(other) {
-    S3RE_ORIGINAL_VTABLE(this, kCSecondaryBuffer);
 }
 
 S3RE_HOOK(0x005c2220, DirectX_CSecondaryBuffer_Create, decltype(&DirectX_CSecondaryBuffer_Create),
@@ -494,13 +486,11 @@ framework::CSoundEffectBuffer* DirectX_CSoundEffectBuffer_Construct(s3re::game::
 }
 
 framework::CSoundEffectBuffer::CSoundEffectBuffer(CSoundEffect* owner) : effect(owner) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundEffectBuffer);
 }
 
 // (The compiler's in the original, inlined where a duplicate is copied.)
 framework::CSoundEffectBuffer::CSoundEffectBuffer(const CSoundEffectBuffer& other)
     : CSecondaryBuffer(other), effect(other.effect) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundEffectBuffer);
 }
 
 }  // namespace s3re::game

@@ -283,7 +283,6 @@ using TextThisFn = decltype(&CTextSurface_Construct);
 S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_Construct, CTextSurface_Construct);
 
 CTextSurface::CTextSurface() {
-    S3RE_ORIGINAL_VTABLE(this, kCTextSurface);
     ::new (fonts.get()) FontDict(kFontsProbability, kFontsLevels);
     bitmap = nullptr;
     bits = nullptr;
@@ -300,7 +299,6 @@ s3re::game::CTextSurface* CTextSurface_Construct(s3re::game::CTextSurface* self,
 S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Original_CTextSurface_Destroy, CTextSurface_Destroy);
 
 CTextSurface::~CTextSurface() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCTextSurface);
     if (bitmap != nullptr) {
         DestroyBitmapAndFonts();
     }

@@ -30,7 +30,6 @@ S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Orig
           CGameData_DeletingDestroy);
 
 CGameData::~CGameData() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameData);
 }
 
 // Purpose: Destructor of the world object (when a game ends).

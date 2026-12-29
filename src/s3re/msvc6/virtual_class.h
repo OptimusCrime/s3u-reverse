@@ -1,30 +1,13 @@
 #pragma once
 
-// Real C++ virtual classes (standalone stage 4, docs/virtual_classes_plan.md):
-// the class declares its virtual functions in the original's slot order and
-// has a real constructor and destructor; the compiler makes the vtable.
+// The game's virtual classes are real C++ classes: each declares its virtual functions in the original's slot order
+// and has a real constructor and destructor.
 //
-// - The hooked constructor (X_Construct(self)) is `return ::new (self) X();`
-//   (the `::` because the class's own operator new hides placement new);
-//   the hooked destructor (X_Destroy) is `self->X::~X()` and the hooked
-//   deleting destructor calls it, then the game's operator delete for bit 0
-//   of the flags, as the original. Qualified calls, never virtual ones: in
-//   the injected build a virtual call reaches the original's slot, which is
-//   hooked back to the same function.
-// - S3RE_GAME_HEAP_OPERATORS inside the class: `new X` / `delete x` and the
-//   compiler's deleting destructor (vtable slot 0) use the game's operator
-//   new/delete (0x61efb9/0x61e4ef), as the original.
-// - S3RE_ORIGINAL_VTABLE(this, kX) first in every constructor and
-//   destructor: in the injected build the object then holds S3.EXE's vtable
-//   (game/vtables.h), whose slots are the original addresses (hooked to our
-//   functions), whose RTTI the original's dynamic_cast reads and which the
-//   tests and emulator specs compare. The compiler drops its own vptr store
-//   then. In the direct build it is nothing: the object holds the
-//   compiler's vtable. Machinery of the injected build like S3RE_CALL, not
-//   counted by tools/idiomatic.py.
-// - Destructors are noexcept(false): the original (MSVC 6) lets an
-//   exception through a destructor; a noexcept one would get a terminate
-//   frame (an SEH registration at fs:0) the original doesn't have.
+// - X_Construct(self) is `return ::new (self) X();` (the `::` because the class's own operator new hides placement
+//   new); X_Destroy is `self->X::~X()`, and the deleting destructor calls it, then the game's operator delete for
+//   bit 0 of the flags, as the original.
+// - S3RE_GAME_HEAP_OPERATORS inside the class: `new X` / `delete x` use the game's operator new/delete.
+// - Destructors are noexcept(false): the original (MSVC 6) lets an exception through a destructor.
 
 #include "common/word_size.h"
 #include "msvc6/catch_match.h"
@@ -96,24 +79,6 @@ void ConstructKeepingVtableWordOnThrow(void* memory, Construct construct) {
     construct();
 }
 
-// The same for a constructor whose original stores the vtable in the middle
-// of its body and calls something that can throw after that too. The body has
-// S3RE_ORIGINAL_VTABLE at the original's place, not first; a throw before it
-// finds another word than `original` there (the compiler's vptr, or the old
-// word) and puts the old one back, a throw after it leaves the original's.
-// Used through S3RE_CONSTRUCT_UNTIL_VTABLE_STORED.
-template <typename Construct>
-void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original, Construct construct) {
-    const std::uint32_t word = VtableWord(memory);
-    S3RE_TRY {
-        construct();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING && VtableWord(memory) != original) {
-            StoreVtableWord(memory, word);
-        }
-    } S3RE_END;
-}
-
 // Runs `body` in a destructor. MSVC 6's frames destroy the bases for every
 // exception that unwinds through them, a Windows one (an access violation)
 // included; our compiler's (/EHsc) only for C++ exceptions. So when anything
@@ -124,13 +89,6 @@ void DestroyingBaseOnFault(Body body, [[maybe_unused]] DestroyBase destroyBase) 
     body();
 }
 
-// The vtable of a class template's instance in S3.EXE: each instance has its
-// own, so its constructor stores S3RE_ORIGINAL_INSTANCE_VTABLE(this), found
-// through S3RE_INSTANCE_VTABLE(constant, Class<...>) (in this namespace; an
-// instance without one doesn't compile in the injected build).
-template <typename Instance>
-struct InstanceVtable;
-
 }  // namespace s3re::msvc6
 
 #define S3RE_GAME_HEAP_OPERATORS                                                              \
@@ -139,7 +97,3 @@ struct InstanceVtable;
     }                                                                                         \
     static void operator delete(void* block) noexcept { ::s3re::msvc6::GameOperatorDelete(block); }
 
-#define S3RE_ORIGINAL_VTABLE(object, constant) static_cast<void>(object)
-#define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct) static_cast<void>(construct)
-#define S3RE_INSTANCE_VTABLE(constant, ...) static_assert(true)
-#define S3RE_ORIGINAL_INSTANCE_VTABLE(object) static_cast<void>(object)

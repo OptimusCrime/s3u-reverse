@@ -174,7 +174,7 @@ std::uint32_t PreviousDirection(std::uint32_t direction);                       
 std::uint32_t CGameData_CountAreaSettlersOfType(CGameData* world, void*, std::uint32_t area,
                                                 std::uint32_t type);  // world/counting.cpp
 // NoOp_ret4 (game/ai/ai_constant_slots.cpp) is a naked function: called
-// through a typed alias (S3RE_FOLDED, game/call.h).
+// through a typed alias.
 void NoOp_ret4();
 
 }  // namespace s3re::game

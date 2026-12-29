@@ -204,10 +204,6 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
       race_functor(this, &CGameLaunchDialog_OnRaceButton),
       hover_on_functor(this, &CGameLaunchDialog_OnHoverOn),
       hover_off_functor(this, &CGameLaunchDialog_OnHoverOff) {
-    S3RE_PART_FUNCTION(CGameLaunchDialog_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameLaunchDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCGameLaunchDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGameLaunchDialog_element);
     player_list.Element()->SetFlag1F(1);
     AddColumns(this);
     SetUpButtons(this);
@@ -241,7 +237,7 @@ CGameLaunchDialog* CGameLaunchDialog_Construct(CGameLaunchDialog* dialog, void*,
                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                std::uint32_t inLobby, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameLaunchDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, inLobby,
+        return CGameLaunchDialog_ConstructPart(dialog, graphicsData, drawThread, sharedData, inLobby,
                                                mostDerived);
     });
 }

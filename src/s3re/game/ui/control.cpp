@@ -52,7 +52,6 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 // Builds a control: no tooltip yet, enabled, the movement clock started,
 // placed at `place`. The mouse fields stay as they were.
 ui::CControl::CControl(PixelRect place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCControl), &place) {
-    S3RE_PART_FUNCTION(CControl_ConstructPart, 28);
     timer_functor = nullptr;
     disabled = 0;
     tooltip_text.allocator = 0;  // (see CControl_Construct)
@@ -62,17 +61,12 @@ ui::CControl::CControl(PixelRect place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(t
     tooltip = nullptr;
     Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();
-    S3RE_ORIGINAL_VTABLE(this, kCControl);
-    S3RE_ORIGINAL_VTABLE(Element(), kCControl_element);
     framework::UndoOnUnwind([&] { SetRect(&place); },
                             [&] { msvc6::String_Destroy(&tooltip_text, nullptr); });  // state 1
 }
 
 // Closes the tooltip and frees its text.
 ui::CControl::~CControl() noexcept(false) {
-    S3RE_PART_FUNCTION(CControl_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCControl);
-    S3RE_ORIGINAL_VTABLE(Element(), kCControl_element);
     if (tooltip != nullptr) {
         delete tooltip;  // its scalar deleting destructor
     }
@@ -88,7 +82,7 @@ s3re::game::ui::CControl* CControl_Construct(ui::CControl* control, void*, Pixel
     // The text's allocator byte (an empty class, never read): the original's
     // compiler let it share the stack slot of the "most derived" argument.
     const auto storeAllocator = [&] { control->tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived); };
-    framework::UndoOnUnwind([&] { CControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived); }, storeAllocator);
+    framework::UndoOnUnwind([&] { CControl_ConstructPart(control, rect, mostDerived); }, storeAllocator);
     storeAllocator();
     return control;
 }

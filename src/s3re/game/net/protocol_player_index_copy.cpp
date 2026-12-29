@@ -80,7 +80,6 @@ constexpr std::int32_t kLineAssignProtocol = 1620;
 void Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
     self->value->Destroy();
 }
-S3RE_FOLDED(0x0060b2d0, Lobby_DestroyMessageBlockAt4, Lobby_MessageBlockPair_Destroy);
 
 namespace {
 
@@ -124,7 +123,6 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
       closeRequested(other.closeRequested),
       blocks(other.blocks),
       record258(other.record258) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);  // the original stores it last
     // The plain fields from pendingBlocks to sentBytes.
     constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, unk29c) - offsetof(PlayerProtocol, pendingBlocks);
     std::memcpy(&pendingBlocks, &other.pendingBlocks, kPlainBytes);
@@ -142,7 +140,6 @@ lobby_protocol::PlayerIndex* Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex
 }
 
 lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayerIndex);
     key = other.key;
     protocol = nullptr;
     if (other.protocol == nullptr) {

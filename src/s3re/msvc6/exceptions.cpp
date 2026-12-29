@@ -77,12 +77,10 @@ struct TemporaryText {
 // The classes' members.
 
 LogicError::LogicError(const LogicError& source) : Exception(source) {
-    S3RE_ORIGINAL_VTABLE(this, kStdLogicError);
     CopyMessage(&message, &source.message);
 }
 
 LogicError::~LogicError() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kStdLogicError);
     if (message.ptr != nullptr) {
         detail::Release(message.ptr);
     }
@@ -102,11 +100,9 @@ void LogicError::Doraise() const {
 }
 
 OutOfRange::OutOfRange(const String& text) : LogicError(text) {
-    S3RE_ORIGINAL_VTABLE(this, kStdOutOfRange);
 }
 
 OutOfRange::OutOfRange(const OutOfRange& source) : LogicError(source) {
-    S3RE_ORIGINAL_VTABLE(this, kStdOutOfRange);
 }
 
 // (logic_error's destructor 0x5597e0 in the original.)

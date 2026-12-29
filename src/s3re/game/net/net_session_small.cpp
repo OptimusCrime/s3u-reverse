@@ -191,8 +191,6 @@ void CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) 
 
 net::BounceThread::~BounceThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetBounceThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetBounceThread_sub4);
     if (event_file != nullptr) {
         // Its first virtual function: the deleting destructor.
         framework::DestructorOf(event_file).DeletingDestructor(1);

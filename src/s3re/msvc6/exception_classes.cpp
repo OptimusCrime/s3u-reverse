@@ -72,13 +72,11 @@ void CopyTextTo(char** to, const char* const& text) {
 // msvc6/host_crt_eh.cpp; bad_typeid's constructor: msvc6/crt_rtti.cpp).
 
 Exception::Exception(const char* const& text) {
-    S3RE_ORIGINAL_VTABLE(this, kCrtException);
     CopyTextTo(&what, text);
     owned = 1;
 }
 
 Exception::Exception(const Exception& source) {
-    S3RE_ORIGINAL_VTABLE(this, kCrtException);
     owned = source.owned;
     if (source.owned != 0) {
         CopyTextTo(&what, source.what);
@@ -88,21 +86,18 @@ Exception::Exception(const Exception& source) {
 }
 
 Exception::~Exception() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCrtException);
     if (owned != 0) {
         GameOperatorDelete(what);
     }
 }
 
 LogicError::LogicError(const String& text) : Exception(game::texts::kEmpty.c_str()) {
-    S3RE_ORIGINAL_VTABLE(this, kStdLogicError);
     message.allocator = text.allocator;
     String_Tidy(&message, nullptr, 0);
     String_AssignSubstr(&message, nullptr, &text, 0, detail::Npos());
 }
 
 LengthError::LengthError(const LengthError& source) : LogicError(source) {
-    S3RE_ORIGINAL_VTABLE(this, kStdLengthError);
 }
 
 // (The original's destructors below set no vtable of their own.)
@@ -119,11 +114,9 @@ void LengthError::Doraise() const {
 }
 
 NonRttiObject::NonRttiObject(const char* text) : BadTypeid(text) {
-    S3RE_ORIGINAL_VTABLE(this, kNonRttiObject);
 }
 
 BadCast::BadCast(const char* const& text) : Exception(text) {
-    S3RE_ORIGINAL_VTABLE(this, kBadCast);
 }
 
 Exception* Exception_FromText(Exception* self, void* edx, const char* const* what);

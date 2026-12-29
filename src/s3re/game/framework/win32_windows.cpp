@@ -345,14 +345,14 @@ void Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void
     self->CWindowBase::~CWindowBase();
 }
 
-framework::CWindowBase::~CWindowBase() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kCWindowBase); }
+framework::CWindowBase::~CWindowBase() noexcept(false) {}
 
 // Purpose: destructor of a framework window.
 void Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* /*edx*/) {
     self->CWindow::~CWindow();
 }
 
-framework::CWindow::~CWindow() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kCWindow); }
+framework::CWindow::~CWindow() noexcept(false) {}
 
 // Purpose: destructor of the game's window (forgets the main window).
 void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* /*edx*/) {
@@ -360,7 +360,6 @@ void DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* 
 }
 
 framework::CGameMainWindow::~CGameMainWindow() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGameMainWindow);
     g_gameMainWindow = nullptr;
 }
 

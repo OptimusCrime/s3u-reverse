@@ -82,12 +82,10 @@ std::uint32_t VectorDestructor_473290(s3re::watcom::KeyValue<s3re::watcom::Vecto
 // base, whose vtable they leave).
 VectorBase* VectorConstructor_472700(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<UnsignedLong>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_ulong);
     return self;
 }
 VectorBase* VectorConstructor_4727a0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<void*>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_voidp);
     return self;
 }
 VectorBase* VectorConstructor_4728a0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
@@ -95,7 +93,6 @@ VectorBase* VectorConstructor_4728a0(VectorBase* self, void*, std::uint32_t capa
 }
 VectorBase* VectorConstructor_472920(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<UnsignedLong>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_ulong);
     return self;
 }
 

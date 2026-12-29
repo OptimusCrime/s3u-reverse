@@ -181,31 +181,24 @@ std::uint32_t CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self, v
 // The agents' constructors, inlined in the factory AI::CreateAgent 0x56f6d0:
 // the vtable (over the base class's), then the agent's Init.
 ExpandEmpireAgent::ExpandEmpireAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kGlobalExpandEmpireAgent);
     GLOBAL_EXPAND_EMPIRE_AGENT_Init(this, nullptr);
 }
 ComputerPlayerAgent::ComputerPlayerAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kComputerPlayerAgent);
     COMPUTER_PLAYER_AGENT_Init(this, nullptr);
 }
 MapWorkerAgent::MapWorkerAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kMapWorkerAgent);
     T_MAP_WORKER_AGENT_Init(this, nullptr);
 }
 AttackAgent::AttackAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kAttackAgent);
     T_ATTACK_AGENT_Init(this, nullptr);
 }
 EconomyAgent::EconomyAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kEconomyAgent);
     T_ECONOMY_AGENT_Init(this, nullptr);
 }
 SafetyAgent::SafetyAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kSafetyAgent);
     T_SAFETY_AGENT_Init(this, nullptr);
 }
 CentrumCheckAgent::CentrumCheckAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kCentrumCheckAgent);
     CCentrumCheckAgent_Init(this, nullptr);
 }
 

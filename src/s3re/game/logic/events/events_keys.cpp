@@ -58,7 +58,6 @@ namespace s3re::game {
 void GameConfig_SetScreenLayout(GameConfig* self, void*, std::uint32_t layout) {
     self->screen_layout = layout;
 }
-S3RE_FOLDED(0x0049ded0, CEventFile_SetHeaderValue, GameConfig_SetScreenLayout);
 
 // Our replacements called here.
 void CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp

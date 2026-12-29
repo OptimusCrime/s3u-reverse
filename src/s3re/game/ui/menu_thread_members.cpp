@@ -707,7 +707,6 @@ CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGr
     mouse_surface = nullptr;
     sound = menuSound;
     cursor = 0;
-    S3RE_ORIGINAL_VTABLE(this, kMenusCDrawer);
     if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
         width = kMenuWidthFixed;
         height = kMenuHeightFixed;

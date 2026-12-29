@@ -340,7 +340,6 @@ bool ApplicationActive() {
 void EffectBufferPair_Destroy(EffectBufferDict::Pair* self, void* /*edx*/) {
     self->value->Destroy();
 }
-S3RE_FOLDED(0x005c3730, SoundEffectList_DestroyBufferAt4, EffectBufferPair_Destroy);
 
 framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* edx);
 void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, void* edx);
@@ -374,7 +373,6 @@ framework::CSoundEffect* DirectX_CSoundEffect_Construct(s3re::game::framework::C
 
 framework::CSoundEffect::CSoundEffect()
     : duplicates(kDictProbability, kDictLevels), master(this), bytes(0), lastPurge(0) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundEffect);
 }
 
 S3RE_HOOK(0x005c2b00, DirectX_CSoundEffect_Destroy, decltype(&DirectX_CSoundEffect_Destroy), Original_DirectX_CSoundEffect_Destroy,
@@ -386,7 +384,6 @@ void DirectX_CSoundEffect_Destroy(s3re::game::framework::CSoundEffect* self, voi
 }
 
 framework::CSoundEffect::~CSoundEffect() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCSoundEffect);
     CSoundEffect::Unload();
 }
 

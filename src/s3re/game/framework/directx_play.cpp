@@ -199,7 +199,6 @@ S3RE_HOOK(0x005c0700, DirectX_CDirectPlay_Construct, decltype(&DirectX_CDirectPl
           DirectX_CDirectPlay_Construct);
 
 framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectPlay);
 }
 
 // Purpose: constructor of the DirectPlay object (nothing created yet; the
@@ -213,7 +212,6 @@ S3RE_HOOK(0x005c0740, DirectX_CDirectPlay_Destroy,decltype(&DirectX_CDirectPlay_
           DirectX_CDirectPlay_Destroy);
 
 framework::CDirectPlay::~CDirectPlay() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCDirectPlay);
     if (play != nullptr) {
         DPDisconnect();
     }
@@ -432,7 +430,6 @@ S3RE_HOOK(0x005c0b50, DirectX_CPlayer_ConstructDefault, decltype(&DirectX_CPlaye
           DirectX_CPlayer_ConstructDefault);
 
 framework::CPlayer::CPlayer() {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayer);
     // The original's allocator object shares the stack slot of the saved
     // ECX; the byte it copies is the top byte of `this`.
     const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
@@ -455,7 +452,6 @@ S3RE_HOOK(0x005c0bb0, DirectX_CPlayer_Construct, decltype(&DirectX_CPlayer_Const
           DirectX_CPlayer_Construct);
 
 framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayer);
     const auto allocator = static_cast<std::uint8_t>(playerId);  // the argument's slot, reused by the compiler
     id = playerId;
     directPlay = nullptr;
@@ -479,7 +475,6 @@ framework::CPlayer* DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* se
 S3RE_HOOK(0x005c0d20, DirectX_CPlayer_Destroy,decltype(&DirectX_CPlayer_Destroy), Original_DirectX_CPlayer_Destroy, DirectX_CPlayer_Destroy);
 
 framework::CPlayer::~CPlayer() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCPlayer);
     if (id != 0) {
         DirectX_CPlayer_Clear(this, nullptr);
     }

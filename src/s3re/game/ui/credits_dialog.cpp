@@ -60,10 +60,6 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
                       S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreditsDialog))),
       CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
       close_button(kScreen, 0) {
-    S3RE_PART_FUNCTION(CCreditsDialog_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
     credits::Credits_CreditsView_Init(&view, nullptr, Dialog_Surface());
     close_button.command_id = kCloseResult;
     SetDefaultButton(&close_button);
@@ -84,7 +80,7 @@ S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphics
 s3re::game::CCreditsDialog* CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreditsDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, mostDerived);
+        return CCreditsDialog_ConstructPart(dialog, graphics, mostDerived);
     });
 }
 

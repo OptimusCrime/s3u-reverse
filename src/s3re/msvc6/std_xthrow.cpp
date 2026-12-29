@@ -59,7 +59,6 @@ template <typename Error>
 }  // namespace
 
 LengthError::LengthError(const String& text) : LogicError(text) {
-    S3RE_ORIGINAL_VTABLE(this, kStdLengthError);
 }
 
 using ThrowerFn = void (*)();

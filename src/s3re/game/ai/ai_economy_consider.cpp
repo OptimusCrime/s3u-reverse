@@ -74,7 +74,6 @@ using B = BuildingType;
 
 // The types without a condition: the original calls the shared empty function.
 void NoCondition(EconomyAgent* /*agent*/, void* /*edx*/) {}
-S3RE_FOLDED(0x0059f200, NoOp, NoCondition);
 
 using ConditionFn = decltype(&T_ECONOMY_AGENT_ConsiderResidences);
 

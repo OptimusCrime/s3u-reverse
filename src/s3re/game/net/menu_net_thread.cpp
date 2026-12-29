@@ -171,8 +171,6 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     Now();  // (the original calls timeGetTime twice and keeps the second)
     poll_time = Now();
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kMenuCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
         block != nullptr ? Win32_CTimer_Construct(block, nullptr, 0) : nullptr;
@@ -191,8 +189,6 @@ void MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
 
 menus::CNetThread::~CNetThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kMenuCNetThread);
-    S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
     if (timer != nullptr) {
         delete timer;
     }
@@ -270,10 +266,9 @@ s3re::game::framework::CRunningSession* DirectX_CRunningSession_CopyConstruct(s3
 
 // The FTP thread's destructor (its members' and the messaged thread's).
 menus::CFTPThread::~CFTPThread() noexcept(false) {
-    S3RE_PART_FUNCTION(FTPThread_DestroyPart, 4);
 }
 
-// The destructor under its second name (S3RE_PART_FUNCTION): it gets the
+// The destructor under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.
 S3RE_DESTROY_PART(framework::CThread, FTPThread_DestroyPart);
 

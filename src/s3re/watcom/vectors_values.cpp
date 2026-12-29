@@ -76,42 +76,34 @@ std::uint32_t VectorDestructor_5de2d0(VectorBase* self, void*) {
 // bases, whose vtables they leave).
 VectorBase* VectorConstructor_437630(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<int>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_int);
     return self;
 }
 VectorBase* VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<unsigned int>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_uint);
     return self;
 }
 VectorBase* VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<unsigned int>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_uint);
     return self;
 }
 VectorBase* VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_String);
     return self;
 }
 VectorBase* VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<int>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_int);
     return self;
 }
 VectorBase* VectorConstructor_609f50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<unsigned int>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_uint);
     return self;
 }
 VectorBase* VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<msvc6::String>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_String);
     return self;
 }
 VectorBase* VectorConstructor_4993f0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValSortedVector<msvc6::String>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_String);
     return self;
 }
 VectorBase* VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {

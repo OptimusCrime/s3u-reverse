@@ -108,7 +108,7 @@ using ResolveFn = void (*)(lobby::SocketAddress*, void*);
 
 using ConstructFn = decltype(&Lobby_CSocketError_Construct);
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(lobby::CSocketError, Lobby_CSocketError_ConstructPart, const String* message, std::int32_t code,
                     std::uint32_t mostDerived);
@@ -132,13 +132,11 @@ S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, decltype(&Lobby_CSocketAddre
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
 lobby::CSocketError* Lobby_CSocketError_Construct(lobby::CSocketError* self, [[maybe_unused]] void* edx, const String* message, std::int32_t code, std::uint32_t mostDerived) {
-    return Lobby_CSocketError_ConstructPart(self, S3RE_PART_EDX(edx) message, code, mostDerived);
+    return Lobby_CSocketError_ConstructPart(self, message, code, mostDerived);
 }
 
 lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSocketError)), CRunTimeError(text), code(code_) {
-    S3RE_PART_FUNCTION(Lobby_CSocketError_ConstructPart, 20);
-    S3RE_ORIGINAL_VTABLE(this, kCSocketError);
     framework::DropDescription(this, &Lobby_CSocketError_Describe);
 }
 

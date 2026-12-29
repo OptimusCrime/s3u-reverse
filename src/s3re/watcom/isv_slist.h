@@ -29,7 +29,7 @@ struct SLink : SLinkBase {
 // WCIsvListBase (vtable 0x655fa4): the base of every singly linked list.
 // Slot 0 the destructor, slot 1 DestroyLink, both pure.
 struct IsvListBase : WCExcept {
-    IsvListBase() : last(nullptr), count(0) { S3RE_ORIGINAL_VTABLE(this, kWCIsvListBase); }
+    IsvListBase() : last(nullptr), count(0) {}
     ~IsvListBase() noexcept(false) override = 0;
     // Frees a link that was taken off the list (the library's WCListDelete).
     virtual std::uint32_t DestroyLink(SLink* link) = 0;
@@ -39,7 +39,7 @@ struct IsvListBase : WCExcept {
 };
 // (The destructor's own code is IsvSList::Destroy, which ~WCIsvSListBase
 // calls, watcom/value_slist.h.)
-inline IsvListBase::~IsvListBase() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCIsvListBase); }
+inline IsvListBase::~IsvListBase() noexcept(false) {}
 
 // The code every list template shares (the linker folded the instances), and
 // the link allocator of the value lists. Not a class of the original: a
@@ -72,7 +72,6 @@ struct IsvSListIter : WCIterExcept {
 
     explicit IsvSListIter(IsvSList* walked) : list(walked) {
         Reset();
-        S3RE_ORIGINAL_VTABLE(this, kWCListIterBase);
     }
     ~IsvSListIter() noexcept(false) override = 0;
 

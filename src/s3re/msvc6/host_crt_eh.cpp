@@ -129,7 +129,6 @@ std::mutex& TypeInfoLock() {
 }  // namespace
 
 TypeInfo::~TypeInfo() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kTypeInfo);
     std::lock_guard<std::mutex> lock(TypeInfoLock());
     if (undecoratedName != nullptr) {
         HostCrt_Free(undecoratedName);
@@ -137,15 +136,12 @@ TypeInfo::~TypeInfo() noexcept(false) {
 }
 
 NonRttiObject::NonRttiObject(const NonRttiObject& source) : BadTypeid(source) {
-    S3RE_ORIGINAL_VTABLE(this, kNonRttiObject);
 }
 
 BadTypeid::BadTypeid(const BadTypeid& source) : Exception(source) {
-    S3RE_ORIGINAL_VTABLE(this, kBadTypeid);
 }
 
 BadCast::BadCast(const BadCast& source) : Exception(source) {
-    S3RE_ORIGINAL_VTABLE(this, kBadCast);
 }
 
 const char* Exception::What() const {

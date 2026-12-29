@@ -139,7 +139,6 @@ std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self, void*);  // game/net/net_sm
 std::uint8_t GameSettings_AreSlotInfosRequested(const GameSettings* self, void*) {
     return self->slot_infos_requested;
 }
-S3RE_FOLDED(0x004653c0, Menu_FtpByte8C, GameSettings_AreSlotInfosRequested);
 
 // Random-map chunk 5 (the same layout as in game_settings.cpp).
 constexpr std::uint32_t kRandomMapChunkType = 5;

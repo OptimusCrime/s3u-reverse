@@ -455,27 +455,22 @@ std::uint32_t Net_IsLocalPlayerId(std::uint32_t id) {
 std::uint32_t CNetSession_IsNetPlayer(net::NetSession*, void*, std::uint32_t id) {
     return Net_IsLocalPlayerId(id);
 }
-S3RE_FOLDED(0x00470440, Net_IsLocalPlayerId, CNetSession_IsNetPlayer);
 
 // Purpose: The jump to GameSettings::IsHost (0x470e00) as the net thread
 // calls it, with the session in ECX.
 std::uint32_t CNetSession_IsTimeServer(net::NetSession*, void*) {
     return msvc6::StaticInit_7a7a18_470e00();
 }
-S3RE_FOLDED(0x00470e00, msvc6::StaticInit_7a7a18_470e00, CNetSession_IsTimeServer);
 
 // Purpose: NetPlayerOfId (0x471590) as the net thread calls it, with the
 // session in ECX.
 framework::CPlayer* CNetSession_PlayerOfId(net::NetSession*, void*, std::uint32_t id) { return NetPlayerOfId(id); }
-S3RE_FOLDED(0x00471590, NetPlayerOfId, CNetSession_PlayerOfId);
 
 // Purpose: The session's own player.
 framework::CLocalPlayer* CNetSession_LocalPlayer(net::NetSession* self, void*) { return self->local_player; }
-S3RE_FOLDED(0x00424580, CListView_GetLineCount, CNetSession_LocalPlayer);
 
 // Purpose: Marks our game as the session's host.
 void GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t) { self->is_host = 1; }
-S3RE_FOLDED(0x005b7160, SetMemberByte7CToOne, GameSettings_SetIsHost);
 
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
 std::uint32_t Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*) {

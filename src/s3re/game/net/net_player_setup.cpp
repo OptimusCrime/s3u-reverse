@@ -314,21 +314,19 @@ S3RE_HOOK(0x0049fbb0, DirkPlayer_NetPlayer, decltype(&DirkPlayer_NetPlayer), Ori
 S3RE_HOOK(0x0049f4c0, DirkPlayer_Byte60, decltype(&DirkPlayer_Byte60), Original_DirkPlayer_Byte60, DirkPlayer_Byte60);
 
 // Getters of other classes that the linker folded with DirkPlayer's offsets,
-// under DirkPlayer's type (S3RE_FOLDED, game/call.h; the methods
+// under DirkPlayer's type (the methods
 // DirkPlayer::IsLocal / GetRequestStamp of class_methods.py's SHARED_GETTERS):
 // Purpose: Whether the setup is this computer's player (+0x0c; the code of
 // CSoundData::IsEnabled 0x5ff4d0).
 std::uint8_t DirkPlayer_IsLocal(const DirkPlayer* self, void*) {
     return self->is_local;
 }
-S3RE_FOLDED(0x005ff4d0, CSoundData_IsEnabled, DirkPlayer_IsLocal);
 
 // Purpose: The stamp of the setup's pending request (+0x74, 0: none; the
 // code of GameSettings::StartGoods 0x412300).
 std::uint32_t DirkPlayer_GetRequestStamp(const DirkPlayer* self, void*) {
     return self->request74;
 }
-S3RE_FOLDED(0x00412300, GameSettings_StartGoods, DirkPlayer_GetRequestStamp);
 S3RE_HOOK(0x0049f4e0, DirkPlayer_Value58, decltype(&DirkPlayer_Value58), Original_DirkPlayer_Value58, DirkPlayer_Value58);
 S3RE_HOOK(0x0049f540, DirkPlayer_RequestedRace, decltype(&DirkPlayer_RequestedRace), Original_DirkPlayer_RequestedRace,
           DirkPlayer_RequestedRace);

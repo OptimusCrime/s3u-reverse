@@ -84,7 +84,6 @@ FromMostDerived StoreVbtableWord(Class* object, std::size_t vbptrOffset, std::ui
 // builds a whole object, which `new` does, and nothing destroys an own part
 // alone: OwnPartDestroyed ends the program, and is not in the linked one as
 // long as nothing used calls it (the linker leaves it out; see s3re.map).
-// (S3RE_PART_FUNCTION is an option of Microsoft's linker.)
 namespace s3re::msvc6 {
 
 [[noreturn]] void BuiltAsPartOfAnotherObject(const char* part);  // msvc6/virtual_base.cpp
@@ -121,8 +120,6 @@ struct PartDestruction {
 
 }  // namespace s3re::msvc6
 
-#define S3RE_PART_FUNCTION(name, argumentBytes) static_assert(true)
-#define S3RE_PART_EDX(edx)
 #define S3RE_CONSTRUCT_PART(Class, name, ...) \
     [[maybe_unused]] static constexpr ::s3re::msvc6::WholeConstruction<Class> name{#name}
 #define S3RE_DESTROY_PART(This, name) [[maybe_unused]] static constexpr ::s3re::msvc6::PartDestruction name{#name}

@@ -133,7 +133,6 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     text_surface = nullptr;
     flip_callback = nullptr;
     landscape_blit = nullptr;
-    S3RE_ORIGINAL_VTABLE(this, kCDrawer);
     graphics = NewConstructed(&CGraphicsData_Construct);
     if (graphics == nullptr) {
         Win32_ThrowOutOfMemory(texts::kGraphicsDataNotNull, texts::kDrawFile,
@@ -154,7 +153,6 @@ void CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
 }
 
 CDrawer::~CDrawer() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCDrawer);
     if (sound != nullptr) {
         framework::DestructorOf(sound).DeletingDestructor(1);
     }

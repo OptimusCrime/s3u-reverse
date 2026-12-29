@@ -117,7 +117,7 @@ s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::
 void Win32_CFileNotFound_Destroy(s3re::game::framework::CFileNotFound* self, void* edx);
 
 // The constructors under their second names, with the most-derived flag
-// (S3RE_PART_FUNCTION).
+//.
 extern "C" {
 S3RE_CONSTRUCT_PART(framework::CFileNotFound, Win32_CFileNotFound_ConstructPart, const char* name,
                     std::uint32_t mostDerived);
@@ -264,14 +264,13 @@ String* framework::CFileNotFound::Describe(String* result) {
 // Purpose: constructor of the exception thrown when a file can't be opened
 // (keeps the file name for the report).
 framework::CFileNotFound* Win32_CFileNotFound_Construct(framework::CFileNotFound* self, void* edx, const char* name, std::uint32_t mostDerived) {
-    Win32_CFileNotFound_ConstructPart(self, S3RE_PART_EDX(edx) name, mostDerived);
+    Win32_CFileNotFound_ConstructPart(self, name, mostDerived);
     self->name.allocator = static_cast<std::uint8_t>(mostDerived);
     return self;
 }
 
 framework::CFileNotFound::CFileNotFound(const char* fileName)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCFileNotFound)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()) {
-    S3RE_PART_FUNCTION(Win32_CFileNotFound_ConstructPart, 16);
     const std::uint8_t allocator = 0;  // (the hooked constructor's is its flag's low byte)
     framework::MakeEmpty(&name, allocator);
     if (fileName != nullptr) {
@@ -284,7 +283,6 @@ framework::CFileNotFound::CFileNotFound(const char* fileName)
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromName, nullptr, 1);
     }
-    S3RE_ORIGINAL_VTABLE(this, kCFileNotFound);
     framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }
 

@@ -54,17 +54,14 @@ std::uint32_t ElementVectorDestructor_609d10(VectorBase* self, void*) {
 // of the abstract bases, whose vtables they leave.
 VectorBase* VectorConstructor_609ff0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CLMMessageBlock>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CLMMessageBlock);
     return self;
 }
 VectorBase* VectorConstructor_609e50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CLMGeneric);
     return self;
 }
 VectorBase* VectorConstructor_60a070(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
     ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
-    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CLMGeneric);
     return self;
 }
 

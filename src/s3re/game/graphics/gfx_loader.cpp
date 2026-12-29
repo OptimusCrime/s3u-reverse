@@ -22,7 +22,7 @@
 //   string* file) ret 0Ch. Saves the current directory
 //   (GetCurrentDirectoryA, VERIFY line 309); then for each folder, while
 //   nothing is found: restores the saved directory (VERIFY "bResult" line
-//   317, inside `try { } catch (Win32::CHResult* e) { delete e; }`, so a
+//   317, inside `try {} catch (Win32::CHResult* e) { delete e; }`, so a
 //   failure is swallowed), takes the folder (the vector's index check
 //   0x428c80, which can grow an empty vector), and if SetCurrentDirectoryA
 //   succeeds and FindFirstFileA finds the file, the found folder is the
@@ -372,7 +372,6 @@ S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, decltype(&CGraphicsData_Construct
           CGraphicsData_Construct);
 
 gfx::CGraphicsData::CGraphicsData() {
-    S3RE_ORIGINAL_VTABLE(this, kCGraphicsData);
     name.allocator = 0;  // the original's is an uninitialized local (known difference)
     msvc6::detail::Clear(&name);
     languageCount = 0;
@@ -400,7 +399,6 @@ s3re::game::gfx::CGraphicsData* CGraphicsData_Construct(CGraphicsData* self, voi
 S3RE_HOOK(0x005f68b0, CGraphicsData_Destroy, GfxDestroyFn, Original_CGraphicsData_Destroy, CGraphicsData_Destroy);
 
 gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCGraphicsData);
     if (views[0] != nullptr) {
         Close();
     }

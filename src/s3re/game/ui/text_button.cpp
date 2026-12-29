@@ -51,9 +51,6 @@ ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label,
                              std::uint32_t gfxFile)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCTextButton)),
       CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    S3RE_PART_FUNCTION(CTextButton_ConstructPart, 28);
-    S3RE_ORIGINAL_VTABLE(this, kCTextButton);
-    S3RE_ORIGINAL_VTABLE(Element(), kCTextButton_element);
     EmptyString(text, kCompleteObjectAllocator);
     msvc6::String_AssignSubstr(&text, nullptr, label, 0, msvc6::detail::Npos());
     style = kTextButtonStyle;
@@ -62,9 +59,6 @@ ui::CTextButton::CTextButton(const PixelRect* place, const msvc6::String* label,
 ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCTextButton)),
       CImageButton(place, isToggle, gfxFile, 0, kTextButtonPressedFrame, kNoFrame) {
-    S3RE_PART_FUNCTION(CTextButton_ConstructTextIdPart, 28);
-    S3RE_ORIGINAL_VTABLE(this, kCTextButton);
-    S3RE_ORIGINAL_VTABLE(Element(), kCTextButton_element);
     EmptyString(text, kCompleteObjectAllocator);
     style = kTextButtonStyle;
     framework::UndoOnUnwind([&] { msvc6::String_AssignTextOrEmpty(&text, nullptr, TextById(Element(), textId)); },
@@ -72,9 +66,6 @@ ui::CTextButton::CTextButton(const PixelRect* place, std::uint32_t textId, std::
 }
 
 ui::CTextButton::~CTextButton() noexcept(false) {
-    S3RE_PART_FUNCTION(CTextButton_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCTextButton);
-    S3RE_ORIGINAL_VTABLE(Element(), kCTextButton_element);
     msvc6::String_Destroy(&text, nullptr);
 }
 
@@ -89,7 +80,7 @@ s3re::game::ui::CTextButton* CTextButton_Construct(ui::CTextButton* button, void
                                                 const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
                                                 std::uint32_t mostDerived) {
     return WithAllocatorByte(button, mostDerived, [&] {
-        CTextButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, text, toggle, file, mostDerived);
+        CTextButton_ConstructPart(button, rect, text, toggle, file, mostDerived);
     });
 }
 
@@ -98,7 +89,7 @@ s3re::game::ui::CTextButton* CTextButton_ConstructTextId(ui::CTextButton* button
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived) {
     return WithAllocatorByte(button, mostDerived, [&] {
-        CTextButton_ConstructTextIdPart(button, S3RE_PART_EDX(nullptr) rect, textId, toggle, file, mostDerived);
+        CTextButton_ConstructTextIdPart(button, rect, textId, toggle, file, mostDerived);
     });
 }
 

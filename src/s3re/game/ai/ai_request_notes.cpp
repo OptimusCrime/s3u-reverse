@@ -150,19 +150,15 @@ std::uint32_t T_DO_BUILD_HOUSE_AGENT_Init(ai::DoBuildHouseAgent* self, void* /*e
 // The agents' constructors, inlined in the factory AI::CreateAgent 0x56f6d0:
 // the vtable (over the base class's), then the agent's Init.
 LocalWareRequestAgent::LocalWareRequestAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kLocalWareRequestAgent);
     LOCAL_WARE_REQUEST_AGENT_Init(this, nullptr);
 }
 HouseGroundRequestAgent::HouseGroundRequestAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kHouseGroundRequestAgent);
     HOUSE_GROUND_REQUEST_AGENT_Init(this, nullptr);
 }
 HouseRequestAgent::HouseRequestAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kHouseRequestAgent);
     HOUSE_REQUEST_AGENT_Init(this, nullptr);
 }
 DoBuildHouseAgent::DoBuildHouseAgent() {
-    S3RE_ORIGINAL_VTABLE(this, kDoBuildHouseAgent);
     T_DO_BUILD_HOUSE_AGENT_Init(this, nullptr);
 }
 
@@ -243,8 +239,8 @@ void HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, void* /*edx*/,
 
 // ---------------------------------------------------------------- the note classes
 
-BlackBoardNote::BlackBoardNote() { S3RE_ORIGINAL_VTABLE(this, kBlackBoardNote); }
-BlackBoardNote::~BlackBoardNote() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kBlackBoardNote); }
+BlackBoardNote::BlackBoardNote() {}
+BlackBoardNote::~BlackBoardNote() noexcept(false) {}
 
 // The slots (the injected build calls the shared originals' replacements,
 // ai_small_helpers.cpp).
@@ -255,24 +251,19 @@ void BlackBoardNote::Unknown3(std::uint32_t /*value*/) {}
 // The requests' constructors: the vtable, then the class's Init. All but
 // T_DO_BUILD_HOUSE_NOTE's 0x5801c0 are inlined where the notes are made.
 LocalWareRequestNote::LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y) {
-    S3RE_ORIGINAL_VTABLE(this, kLocalWareRequestNote);
     LOCAL_WARE_REQUEST_NOTE_Init(this, nullptr, buildingType, x, y);
 }
 HouseRequestNote::HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    S3RE_ORIGINAL_VTABLE(this, kHouseRequestNote);
     HOUSE_REQUEST_NOTE_Init(this, nullptr, buildingType, x, y, value);
 }
 DoBuildHouseNote::DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value) {
-    S3RE_ORIGINAL_VTABLE(this, kDoBuildHouseNote);
     T_DO_BUILD_HOUSE_NOTE_Init(this, nullptr, buildingType, x, y, value);
 }
 HouseGroundRequestNote::HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y,
                                                std::uint32_t radius) {
     // The original stores the class's vtable after the member's constructor
     // (0x57880f..0x57882d of HOUSE_REQUEST_AGENT::TakeNote): until then it is the base's.
-    S3RE_ORIGINAL_VTABLE(this, kBlackBoardNote);
     spiral.Construct();
-    S3RE_ORIGINAL_VTABLE(this, kHouseGroundRequestNote);
     Init(buildingType, x, y, radius);
 }
 

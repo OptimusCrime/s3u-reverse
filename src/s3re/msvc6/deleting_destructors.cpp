@@ -318,13 +318,10 @@ void CAnimatedButton_Destroy(game::ui::ElementThis<game::ui::CAnimatedButton>* s
     game::CButton_Destroy(
         game::ui::ElementPlace<game::CButton>(game::ui::ObjectFromElement(self)), nullptr);
 }
-S3RE_FOLDED(0x0041b630, AdjustorThunk_41b630, CImageButton_Destroy);
-S3RE_FOLDED(0x0042a280, AdjustorThunk_42a280, CAnimatedButton_Destroy);
 
 // The skip lists' base: its destructor (watcom/list_iterators.cpp, shared
 // with every container's base WCExcept) only stores the vtable.
 void WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self, void*) { watcom::DestroyInPlace(self); }
-S3RE_FOLDED(0x00423a10, watcom::WCSkipNonTempBase_Destroy, WCSkipNonTempBase_Destroy);
 
 }  // namespace
 

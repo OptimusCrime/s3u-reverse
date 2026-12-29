@@ -100,8 +100,6 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
       lock(nullptr),
       peak(0) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCEventQueue);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
     buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
     ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
     event = NewObject(kEventBytes, &Win32_CEvent_Construct);
@@ -120,8 +118,6 @@ void CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
 
 MessageQueue::~MessageQueue() noexcept(false) {
     CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCEventQueue);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCEventQueue_handle);
     GameDebugLog(texts::kQueueMaxQueued, peak);
     if (lock != nullptr) {
         lock->Destroy();

@@ -74,8 +74,6 @@ NetThreadBase* CNetThreadBase_Construct(NetThreadBase* self, void*) {
 
 net::NetThreadBase::NetThreadBase() {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetThreadBase);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThreadBase_sub4);
 }
 
 // Purpose: Tears down the common part of the in-game network threads.
@@ -85,8 +83,6 @@ void CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
 
 net::NetThreadBase::~NetThreadBase() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
-    S3RE_ORIGINAL_VTABLE(this, kCNetThreadBase);
-    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThreadBase_sub4);
 }
 
 // Purpose: Destroys a network thread and frees it if asked to.

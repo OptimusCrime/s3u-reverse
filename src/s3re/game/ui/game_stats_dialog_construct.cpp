@@ -161,10 +161,6 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
       title(Place{Scaled(0, 6, 200, 14)}, &kNoCaption, kTitleFont),
       list(Place{Scaled(4, 21, 196, 145)}, kListFlags, LineHeight(Element())),
       close_button(Scaled(0, 0, 800, 600), 0) {
-    S3RE_PART_FUNCTION(CGameStatsDialog_ConstructPart, 16);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameStatsDialog_group);
-    S3RE_ORIGINAL_VTABLE(this, kCGameStatsDialog);
-    S3RE_ORIGINAL_VTABLE(Element(), kCGameStatsDialog_element);
     title.SetFormat(0x25);
     title.SetFontType(9);
     title.SetTextId(OutcomeText(g_gameOutcome));
@@ -194,7 +190,7 @@ S3RE_CONSTRUCT_PART(CGameStatsDialog, CGameStatsDialog_ConstructPart, gfx::CGrap
 CGameStatsDialog* CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                              std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameStatsDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, mostDerived);
+        return CGameStatsDialog_ConstructPart(dialog, graphicsData, mostDerived);
     });
 }
 

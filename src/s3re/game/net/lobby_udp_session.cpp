@@ -284,12 +284,10 @@ void* Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* /*
 }
 
 lobby::CUDPSession::CUDPSession() {
-    S3RE_ORIGINAL_VTABLE(this, kCWaitable);
     Lobby_CWinsockLoader_Construct(this, nullptr);
     local->Construct(0, 0);
     socket = kInvalidSocket;
     ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
-    S3RE_ORIGINAL_VTABLE(this, kCUDPSession);
     StartWinsock(this);
 }
 
@@ -300,7 +298,6 @@ void Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* /*edx
 }
 
 lobby::CUDPSession::~CUDPSession() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kCUDPSession);
     CloseAndCleanUp(this);
     for (std::uint32_t i = 0; i < senders.length; ++i) {
         SocketAddress* const sender = senders[i];

@@ -161,9 +161,8 @@ void Credits_ReportCaughtUnknown(const char* message, const char* file, std::uin
 }
 
 // Purpose: The exception's description, which this build compiled empty:
-// NoOp (0x59f200) under this type (S3RE_FOLDED, game/call.h).
+// NoOp (0x59f200) under this type.
 void Credits_DescribeException(const void* /*exception*/) {}
-S3RE_FOLDED(0x0059f200, NoOp, Credits_DescribeException);
 
 // Purpose: The credits code's report of one of its own exceptions it caught.
 void Credits_ReportCaughtException(void* exception, const char* message, const char* file,

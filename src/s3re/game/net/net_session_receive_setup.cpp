@@ -141,9 +141,8 @@ constexpr std::size_t kSetupFlags = 0x139;   // bit 0 savegame, 1 amazons, 2 goo
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 
 // Purpose: An empty member function of the session, folded into NoOp
-// (0x59f200; S3RE_FOLDED, game/call.h). Does nothing.
+// (0x59f200;. Does nothing.
 void NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
-S3RE_FOLDED(0x0059f200, NoOp, NetSession_EmptyHook);
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,

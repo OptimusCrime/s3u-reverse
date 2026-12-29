@@ -118,84 +118,69 @@ std::uint32_t DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, 
 S3RE_HOOK(0x00618250, Folded_GetMember4, decltype(&Folded_GetMember4), Original_Folded_GetMember4, Folded_GetMember4);
 
 // The same function (0x618250) as the handle getters of the classes whose
-// +4 is a handle or a pointer (S3RE_FOLDED, game/call.h; the methods
+// +4 is a handle or a pointer (the methods
 // GetHandle / GetData of class_methods.py's SHARED_GETTERS):
 // Purpose: A window's handle (CWindowBase +4).
 WindowHandle CWindowBase_GetHandle(const framework::CWindowBase* self, void*) {
     return self->window;
 }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, CWindowBase_GetHandle);
 
 // Purpose: The Windows handle of a handle object (a file, an event, a thread).
 framework::Win32Handle CWin32Handle_GetHandle(const framework::CWin32Handle* self, void*) {
     return self->handle;
 }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, CWin32Handle_GetHandle);
 
 // Purpose: The open registry key (null: none).
 RegistryKeyHandle CRegistryKey_GetHandle(const framework::CRegistryKey* self, void*) {
     return self->key;
 }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, CRegistryKey_GetHandle);
 
 // Purpose: The WinINet handle of an internet handle object.
 void* CInternetHandle_GetHandle(const framework::CInternetHandle* self, void*) {
     return self->handle;
 }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, CInternetHandle_GetHandle);
 
 // Purpose: The bytes of a memory block (the lobby's buffers).
 std::uint8_t* CMemoryBlock_GetData(const framework::CMemoryBlock* self, void*) {
     return self->data;
 }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, CMemoryBlock_GetData);
 
 // The lobby's records, whose +4 is an id, and a player setup:
 // Purpose: A lobby group's id.
 std::uint32_t LobbyGroup_GetId(const lobby::Group* self, void*) { return self->id; }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, LobbyGroup_GetId);
 
 // Purpose: A lobby player's id.
 std::uint32_t LobbyPlayer_GetId(const lobby::Player* self, void*) { return self->id; }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, LobbyPlayer_GetId);
 
 // Purpose: The value of a lobby status message (0: the request failed; the
 // reason of a disconnection).
 std::uint32_t StatusMessage_GetValue(const lobby::StatusMessage* self, void*) { return self->value; }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, StatusMessage_GetValue);
 
 // Purpose: A chat message's first number.
 std::uint32_t ChatMessage_GetMember4(const lobby::ChatMessage* self, void*) { return self->unk04; }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, ChatMessage_GetMember4);
 
 // Purpose: The second id of a player setup ("SLOT: Ids").
 std::uint32_t DirkPlayer_NetPlayerId(const DirkPlayer* self, void*) { return self->id04; }
-S3RE_FOLDED(0x00618250, Folded_GetMember4, DirkPlayer_NetPlayerId);
 
 // The other getters under the types of their other callers:
 // Purpose: How much the game's configuration wants to be told (0x4fec10).
 std::uint32_t GameConfig_NotificationLevel(const GameConfig* self, void*) {
     return self->notification_level;
 }
-S3RE_FOLDED(0x0049f510, GetMemberDword64, GameConfig_NotificationLevel);
 
 // Purpose: The bytes an FTP session has received.
 std::uint32_t CFTPSession_BytesReceived(const framework::CFTPSession* self, void*) {
     return self->bytesReceived;
 }
-S3RE_FOLDED(0x0049f4d0, GetMemberDword10, CFTPSession_BytesReceived);
 
 // Purpose: The number kept with a network request (when it was sent).
 std::uint32_t CRequestType_GetValue(const net::CRequestType* self, void*) { return self->value; }
-S3RE_FOLDED(0x0049f4d0, GetMemberDword10, CRequestType_GetValue);
 
 // Purpose: The screen layout of the game's configuration.
 std::uint32_t GameConfig_ScreenLayout(const GameConfig* self, void*) { return self->screen_layout; }
-S3RE_FOLDED(0x0049dec0, GetMemberDword70, GameConfig_ScreenLayout);
 
 // Purpose: The last step in the header of a recorded game's event file.
 std::uint32_t CEventFile_GetLastStep(const net::CEventFile* self, void*) { return self->header[1]; }
-S3RE_FOLDED(0x0049dec0, GetMemberDword70, CEventFile_GetLastStep);
 
 S3RE_HOOK(0x0049f4d0, GetMemberDword10, decltype(&GetMemberDword10), Original_GetMemberDword10, GetMemberDword10);
 S3RE_HOOK(0x0049f590, GetMemberDword14, decltype(&GetMemberDword14), Original_GetMemberDword14, GetMemberDword14);

@@ -81,13 +81,11 @@ using namespace ui;
 
 // Its items; then the scroll bar and the control, by their destructors.
 ui::CListBox::~CListBox() noexcept(false) {
-    S3RE_PART_FUNCTION(CListBox_DestroyPart, 4);
 }
 
 // The list box, the arrow button, the edit field, then the control, by their
 // destructors.
 CDropdown::~CDropdown() noexcept(false) {
-    S3RE_PART_FUNCTION(CDropdown_DestroyPart, 4);
 }
 
 S3RE_DESTROY_PART(ui::ElementThis<ui::CListBox>, CListBox_DestroyPart);
@@ -108,10 +106,6 @@ void CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
 // Its cells; then the header group, the scroll bar, the cell dictionary, the
 // line and column vectors and the control, by their destructors.
 ui::CListView::~CListView() noexcept(false) {
-    S3RE_PART_FUNCTION(CListView_DestroyPart, 4);
-    S3RE_ORIGINAL_VTABLE(this, kCListView);
-    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCListView_group);
-    S3RE_ORIGINAL_VTABLE(Element(), kCListView_element);
     Clear();
 }
 

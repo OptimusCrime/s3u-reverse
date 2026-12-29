@@ -280,8 +280,6 @@ void LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
 }
 
 lobby::LobbySession::~LobbySession() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(this), kCLobbySession);
-    S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(this), kCLobbySession_messageHandler);
     msvc6::DestroyingBaseOnFault([this] { DestroySessionMembers(this); },
                                  [this] { this->CUDPSession::~CUDPSession(); });
 }

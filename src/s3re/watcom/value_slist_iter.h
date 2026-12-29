@@ -53,25 +53,20 @@ template <>
 inline void StoreOriginalVtable(WCValListIterBase<game::framework::CWin32Waitable*>*) {}
 template <>
 inline void StoreOriginalVtable(WCPtrSListIter<game::framework::CWin32Waitable>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrSListIter_CWin32Waitable);
 }
 template <>
 inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CWin32Waitable>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CWin32Waitable);
 }
 
 // game::framework::CGameThread
 template <>
 inline void StoreOriginalVtable(WCValListIterBase<game::framework::CGameThread*>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCValListIterBase_CGameThreadP);
 }
 template <>
 inline void StoreOriginalVtable(WCPtrSListIter<game::framework::CGameThread>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrSListIter_CGameThread);
 }
 template <>
 inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CGameThread>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CGameThread);
 }
 
 // game::framework::CSurface
@@ -81,7 +76,6 @@ template <>
 inline void StoreOriginalVtable(WCPtrSListIter<game::framework::CSurface>*) {}
 template <>
 inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CSurface>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CSurface);
 }
 
 // game::framework::CPalette
@@ -91,7 +85,6 @@ template <>
 inline void StoreOriginalVtable(WCPtrSListIter<game::framework::CPalette>*) {}
 template <>
 inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CPalette>* self) {
-    S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CPalette);
 }
 
 static_assert(sizeof(void*) != 4 || sizeof(WCPtrConstSListIter<game::framework::CWin32Waitable>) == 0x14);
