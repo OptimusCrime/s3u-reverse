@@ -79,7 +79,6 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 // framework/game_config_lobby.cpp
 // framework/string_members.cpp
-void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String* x);
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/lobby_serial_prompt.cpp
@@ -161,7 +160,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     // stack slot.
     const bool newPlayer = sender == d->log_on_button.Element();
     if (newPlayer) {
-        auto* const dialog = NewDialog<CCreatePlayerDialog>(d->graphics, d->draw_thread, 1u);
+        auto* const dialog = NewDialog<CCreatePlayerDialog>(d->graphics, d->draw_thread);
         if (dialog == nullptr) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
         }
@@ -174,7 +173,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
     auto* const dialog = NewDialog<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
-                                                       msvc6::ByteOverLeftover(sender, newPlayer ? 1 : 0), remember, 1u);
+                                                       newPlayer ? 1u : 0u, remember);
     if (dialog == nullptr) {
         ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
     }

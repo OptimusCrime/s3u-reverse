@@ -377,7 +377,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
             CLogonDialog* dialog = nullptr;
             if (block != nullptr) {
                 dialog = block->Construct(graphics, this, shared, 0, static_cast<std::uint32_t>(online),
-                                          &frame.login, &frame.password, static_cast<std::uint32_t>(extra), 1);
+                                          &frame.login, &frame.password, static_cast<std::uint32_t>(extra));
             }
             state = 2;
             SetActualScreen(kStateLogon, dialog);
@@ -393,7 +393,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
                 state = 4;
                 CMainMenu* menu = nullptr;
                 if (block != nullptr) {
-                    menu = block->Construct(graphics, this, 1);
+                    menu = block->Construct(graphics, this);
                 }
                 state = 2;
                 SetActualScreen(kStateMainMenu, menu);

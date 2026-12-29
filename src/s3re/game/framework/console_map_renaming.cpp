@@ -34,6 +34,7 @@
 // from uninitialized frame bytes in the original; ours are 0 (all these
 // strings are freed before the function returns).
 
+#include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -82,8 +83,6 @@ constexpr const GameText* kMapNames[kNames] = {
     &texts::kMapRename36, &texts::kMapRename37,
 };
 
-void Destroy(String* s) { s->Destroy(); }
-
 // 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
 void BuildFolder(String* folder) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
@@ -120,10 +119,10 @@ int Rename(const String* folder, const String* from, const String* to) {
         S3RE_TRY {
             result = msvc6::HostCrt_Rename(msvc6::detail::CStr(&oldPath), newText);
         } S3RE_FINALLY {
-            Destroy(&oldPath);
+            oldPath.Destroy();
         } S3RE_END;
     } S3RE_FINALLY {
-        Destroy(&newPath);
+        newPath.Destroy();
     } S3RE_END;
     return result;
 }
@@ -163,7 +162,7 @@ void RenamePair(const String* folder, const String* from, const String* to) {
 // Purpose: At startup, renames the multiplayer maps of an installation
 // older than version 1.58 to their new file names (Map\Multi\), logging
 // each step; probably part of the patch.
-void CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/) {
+void CConsoleThread::RenameOldMultiplayerMaps() {
     String folder{};
     BuildFolder(&folder);
     String names[kNames] = {};
@@ -178,12 +177,12 @@ void CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/) {
     } S3RE_FINALLY {
         while (built > 0) {
             --built;
-            Destroy(&names[built]);
+            names[built].Destroy();
         }
-        Destroy(&folder);
+        folder.Destroy();
     } S3RE_END;
 }
 
-S3RE_FUNCTION(0x00406420, CConsoleThread_RenameOldMultiplayerMaps);
+S3RE_METHOD(0x00406420, CConsoleThread::RenameOldMultiplayerMaps);
 
 }  // namespace s3re::game

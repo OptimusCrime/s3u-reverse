@@ -79,8 +79,6 @@ namespace s3re::game {
 // ui/game_setup_type_options.cpp
 // ui/game_setup_update_controls.cpp
 // ui/screen_element.cpp
-std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
-                                const PixelRect* rectB);
 // ui/ui_group_children.cpp
 
 namespace {
@@ -96,10 +94,10 @@ constexpr std::uint32_t kCreditsTrackGroup61 = 10;
 
 constexpr std::uint32_t kResultBack = 1;  // the result the Cancel button posts
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 // The CMenuSharedData field OnWarp reads.
@@ -114,7 +112,7 @@ static_assert(sizeof(void*) != 4 || offsetof(MenuSharedDataFields, lobby_manager
 // Purpose: Starts the credits music when the credits screen opens (CD track
 // 12, or 10 with the configuration's graphics group 61 flag; probably the
 // edition's own credits track).
-std::uint32_t CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, ui::Message) {
+std::uint32_t CCreditsDialog::OnMessage20(ui::Message) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
             ? kCreditsTrack
@@ -125,13 +123,12 @@ std::uint32_t CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, ui::M
 
 // Purpose: Draws the credits screen and its scrolling text, and asks to be
 // drawn again.
-std::uint32_t CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* self, framework::CSurface* surface, const PixelRect* a,
+std::uint32_t CCreditsDialog::Draw(framework::CSurface* surface, const PixelRect* a,
                                             const PixelRect* b) {
-    auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
-    dialog->CScreenGroup::Draw(surface, a, b);
+    CScreenGroup::Draw(surface, a, b);
     game::credits::Credits_CreditsView_Draw(
-        &dialog->view);
-    return dialog->Element()->Invalidate();
+        &view);
+    return Element()->Invalidate();
 }
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
@@ -167,14 +164,13 @@ void CGameLaunchDialog::OnWarp(ui::CScreenElement*) {
 }
 
 // Purpose: When the game setup screen is shown, opens its map choice.
-std::uint32_t CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameSetupDialog>* self, std::uint32_t shown) {
+std::uint32_t CGameSetupDialog::OnParentChanged(std::uint32_t shown) {
     if (static_cast<std::uint8_t>(shown) == 0) {
         return 0;  // AL = 0; the rest of EAX is the caller's in the original
     }
-    CGameSetupDialog* const dialog = ui::ObjectFromElement(self);
     // (the null check is the compiler's, from the conversion to the base)
-    const ui::CScreenElement* const sender = dialog == nullptr ? nullptr : dialog->Element();
-    return dialog->OnChooseMap(sender);
+    const ui::CScreenElement* const sender = this == nullptr ? nullptr : Element();
+    return OnChooseMap(sender);
 }
 
 // Purpose: The team list changed: reads the controls and refreshes the
@@ -195,11 +191,11 @@ std::uint32_t CGameSetupDialog::TeamRow(std::uint32_t team) {
     return team;
 }
 
-S3RE_FUNCTION(0x00492750, CCreditsDialog_OnMessage20);
-S3RE_FUNCTION(0x00492790, CCreditsDialog_Draw);
+S3RE_METHOD(0x00492750, CCreditsDialog::OnMessage20);
+S3RE_METHOD(0x00492790, CCreditsDialog::Draw);
 S3RE_METHOD(0x0048c550, CGameLaunchDialog::OnCancel);
 S3RE_METHOD(0x0048c820, CGameLaunchDialog::OnWarp);
-S3RE_FUNCTION(0x00486e60, CGameSetupDialog_OnParentChanged);
+S3RE_METHOD(0x00486e60, CGameSetupDialog::OnParentChanged);
 S3RE_METHOD(0x004882b0, CGameSetupDialog::OnTeamListChanged);
 S3RE_METHOD(0x00488ab0, CGameSetupDialog::TeamRow);
 

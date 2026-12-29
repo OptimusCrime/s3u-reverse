@@ -112,8 +112,8 @@ constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text 
 constexpr std::uint32_t kFtpTextOffset = 0x94;                  // the FTP transfer object's string
 constexpr std::uint32_t kStatusSessionsReset = 0x90010;         // raw-ok: text id
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
 // shared list (0x460180..0x46023d).

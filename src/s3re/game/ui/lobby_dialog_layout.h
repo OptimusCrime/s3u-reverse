@@ -155,8 +155,7 @@ struct CLobbyDialog : ui::CDialog {
     ui::CDefaultFunctor<CLobbyDialog> chat_command_functor;  // 0x60a0
 
     void CloseDownloadDialog();
-    CLobbyDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner, MenuSharedData* shared,
-                            std::uint32_t mostDerived);
+    CLobbyDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner, MenuSharedData* shared);
     void CreateGroup(ui::CScreenElement* unused);
     void FillGameList(ui::CListView* list);
     void FillGroupList(ui::CListBox* listBox, lobby::GroupVector* groups);
@@ -191,7 +190,6 @@ struct CLobbyDialog : ui::CDialog {
     void UpdatePrivateChatSlots();
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyDialog, menu_page) == 0x16c);

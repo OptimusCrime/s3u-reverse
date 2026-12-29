@@ -87,7 +87,7 @@ const GameText* const kStatTexts[kStatCounters] = {
     &texts::kNetStatLogicCurrentSteps,
 };
 
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // resize(0), then the length 0 (after every element loop).
 template <typename Vector>

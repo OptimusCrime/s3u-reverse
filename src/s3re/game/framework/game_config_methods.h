@@ -10,46 +10,26 @@
 
 namespace s3re::game {
 
-void GameConfig_ReadCampaigns(s3re::game::GameConfig* self);
 std::uint32_t GameConfig_DetachFlags(const s3re::game::GameConfig* self);
 std::uint32_t GameConfig_ScreenLayout(const s3re::game::GameConfig* self);
-void SetStringMember14_412130(s3re::game::GameConfig* self, const s3re::msvc6::String* x);
-std::uint8_t GetMemberByte189(const s3re::game::GameConfig* self);
 std::uint32_t GameConfig_Byte60(const s3re::game::GameConfig* self);
 std::uint32_t GameConfig_SoundFormat(const s3re::game::GameConfig* self);
-std::uint32_t GetMemberDword8C(const s3re::game::GameConfig* self);
-std::uint32_t GetMemberDword90(const s3re::game::GameConfig* self);
 
 }  // namespace s3re::game
 
 namespace s3re::game {
 
-__forceinline void GameConfig::ReadCampaigns() {
-    return GameConfig_ReadCampaigns(this);
-}
 __forceinline std::uint32_t GameConfig::GetDetachFlags() const {
     return GameConfig_DetachFlags(this);
 }
 __forceinline std::uint32_t GameConfig::GetScreenLayout() const {
     return GameConfig_ScreenLayout(this);
 }
-__forceinline void GameConfig::SetPlayerName(const s3re::msvc6::String* x) const {
-    return SetStringMember14_412130(const_cast<GameConfig*>(this), x);
-}
-__forceinline std::uint8_t GameConfig::GetByte189() const {
-    return GetMemberByte189(this);
-}
 __forceinline std::uint32_t GameConfig::GetByte60() const {
     return GameConfig_Byte60(this);
 }
 __forceinline std::uint32_t GameConfig::GetSoundFormat() const {
     return GameConfig_SoundFormat(this);
-}
-__forceinline std::uint32_t GameConfig::GetDisplayWidth() const {
-    return GetMemberDword8C(this);
-}
-__forceinline std::uint32_t GameConfig::GetDisplayHeight() const {
-    return GetMemberDword90(this);
 }
 
 }  // namespace s3re::game

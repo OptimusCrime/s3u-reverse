@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Assign(s3re::game::framework::CDirectSoundBuffer* self, const s3re::game::framework::CDirectSoundBuffer* other);
-std::uint32_t DirectX_CDirectSoundBuffer_RestoreAll(void* self);
 
 }  // namespace s3re::game
 
@@ -19,9 +18,6 @@ namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CDirectSoundBuffer* CDirectSoundBuffer::Assign(const s3re::game::framework::CDirectSoundBuffer* other) {
     return s3re::game::DirectX_CDirectSoundBuffer_Assign(this, other);
-}
-__forceinline std::uint32_t CDirectSoundBuffer::RestoreAll() {
-    return s3re::game::DirectX_CDirectSoundBuffer_RestoreAll(this);
 }
 
 }  // namespace s3re::game::framework

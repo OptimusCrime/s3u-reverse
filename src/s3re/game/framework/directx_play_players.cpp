@@ -130,8 +130,8 @@ std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
     return DirectX_ThrowIfDPFailed(hr, where.c_str());
 }
 
-// The message event's handle (Folded_GetMember4 on its CWin32Handle part).
-// (Folded_GetMember4 0x618250, shared by many classes, returns a number.)
+// The message event's handle (LobbyIdObject::GetId on its CWin32Handle part).
+// (LobbyIdObject::GetId 0x618250, shared by many classes, returns a number.)
 void* EventHandle(const CLocalPlayer* local) {
     return local->messageEvent->GetHandle();
 }

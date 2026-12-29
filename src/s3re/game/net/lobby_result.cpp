@@ -26,7 +26,7 @@
 //     ASSERT(vPrivateChats [index].GetAddress () == lpFrom) (1630);
 //     ASSERT(! vPrivateChats [index].Accepted ()) (+0x174; 1631); the chat
 //     accepted (SetFlag174 0x5dc800); a status message (4, 0, the
-//     partner's id (GetPartner 0x5dc760, Folded_GetMember4 0x618250));
+//     partner's id (GetPartner 0x5dc760, LobbyIdObject::GetId 0x618250));
 //   - 101 (a private chat refused): the same without DebugLog and accepting
 //     (lines 1637..1639); status messages (4, 3, the partner's id) and (1,
 //     4, GetDword8);

@@ -124,19 +124,15 @@ std::uint32_t Crt_OperatorDelete(void* block);
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 // debug_log.cpp
 void Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
 // ui/control.cpp
-void CControl_Destroy(ui::ElementThis<ui::CControl>* self);
 // ui/screen_element.cpp
 gfx::CGraphicsData* Dialog_GraphicsData();
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
-
-using ui::ObjectFromElement;
 
 namespace {
 
@@ -144,7 +140,7 @@ namespace {
 // member's `this` points (the field offsets in the comments are from it;
 // the ones other files need are in game/ui/ui_control_fields.h).
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t self);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -169,10 +165,9 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, std::int32_t left, std::i
 }  // namespace
 
 // Purpose: Draws a control (its element part's DrawRect).
-std::uint32_t CControl_Draw(ui::ElementThis<ui::CControl>* self, framework::CSurface* surface, const PixelRect* a,
-                            const PixelRect* b) {
-    auto* const control = ObjectFromElement<ui::CControl>(self);
-    return control->Element()->CScreenElement::Draw(surface, a, b);
+std::uint32_t ui::CControl::Draw(framework::CSurface* surface, const PixelRect* a,
+                                 const PixelRect* b) {
+    return Element()->CScreenElement::Draw(surface, a, b);
 }
 
 // Purpose: Enables or disables a control (buttons, edit fields).
@@ -202,20 +197,18 @@ std::uint32_t ui::CScreen::HasQueuedMessages() const {
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an
 // enabled one handles it as a control (focus, tooltip).
-std::uint32_t CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditControl>* self, Message message) {
-    auto* const edit = ObjectFromElement<ui::CEditControl>(self);
-    if (edit->disabled != 0) {
-        return CScreenElement_OnLButtonDown(edit->Element(), message);
+std::uint32_t ui::CEditControl::OnLButtonDown(Message message) {
+    if (disabled != 0) {
+        return CScreenElement_OnLButtonDown(Element(), message);
     }
-    return edit->CControl::OnLButtonDown(message);
+    return CControl::OnLButtonDown(message);
 }
 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
 // between the arrow buttons follows.
-std::uint32_t CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, const PixelRect* rect, const std::int32_t* delta) {
-    auto* const bar = ObjectFromElement<CVScrollBar>(self);
-    bar->CScreenGroup::OnMoved(rect, delta);
-    PixelRect& track = bar->track;
+std::uint32_t CVScrollBar::OnMoved(const PixelRect* rect, const std::int32_t* delta) {
+    CScreenGroup::OnMoved(rect, delta);
+    PixelRect& track = this->track;
     const PixelRect moved = *rect;
     track.left = moved.left;
     track.top = moved.top + kScrollArrowHeight;
@@ -226,10 +219,9 @@ std::uint32_t CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, const Pixe
 
 // Purpose: Sets a dropdown's "transparent" flag (its group), keeping its
 // edit field opaque.
-std::uint32_t CDropdown_SetFlag1F(ui::ElementThis<CDropdown>* self, std::uint32_t flag) {
-    auto* const dropdown = ObjectFromElement<CDropdown>(self);
-    const std::uint32_t result = dropdown->CScreenGroup::SetFlag1F(flag);
-    dropdown->Element()->flag1f = 0;
+std::uint32_t CDropdown::SetFlag1F(std::uint32_t flag) {
+    const std::uint32_t result = CScreenGroup::SetFlag1F(flag);
+    Element()->flag1f = 0;
     return result;
 }
 
@@ -316,12 +308,11 @@ ui::CStaticColorIndexedFrame* ui::CStaticColorIndexedFrame::Construct(const Pixe
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
 // the ends and the track between them.
-std::uint32_t CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, const PixelRect* rect, const std::int32_t* /*delta*/) {
-    auto* const bar = ObjectFromElement<CVScrollBar>(self);
+std::uint32_t CVScrollBar::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
     const std::int32_t arrow = static_cast<std::int32_t>(kScrollArrowHeight);
-    PlaceMember(bar->buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
-    PlaceMember(bar->buttons[1].button.Element(), rect->left, rect->bottom - arrow, rect->right, rect->bottom);
-    PixelRect& track = bar->track;
+    PlaceMember(buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
+    PlaceMember(buttons[1].button.Element(), rect->left, rect->bottom - arrow, rect->right, rect->bottom);
+    PixelRect& track = this->track;
     const PixelRect now = *rect;
     track.left = now.left;
     track.top = now.top + arrow;
@@ -332,23 +323,21 @@ std::uint32_t CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, const Pi
 
 // Purpose: A dropdown was resized: places its edit field, its button and
 // its (closed) drop list.
-std::uint32_t CDropdown_OnResized(ui::ElementThis<CDropdown>* self, const PixelRect* rect, const std::int32_t* /*delta*/) {
-    auto* const dropdown = ObjectFromElement<CDropdown>(self);
-    PlaceMember(dropdown->edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
-    PlaceMember(dropdown->arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
-    return PlaceMember(dropdown->list.Element(), rect->left - kDropListOverhang, rect->bottom + kDropListTop,
+std::uint32_t CDropdown::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
+    PlaceMember(edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
+    PlaceMember(arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
+    return PlaceMember(list.Element(), rect->left - kDropListOverhang, rect->bottom + kDropListTop,
                        rect->right - kDropListRightInset, rect->bottom + kDropListBottom);
 }
 
 // Purpose: An up-down control was resized: its number field on the left,
 // the up and down buttons stacked on the right.
-std::uint32_t CUpDown_OnResized(ui::ElementThis<CUpDown>* self, const PixelRect* rect, const std::int32_t* /*delta*/) {
-    auto* const spinner = ObjectFromElement<CUpDown>(self);
-    PlaceMember(&spinner->text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
+std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
+    PlaceMember(&text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
     const std::int32_t upMiddle = (rect->top + rect->bottom) / 2;
-    PlaceMember(spinner->up.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, upMiddle);
+    PlaceMember(up.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, upMiddle);
     const std::int32_t downMiddle = (rect->top + rect->bottom) / 2;
-    return PlaceMember(spinner->down.Element(), rect->right - kDropButtonWidth, downMiddle, rect->right, rect->bottom);
+    return PlaceMember(down.Element(), rect->right - kDropButtonWidth, downMiddle, rect->right, rect->bottom);
 }
 
 // Releases the text; ~CControl follows.
@@ -366,47 +355,38 @@ ui::CEditControl::~CEditControl() noexcept(false) {
     text.res = 0;
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<ui::CEditControl>, CEditControl_DestroyPart);
-
-// Purpose: Destroys an edit field: releases its text, then the control.
-void CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self) {
-    CEditControl_DestroyPart(self);
-}
-
 // Purpose: Draws a list view: its frame, header, border and the visible
 // rows (clipped to the client area).
-std::uint32_t CListView_Draw(ui::ElementThis<ui::CListView>* self, framework::CSurface* surface, const PixelRect* a,
-                             const PixelRect* b) {
-    auto* const view = ObjectFromElement<ui::CListView>(self);
+std::uint32_t ui::CListView::Draw(framework::CSurface* surface, const PixelRect* a,
+                                  const PixelRect* b) {
     const auto* clip = a;
-    view->Element()->CScreenElement::Draw(surface, clip, b);
-    if (view->headers_shown != 0) {
-        view->header_group.Element()->DrawClipped(surface, clip);
+    Element()->CScreenElement::Draw(surface, clip, b);
+    if (headers_shown != 0) {
+        header_group.Element()->DrawClipped(surface, clip);
     }
-    if (view->scroll_bar_shown != 0) {
-        const PixelRect* const frame = view->scroll_bar.Element()->Rect();
+    if (scroll_bar_shown != 0) {
+        const PixelRect* const frame = scroll_bar.Element()->Rect();
         PixelRect inside;
-        const PixelRect* const part = view->Element()->IntersectRects(&inside, frame, clip);
-        view->scroll_bar.Element()->DrawClipped(surface, part);
+        const PixelRect* const part = Element()->IntersectRects(&inside, frame, clip);
+        scroll_bar.Element()->DrawClipped(surface, part);
     }
     PixelRect client;
-    const PixelRect rows = *view->Element()->IntersectRects(&client, &view->client, clip);
-    return view->CScreenGroup::Draw(surface, &rows, b);
+    const PixelRect rows = *this->Element()->IntersectRects(&client, &this->client, clip);
+    return CScreenGroup::Draw(surface, &rows, b);
 }
 
 // Purpose: Fills a list view's background: the rows group's, then the
 // client area in the list's colour (nothing for a transparent list).
-std::uint32_t CListView_FillBackground(ui::ElementThis<ui::CListView>* self, framework::CSurface* surface, const PixelRect* rect) {
-    auto* const view = ObjectFromElement<ui::CListView>(self);
-    if (view->Element()->flag1f != 0) {
+std::uint32_t ui::CListView::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+    if (Element()->flag1f != 0) {
         return 0;
     }
     PixelRect client;
-    const PixelRect area = *view->Element()->IntersectRects(&client, &view->client, rect);
-    view->CScreenGroup::FillBackground(surface, rect);
+    const PixelRect area = *this->Element()->IntersectRects(&client, &this->client, rect);
+    CScreenGroup::FillBackground(surface, rect);
     BltFx fx;
     fx.size = sizeof(BltFx);
-    fx.fill_colour = view->background_colour;
+    fx.fill_colour = background_colour;
     return surface->DDBlt(&area, nullptr, nullptr, kBltColourFill, &fx);
 }
 
@@ -439,13 +419,13 @@ char16_t* UI_MoveWords(char16_t* to, const char16_t* from, std::uint32_t count) 
     return to;
 }
 
-S3RE_FUNCTION(0x004187d0, CControl_Draw);
+S3RE_METHOD(0x004187d0, ui::CControl::Draw);
 S3RE_METHOD(0x00418810, ui::CControl::SetEnabled);
 S3RE_METHOD(0x00418330, ui::CControl::SetTooltipTextId);
 S3RE_METHOD(0x00417f50, ui::CScreen::HasQueuedMessages);
-S3RE_FUNCTION(0x00419b30, CEditControl_OnLButtonDown);
-S3RE_FUNCTION(0x0041e9e0, CVScrollBar_OnMoved);
-S3RE_FUNCTION(0x00422490, CDropdown_SetFlag1F);
+S3RE_METHOD(0x00419b30, ui::CEditControl::OnLButtonDown);
+S3RE_METHOD(0x0041e9e0, CVScrollBar::OnMoved);
+S3RE_METHOD(0x00422490, CDropdown::SetFlag1F);
 S3RE_METHOD(0x00424590, ui::CListView::GetHeaderHeight);
 S3RE_FUNCTION(0x004275a0, CColumn_CopyConstruct);
 S3RE_FUNCTION(0x00427600, CColumn_Assign);
@@ -457,13 +437,12 @@ S3RE_METHOD(0x0041d7a0, ui::CStaticImage::Construct);
 S3RE_METHOD(0x0041d960, ui::CStaticFrame::Construct);
 S3RE_METHOD(0x0041db90, ui::CStaticColorIndexedFrame::Construct);
 S3RE_FUNCTION(0x00418cf0, UI_MoveWords);
-S3RE_FUNCTION(0x0041e940, CVScrollBar_OnResized);
-S3RE_FUNCTION(0x004224c0, CDropdown_OnResized);
-S3RE_FUNCTION(0x00422d90, CUpDown_OnResized);
-S3RE_FUNCTION(0x004267c0, CListView_Draw);
-S3RE_FUNCTION(0x004273f0, CListView_FillBackground);
+S3RE_METHOD(0x0041e940, CVScrollBar::OnResized);
+S3RE_METHOD(0x004224c0, CDropdown::OnResized);
+S3RE_METHOD(0x00422d90, CUpDown::OnResized);
+S3RE_METHOD(0x004267c0, ui::CListView::Draw);
+S3RE_METHOD(0x004273f0, ui::CListView::FillBackground);
 S3RE_FUNCTION(0x00427fc0, CColumnVector_BaseEquivalent);
 S3RE_FUNCTION(0x00428300, WCIsvSListBase_ListDelete);
-S3RE_FUNCTION(0x00421f50, CEditControl_Destroy);
 
 }  // namespace s3re::game

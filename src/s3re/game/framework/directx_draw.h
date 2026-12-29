@@ -23,20 +23,17 @@ std::uint32_t DirectX_CDirectDraw_RestoreLostSurfaces(framework::CDirectDraw* se
 std::uint32_t DirectX_CSurface_RestoreIfLost(framework::CSurface* self);
 
 // ---- DirectX::CFlipSurface (`base` = the CSurface part where noted)
-framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, std::uint32_t backBuffers,
-                                                std::uint32_t mostDerived);
+framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, std::uint32_t backBuffers);
 void* DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
-void DirectX_CFlipSurface_Destroy(void* base);
 framework::CSimpleSurface* DirectX_CFlipSurface_GetBackBuffer(s3re::game::framework::CFlipSurface* self);
 std::int32_t DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self, s3re::game::ddraw::Surface* target);
 std::int32_t DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, s3re::game::ddraw::Surface* target, std::uint32_t flags);
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
-s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, std::uint32_t mostDerived);
+s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self);
 void* DirectX_CPrimarySurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
 void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
-s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurface* self, std::uint32_t backBuffers,
-                                                       std::uint32_t mostDerived);
+s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurface* self, std::uint32_t backBuffers);
 void* DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags);
 void DirectX_CPrimaryFlipSurface_Destroy(void* base);
 std::uint32_t DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurface* self);

@@ -157,7 +157,7 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
     }
     void* memory = msvc6::Crt_OperatorNew(si::kThreadBytes);
     self->download = memory != nullptr
-                         ? static_cast<menus::CFTPThread*>(memory)->ConstructFile(&a.banner.name, 0, 1, 1)
+                         ? static_cast<menus::CFTPThread*>(memory)->ConstructFile(&a.banner.name, 0, 1)
                          : nullptr;
     if (self->download == nullptr) {
         Win32_ThrowOutOfMemory(

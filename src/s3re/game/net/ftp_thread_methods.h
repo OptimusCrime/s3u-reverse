@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 std::uint32_t CFTPThread_GetError(const s3re::game::menus::CFTPThread* self);
-std::uint8_t Menu_FtpByte8C(s3re::game::menus::CFTPThread* self);
 
 }  // namespace s3re::game
 
@@ -19,9 +18,6 @@ namespace s3re::game::menus {
 
 __forceinline std::uint32_t CFTPThread::GetError() const {
     return s3re::game::CFTPThread_GetError(this);
-}
-__forceinline std::uint8_t CFTPThread::IsDone() const {
-    return s3re::game::Menu_FtpByte8C(const_cast<CFTPThread*>(this));
 }
 
 }  // namespace s3re::game::menus

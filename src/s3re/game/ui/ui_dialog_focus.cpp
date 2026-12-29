@@ -82,13 +82,14 @@ ui::CControl* AsControl(ui::CScreenElement* element) {
 
 // Purpose: Enables or disables a control group (a list, a dropdown) together
 // with every control in it.
-void CGroupControl_SetEnabled(ui::CGroupControl* self, std::uint32_t enabled) {
-    self->CControl::SetEnabled(enabled);
-    for (std::uint32_t i = 0; i < self->children->length; ++i) {
-        if (AsControl(ChildCalled(*self->children, i)) != nullptr) {
-            AsControl(ChildInlined(*self->children, i))->SetEnabled(enabled);
+std::uint32_t ui::CGroupControl::SetEnabled(std::uint32_t enabled) {
+    CControl::SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < children->length; ++i) {
+        if (AsControl(ChildCalled(*this->children, i)) != nullptr) {
+            AsControl(ChildInlined(*this->children, i))->SetEnabled(enabled);
         }
     }
+    return 0;
 }
 
 // ui::Message: game/ui/ui_message.h.
@@ -140,24 +141,23 @@ void ClickIfSet(CButton* button) {
 // Purpose: A dialog's keys: Tab moves the focus between its controls (Shift
 // probably backwards), Enter presses the default button, Escape the cancel
 // button.
-std::uint32_t CDialog_OnKeyDown(ui::ElementThis<ui::CDialog>* self, ui::Message message) {
-    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
+std::uint32_t ui::CDialog::OnKeyDown(ui::Message message) {
     switch (message.key) {
     case kKeyTab:
-        MoveFocus(dialog, (message.flags & 1) != 0);
+        MoveFocus(this, (message.flags & 1) != 0);
         return 1;
     case kKeyEnter:
-        ClickIfSet(dialog->default_button);
+        ClickIfSet(default_button);
         return 1;
     case kKeyEscape:
-        ClickIfSet(dialog->cancel_button);
+        ClickIfSet(cancel_button);
         return 1;
     default:
         return 0;
     }
 }
 
-S3RE_FUNCTION(0x0041a680, CGroupControl_SetEnabled);
-S3RE_FUNCTION(0x00427940, CDialog_OnKeyDown);
+S3RE_METHOD(0x0041a680, ui::CGroupControl::SetEnabled);
+S3RE_METHOD(0x00427940, ui::CDialog::OnKeyDown);
 
 }  // namespace s3re::game

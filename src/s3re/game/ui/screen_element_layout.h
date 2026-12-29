@@ -105,8 +105,9 @@ struct CScreenElement {
     std::uint32_t SetRect(const PixelRect* rect);
     std::uint32_t TrackMouse(Message message);
 
+    PixelRect* IntersectRects(PixelRect* out, const PixelRect* a, const PixelRect* b);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::PixelRect* IntersectRects(s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CScreenElement) == 0x20);
@@ -203,13 +204,12 @@ struct CScreenGroup : virtual CScreenElement {
         return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this));
     }
 
-    CScreenGroup* Construct(const PixelRect* rect, std::uint32_t mostDerived);
+    CScreenGroup* Construct(const PixelRect* rect);
     void PopModal(CScreenElement* child);
     void PushModal(CScreenElement* element);
     std::uint32_t ShowChild(std::uint32_t show, CScreenElement* child);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
@@ -228,18 +228,17 @@ struct CScreen : CScreenGroup {
     virtual ~CScreen() noexcept(false);              // 0x42a750
     std::uint32_t OnMessage(Message message) override;        // slot 2: 0x417e70
     std::uint32_t RouteMessage(Message message) override;  // slot 9: 0x417f60
-    CScreenGroup* GetScreen() override { return this; }       // slot 30: 0x417f90
+    CScreen* GetScreen() override { return this; }            // slot 30: 0x417f90
     std::uint32_t QueueMessage(Message message) override;      // slot 31: 0x417fa0
 
     msvc6::ObjectBytes<watcom::WCQueue<Message>> messages;  // 0x7c queued console messages
 
-    CScreen* Construct(std::uint32_t mostDerived);
+    CScreen* Construct();
     std::uint32_t HasQueuedMessages() const;
     void* InitDialogs(framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
     void ProcessQueuedMessage();
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CScreen) == 0xb8);
@@ -276,13 +275,12 @@ struct CControl : virtual CScreenElement {
         return const_cast<CScreenElement*>(&static_cast<const CScreenElement&>(*this));
     }
 
-    CControl* Construct(PixelRect rect, std::uint32_t mostDerived);
+    CControl* Construct(PixelRect rect);
     void DeleteTooltip();
     void SetTooltipTextId(std::uint32_t textId);
     void ShowTooltip();
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CControl, timer_functor) == 0x08);
@@ -320,10 +318,9 @@ struct CGroupControl : CControl, CScreenGroup {
 
     using CControl::Element;  // both parts lead to the same element
 
-    CGroupControl* Construct(PixelRect rect, std::uint32_t mostDerived);
+    CGroupControl* Construct(PixelRect rect);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CGroupControl) == 0xd8);
@@ -403,34 +400,11 @@ inline constexpr std::uint8_t kCommand = 0x40;
 constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
 constexpr std::ptrdiff_t kControlThis = 0x3c;
 
-// The "this" of a class's destructor and of its functions that override one
-// of CScreenElement's: MSVC passes them not the object but the place where
-// its virtual base lies in a complete object of exactly that class, at its
-// end. In an object of a derived class nothing of type CScreenElement need be
-// there, so that place has its own pointer type, ElementThis<Object>*
-// (class_types.h; never defined, so it can't be dereferenced): those
-// functions take it as `self` and start with ObjectFromElement; the methods
-// generated for them (tools/class_methods.py, AT_ELEMENT) pass ElementPlace.
-// These two are the only conversions between an object and that place.
-template <typename Object>
-ElementThis<Object>* ElementPlace(Object* object) {
-    return reinterpret_cast<ElementThis<Object>*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) -
-                                                  sizeof(CScreenElement));
-}
-template <typename Object>
-Object* ObjectFromElement(ElementThis<Object>* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(self) + sizeof(CScreenElement) - sizeof(Object));
-}
-
 // The element of an object known to be complete (a member, a new object):
 // found by its place, as the compiler does there, not through the vbtable.
 template <typename Object>
 CScreenElement& CompleteElement(Object& object) {
-#ifdef S3RE_PORTABLE  // (other compilers may lay it out otherwise)
     return object;
-#else
-    return *reinterpret_cast<CScreenElement*>(ElementPlace(&object));
-#endif
 }
 
 }  // namespace s3re::game::ui

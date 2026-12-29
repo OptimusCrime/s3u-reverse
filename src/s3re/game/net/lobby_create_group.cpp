@@ -1,6 +1,6 @@
 // LobbyClient::priv::CLobbySession::CreateGroup (0x005cab50; Dirk\lobbyclient.cpp;
 // r20-part5): (group, parent) ret 8, both objects whose id is their +4
-// (Folded_GetMember4 0x618250).
+// (LobbyIdObject::GetId 0x618250).
 //
 // Under the session's lock (Win32::CLock 0x60da00 on +0x4c, a local); unless
 // IsConnectionLost (0x5cb7d0, AL; then only ~CLock):

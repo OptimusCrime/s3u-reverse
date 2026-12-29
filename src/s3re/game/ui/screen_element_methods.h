@@ -8,25 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::PixelRect* CScreenElement_IntersectRects(void* self, s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b);
-std::uintptr_t CScreenElement_OnMessage(s3re::game::ui::CScreenElement* self, s3re::game::ui::Message message);
-void CScreenElement_SetFlag1F(s3re::game::ui::CScreenElement* self, std::uint32_t unused);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline s3re::PixelRect* CScreenElement::IntersectRects(s3re::PixelRect* out, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return s3re::game::CScreenElement_IntersectRects(this, out, a, b);
-}
-__forceinline std::uint32_t CScreenElement::OnMessage(s3re::game::ui::Message message) {
-    return static_cast<std::uint32_t>(s3re::game::CScreenElement_OnMessage(this, message));
-}
-__forceinline std::uint32_t CScreenElement::SetFlag1F(std::uint32_t unused) {
-    s3re::game::CScreenElement_SetFlag1F(this, unused);
-    return 0;
-}
 
 }  // namespace s3re::game::ui

@@ -123,8 +123,8 @@ constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlin
 constexpr std::uint32_t kShortcutBytes = 0x40;   // sizeof(CConnectionShortcut)
 constexpr std::uint32_t kVectorSlotGrow = 1;     // the shortcut list's vtable slot called on an empty list
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t self);
-using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // An empty string as the inlined constructors leave it: the allocator byte
 // (an uninitialized frame byte in the original, see the header), _Tidy(false).

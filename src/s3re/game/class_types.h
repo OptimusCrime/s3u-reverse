@@ -276,10 +276,6 @@ struct CStaticSurface;
 struct CStaticText;
 struct CTextButton;
 struct CTextView;
-// The "this" of an override of CScreenElement's virtual functions in Object
-// (ui::ElementPlace, screen_element_layout.h).
-template <typename Object>
-struct ElementThis;
 // What the controls notify (ui/functors.h).
 template <typename Sender>
 struct CFunctor1Base;

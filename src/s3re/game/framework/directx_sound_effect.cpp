@@ -155,8 +155,7 @@ s3re::game::framework::CSoundEffectBuffer* EffectBufferDictIter_Value(watcom::Sk
                                             s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
 s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(
-    s3re::game::framework::CAppNotActiveException* self, const msvc6::String* msg,
-    std::uint32_t mostDerived);                                                     // framework/directx_sound_files.cpp
+    s3re::game::framework::CAppNotActiveException* self, const msvc6::String* msg);                                                     // framework/directx_sound_files.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self);  // framework/directx_com_start.cpp
 framework::CSoundEffectBuffer* EffectBufferDict_Index(watcom::SkipNonTempBase* self,
@@ -311,7 +310,7 @@ void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
         message.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         text.Tidy(1);
-        object = DirectX_CAppNotActiveException_Construct(static_cast<framework::CAppNotActiveException*>(object), &message, 1);
+        object = DirectX_CAppNotActiveException_Construct(static_cast<framework::CAppNotActiveException*>(object), &message);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     S3RE_UNREACHABLE();

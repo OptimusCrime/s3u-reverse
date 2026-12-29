@@ -26,7 +26,7 @@
 // - an empty player name (compare_cstr 0x40a0e0 with ""): the text 0x90070;
 // - otherwise, under the shared data's lock (GetLock 0x4672d0, CLock
 //   0x60da00): in net state 1 RequestOpenConnection as above; the
-//   configuration's player name (g_config, SetStringMember14_412130
+//   configuration's player name (g_config, GameConfig::SetPlayerName
 //   0x412130) and the shared data's string +0x13c (assign_substr 0x401d60)
 //   = the name edit's text (each read by its own GetText); the dialog's
 //   element (vbptr +4) gets PostCommand 0x416140 (12, 0); ~CLock 0x60da20,
@@ -62,7 +62,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // framework/string_members.cpp
-void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String* x);
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // net/menu_shared_requests.cpp

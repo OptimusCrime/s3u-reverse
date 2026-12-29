@@ -116,7 +116,7 @@ std::uint32_t CountResourceInOwnersLand(std::int32_t cellX, std::int32_t cellY, 
 }
 
 void TileCentre(std::int32_t cellX, std::int32_t cellY, std::uint16_t* x, std::uint16_t* y) {
-    using Fn = std::uint32_t (*)(std::uint32_t self, std::int32_t, std::int32_t, std::uint16_t*,
+    using Fn = std::uint32_t (*)(std::uint32_t, std::int32_t, std::int32_t, std::uint16_t*,
                                  std::uint16_t*);
     ai::CellCentre(g_aiLandEvaluation, cellX, cellY, x, y);
 }

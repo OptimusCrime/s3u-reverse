@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-void CBriefingDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self);
-std::uint32_t CBriefingDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CBriefingDialog>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CBriefingDialog::Destroy() {
-    return CBriefingDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CBriefingDialog::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return CBriefingDialog_Draw(s3re::game::ui::ElementPlace(this), surface, a, b);
-}
 
 }  // namespace s3re::game

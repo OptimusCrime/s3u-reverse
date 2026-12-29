@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CLogicThread_RemoveSettlerFromGroups(void* self, std::uint32_t settler, std::uint32_t group);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group) {
-    return CLogicThread_RemoveSettlerFromGroups(this, settler, group);
-}
 
 }  // namespace s3re::game

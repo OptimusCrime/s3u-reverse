@@ -73,48 +73,32 @@ ui::CControl::~CControl() noexcept(false) {
     tooltip_text.Destroy();
 }
 
-S3RE_CONSTRUCT_PART(ui::CControl, CControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);
-S3RE_DESTROY_PART(ui::ElementThis<ui::CControl>, CControl_DestroyPart);
-
 // Purpose: Builds a control (the base of buttons, edit fields and dialogs):
 // no tooltip yet, enabled, the movement clock started, placed at `rect`.
-s3re::game::ui::CControl* ui::CControl::Construct(PixelRect rect, std::uint32_t mostDerived) {
-    // The text's allocator byte (an empty class, never read): the original's
-    // compiler let it share the stack slot of the "most derived" argument.
-    const auto storeAllocator = [&] { tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived); };
-    framework::UndoOnUnwind([&] { CControl_ConstructPart(this, rect, mostDerived); }, storeAllocator);
-    storeAllocator();
-    return this;
-}
-
-// Purpose: Destroys a control: closes its tooltip and frees the tooltip
-// text.
-void CControl_Destroy(ui::ElementThis<ui::CControl>* self) {
-    CControl_DestroyPart(self);
+s3re::game::ui::CControl* ui::CControl::Construct(PixelRect rect) {
+    return ::new (static_cast<void*>(this)) ui::CControl(rect);
 }
 
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has
 // rested on it for 600 ms, and runs its timer functor (animations, blinking
 // cursors). Only AL is defined: 1 when a functor ran.
-std::uint32_t CControl_OnTimer(ui::ElementThis<ui::CControl>* self) {
-    auto* const control = ui::ObjectFromElement<ui::CControl>(self);
-    if (control->Element()->mouse_inside != 0) {
-        const auto offScreen = static_cast<std::uint8_t>(control->Element()->IsOffScreen());
-        if (offScreen == 0 && control->tooltip == 0) {
+std::uint32_t ui::CControl::OnTimer() {
+    if (Element()->mouse_inside != 0) {
+        const auto offScreen = static_cast<std::uint8_t>(Element()->IsOffScreen());
+        if (offScreen == 0 && tooltip == 0) {
             const std::uint32_t now = Milliseconds();
-            if (static_cast<std::int32_t>(now - control->last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
-                control->ShowTooltip();
+            if (static_cast<std::int32_t>(now - last_move_time) >= static_cast<std::int32_t>(kTooltipDelay)) {
+                ShowTooltip();
             }
         }
     }
-    if (control->timer_functor == 0) {
+    if (timer_functor == 0) {
         return 0;
     }
-    return (control->timer_functor->Invoke(control->Element()) & ~0xffu) | 1;
+    return (timer_functor->Invoke(Element()) & ~0xffu) | 1;
 }
 
 S3RE_METHOD(0x00417fe0, ui::CControl::Construct);
-S3RE_FUNCTION(0x004180a0, CControl_Destroy);
-S3RE_FUNCTION(0x004183c0, CControl_OnTimer);
+S3RE_METHOD(0x004183c0, ui::CControl::OnTimer);
 
 }  // namespace s3re::game

@@ -21,7 +21,7 @@
 //   GetDword8; read in the order GetDword8, GetDword4) and the chat removed
 //   (RemoveAt 0x5e0a30 at base_index_check (i); with no chats the error
 //   hook 0x59f200 instead); i stays. Otherwise i + 1.
-// - When the player is our own (Folded_GetMember4 0x618250 on +0x5c equals
+// - When the player is our own (LobbyIdObject::GetId 0x618250 on +0x5c equals
 //   GetDword8): the group removed (CGroup vector RemoveAt 0x5e0730 at
 //   base_index_check (index); with no groups the error hook), then for
 //   j = 0 while j < the chats' length: the group (index check on the old

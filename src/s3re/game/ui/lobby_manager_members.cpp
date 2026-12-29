@@ -43,7 +43,7 @@
 //   0x00454c20 UnlinkGameGroups                (unused) ret 4 (lobbydialogs-r16): for
 //              each group of the vector +0x804 (index checked twice, inline):
 //              DebugLog("LOB: Unlink %i %i", group id, game id; the ids are
-//              Folded_GetMember4 0x618250), client->RemoveGroup(group, game
+//              LobbyIdObject::GetId 0x618250), client->RemoveGroup(group, game
 //              +0x6e8); then client->Forward(600000), its EAX
 //   0x004575f0 GetSelectedText                 (result) ret 4 (lobbydialogs-r16): hidden
 //              result string: a local string (allocator byte the low byte of

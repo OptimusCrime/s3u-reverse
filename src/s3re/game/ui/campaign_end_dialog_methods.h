@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CCampaignEndDialog::Destroy() {
-    return CCampaignEndDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

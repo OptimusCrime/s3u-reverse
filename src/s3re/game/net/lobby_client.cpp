@@ -36,7 +36,7 @@
 // TakeStatusMessage (0x005dd530) (message) ret 4: the session's 0x5cbc70
 //   (takes the oldest status message into `message`; AL = whether there was
 //   one); if there was one, message->0x49fbb0() is 6 and message's dword +4
-//   (Folded_GetMember4 0x618250) is non-zero, Logout (0x5dd380). AL = the
+//   (LobbyIdObject::GetId 0x618250) is non-zero, Logout (0x5dd380). AL = the
 //   session's result (upper EAX: the last call's).
 // Lobby_CallCompare_5ddb60 (0x005ddb60) (a, b) ret 8, ECX unused: a->0x5e1cb0(b)
 //   (Dirk\Lobby.cpp), EAX = its AL zero-extended; probably a Watcom compare

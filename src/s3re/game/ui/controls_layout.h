@@ -43,12 +43,11 @@ struct CDialog : CGroupControl {
     s3re::game::CButton* default_button;  // 0xb8 clicked by Enter
     s3re::game::CButton* cancel_button;   // 0xbc clicked by Escape
 
-    CDialog* Construct(PixelRect rect, gfx::GfxDword background, std::uint32_t mostDerived);
+    CDialog* Construct(PixelRect rect, gfx::GfxDword background);
     void SetCancelButton(CButton* button);
     CButton* SetDefaultButton(CButton* button);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDialog, default_button) == 0xb8);
@@ -69,7 +68,7 @@ struct CImageButton : CButton {
     std::uint32_t hover;    // 0x58
 
     CImageButton* Construct(const PixelRect* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal,
-                            std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
+                            std::uint32_t pressed, std::uint32_t hover);
     void SetGfxFile(std::uint32_t file);
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
 
@@ -91,7 +90,7 @@ struct CAnimatedButton : CButton {
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 
     CAnimatedButton* Construct(const PixelRect* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
-                               std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
+                               std::uint32_t c, std::uint32_t d);
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -183,7 +182,7 @@ struct CVScrollBar : ui::CGroupControl {
     std::int32_t page;           // 0x2e8 the visible part
     std::uint32_t unk2ec;        // 0x2ec 0x1111 after construction (the elements' fill colour)
 
-    CVScrollBar* Construct(const PixelRect* rect, std::uint32_t unused, std::uint32_t mostDerived);
+    CVScrollBar* Construct(const PixelRect* rect, std::uint32_t unused);
     std::uint32_t GetPosition() const;
     std::uint32_t ScrollBy(std::int32_t delta);
     void SetPosition(std::int32_t position);
@@ -192,7 +191,6 @@ struct CVScrollBar : ui::CGroupControl {
     void OnButtonClicked(const ui::CScreenElement* sender);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, scroll_functor) == 0xb4);
@@ -217,11 +215,10 @@ struct CProgressBar : CGroupControl {
     std::uint32_t value;          // 0x100
     std::uint32_t maximum;        // 0x104
 
-    CProgressBar* Construct(const PixelRect* rect, std::uint32_t mostDerived);
+    CProgressBar* Construct(const PixelRect* rect);
     void SetProgress(std::uint32_t maximum, std::uint32_t value);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CProgressBar, bar_colour) == 0xf8);
@@ -260,7 +257,7 @@ struct CListBox : CGroupControl {
 
     void AddItem(const msvc6::String* item, std::uint32_t scrollTo);
     std::uint32_t Clear();
-    CListBox* Construct(PixelRect rect, std::uint32_t flags, std::uint32_t mostDerived);
+    CListBox* Construct(PixelRect rect, std::uint32_t flags);
     watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
     void SelectString(const msvc6::String* text, std::uint32_t ensureVisible);
@@ -271,7 +268,6 @@ struct CListBox : CGroupControl {
     std::uint32_t OnScrollBarMoved(ui::CScreenElement* arg1, std::uint32_t position);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListBox, fixed_range) == 0x3f0);
@@ -306,7 +302,7 @@ struct CTextView : CGroupControl {
 
     void AppendLine(const msvc6::String* line, std::uint32_t scroll);
     std::uint32_t Clear();
-    CTextView* Construct(const PixelRect* rect, std::uint32_t flags, std::uint32_t mostDerived);
+    CTextView* Construct(const PixelRect* rect, std::uint32_t flags);
     msvc6::String* GetText(msvc6::String* result);
     std::int32_t Reflow();
     void SetMaxLines(std::uint32_t maxLines);
@@ -317,7 +313,6 @@ struct CTextView : CGroupControl {
     std::uint32_t ScrollTo(std::uint32_t line);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CListBox) == 0x464);
@@ -368,8 +363,7 @@ struct CListView : CGroupControl {
                              CellCallback* listener);
     void AddLine(std::uint32_t height, std::uint32_t flag);
     std::uint32_t Clear();
-    CListView* Construct(const PixelRect* rect, std::uint32_t flags, std::uint32_t lineHeight,
-                         std::uint32_t mostDerived);
+    CListView* Construct(const PixelRect* rect, std::uint32_t flags, std::uint32_t lineHeight);
     void CreateCell(std::uint32_t line, std::uint32_t column);
     CScreenElement* GetCell(std::uint32_t line, std::uint32_t column);
     CEditControl* GetCellEdit(std::uint32_t line, std::uint32_t column);
@@ -404,7 +398,6 @@ struct CListView : CGroupControl {
     std::uint32_t ScrollTo(std::uint32_t line);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
@@ -450,7 +443,6 @@ struct CEditControl : CControl {
     std::uint32_t SetTextW(const msvc6::WString* text);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CEditControl, text) == 0x4c);
@@ -469,15 +461,13 @@ struct CTextButton : CImageButton {
     msvc6::String text;         // 0x5c
     std::uint32_t style;        // 0x6c
 
-    CTextButton* Construct(const PixelRect* rect, const msvc6::String* text, std::uint32_t toggle, std::uint32_t file,
-                           std::uint32_t mostDerived);
+    CTextButton* Construct(const PixelRect* rect, const msvc6::String* text, std::uint32_t toggle, std::uint32_t file);
     CTextButton* ConstructTextId(const PixelRect* rect, std::uint32_t textId, std::uint32_t toggle,
-                                 std::uint32_t file, std::uint32_t mostDerived);
+                                 std::uint32_t file);
     void SetStyle(std::uint32_t style);
     std::uint32_t SetText(const msvc6::String* text);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CTextButton, style) == 0x6c);
@@ -502,8 +492,7 @@ struct CUpDown : ui::CGroupControl {
     std::int32_t value;                 // 0x204
     ui::CDefaultFunctor<CUpDown> button_callback;       // 0x208 calls OnButtonClicked
 
-    CUpDown* Construct(const PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum,
-                       std::uint32_t mostDerived);
+    CUpDown* Construct(const PixelRect* rect, std::uint32_t minimum, std::uint32_t maximum);
     std::int32_t GetValue();
     void SetRange(std::int32_t min, std::int32_t max);
     void SetValue(std::int32_t value);
@@ -512,7 +501,6 @@ struct CUpDown : ui::CGroupControl {
     void OnButtonClicked(ui::CScreenElement* button);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CUpDown, up) == 0xfc);
@@ -543,7 +531,7 @@ struct CDropdown : ui::CGroupControl {
     std::uint8_t pad661[3];
     std::int32_t list_height;           // 0x664
 
-    CDropdown* Construct(const PixelRect* rect, std::uint32_t mostDerived);
+    CDropdown* Construct(const PixelRect* rect);
     void SetItems(watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
 
@@ -551,7 +539,6 @@ struct CDropdown : ui::CGroupControl {
     std::uint32_t OnListSelect(ui::CScreenElement* list, std::uint32_t index);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, edit) == 0xb8);

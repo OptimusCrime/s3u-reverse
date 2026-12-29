@@ -27,7 +27,7 @@
 //   9. Win32::CThread::SetPriority(2) 0x60e9d0 on the CThread base found
 //      through the vbtable at +4; CConsoleThread members 0x409270,
 //      0x406420, 0x407c30.
-//  10. Unless GetMemberDword2C(g_config) (the detach flag) is 1:
+//  10. Unless CAnnounceType::GetSentTime(g_config) (the detach flag) is 1:
 //      Win32::CApplication::DetachFromMedium(flag == 2) 0x60edb0 (the
 //      argument dword keeps the flag's upper three bytes: `sete al`).
 //  11. DirectX::CGameAppDraw::OnStart 0x5b5a30 on the subobject at +0x48.

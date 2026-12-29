@@ -83,7 +83,7 @@ constexpr std::uint32_t kNetPlayerLost = 6;
 constexpr std::uint32_t kCommandLobbyLost = 13;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 of the inlined copy constructor
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t self);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
 lobby::StatusMessage* Addr(lobby::StatusMessage* p) { return p; }
 
 // The locals (the original's frame slots).

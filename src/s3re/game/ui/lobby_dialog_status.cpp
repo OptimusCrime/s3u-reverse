@@ -7,7 +7,7 @@
 // lock (+0xc8: GetLock 0x4672d0, CLock 0x60da00 / 0x60da20)
 // CLobbyManager::TakeStatusMessage 0x452510 on the manager (+0xc8 ->
 // +0x164); ends when it returns false. By kind (NetPlayer 0x49fbb0) and
-// value (Folded_GetMember4 0x618250), id (Folded_GetMember8 0x451100):
+// value (LobbyIdObject::GetId 0x618250), id (Folded_GetMember8 0x451100):
 //   2: value 6: message box "Das Passwort stimmte nicht"; other value != 0:
 //      "Der Wechsel in die Gruppe hat nicht geklappt";
 //   3: value 0: the message appended to the dialog's vector +0x5e80

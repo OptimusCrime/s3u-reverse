@@ -74,7 +74,7 @@ namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
 Ofstream* Host_Ofstream_Ctor(
-    Ofstream* self, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+    Ofstream* self);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
 void Ofstream_CompleteDestructor(msvc6::old_ios::Ofstream* self);  // game/net/lobby_session_lifetime.cpp
@@ -87,8 +87,7 @@ lobby_protocol::LobbyProtocol* Lobby_CLobbyProtocol_Construct(lobby_protocol::Lo
 lobby::CHelperThread* LobbyClient_CHelperThread_Construct(lobby::CHelperThread* thread,
                                                                     lobby_protocol::LobbyProtocol* protocol,
                                                                     lobby::LobbySession* session,
-                                                                    framework::CCriticalSection* lock,
-                                                                    std::uint32_t mostDerived);  // game/net/lobby_helper_thread_lifetime.cpp
+                                                                    framework::CCriticalSection* lock);  // game/net/lobby_helper_thread_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 // The members' destructors, for the unwinding (watcom/vectors_*.cpp,
@@ -129,7 +128,7 @@ constexpr std::size_t kStringAllocatorAt = 0x1f;  // [ebp-11h]: the frame byte t
 
 constexpr std::uint32_t kValue80Initial = 0x66;
 constexpr std::uint32_t kValue118Initial = 2;
-using VectorDestroyFn = std::uint32_t (*)(VectorBase* self);
+using VectorDestroyFn = std::uint32_t (*)(VectorBase*);
 
 // A vector member: constructed, its destructor for the unwinding.
 template <typename Vector>
@@ -292,8 +291,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         c.Push(&msvc6::String::Destroy, &text);
         ConstructMember(c, session->textArguments.get(), &watcom::StringVectorDestructor_409d50);
         session->chatLogEnabled = 0;
-        msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get(),
-                                           kOfstreamArg);
+        msvc6::old_ios::Host_Ofstream_Ctor(session->chatLog.get());
         c.Push(&msvc6::OfstreamCompleteDestructor, session->chatLog.get());
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         &watcom::ElementVectorDestructor_44cbe0);
@@ -316,7 +314,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         }
         session->helperThread =
             NewObject(c, kHelperBytes, &LobbyClient_CHelperThread_Construct,
-                      session->connection, session, session->lock, kHelperArg);
+                      session->connection, session, session->lock);
         if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }

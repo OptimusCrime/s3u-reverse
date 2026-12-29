@@ -8,44 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self);
-std::uint32_t CControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-std::uint32_t CControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, s3re::game::ui::Message message);
-std::uint32_t CControl_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, s3re::game::ui::Message message);
-std::uint32_t CControl_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, s3re::game::ui::Message message);
-std::uint32_t CControl_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, s3re::game::ui::Message message);
-std::uint32_t CControl_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, std::uint32_t shown);
-std::uint32_t CControl_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CControl::Destroy() {
-    return s3re::game::CControl_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CControl::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return s3re::game::CControl_Draw(s3re::game::ui::ElementPlace(this), surface, a, b);
-}
-__forceinline std::uint32_t CControl::OnLButtonDown(s3re::game::ui::Message message) {
-    return s3re::game::CControl_OnLButtonDown(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CControl::OnMouseEnter(s3re::game::ui::Message message) {
-    return s3re::game::CControl_OnMouseEnter(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CControl::OnMouseLeave(s3re::game::ui::Message message) {
-    return s3re::game::CControl_OnMouseLeave(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CControl::OnMouseMove(s3re::game::ui::Message message) {
-    return s3re::game::CControl_OnMouseMove(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CControl::OnShow(std::uint32_t shown) {
-    return s3re::game::CControl_OnShow(s3re::game::ui::ElementPlace(this), shown);
-}
-__forceinline std::uint32_t CControl::OnTimer() {
-    return s3re::game::CControl_OnTimer(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game::ui

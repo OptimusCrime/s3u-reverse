@@ -46,7 +46,6 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_members.cpp
@@ -62,8 +61,8 @@ constexpr std::int32_t kResizeInset = 2;          // OnResized's client top/bott
 constexpr std::int32_t kEndMargin = 3;    // fewer lines below the first than this: scroll to the end
 constexpr std::int32_t kEndOvershoot = 4;  // the end scroll leaves this many lines of room
 
-using Thiscall0 = std::uint32_t (*)(std::uintptr_t self);
-using Thiscall2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
+using Thiscall0 = std::uint32_t (*)(std::uintptr_t);
+using Thiscall2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -92,54 +91,52 @@ std::uint32_t ui::CTextView::UpdateLayout() {
 
 // Purpose: Lays a text view out for its new size; a view that showed the
 // end of its text (a chat) keeps showing it.
-std::uint32_t CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, const PixelRect* rect, const std::int32_t* /*delta*/) {
-    auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
-    const bool showedEnd = view->line_count - view->first_line < view->visible_lines;
-    PixelRect& client = view->client;
+std::uint32_t ui::CTextView::OnResized(const PixelRect* rect, const std::int32_t* /*delta*/) {
+    const bool showedEnd = line_count - first_line < visible_lines;
+    PixelRect& client = this->client;
     client.top = rect->top + kResizeInset;
     client.bottom = rect->bottom - kResizeInset;
-    view->visible_lines = (client.bottom - client.top - 1) / view->line_height;
+    visible_lines = (client.bottom - client.top - 1) / line_height;
     const PixelRect bar{rect->right - kScrollBarWidth, rect->top, rect->right, rect->bottom};
-    view->scroll_bar.Element()->SetRect(&bar);
-    SetScrollRange(view);
-    const std::uint32_t laidOut = view->UpdateLayout();
+    scroll_bar.Element()->SetRect(&bar);
+    SetScrollRange(this);
+    const std::uint32_t laidOut = UpdateLayout();
     if (!showedEnd) {
         return laidOut;
     }
-    const std::int32_t lines = view->line_count;
-    const std::int32_t first = view->first_line;
-    if (lines - first >= kEndMargin && lines < view->visible_lines + first) {
+    const std::int32_t lines = line_count;
+    const std::int32_t first = first_line;
+    if (lines - first >= kEndMargin && lines < visible_lines + first) {
         return static_cast<std::uint32_t>(lines);
     }
-    const std::int32_t target = lines - view->visible_lines + kEndOvershoot;
-    return view->ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
+    const std::int32_t target = lines - visible_lines + kEndOvershoot;
+    return ScrollTo(target < 0 ? 0u : static_cast<std::uint32_t>(target));
 }
 
 // Purpose: Selects the list box item that was clicked and tells the listener.
-std::uint32_t CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* self, Message message) {
-    auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
+std::uint32_t ui::CListBox::OnLButtonDown(Message message) {
     const auto x = static_cast<std::int32_t>(message.x);
     const auto y = static_cast<std::int32_t>(message.y);
-    const std::uint32_t handled = list->CControl::OnLButtonDown(message);
-    if (list->disabled != 0) {
+    const std::uint32_t handled = CControl::OnLButtonDown(message);
+    if (disabled != 0) {
         return handled & 0xffffff00u;  // xor al, al over the handler's EAX
     }
-    if (!PointInside(list->text_rect, PixelPoint{x, y})) {
+    if (!PointInside(text_rect, PixelPoint{x, y})) {
         return 0;
     }
-    std::int32_t& selection = list->selection;
-    selection = (y - list->text_rect.top) / static_cast<std::int32_t>(list->line_height) + list->first_visible;
-    if (static_cast<std::uint32_t>(selection) >= list->items.length) {
+    std::int32_t& selection = this->selection;
+    selection = (y - text_rect.top) / static_cast<std::int32_t>(line_height) + first_visible;
+    if (static_cast<std::uint32_t>(selection) >= items.length) {
         selection = -1;
     }
-    if (list->listener != nullptr) {
-        list->listener->Invoke(list->Element(), static_cast<std::uint32_t>(selection));
+    if (listener != nullptr) {
+        listener->Invoke(Element(), static_cast<std::uint32_t>(selection));
     }
-    return (list->Element()->Invalidate() & 0xffffff00u) | 1;
+    return (Element()->Invalidate() & 0xffffff00u) | 1;
 }
 
 S3RE_METHOD(0x00420d90, ui::CTextView::UpdateLayout);
-S3RE_FUNCTION(0x00421bb0, CTextView_OnResized);
-S3RE_FUNCTION(0x004203f0, CListBox_OnLButtonDown);
+S3RE_METHOD(0x00421bb0, ui::CTextView::OnResized);
+S3RE_METHOD(0x004203f0, ui::CListBox::OnLButtonDown);
 
 }  // namespace s3re::game

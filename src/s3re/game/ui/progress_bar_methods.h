@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self);
-std::uint32_t CProgressBar_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CProgressBar>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CProgressBar::Destroy() {
-    return s3re::game::CProgressBar_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CProgressBar::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CProgressBar_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b);
-}
 
 }  // namespace s3re::game::ui

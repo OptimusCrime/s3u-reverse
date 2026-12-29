@@ -95,8 +95,7 @@ namespace s3re::game {
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                            const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name,
-                                               std::uint32_t mostDerived);     // framework/win32_describe.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);     // framework/win32_describe.cpp
 std::uint32_t Win32_CFileMapping_Close(framework::CFileMapping* self);  // framework/win32_mapping.cpp
 
 // win32_classes.cpp
@@ -139,7 +138,7 @@ void ThrowFileNotFound(const char* name) {
     auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = Win32_CFileNotFound_Construct(object, name, 1);
+        thrown = Win32_CFileNotFound_Construct(object, name);
     }
     msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }
@@ -353,7 +352,7 @@ void* framework::CFileMapping::Create(framework::CFile* file, void* security,
                                                    std::uint32_t sizeLow, const char* name) {
     CFileMapping* const mapping = this;
     mapping->file = file;
-    // The file's handle (Folded_GetMember4 0x618250), or the paging file.
+    // The file's handle (LobbyIdObject::GetId 0x618250), or the paging file.
     void* const fileHandle = file != nullptr ? file->handle : NoFile();
     void* const object = MapFileIntoMemory(fileHandle, security, protect, sizeHigh, sizeLow, name);
     if (object == nullptr) {

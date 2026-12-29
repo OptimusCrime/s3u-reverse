@@ -99,7 +99,6 @@ void DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self);
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
 void DestroyStringMember04_499470(s3re::watcom::StringKeyVal* self);
 void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self);
-void SetStringMember14_412130(s3re::game::GameConfig* self, const String* x);
 void SetStringMember10_4181f0(s3re::game::ui::CControl* self, const String* x);
 lobby::ImageDescription* AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, lobby::ImageDescription* x);
 framework::DirectDrawDevice* CDirectDrawDevice_Construct(s3re::game::framework::DirectDrawDevice* self, const void* guid, const char* description,
@@ -175,12 +174,12 @@ void DestroyStringMembers10And00_5e1b10(s3re::game::lobby::ServerData* self) {
 // Setters
 // ---------------------------------------------------------------------------
 
-S3RE_FUNCTION(0x00412130, SetStringMember14_412130);
+S3RE_METHOD(0x00412130, GameConfig::SetPlayerName);
 
 // Purpose: Sets the configuration's player name (GameConfig, string member
 // at +0x14).
-void SetStringMember14_412130(s3re::game::GameConfig* self, const String* x) {
-    self->player_name.String::AssignSubstr(x, 0, sd::Npos());
+void GameConfig::SetPlayerName(const String* x) {
+    player_name.String::AssignSubstr(x, 0, sd::Npos());
 }
 
 S3RE_FUNCTION(0x004181f0, SetStringMember10_4181f0);

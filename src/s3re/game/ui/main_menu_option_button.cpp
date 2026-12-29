@@ -4,7 +4,7 @@
 //   Unknown_sub_475640; our name): (sender) ret 4, thiscall, the button's
 //   functor (re/ui_classes.md "button +0x318"). GameConfig::SetByte189
 //   0x414040 (g_config) = CButton::IsChecked 0x41a9a0 of the button; then
-//   by the new value (GetMemberByte189 0x414030):
+//   by the new value (GameConfig::GetByte189 0x414030):
 //   - set: message text 0x90172, label text 0x90170;
 //   - clear: message text 0x90173, label text 0x90171.
 //   Each text comes from CGraphicsData::TextAddress 0x5faaa0 ([this+0xc4];

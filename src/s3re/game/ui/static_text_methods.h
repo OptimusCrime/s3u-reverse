@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::int32_t CStaticText_Draw(s3re::game::ui::CStaticText* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* arg3);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline std::uint32_t CStaticText::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* arg3) {
-    return static_cast<std::uint32_t>(s3re::game::CStaticText_Draw(this, surface, clip, arg3));
-}
 
 }  // namespace s3re::game::ui

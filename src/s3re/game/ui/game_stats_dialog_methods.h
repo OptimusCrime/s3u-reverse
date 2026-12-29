@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CGameStatsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameStatsDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CGameStatsDialog::Destroy() {
-    return CGameStatsDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

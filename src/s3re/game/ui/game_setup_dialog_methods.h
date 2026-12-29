@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-void CGameSetupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self);
-std::uint32_t CGameSetupDialog_OnParentChanged(s3re::game::ui::ElementThis<s3re::game::CGameSetupDialog>* self, std::uint32_t shown);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CGameSetupDialog::Destroy() {
-    return CGameSetupDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CGameSetupDialog::OnParentChanged(std::uint32_t shown) {
-    return CGameSetupDialog_OnParentChanged(s3re::game::ui::ElementPlace(this), shown);
-}
 
 }  // namespace s3re::game

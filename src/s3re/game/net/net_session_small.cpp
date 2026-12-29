@@ -138,8 +138,8 @@ union ConnectionBuffer {
 using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
 static_assert(sizeof(void*) != 4 || (sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12));
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 }  // namespace
 
@@ -327,7 +327,7 @@ S3RE_METHOD(0x00471510, net::NetSession::CloseJoining);
 S3RE_FUNCTION(0x00470aa0, CNetSession_SetPlayerData);
 S3RE_FUNCTION(0x00470d50, CNetSession_CreateRemotePlayer);
 S3RE_METHOD(0x00471df0, net::NetSession::CombinedSyncFlags);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
 S3RE_FUNCTION(0x004a8f10, SkipListUInt_DestroyNode);
 
 }  // namespace s3re::game

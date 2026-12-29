@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-void CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self);
-s3re::game::CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, std::uint32_t flags);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CConnectionDialog::Destroy() {
-    return CConnectionDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline s3re::game::CConnectionDialog* CConnectionDialog::ScalarDeletingDestructor(std::uint32_t flags) {
-    return CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementPlace(this), flags);
-}
 
 }  // namespace s3re::game

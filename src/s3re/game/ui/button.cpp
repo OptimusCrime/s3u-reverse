@@ -47,22 +47,11 @@ CButton::~CButton() noexcept(false) {
     }
 }
 
-S3RE_CONSTRUCT_PART(CButton, CButton_ConstructPart, PixelRect place, std::uint32_t isToggle, std::uint32_t mostDerived);
-S3RE_DESTROY_PART(ui::ElementThis<CButton>, CButton_DestroyPart);
-
 // Purpose: Builds a push or toggle button (not pressed, no listeners).
-s3re::game::CButton* CButton::Construct(PixelRect rect, std::uint32_t toggle,
-                                            std::uint32_t mostDerived) {
-    return CButton_ConstructPart(this, rect, toggle, mostDerived);
-}
-
-// Purpose: Destroys a button; a button destroyed while pressed tells its
-// state listener first.
-void CButton_Destroy(ui::ElementThis<CButton>* self) {
-    CButton_DestroyPart(self);
+s3re::game::CButton* CButton::Construct(PixelRect rect, std::uint32_t toggle) {
+    return ::new (static_cast<void*>(this)) CButton(rect, toggle);
 }
 
 S3RE_METHOD(0x0041a830, CButton::Construct);
-S3RE_FUNCTION(0x0041a900, CButton_Destroy);
 
 }  // namespace s3re::game

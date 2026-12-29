@@ -193,7 +193,7 @@ String* ReadText(framework::CLMGeneric* self, String* result, std::int32_t curso
     return result;
 }
 
-using TextGetterFn = String* (*)(framework::CLMGeneric* self, String* result);
+using TextGetterFn = String* (*)(framework::CLMGeneric*, String* result);
 
 // The length of a text through its getter.
 std::uint32_t TextLength(framework::CLMGeneric* self, TextGetterFn getter, String* text) {

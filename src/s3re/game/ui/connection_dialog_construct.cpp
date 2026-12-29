@@ -185,17 +185,14 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     WakeNetThread(this);
 }
 
-S3RE_CONSTRUCT_PART(CConnectionDialog, CConnectionDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t mostDerived);
 
 // Purpose: Builds the multiplayer connection screen: the provider, game and
 // player lists, the join / create / back buttons, the name and address
 // fields and their captions; then signals the network side through the
 // shared data's events.
 CConnectionDialog* CConnectionDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                std::uint32_t mostDerived) {
-    return CConnectionDialog_ConstructPart(this, graphicsData, drawThread, sharedData, mostDerived);
+                                                menus::CDrawThread* drawThread, MenuSharedData* sharedData) {
+    return ::new (static_cast<void*>(this)) CConnectionDialog(graphicsData, drawThread, sharedData);
 }
 
 S3RE_METHOD(0x0047bf20, CConnectionDialog::Construct);

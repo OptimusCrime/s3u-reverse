@@ -216,32 +216,20 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
 
 }  // namespace menus
 
-// The constructors under their second names, with the
-// hidden last argument.
-extern "C" {
-S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilesPart, const String* url, const VectorBase* files,
-                    const VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CFTPThread, FTPThread_ConstructFilePart, const String* url, std::uint32_t value,
-                    std::uint32_t owner, std::uint32_t mostDerived);
-}
-
 // Purpose: Sets up the lobby's FTP download thread for a list of files on
 // one server (the download dialog): splits the ftp:// address into host
 // and directory and remembers the file names and their sizes.
 CFTPThread* menus::CFTPThread::ConstructFiles(const String* url, const VectorBase* files,
-                                              const VectorBase* sizes, std::uint32_t owner,
-                                              std::uint32_t mostDerived) {
-    return FTPThread_ConstructFilesPart(this, url, files, sizes, owner, mostDerived);
+                                              const VectorBase* sizes, std::uint32_t owner) {
+    return ::new (static_cast<void*>(this)) CFTPThread(url, files, sizes, owner);
 }
 
 // Purpose: Sets up the lobby's FTP download thread for one file given by
 // its full ftp:// address (the lobby banner): host, directory and file
 // name are split off the address.
 CFTPThread* menus::CFTPThread::ConstructFile(const String* url, std::uint32_t value,
-                                             std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const self = FTPThread_ConstructFilePart(this, url, value, owner, mostDerived);
-    self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
-    return self;
+                                             std::uint32_t owner) {
+    return ::new (static_cast<void*>(this)) CFTPThread(url, value, owner);
 }
 
 }  // namespace s3re::game

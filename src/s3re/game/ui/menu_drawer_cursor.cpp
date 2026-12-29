@@ -52,7 +52,6 @@ namespace s3re::game {
 // framework/directx_draw.cpp
 // framework/framework_small.cpp
 // framework/game_config_fields.cpp
-std::uint32_t GetMemberDword90(const GameConfig* self);
 // graphics/gfx_images.cpp
 
 namespace {

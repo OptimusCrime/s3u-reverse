@@ -8,21 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::msvc6::String* CSoundData_FindDirectoryContainingFile(void* self, s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
-void CSoundData_Restore(s3re::game::sound::CSoundData* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::sound {
 
-__forceinline s3re::msvc6::String* CSoundData::FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file) {
-    return s3re::game::CSoundData_FindDirectoryContainingFile(this, result, folders, file);
-}
-__forceinline std::uint32_t CSoundData::Restore() {
-    s3re::game::CSoundData_Restore(this);
-    return 0;
-}
 
 }  // namespace s3re::game::sound

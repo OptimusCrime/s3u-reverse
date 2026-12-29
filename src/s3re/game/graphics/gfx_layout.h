@@ -128,9 +128,11 @@ struct CGraphicsData : framework::CObject {
     CGraphicsData* Construct();
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
 
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
+    msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
+                                               const msvc6::String* file);
     void SetShadowMethod(std::uint32_t method);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

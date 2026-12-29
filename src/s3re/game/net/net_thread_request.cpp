@@ -68,7 +68,7 @@ constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 std::uint32_t AheadStep(NetThread* self) {

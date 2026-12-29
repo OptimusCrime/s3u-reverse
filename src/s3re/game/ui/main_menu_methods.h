@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CMainMenu_Destroy(s3re::game::ui::ElementThis<s3re::game::CMainMenu>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CMainMenu::Destroy() {
-    return CMainMenu_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

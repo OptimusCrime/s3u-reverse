@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self);
-std::int32_t CTextView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-std::uint32_t CTextView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-std::uint32_t CTextView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CTextView::Destroy() {
-    return s3re::game::CTextView_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CTextView::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return static_cast<std::uint32_t>(s3re::game::CTextView_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b));
-}
-__forceinline std::uint32_t CTextView::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect) {
-    return s3re::game::CTextView_FillBackground(s3re::game::ui::ElementPlace(this), surface, rect);
-}
-__forceinline std::uint32_t CTextView::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return s3re::game::CTextView_OnResized(s3re::game::ui::ElementPlace(this), rect, delta);
-}
 
 }  // namespace s3re::game::ui

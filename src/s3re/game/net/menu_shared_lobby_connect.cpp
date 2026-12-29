@@ -59,7 +59,7 @@ namespace {
 
 constexpr std::uint32_t kStringBytes = 16;
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
+using Member0 = std::uint32_t (*)(std::uint32_t);
 using ServerVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // 0x467761..0x4677b4: the inlined operator=.

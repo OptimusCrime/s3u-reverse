@@ -47,7 +47,7 @@ constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // The members of CNetThread used here besides net_thread_layout.h's.
 
-using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.

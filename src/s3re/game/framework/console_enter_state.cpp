@@ -17,7 +17,7 @@
 //     ("lpMainWindow", 0x138); the window's slot 1 (probably Create) with a
 //     std::string "S3" (built through two temporaries, 0x4021c0 / 0x401d60,
 //     then erased and freed inline); g_cdAudio.Init(+8, the window's HWND
-//     (Folded_GetMember4 0x618250)) (0x615520);
+//     (LobbyIdObject::GetId 0x618250)) (0x615520);
 //   +0x58 missing: new(0xc) CDirectDraw(0) (0x5bead0) ("lpDirectDraw",
 //     0x143); its slot 1 (0); IDirectDraw::SetCooperativeLevel(HWND,
 //     DDSCL_EXCLUSIVE | DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT = 0x13) (COM

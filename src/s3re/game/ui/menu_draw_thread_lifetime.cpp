@@ -83,8 +83,8 @@ namespace {
 
 using menus::CDrawThread;
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
 constexpr std::uint32_t kScreenVbPtr = 0x58;
@@ -135,18 +135,14 @@ menus::CDrawThread::~CDrawThread() noexcept(false) {
 // The two under their second names: the constructor with
 // its hidden last argument, the destructor of the own part.
 extern "C" {
-S3RE_CONSTRUCT_PART(CDrawThread, MenusDrawThread_ConstructPart, MessageQueue* eventQueue,
-                    framework::CDirectDraw* directDraw, MenuSharedData* shared, std::uint32_t startInSetup,
-                    std::uint32_t menuState, std::uint32_t mostDerived);
-S3RE_DESTROY_PART(CDrawThread, MenusDrawThread_DestroyPart);
 }
 
 // Purpose: Builds the menu thread (the thread that runs the menus and their
 // dialogs) with its timer.
 s3re::game::menus::CDrawThread* MenusDrawThread_Construct(CDrawThread* self, s3re::game::MessageQueue* eventQueue,
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
-                                                   std::uint32_t menuState, std::uint32_t mostDerived) {
-    return MenusDrawThread_ConstructPart(self, eventQueue, a2, a3, startInSetup, menuState, mostDerived);
+                                                   std::uint32_t menuState) {
+    return ::new (static_cast<void*>(self)) CDrawThread(eventQueue, a2, a3, startInSetup, menuState);
 }
 
 S3RE_FUNCTION(0x00492f50, MenusDrawThread_Construct);

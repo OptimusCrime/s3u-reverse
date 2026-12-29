@@ -114,9 +114,9 @@ constexpr std::uint32_t kNoRequest = 0xffffffff;
 constexpr std::uint32_t kOpenSlot = 0;          // a setup of type 0 (human, no player yet)
 constexpr std::uint32_t kTeamBytes = 0x40;      // sizeof(Dirk::CTeam)
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uintptr_t a, std::uintptr_t b);
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uintptr_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uintptr_t a, std::uintptr_t b);
 
 using IdVector = watcom::WCValOrderedVector<int>;
 using SortedIdVector = watcom::WCValSortedVector<int>;

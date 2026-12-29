@@ -8,36 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CListView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self);
-std::uint32_t CListView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-std::uint32_t CListView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-std::uint32_t CListView_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::ui::Message message);
-std::uint32_t CListView_OnMessage13(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, s3re::game::ui::Message message);
-std::uint32_t CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CListView::Destroy() {
-    return s3re::game::CListView_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CListView::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return s3re::game::CListView_Draw(s3re::game::ui::ElementPlace(this), surface, a, b);
-}
-__forceinline std::uint32_t CListView::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect) {
-    return s3re::game::CListView_FillBackground(s3re::game::ui::ElementPlace(this), surface, rect);
-}
-__forceinline std::uint32_t CListView::OnLButtonDown(s3re::game::ui::Message message) {
-    return s3re::game::CListView_OnLButtonDown(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CListView::OnMessage13(s3re::game::ui::Message message) {
-    return s3re::game::CListView_OnMessage13(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CListView::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return s3re::game::CListView_OnResized(s3re::game::ui::ElementPlace(this), rect, delta);
-}
 
 }  // namespace s3re::game::ui

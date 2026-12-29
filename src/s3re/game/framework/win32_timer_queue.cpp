@@ -14,7 +14,7 @@
 //   callback at +0x20: handle = callback(a, b, c) (stdcall) and
 //   CWin32Handle::Set(this + 4, handle, 1); else CEvent::Create(a, b, 0, c)
 //   on the event +0x1c and Set(this + 4, the event's handle (its +4 part's
-//   +4, Folded_GetMember4), 0). EAX: Set's.
+//   +4, LobbyIdObject::GetId), 0). EAX: Set's.
 // Win32::CTimer::StartPeriodic (0x0060d3a0): (ms) ret 4 -> CTimer::Start
 //   0x60d0a0(&due, ms, 0) with due = ms * 10000 (a 32-bit product, sign
 //   extended to 64 bits: 100 ns units).

@@ -99,8 +99,10 @@ struct CSoundData : framework::CDirectSound {
 
     CSoundData* Construct();
 
+    msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
+                                               const msvc6::String* file);
+
     // <generated methods: python tools/class_methods.py gen>
-    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, format) == 0x08);

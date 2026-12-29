@@ -29,8 +29,8 @@ std::uint32_t TeamVector_Resize(TeamVector* self, std::uint32_t n);
 
 namespace {
 
-using Member0 = std::uint32_t (*)(GameSettings* self);
-using Member2 = std::uint32_t (*)(GameSettings* self, std::uint32_t a, std::uint32_t b);
+using Member0 = std::uint32_t (*)(GameSettings*);
+using Member2 = std::uint32_t (*)(GameSettings*, std::uint32_t a, std::uint32_t b);
 
 GameSettings* Settings(GameSettings* self) {
     return self;

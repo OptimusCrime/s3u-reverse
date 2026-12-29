@@ -103,7 +103,7 @@ char g_consoleLeftover[kLeftoverBytes + 1];
 static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's literals");
 
 void* CConsoleThread_ConstructBody(CConsoleThread* self, void* instance, const char* cmdLine,
-                                   std::uint32_t showCmd, std::uint32_t mostDerived);
+                                   std::uint32_t showCmd);
 
 S3RE_METHOD(0x004043d0, CConsoleThread::Construct);
 
@@ -112,8 +112,8 @@ S3RE_METHOD(0x004043d0, CConsoleThread::Construct);
 // In 64 bits there is no such leftover: the text stays empty, what it is in
 // practice.
 void* CConsoleThread::Construct(void* instance, const char* cmdLine,
-                                std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return CConsoleThread_ConstructBody(this, instance, cmdLine, showCmd, mostDerived);
+                                std::uint32_t showCmd) {
+    return CConsoleThread_ConstructBody(this, instance, cmdLine, showCmd);
 }
 
 // The game folder's text (0x404569): set, then cut to what the leftover
@@ -173,14 +173,12 @@ CConsoleThread::CConsoleThread(void* programInstance, const char* programCommand
 
 // The constructor under its second name, with the hidden
 // last argument.
-S3RE_CONSTRUCT_PART(CConsoleThread, ConsoleThread_ConstructPart, void* instance, const char* cmdLine,
-                    std::uint32_t showCmd, std::uint32_t mostDerived);
 
 // Purpose: constructor of the application object (CConsoleThread): the
 // framework bases, its events, mutex and state, and the game folder.
 void* CConsoleThread_ConstructBody(CConsoleThread* self, void* instance, const char* cmdLine,
-                                   std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return ConsoleThread_ConstructPart(self, instance, cmdLine, showCmd, mostDerived);
+                                   std::uint32_t showCmd) {
+    return ::new (static_cast<void*>(self)) CConsoleThread(instance, cmdLine, showCmd);
 }
 
 }  // namespace s3re::game

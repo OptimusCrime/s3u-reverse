@@ -81,7 +81,7 @@ struct CConsoleThread : framework::CGameAppDraw {
     framework::CMutex mutex_c0;  // +0xc0
                                   // (+0xd4 the virtual bases follow)
 
-    void* Construct(void* instance, const char* cmdLine, std::uint32_t showCmd, std::uint32_t mostDerived);
+    void* Construct(void* instance, const char* cmdLine, std::uint32_t showCmd);
     std::uint32_t CountStartupStep(std::uint32_t value);
     void EnterGame();
     void EnterMenus(std::uint32_t flag);
@@ -97,10 +97,11 @@ struct CConsoleThread : framework::CGameAppDraw {
     CSiedlerMainWindow* vf06(std::uint8_t* out) const;
     framework::CGameDrawThread* vf07() const;
 
-    // <generated methods: python tools/class_methods.py gen>
-    void DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key);
+    void DeleteDonePatchKeys(framework::CRegistryKey* key);
     void InstallMissionCDGraphics();
     void RenameOldMultiplayerMaps();
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, game_state) == 0x44);

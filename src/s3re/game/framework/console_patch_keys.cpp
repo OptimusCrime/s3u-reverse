@@ -35,6 +35,7 @@
 // assign_cstr_n and the path temporary only after DeleteFileA (an exception
 // there would leave them allocated; ours mirrors that).
 
+#include "game/framework/console_thread_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -222,7 +223,7 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // Purpose: Probably deletes the registry entries of patches that have been
 // run (numbered sub keys whose "done" value is still 0) and the patches'
 // files, at startup.
-void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, framework::CRegistryKey* key) {
+void CConsoleThread::DeleteDonePatchKeys(framework::CRegistryKey* key) {
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(key, msvc6::LeftoverByte::High);
     msvc6::ObjectBytes<framework::CRegistryKey> sub{};
     sub->Construct();
@@ -243,6 +244,6 @@ void CConsoleThread_DeleteDonePatchKeys(void* /*self*/, framework::CRegistryKey*
     } S3RE_END;
 }
 
-S3RE_FUNCTION(0x00408f10, CConsoleThread_DeleteDonePatchKeys);
+S3RE_METHOD(0x00408f10, CConsoleThread::DeleteDonePatchKeys);
 
 }  // namespace s3re::game

@@ -54,15 +54,13 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
     CScreenGroup::AddChild(close_button.Element());
 }
 
-S3RE_CONSTRUCT_PART(CCampaignEndDialog, CCampaignEndDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
 
 // Purpose: Builds the screen shown when a campaign is finished: a full-screen
 // picture (chosen by `picture` / 8) covered by one invisible button that
 // closes the dialog.
 s3re::game::CCampaignEndDialog* CCampaignEndDialog::Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-    std::int32_t picture, std::uint32_t mostDerived) {
-    return CCampaignEndDialog_ConstructPart(this, graphicsData, drawThread, picture, mostDerived);
+    std::int32_t picture) {
+    return ::new (static_cast<void*>(this)) CCampaignEndDialog(graphicsData, drawThread, picture);
 }
 
 S3RE_METHOD(0x00476d60, CCampaignEndDialog::Construct);

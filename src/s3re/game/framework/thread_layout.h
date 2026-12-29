@@ -255,7 +255,7 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
     CEvent* startedEvent;         // +0x04
 
-    CMessagedThread* Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
+    CMessagedThread* Construct(std::uint32_t a, std::uint32_t b);
     std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
 

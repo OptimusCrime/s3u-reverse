@@ -126,7 +126,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name, std::uint32_t mostDerived);  // framework/win32_describe.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);  // framework/win32_describe.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, std::int32_t index);  // ui/ui_list_vectors.cpp
 std::uint32_t IsPathOnRemovableDrive(void*, const msvc6::String* path, std::uint32_t otherwise);  // graphics/gfx_files.cpp
@@ -248,7 +248,7 @@ void ThrowFileNotFound(const char* name) {
     auto* const object = static_cast<framework::CFileNotFound*>(msvc6::GameOperatorNew(sizeof(framework::CFileNotFound)));
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = Win32_CFileNotFound_Construct(object, name, 1);
+        thrown = Win32_CFileNotFound_Construct(object, name);
     }
     msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }
@@ -321,9 +321,6 @@ void AppendFolder(StringVector* folders, const String* folder) {
 
 }  // namespace
 
-String* CGraphicsData_FindDirectoryContainingFile(void* self, String* result, StringVector* folders,
-                                                            const String* file);
-
 S3RE_METHOD(0x005f67c0, gfx::CGraphicsData::Construct);
 
 gfx::CGraphicsData::CGraphicsData() {
@@ -383,11 +380,11 @@ gfx::CGraphicsData* gfx::CGraphicsData::DeletingDestroy(std::uint32_t flags) {
     return this;
 }
 
-S3RE_FUNCTION(0x005f6a10, CGraphicsData_FindDirectoryContainingFile);
+S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds a
 // graphics file: the game can run from the install folder or the CD.
-String* CGraphicsData_FindDirectoryContainingFile(void* /*self*/, String* result,
+String* gfx::CGraphicsData::FindDirectoryContainingFile(String* result,
                                                             StringVector* folders, const String* file) {
     // The allocator byte of `found` and of the messages: the top byte of
     // the `folders` argument's stack slot.

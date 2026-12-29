@@ -22,18 +22,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-void CButton_Destroy(ui::ElementThis<CButton>* self);          // ui/button.cpp
-void CControl_Destroy(ui::ElementThis<ui::CControl>* self);                  // ui/control.cpp
-void CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self);     // ui/ui_group_members.cpp
-void CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self);    // ui/ui_control_destructors.cpp
-void CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self);      // ui/ui_control_destructors.cpp
-void CUpDown_Destroy(ui::ElementThis<CUpDown>* self);          // ui/ui_control_destructors.cpp
-void CTextView_Destroy(ui::ElementThis<ui::CTextView>* self);        // ui/ui_control_destructors.cpp
-void CListBox_Destroy(ui::ElementThis<ui::CListBox>* self);                       // ui/ui_list_destructors.cpp
-void CListView_Destroy(ui::ElementThis<ui::CListView>* self);                      // ui/ui_list_destructors.cpp
-void CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self);                   // ui/ui_list_destructors.cpp
-void CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self);                    // ui/ui_list_destructors.cpp
-void CDropdown_Destroy(ui::ElementThis<CDropdown>* self);                      // ui/ui_list_destructors.cpp
 
 namespace ui {
 
@@ -48,23 +36,6 @@ inline void DestroyText(CStaticText& label) {
     label.text.Destroy();
     label.CScreenElement::Destroy();
 }
-
-// A member with its own class's destructor called.
-#define S3RE_DESTROY_CONTROL(Control, address)                                        \
-    inline void DestroyControl(WithElement<Control>& control) {                       \
-        Control##_Destroy(ElementPlace<Control>(&control)); \
-        CompleteElement(control).Destroy();                                           \
-    }
-S3RE_DESTROY_CONTROL(CScreenGroup, 0x00416da0)
-S3RE_DESTROY_CONTROL(CListBox, 0x00421fc0)
-S3RE_DESTROY_CONTROL(CListView, 0x00423870)
-S3RE_DESTROY_CONTROL(CEditControl, 0x00421f50)
-S3RE_DESTROY_CONTROL(CTextButton, 0x0042ab70)
-S3RE_DESTROY_CONTROL(CTextView, 0x0042a380)
-S3RE_DESTROY_CONTROL(CDropdown, 0x0042b380)
-S3RE_DESTROY_CONTROL(CUpDown, 0x0042b100)
-S3RE_DESTROY_CONTROL(CVScrollBar, 0x0041f010)
-#undef S3RE_DESTROY_CONTROL
 
 }  // namespace ui
 }  // namespace s3re::game

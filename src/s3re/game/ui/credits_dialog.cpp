@@ -69,15 +69,12 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     g_cdAudio.get().Play(track, track);
 }
 
-S3RE_CONSTRUCT_PART(CCreditsDialog, CCreditsDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    std::uint32_t mostDerived);
 
 // Purpose: Builds the credits screen: a full-screen background with the
 // scrolling credits view, one invisible button over the whole screen that
 // closes it, and starts the credits music on the CD audio.
-s3re::game::CCreditsDialog* CCreditsDialog::Construct(gfx::CGraphicsData* graphics,
-                                                   std::uint32_t mostDerived) {
-    return CCreditsDialog_ConstructPart(this, graphics, mostDerived);
+s3re::game::CCreditsDialog* CCreditsDialog::Construct(gfx::CGraphicsData* graphics) {
+    return ::new (static_cast<void*>(this)) CCreditsDialog(graphics);
 }
 
 S3RE_METHOD(0x004923d0, CCreditsDialog::Construct);

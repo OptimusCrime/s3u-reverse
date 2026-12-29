@@ -480,7 +480,6 @@ Ostream* Host_Ostream_SeekpOff(Ostream* self, std::int32_t offset, std::int32_t 
 // The constructors and destructors under their second names
 //: with the flag, and of the own part alone.
 extern "C" {
-S3RE_CONSTRUCT_PART(Ostream, OldOstream_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<Ostream>, OldOstream_DestroyPart);
 }
 
@@ -494,8 +493,8 @@ Ostream::~Ostream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an ostream on a stream buffer (the most
 // derived class also builds the ios base).
-Ostream* Host_Ostream_Ctor(Ostream* self, Streambuf* buffer, std::int32_t mostDerived) {
-    return OldOstream_ConstructPart(self, buffer, mostDerived);
+Ostream* Host_Ostream_Ctor(Ostream* self, Streambuf* buffer) {
+    return ::new (static_cast<void*>(self)) Ostream(buffer);
 }
 
 // Purpose: Old iostream: ostream's destructor (without the ios base).
@@ -655,7 +654,6 @@ std::int32_t Host_Istream_Tellg(Istream* self) {
 }
 
 extern "C" {
-S3RE_CONSTRUCT_PART(Istream, OldIstream_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<Istream>, OldIstream_DestroyPart);
 }
 
@@ -671,8 +669,8 @@ Istream::~Istream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an istream on a stream buffer (skipws
 // on).
-Istream* Host_Istream_Ctor(Istream* self, Streambuf* buffer, std::int32_t mostDerived) {
-    return OldIstream_ConstructPart(self, buffer, mostDerived);
+Istream* Host_Istream_Ctor(Istream* self, Streambuf* buffer) {
+    return ::new (static_cast<void*>(self)) Istream(buffer);
 }
 
 // Purpose: Old iostream: istream's destructor (without the ios base).
@@ -701,9 +699,7 @@ S3RE_HOST_IOS(0x0061e2e5, istream_deleting_dtor, Host_Istream_DeletingDtor);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-S3RE_CONSTRUCT_PART(Iostream, OldIostream_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<Iostream>, OldIostream_DestroyPart);
-S3RE_CONSTRUCT_PART(Fstream, OldFstream_ConstructPart, std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<Fstream>, OldFstream_DestroyPart);
 }
 
@@ -718,8 +714,8 @@ Iostream::~Iostream() noexcept(false) {
 
 // Purpose: Old iostream: constructs an iostream (istream and ostream parts
 // over one buffer).
-Iostream* Host_Iostream_Ctor(Iostream* self, Streambuf* buffer, std::int32_t mostDerived) {
-    return OldIostream_ConstructPart(self, buffer, mostDerived);
+Iostream* Host_Iostream_Ctor(Iostream* self, Streambuf* buffer) {
+    return ::new (static_cast<void*>(self)) Iostream(buffer);
 }
 
 // Purpose: Old iostream: iostream's destructor (without the ios base).
@@ -743,8 +739,8 @@ Fstream::~Fstream() noexcept(false) {
 
 // Purpose: Old iostream: constructs a closed fstream (CEventFile's
 // -record / -play file) with its own filebuf.
-Fstream* Host_Fstream_Ctor(Fstream* self, std::int32_t mostDerived) {
-    return OldFstream_ConstructPart(self, mostDerived);
+Fstream* Host_Fstream_Ctor(Fstream* self) {
+    return ::new (static_cast<void*>(self)) Fstream();
 }
 
 // Purpose: Old iostream: fstream's destructor (without the ios base).
@@ -806,12 +802,8 @@ S3RE_HOST_IOS(0x0061d2f2, fstream_close, Host_Fstream_Close);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-S3RE_CONSTRUCT_PART(Ofstream, OldOfstream_ConstructPart, std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<Ofstream>, OldOfstream_DestroyPart);
-S3RE_CONSTRUCT_PART(Ostrstream, OldOstrstream_ConstructPart, char* text, std::int32_t size, std::int32_t mode,
-                    std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<Ostrstream>, OldOstrstream_DestroyPart);
-S3RE_CONSTRUCT_PART(OstreamWithassign, OldOstreamWithassign_ConstructPart, Streambuf* buffer, std::int32_t mostDerived);
 S3RE_DESTROY_PART(IosPlaceOf<OstreamWithassign>, OldOstreamWithassign_DestroyPart);
 }
 
@@ -824,8 +816,8 @@ Ofstream::~Ofstream() noexcept(false) {
 
 // Purpose: Old iostream: constructs a closed ofstream (the config writer's)
 // with its own filebuf.
-Ofstream* Host_Ofstream_Ctor(Ofstream* self, std::int32_t mostDerived) {
-    return OldOfstream_ConstructPart(self, mostDerived);
+Ofstream* Host_Ofstream_Ctor(Ofstream* self) {
+    return ::new (static_cast<void*>(self)) Ofstream();
 }
 
 // Purpose: Old iostream: ofstream's destructor (without the ios base).
@@ -865,8 +857,8 @@ Ostrstream::~Ostrstream() noexcept(false) {
 // Purpose: Old iostream: constructs an ostrstream over a caller's array
 // (ate / app: writing starts at its NUL), e.g. the crash report's text.
 Ostrstream* Host_Ostrstream_Ctor(Ostrstream* self, char* text, std::int32_t size,
-                                 std::int32_t mode, std::int32_t mostDerived) {
-    return OldOstrstream_ConstructPart(self, text, size, mode, mostDerived);
+                                 std::int32_t mode) {
+    return ::new (static_cast<void*>(self)) Ostrstream(text, size, mode);
 }
 
 // Purpose: Old iostream: ostrstream's destructor (without the ios base).
@@ -888,9 +880,8 @@ OstreamWithassign::~OstreamWithassign() noexcept(false) {
 
 // Purpose: Old iostream: constructs an ostream_withassign (cout, cerr) on a
 // stream buffer.
-OstreamWithassign* Host_OstreamWithassign_Ctor(OstreamWithassign* self, Streambuf* buffer,
-                                               std::int32_t mostDerived) {
-    return OldOstreamWithassign_ConstructPart(self, buffer, mostDerived);
+OstreamWithassign* Host_OstreamWithassign_Ctor(OstreamWithassign* self, Streambuf* buffer) {
+    return ::new (static_cast<void*>(self)) OstreamWithassign(buffer);
 }
 
 // Purpose: Old iostream: ostream_withassign's destructor (cout's and
@@ -942,7 +933,7 @@ void Host_IostreamInit_Dtor(void*) {}
 namespace {
 
 void ConstructStandardStream(OstreamWithassign* stream, std::int32_t fd) {
-    Host_OstreamWithassign_Ctor(stream, new Filebuf(fd), 1);
+    Host_OstreamWithassign_Ctor(stream, new Filebuf(fd));
 }
 
 }  // namespace

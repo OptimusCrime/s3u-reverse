@@ -483,7 +483,7 @@ constexpr std::int32_t kFindInsertPosition = 3;
 std::int32_t InsertPosition(watcom::VectorBase* ids, const std::int32_t* value) {
     std::int32_t index = 0;
     if (ids->length != 0) {
-        using FindFn = std::uint32_t (*)(void* self, const std::int32_t* value,
+        using FindFn = std::uint32_t (*)(void*, const std::int32_t* value,
                                          std::int32_t occurrence, std::int32_t* index);
         ids->Find(value, kFindInsertPosition, &index);
     }
@@ -510,7 +510,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
             return;
         }
         const std::uint32_t capacity = ids->capacity + ids->grow;
-        using ResizeFn = std::uint32_t (*)(void* self, std::uint32_t count);
+        using ResizeFn = std::uint32_t (*)(void*, std::uint32_t count);
         if (ids->Resize(capacity) == 0) {
             return;
         }
@@ -541,7 +541,7 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
 
 // Purpose: At startup, reads which campaign missions were won from the
 // registry (two coded bit sets) into the configuration's sorted id list.
-void GameConfig_ReadCampaigns(GameConfig* self) {
+void GameConfig::ReadCampaigns() {
     msvc6::ObjectBytes<framework::CRegistryKey> key;
     key->Construct();
     S3RE_TRY {
@@ -554,8 +554,8 @@ void GameConfig_ReadCampaigns(GameConfig* self) {
         bool found = false;
         std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(msvc6::Crt_rand()));
 
-        watcom::VectorBase* ids = &self->campaign_ids;
-        using ResizeFn = std::uint32_t (*)(void* self, std::uint32_t count);
+        watcom::VectorBase* ids = &campaign_ids;
+        using ResizeFn = std::uint32_t (*)(void*, std::uint32_t count);
         ids->Resize(0);
         ids->length = 0;
 
@@ -574,7 +574,7 @@ void GameConfig_ReadCampaigns(GameConfig* self) {
                         watcom::IntVectorOf(ids)->InsertAt(index, &mission);
                     }
                 }
-                self->campaign_ids_changed = 0;
+                campaign_ids_changed = 0;
             }
             if (IsCampaignValue(plus)) {
                 DecodeCampaignValue(&plus, keystream);
@@ -584,14 +584,14 @@ void GameConfig_ReadCampaigns(GameConfig* self) {
                         InsertAtInlined(ids, InsertPosition(ids, &id), id);
                     }
                 }
-                self->campaign_ids_changed = 0;
+                campaign_ids_changed = 0;
             }
         }
 
         // 0x4108bc
-        if ((self->HasMissionCD() & 0xFF) != 0) {
+        if ((HasMissionCD() & 0xFF) != 0) {
             for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
-                self->SetCampaignId(id, 1);
+                SetCampaignId(id, 1);
             }
         }
     } S3RE_FINALLY {
@@ -602,7 +602,7 @@ void GameConfig_ReadCampaigns(GameConfig* self) {
     key->Destroy();
 }
 
-S3RE_FUNCTION(0x00410370, GameConfig_ReadCampaigns);
+S3RE_METHOD(0x00410370, GameConfig::ReadCampaigns);
 
 namespace {
 
@@ -653,7 +653,7 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
 // The sorted vector's virtual find (slot 3) of an exact value: nonzero when
 // the vector holds it (its index written to *index).
 std::uint32_t FindId(watcom::VectorBase* ids, const std::int32_t* value, std::int32_t* index) {
-    using FindFn = std::uint32_t (*)(void* self, const std::int32_t* value,
+    using FindFn = std::uint32_t (*)(void*, const std::int32_t* value,
                                      std::int32_t occurrence, std::int32_t* index);
     return ids->Find(value, 0, index);
 }

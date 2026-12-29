@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-void CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self);
-std::uint32_t CUpDown_OnResized(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CUpDown::Destroy() {
-    return CUpDown_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CUpDown::OnResized(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return CUpDown_OnResized(s3re::game::ui::ElementPlace(this), rect, delta);
-}
 
 }  // namespace s3re::game

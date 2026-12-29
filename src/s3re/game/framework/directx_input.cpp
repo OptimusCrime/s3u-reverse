@@ -173,23 +173,17 @@ String* ErrorCodeToString(String* result, std::int32_t code,
 }
 
 template <class Exception>
-Exception* ConstructResultException(Exception* self, std::int32_t hr, const char* where, std::uint32_t mostDerived,
-                                    std::uint32_t vbtable, std::uint32_t vtable,
-                                    String*(* getDescription)(Exception* self, String* result));
-template <class Exception>
 String* DescribeResultException(const Exception* self, String* result, const char* head,
                                 ErrorCodeToStringFn errorCodeToString);
 
 }  // namespace
 
 s3re::game::framework::CDirectInputException* DirectX_CDirectInputException_Construct(s3re::game::framework::CDirectInputException* self, std::int32_t hr,
-                                                         const char* where, std::uint32_t mostDerived);
+                                                         const char* where);
 String* DirectX_CDirectInputException_GetDescription(s3re::game::framework::CDirectInputException* self, String* result);
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);
+s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectPlayException_GetDescription(s3re::game::framework::CDirectPlayException* self, String* result);
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectDrawException_GetDescription(s3re::game::framework::CDirectDrawException* self, String* result);
 String* DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32_t hr,
@@ -199,23 +193,12 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* self, std::int32
 // CDirectInputException and CheckResult
 // ---------------------------------------------------------------------------
 
-// The constructors under their second names, with the most-derived flag
-//.
-extern "C" {
-S3RE_CONSTRUCT_PART(framework::CDirectInputException, DirectX_CDirectInputException_ConstructPart, std::int32_t hr,
-                    const char* where, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CDirectPlayException, DirectX_CDirectPlayException_ConstructPart, std::int32_t hr,
-                    const char* where, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CDirectDrawException, DirectX_CDirectDrawException_ConstructPart, std::int32_t hr,
-                    const char* where, std::uint32_t mostDerived);
-}
-
 S3RE_FUNCTION(0x005b9160, DirectX_CDirectInputException_Construct);
 
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectInputException* DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectInputException_ConstructPart(self, hr, where, mostDerived);
+framework::CDirectInputException* DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, std::int32_t hr, const char* where) {
+    return ::new (static_cast<void*>(self)) framework::CDirectInputException(hr, where);
 }
 
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
@@ -272,8 +255,8 @@ S3RE_FUNCTION(0x005bfdb0, DirectX_CDirectPlayException_Construct);
 // Purpose: constructor of the exception a failed DirectPlay call throws
 // (network; keeps the result code and the call's name for the error
 // report).
-framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectPlayException_ConstructPart(self, hr, where, mostDerived);
+framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, std::int32_t hr, const char* where) {
+    return ::new (static_cast<void*>(self)) framework::CDirectPlayException(hr, where);
 }
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
@@ -299,8 +282,8 @@ S3RE_FUNCTION(0x005be180, DirectX_CDirectDrawException_Construct);
 
 // Purpose: constructor of the exception a failed DirectDraw call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectDrawException_ConstructPart(self, hr, where, mostDerived);
+framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, std::int32_t hr, const char* where) {
+    return ::new (static_cast<void*>(self)) framework::CDirectDrawException(hr, where);
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
@@ -414,7 +397,7 @@ std::int32_t DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, std::i
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = DirectX_CDirectInputException_Construct(static_cast<framework::CDirectInputException*>(exception), hr, where, 1);
+            exception = DirectX_CDirectInputException_Construct(static_cast<framework::CDirectInputException*>(exception), hr, where);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectInputException);
         return hr;  // not reached

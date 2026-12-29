@@ -186,8 +186,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);                                // framework/win32_errors.cpp
 s3re::game::menus::CDrawThread* MenusDrawThread_Construct(menus::CDrawThread* self, s3re::game::MessageQueue* eventQueue,
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
-                                                   std::uint32_t menuState,
-                                                   std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
+                                                   std::uint32_t menuState);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self,
                                          s3re::game::framework::CGameThread* thread);            // framework/directx_game_app.cpp
 std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);  // framework/directx_game_app.cpp
@@ -424,7 +423,7 @@ void CConsoleThread::EnterMenus(std::uint32_t flag) {
     }
     menu_draw_thread = NewConstructed<menus::CDrawThread>(kMenuDrawBytes, [&](menus::CDrawThread* block) {
         return MenusDrawThread_Construct(
-            block, console_queue, direct_draw, menu_shared, flag, value_bc, 1);
+            block, console_queue, direct_draw, menu_shared, flag, value_bc);
     });
     if (menu_draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
@@ -591,34 +590,8 @@ void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void*
 // (Its mutex and events and the application base go by themselves.)
 CConsoleThread::~CConsoleThread() noexcept(false) {}
 
-// The destructor under its second name: it gets the
-// CThread, the hooked function its CWin32Handle part.
-S3RE_DESTROY_PART(framework::CThread, ConsoleThread_DestroyPart);
-
-// Purpose: Destroys the console thread's members (the events and the
-// application base).
-void CConsoleThread_DestroyMembers(framework::ThreadThis<CConsoleThread>* part) {
-    ConsoleThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
-}
-
-// Purpose: Destroys the console thread and frees it when asked.
-CConsoleThread* CConsoleThread_ScalarDeletingDestructor(
-    framework::ThreadThis<CConsoleThread>* part, std::uint32_t flags) {
-    CConsoleThread* const self = framework::ObjectFromThread(part);
-    CConsoleThread_DestroyMembers(part);
-    framework::QueueOverridePlace(self)->CObject::Destroy();
-    Win32_CThread_Destroy(part);
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return self;
-}
-
 S3RE_FUNCTION(0x00404b10, CConsoleThread_OnExit);
 S3RE_FUNCTION(0x0040a7f0, Win32_CWindowedApp_HandleUnhandledException);
-S3RE_FUNCTION(0x0040a860, CConsoleThread_DestroyMembers);
-S3RE_FUNCTION(0x0040a820, CConsoleThread_ScalarDeletingDestructor);
-
 S3RE_METHOD(0x00405450, CConsoleThread::EnterMenus);
 
 S3RE_METHOD(0x00405d90, CConsoleThread::CountStartupStep);

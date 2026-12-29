@@ -75,8 +75,8 @@ using msvc6::String;
 constexpr std::uint32_t kSlotGetPlayerData = 0x08;           // the network player's slot 2
 constexpr std::uint32_t kDataBytes = 0x400;
 
-using Member0 = std::uint32_t (*)(void* self);
-using Member1 = std::uint32_t (*)(void* self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(void*);
+using Member1 = std::uint32_t (*)(void*, std::uint32_t a);
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.

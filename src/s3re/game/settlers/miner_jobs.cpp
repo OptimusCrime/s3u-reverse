@@ -98,8 +98,6 @@ std::uint32_t CGameData::TileSlope(std::uint32_t x, std::uint32_t y) {
     return static_cast<std::uint32_t>(slope);
 }
 
-std::uint8_t GetMemberByte189(const GameConfig* self);
-
 namespace {
 
 // Per-player tallies in S3.EXE's data (0x44 bytes per player from
@@ -261,7 +259,7 @@ void CGameData::MinerJobDig(std::uint32_t settler) {
                 if ((resources & kResourceAmountMask) == 0) {
                     resources = 0;
                 }
-                if (CampaignMission() != 0 && (GetMemberByte189(&g_config) & 0xff) != 0 &&
+                if (CampaignMission() != 0 && (g_config->GetByte189() & 0xff) != 0 &&
                     players[miner.owner].active == kComputerPlayer &&
                     this->Random() > kCampaignComputerFailAbove) {
                     found = false;  // in campaigns computer players sometimes find nothing

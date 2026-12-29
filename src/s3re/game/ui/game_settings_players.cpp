@@ -286,7 +286,7 @@ DirkPlayer* DirkPlayer::Construct() {
 }
 
 DirkPlayer* DirkPlayer_ConstructId(DirkPlayer* self, std::uint32_t id);
-using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer* self, std::uint32_t id);
+using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer*, std::uint32_t id);
 S3RE_FUNCTION(0x0049e9f0, DirkPlayer_ConstructId);
 
 // Purpose: Sets up an empty player setup record for a given player id (the
@@ -441,7 +441,7 @@ DirkPlayer* GameSettings::PlayerSetup(std::int32_t index) {
 
 namespace {
 
-using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer* self, std::uint32_t id);
+using SetupConstructIdFn = DirkPlayer* (*)(DirkPlayer*, std::uint32_t id);
 
 // The vector's virtual find (slot 3) for a temporary setup with network id
 // `id` (destroyed again before returning); false on an empty vector.

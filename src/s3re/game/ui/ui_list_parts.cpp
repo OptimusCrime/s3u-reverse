@@ -100,7 +100,7 @@ ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32
     self->cells = nullptr;
     const PixelRect rect{0, 0, 0, 0};
     self->cells = NewObject<ui::CScreenGroup>(kScreenGroupBytes,
-                                              [&](ui::CScreenGroup* cells) { return cells->Construct(&rect, 1); });
+                                              [&](ui::CScreenGroup* cells) { return cells->Construct(&rect); });
     if (self->cells == nullptr) {
         ThrowOutOfMemory(texts::kLpGroup.c_str(), kGroupLine);
     }

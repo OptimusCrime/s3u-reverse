@@ -466,7 +466,7 @@ AiLandEvaluation* CurrentLand() {
 }
 
 AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_t y) {
-    using Fn = AiGridCell* (*)(AiLandEvaluation* self, std::uint32_t x, std::uint32_t y);
+    using Fn = AiGridCell* (*)(AiLandEvaluation*, std::uint32_t x, std::uint32_t y);
     return land->GridCellOfTile(x, y);
 }
 

@@ -118,21 +118,15 @@ void CallEraseAndFree(String* s) {
 
 String* Win32_CAssertmentFailed_Describe(s3re::game::framework::CAssertmentFailed* self, String* result);
 framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(s3re::game::framework::CAssertmentFailed* self, const char* expression,
-                                                   const char* file, std::uint32_t line, std::uint32_t mostDerived);
+                                                   const char* file, std::uint32_t line);
 void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
-s3re::game::framework::COutOfMemory* Win32_COutOfMemory_Construct(s3re::game::framework::COutOfMemory* self, const String* msg, std::uint32_t mostDerived);
+s3re::game::framework::COutOfMemory* Win32_COutOfMemory_Construct(s3re::game::framework::COutOfMemory* self, const String* msg);
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(framework::CProgrammingError, Win32_CProgrammingError_ConstructPart, const String* msg,
-                    std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CAssertmentFailed, Win32_CAssertmentFailed_ConstructPart, const char* expression,
-                    const char* file, std::uint32_t line, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::COutOfMemory, Win32_COutOfMemory_ConstructPart, const String* msg,
-                    std::uint32_t mostDerived);
 }
 
 framework::CProgrammingError::CProgrammingError(const String* text)
@@ -182,8 +176,8 @@ S3RE_FUNCTION(0x00612a20, Win32_CAssertmentFailed_Construct);
 
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
-framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(framework::CAssertmentFailed* self, const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) {
-    return Win32_CAssertmentFailed_ConstructPart(self, expression, file, line, mostDerived);
+framework::CAssertmentFailed* Win32_CAssertmentFailed_Construct(framework::CAssertmentFailed* self, const char* expression, const char* file, std::uint32_t line) {
+    return ::new (static_cast<void*>(self)) framework::CAssertmentFailed(expression, file, line);
 }
 
 framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
@@ -201,7 +195,7 @@ void Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::
     // 0, funclet 0x652f90).
     void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
         return Win32_CAssertmentFailed_Construct(
-            static_cast<s3re::game::framework::CAssertmentFailed*>(block), expression, file, static_cast<std::uint32_t>(line), 1);
+            static_cast<s3re::game::framework::CAssertmentFailed*>(block), expression, file, static_cast<std::uint32_t>(line));
     });
     framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
 }
@@ -210,8 +204,8 @@ S3RE_FUNCTION(0x006124a0, Win32_COutOfMemory_Construct);
 
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
-framework::COutOfMemory* Win32_COutOfMemory_Construct(framework::COutOfMemory* self, const String* msg, std::uint32_t mostDerived) {
-    return Win32_COutOfMemory_ConstructPart(self, msg, mostDerived);
+framework::COutOfMemory* Win32_COutOfMemory_Construct(framework::COutOfMemory* self, const String* msg) {
+    return ::new (static_cast<void*>(self)) framework::COutOfMemory(msg);
 }
 
 framework::COutOfMemory::COutOfMemory(const String* text)
@@ -270,7 +264,7 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
     framework::ThrowWithMessage(
         &message, kOutOfMemoryBytes,
         [&](void* block) {
-            return Win32_COutOfMemory_Construct(static_cast<framework::COutOfMemory*>(block), &message, 1);
+            return Win32_COutOfMemory_Construct(static_cast<framework::COutOfMemory*>(block), &message);
         },
         throw_info::kCOutOfMemory);
 }

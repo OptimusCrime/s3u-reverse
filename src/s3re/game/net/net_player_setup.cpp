@@ -101,7 +101,7 @@ constexpr std::uint32_t kNoRequest = 0xffffffffu;
 constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
+using Member0 = std::uint32_t (*)(std::uintptr_t);
 
 DirkPlayer* Setup(DirkPlayer* self) {
     return self;

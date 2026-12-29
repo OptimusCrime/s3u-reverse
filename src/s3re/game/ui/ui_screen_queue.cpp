@@ -48,7 +48,7 @@ namespace s3re::game {
 
 namespace {
 
-using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -99,16 +99,15 @@ void ui::CScreen::ProcessQueuedMessage() {
 
 // Purpose: A screen's message handler: first the messages its elements
 // posted, then the new one.
-std::uintptr_t CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, Message message) {
-    ui::CScreen* const screen = ui::ObjectFromElement(self);  // the element place - 0x98
+std::uint32_t ui::CScreen::OnMessage(Message message) {
     std::uint32_t result = 0;
-    while (HasQueued(screen) != 0) {
+    while (HasQueued(this) != 0) {
         Message queued = message;  // a null link hands over the argument
-        TakeMessage(*screen->messages.get(), queued);
-        result = Dispatch(screen->Element(), queued);
+        TakeMessage(*this->messages.get(), queued);
+        result = Dispatch(Element(), queued);
     }
-    result = Dispatch(screen->Element(), message);
-    return result;
+    result = Dispatch(Element(), message);
+    return static_cast<std::uint32_t>(result);
 }
 
 // Purpose: Ends a modal child (dialog): restores the input capture and
@@ -142,7 +141,7 @@ void ui::CScreenGroup::PopModal(s3re::game::ui::CScreenElement* child) {
 }
 
 S3RE_METHOD(0x00417df0, ui::CScreen::ProcessQueuedMessage);
-S3RE_FUNCTION(0x00417e70, CScreen_OnMessage);
+S3RE_METHOD(0x00417e70, ui::CScreen::OnMessage);
 S3RE_METHOD(0x00417a30, ui::CScreenGroup::PopModal);
 
 }  // namespace s3re::game

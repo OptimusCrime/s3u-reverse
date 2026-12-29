@@ -110,8 +110,8 @@ constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@Direc
 using framework::SessionDescription;
 using RunningSession = framework::CRunningSession;
 
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b);
 bool Superseded(const menus::CNetThread* thread) {
     return (thread->shared
                 ->IsRequestSuperseded() &

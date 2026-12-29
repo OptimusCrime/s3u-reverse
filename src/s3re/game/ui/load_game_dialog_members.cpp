@@ -45,9 +45,9 @@ namespace s3re::game {
 
 namespace {
 
-using Member0 = void (*)(std::uintptr_t self);
+using Member0 = void (*)(std::uintptr_t);
 
-using Member1 = void (*)(std::uintptr_t self, std::uint32_t argument);
+using Member1 = void (*)(std::uintptr_t, std::uint32_t argument);
 
 }  // namespace
 

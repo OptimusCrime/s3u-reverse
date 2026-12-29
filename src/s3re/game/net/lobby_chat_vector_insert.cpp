@@ -51,7 +51,7 @@ struct ChatVector {  // WCValOrderedVector<CChatMessage>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
+using Member0 = std::uint32_t (*)(std::uint32_t);
 
 ChatMessage* Entries(const watcom::VectorBase& v) {
     return static_cast<ChatMessage*>(v.data);

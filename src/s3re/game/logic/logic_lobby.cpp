@@ -82,7 +82,7 @@
 // there is a lobby object (+0x66c) that is logged in (0x5dd3a0, AL) -- read
 // once -- each status message the lobby client gives (TakeStatusMessage
 // 0x452510, AL) is logged ("LOBBY: Status %i %i": its kind
-// GamePlayerSetup::NetPlayer 0x49fbb0 and its value Folded_GetMember4
+// GamePlayerSetup::NetPlayer 0x49fbb0 and its value LobbyIdObject::GetId
 // 0x618250, the value read first) and handled by kind (read again):
 // - 7, game status answered: only in a ladder game (Option2A 0x435aa0):
 //   value 0 shows text 0x90148 "Game status stored at the Lobby server.",

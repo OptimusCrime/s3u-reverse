@@ -54,7 +54,7 @@ namespace {
 
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the inlined copies pass a literal -1
 
-using ResizeFn = std::uint32_t (*)(VectorBase* self, std::uint32_t n);
+using ResizeFn = std::uint32_t (*)(VectorBase*, std::uint32_t n);
 
 // The element at index of the vector's block.
 ServerData* ServerAt(const VectorBase* vector, std::uint32_t index) {

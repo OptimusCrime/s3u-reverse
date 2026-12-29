@@ -52,8 +52,8 @@ constexpr std::uint32_t kCurrentShortcut = 0x7c;  // CMenuSharedData: the curren
 constexpr std::uint32_t kShortcutBytes = 0x40;    // a CConnectionShortcut (local)
 constexpr std::uint8_t kSharedRefMax = 0xff;      // reference count byte: shared for ever
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 // An empty string object as the compiler lays it out before _Tidy.
 msvc6::String NewString(std::uint8_t allocator) {

@@ -96,7 +96,7 @@ constexpr std::size_t kRecordBytes = 24;
 
 using IdVector = watcom::WCValSortedVector<watcom::UnsignedLong>;
 
-using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 std::uint32_t Find(VectorBase* vector, const void* value, std::uint32_t mode, std::uint32_t* pos) {

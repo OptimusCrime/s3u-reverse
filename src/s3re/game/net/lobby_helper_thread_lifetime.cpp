@@ -79,8 +79,7 @@ namespace s3re::game {
 using lobby::CHelperThread;
 
 s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(s3re::game::lobby::CHelperThread* self, lobby_protocol::LobbyProtocol* protocol,
-                                                            s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
-                                                            std::uint32_t mostDerived);
+                                                            s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock);
 void LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<CHelperThread>* self);
 
 namespace {
@@ -193,17 +192,13 @@ CHelperThread::~CHelperThread() noexcept(false) {
 // Both under their second names. The destructor gets the
 // CThread, the hooked function its CWin32Handle part.
 extern "C" {
-S3RE_CONSTRUCT_PART(CHelperThread, HelperThread_ConstructPart, lobby_protocol::LobbyProtocol* protocol,
-                    lobby::LobbySession* session, framework::CCriticalSection* lock, std::uint32_t mostDerived);
-S3RE_DESTROY_PART(framework::CThread, HelperThread_DestroyPart);
 }
 
 // Purpose: constructor of the lobby client's worker thread (it serves the
 // session's socket and hands the frames to the protocol handler).
 s3re::game::lobby::CHelperThread* LobbyClient_CHelperThread_Construct(CHelperThread* thread, lobby_protocol::LobbyProtocol* protocol,
-                                                            s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
-                                                            std::uint32_t mostDerived) {
-    return HelperThread_ConstructPart(thread, protocol, session, lock, mostDerived);
+                                                            s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock) {
+    return ::new (static_cast<void*>(thread)) CHelperThread(protocol, session, lock);
 }
 
 S3RE_FUNCTION(0x005c4520, LobbyClient_CHelperThread_OnIdle);

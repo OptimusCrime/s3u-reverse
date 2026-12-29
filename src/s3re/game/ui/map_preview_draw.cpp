@@ -104,27 +104,21 @@ std::uint16_t* DiamondPixel(const ddraw::SurfaceDesc& desc, std::int32_t x, std:
 
 }  // namespace
 
-std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, framework::CSurface* surface, const PixelRect* a,
-                                    const PixelRect* b);
-std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, framework::CSurface* surface, const PixelRect* a,
-                                   const PixelRect* b);
-
-S3RE_FUNCTION(0x00484260, CMapSelectDialog_Draw);
-S3RE_FUNCTION(0x0047a0c0, CBriefingDialog_Draw);
+S3RE_METHOD(0x00484260, CMapSelectDialog::Draw);
+S3RE_METHOD(0x0047a0c0, CBriefingDialog::Draw);
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
 // preview picture as a diamond next to the list.
-std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, framework::CSurface* surface, const PixelRect* a,
-                                    const PixelRect* b) {
-    auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
+std::uint32_t CMapSelectDialog::Draw(framework::CSurface* surface, const PixelRect* a,
+                                     const PixelRect* b) {
     PixelRect rect = ScaledRect(kMapSelectRect);
-    dialog->CScreenGroup::Draw(surface, a, b);
-    const auto tab = static_cast<std::uint32_t>(dialog->map_type);
+    CScreenGroup::Draw(surface, a, b);
+    const auto tab = static_cast<std::uint32_t>(map_type);
     if (tab == kTabNoPreview1 || tab == kTabNoPreview2) {
         return tab;
     }
     const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
-        dialog->map_file->GetChunk(kPreviewChunk, 0));
+        map_file->GetChunk(kPreviewChunk, 0));
     if (chunk != nullptr && chunk->width == kPreviewWidth) {
         ddraw::SurfaceDesc desc;
         surface->Lock(&rect, &desc, 0);
@@ -137,17 +131,16 @@ std::uint32_t CMapSelectDialog_Draw(ui::ElementThis<CMapSelectDialog>* self, fra
         }
         ddraw::UnlockChecked(surface, desc.surface);
     }
-    return dialog->map_file
+    return map_file
         ->ReleaseChunk(kPreviewChunk, 0);
 }
 
 // Purpose: Draws the mission briefing dialog with a small preview picture
 // of the mission's map (black when the map has none).
-std::uint32_t CBriefingDialog_Draw(ui::ElementThis<CBriefingDialog>* self, framework::CSurface* surface, const PixelRect* a,
-                                   const PixelRect* b) {
-    auto* const dialog = ui::ObjectFromElement<CBriefingDialog>(self);
+std::uint32_t CBriefingDialog::Draw(framework::CSurface* surface, const PixelRect* a,
+                                    const PixelRect* b) {
     PixelRect rect = ScaledRect(kBriefingRect);
-    dialog->CScreenGroup::Draw(surface, a, b);
+    CScreenGroup::Draw(surface, a, b);
     auto* mapFile = g_gameSettings.get().GetMapFile();
     const auto* const chunk = static_cast<const fileformats::MapPreviewChunk*>(
         (mapFile)->GetChunk(kPreviewChunk, 0));

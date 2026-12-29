@@ -58,7 +58,7 @@ struct CMainMenu : ui::CDialog {
     ui::CDefaultFunctor<CMainMenu> quit_functor;  // 0x0950
 
     std::uint32_t CheckSerialNumber();
-    CMainMenu* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t mostDerived);
+    CMainMenu* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);
 
     void OnCampaignButton(ui::CScreenElement* sender);
     std::uint32_t OnCredits(ui::CScreenElement* arg1);
@@ -70,7 +70,6 @@ struct CMainMenu : ui::CDialog {
     void OnTutorialButton(ui::CScreenElement* sender);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, campaign_button) == 0x15c);
@@ -123,11 +122,9 @@ struct CNationSelectDialog : ui::CDialog {
     ui::CStaticText caption2;  // 0x0b28 mode 2
     CButton close_button;  // 0x0b6c the whole screen
 
-    CNationSelectDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t mode,
-                                   std::uint32_t mostDerived);
+    CNationSelectDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t mode);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_picture1) == 0x134);
@@ -166,13 +163,11 @@ struct CCampaignDialog : ui::CDialog {
     std::uint8_t unk0acc[0x4];
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
-    CCampaignDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t mission,
-                               std::uint32_t mostDerived);
+    CCampaignDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t mission);
 
     std::uint32_t OnStartMission(ui::CScreenElement* sender);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, briefing_view) == 0xd0);
@@ -199,10 +194,9 @@ struct CBriefingDialog : ui::CDialog {
     std::uint8_t unk0a9c[0x4];
 
     CBriefingDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                               const msvc6::String* text, const msvc6::String* title, std::uint32_t mostDerived);
+                               const msvc6::String* text, const msvc6::String* title);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CBriefingDialog, title_view) == 0x520);
@@ -221,10 +215,9 @@ struct CGameStatsDialog : ui::CDialog {
     CButton close_button;  // 0x06c4 the whole screen
     std::uint8_t unk0734[0x4];
 
-    CGameStatsDialog* Construct(gfx::CGraphicsData* graphicsData, std::uint32_t mostDerived);
+    CGameStatsDialog* Construct(gfx::CGraphicsData* graphicsData);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CGameStatsDialog, close_button) == 0x6c4);
@@ -240,10 +233,9 @@ struct CCampaignEndDialog : ui::CDialog {
     CButton close_button;  // 0x00e4 the whole screen
 
     CCampaignEndDialog* Construct(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
-                                  std::int32_t picture, std::uint32_t mostDerived);
+                                  std::int32_t picture);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CCampaignEndDialog) == 0x178);
@@ -258,10 +250,9 @@ struct CCreditsDialog : ui::CDialog {
     credits::CreditsView view;  // 0x00c0
     CButton close_button;  // 0x0134 the whole screen
 
-    CCreditsDialog* Construct(gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
+    CCreditsDialog* Construct(gfx::CGraphicsData* graphics);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CCreditsDialog) == 0x1c8);
@@ -281,12 +272,11 @@ struct CMessageBox : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CMessageBox> ok_functor;  // 0x00d8
 
     CMessageBox* Construct(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* text,
-                           std::uint32_t flags, std::uint32_t mostDerived);
+                           std::uint32_t flags);
 
     void OnOk(ui::CScreenElement* arg1);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);

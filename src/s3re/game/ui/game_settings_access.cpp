@@ -131,8 +131,6 @@ void GameSettings::RequestSlotInfos() {
     GameDebugLog(texts::kNetSendSlotInfosRequested);
 }
 
-std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self);  // game/net/net_small.cpp
-
 // CFTPThread's done getter (0x4653c0) under the settings' type (S3RE_FOLDED,
 // game/call.h; the method GameSettings::AreSlotInfosRequested):
 // Purpose: Whether the slot infos were asked for again (+0x8c).

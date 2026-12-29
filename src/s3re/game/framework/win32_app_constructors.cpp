@@ -158,36 +158,23 @@ static_assert(sizeof(CGameAppDrawAlone) == sizeof(CGameAppDraw));
 // The constructors under their second names: with the
 // hidden last argument, which C++ can't write.
 extern "C" {
-S3RE_CONSTRUCT_PART(CMessagedThread, MessagedThread_ConstructPart, std::uint32_t a, std::uint32_t b,
-                    std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CApplication, Application_ConstructPart, void* instance, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CWindowedApp, WindowedApp_ConstructPart, void* instance, const char* commandLine,
-                    std::uint32_t showCommand, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CDirectXApplication, DirectXApplication_ConstructPart, void* instance, const char* commandLine,
-                    std::uint32_t showCommand, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CGameApp, GameApp_ConstructPart, void* instance, const char* commandLine,
-                    std::uint32_t showCommand, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(CGameAppDraw, GameAppDraw_ConstructPart, void* instance, const char* commandLine,
-                    std::uint32_t showCommand, std::uint32_t mostDerived);
 }
 
-CApplication* Win32_CApplication_Construct(CApplication* self, void* instance,
-                                           std::uint32_t mostDerived);
+CApplication* Win32_CApplication_Construct(CApplication* self, void* instance);
 
 S3RE_METHOD(0x0060f290, framework::CMessagedThread::Construct);
 S3RE_FUNCTION(0x0060ec50, Win32_CApplication_Construct);
 
 // Purpose: constructor of a thread with a message queue.
 CMessagedThread* framework::CMessagedThread::Construct(std::uint32_t a,
-                                                       std::uint32_t b, std::uint32_t mostDerived) {
-    return MessagedThread_ConstructPart(this, a, b, mostDerived);
+                                                       std::uint32_t b) {
+    return ::new (static_cast<void*>(this)) CMessagedThread(a, b);
 }
 
 // Purpose: constructor of the (one) application object: remembers it in
 // the application pointer and makes the current thread its thread.
-CApplication* Win32_CApplication_Construct(CApplication* self, void* instance,
-                                           std::uint32_t mostDerived) {
-    return Application_ConstructPart(self, instance, mostDerived);
+CApplication* Win32_CApplication_Construct(CApplication* self, void* instance) {
+    return ::new (static_cast<void*>(self)) CApplication(instance);
 }
 
 }  // namespace s3re::game

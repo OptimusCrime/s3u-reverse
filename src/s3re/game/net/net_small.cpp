@@ -96,10 +96,10 @@
 //   resize 0x463510(n); when it succeeds a length (+0x14) above n
 //   (unsigned) is clamped to n. EAX: the resize's.
 // CFTPThread::Position (0x004653a0; was Menu_sub_4653a0): GetMemberDword10(
-//   +0x18) + +0x88. Menu_FtpByte8C (0x004653c0; was Menu_sub_4653c0): the
+//   +0x18) + +0x88. CFTPThread::IsDone (0x004653c0; was Menu_sub_4653c0): the
 //   byte +0x8c (AL; all four callers test AL). CFTPThread::CloseConnection
 //   (0x004653d0; was Menu_sub_4653d0): when the internet handle at +8 is
-//   set (Folded_GetMember4), CInternetHandle::Close on it. EAX: Close's, or
+//   set (LobbyIdObject::GetId), CInternetHandle::Close on it. EAX: Close's, or
 //   0.
 // NetThread::OnNetCurrentStep (0x0046d610; was Net_sub_46d610): (message,
 //   player) ret 8. +0x30c set: only the log "NET: CurrentStep due to TTP
@@ -215,10 +215,10 @@ constexpr std::uint32_t kSendGuaranteed = 1;       // the send slot's second arg
 
 using net::BounceThread;
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 using Std1 = std::uint32_t (*)(std::uint32_t a);
 using Std2 = std::uint32_t (*)(std::uint32_t a, std::uint32_t b);
@@ -504,8 +504,8 @@ std::uint32_t menus::CFTPThread::Position() {
 }
 
 // Purpose: A flag of the FTP transfer (AL only).
-std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self) {
-    return self->done;
+std::uint8_t menus::CFTPThread::IsDone() {
+    return done;
 }
 
 // Purpose: Closes the FTP transfer's internet handle if it is open.
@@ -585,7 +585,7 @@ S3RE_FUNCTION(0x004619d0, Menu_LeaveSessionState);
 S3RE_FUNCTION(0x00462ff0, Menu_RemoveWaitable);
 S3RE_FUNCTION(0x00463bc0, RunningSessionVector_Resize);
 S3RE_METHOD(0x004653a0, menus::CFTPThread::Position);
-S3RE_FUNCTION(0x004653c0, Menu_FtpByte8C);
+S3RE_METHOD(0x004653c0, menus::CFTPThread::IsDone);
 S3RE_METHOD(0x004653d0, menus::CFTPThread::CloseConnection);
 
 }  // namespace s3re::game

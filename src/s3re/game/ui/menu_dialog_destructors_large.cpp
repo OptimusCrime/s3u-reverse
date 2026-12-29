@@ -106,25 +106,9 @@ CCampaignDialog::~CCampaignDialog() noexcept(false) {
     }
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CCampaignDialog>, CCampaignDialog_DestroyPart);
-
-// Purpose: Destroys the campaign selection dialog: stops the briefing's
-// audio, then its buttons and text views.
-void CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self) {
-    CCampaignDialog_DestroyPart(self);
-}
-
 CMapSelectDialog::~CMapSelectDialog() noexcept(false) {
     delete map_file;
     delete map2654;
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CMapSelectDialog>, CMapSelectDialog_DestroyPart);
-
-// Purpose: Destroys the map selection dialog: its map files, texts, name
-// lists and controls.
-void CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self) {
-    CMapSelectDialog_DestroyPart(self);
 }
 
 CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
@@ -132,43 +116,13 @@ CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
     map_file = nullptr;
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CGameSetupDialog>, CGameSetupDialog_DestroyPart);
-
-// Purpose: Destroys the game setup dialog: its map file, the map's team
-// setups, texts and lists, then its controls.
-void CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self) {
-    CGameSetupDialog_DestroyPart(self);
-}
-
 CMainMenu::~CMainMenu() noexcept(false) {
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CMainMenu>, CMainMenu_DestroyPart);
-
-// Purpose: Destroys the main menu's buttons and texts.
-void CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self) {
-    CMainMenu_DestroyPart(self);
 }
 
 CNationSelectDialog::~CNationSelectDialog() noexcept(false) {
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CNationSelectDialog>, CNationSelectDialog_DestroyPart);
-
-// Purpose: Destroys the nation (race) selection dialog's buttons and texts.
-void CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>* self) {
-    CNationSelectDialog_DestroyPart(self);
-}
-
 CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CGameLaunchDialog>, CGameLaunchDialog_DestroyPart);
-
-// Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
-// player list.
-void CGameLaunchDialog_Destroy(ui::ElementThis<CGameLaunchDialog>* self) {
-    CGameLaunchDialog_DestroyPart(self);
 }
 
 namespace {
@@ -204,21 +158,5 @@ CConnectionDialog::~CConnectionDialog() noexcept(false) {
     ReleaseNetThread(*shared);
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CConnectionDialog>, CConnectionDialog_DestroyPart);
-
-// Purpose: Destroys the network connection dialog: its controls, sends the
-// net thread back to idle unless a game is being joined or hosted, then
-// frees the session list and its texts.
-void CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self) {
-    CConnectionDialog_DestroyPart(self);
-}
-
-S3RE_FUNCTION(0x0047d7a0, CConnectionDialog_Destroy);
-S3RE_FUNCTION(0x004797e0, CCampaignDialog_Destroy);
-S3RE_FUNCTION(0x004816f0, CMapSelectDialog_Destroy);
-S3RE_FUNCTION(0x00486950, CGameSetupDialog_Destroy);
-S3RE_FUNCTION(0x0049a7e0, CMainMenu_Destroy);
-S3RE_FUNCTION(0x0049ad10, CNationSelectDialog_Destroy);
-S3RE_FUNCTION(0x0049bcf0, CGameLaunchDialog_Destroy);
 
 }  // namespace s3re::game

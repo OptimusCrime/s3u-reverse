@@ -9,7 +9,7 @@
 //   range (signed) it becomes 0 (negative) or length - 1, after the error
 //   hook NoOp 0x59f200 (the empty-vector branch of that check, 0x4449ed, is
 //   dead: the length is not 0 here); +0x5e4c = that entry's id
-//   (Folded_GetMember4 0x618250);
+//   (LobbyIdObject::GetId 0x618250);
 // - when the selected player +0x5e48 is -1: EAX = -1; otherwise a
 //   CPlayer(+0x5e48) 0x5d9ec0 on the stack is looked up in the vector (its
 //   virtual slot 0xc (&player, 1, &found), only when the length is not 0;

@@ -72,8 +72,8 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
+s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 
 namespace {
 
@@ -94,19 +94,18 @@ std::uint32_t DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);
 
 namespace {
 
-// constructor(hr, where, 1) on the block; if it throws, the block is freed
+// constructor(hr, where) on the block; if it throws, the block is freed
 // while the exception unwinds (the originals' EH state 0), after the frames
 // inside the constructor.
 template <typename Exception>
-using ExceptionCtor = Exception* (*)(Exception* self, std::int32_t hr, const char* where,
-                                     std::uint32_t mostDerived);
+using ExceptionCtor = Exception* (*)(Exception*, std::int32_t hr, const char* where);
 
 template <typename Exception>
 Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, std::int32_t hr, const char* where) {
     Exception* exception = nullptr;
     bool constructed = false;
     S3RE_TRY {
-        exception = ctor(static_cast<Exception*>(block), hr, where, 1);
+        exception = ctor(static_cast<Exception*>(block), hr, where);
         constructed = true;
     } S3RE_FINALLY {
         if (!constructed) {
@@ -116,7 +115,7 @@ Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, st
     return exception;
 }
 
-// new + constructor(hr, where, 1) + _CxxThrowException, as both throw
+// new + constructor(hr, where) + _CxxThrowException, as both throw
 // helpers do.
 template <typename Exception>
 void ThrowGameException(ExceptionCtor<Exception> ctor, const msvc6::ThrowInfo* throwInfo, std::int32_t hr, const char* where) {

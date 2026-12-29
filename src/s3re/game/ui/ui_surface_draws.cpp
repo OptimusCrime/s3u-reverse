@@ -144,11 +144,10 @@ PixelRect ThumbRect(const CVScrollBar& bar) {
 // Purpose: Draws a vertical scroll bar: its buttons, then the thumb (top,
 // middle and bottom images) sized and placed by the visible part of the
 // range.
-std::int32_t CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, framework::CSurface* surface, const PixelRect* clip,
+std::uint32_t CVScrollBar::Draw(framework::CSurface* surface, const PixelRect* clip,
                               const PixelRect* rect) {
-    auto* const bar = ui::ObjectFromElement<CVScrollBar>(self);
-    const PixelRect thumb = ThumbRect(*bar);
-    bar->CScreenGroup::Draw(surface, clip, rect);
+    const PixelRect thumb = ThumbRect(*this);
+    CScreenGroup::Draw(surface, clip, rect);
     SurfaceDesc desc;
     Lock(surface, &desc);
     msvc6::CatchAllCleanUpRethrow([&] {
@@ -162,21 +161,20 @@ std::int32_t CVScrollBar_Draw(ui::ElementThis<CVScrollBar>* self, framework::CSu
         const std::int32_t bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, PixelRect{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
     }, [&] { Unlock(surface, desc); });
-    return Unlock(surface, desc);
+    return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
 // Purpose: Fills a dialog's background: its background image at the
 // dialog's top-left when it has one, else the group's plain fill.
-std::uint32_t CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, framework::CSurface* surface,
-                                     const PixelRect* clip) {
-    auto* const dialog = ui::ObjectFromElement<ui::CDialog>(self);
-    const std::int32_t top = dialog->Element()->Rect()->top;
-    const std::int32_t left = dialog->Element()->Rect()->left;
+std::uint32_t ui::CDialog::FillBackground(framework::CSurface* surface,
+                                          const PixelRect* clip) {
+    const std::int32_t top = Element()->Rect()->top;
+    const std::int32_t left = Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
-    gfx::GfxDword* const image = &dialog->background;
+    gfx::GfxDword* const image = &background;
     if (static_cast<std::uint8_t>(
             image->IsValid()) == 0) {
-        return dialog->CScreenGroup::FillBackground(surface, clip);
+        return CScreenGroup::FillBackground(surface, clip);
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
@@ -188,7 +186,7 @@ std::uint32_t CDialog_FillBackground(ui::ElementThis<ui::CDialog>* self, framewo
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
-S3RE_FUNCTION(0x0041e580, CVScrollBar_Draw);
-S3RE_FUNCTION(0x00427b80, CDialog_FillBackground);
+S3RE_METHOD(0x0041e580, CVScrollBar::Draw);
+S3RE_METHOD(0x00427b80, ui::CDialog::FillBackground);
 
 }  // namespace s3re::game

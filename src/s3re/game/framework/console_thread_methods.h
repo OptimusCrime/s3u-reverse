@@ -10,22 +10,5 @@
 
 namespace s3re::game {
 
-void CConsoleThread_DeleteDonePatchKeys(void* self, s3re::game::framework::CRegistryKey* key);
-void CConsoleThread_InstallMissionCDGraphics(void* self);
-void CConsoleThread_RenameOldMultiplayerMaps(void* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CConsoleThread::DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key) {
-    return CConsoleThread_DeleteDonePatchKeys(this, key);
-}
-__forceinline void CConsoleThread::InstallMissionCDGraphics() {
-    return CConsoleThread_InstallMissionCDGraphics(this);
-}
-__forceinline void CConsoleThread::RenameOldMultiplayerMaps() {
-    return CConsoleThread_RenameOldMultiplayerMaps(this);
-}
 
 }  // namespace s3re::game

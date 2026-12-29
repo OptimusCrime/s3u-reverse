@@ -10,30 +10,5 @@
 
 namespace s3re::game {
 
-void CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self);
-std::uint32_t CButton_KillFocus(s3re::game::ui::ElementThis<s3re::game::CButton>* self);
-std::uint32_t CButton_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::CButton>* self, s3re::game::ui::Message message);
-std::uint32_t CButton_OnLButtonUp(s3re::game::ui::ElementThis<s3re::game::CButton>* self, s3re::game::ui::Message arg1);
-std::uint32_t CButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::CButton>* self, s3re::game::ui::Message message);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CButton::Destroy() {
-    return CButton_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CButton::KillFocus() {
-    return CButton_KillFocus(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CButton::OnLButtonDown(s3re::game::ui::Message message) {
-    return CButton_OnLButtonDown(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CButton::OnLButtonUp(s3re::game::ui::Message arg1) {
-    return CButton_OnLButtonUp(s3re::game::ui::ElementPlace(this), arg1);
-}
-__forceinline std::uint32_t CButton::OnMouseLeave(s3re::game::ui::Message message) {
-    return CButton_OnMouseLeave(s3re::game::ui::ElementPlace(this), message);
-}
 
 }  // namespace s3re::game

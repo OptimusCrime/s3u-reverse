@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self);
-std::int32_t CTextButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CTextButton::Destroy() {
-    return s3re::game::CTextButton_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CTextButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b) {
-    return static_cast<std::uint32_t>(s3re::game::CTextButton_Draw(s3re::game::ui::ElementPlace(this), surface, area, b));
-}
 
 }  // namespace s3re::game::ui

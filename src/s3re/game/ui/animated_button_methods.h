@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CAnimatedButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-std::uint32_t CAnimatedButton_OnTimer(s3re::game::ui::ElementThis<s3re::game::ui::CAnimatedButton>* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline std::uint32_t CAnimatedButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CAnimatedButton_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b);
-}
-__forceinline std::uint32_t CAnimatedButton::OnTimer() {
-    return s3re::game::CAnimatedButton_OnTimer(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game::ui

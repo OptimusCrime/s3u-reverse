@@ -120,8 +120,7 @@ std::uint32_t Lobby_CTimeStamp_Set(lobby_protocol::TimeStamp* self,
 s3re::game::framework::CLMGeneric* Lobby_CLMOpenConnection_Construct(s3re::game::framework::CLMGeneric* self,
                                                            std::uint32_t value);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMCloseConnection_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
-s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const ::s3re::msvc6::String* msg,
-                                               std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
+s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const ::s3re::msvc6::String* msg);  // game/framework/win32_exceptions.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMAcknowledgeMessages_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, std::uint32_t value);  // game/net/protocol_messages.cpp
@@ -378,7 +377,7 @@ void lobby_protocol::PlayerProtocol::ReceivedOpenConnection(std::uint32_t value,
         message.String::AssignSubstr(&copy, 0, g_stringNpos);
         copy.Tidy(1);
         text.Tidy(1);
-        error = Lobby_CReparseError_Construct(block, &message, 1);
+        error = Lobby_CReparseError_Construct(block, &message);
         message.Destroy();  // ~string 0x401b60, as the original's unwinding
     }
     msvc6::ThrowObject(&error, throw_info::kCReparseErrorPointer);

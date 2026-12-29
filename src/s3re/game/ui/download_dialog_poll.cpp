@@ -14,8 +14,8 @@
 //   (CStaticText::SetText 0x41c810 with a string by value: emptied, then a
 //   copy of the buffer through string(const char*, alloc) 0x407a50 and
 //   string(x, 0, -1, alloc) 0x4078a0, assign(x, 0, npos) 0x401d60).
-// - When the transfer has ended (Menu_FtpByte8C 0x4653c0, AL): error code
-//   0 (GetMemberDword90 0x412360 on the FTP thread; called again for every
+// - When the transfer has ended (CFTPThread::IsDone 0x4653c0, AL): error code
+//   0 (GameConfig::GetDisplayHeight 0x412360 on the FTP thread; called again for every
 //   comparison) -> PostCommand(2, 0) 0x416140 to the element. Otherwise a
 //   message by code: 0x80072efd and 0x80072eef text 0x900bb, 0x80072eff
 //   text 0x900be, 0x80072ee2 text 0x900bf (each copied through a local
@@ -68,7 +68,6 @@ namespace s3re::game {
 // net/menu_net_thread_lists.cpp
 // net/menu_shared_data.cpp
 // net/net_small.cpp
-std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self);
 // ui/menu_thread_members.cpp
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp

@@ -61,13 +61,12 @@ struct CLogonDialog : ui::CDialog {
 
     CLogonDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                             std::uint32_t unkCC, std::uint32_t prefill, const msvc6::String* name,
-                            const msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
+                            const msvc6::String* password, std::uint32_t remember);
     void LogOn(ui::CScreenElement* sender);
     void OnCancel(ui::CScreenElement* arg1);
     void OnPoll(ui::CScreenElement* arg1);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, name) == 0xd0);
@@ -107,14 +106,12 @@ struct CLogonStatusDialog : ui::CDialog {
     std::uint32_t Close(std::uint32_t command);
     CLogonStatusDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
                                   MenuSharedData* sharedData, const msvc6::String* name,
-                                  const msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember,
-                                  std::uint32_t mostDerived);
+                                  const msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember);
     void OnCancel(ui::CScreenElement* arg1);
     std::uint32_t OnPoll(ui::CScreenElement* unused);
     void RunDownloadDialog();
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, servers) == 0xd4);
@@ -140,11 +137,10 @@ struct CDownloadDialog : ui::CDialog {
 
     std::uint32_t Cancel(ui::CScreenElement* arg1);
     CDownloadDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread,
-                               MenuSharedData* sharedData, std::uint32_t mostDerived);
+                               MenuSharedData* sharedData);
     std::uint32_t OnPoll(ui::CScreenElement* arg1);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDownloadDialog, poll_functor) == 0xd8);
@@ -168,14 +164,12 @@ struct CCreatePlayerDialog : ui::CDialog {
     std::uint8_t unk046c[0x4];
     ui::CDefaultFunctor<CCreatePlayerDialog> ok_functor;  // 0x0470
 
-    CCreatePlayerDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner,
-                                   std::uint32_t mostDerived);
+    CCreatePlayerDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner);
     std::uint32_t GetTexts(msvc6::String* name, msvc6::String* password);
     void OnConfirm(ui::CScreenElement* arg1);
     void SetNameText(const msvc6::String* text);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, password_edit) == 0x158);
@@ -204,13 +198,12 @@ struct CCreateGroupDialog : ui::CDialog {
     ui::CDefaultFunctor<CCreateGroupDialog> ok_functor;  // 0x0500
     ui::CDefaultFunctor<CCreateGroupDialog> third_functor;  // 0x0518
 
-    CCreateGroupDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner, std::uint32_t mostDerived);
+    CCreateGroupDialog* Construct(gfx::CGraphicsData* graphics, menus::CDrawThread* owner);
     std::uint32_t GetTexts(msvc6::String* name, msvc6::String* description, msvc6::String* password);
     void OnConfirm(ui::CScreenElement* arg1);
     const gfx::GfxDword* OnThirdButton(ui::CScreenElement* arg1);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, description_edit) == 0x158);

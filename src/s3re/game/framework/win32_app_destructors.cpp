@@ -150,10 +150,6 @@ CGameAppDraw::~CGameAppDraw() noexcept(false) {
 // the CThread, whose virtual destructor they override; the original's (and
 // so the hooked functions) its CWin32Handle part.
 extern "C" {
-S3RE_DESTROY_PART(CThread, MessagedThread_DestroyPart);
-S3RE_DESTROY_PART(CThread, WindowedApp_DestroyPart);
-S3RE_DESTROY_PART(CThread, GameApp_DestroyPart);
-S3RE_DESTROY_PART(CThread, GameAppDraw_DestroyPart);
 }
 
 S3RE_FUNCTION(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);

@@ -56,14 +56,12 @@ constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;    // the literal -1 of assi
 
 }  // namespace
 
-s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, const String* msg, std::uint32_t mostDerived);
+s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, const String* msg);
 String* CEventQueueOverflow_Describe(s3re::game::CEventQueueOverflow* self, String* result);
 
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(CEventQueueOverflow, CEventQueueOverflow_ConstructPart, const String* msg,
-                    std::uint32_t mostDerived);
 }
 
 S3RE_FUNCTION(0x00430410, CEventQueueOverflow_Construct);
@@ -71,8 +69,8 @@ S3RE_FUNCTION(0x00430560, CEventQueueOverflow_Describe);
 
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
-CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, const String* msg, std::uint32_t mostDerived) {
-    return CEventQueueOverflow_ConstructPart(self, msg, mostDerived);
+CEventQueueOverflow* CEventQueueOverflow_Construct(CEventQueueOverflow* self, const String* msg) {
+    return ::new (static_cast<void*>(self)) CEventQueueOverflow(msg);
 }
 
 CEventQueueOverflow::CEventQueueOverflow(const String* text)

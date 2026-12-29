@@ -48,17 +48,17 @@ struct CFTPThread : framework::CMessagedThread {
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
     void Delete() { delete static_cast<framework::CThread*>(this); }
 
-    CFTPThread* ConstructFile(const msvc6::String* url, std::uint32_t value, std::uint32_t owner,
-                              std::uint32_t mostDerived);
+    CFTPThread* ConstructFile(const msvc6::String* url, std::uint32_t value, std::uint32_t owner);
     CFTPThread* ConstructFiles(const msvc6::String* url, const watcom::VectorBase* files,
-                               const watcom::VectorBase* sizes, std::uint32_t owner, std::uint32_t mostDerived);
+                               const watcom::VectorBase* sizes, std::uint32_t owner);
     void CloseConnection();
     std::uint32_t Position();
     msvc6::String* ResponseText(msvc6::String* result);
 
+    std::uint8_t IsDone();
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetError() const;
-    std::uint8_t IsDone() const;
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFTPThread, session) == 0x18);

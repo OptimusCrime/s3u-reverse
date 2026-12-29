@@ -80,15 +80,9 @@
 namespace s3re::game {
 
 // Our replacements called here.
-std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
-std::uint32_t CControl_OnMouseLeave(ui::ElementThis<ui::CControl>* self, ui::Message message);  // ui/screen_element.cpp
 // ui/screen_element.cpp
-std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
-                                const PixelRect* rectB);
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnFocusChanged(ui::CScreenElement* self, std::uint32_t focused);
-
-using ui::ObjectFromElement;
 
 namespace {
 
@@ -101,7 +95,7 @@ constexpr std::int32_t kListGap = 2;
 constexpr std::int32_t kListRightInset = 10;
 constexpr std::int32_t kListExtra = 8;
 
-using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 // 0x41aa4f..0x41aa7f (and the same in OnLButtonUp / OnMouseLeave): a
 // pressed button is released: pressed = 0, the state functor, Invalidate.
 std::uint32_t Release(CButton& button) {
@@ -158,51 +152,47 @@ void CButton::SetChecked(std::uint32_t checked) {
 
 // Purpose: A button loses the focus: a held button is released without a
 // click.
-std::uint32_t CButton_KillFocus(ui::ElementThis<CButton>* self) {
-    CButton& button = *ObjectFromElement<CButton>(self);
-    if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
-        Release(button);
+std::uint32_t CButton::KillFocus() {
+    if (static_cast<std::uint8_t>(IsPressed()) != 0) {
+        Release(*this);
     }
-    return button.Element()->CScreenElement::KillFocus();
+    return Element()->CScreenElement::KillFocus();
 }
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
 // disabled).
-std::uint32_t CButton_OnLButtonDown(ui::ElementThis<CButton>* self, Message message) {
-    CButton& button = *ObjectFromElement<CButton>(self);
-    button.ui::CControl::OnLButtonDown(message);
-    if (button.disabled != 0) {
+std::uint32_t CButton::OnLButtonDown(Message message) {
+    ui::CControl::OnLButtonDown(message);
+    if (disabled != 0) {
         return 0;
     }
-    button.pressed = 1;
-    if (button.press_functor != 0) {
-        button.press_functor->Invoke(button.Element());
+    pressed = 1;
+    if (press_functor != 0) {
+        press_functor->Invoke(Element());
     }
-    button.Element()->Invalidate();
+    Element()->Invalidate();
     return 1;
 }
 
 // Purpose: The mouse button is released over a button: a pressed button is
 // clicked and released.
-std::uint32_t CButton_OnLButtonUp(ui::ElementThis<CButton>* self, Message) {
-    CButton& button = *ObjectFromElement<CButton>(self);
-    if (button.disabled != 0) {
+std::uint32_t CButton::OnLButtonUp(Message) {
+    if (disabled != 0) {
         return 0;
     }
-    if (button.pressed != 0) {
-        button.Click();
-        Release(button);
+    if (pressed != 0) {
+        Click();
+        Release(*this);
     }
     return 1;
 }
 
 // Purpose: The mouse leaves a button: a pressed button is released without
 // a click.
-std::uint32_t CButton_OnMouseLeave(ui::ElementThis<CButton>* self, Message message) {
-    CButton& button = *ObjectFromElement<CButton>(self);
-    button.ui::CControl::OnMouseLeave(message);
-    if (button.pressed != 0) {
-        Release(button);
+std::uint32_t CButton::OnMouseLeave(Message message) {
+    ui::CControl::OnMouseLeave(message);
+    if (pressed != 0) {
+        Release(*this);
     }
     return 1;
 }
@@ -281,33 +271,31 @@ void CDropdown::OnArrowClicked(ui::CScreenElement*) {
 
 // Purpose: A dropdown gains or loses the focus: an open list of another
 // dropdown is closed first.
-std::uint32_t CDropdown_OnFocusChanged(ui::ElementThis<CDropdown>* self, std::uint32_t focused) {
-    auto* const dropdown = ObjectFromElement<CDropdown>(self);
-    CloseIfNotCurrent(dropdown);
-    return CScreenElement_OnFocusChanged(dropdown->Element(), focused);
+std::uint32_t CDropdown::OnFocusChanged(std::uint32_t focused) {
+    CloseIfNotCurrent(this);
+    return CScreenElement_OnFocusChanged(Element(), focused);
 }
 
 // Purpose: Draws a dropdown (closing a stale open list first).
-std::uint32_t CDropdown_Draw(ui::ElementThis<CDropdown>* self, framework::CSurface* surface, const PixelRect* a,
-                             const PixelRect* b) {
-    auto* const dropdown = ObjectFromElement<CDropdown>(self);
-    CloseIfNotCurrent(dropdown);
-    return dropdown->CScreenGroup::Draw(surface, a, b);
+std::uint32_t CDropdown::Draw(framework::CSurface* surface, const PixelRect* a,
+                              const PixelRect* b) {
+    CloseIfNotCurrent(this);
+    return CScreenGroup::Draw(surface, a, b);
 }
 
 S3RE_METHOD(0x0041a990, CButton::IsPressed);
 S3RE_METHOD(0x0041a9b0, CButton::Click);
 S3RE_METHOD(0x0041aa20, CButton::SetChecked);
-S3RE_FUNCTION(0x0041aa40, CButton_KillFocus);
-S3RE_FUNCTION(0x0041aaa0, CButton_OnLButtonDown);
-S3RE_FUNCTION(0x0041ab10, CButton_OnLButtonUp);
-S3RE_FUNCTION(0x0041ab70, CButton_OnMouseLeave);
+S3RE_METHOD(0x0041aa40, CButton::KillFocus);
+S3RE_METHOD(0x0041aaa0, CButton::OnLButtonDown);
+S3RE_METHOD(0x0041ab10, CButton::OnLButtonUp);
+S3RE_METHOD(0x0041ab70, CButton::OnMouseLeave);
 S3RE_METHOD(0x0041e290, CVScrollBar::ScrollBy);
 S3RE_METHOD(0x0041e330, CVScrollBar::SetPosition);
 S3RE_METHOD(0x0041e380, CVScrollBar::SetRange);
 S3RE_METHOD(0x0041e400, CVScrollBar::GetPosition);
 S3RE_METHOD(0x00422590, CDropdown::OnArrowClicked);
-S3RE_FUNCTION(0x00422770, CDropdown_OnFocusChanged);
-S3RE_FUNCTION(0x004227d0, CDropdown_Draw);
+S3RE_METHOD(0x00422770, CDropdown::OnFocusChanged);
+S3RE_METHOD(0x004227d0, CDropdown::Draw);
 
 }  // namespace s3re::game

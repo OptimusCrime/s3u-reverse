@@ -107,8 +107,8 @@ constexpr std::uint32_t kHostedLobbyState1 = 3;  // the lobby manager's states t
 constexpr std::uint32_t kHostedLobbyState2 = 4;
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 // A flag the settings return in AL.
 bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).

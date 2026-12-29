@@ -99,7 +99,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CPNGDecoder) == 0x18);
 // (throw info 0x680e88): a real C++ virtual class, slots in the order of
 // re/classes.json: 0 the deleting destructor, 1 GetCode, 2 GetText (the
 // original's slots 1-2 are functions shared with other classes,
-// Folded_GetMember4 0x618250 and 0x451100; ours are members). Bodies:
+// LobbyIdObject::GetId 0x618250 and 0x451100; ours are members). Bodies:
 // paintlib.cpp, paintlib2.cpp. Code that throws it or builds the catch
 // object holds msvc6::ObjectBytes<CTextException> and the hooked
 // constructors (the thrown object is destroyed through the throw info).

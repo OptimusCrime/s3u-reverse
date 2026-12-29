@@ -8,37 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CEditControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self);
-void CEditControl_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b);
-std::uint32_t CEditControl_OnChar(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, s3re::game::ui::Message message);
-std::uint32_t CEditControl_OnFocusChanged(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, std::uint32_t focused);
-std::uint32_t CEditControl_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, s3re::game::ui::Message message);
-std::uint32_t CEditControl_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, s3re::game::ui::Message message);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CEditControl::Destroy() {
-    return s3re::game::CEditControl_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CEditControl::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* area, const s3re::PixelRect* b) {
-    s3re::game::CEditControl_Draw(s3re::game::ui::ElementPlace(this), surface, area, b);
-    return 0;
-}
-__forceinline std::uint32_t CEditControl::OnChar(s3re::game::ui::Message message) {
-    return s3re::game::CEditControl_OnChar(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CEditControl::OnFocusChanged(std::uint32_t focused) {
-    return s3re::game::CEditControl_OnFocusChanged(s3re::game::ui::ElementPlace(this), focused);
-}
-__forceinline std::uint32_t CEditControl::OnKeyDown(s3re::game::ui::Message message) {
-    return s3re::game::CEditControl_OnKeyDown(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CEditControl::OnLButtonDown(s3re::game::ui::Message message) {
-    return s3re::game::CEditControl_OnLButtonDown(s3re::game::ui::ElementPlace(this), message);
-}
 
 }  // namespace s3re::game::ui

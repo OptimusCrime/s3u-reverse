@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CDownloadDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CDownloadDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CDownloadDialog::Destroy() {
-    return CDownloadDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

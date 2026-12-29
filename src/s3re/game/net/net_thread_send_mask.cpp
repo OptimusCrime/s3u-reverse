@@ -47,8 +47,8 @@ constexpr std::size_t kFrameBuffer = 0x400;
 
 using net::NetMessageHead;
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 }  // namespace
 

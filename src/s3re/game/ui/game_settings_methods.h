@@ -10,9 +10,6 @@
 
 namespace s3re::game {
 
-std::uint8_t GameSettings_AddNetPlayer(s3re::game::GameSettings* self, s3re::game::framework::CPlayer* player, std::uint32_t netId);
-void GameSettings_AttachNetPlayerToSlot(s3re::game::GameSettings* self, s3re::game::framework::CPlayer* player);
-std::uint32_t GameSettings_NetIdOfPlayer(s3re::game::GameSettings* self, std::uint32_t id);
 s3re::game::fileformats::CMapFile* GameSettings_MapFile(const s3re::game::GameSettings* self);
 std::uint8_t GameSettings_AreSlotInfosRequested(const s3re::game::GameSettings* self);
 
@@ -20,15 +17,6 @@ std::uint8_t GameSettings_AreSlotInfosRequested(const s3re::game::GameSettings* 
 
 namespace s3re::game {
 
-__forceinline std::uint8_t GameSettings::AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId) {
-    return GameSettings_AddNetPlayer(this, player, netId);
-}
-__forceinline void GameSettings::AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player) {
-    return GameSettings_AttachNetPlayerToSlot(this, player);
-}
-__forceinline std::uint32_t GameSettings::NetIdOfPlayer(std::uint32_t id) {
-    return GameSettings_NetIdOfPlayer(this, id);
-}
 __forceinline s3re::game::fileformats::CMapFile* GameSettings::GetMapFile() const {
     return GameSettings_MapFile(this);
 }

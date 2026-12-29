@@ -16,7 +16,7 @@
 //   cleared, the net session +0x9c deleted and cleared. Was
 //   CConsoleThread::vf05.
 // CConsoleThread::ReleaseDirectDraw (0x00405b40): the main window's HWND
-//   (its +4, Folded_GetMember4 0x618250; 0 without a window), then in a try
+//   (its +4, LobbyIdObject::GetId 0x618250; 0 without a window), then in a try
 //   block CDirectDraw::DDRestoreDisplayMode 0x5bed50 on +0x58, whose
 //   catch (DirectX::CDirectDrawException*) deletes the exception (slot 0
 //   with 1) and goes on; then IDirectDraw::SetCooperativeLevel (the
@@ -83,8 +83,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
-s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectDrawException* DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 
 namespace {
 

@@ -130,8 +130,7 @@ void CLobbyDialog::CreateGroup(ui::CScreenElement*/*unused*/) {
             msvc6::Crt_OperatorNew(sizeof(ui::WithElement<CCreateGroupDialog>));
         CCreateGroupDialog* dialog = nullptr;
         if (block != nullptr) {
-            dialog = static_cast<CCreateGroupDialog*>(block)->Construct(
-                graphics, menu_thread, 1u);
+            dialog = static_cast<CCreateGroupDialog*>(block)->Construct(graphics, menu_thread);
         }
         if (dialog == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpDialog, texts::kLobbyDialogsFile,

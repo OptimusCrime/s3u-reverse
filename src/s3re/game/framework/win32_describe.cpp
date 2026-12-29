@@ -104,13 +104,11 @@ String* DescribeAs(const CException* self, String* result, const char* text, boo
 }  // namespace
 
 String* Win32_CFileNotFound_Describe(s3re::game::framework::CFileNotFound* self, String* result);
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name, std::uint32_t mostDerived);
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);
 
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(framework::CFileNotFound, Win32_CFileNotFound_ConstructPart, const char* name,
-                    std::uint32_t mostDerived);
 }
 
 S3RE_FUNCTION(0x006121f0, Win32_CFileNotFound_Describe);
@@ -180,10 +178,8 @@ String* framework::CFileNotFound::Describe(String* result) {
 
 // Purpose: constructor of the exception thrown when a file can't be opened
 // (keeps the file name for the report).
-framework::CFileNotFound* Win32_CFileNotFound_Construct(framework::CFileNotFound* self, const char* name, std::uint32_t mostDerived) {
-    Win32_CFileNotFound_ConstructPart(self, name, mostDerived);
-    self->name.allocator = static_cast<std::uint8_t>(mostDerived);
-    return self;
+framework::CFileNotFound* Win32_CFileNotFound_Construct(framework::CFileNotFound* self, const char* name) {
+    return ::new (static_cast<void*>(self)) framework::CFileNotFound(name);
 }
 
 framework::CFileNotFound::CFileNotFound(const char* fileName)

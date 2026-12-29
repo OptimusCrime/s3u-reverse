@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CLogonStatusDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLogonStatusDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CLogonStatusDialog::Destroy() {
-    return CLogonStatusDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

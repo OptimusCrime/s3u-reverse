@@ -67,7 +67,7 @@
 //   ret 4: ++(byte) +0x18[player]. EAX = player.
 // CAnnounceType::Resends (0x0049d8e0; was Net_sub_49d8e0): (player) ret 4:
 //   AL = +0x18[player]; the rest of EAX is from the argument.
-// GetMemberDword2C (0x0049d8f0): the folded getter of +0x2c (here the sent
+// CAnnounceType::GetSentTime (0x0049d8f0): the folded getter of +0x2c (here the sent
 //   time; 20 callers, most on g_config).
 //
 // CEventFile (the `-record` / `-play` event file; its other members are in
@@ -108,7 +108,7 @@
 namespace s3re::game {
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
-Fstream* Host_Fstream_Ctor(Fstream* self, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+Fstream* Host_Fstream_Ctor(Fstream* self);  // msvc6/host_crt_iostream.cpp
 void Host_Fstream_Dtor(IosPlaceOf<Fstream>* self);                   // msvc6/host_crt_iostream.cpp
 void Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self);          // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
@@ -146,11 +146,11 @@ std::uint32_t PacketStep(const std::uint8_t* packet) {
     return step;
 }
 
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
-using Member8 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member8 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
                                   std::uint32_t g, std::uint32_t h);
 
@@ -396,8 +396,8 @@ std::uint32_t net::CAnnounceType::Resends(std::uint32_t player) {
 
 // Purpose: The folded getter of the dword at +0x2c: a pending packet's sent
 // time.
-std::uint32_t GetMemberDword2C(const CAnnounceType* self) {
-    return self->sent_time;
+std::uint32_t net::CAnnounceType::GetSentTime() const {
+    return sent_time;
 }
 
 // The same function under its other callers' types:
@@ -416,7 +416,7 @@ std::uint32_t LobbyGroup_GetFlags(const lobby::Group* self) {
 // ---------------------------------------------------------------------------
 
 net::CEventFile::CEventFile() {
-    msvc6::old_ios::Host_Fstream_Ctor(stream.get(), kConstructVirtualBase);
+    msvc6::old_ios::Host_Fstream_Ctor(stream.get());
     buffer = nullptr;
     header[0] = kEventFileMagic;
     header[1] = 0;
@@ -461,8 +461,8 @@ S3RE_METHOD(0x0049d890, net::CAnnounceType::Acknowledge);
 S3RE_METHOD(0x0049d8c0, net::CAnnounceType::IsAcknowledged);
 S3RE_METHOD(0x0049d8d0, net::CAnnounceType::CountResend);
 S3RE_METHOD(0x0049d8e0, net::CAnnounceType::Resends);
-S3RE_FUNCTION(0x0049d8f0, GetMemberDword2C);
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
+S3RE_METHOD(0x0049d8f0, net::CAnnounceType::GetSentTime);
+using Member0 = std::uint32_t (*)(std::uintptr_t);
 S3RE_METHOD(0x0049da20, net::CEventFile::Construct);
 S3RE_METHOD(0x0049dab0, net::CEventFile::Destroy);
 

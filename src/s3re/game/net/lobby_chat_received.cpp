@@ -28,7 +28,7 @@
 //   - The local CPlayer assigned (0x5da500) the group's record of the
 //     player (slot 3 mode 1 with a second CPlayer_id; data + index * 0x54)
 //     or a default CPlayer (a temporary).
-//   - The player's id (Folded_GetMember4) in the session's ignore list
+//   - The player's id (LobbyIdObject::GetId) in the session's ignore list
 //     (+0x170, slot 3 mode 0; with entries): DebugLog("LOBBY: Dropping
 //     chatmessage from %i", player id). Otherwise the text read (result
 //     string), a CChatMessage (0x5dc210) of (group id, player id, text,

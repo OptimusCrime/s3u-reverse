@@ -91,25 +91,17 @@ std::uint32_t Npos() {
 
 }  // namespace
 
-s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, const String* msg, std::uint32_t mostDerived);
+s3re::game::lobby::CDataError* Lobby_CDataError_Construct(s3re::game::lobby::CDataError* self, const String* msg);
 void Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
 void Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
                                    const char* format, ...);
-s3re::game::lobby::CSyncError* Lobby_CSyncError_Construct(s3re::game::lobby::CSyncError* self, const String* msg, std::uint32_t mostDerived);
-s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const String* msg, std::uint32_t mostDerived);
+s3re::game::lobby::CSyncError* Lobby_CSyncError_Construct(s3re::game::lobby::CSyncError* self, const String* msg);
+s3re::game::lobby::CReparseError* Lobby_CReparseError_Construct(s3re::game::lobby::CReparseError* self, const String* msg);
 void Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(framework::CException, Win32_CException_ConstructPart, const String* msg,
-                    std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CRunTimeError, Win32_CRunTimeError_ConstructPart, const String* msg,
-                    std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(lobby::CDataError, Lobby_CDataError_ConstructPart, const String* msg, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(lobby::CSyncError, Lobby_CSyncError_ConstructPart, const String* msg, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(lobby::CReparseError, Lobby_CReparseError_ConstructPart, const String* msg,
-                    std::uint32_t mostDerived);
 }
 
 framework::CException::CException(const String* text)
@@ -126,8 +118,8 @@ S3RE_FUNCTION(0x006003b0, Lobby_CDataError_Construct);
 
 // Purpose: Constructor of the "data error" exception (thrown when a data
 // file or a lobby message is malformed).
-lobby::CDataError* Lobby_CDataError_Construct(lobby::CDataError* self, const String* msg, std::uint32_t mostDerived) {
-    return Lobby_CDataError_ConstructPart(self, msg, mostDerived);
+lobby::CDataError* Lobby_CDataError_Construct(lobby::CDataError* self, const String* msg) {
+    return ::new (static_cast<void*>(self)) lobby::CDataError(msg);
 }
 
 lobby::CDataError::CDataError(const String* text)
@@ -138,8 +130,8 @@ S3RE_FUNCTION(0x00600720, Lobby_CSyncError_Construct);
 
 // Purpose: Constructor of the lobby's "sync error" exception (lobby data
 // that is invalid or out of sync).
-lobby::CSyncError* Lobby_CSyncError_Construct(lobby::CSyncError* self, const String* msg, std::uint32_t mostDerived) {
-    return Lobby_CSyncError_ConstructPart(self, msg, mostDerived);
+lobby::CSyncError* Lobby_CSyncError_Construct(lobby::CSyncError* self, const String* msg) {
+    return ::new (static_cast<void*>(self)) lobby::CSyncError(msg);
 }
 
 lobby::CSyncError::CSyncError(const String* text)
@@ -150,8 +142,8 @@ S3RE_FUNCTION(0x00600a90, Lobby_CReparseError_Construct);
 
 // Purpose: Constructor of the lobby's "message should be reparsed"
 // exception.
-lobby::CReparseError* Lobby_CReparseError_Construct(lobby::CReparseError* self, const String* msg, std::uint32_t mostDerived) {
-    return Lobby_CReparseError_ConstructPart(self, msg, mostDerived);
+lobby::CReparseError* Lobby_CReparseError_Construct(lobby::CReparseError* self, const String* msg) {
+    return ::new (static_cast<void*>(self)) lobby::CReparseError(msg);
 }
 
 lobby::CReparseError::CReparseError(const String* text)
@@ -177,12 +169,12 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
 // destroyed (~string 0x401b60, the whole message first: EH states 11..8)
 // and the block freed (state 7) while that exception unwinds.
 template <class Exception>
-Exception* ConstructDataError(Exception*(* construct)(Exception* self, const String* msg, std::uint32_t mostDerived),
+Exception* ConstructDataError(Exception*(* construct)(Exception* self, const String* msg),
                               Exception* block, String message[4], bool* messageAlive) {
     Exception* thrown = nullptr;
     bool constructed = false;
     S3RE_TRY {
-        thrown = construct(block, &message[3], 1);
+        thrown = construct(block, &message[3]);
         constructed = true;
     } S3RE_FINALLY {
         if (!constructed) {
@@ -203,7 +195,7 @@ Exception* ConstructDataError(Exception*(* construct)(Exception* self, const Str
 // 15..12 of 0x5ffcc0 / 0x600170 / 0x5fff00, each guarded by a flag).
 template <class Exception>
 [[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line,
-                                    Exception*(* construct)(Exception* self, const String* msg, std::uint32_t mostDerived),
+                                    Exception*(* construct)(Exception* self, const String* msg),
                                     const msvc6::ThrowInfo* throwInfo) {
     String first[4];
     BuildMessage(first, text, file, line);

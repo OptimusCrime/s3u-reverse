@@ -61,7 +61,7 @@
 //   volker und dirk ..." (0x79dee4; through two temporaries, the allocator
 //   bytes uninitialized stack bytes, all freed). Then CWindowBase::Show
 //   (0x60fe40), the draw thread's slot 11 (StartWithWindow) with the HWND
-//   (Folded_GetMember4 0x618250), AddThread (0x5b56e0) and
+//   (LobbyIdObject::GetId 0x618250), AddThread (0x5b56e0) and
 //   CGameApp::Initialize (0x5b5550). EAX: Initialize's.
 //
 // The walks build a WCPtrSListIter<CGameThread> on the stack as the

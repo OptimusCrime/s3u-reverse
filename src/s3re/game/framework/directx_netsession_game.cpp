@@ -312,8 +312,7 @@ void DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, cons
 std::uint32_t DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void* data, std::uint32_t* size,
                                            std::uint32_t* from);  // framework/directx_play_players.cpp
 std::uint32_t DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self);  // framework/directx_play_players.cpp
-s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where,
-                                                        std::uint32_t mostDerived);  // framework/directx_input.cpp
+s3re::game::framework::CDirectPlayException* DirectX_CDirectPlayException_Construct(s3re::game::framework::CDirectPlayException* self, std::int32_t hr, const char* where);  // framework/directx_input.cpp
 std::uint32_t RunningSessionVector_Resize(s3re::watcom::VectorBase* self, std::uint32_t n);  // net/net_small.cpp
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);               // framework/string_members.cpp
 void NoOp();                                                          // ai/ai_constant_slots.cpp
@@ -1044,7 +1043,7 @@ void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* whe
     void* made = nullptr;
     S3RE_TRY {
         made = DirectX_CDirectPlayException_Construct(static_cast<framework::CDirectPlayException*>(block), hr,
-                                                      where, 1);
+                                                      where);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             FreeBlock(block);

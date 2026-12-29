@@ -211,11 +211,11 @@ void GameConfig::SetCampaignId(std::int32_t id, std::uint32_t add) {
     campaign_ids_changed = 1;
 }
 
-using ConstructFn = GameConfig* (*)(GameConfig* self);
-using DestructFn = void (*)(GameConfig* self);
+using ConstructFn = GameConfig* (*)(GameConfig*);
+using DestructFn = void (*)(GameConfig*);
 using FontNameFn = msvc6::String* (*)(const GameConfig* self, msvc6::String* out);
-using HasIdFn = std::uint32_t (*)(GameConfig* self, std::int32_t id);
-using SetIdFn = void (*)(GameConfig* self, std::int32_t id, std::uint32_t add);
+using HasIdFn = std::uint32_t (*)(GameConfig*, std::int32_t id);
+using SetIdFn = void (*)(GameConfig*, std::int32_t id, std::uint32_t add);
 S3RE_METHOD(0x0040d170, GameConfig::Construct);
 S3RE_METHOD(0x0040d470, GameConfig::Destruct);
 S3RE_METHOD(0x00413070, GameConfig::FontName);
@@ -224,11 +224,11 @@ S3RE_METHOD(0x00413f20, GameConfig::SetCampaignId);
 
 namespace {
 
-using ConstructFn = GameConfig* (*)(GameConfig* self);
-using DestructFn = void (*)(GameConfig* self);
+using ConstructFn = GameConfig* (*)(GameConfig*);
+using DestructFn = void (*)(GameConfig*);
 using FontNameFn = msvc6::String* (*)(const GameConfig* self, msvc6::String* out);
-using HasIdFn = std::uint32_t (*)(GameConfig* self, std::int32_t id);
-using SetIdFn = void (*)(GameConfig* self, std::int32_t id, std::uint32_t add);
+using HasIdFn = std::uint32_t (*)(GameConfig*, std::int32_t id);
+using SetIdFn = void (*)(GameConfig*, std::int32_t id, std::uint32_t add);
 
 }  // namespace
 

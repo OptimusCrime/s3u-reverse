@@ -409,7 +409,7 @@ void RenewPatrols(std::uint32_t player) {
             LogDebugString(texts::kAiRenewPatrolPoint0, player, group, target.patrol0);
             SendToBuilding(player, group, GroupTarget(index).patrol0);
         } else if (target.prey == 0) {
-            using HomeFn = std::uint32_t (*)(void* self, std::uint32_t player, std::uint32_t group);
+            using HomeFn = std::uint32_t (*)(void*, std::uint32_t player, std::uint32_t group);
             Army()->ReturnGroupHome(player, group);
         }
     }
@@ -452,7 +452,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
     const std::uint32_t y = first.y;
     if ((&g_aiMapWorld.get()->tiles[0][0])[x * layout::kMapRowTiles + y].area == 0) {
         // 0x5904bf: off its land, the group goes home
-        using HomeFn = std::uint32_t (*)(void* self, std::uint32_t player, std::uint32_t group);
+        using HomeFn = std::uint32_t (*)(void*, std::uint32_t player, std::uint32_t group);
         Army()->ReturnGroupHome(player, group);
         const std::uint32_t draw = LoggedRandom();
         AttackDelay(index) += kStrayDelay - (draw & 7);

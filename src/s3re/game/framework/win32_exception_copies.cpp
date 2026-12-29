@@ -59,10 +59,6 @@ std::uint32_t GetMemberDword18(const framework::CHResult* self);
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(framework::CException, Win32_CException_CopyConstructPart, const framework::CException* other,
-                    std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CRunTimeError, Win32_CRunTimeError_CopyConstructPart,
-                    const framework::CRunTimeError* other, std::uint32_t mostDerived);
 }
 
 S3RE_FUNCTION(0x00613910, GetMemberString1c);

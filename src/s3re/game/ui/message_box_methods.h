@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CMessageBox_Destroy(s3re::game::ui::ElementThis<s3re::game::CMessageBox>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CMessageBox::Destroy() {
-    return CMessageBox_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

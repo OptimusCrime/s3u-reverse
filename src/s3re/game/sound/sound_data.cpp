@@ -167,8 +167,7 @@ void Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, s
                         const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self,
                                                    std::int32_t index);  // ui/ui_list_vectors.cpp
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name,
-                                               std::uint32_t mostDerived);  // framework/win32_describe.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);  // framework/win32_describe.cpp
 s3re::game::framework::CFile* Win32_CFile_Construct(s3re::game::framework::CFile* self);  // framework/framework_helpers.cpp
 void* Win32_CFile_Open(s3re::game::framework::CFile* self, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
@@ -443,10 +442,6 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 
 }  // namespace
 
-void CSoundData_Restore(sound::CSoundData* self);
-String* CSoundData_FindDirectoryContainingFile(void* self, String* result, StringVector* folders,
-                                                         const String* file);
-
 S3RE_METHOD(0x005fdb60, sound::CSoundData::Construct);
 
 // Purpose: constructor of the sound data (the DirectSound object, one
@@ -563,22 +558,23 @@ void RestoreEffects(CSoundData* sound) {
 
 }  // namespace
 
-S3RE_FUNCTION(0x005fdef0, CSoundData_Restore);
+S3RE_METHOD(0x005fdef0, sound::CSoundData::Restore);
 
 // Purpose: after DirectSound lost its buffers (another program took the
 // sound card), reloads every sound effect; if that fails, the sound stays
 // off.
-void CSoundData_Restore(sound::CSoundData* self) {
-    CSoundData* const sound = self;
+std::uint32_t sound::CSoundData::Restore() {
+    CSoundData* const sound = this;
     DSCatch clause{nullptr, 0, nullptr};
     S3RE_TRY_CATCH {
         RestoreEffects(sound);
-        return;
+        return 0;
     } S3RE_CATCH(CatchDSException(S3RE_THROWN, &clause)) {
     } S3RE_CATCH_END
     msvc6::DeleteCaughtException(clause.caught);
     GameDebugLog(texts::kDSCannotRestore);
     sound->enabled = 0;
+    return 0;
 }
 
 S3RE_METHOD(0x005ff9f0, sound::CSoundData::SetVolume);
@@ -652,11 +648,11 @@ void sound::CSoundData::DetachFromMedium(std::uint32_t otherwise) {
     }
 }
 
-S3RE_FUNCTION(0x005fdfc0, CSoundData_FindDirectoryContainingFile);
+S3RE_METHOD(0x005fdfc0, sound::CSoundData::FindDirectoryContainingFile);
 
 // Purpose: finds the folder (of a list of candidates) that holds the SND
 // files: the game can run from the install folder or the CD.
-String* CSoundData_FindDirectoryContainingFile(void* /*self*/, String* result,
+String* sound::CSoundData::FindDirectoryContainingFile(String* result,
                                                          StringVector* folders, const String* file) {
     String found{};
     char saved[kPathBuffer];
@@ -696,7 +692,7 @@ String* CSoundData_FindDirectoryContainingFile(void* /*self*/, String* result,
         void* thrown = nullptr;
         if (object != nullptr) {
             thrown = Win32_CFileNotFound_Construct(
-                object, CStr(file), 1);
+                object, CStr(file));
         }
         msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
     }

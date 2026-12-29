@@ -8,56 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self);
-std::uint32_t CScreenGroup_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB);
-std::uint32_t CScreenGroup_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect);
-std::uint32_t CScreenGroup_KillFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self);
-std::uint32_t CScreenGroup_OnMouseMove(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, s3re::game::ui::Message message);
-std::uint32_t CScreenGroup_OnMoved(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, const s3re::PixelRect* rect, const std::int32_t* delta);
-std::uint32_t CScreenGroup_OnShow(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, std::uint32_t shown);
-std::uint32_t CScreenGroup_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, s3re::game::ui::Message message);
-std::uint32_t CScreenGroup_SetFlag1F(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, std::uint32_t argument);
-std::uint32_t CScreenGroup_SetFocus(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, s3re::game::ui::CScreenElement* child);
-std::uint32_t CScreenGroup_WantsMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, const s3re::game::ui::Message* message);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CScreenGroup::Destroy() {
-    return s3re::game::CScreenGroup_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CScreenGroup::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rectA, const s3re::PixelRect* rectB) {
-    return s3re::game::CScreenGroup_Draw(s3re::game::ui::ElementPlace(this), surface, rectA, rectB);
-}
-__forceinline std::uint32_t CScreenGroup::FillBackground(s3re::game::framework::CSurface* surface, const s3re::PixelRect* rect) {
-    return s3re::game::CScreenGroup_FillBackground(s3re::game::ui::ElementPlace(this), surface, rect);
-}
-__forceinline std::uint32_t CScreenGroup::KillFocus() {
-    return s3re::game::CScreenGroup_KillFocus(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CScreenGroup::OnMouseMove(s3re::game::ui::Message message) {
-    return s3re::game::CScreenGroup_OnMouseMove(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CScreenGroup::OnMoved(const s3re::PixelRect* rect, const std::int32_t* delta) {
-    return s3re::game::CScreenGroup_OnMoved(s3re::game::ui::ElementPlace(this), rect, delta);
-}
-__forceinline std::uint32_t CScreenGroup::OnShow(std::uint32_t shown) {
-    return s3re::game::CScreenGroup_OnShow(s3re::game::ui::ElementPlace(this), shown);
-}
-__forceinline std::uint32_t CScreenGroup::RouteMessage(s3re::game::ui::Message message) {
-    return s3re::game::CScreenGroup_RouteMessage(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CScreenGroup::SetFlag1F(std::uint32_t argument) {
-    return s3re::game::CScreenGroup_SetFlag1F(s3re::game::ui::ElementPlace(this), argument);
-}
-__forceinline std::uint32_t CScreenGroup::SetFocus(s3re::game::ui::CScreenElement* child) {
-    return s3re::game::CScreenGroup_SetFocus(s3re::game::ui::ElementPlace(this), child);
-}
-__forceinline std::uint32_t CScreenGroup::WantsMessage(const s3re::game::ui::Message* message) {
-    return s3re::game::CScreenGroup_WantsMessage(s3re::game::ui::ElementPlace(this), message);
-}
 
 }  // namespace s3re::game::ui

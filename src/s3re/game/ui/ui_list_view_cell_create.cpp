@@ -78,8 +78,7 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, PixelRect rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
+s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, PixelRect rect, msvc6::String text);
 
 namespace {
 
@@ -219,7 +218,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
                 String text{};
                 text.FromChars(texts::kEmpty.c_str(), kWhole);
                 edit = CEditControl_Construct(static_cast<ui::CEditControl*>(block),
-                                              arguments.rect, text, 1);
+                                              arguments.rect, text);
             } S3RE_FINALLY {
                 if (S3RE_UNWINDING) {
                     msvc6::GameOperatorDelete(block);
@@ -240,7 +239,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         if (block != nullptr) {
             const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, nullptr,
-                                      [&] { return block->Construct(&rect, image, kNone, 0, 1, kNone, 1); });
+                                      [&] { return block->Construct(&rect, image, kNone, 0, 1, kNone); });
         }
         if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
@@ -256,7 +255,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
             MakeCaption(&caption, column);
             const std::uint32_t image = ColumnOrdered(this, column).image;
             button = ConstructGuarded(block, &caption, [&] {
-                return block->ui::CTextButton::Construct(&rect, &caption, image, kTextButtonStyle, 1);
+                return block->ui::CTextButton::Construct(&rect, &caption, image, kTextButtonStyle);
             });
             DestroyCaption(&caption);
         }
@@ -273,7 +272,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
         auto* const block = NewBlock<CUpDown>(kUpDownBytes);
         CUpDown* const upDown =
             block == nullptr ? nullptr
-                             : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect, 0, 0, 1); });
+                             : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect, 0, 0); });
         if (upDown == nullptr) {
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
@@ -287,7 +286,7 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     case kProgressColumn: {
         auto* const block = NewBlock<ui::CProgressBar>(kProgressBytes);
         ui::CProgressBar* const bar =
-            block == nullptr ? nullptr : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect, 1); });
+            block == nullptr ? nullptr : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect); });
         cell = bar == nullptr ? nullptr : bar->Element();
         if (cell == nullptr) {
             ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);

@@ -608,53 +608,13 @@ NOT_METHODS = {# no `this` (a result to construct, a callback's own argument), o
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy",
                "Win32_CException_Construct", "Win32_CException_CopyConstruct", "Win32_CException_Destroy",
                "Win32_CException_Describe"}
-# The controls' and dialogs' functions whose `self` is the place of their
-# CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
-# screen_element_layout.h).
-AT_ELEMENT = set()
-for _control, _names in {
-    "CScreenGroup": "SetFlag1F OnMoved Draw RouteMessage OnMouseMove OnShow FillBackground SetFocus KillFocus "
-                    "WantsMessage Destroy",
-    "CScreen": "RouteMessage QueueMessage Destroy OnMessage",
-    "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
-    "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
-    "CVScrollBar": "Destroy Draw OnLButtonDown OnMoved OnResized",
-    "CProgressBar": "Destroy Draw",
-    "CUpDown": "Destroy OnResized",
-    "CAnimatedButton": "OnTimer Draw",
-    "CGroupControl": "OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow SetFocus WantsMessage "
-                     "OnParentChanged RouteMessage SetFlag1F Draw FillBackground OnMoved Destroy",
-    "CTextButton": "Destroy Draw",
-    "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
-    "CDialog": "Destroy OnKeyDown SetParent FillBackground",
-    "CTextView": "Destroy FillBackground Draw OnResized",
-    "CEditControl": "OnLButtonDown Destroy OnFocusChanged Draw OnKeyDown OnChar",
-    "CListView": "Draw FillBackground OnResized Destroy OnLButtonDown OnMessage13",
-    "CLobbyDialog": "Destroy",
-    "CLoadGameDialog": "Destroy ScalarDeletingDestructor",
-    "CMainMenu": "Destroy ScalarDeletingDestructor",
-    "CNationSelectDialog": "Destroy ScalarDeletingDestructor",
-    "CCampaignDialog": "Destroy ScalarDeletingDestructor",
-    "CBriefingDialog": "Draw Destroy ScalarDeletingDestructor",
-    "CGameStatsDialog": "Destroy ScalarDeletingDestructor",
-    "CCampaignEndDialog": "Destroy ScalarDeletingDestructor",
-    "CCreditsDialog": "Draw OnMessage20 Destroy ScalarDeletingDestructor",
-    "CMessageBox": "Destroy ScalarDeletingDestructor",
-    "CConnectionDialog": "Destroy ScalarDeletingDestructor",
-    "CGameLaunchDialog": "Destroy ScalarDeletingDestructor",
-    "CMapSelectDialog": "Draw Destroy ScalarDeletingDestructor",
-    "CGameSetupDialog": "OnParentChanged Destroy ScalarDeletingDestructor",
-    "CCreateGroupDialog": "Destroy",
-    "CCreatePlayerDialog": "Destroy",
-    "CDownloadDialog": "Destroy",
-    "CLogonStatusDialog": "Destroy",
-    "CLogonDialog": "Destroy",
-    "CListBox": "FillBackground OnResized Destroy Draw OnLButtonDown",
-    "CImageButton": "OnMouseEnter OnMouseLeave Draw Destroy",
-    # Menus::CDrawThread's overrides of its CScreen element's slots 12 and 17.
-    "MenuDrawThread": "OnSkipVideoMessage OnKeyDown",
-}.items():
-    AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
+# The controls and dialogs: they derive from CScreenElement.
+CONTROLS = set("""
+    CScreenGroup CScreen CControl CButton CVScrollBar CProgressBar CUpDown CAnimatedButton CGroupControl CTextButton
+    CDropdown CDialog CTextView CEditControl CListView CListBox CImageButton CLobbyDialog CLoadGameDialog CMainMenu
+    CNationSelectDialog CCampaignDialog CBriefingDialog CGameStatsDialog CCampaignEndDialog CCreditsDialog CMessageBox
+    CConnectionDialog CGameLaunchDialog CMapSelectDialog CGameSetupDialog CCreateGroupDialog CCreatePlayerDialog
+    CDownloadDialog CLogonStatusDialog CLogonDialog """.split())
 # The virtual functions of CScreenElement, CScreenGroup and CControl: the methods
 # with these names in the classes below override them and return what they do.
 ELEMENT_VIRTUALS = """
@@ -797,10 +757,6 @@ def methods(cls, sources):
         # Some replacements take `this` as a void* or an address.
         own = kinds[0][0]
         untyped = own in UNTYPED and prefix != "AI"  # ("AI_" starts the names of many classes' functions)
-        if function in AT_ELEMENT:
-            if not re.fullmatch(rf"(?:[\w:]*::)?ElementThis<(?:[\w:]*::)?{cls.name}>\s*\*", own):
-                sys.exit(f"{function} is entered at the element: its self is a ui::ElementThis<{cls.name}>*")
-            own, untyped = f"s3re::game::ui::ElementThis<{cls.namespace}::{cls.name}>*", True
         if not untyped and own.split("::")[-1] not in (f"{cls.name}*", f"const {cls.name}*"):
             continue
         if function in NOT_METHODS:
@@ -817,6 +773,8 @@ def methods(cls, sources):
                      own if untyped else f"{'const ' if own.startswith('const ') else ''}{cls.namespace}::{cls.name}*"))
     for name, (function, address) in SHARED_GETTERS.get(
             "menus::CDrawer" if cls.namespace.endswith("::menus") and cls.name == "CDrawer" else cls.name, {}).items():
+        if function not in definitions:
+            continue  # (a member function by now)
         returns, parameters, namespace = definitions[function]
         kinds = [parameter(p, k) for k, p in enumerate(parameters)][1:]
         rows.append((name, function, namespace, address, full_type(returns), [(full_type(t), n) for t, n in kinds],
@@ -860,7 +818,7 @@ def generated():
         end = text.index(END, begin)
         virtual = declared_virtual(text[struct:text.index("\n};", struct)])
         overrides = f"\n{ELEMENT_VIRTUALS} ".replace("\n", " ")
-        in_family = any(f"{cls.name}_{n}" in AT_ELEMENT for n in ("Destroy", "Draw"))
+        in_family = cls.name in CONTROLS
         virtual = {n: "std::uint32_t" for n, *_ in rows
                    if in_family and f" {n} " in overrides} | virtual
         by_hand = declared_virtual(text[struct:text.index("\n};", struct)])
@@ -891,8 +849,6 @@ def generated():
                     this = "reinterpret_cast<std::uintptr_t>(this)"
                 elif kind.endswith(f"::{cls.name}*") is False and "void" not in kind:
                     this = f"reinterpret_cast<{kind}>({this})"
-            elif function in AT_ELEMENT:
-                this = "s3re::game::ui::ElementPlace(this)"
             else:
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"

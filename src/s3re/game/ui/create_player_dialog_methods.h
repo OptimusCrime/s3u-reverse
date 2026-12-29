@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CCreatePlayerDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreatePlayerDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CCreatePlayerDialog::Destroy() {
-    return CCreatePlayerDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

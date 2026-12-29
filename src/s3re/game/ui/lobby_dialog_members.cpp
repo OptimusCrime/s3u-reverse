@@ -113,7 +113,7 @@ int FreeAndPass(void* block) {
 CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDialog* self) {
     CDownloadDialog* dialog = nullptr;
     S3RE_TRY {
-        dialog = block->Construct(self->graphics, self->draw_thread, self->shared, 1u);
+        dialog = block->Construct(self->graphics, self->draw_thread, self->shared);
     } S3RE_FINALLY {
         if (S3RE_UNWINDING) {
             FreeAndPass(block);

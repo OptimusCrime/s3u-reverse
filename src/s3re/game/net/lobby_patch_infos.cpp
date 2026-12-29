@@ -76,8 +76,7 @@
 // Our replacements called here.
 namespace s3re::game {
 s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
-    s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code,
-    std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
+    s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code);  // game/net/lobby_player_records.cpp
 s3re::game::framework::CLMGeneric* Lobby_CLMCheckFileVersion_Construct(s3re::game::framework::CLMGeneric* self, std::uint32_t a, std::uint32_t b,
                                                      std::uint32_t c);  // game/net/lobby_messages.cpp
 }  // namespace s3re::game
@@ -144,7 +143,7 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
         c.Pop();
         flags = flags | built;
         c.PushIf(&msvc6::String::Destroy, text, &flags, built);
-        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, code, kErrorFlag);
+        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, code);
     }
     c.PopTo(base);
     c.PushIf(&msvc6::String::Destroy, text, &flags, built);
@@ -222,7 +221,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&vers
 }
 
 // The caller's vector `target` = `from` (0x5c5608..0x5c56e3), unless the same.
-using CopyPartFn = void (*)(VectorBase* self, const VectorBase* from);
+using CopyPartFn = void (*)(VectorBase*, const VectorBase* from);
 template <typename Resize>
 void CopyVector(VectorBase* target, VectorBase* from, Resize resize, CopyPartFn copyPart) {
     if (target == from) {

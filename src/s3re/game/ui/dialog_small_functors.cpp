@@ -116,9 +116,9 @@ constexpr std::int32_t kInvalidSenderLine = 1645;   // LobbyDialogs.cpp
 constexpr std::int32_t kSharedStateHosting = 4;  // CMenuSharedData +8 states that allow the ready toggle (probably
 constexpr std::int32_t kSharedStateInGame = 5;   // the session's open / joined states)
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
-using Member3 = std::uint32_t (*)(CGameLaunchDialog* self, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member3 = std::uint32_t (*)(CGameLaunchDialog*, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 std::uint32_t PostResult(const ui::CDialog* self, std::uint32_t result) {

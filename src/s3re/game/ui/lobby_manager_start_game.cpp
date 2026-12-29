@@ -8,7 +8,7 @@
 //     in a temporary and assigned (operator= 0x5db590);
 //   client (+4)->CreateGroup(&option, &game group +0x6e8) 0x5dd610;
 //   client->UpdateGroup(+0x6e8, 12, &c, &b, &a, the game group's flags
-//     (GetMemberDword2C 0x49d8f0) without 0x1000, 0, CGroupInfo(), 0, 0)
+//     (CAnnounceType::GetSentTime 0x49d8f0) without 0x1000, 0, CGroupInfo(), 0, 0)
 //     0x5dd5d0 (a, b, c: string("", -1));
 //   the started list (+0x804) gets the option (insert 0x458a20);
 //   byte +0x821 = 1.

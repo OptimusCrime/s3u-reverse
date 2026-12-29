@@ -185,7 +185,7 @@ struct GameConfig {
                                        //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed; // +0x188 set by SetCampaignId
     std::uint8_t unk189;               // +0x189 registry "Newbie"; weakens computer players in campaigns
-                                       //       (GetMemberByte189; set by 0x414040)
+                                       //       (GameConfig::GetByte189; set by 0x414040)
 
     std::uint32_t BuildHelp() const;
     std::uint32_t Byte15A() const;
@@ -251,16 +251,17 @@ struct GameConfig {
     void WriteSerial();
     void WriteSettings();
 
-    // <generated methods: python tools/class_methods.py gen>
     void ReadCampaigns();
-    std::uint32_t GetDetachFlags() const;
-    std::uint32_t GetScreenLayout() const;
-    void SetPlayerName(const s3re::msvc6::String* x) const;
+    void SetPlayerName(const msvc6::String* x);
     std::uint8_t GetByte189() const;
-    std::uint32_t GetByte60() const;
-    std::uint32_t GetSoundFormat() const;
     std::uint32_t GetDisplayWidth() const;
     std::uint32_t GetDisplayHeight() const;
+
+    // <generated methods: python tools/class_methods.py gen>
+    std::uint32_t GetDetachFlags() const;
+    std::uint32_t GetScreenLayout() const;
+    std::uint32_t GetByte60() const;
+    std::uint32_t GetSoundFormat() const;
     // </generated methods>
 };
 #pragma pack(pop)

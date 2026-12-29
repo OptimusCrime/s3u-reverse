@@ -87,7 +87,7 @@ std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);
 // graphics/gfx_draw.cpp
 // framework/directx_draw.cpp
 void DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self);
-s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, std::uint32_t mostDerived);
+s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self);
 // framework/directx_drawer.cpp
 std::uint32_t SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, std::uint32_t);
 // framework/framework_small.cpp
@@ -156,7 +156,7 @@ void* NewObject(std::uint32_t size, Construct construct) {
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     auto* const primary = static_cast<framework::CPrimarySurface*>(NewObject(kPrimaryBytes, [](void* block) {
-        return DirectX_CPrimarySurface_Construct(static_cast<framework::CPrimarySurface*>(block), 1);
+        return DirectX_CPrimarySurface_Construct(static_cast<framework::CPrimarySurface*>(block));
     }));
     self->primary = primary;
     if (primary == nullptr) {

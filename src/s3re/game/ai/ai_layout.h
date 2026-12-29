@@ -695,8 +695,9 @@ struct AiGroupOrders {
     void ReturnGroupHome(std::uint32_t player, std::uint32_t group);
     void SendHunter(std::uint32_t player, std::uint32_t prey);
 
-    // <generated methods: python tools/class_methods.py gen>
     void AttackEnemyCatapults(std::uint32_t player);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(offsetof(AiGroupOrders, group_flags) == 0x320);

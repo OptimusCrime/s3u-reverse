@@ -102,7 +102,6 @@ namespace s3re::game {
 
 // Our replacements called here.
 // ui/screen_element.cpp
-std::uint32_t CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* self, ui::Message);
 // ui/ui_constant_slots.cpp
 std::uint32_t CScreenElement_OnLButtonDown(ui::CScreenElement* self, ui::Message message);
 // ui/ui_dialog_setters.cpp
@@ -304,77 +303,75 @@ std::uint32_t ui::CListView::LayoutCells() {
 
 // Purpose: Handles a left click on a list view: selects the line under the
 // mouse; true if a text or image cell was hit.
-std::uint32_t CListView_OnLButtonDown(ui::ElementThis<ui::CListView>* element, ui::Message message) {
-    auto* self = ui::ObjectFromElement<ui::CListView>(element);
+std::uint32_t ui::CListView::OnLButtonDown(ui::Message message) {
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
-    self->CControl::OnLButtonDown(message);
-    if (!PointInside(self->client, PixelPoint{x, y})) {
+    CControl::OnLButtonDown(message);
+    if (!PointInside(client, PixelPoint{x, y})) {
         return 0;
     }
-    const std::uint32_t line = LineAt(self, y);
-    if (line >= self->lines.length) {
-        self->SetSelection(kNoLine);
+    const std::uint32_t line = LineAt(this, y);
+    if (line >= lines.length) {
+        SetSelection(kNoLine);
         return 0;
     }
     std::uint32_t column = 0;
-    for (; column < self->columns.length; ++column) {
-        if (x < ColumnChecked(self, column).x) {
+    for (; column < columns.length; ++column) {
+        if (x < ColumnChecked(this, column).x) {
             continue;
         }
-        const ListColumn& entry = ColumnChecked(self, column);
-        if (x < ColumnOrdered(self, column).width +
+        const ListColumn& entry = ColumnChecked(this, column);
+        if (x < ColumnOrdered(this, column).width +
                     entry.x) {
             break;
         }
     }
-    self->SetSelection(line);
-    if (column >= self->columns.length) {
+    SetSelection(line);
+    if (column >= columns.length) {
         return 0;
     }
-    return IsStaticColumn(self, column);
+    return IsStaticColumn(this, column);
 }
 
 // Purpose: Probably handles a double click on a list view: tells the
 // activate listener which line (or -1) it was; true if a text or image cell
 // was hit.
-std::uint32_t CListView_OnMessage13(ui::ElementThis<ui::CListView>* element, ui::Message message) {
-    auto* self = ui::ObjectFromElement<ui::CListView>(element);
+std::uint32_t ui::CListView::OnMessage13(ui::Message message) {
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
-    CScreenElement_OnLButtonDown(self->Element(), message);
-    if (!PointInside(self->client, PixelPoint{x, y})) {
+    CScreenElement_OnLButtonDown(Element(), message);
+    if (!PointInside(client, PixelPoint{x, y})) {
         return result;
     }
-    const std::uint32_t line = LineAt(self, y);
-    if (line >= self->lines.length) {
-        ui::IndexCallback* const listener = self->activate_listener;
+    const std::uint32_t line = LineAt(this, y);
+    if (line >= lines.length) {
+        ui::IndexCallback* const listener = activate_listener;
         if (listener != nullptr) {
-            listener->Invoke(self->Element(), kNoLine);
+            listener->Invoke(Element(), kNoLine);
         }
         return result;
     }
     std::uint32_t column = 0;
-    for (; column < self->columns.length; ++column) {
-        if (x < ColumnChecked(self, column).x) {
+    for (; column < columns.length; ++column) {
+        if (x < ColumnChecked(this, column).x) {
             continue;
         }
         const std::uint32_t at =
-            ColumnIndexOrdered(self, column);
+            ColumnIndexOrdered(this, column);
         const std::uint32_t width =
-            ColumnIndexOrdered(self, column);
-        if (x < ColumnEntry(self, width).width +
-                    ColumnEntry(self, at).x) {
+            ColumnIndexOrdered(this, column);
+        if (x < ColumnEntry(this, width).width +
+                    ColumnEntry(this, at).x) {
             break;
         }
     }
-    if (column < self->columns.length) {
-        result = IsStaticColumn(self, column);
+    if (column < columns.length) {
+        result = IsStaticColumn(this, column);
     }
-    ui::IndexCallback* const listener = self->activate_listener;
+    ui::IndexCallback* const listener = activate_listener;
     if (listener != nullptr) {
-        listener->Invoke(self->Element(), line);
+        listener->Invoke(Element(), line);
     }
     return result;
 }
@@ -419,8 +416,8 @@ S3RE_METHOD(0x00424ab0, ui::CListView::SetCellFrame);
 S3RE_METHOD(0x00426f60, ui::CListView::SetSelection);
 S3RE_METHOD(0x00427240, ui::CListView::OnCellClicked);
 S3RE_METHOD(0x004258f0, ui::CListView::LayoutCells);
-S3RE_FUNCTION(0x004268d0, CListView_OnLButtonDown);
-S3RE_FUNCTION(0x00426bb0, CListView_OnMessage13);
+S3RE_METHOD(0x004268d0, ui::CListView::OnLButtonDown);
+S3RE_METHOD(0x00426bb0, ui::CListView::OnMessage13);
 S3RE_METHOD(0x004242a0, ui::CListView::RemoveColumn);
 S3RE_METHOD(0x004243b0, ui::CListView::RemoveLine);
 

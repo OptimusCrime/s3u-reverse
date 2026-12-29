@@ -178,16 +178,13 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     SetCancelButton(&close_button);
 }
 
-S3RE_CONSTRUCT_PART(CGameStatsDialog, CGameStatsDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    std::uint32_t mostDerived);
 
 // Purpose: Builds the statistics screen shown after a game: a title that
 // says whether the game was won, and a table with one row per player (row
 // number, colour, name and nine statistics as bars against the best
 // player's value).
-CGameStatsDialog* CGameStatsDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                              std::uint32_t mostDerived) {
-    return CGameStatsDialog_ConstructPart(this, graphicsData, mostDerived);
+CGameStatsDialog* CGameStatsDialog::Construct(gfx::CGraphicsData* graphicsData) {
+    return ::new (static_cast<void*>(this)) CGameStatsDialog(graphicsData);
 }
 
 S3RE_METHOD(0x00491820, CGameStatsDialog::Construct);

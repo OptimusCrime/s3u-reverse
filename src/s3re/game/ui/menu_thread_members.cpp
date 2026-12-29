@@ -225,12 +225,12 @@ constexpr std::uint32_t kDrawerBytes = sizeof(menus::CDrawer);  // 0xa4
 // 14..21).
 constexpr std::int32_t kFirstMission[8] = {0, 8, 16, 24, 32, 40, 48, 60};
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
-using Member5 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 // Deletes a dialog through its element's scalar deleting destructor.
@@ -318,14 +318,12 @@ framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
 
 // Purpose: Ends a playing video on message 0x10 (probably a mouse click);
 // other messages go to the screen.
-std::uint32_t MenuDrawThread_OnSkipVideoMessage(ui::ElementThis<menus::CDrawThread>* element,
-                                                    ui::Message message) {
-    CDrawThread* const self = ui::ObjectFromElement(element);
-    if (self->menuState == kStateVideo) {
-        return (self->OnVideoFinished() & 0xffffff00u) |
+std::uint32_t menus::CDrawThread::OnSkipVideoMessage(ui::Message message) {
+    if (menuState == kStateVideo) {
+        return (OnVideoFinished() & 0xffffff00u) |
                1;  // AL = 1, the rest left over
     }
-    return CScreenElement_OnLButtonDown(self->Element(), message);
+    return CScreenElement_OnLButtonDown(Element(), message);
 }
 
 // (One function in the original, for both slots.)
@@ -334,13 +332,11 @@ std::uint32_t menus::CDrawThread::OnMessage20(ui::Message message) { return OnSk
 
 // Purpose: Ends a playing video on a key press (not Alt); other keys go to
 // the screen.
-std::uint32_t MenuDrawThread_OnKeyDown(ui::ElementThis<menus::CDrawThread>* element,
-                                       ui::Message message) {
-    CDrawThread* const self = ui::ObjectFromElement(element);
-    if (message.key != kKeyMenu && self->menuState == kStateVideo) {
-        return (self->OnVideoFinished() & 0xffffff00u) | 1;
+std::uint32_t menus::CDrawThread::OnKeyDown(ui::Message message) {
+    if (message.key != kKeyMenu && menuState == kStateVideo) {
+        return (OnVideoFinished() & 0xffffff00u) | 1;
     }
-    return CScreenElement_OnLButtonDown(self->Element(), message);
+    return CScreenElement_OnLButtonDown(Element(), message);
 }
 
 // Purpose: A message box closed: its buttons 1 and 2 end the thread with
@@ -720,8 +716,8 @@ std::uint32_t CDrawer::RestoreSurfaces() {
 
 S3RE_METHOD(0x00493750, menus::CDrawThread::OnExit);
 S3RE_METHOD(0x00493800, menus::CDrawThread::CreateDrawer);
-S3RE_FUNCTION(0x004941c0, MenuDrawThread_OnSkipVideoMessage);
-S3RE_FUNCTION(0x00494210, MenuDrawThread_OnKeyDown);
+S3RE_METHOD(0x004941c0, menus::CDrawThread::OnSkipVideoMessage);
+S3RE_METHOD(0x00494210, menus::CDrawThread::OnKeyDown);
 S3RE_METHOD(0x00495ce0, menus::CDrawThread::OnMessageBoxResult);
 S3RE_METHOD(0x00495d00, menus::CDrawThread::OnModalDialogResult);
 S3RE_METHOD(0x00496170, menus::CDrawThread::OnCreditsResult);

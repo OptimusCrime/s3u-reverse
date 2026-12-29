@@ -124,8 +124,8 @@ using namespace ui;
 
 namespace {
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 void GameDelete(void* block) {
     msvc6::GameOperatorDelete(block);
@@ -139,24 +139,9 @@ CMessageBox::~CMessageBox() noexcept(false) {
     delete ok_button;
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CMessageBox>, CMessageBox_DestroyPart);
-
-// Purpose: Destroys a message box: its owned objects, then its controls.
-void CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self) {
-    CMessageBox_DestroyPart(self);
-}
-
 CCreditsDialog::~CCreditsDialog() noexcept(false) {
     g_cdAudio.get().Stop();
     game::credits::Credits_CreditsView_ClearSurface(&view);
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CCreditsDialog>, CCreditsDialog_DestroyPart);
-
-// Purpose: Destroys the credits screen: stops its music, frees the
-// scrolling text and its surface, then its controls.
-void CCreditsDialog_Destroy(ui::ElementThis<CCreditsDialog>* self) {
-    CCreditsDialog_DestroyPart(self);
 }
 
 credits::CreditsView::~CreditsView() noexcept(false) {
@@ -173,61 +158,13 @@ credits::CreditsView::~CreditsView() noexcept(false) {
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CGameStatsDialog>, CGameStatsDialog_DestroyPart);
-
-// Purpose: Destroys the game statistics dialog's controls.
-void CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self) {
-    CGameStatsDialog_DestroyPart(self);
-}
-
 CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CCampaignEndDialog>, CCampaignEndDialog_DestroyPart);
-
-// Purpose: Destroys the campaign end dialog's controls.
-void CCampaignEndDialog_Destroy(ui::ElementThis<CCampaignEndDialog>* self) {
-    CCampaignEndDialog_DestroyPart(self);
 }
 
 CBriefingDialog::~CBriefingDialog() noexcept(false) {
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CBriefingDialog>, CBriefingDialog_DestroyPart);
-
-// Purpose: Destroys the mission briefing dialog's buttons and text views.
-void CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self) {
-    CBriefingDialog_DestroyPart(self);
-}
-
 CLoadGameDialog::~CLoadGameDialog() noexcept(false) {
 }
-
-S3RE_DESTROY_PART(ui::ElementThis<CLoadGameDialog>, CLoadGameDialog_DestroyPart);
-
-// Purpose: Destroys the load game dialog's controls and lists.
-void CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self) {
-    CLoadGameDialog_DestroyPart(self);
-}
-
-// Purpose: Destroys (and with flag bit 0 frees) a network connection dialog.
-CConnectionDialog* CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CConnectionDialog>* element,
-                                                                   std::uint32_t flags) {
-    auto* const dialog = ObjectFromElement<CConnectionDialog>(element);
-    dialog->Destroy();
-    ui::CompleteElement(*dialog).Destroy();
-    if ((flags & 1) != 0) {
-        GameDelete(dialog);
-    }
-    return dialog;
-}
-
-S3RE_FUNCTION(0x00492c50, CMessageBox_Destroy);
-S3RE_FUNCTION(0x00492620, CCreditsDialog_Destroy);
-S3RE_FUNCTION(0x00492270, CGameStatsDialog_Destroy);
-S3RE_FUNCTION(0x0049a1d0, CCampaignEndDialog_Destroy);
-S3RE_FUNCTION(0x0049b1c0, CBriefingDialog_Destroy);
-S3RE_FUNCTION(0x0049b650, CLoadGameDialog_Destroy);
-S3RE_FUNCTION(0x0049b980, CConnectionDialog_ScalarDeletingDestructor);
 
 }  // namespace s3re::game

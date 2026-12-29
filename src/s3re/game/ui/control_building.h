@@ -92,18 +92,4 @@ inline void SetLabel(ui::CStaticText& label, const char* text) {
     CStaticText_SetText(&label, copy.Release());
 }
 
-// The allocator byte of an empty text that a constructor makes (an empty
-// class, never read) is the low byte of the "most derived" argument, whose
-// stack slot the original's compiler let it share: 1 in a complete object.
-inline constexpr std::uint8_t kCompleteObjectAllocator = 1;
-
-// Runs a hooked constructor whose class has such a text: the byte is stored
-// here, also when an exception leaves the constructor after the text was
-// built (and destroyed again: no buffer).
-template <typename Object, typename Construct>
-Object* WithAllocatorByte(Object* object, [[maybe_unused]] std::uint32_t mostDerived, Construct construct) {
-    construct();
-    return object;
-}
-
 }  // namespace s3re::game

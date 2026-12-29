@@ -22,7 +22,7 @@ namespace s3re::game::framework { struct DirectInputEvent; }
 namespace s3re::game {
 
 // A DirectX::CGameMainWindow (+0x00 the vtable 0x657238, +0x04 the window handle,
-// Folded_GetMember4).
+// LobbyIdObject::GetId).
 struct CSiedlerMainWindow : framework::CGameMainWindow {
     CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
     ~CSiedlerMainWindow() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40

@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t GetMemberDword2C(const s3re::game::net::CAnnounceType* self);
-
-}  // namespace s3re::game
-
 namespace s3re::game::net {
 
-__forceinline std::uint32_t CAnnounceType::GetSentTime() const {
-    return s3re::game::GetMemberDword2C(this);
-}
 
 }  // namespace s3re::game::net

@@ -882,8 +882,9 @@ struct LobbyIdObject {
     msvc6::String unk08;   // +0x08
     msvc6::String unk18;   // +0x18
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetId() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(offsetof(LobbyIdObject, id) == sizeof(void*));

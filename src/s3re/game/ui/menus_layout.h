@@ -94,8 +94,11 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
 
     void ExitMenus(std::uint32_t code);
 
+    std::uint32_t OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
+                                  std::uint32_t m4);
+    std::uint32_t OnSkipVideoMessage(ui::Message message);
+
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t OnSkipVideoMessage(s3re::game::ui::Message message);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer) == 0x44);

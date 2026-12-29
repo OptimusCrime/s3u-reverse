@@ -106,14 +106,12 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     FillList();
 }
 
-S3RE_CONSTRUCT_PART(CLoadGameDialog, CLoadGameDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 
 // Purpose: Builds the "load game" screen: a list of savegames or campaigns
 // with two tab buttons to switch between them and a load button.
 CLoadGameDialog* CLoadGameDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                            menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return CLoadGameDialog_ConstructPart(this, graphicsData, drawThread, mostDerived);
+                                            menus::CDrawThread* drawThread) {
+    return ::new (static_cast<void*>(this)) CLoadGameDialog(graphicsData, drawThread);
 }
 
 S3RE_METHOD(0x0047a320, CLoadGameDialog::Construct);

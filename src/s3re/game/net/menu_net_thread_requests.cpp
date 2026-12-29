@@ -68,8 +68,8 @@ constexpr std::uint32_t kStatusSessionSelected = 0x90013;  // raw-ok: text id
 
 namespace {
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
+using Member0 = std::uint32_t (*)(std::uint32_t);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
 
 // The inlined clear of a vector: the block freed, data, capacity and length
 // 0, filled 0 unless it was negative.

@@ -112,8 +112,8 @@ using PlayerVector = watcom::WCPtrSortedVector<framework::CPlayer>;
 
 using framework::CRunningSession;
 using framework::SessionDescription;
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
-using Member3 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
+using Member3 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c);
 
 // The shared data's lock for a scope (CLock on GetLock's object).

@@ -405,17 +405,14 @@ CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
 namespace s3re::game {
 using namespace ui;
 
-S3RE_CONSTRUCT_PART(CLobbyDialog, CLobbyDialog_ConstructPart, gfx::CGraphicsData* graphics,
-                    menus::CDrawThread* owner, MenuSharedData* shared, std::uint32_t mostDerived);
 
 // Purpose: Builds the online lobby's main screen: its seven pages (status,
 // side menu, rooms, chat, games with their filters, private chats) with
 // all their controls, the lobby's lists and the button handlers, then
 // passes the stored lobby options on to the lobby manager.
 s3re::game::CLobbyDialog* CLobbyDialog::Construct(gfx::CGraphicsData* graphics,
-                                                  menus::CDrawThread* owner, MenuSharedData* shared,
-                                                  std::uint32_t mostDerived) {
-    return CLobbyDialog_ConstructPart(this, graphics, owner, shared, mostDerived);
+                                                  menus::CDrawThread* owner, MenuSharedData* shared) {
+    return ::new (static_cast<void*>(this)) CLobbyDialog(graphics, owner, shared);
 }
 
 S3RE_METHOD(0x0043e800, CLobbyDialog::Construct);

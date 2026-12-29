@@ -289,10 +289,11 @@ struct GameSettings {
                  std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                  std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
 
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint8_t AddNetPlayer(s3re::game::framework::CPlayer* player, std::uint32_t netId);
-    void AttachNetPlayerToSlot(s3re::game::framework::CPlayer* player);
+    std::uint8_t AddNetPlayer(framework::CPlayer* player, std::uint32_t netId);
+    void AttachNetPlayerToSlot(framework::CPlayer* player);
     std::uint32_t NetIdOfPlayer(std::uint32_t id);
+
+    // <generated methods: python tools/class_methods.py gen>
     s3re::game::fileformats::CMapFile* GetMapFile() const;
     std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>

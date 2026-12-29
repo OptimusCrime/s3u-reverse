@@ -50,8 +50,7 @@ namespace s3re::msvc6::old_ios {
 Ostream* Host_Ostream_PutText(Ostream* self, const char* text);   // ../msvc6/host_crt_iostream.cpp
 Ostream* Host_Ostream_PutInt(Ostream* self, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
 Ostream* Host_Ostream_PutChar(Ostream* self, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
-Ofstream* Host_Ofstream_Ctor(Ofstream* self,
-                                       std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
+Ofstream* Host_Ofstream_Ctor(Ofstream* self);  // ../msvc6/host_crt_iostream.cpp
 void Host_Ofstream_Open(Ofstream* self, const char* name, std::int32_t mode,
                         std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
@@ -142,7 +141,7 @@ void SetHex(Ostream* stream) {
 void WriteVersionFile(const String* fileName) {
     msvc6::ObjectBytes<msvc6::old_ios::Ofstream> object;  // (exit doesn't destroy it)
     msvc6::old_ios::Ofstream* const file = object.get();
-    msvc6::old_ios::Host_Ofstream_Ctor(file, 1u);
+    msvc6::old_ios::Host_Ofstream_Ctor(file);
     msvc6::old_ios::Host_Ofstream_Open(file, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));
 

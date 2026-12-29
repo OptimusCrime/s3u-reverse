@@ -23,13 +23,14 @@
 //   dword +8 (Settler::direction) = id, word +0xc = CGraphicsData::SequenceFrameCount(id) - 1 on the graphics
 //   object [0x7a8010] (probably the number of frames - 1). EAX = that
 //   FrameCount result - 1 (the whole register).
-// CLogicThread_RemoveSettlerFromGroups (0x005428e0): (settler, group), ret 8;
+// CLogicThread::RemoveSettlerFromGroups (0x005428e0): (settler, group), ret 8;
 //   ECX not used. Unless `group` is 0, removes `settler` from the ten
 //   settler groups in S3.EXE's data (counts 0x7ad620, lists of 100 words at
 //   0x7ad634) other than group number `group`. After a removal the entry
 //   that moved into the slot is not checked (the index still advances), as
 //   in the original. EAX not used by callers.
 
+#include "game/logic/logic_thread_layout.h"
 #include "game/enums/objects.h"
 #include "game/enums/races.h"
 #include "game/enums/terrain.h"
@@ -80,9 +81,6 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 }
 
 }  // namespace
-
-void CLogicThread_RemoveSettlerFromGroups(void* self, std::uint32_t settler,
-                                          std::uint32_t group);
 
 S3RE_METHOD(0x0051b7f0, CGameData::WearPath);
 
@@ -162,13 +160,13 @@ void CGameData::SetSettlerAnimation(std::uint32_t settler,
         static_cast<std::uint16_t>(g_gfxData.get()->SequenceFrameCount(g_settlerAnimations[entry]) - 1);
 }
 
-S3RE_FUNCTION(0x005428e0, CLogicThread_RemoveSettlerFromGroups);
+S3RE_METHOD(0x005428e0, CLogicThread::RemoveSettlerFromGroups);
 
 // Purpose: Takes a settler out of the player's numbered settler groups
 // (the selection groups), except the given one (nothing at all for group
 // 0).
-void CLogicThread_RemoveSettlerFromGroups(void* /*self*/, std::uint32_t settler,
-                                          std::uint32_t group) {
+void CLogicThread::RemoveSettlerFromGroups(std::uint32_t settler,
+                                           std::uint32_t group) {
     if (group == 0) {
         return;
     }

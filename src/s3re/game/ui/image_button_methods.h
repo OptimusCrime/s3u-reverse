@@ -8,24 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t CImageButton_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b);
-std::uint32_t CImageButton_OnMouseEnter(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, s3re::game::ui::Message message);
-std::uint32_t CImageButton_OnMouseLeave(s3re::game::ui::ElementThis<s3re::game::ui::CImageButton>* self, s3re::game::ui::Message message);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline std::uint32_t CImageButton::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* clip, const s3re::PixelRect* b) {
-    return s3re::game::CImageButton_Draw(s3re::game::ui::ElementPlace(this), surface, clip, b);
-}
-__forceinline std::uint32_t CImageButton::OnMouseEnter(s3re::game::ui::Message message) {
-    return s3re::game::CImageButton_OnMouseEnter(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CImageButton::OnMouseLeave(s3re::game::ui::Message message) {
-    return s3re::game::CImageButton_OnMouseLeave(s3re::game::ui::ElementPlace(this), message);
-}
 
 }  // namespace s3re::game::ui

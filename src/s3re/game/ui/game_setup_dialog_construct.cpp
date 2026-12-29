@@ -330,9 +330,6 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     UpdateControls();
 }
 
-S3RE_CONSTRUCT_PART(CGameSetupDialog, CGameSetupDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t singlePlayer,
-                    std::uint32_t mostDerived);
 
 // Purpose: Builds the multiplayer "game setup" dialog the host fills in:
 // game name, map choice, goods, timeout, team setup, team counts, the
@@ -340,9 +337,8 @@ S3RE_CONSTRUCT_PART(CGameSetupDialog, CGameSetupDialog_ConstructPart, gfx::CGrap
 // the default team setup and updates the controls.
 CGameSetupDialog* CGameSetupDialog::Construct(gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                              std::uint32_t singlePlayer, std::uint32_t mostDerived) {
-    return CGameSetupDialog_ConstructPart(this, graphicsData, drawThread, sharedData, singlePlayer,
-                                          mostDerived);
+                                              std::uint32_t singlePlayer) {
+    return ::new (static_cast<void*>(this)) CGameSetupDialog(graphicsData, drawThread, sharedData, singlePlayer);
 }
 
 S3RE_METHOD(0x00484410, CGameSetupDialog::Construct);

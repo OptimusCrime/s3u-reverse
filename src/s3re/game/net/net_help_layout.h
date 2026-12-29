@@ -91,8 +91,9 @@ struct CAnnounceType {
     std::uint32_t Less(CAnnounceType* other);
     std::uint32_t Resends(std::uint32_t player);
 
-    // <generated methods: python tools/class_methods.py gen>
     std::uint32_t GetSentTime() const;
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);

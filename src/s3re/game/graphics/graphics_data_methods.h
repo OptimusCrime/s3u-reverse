@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-s3re::msvc6::String* CGraphicsData_FindDirectoryContainingFile(void* self, s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
-void CGraphicsData_SetShadowMethod(void* self, std::uint32_t method);
-
-}  // namespace s3re::game
-
 namespace s3re::game::gfx {
 
-__forceinline s3re::msvc6::String* CGraphicsData::FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file) {
-    return s3re::game::CGraphicsData_FindDirectoryContainingFile(this, result, folders, file);
-}
-__forceinline void CGraphicsData::SetShadowMethod(std::uint32_t method) {
-    return s3re::game::CGraphicsData_SetShadowMethod(this, method);
-}
 
 }  // namespace s3re::game::gfx

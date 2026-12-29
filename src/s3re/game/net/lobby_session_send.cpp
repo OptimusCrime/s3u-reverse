@@ -8,7 +8,7 @@
 // CLMGeneric::~CLMGeneric 0x602190 on the local); then ~CLock (0x60da20).
 // EAX: ~CLock's. Unwinding: a throw while sending destroys the message, any
 // throw the lock (as the original's two unwind states do). Ids are read
-// with Folded_GetMember4 (0x618250: the object's +4).
+// with LobbyIdObject::GetId (0x618250: the object's +4).
 //
 // UpdateGroup (0x005caa90) (group, a2..a10) ret 0x28: Lobby::CLMUpdateGroup
 //   (0x5ea320) (id of group, a2..a10).

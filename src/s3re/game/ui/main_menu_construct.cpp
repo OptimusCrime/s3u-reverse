@@ -242,16 +242,14 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     SetLabel(version_text, version);
 }
 
-S3RE_CONSTRUCT_PART(CMainMenu, CMainMenu_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::uint32_t mostDerived);
 
 // Purpose: Builds the game's main menu: the column of menu buttons
 // (tutorial, campaigns, single player, LAN, options, help, credits, quit and
 // others; the Amazon add-on or another graphics set re-skins them), the
 // handlers behind them and the version text.
 s3re::game::CMainMenu* CMainMenu::Construct(gfx::CGraphicsData* graphicsData,
-                                              menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
-    return CMainMenu_ConstructPart(this, graphicsData, drawThread, mostDerived);
+                                              menus::CDrawThread* drawThread) {
+    return ::new (static_cast<void*>(this)) CMainMenu(graphicsData, drawThread);
 }
 
 S3RE_METHOD(0x00474010, CMainMenu::Construct);

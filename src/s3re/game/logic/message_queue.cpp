@@ -56,7 +56,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here.
-s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
+s3re::game::CEventQueueOverflow* CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, const msvc6::String* msg);  // logic/event_queue_overflow.cpp
 void Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
@@ -99,7 +99,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         text.String::AssignSubstr(&copy, 0, msvc6::detail::Npos());
         copy.Tidy(1);
         fromText.Tidy(1);
-        CEventQueueOverflow_Construct(static_cast<CEventQueueOverflow*>(object), &text, kOverflowFlag);
+        CEventQueueOverflow_Construct(static_cast<CEventQueueOverflow*>(object), &text);
     }
     msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
     S3RE_UNREACHABLE();

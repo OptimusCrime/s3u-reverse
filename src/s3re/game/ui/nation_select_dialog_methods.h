@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CNationSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CNationSelectDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CNationSelectDialog::Destroy() {
-    return CNationSelectDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

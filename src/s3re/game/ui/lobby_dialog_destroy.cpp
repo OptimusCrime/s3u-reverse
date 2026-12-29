@@ -129,14 +129,5 @@ CLobbyDialog::~CLobbyDialog() noexcept(false) {
     CloseTransfer(this);
 }
 
-S3RE_DESTROY_PART(ui::ElementThis<CLobbyDialog>, CLobbyDialog_DestroyPart);
-
-// Purpose: Destroys the lobby's main screen: empties the lobby lists, hides
-// its sub-dialogs, logs off the lobby (clearing the stored login) when
-// logged on, closes a running transfer, then destroys its controls.
-void CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self) {
-    CLobbyDialog_DestroyPart(self);
-}
-S3RE_FUNCTION(0x00441850, CLobbyDialog_Destroy);
 
 }  // namespace s3re::game

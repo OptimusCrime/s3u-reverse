@@ -126,9 +126,9 @@ struct NetMessage {
 };
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
-using Member0 = std::uint32_t (*)(std::uint32_t self);
-using Member1 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a);
-using Member4 = std::uint32_t (*)(std::uint32_t self, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uint32_t);
+using Member1 = std::uint32_t (*)(std::uint32_t, std::uint32_t a);
+using Member4 = std::uint32_t (*)(std::uint32_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d);
 
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }

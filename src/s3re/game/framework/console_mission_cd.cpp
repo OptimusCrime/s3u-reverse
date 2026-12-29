@@ -52,6 +52,7 @@
 // unwound, as the original's catch block); the rethrow raises the same
 // pointer with the same throw info again.
 
+#include "game/framework/console_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -322,7 +323,7 @@ void DestroyQuotedPath(QuotedPath* path) {
 // graphics file is there; if not, asks for the CD, copies the file and
 // starts Update.exe (with FileConvert.exe) to convert it, then ends the
 // game.
-void CConsoleThread_InstallMissionCDGraphics(void* /*self*/) {
+void CConsoleThread::InstallMissionCDGraphics() {
     if (!AlOf(g_config.get().HasMissionCD())) {
         return;
     }
@@ -335,6 +336,6 @@ void CConsoleThread_InstallMissionCDGraphics(void* /*self*/) {
     RunFileConvert();
 }
 
-S3RE_FUNCTION(0x00409270, CConsoleThread_InstallMissionCDGraphics);
+S3RE_METHOD(0x00409270, CConsoleThread::InstallMissionCDGraphics);
 
 }  // namespace s3re::game

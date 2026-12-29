@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CGameLaunchDialog::Destroy() {
-    return CGameLaunchDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

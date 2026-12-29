@@ -50,6 +50,7 @@
 // don't read EAX afterwards; ours return nothing (the emulator specs don't
 // compare EAX).
 
+#include "game/graphics/gfx_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/raw.h"
@@ -388,7 +389,6 @@ void ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd, std::uint3
 void SelectBrightnessSpans(std::uint32_t brightness);
 void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
                    std::uint32_t mask1c, std::uint32_t method);
-void CGraphicsData_SetShadowMethod(void* self, std::uint32_t method);
 
 S3RE_FUNCTION(0x005fd080, ShadowSpan_Dither);
 
@@ -469,11 +469,11 @@ void SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint
     }
 }
 
-S3RE_FUNCTION(0x005faa70, CGraphicsData_SetShadowMethod);
+S3RE_METHOD(0x005faa70, gfx::CGraphicsData::SetShadowMethod);
 
 // Purpose: the graphics object's way to choose the shadow drawing method
 // (from the game's settings).
-void CGraphicsData_SetShadowMethod(void* /*self*/, std::uint32_t method) {
+void gfx::CGraphicsData::SetShadowMethod(std::uint32_t method) {
     SetShadowSpan(g_shadeMasks->pixel[0], g_shadeMasks->pair[0],
                            g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], method);
 }

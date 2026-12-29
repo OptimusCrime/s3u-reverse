@@ -67,8 +67,7 @@ void Host_Fstream_Close(Fstream* self);                  // msvc6/host_crt_iostr
                                                     std::int32_t count);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name,
-                                               std::uint32_t mostDerived);  // game/framework/win32_describe.cpp
+s3re::game::framework::CFileNotFound* Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, const char* name);  // game/framework/win32_describe.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -128,7 +127,7 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
 [[noreturn]] void ThrowFileNotFound(const msvc6::String* path) {
     void* const thrown = framework::ConstructThrownObject(sizeof(framework::CFileNotFound), [&](void* block) {
         return Win32_CFileNotFound_Construct(
-            static_cast<framework::CFileNotFound*>(block), msvc6::detail::CStr(path), kFileNotFoundKind);
+            static_cast<framework::CFileNotFound*>(block), msvc6::detail::CStr(path));
     });
     framework::ThrowPointer(thrown, throw_info::kCFileNotFoundPointer);
 }

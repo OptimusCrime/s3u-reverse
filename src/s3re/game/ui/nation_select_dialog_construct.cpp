@@ -192,16 +192,13 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
     SetCancelButton(&close_button);
 }
 
-S3RE_CONSTRUCT_PART(CNationSelectDialog, CNationSelectDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
 
 // Purpose: Builds the race selection screen (and, by `mode`, two related
 // pages of the same dialog): its buttons, picture buttons and texts, and
 // picks the background and the children shown for the page.
 s3re::game::CNationSelectDialog* CNationSelectDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                        menus::CDrawThread* unused, std::uint32_t mode,
-                                                        std::uint32_t mostDerived) {
-    return CNationSelectDialog_ConstructPart(this, graphicsData, unused, mode, mostDerived);
+                                                        menus::CDrawThread* unused, std::uint32_t mode) {
+    return ::new (static_cast<void*>(this)) CNationSelectDialog(graphicsData, unused, mode);
 }
 
 S3RE_METHOD(0x00476f10, CNationSelectDialog::Construct);

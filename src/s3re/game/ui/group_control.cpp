@@ -45,26 +45,23 @@ ui::CGroupControl::CGroupControl(PixelRect place)
       CScreenGroup(&place) {
 }
 
-S3RE_CONSTRUCT_PART(ui::CGroupControl, CGroupControl_ConstructPart, PixelRect place, std::uint32_t mostDerived);
-
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
-s3re::game::ui::CGroupControl* ui::CGroupControl::Construct(PixelRect rect, std::uint32_t mostDerived) {
-    return CGroupControl_ConstructPart(this, rect, mostDerived);
+s3re::game::ui::CGroupControl* ui::CGroupControl::Construct(PixelRect rect) {
+    return ::new (static_cast<void*>(this)) ui::CGroupControl(rect);
 }
 
 // Purpose: The periodic tick of a control that is also a group (list boxes,
 // dropdowns, scroll bars): the control's tick, then the group's slot 5.
-std::uint32_t CGroupControl_OnTimer(ui::ElementThis<ui::CGroupControl>* self) {
-    auto* const control = ui::ObjectFromElement<ui::CGroupControl>(self);
-    control->CControl::OnTimer();
-    CScreenElement_AcceptsFocus(control->Element());
+std::uint32_t ui::CGroupControl::OnTimer() {
+    CControl::OnTimer();
+    CScreenElement_AcceptsFocus(Element());
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
     return 0;
 }
 
 S3RE_METHOD(0x0041a5a0, ui::CGroupControl::Construct);
-S3RE_FUNCTION(0x00429f10, CGroupControl_OnTimer);
+S3RE_METHOD(0x00429f10, ui::CGroupControl::OnTimer);
 
 }  // namespace s3re::game

@@ -204,11 +204,9 @@ void ApplyConversion(CMemorySoundFile* file) {
 }  // namespace
 
 s3re::game::framework::CSoundFile* DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, const String* name);
-s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where,
-                                                         std::uint32_t mostDerived);
+s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where);
 String* DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, String* result);
-s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(s3re::game::framework::CAppNotActiveException* self, const String* msg,
-                                                          std::uint32_t mostDerived);
+s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(s3re::game::framework::CAppNotActiveException* self, const String* msg);
 
 // ---------------------------------------------------------------------------
 // CSoundFile, CMemorySoundFile
@@ -217,10 +215,6 @@ s3re::game::framework::CAppNotActiveException* DirectX_CAppNotActiveException_Co
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(framework::CDirectSoundException, DirectX_CDirectSoundException_ConstructPart, std::int32_t hr,
-                    const char* where, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CAppNotActiveException, DirectX_CAppNotActiveException_ConstructPart,
-                    const String* msg, std::uint32_t mostDerived);
 }
 
 S3RE_FUNCTION(0x005c2270, DirectX_CSoundFile_Construct);
@@ -313,8 +307,8 @@ S3RE_FUNCTION(0x005c15d0, DirectX_CDirectSoundException_Construct);
 
 // Purpose: constructor of the exception a failed DirectSound call throws
 // (keeps the result code and the call's name for the error report).
-framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(framework::CDirectSoundException* self, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectSoundException_ConstructPart(self, hr, where, mostDerived);
+framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(framework::CDirectSoundException* self, std::int32_t hr, const char* where) {
+    return ::new (static_cast<void*>(self)) framework::CDirectSoundException(hr, where);
 }
 
 framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
@@ -359,8 +353,8 @@ S3RE_FUNCTION(0x005b8890, DirectX_CAppNotActiveException_Construct);
 
 // Purpose: constructor of the exception thrown when lost sound or surface
 // memory is to be restored while the game is not the active application.
-framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(framework::CAppNotActiveException* self, const String* msg, std::uint32_t mostDerived) {
-    return DirectX_CAppNotActiveException_ConstructPart(self, msg, mostDerived);
+framework::CAppNotActiveException* DirectX_CAppNotActiveException_Construct(framework::CAppNotActiveException* self, const String* msg) {
+    return ::new (static_cast<void*>(self)) framework::CAppNotActiveException(msg);
 }
 
 framework::CAppNotActiveException::CAppNotActiveException(const String* text)

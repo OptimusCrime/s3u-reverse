@@ -146,8 +146,6 @@ std::uint32_t DirectX_GetTimeout(std::uint32_t kind) {
 
 // ~CApplication under its second name: it gets the
 // CThread, the hooked function its CWin32Handle part.
-S3RE_DESTROY_PART(framework::CThread, Application_DestroyPart);
-
 framework::CApplication::~CApplication() noexcept(false) {
     g_app = nullptr;
 }

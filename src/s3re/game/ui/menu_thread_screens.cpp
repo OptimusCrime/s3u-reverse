@@ -154,10 +154,10 @@ constexpr std::uint32_t kChunkBriefingExtra = 12;
 
 // Dialog sizes (operator new).
 
-using Member0 = std::uint32_t (*)(std::uintptr_t self);
-using Member1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
-using Member2 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b);
-using Member5 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a, std::uint32_t b,
+using Member0 = std::uint32_t (*)(std::uintptr_t);
+using Member1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
+using Member2 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b);
+using Member5 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a, std::uint32_t b,
                                   std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 CDrawThread* Thread(menus::CDrawThread* self) {
@@ -286,27 +286,26 @@ void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileforma
 
 // Purpose: A dialog of the menus ended: passes its result to the handler of
 // the screen being shown (or of the message box / modal dialog on top).
-std::uint32_t MenuDrawThread_OnResultMessage(ui::ElementThis<menus::CDrawThread>* element, std::uint32_t m0,
-                                             std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
-                                             std::uint32_t m4) {
-    CDrawThread* const self = ui::ObjectFromElement(element);
-    if (self->unk134 != 0) {
-        return self->OnMessageBoxResult(m0, m1, m2, m3, m4);
+std::uint32_t menus::CDrawThread::OnResultMessage(std::uint32_t m0,
+                                                  std::uint32_t m1, std::uint32_t m2, std::uint32_t m3,
+                                                  std::uint32_t m4) {
+    if (unk134 != 0) {
+        return OnMessageBoxResult(m0, m1, m2, m3, m4);
     }
-    if (self->modal_depth != 0) {
-        return self->OnModalDialogResult(m0, m1, m2, m3, m4);
+    if (modal_depth != 0) {
+        return OnModalDialogResult(m0, m1, m2, m3, m4);
     }
-    const std::uint32_t state = self->menuState;
+    const std::uint32_t state = menuState;
     if (state == kStateQuit) {
         return 1;  // EAX still holds the state, 1
     }
-    return ResultOfState(self, state, m0, m1, m2, m3, m4);
+    return ResultOfState(this, state, m0, m1, m2, m3, m4);
 }
 
 std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
     const auto dwords = std::bit_cast<std::array<std::uint32_t, 5>>(message);
-    return MenuDrawThread_OnResultMessage(ui::ElementPlace(this), dwords[0], dwords[1], dwords[2], dwords[3],
-                                          dwords[4]);
+    return this->OnResultMessage(dwords[0], dwords[1], dwords[2], dwords[3],
+                                 dwords[4]);
 }
 
 // Purpose: Switches the menus to another screen: closes the current one and
@@ -571,7 +570,7 @@ std::uint32_t menus::CDrawThread::OnMainMenuResult(std::uint32_t, std::uint32_t,
 
 S3RE_METHOD(0x00494990, menus::CDrawThread::OnMainMenuResult);
 
-S3RE_FUNCTION(0x00494260, MenuDrawThread_OnResultMessage);
+S3RE_METHOD(0x00494260, menus::CDrawThread::OnResultMessage);
 S3RE_METHOD(0x00494550, menus::CDrawThread::SetActualScreen);
 S3RE_METHOD(0x004955b0, menus::CDrawThread::OnGameLaunchResult);
 

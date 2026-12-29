@@ -46,13 +46,12 @@ struct CButton : ui::CControl {
     std::uint8_t pad4b;
 
     void Click();
-    CButton* Construct(PixelRect rect, std::uint32_t toggle, std::uint32_t mostDerived);
+    CButton* Construct(PixelRect rect, std::uint32_t toggle);
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
     void SetChecked(std::uint32_t checked);
 
     // <generated methods: python tools/class_methods.py gen>
-    void Destroy();
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CButton, press_functor) == 0x3c);

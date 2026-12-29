@@ -7,7 +7,7 @@
 // player name edit +0x150 (CEditControl*).
 // A local CRunningSession (0x5bb040; 0x60 bytes: the description, its name
 // string +0x50) lives through the whole function.
-// - The configuration's player name (g_config, SetStringMember14_412130
+// - The configuration's player name (g_config, GameConfig::SetPlayerName
 //   0x412130) = the name edit's text (GetText 0x418a10; erased 0x407b10,
 //   _Tidy(true)).
 // - busy (shared +0x14): the text 0x900b3 in a message box (the messages:
@@ -74,7 +74,6 @@ namespace s3re::game {
 // framework/game_config.cpp
 // framework/string_members.cpp
 void DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self);
-void SetStringMember14_412130(s3re::game::GameConfig* self, const msvc6::String* x);
 // framework/win32_locks.cpp
 // framework/win32_synchronize.cpp
 // net/menu_shared_data.cpp

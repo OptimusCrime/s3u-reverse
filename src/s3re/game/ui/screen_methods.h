@@ -8,28 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void CScreen_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self);
-std::uintptr_t CScreen_OnMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, s3re::game::ui::Message message);
-std::uint32_t CScreen_QueueMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, s3re::game::ui::Message message);
-std::uint32_t CScreen_RouteMessage(s3re::game::ui::ElementThis<s3re::game::ui::CScreen>* self, s3re::game::ui::Message message);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
 
-__forceinline void CScreen::Destroy() {
-    return s3re::game::CScreen_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CScreen::OnMessage(s3re::game::ui::Message message) {
-    return static_cast<std::uint32_t>(s3re::game::CScreen_OnMessage(s3re::game::ui::ElementPlace(this), message));
-}
-__forceinline std::uint32_t CScreen::QueueMessage(s3re::game::ui::Message message) {
-    return s3re::game::CScreen_QueueMessage(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CScreen::RouteMessage(s3re::game::ui::Message message) {
-    return s3re::game::CScreen_RouteMessage(s3re::game::ui::ElementPlace(this), message);
-}
 
 }  // namespace s3re::game::ui

@@ -120,13 +120,6 @@ void JmpThunk_54be60();  // ../msvc6/thunks_adjustor.cpp
 namespace s3re::game {
 
 // The surfaces' constructors and destructors as functions (msvc6/virtual_base.h).
-S3RE_CONSTRUCT_PART(framework::CPrimarySurface, CPrimarySurface_ConstructPart, std::uint32_t mostDerived);
-S3RE_CONSTRUCT_PART(framework::CFlipSurface, CFlipSurface_ConstructPart, std::uint32_t backBuffers,
-                    std::uint32_t mostDerived);
-S3RE_DESTROY_PART(void, CFlipSurface_DestroyPart);
-S3RE_CONSTRUCT_PART(framework::CPrimaryFlipSurface, CPrimaryFlipSurface_ConstructPart, std::uint32_t backBuffers,
-                    std::uint32_t mostDerived);
-
 // Our replacements called here.
 std::uint32_t DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 s3re::game::framework::CApplication* DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
@@ -598,9 +591,8 @@ S3RE_FUNCTION(0x005bf5c0, DirectX_CFlipSurface_Construct);
 
 // Purpose: Constructor of the flip-chain part of a surface (the number of
 // back buffers); the most derived object also builds the CSurface base.
-framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, std::uint32_t backBuffers,
-                                                std::uint32_t mostDerived) {
-    return CFlipSurface_ConstructPart(self, backBuffers, mostDerived);
+framework::CFlipSurface* DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, std::uint32_t backBuffers) {
+    return ::new (static_cast<void*>(self)) framework::CFlipSurface(backBuffers);
 }
 
 framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
@@ -609,34 +601,12 @@ framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
       backBuffer(nullptr) {
 }
 
-S3RE_FUNCTION(0x005bf640, DirectX_CFlipSurface_Destroy);
-
-// Purpose: Destructor of the flip-chain part: deletes the back-buffer
-// wrapper (and the object at +8). `base` is the CSurface part, the flip part
-// sits 0x10 before it.
-void DirectX_CFlipSurface_Destroy(void* base) {
-    CFlipSurface_DestroyPart(base);
-}
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) {
     if (unk08 != nullptr) {
         framework::DestructorOf(unk08).DeletingDestructor(1);
     }
     delete backBuffer;
-}
-
-S3RE_FUNCTION(0x005bf610, DirectX_CFlipSurface_DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of a flip surface (called with
-// its CSurface part).
-void* DirectX_CFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags) {
-    void* const object = FromSurfacePart<CFlipSurface>(base);
-    DirectX_CFlipSurface_Destroy(base);
-    base->Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(object);
-    }
-    return object;
 }
 
 S3RE_FUNCTION(0x005bf670, DirectX_CFlipSurface_GetBackBuffer);
@@ -692,8 +662,8 @@ std::int32_t DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSurface* self
 S3RE_FUNCTION(0x005bf790, DirectX_CPrimarySurface_Construct);
 
 // Purpose: Constructor of the primary (visible screen) surface wrapper.
-s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(framework::CPrimarySurface* primary, std::uint32_t mostDerived) {
-    return CPrimarySurface_ConstructPart(primary, mostDerived);
+s3re::game::framework::CPrimarySurface* DirectX_CPrimarySurface_Construct(framework::CPrimarySurface* primary) {
+    return ::new (static_cast<void*>(primary)) framework::CPrimarySurface();
 }
 
 framework::CPrimarySurface::CPrimarySurface() {
@@ -731,39 +701,12 @@ S3RE_FUNCTION(0x005bf890, DirectX_CPrimaryFlipSurface_Construct);
 
 // Purpose: Constructor of the full-screen flip surface (primary surface with
 // attached back buffers).
-s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurface* object, std::uint32_t backBuffers,
-                                                       std::uint32_t mostDerived) {
-    return CPrimaryFlipSurface_ConstructPart(object, backBuffers, mostDerived);
+s3re::game::framework::CPrimaryFlipSurface* DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurface* object, std::uint32_t backBuffers) {
+    return ::new (static_cast<void*>(object)) framework::CPrimaryFlipSurface(backBuffers);
 }
 
 framework::CPrimaryFlipSurface::CPrimaryFlipSurface(std::uint32_t backBuffers)
     : CFlipSurface(backBuffers) {
-}
-
-S3RE_FUNCTION(0x005bf960, DirectX_CPrimaryFlipSurface_Destroy);
-
-// Purpose: Destructor of the full-screen flip surface (called with its
-// CSurface part): the flip part's destructor.
-void DirectX_CPrimaryFlipSurface_Destroy(void* base) {
-    // The original converts to the CFlipSurface part with a null check
-    // (null when base - 0x14 is null) and back.
-    auto* const bytes = static_cast<std::uint8_t*>(base);
-    std::uint8_t* const flipPart = bytes - 0x14 != nullptr ? bytes - 0x10 : nullptr;  // noqa-style: offsets
-    DirectX_CFlipSurface_Destroy(flipPart + 0x10);
-}
-
-S3RE_FUNCTION(0x005bf930, DirectX_CPrimaryFlipSurface_DeletingDestroy);
-
-// Purpose: The compiler's deleting destructor of the full-screen flip
-// surface (called with its CSurface part, 0x14 bytes in).
-void* DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, std::uint32_t flags) {
-    void* const object = FromSurfacePart<framework::CPrimaryFlipSurface>(base);
-    DirectX_CPrimaryFlipSurface_Destroy(base);
-    base->Destroy();
-    if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(object);
-    }
-    return object;
 }
 
 S3RE_FUNCTION(0x005bf9b0, DirectX_CPrimaryFlipSurface_Create);

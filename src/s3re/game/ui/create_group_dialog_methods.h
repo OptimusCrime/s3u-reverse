@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CCreateGroupDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreateGroupDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CCreateGroupDialog::Destroy() {
-    return CCreateGroupDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

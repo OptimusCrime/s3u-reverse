@@ -10,18 +10,5 @@
 
 namespace s3re::game {
 
-void CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self);
-std::uint32_t CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CMapSelectDialog::Destroy() {
-    return CMapSelectDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
-__forceinline std::uint32_t CMapSelectDialog::Draw(s3re::game::framework::CSurface* surface, const s3re::PixelRect* a, const s3re::PixelRect* b) {
-    return CMapSelectDialog_Draw(s3re::game::ui::ElementPlace(this), surface, a, b);
-}
 
 }  // namespace s3re::game

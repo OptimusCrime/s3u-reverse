@@ -85,7 +85,6 @@ namespace s3re::game {
 // map/territory.cpp
 // map/territory.cpp
 
-std::uint8_t GetMemberByte189(const GameConfig* self);
 std::uint32_t NeighbourX(std::uint32_t x, std::uint32_t direction);
 std::uint32_t NeighbourY(std::uint32_t y, std::uint32_t direction);
 
@@ -343,7 +342,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
     }
     victim.flags &= static_cast<std::uint8_t>(~kFlagNoFight);
     // In campaigns computer players' soldiers take half again.
-    if (g_campaignMission != 0 && (GetMemberByte189(&g_config) & 0xff) != 0 &&
+    if (g_campaignMission != 0 && (g_config->GetByte189() & 0xff) != 0 &&
         world->players[victim.owner].active == kComputerPlayer) {
         damage += damage >> 1;
     }

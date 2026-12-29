@@ -106,8 +106,7 @@ namespace s3re::game {
 
 // Our replacements called here.
 s3re::game::framework::CDirectSoundException* DirectX_CDirectSoundException_Construct(
-    s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where,
-    std::uint32_t mostDerived);  // framework/directx_sound_files.cpp
+    s3re::game::framework::CDirectSoundException* self, std::int32_t hr, const char* where);  // framework/directx_sound_files.cpp
 
 namespace {
 
@@ -149,7 +148,7 @@ std::uint32_t DirectX_CheckDSResult(void* /*self*/, std::int32_t hr, const char*
     if (hr != 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = DirectX_CDirectSoundException_Construct(static_cast<framework::CDirectSoundException*>(exception), hr, where, 1);
+            exception = DirectX_CDirectSoundException_Construct(static_cast<framework::CDirectSoundException*>(exception), hr, where);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
     }
@@ -322,7 +321,8 @@ S3RE_FUNCTION(0x005c2120, DirectX_CDirectSoundBuffer_Assign);
 // Purpose: assignment of a sound buffer wrapper (shares the other's
 // buffer; the old one keeps its reference, as in the original).
 s3re::game::framework::CDirectSoundBuffer* DirectX_CDirectSoundBuffer_Assign(framework::CDirectSoundBuffer* self, const s3re::game::framework::CDirectSoundBuffer* other) {
-    return &(*self = *other);
+    *self = *other;
+    return self;
 }
 
 framework::CDirectSoundBuffer& framework::CDirectSoundBuffer::operator=(const CDirectSoundBuffer& other) {
@@ -382,11 +382,11 @@ std::uint32_t framework::CDirectSoundBuffer::DSGetStatus() {
     return (status & kStatusPlaying) != 0 ? 1 : 0;
 }
 
-S3RE_FUNCTION(0x005c20f0, DirectX_CDirectSoundBuffer_RestoreAll);
+S3RE_METHOD(0x005c20f0, framework::CDirectSoundBuffer::RestoreAll);
 
 // Purpose: a lost buffer restores every sound buffer through the
 // DirectSound object (if the game is the active application).
-std::uint32_t DirectX_CDirectSoundBuffer_RestoreAll(void* /*self*/) {
+std::uint32_t framework::CDirectSoundBuffer::RestoreAll() {
     return g_directSound.get()->RestoreIfActive();
 }
 

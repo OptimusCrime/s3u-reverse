@@ -87,13 +87,11 @@ ui::CScreenGroup::CScreenGroup(const PixelRect* place)
     children->exceptions = kGroupExceptions;
 }
 
-S3RE_CONSTRUCT_PART(ui::CScreenGroup, CScreenGroup_ConstructPart, const PixelRect* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
 // yet, room for ten, placed at `rect`.
-s3re::game::ui::CScreenGroup* ui::CScreenGroup::Construct(const PixelRect* rect,
-                                                 std::uint32_t mostDerived) {
-    return CScreenGroup_ConstructPart(this, rect, mostDerived);
+s3re::game::ui::CScreenGroup* ui::CScreenGroup::Construct(const PixelRect* rect) {
+    return ::new (static_cast<void*>(this)) ui::CScreenGroup(rect);
 }
 
 S3RE_METHOD(0x00416c70, ui::CScreenGroup::Construct);

@@ -186,17 +186,14 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     AddCampaignMissions(this);
 }
 
-S3RE_CONSTRUCT_PART(CCampaignDialog, CCampaignDialog_ConstructPart, gfx::CGraphicsData* graphicsData,
-                    menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived);
 
 // Purpose: Builds the screen before a campaign mission: its briefing and a
 // second text, a picture of the campaign, start and back buttons; asks
 // for the mission's CD and plays the spoken briefing, and marks the
 // missions of the group up to this one as available (probably).
 s3re::game::CCampaignDialog* CCampaignDialog::Construct(gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, std::int32_t mission,
-                                                    std::uint32_t mostDerived) {
-    return CCampaignDialog_ConstructPart(this, graphicsData, drawThread, mission, mostDerived);
+                                                    menus::CDrawThread* drawThread, std::int32_t mission) {
+    return ::new (static_cast<void*>(this)) CCampaignDialog(graphicsData, drawThread, mission);
 }
 
 S3RE_METHOD(0x00478b90, CCampaignDialog::Construct);

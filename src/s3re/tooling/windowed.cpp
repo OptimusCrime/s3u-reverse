@@ -183,8 +183,8 @@ void LogRestoreEvent(const char* what, const void* object) {
     }
 }
 
-using QueryFn = HRESULT (*)(void* self, const GUID& iid, void** out);
-using ReleaseFn = ULONG (*)(void* self);
+using QueryFn = HRESULT (*)(void*, const GUID& iid, void** out);
+using ReleaseFn = ULONG (*)(void*);
 
 const VtablePatch* FindPatch(void* object) {
     void** const vtable = *static_cast<void***>(object);
@@ -285,8 +285,8 @@ void Present(void* front) {
     if (g_window == nullptr) {
         return;
     }
-    using GetDCFn = HRESULT (*)(void* self, HDC* dc);
-    using ReleaseDCFn = HRESULT (*)(void* self, HDC dc);
+    using GetDCFn = HRESULT (*)(void*, HDC* dc);
+    using ReleaseDCFn = HRESULT (*)(void*, HDC dc);
     EnterCriticalSection(&g_presentLock);
     HDC surfaceDC = nullptr;
     if (SUCCEEDED(Original<GetDCFn>(front, kSurfGetDC)(front, &surfaceDC))) {
@@ -522,7 +522,7 @@ HRESULT SurfUnlock(void* self, void* data) {
 // IDirectDraw2 replacements
 // ---------------------------------------------------------------------------
 
-using CreateSurfaceFn = HRESULT (*)(void* self, DDSURFACEDESC* desc, void** out, IUnknown* outer);
+using CreateSurfaceFn = HRESULT (*)(void*, DDSURFACEDESC* desc, void** out, IUnknown* outer);
 
 HRESULT CreatePlain(void* directDraw, void** out) {
     DDSURFACEDESC desc{};

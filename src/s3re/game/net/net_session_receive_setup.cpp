@@ -73,7 +73,6 @@
 
 // Our replacements called here.
 namespace s3re::game {
-std::uint8_t Menu_FtpByte8C(menus::CFTPThread* self);  // game/net/net_small.cpp
 void NoOp();                                             // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 

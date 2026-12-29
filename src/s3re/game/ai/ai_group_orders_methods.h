@@ -8,16 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-void AI_Army_AttackEnemyCatapults(s3re::game::ai::AiGroupOrders* self, std::uint32_t player);
-
-}  // namespace s3re::game
-
 namespace s3re::game::ai {
 
-__forceinline void AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
-    return s3re::game::AI_Army_AttackEnemyCatapults(this, player);
-}
 
 }  // namespace s3re::game::ai

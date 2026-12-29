@@ -16,7 +16,7 @@
 //     if CheckResult(hr, "CSurface::DDUnlock") (0x5bf2e0) is
 //       DDERR_SURFACELOST: Unlock and CheckResult once more;
 //   } catch (CTextException e) {   // by value (copy 0x5a42c0)
-//     if e's code is 4, 3 or 5 (Folded_GetMember4, read up to three times):
+//     if e's code is 4, 3 or 5 (LobbyIdObject::GetId, read up to three times):
 //       the lobby pair (+0x5e54, +0x5e58, the string +0x5e5c) is reset
 //       from a default Lobby pair (Lobby::CImageDescription::CImageDescription; the string assigned
 //       inline as assign(x, 0, npos), the local's string erased inline and

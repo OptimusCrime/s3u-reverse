@@ -194,8 +194,9 @@ struct CLogicThread : framework::CGameThread {
     CGameData* StoreSettlerGroup(std::uint32_t slot);
     CGameData* UpdateGroupMenu(std::uint32_t group);
 
-    // <generated methods: python tools/class_methods.py gen>
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
+
+    // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
 };
 

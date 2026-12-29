@@ -367,22 +367,21 @@ void ui::CEditControl::ScrollToCursor() {
 
 // Purpose: Draws an edit control: its frame, the visible part of its text
 // (as '*' for a password), and the cursor line while it has the focus.
-void CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, framework::CSurface* surface, const PixelRect* area,
+std::uint32_t ui::CEditControl::Draw(framework::CSurface* surface, const PixelRect* area,
                                            const PixelRect* b) {
     using namespace ui::gdi;
-    auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     const std::uint8_t areaByte = msvc6::AllocatorByteFrom(area);
     WString visible;
     visible.allocator = areaByte;
     visible.Tidy(0);
     UnwindDestroy<WString> visibleGuard{&visible, &DestroyWide};
-    AssignSubstr(&visible, &edit->text, static_cast<std::uint32_t>(edit->first_visible), 0xffffffffu);
+    AssignSubstr(&visible, &text, static_cast<std::uint32_t>(first_visible), 0xffffffffu);
     msvc6::String shown;
     shown.allocator = msvc6::AllocatorByteFrom(surface);
     shown.Tidy(0);
     UnwindDestroy<msvc6::String> shownGuard{&shown, &DestroyNarrow};
     msvc6::String source;
-    if (edit->password == 0) {
+    if (password == 0) {
         msvc6::String* narrowed = WideToNarrowString(&source, &visible);
         shown.AssignSubstr(narrowed, 0, g_stringNpos.get());
     } else {
@@ -394,9 +393,9 @@ void CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, framework::CSurf
     source.Erase(0, g_stringNpos.get());
     source.Tidy(1);
 
-    edit->CControl::Draw(surface, area, b);
-    ui::CScreenElement* const element = edit->Element();
-    const DeviceContext dc = GetClippedDC(element, surface, *area);
+    CControl::Draw(surface, area, b);
+    ui::CScreenElement* const element = Element();
+    const DeviceContext dc = ui::gdi::GetClippedDC(element, surface, *area);
     if (UseForDrawing(dc, Font(kEditFont)) == nullptr) {
         ThrowVerify(texts::kSelectEditFont, kLineDrawFont, areaByte);
     }
@@ -409,12 +408,12 @@ void CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, framework::CSurf
     DrawTextInside(dc, Chars(shown), static_cast<std::int32_t>(shown.len), const_cast<PixelRect*>(area),
                             kEditFormat);
 
-    if (edit->Element()->has_focus != 0) {
-        const std::uint32_t before = edit->cursor - edit->first_visible;
+    if (Element()->has_focus != 0) {
+        const std::uint32_t before = cursor - first_visible;
         msvc6::String head;
         head.FromSubstr(&shown, 0, before, &areaByte);
         PixelSize extent;
-        const std::uint32_t count = edit->cursor - edit->first_visible;
+        const std::uint32_t count = cursor - first_visible;
         const int measured =
             MeasureText(dc, Chars(head), static_cast<std::int32_t>(count), &extent);
         head.Erase(0, g_stringNpos.get());
@@ -443,18 +442,18 @@ void CEditControl_Draw(ui::ElementThis<ui::CEditControl>* self, framework::CSurf
     shownGuard.armed = false;
     visibleGuard.armed = false;
     visible.Tidy(1);
+    return 0;
 }
 
 // ui::Message: game/ui/ui_message.h.
 
 // Purpose: Moves the edit control's cursor with End/Home/Left/Right and
 // deletes the character under it (or the whole text) with Delete.
-std::uint32_t CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, ui::Message message) {
-    auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
+std::uint32_t ui::CEditControl::OnKeyDown(ui::Message message) {
     const std::int32_t key = static_cast<std::int8_t>(message.key);
-    auto& cursor = edit->cursor;
-    auto* text = &edit->text;
-    const bool cursorKeys = edit->cursor_keys != 0;
+    auto& cursor = this->cursor;
+    auto* text = &this->text;
+    const bool cursorKeys = cursor_keys != 0;
     switch (key) {
     case kKeyEnd:
         if (cursorKeys) {
@@ -478,10 +477,10 @@ std::uint32_t CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, ui
         }
         break;
     case kKeyDelete:
-        if (edit->disabled != 0) {
+        if (disabled != 0) {
             break;
         }
-        if (edit->clear_on_delete != 0) {
+        if (clear_on_delete != 0) {
             cursor = 0;
             ClearText(text);
         } else if (cursor < text->len) {
@@ -489,43 +488,42 @@ std::uint32_t CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl>* self, ui
         } else {
             break;
         }
-        NotifyChange(edit);
+        NotifyChange(this);
         break;
     default:
         return static_cast<std::uint32_t>(key - kKeyEnd) & 0xffffff00u;
     }
-    return (Refresh(edit) & 0xffffff00u) | 1;
+    return (Refresh(this) & 0xffffff00u) | 1;
 }
 
 // Purpose: Types a character into the edit control at the cursor (if the
 // control accepts it and there is room), or removes the one before the
 // cursor on Backspace.
-std::uint32_t CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, ui::Message message) {
-    auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
+std::uint32_t ui::CEditControl::OnChar(ui::Message message) {
     std::uint8_t handled = 0;
-    if (edit->disabled == 0) {
+    if (disabled == 0) {
         // The dword at +6 of the message (a character message keeps its code there).
         const std::uint32_t c = message.unk05[1] | static_cast<std::uint32_t>(message.unk05[2]) << 8 |
                                 static_cast<std::uint32_t>(message.x) << 16;
-        auto& cursor = edit->cursor;
-        auto* text = &edit->text;
+        auto& cursor = this->cursor;
+        auto* text = &this->text;
         std::int32_t last = msvc6::HostCrt_Iswctype(c, kPrintable);
         const bool printable = last != 0 && (last = msvc6::HostCrt_Iswctype(c, kControlClass)) == 0;
         if (printable) {
             bool accepted = true;
-            if (edit->ascii_only != 0) {
+            if (ascii_only != 0) {
                 accepted = msvc6::HostCrt_Iswascii(c) != 0;
-            } else if (edit->any_character == 0 && msvc6::HostCrt_Iswascii(c) == 0 && g_mbCurMax.get() != kSingleByteLocale) {
+            } else if (any_character == 0 && msvc6::HostCrt_Iswascii(c) == 0 && g_mbCurMax.get() != kSingleByteLocale) {
                 accepted = false;
             }
             if (!accepted) {
-                edit->NotifyRejectedChar();
+                NotifyRejectedChar();
             } else {
                 handled = 1;
-                if (text->len < edit->max_length) {
+                if (text->len < max_length) {
                     InsertAtCursor(text, cursor, c);
                 }
-                NotifyChange(edit);
+                NotifyChange(this);
             }
         } else {
             if (static_cast<std::uint8_t>(static_cast<std::int8_t>(message.key)) != kBackspace) {
@@ -534,16 +532,16 @@ std::uint32_t CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* self, ui::M
             if (static_cast<std::int32_t>(cursor) > 0) {
                 RemoveBeforeCursor(text, cursor);
                 handled = 1;
-                NotifyChange(edit);
+                NotifyChange(this);
             }
         }
     }
-    return (Refresh(edit) & 0xffffff00u) | handled;
+    return (Refresh(this) & 0xffffff00u) | handled;
 }
 
-S3RE_FUNCTION(0x00419b80, CEditControl_Draw);
+S3RE_METHOD(0x00419b80, ui::CEditControl::Draw);
 S3RE_METHOD(0x00419630, ui::CEditControl::ScrollToCursor);
-S3RE_FUNCTION(0x00419280, CEditControl_OnChar);
-S3RE_FUNCTION(0x00418fe0, CEditControl_OnKeyDown);
+S3RE_METHOD(0x00419280, ui::CEditControl::OnChar);
+S3RE_METHOD(0x00418fe0, ui::CEditControl::OnKeyDown);
 
 }  // namespace s3re::game

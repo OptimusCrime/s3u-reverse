@@ -279,15 +279,12 @@ ui::CEditControl::CEditControl(PixelRect place, const String* startText)
     max_length = kNone;
 }
 
-S3RE_CONSTRUCT_PART(ui::CEditControl, CEditControl_ConstructPart, PixelRect place, const String* startText,
-                    std::uint32_t mostDerived);
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
-s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, PixelRect rect, String text,
-                                                 std::uint32_t mostDerived) {
-    framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, rect, &text, mostDerived); },
+s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, PixelRect rect, String text) {
+    framework::UndoOnUnwind([&] { ::new (static_cast<void*>(control)) ui::CEditControl(rect, &text); },
                             [&] { text.Destroy(); });  // state 0
     // The argument's inlined destructor, in state 3 (a throwing operator
     // delete frees it once more through _Tidy_free; the control stays built).
@@ -312,7 +309,7 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
       line_height(0),
       max_lines(kNone),
       word_wrap(static_cast<std::uint8_t>(~flags & 1)) {
-    EmptyString(text, kCompleteObjectAllocator);
+    EmptyString(text, 0);
     framework::UndoOnUnwind(
         [&] {
             format = word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
@@ -328,15 +325,11 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
         [&] { text.Destroy(); });
 }
 
-S3RE_CONSTRUCT_PART(ui::CTextView, CTextView_ConstructPart, const PixelRect* place, std::uint32_t flags,
-                    std::uint32_t mostDerived);
 
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
-s3re::game::ui::CTextView* ui::CTextView::Construct(const PixelRect* rect, std::uint32_t flags,
-                                              std::uint32_t mostDerived) {
-    return WithAllocatorByte(this, mostDerived,
-                             [&] { CTextView_ConstructPart(this, rect, flags, mostDerived); });
+s3re::game::ui::CTextView* ui::CTextView::Construct(const PixelRect* rect, std::uint32_t flags) {
+    return ::new (static_cast<void*>(this)) ui::CTextView(rect, flags);
 }
 
 ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
@@ -381,13 +374,11 @@ ui::CListBox::CListBox(PixelRect place, std::uint32_t flags)
     UpdateLayout();
 }
 
-S3RE_CONSTRUCT_PART(ui::CListBox, CListBox_ConstructPart, PixelRect place, std::uint32_t flags, std::uint32_t mostDerived);
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
-s3re::game::ui::CListBox* ui::CListBox::Construct(PixelRect rect, std::uint32_t flags,
-                                                  std::uint32_t mostDerived) {
-    return CListBox_ConstructPart(this, rect, flags, mostDerived);
+s3re::game::ui::CListBox* ui::CListBox::Construct(PixelRect rect, std::uint32_t flags) {
+    return ::new (static_cast<void*>(this)) ui::CListBox(rect, flags);
 }
 
 CDropdown::CDropdown(const PixelRect* place)
@@ -413,13 +404,11 @@ CDropdown::CDropdown(const PixelRect* place)
     CScreenGroup::AddChild(arrow.Element());
 }
 
-S3RE_CONSTRUCT_PART(CDropdown, CDropdown_ConstructPart, const PixelRect* place, std::uint32_t mostDerived);
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.
-s3re::game::CDropdown* CDropdown::Construct(const PixelRect* rect,
-                                              std::uint32_t mostDerived) {
-    return CDropdown_ConstructPart(this, rect, mostDerived);
+s3re::game::CDropdown* CDropdown::Construct(const PixelRect* rect) {
+    return ::new (static_cast<void*>(this)) CDropdown(rect);
 }
 
 S3RE_METHOD(0x0041dd60, ui::CStaticSurface::Construct);

@@ -96,9 +96,6 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t lin
 // graphics/directx_surface.cpp
 // ui/screen_element.cpp
 framework::CSurface* Dialog_Surface();
-std::uint32_t CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rectA,
-                                const PixelRect* rectB);
-std::uint32_t CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* self, framework::CSurface* surface, const PixelRect* rect);
 void* Dialog_Font(std::uint32_t index);
 void* Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
@@ -169,23 +166,21 @@ std::uint32_t ui::CStaticSurface::Draw(framework::CSurface* surface, const Pixel
 
 // Purpose: Fills a text view's background in its colour (nothing for a
 // transparent one), after its children's group.
-std::uint32_t CTextView_FillBackground(ui::ElementThis<ui::CTextView>* self, framework::CSurface* surface, const PixelRect* rect) {
-    auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
-    if (view->Element()->flag1f != 0) {
+std::uint32_t ui::CTextView::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+    if (Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
-        return view->Element()->flag1f;
+        return Element()->flag1f;
     }
     PixelRect area;
-    Intersect(&area, *rect, view->client);
-    view->CScreenGroup::FillBackground(surface, rect);
-    return ColourFill(surface, &area, view->background_colour);
+    Intersect(&area, *rect, client);
+    CScreenGroup::FillBackground(surface, rect);
+    return ColourFill(surface, &area, background_colour);
 }
 
 // Purpose: Fills a list box's background in its colour; a transparent list
 // box is filled anyway when it is a dropdown's list.
-std::uint32_t CListBox_FillBackground(ui::ElementThis<ui::CListBox>* self, framework::CSurface* surface, const PixelRect* rect) {
-    auto* const list = ui::ObjectFromElement<ui::CListBox>(self);
-    const ui::CScreenElement* const element = list->Element();
+std::uint32_t ui::CListBox::FillBackground(framework::CSurface* surface, const PixelRect* rect) {
+    const ui::CScreenElement* const element = Element();
     bool inDropdown = false;
     if (element->parent != 0) {
         inDropdown = typeid(*element->parent) == typeid(CDropdown);
@@ -194,22 +189,21 @@ std::uint32_t CListBox_FillBackground(ui::ElementThis<ui::CListBox>* self, frame
         return 0;
     }
     PixelRect area;
-    Intersect(&area, *rect, list->text_rect);
-    list->CScreenGroup::FillBackground(surface, rect);
-    return ColourFill(surface, &area, list->background_colour);
+    Intersect(&area, *rect, text_rect);
+    CScreenGroup::FillBackground(surface, rect);
+    return ColourFill(surface, &area, background_colour);
 }
 
 // Purpose: Draws a progress bar: the background, the filled part for the
 // current value, then its children.
-std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, framework::CSurface* surface, const PixelRect* clip,
-                                const PixelRect* b) {
-    auto* const progress = ui::ObjectFromElement<ui::CProgressBar>(self);
-    PixelRect box = progress->Element()->rect;
+std::uint32_t ui::CProgressBar::Draw(framework::CSurface* surface, const PixelRect* clip,
+                                     const PixelRect* b) {
+    PixelRect box = Element()->rect;
     ScreenPixelFormat format;
     Dialog_PixelFormat(&format);
     const bool rgb565 = format.red_mask == kRed565 && format.green_mask == kGreen565 && format.blue_mask == kBlue565;
-    const std::uint32_t background = PackColour(progress->back_colour, rgb565);
-    const std::uint32_t bar = PackColour(progress->bar_colour, rgb565);
+    const std::uint32_t background = PackColour(back_colour, rgb565);
+    const std::uint32_t bar = PackColour(bar_colour, rgb565);
 
     BltFx fx;  // shared by both fills, as in the original
     box.left += 2;
@@ -227,11 +221,11 @@ std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, framewo
     box.top += 1;
     box.right -= 1;
     box.bottom -= 1;
-    const std::int32_t maximum = static_cast<std::int32_t>(progress->maximum);
+    const std::int32_t maximum = static_cast<std::int32_t>(this->maximum);
     if (maximum != 0) {
         // imul (32 bits, wrapping) then idiv, as the original.
         const auto scaled = static_cast<std::int32_t>(static_cast<std::uint32_t>(box.right - box.left) *
-                                                      progress->value);
+                                                      value);
         box.right = box.left + scaled / maximum;
     }
     Intersect(&box, box, *clip);
@@ -241,7 +235,7 @@ std::uint32_t CProgressBar_Draw(ui::ElementThis<ui::CProgressBar>* self, framewo
         surface
             ->DDBlt(&box, nullptr, nullptr, kBltColourFill, &fx);
     }
-    return progress->CScreenGroup::Draw(surface, clip, b);
+    return CScreenGroup::Draw(surface, clip, b);
 }
 
 // Purpose: Opens a control's tooltip: a text box below the mouse, sized to
@@ -300,9 +294,9 @@ void ui::CControl::ShowTooltip() {
 }
 
 S3RE_METHOD(0x0041df40, ui::CStaticSurface::Draw);
-S3RE_FUNCTION(0x00421a20, CTextView_FillBackground);
-S3RE_FUNCTION(0x00420340, CListBox_FillBackground);
-S3RE_FUNCTION(0x004232f0, CProgressBar_Draw);
+S3RE_METHOD(0x00421a20, ui::CTextView::FillBackground);
+S3RE_METHOD(0x00420340, ui::CListBox::FillBackground);
+S3RE_METHOD(0x004232f0, ui::CProgressBar::Draw);
 S3RE_METHOD(0x00418550, ui::CControl::ShowTooltip);
 
 }  // namespace s3re::game

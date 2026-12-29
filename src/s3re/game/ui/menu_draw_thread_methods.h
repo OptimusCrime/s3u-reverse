@@ -8,20 +8,7 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-
-std::uint32_t MenuDrawThread_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* self, s3re::game::ui::Message message);
-std::uint32_t MenuDrawThread_OnSkipVideoMessage(s3re::game::ui::ElementThis<s3re::game::menus::CDrawThread>* self, s3re::game::ui::Message message);
-
-}  // namespace s3re::game
-
 namespace s3re::game::menus {
 
-__forceinline std::uint32_t CDrawThread::OnKeyDown(s3re::game::ui::Message message) {
-    return s3re::game::MenuDrawThread_OnKeyDown(s3re::game::ui::ElementPlace(this), message);
-}
-__forceinline std::uint32_t CDrawThread::OnSkipVideoMessage(s3re::game::ui::Message message) {
-    return s3re::game::MenuDrawThread_OnSkipVideoMessage(s3re::game::ui::ElementPlace(this), message);
-}
 
 }  // namespace s3re::game::menus

@@ -108,42 +108,6 @@ void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
 
 }  // namespace
 
-S3RE_DESTROY_PART(ui::ElementThis<CCreatePlayerDialog>, CCreatePlayerDialog_DestroyPart);
-
-// Purpose: Destructor of the lobby's "create player" dialog.
-void CCreatePlayerDialog_Destroy(ui::ElementThis<CCreatePlayerDialog>* self) {
-    CCreatePlayerDialog_DestroyPart(self);
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CCreateGroupDialog>, CCreateGroupDialog_DestroyPart);
-
-// Purpose: Destructor of the lobby's "create group" (new game room) dialog.
-void CCreateGroupDialog_Destroy(ui::ElementThis<CCreateGroupDialog>* self) {
-    CCreateGroupDialog_DestroyPart(self);
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CLogonDialog>, CLogonDialog_DestroyPart);
-
-// Purpose: Destructor of the lobby logon dialog.
-void CLogonDialog_Destroy(ui::ElementThis<CLogonDialog>* self) {
-    CLogonDialog_DestroyPart(self);
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CLogonStatusDialog>, CLogonStatusDialog_DestroyPart);
-
-// Purpose: Destructor of the lobby's "connecting..." status dialog.
-void CLogonStatusDialog_Destroy(ui::ElementThis<CLogonStatusDialog>* self) {
-    CLogonStatusDialog_DestroyPart(self);
-}
-
-S3RE_DESTROY_PART(ui::ElementThis<CDownloadDialog>, CDownloadDialog_DestroyPart);
-
-// Purpose: Destructor of the lobby's download dialog: stops the transfer
-// (waits up to 5 s) and deletes the objects it owns.
-void CDownloadDialog_Destroy(ui::ElementThis<CDownloadDialog>* self) {
-    CDownloadDialog_DestroyPart(self);
-}
-
 // Purpose: Destructor of the lobby manager (the lobby screens' state:
 // groups, chat messages, lists).
 void CLobbyManager::Destroy() {
@@ -198,11 +162,6 @@ CLobbyManager::~CLobbyManager() noexcept(false) {
 
 namespace s3re::game::ui {
 
-S3RE_FUNCTION(0x0044ec50, CCreatePlayerDialog_Destroy);
-S3RE_FUNCTION(0x0044efc0, CCreateGroupDialog_Destroy);
-S3RE_FUNCTION(0x0044f340, CLogonDialog_Destroy);
-S3RE_FUNCTION(0x0044f780, CLogonStatusDialog_Destroy);
-S3RE_FUNCTION(0x0043d090, CDownloadDialog_Destroy);
 S3RE_METHOD(0x00450c10, CLobbyManager::Destroy);
 
 }  // namespace s3re::game::ui

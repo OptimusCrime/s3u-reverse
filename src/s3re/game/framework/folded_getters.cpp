@@ -5,7 +5,7 @@
 //   eax, [ecx+0x64]; ret). Callers use it on the config object 0x7a7af0
 //   (NotifyLocalPlayer: the notification level setting, probably), on the
 //   game settings and on menu/network objects.
-// GetMemberByte189 (0x00414030): thiscall () -> byte at this+0x189 in AL
+// GameConfig::GetByte189 (0x00414030): thiscall () -> byte at this+0x189 in AL
 //   (mov al, [ecx+0x189]; ret; the rest of EAX is the caller's, but every
 //   caller uses only AL; ours returns the byte zero-extended). Callers:
 //   MinerJobDig 0x4fa220 and UpdateSoldier 0x50e9f0 on the config object
@@ -28,7 +28,7 @@
 //   *a = +0xa8, *b = +0xac, *c = +0xb0. EAX ends as the dword at +0xb0;
 //   its three callers (0x4336c8, 0x471a0b, 0x48dfc3) don't read it, ours
 //   returns the same value anyway.
-// Folded_GetMember4 (0x00618250, Win32\Registry.cpp's unit; wip/console-r13):
+// LobbyIdObject::GetId (0x00618250, Win32\Registry.cpp's unit; wip/console-r13):
 //   thiscall () -> the dword at +4 (132 direct call sites, e.g. a CFile's
 //   handle (CWin32Handle +4); also slot 1 of PaintLib's CTextException
 //   vtable and the target of the adjustor thunks 0x5dc1b0 / 0x601500).
@@ -63,14 +63,14 @@ std::uint32_t GetMemberDword64(const DirkPlayer* self) {
 // the game's configuration that the mines and soldiers check together with the campaign mission.
 // The original only loads AL; every caller uses only AL (test al, al, or a byte argument), so the
 // upper bytes are zero here.
-std::uint8_t GetMemberByte189(const GameConfig* self) {
-    return self->unk189;
+std::uint8_t GameConfig::GetByte189() const {
+    return unk189;
 }
 
 // Purpose: Reads a dword field of an object (the same code serves many classes), e.g. the
 // Windows handle of a file or another handle object.
-std::uint32_t Folded_GetMember4(const framework::LobbyIdObject* self) {
-    return self->id;
+std::uint32_t framework::LobbyIdObject::GetId() const {
+    return id;
 }
 
 // Purpose: Reads a dword field of an object (the same code serves several classes): a player
@@ -112,7 +112,7 @@ std::uint32_t DirkPlayer::SavedValues(std::uint32_t* a, std::uint32_t* b,
     return saved_values[2];
 }
 
-S3RE_FUNCTION(0x00618250, Folded_GetMember4);
+S3RE_METHOD(0x00618250, framework::LobbyIdObject::GetId);
 
 // The same function (0x618250) as the handle getters of the classes whose
 // +4 is a handle or a pointer (the methods
@@ -186,6 +186,6 @@ S3RE_FUNCTION(0x0049dec0, GetMemberDword70);
 S3RE_FUNCTION(0x0049f580, GetMemberByte68);
 S3RE_METHOD(0x0049fed0, DirkPlayer::SavedValues);
 S3RE_FUNCTION(0x0049f510, GetMemberDword64);
-S3RE_FUNCTION(0x00414030, GetMemberByte189);
+S3RE_METHOD(0x00414030, GameConfig::GetByte189);
 
 }  // namespace s3re::game

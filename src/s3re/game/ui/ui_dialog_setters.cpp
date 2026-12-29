@@ -149,7 +149,7 @@ constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "conne
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
 constexpr std::uint32_t kLinkBytes = sizeof(watcom::ValueLink<std::uint8_t>);         // WCValSList<bool> link: next, value
 
-using Thiscall1 = std::uint32_t (*)(std::uintptr_t self, std::uint32_t a);
+using Thiscall1 = std::uint32_t (*)(std::uintptr_t, std::uint32_t a);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -158,11 +158,6 @@ using Message = ui::Message;
 // ---------------------------------------------------------------------------
 // Getters
 // ---------------------------------------------------------------------------
-
-// Purpose: The root screen of an element tree (a CScreen answers with itself).
-ui::CScreen* CScreen_GetScreen(ui::ElementThis<ui::CScreen>* self) {
-    return ui::ObjectFromElement<ui::CScreen>(self);
-}
 
 // Purpose: Whether a toggle button is checked.
 std::uint8_t CButton::IsChecked() {
@@ -290,9 +285,9 @@ void ui::CTextButton::SetStyle(std::uint32_t style) {
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
-std::uint32_t CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditControl>* self, std::uint32_t /*focused*/) {
+std::uint32_t ui::CEditControl::OnFocusChanged(std::uint32_t /*focused*/) {
     const std::uint32_t result =
-        ui::ObjectFromElement<ui::CEditControl>(self)->Element()->Invalidate();
+        Element()->Invalidate();
     return (result & 0xffffff00u) | 1;  // mov al, 1 over Invalidate's EAX
 }
 
@@ -365,9 +360,9 @@ void ui::CEditControl::NotifyRejectedChar() {
 using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>;
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
-std::uint32_t CListView_OnResized(ui::ElementThis<ui::CListView>* self, const PixelRect* /*rect*/,
-                                  const std::int32_t* /*delta*/) {
-    return ui::ObjectFromElement<ui::CListView>(self)->UpdateScrollBar();
+std::uint32_t ui::CListView::OnResized(const PixelRect* /*rect*/,
+                                       const std::int32_t* /*delta*/) {
+    return UpdateScrollBar();
 }
 
 void RemoveLines(ui::CListView* self) {
@@ -466,7 +461,7 @@ std::uint32_t ui::CScreenElement::QueueMessage(Message message) {
     return parent->Element()->QueueMessage(message);
 }
 
-S3RE_FUNCTION(0x00417f90, CScreen_GetScreen);
+S3RE_METHOD(0x00417f90, ui::CScreen::GetScreen);
 S3RE_METHOD(0x0041a9a0, CButton::IsChecked);
 S3RE_METHOD(0x0041df30, ui::CStaticSurface::GetSurface);
 S3RE_METHOD(0x0041f240, ui::CListBox::GetItems);
@@ -486,7 +481,7 @@ S3RE_METHOD(0x0041d9c0, ui::CStaticFrame::SetFrame);
 S3RE_METHOD(0x0041dbc0, ui::CStaticColorIndexedFrame::SetFrame);
 S3RE_METHOD(0x0041acc0, ui::CImageButton::SetImages);
 S3RE_METHOD(0x0041b960, ui::CTextButton::SetStyle);
-S3RE_FUNCTION(0x00419b10, CEditControl_OnFocusChanged);
+S3RE_METHOD(0x00419b10, ui::CEditControl::OnFocusChanged);
 S3RE_METHOD(0x00417f30, ui::CScreen::InitDialogs);
 S3RE_METHOD(0x00420d40, ui::CTextView::SetMaxLines);
 S3RE_METHOD(0x00420730, ui::CTextView::Clear);
@@ -495,7 +490,7 @@ S3RE_METHOD(0x00425110, ui::CListView::ScrollTo);
 S3RE_METHOD(0x0041c9f0, ui::CStaticText::SetTextId);
 S3RE_METHOD(0x00422460, CDropdown::SetEnabled);
 S3RE_METHOD(0x0041a570, ui::CEditControl::NotifyRejectedChar);
-S3RE_FUNCTION(0x004268c0, CListView_OnResized);
+S3RE_METHOD(0x004268c0, ui::CListView::OnResized);
 S3RE_METHOD(0x00423a20, ui::CListView::Clear);
 S3RE_METHOD(0x00423a70, ui::CListView::RemoveAllLines);
 S3RE_METHOD(0x00424e60, ui::CListView::GetCell);

@@ -259,7 +259,7 @@ void CreateMainSurfaces(Setup& s) {
         void* const primaryMemory = New(kPrimaryBytes);
         self->back_surface = primaryMemory != nullptr
                                  ? DirectX_CPrimarySurface_Construct(
-                                       static_cast<framework::CPrimarySurface*>(primaryMemory), 1)
+                                       static_cast<framework::CPrimarySurface*>(primaryMemory))
                                  : nullptr;
         if (self->back_surface == nullptr) {
             OutOfMemory(texts::kLpPrimary, withCaps ? kLinePrimary : kLinePrimaryNoCaps);
@@ -284,7 +284,7 @@ void CreateMainSurfaces(Setup& s) {
     void* const flipMemory = New(kFlipBytes);
     self->primary_surface = flipMemory != nullptr
                                 ? DirectX_CPrimaryFlipSurface_Construct(
-                                      static_cast<framework::CPrimaryFlipSurface*>(flipMemory), 1, 1)
+                                      static_cast<framework::CPrimaryFlipSurface*>(flipMemory), 1)
                                 : nullptr;
     if (self->primary_surface == nullptr) {
         OutOfMemory(texts::kLpFlipPrimary, kLineFlipPrimary);

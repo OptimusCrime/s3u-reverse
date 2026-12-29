@@ -10,14 +10,5 @@
 
 namespace s3re::game {
 
-void CLoadGameDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CLoadGameDialog>* self);
-
-}  // namespace s3re::game
-
-namespace s3re::game {
-
-__forceinline void CLoadGameDialog::Destroy() {
-    return CLoadGameDialog_Destroy(s3re::game::ui::ElementPlace(this));
-}
 
 }  // namespace s3re::game

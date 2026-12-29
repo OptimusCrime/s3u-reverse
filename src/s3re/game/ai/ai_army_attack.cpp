@@ -213,7 +213,7 @@ std::int32_t DistanceBetween(std::uint32_t x0, std::uint32_t y0, std::uint32_t x
 }
 
 void ResetUnitGroup(std::uint32_t player, std::uint32_t group) {
-    using Fn = std::uint32_t (*)(void* self, std::uint32_t player, std::uint32_t group);
+    using Fn = std::uint32_t (*)(void*, std::uint32_t player, std::uint32_t group);
     AI_ResetUnitGroup(player, group);
 }
 
@@ -390,7 +390,7 @@ void HuntEnemies(AiGroupOrders* self, std::uint32_t player, SettlerType type) {
             continue;
         }
         if (record.active != kHumanPlayer) {
-            using TeamFn = std::uint32_t (*)(void* self, std::uint32_t player);
+            using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
             if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
                 continue;
             }
@@ -428,12 +428,12 @@ std::uint32_t CensusTowers(std::uint32_t player) {
 }
 
 std::uint32_t StartRegion(std::uint32_t player) {
-    using Fn = std::uint32_t (*)(void* self, std::uint32_t player);
+    using Fn = std::uint32_t (*)(void*, std::uint32_t player);
     return AI_StartPositionWalkRegion(player);
 }
 
 bool TeamHasActivePlayer(std::uint32_t player) {
-    using TeamFn = std::uint32_t (*)(void* self, std::uint32_t player);
+    using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
     return (AI_TeamHasActivePlayer(player) & 0xff) != 0;
 }
 
@@ -614,13 +614,12 @@ void TrySteal(std::uint32_t player, std::int32_t mySoldiers) {
 }  // namespace
 
 void AI_ArmyState_TickAttackDelays(AiArmyState* self);
-void AI_Army_AttackEnemyCatapults(AiGroupOrders* self, std::uint32_t player);
 void AI_RecruitGeologistsAndThieves(ai::AiGroupOrders* ecx);
 
 void AI_StartAttack(std::uint32_t player, float ratio);
 
 S3RE_FUNCTION(0x00594000, AI_ArmyState_TickAttackDelays);
-S3RE_FUNCTION(0x00593180, AI_Army_AttackEnemyCatapults);
+S3RE_METHOD(0x00593180, ai::AiGroupOrders::AttackEnemyCatapults);
 S3RE_METHOD(0x005935b0, ai::AiGroupOrders::SendHunter);
 S3RE_METHOD(0x00593ad0, ai::AiGroupOrders::HuntEnemyThieves);
 S3RE_METHOD(0x00593bd0, ai::AiGroupOrders::HuntEnemyMages);
@@ -647,14 +646,14 @@ void AI_ArmyState_TickAttackDelays(AiArmyState* self) {
 // Purpose: Sends a computer player's nearest unit group after each enemy
 // catapult that stands in its land (and calls off the hunt for catapults
 // that left it).
-void AI_Army_AttackEnemyCatapults(AiGroupOrders* self, std::uint32_t player) {
+void ai::AiGroupOrders::AttackEnemyCatapults(std::uint32_t player) {
     for (std::uint32_t other = 0; other < kPlayers; ++other) {
         const layout::Player& record = g_aiMapWorld.get()->players[other];
         if (record.active == 0 || other == player || record.team == g_aiMapWorld.get()->players[player].team) {
             continue;
         }
         if (record.active != kHumanPlayer) {
-            using TeamFn = std::uint32_t (*)(void* self, std::uint32_t player);
+            using TeamFn = std::uint32_t (*)(void*, std::uint32_t player);
             if ((AI_TeamHasActivePlayer(other) & 0xff) == 0) {
                 continue;
             }

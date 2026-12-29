@@ -88,8 +88,7 @@ using lobby::SocketAddress;
 
 }  // namespace
 
-lobby::CSocketError* Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, const String* message, std::int32_t code,
-                                              std::uint32_t mostDerived);
+lobby::CSocketError* Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, const String* message, std::int32_t code);
 void Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self);
 lobby::CSocketError* Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, std::uint32_t flags);
 String* Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, String* result);
@@ -99,8 +98,6 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
 // The constructors under their second names, with the most-derived flag
 //.
 extern "C" {
-S3RE_CONSTRUCT_PART(lobby::CSocketError, Lobby_CSocketError_ConstructPart, const String* message, std::int32_t code,
-                    std::uint32_t mostDerived);
 }
 
 S3RE_FUNCTION(0x005ed800, Lobby_CSocketError_Construct);
@@ -112,8 +109,8 @@ S3RE_METHOD(0x005ed710, lobby::SocketAddress::Resolve);
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError* Lobby_CSocketError_Construct(lobby::CSocketError* self, const String* message, std::int32_t code, std::uint32_t mostDerived) {
-    return Lobby_CSocketError_ConstructPart(self, message, code, mostDerived);
+lobby::CSocketError* Lobby_CSocketError_Construct(lobby::CSocketError* self, const String* message, std::int32_t code) {
+    return ::new (static_cast<void*>(self)) lobby::CSocketError(message, code);
 }
 
 lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
@@ -184,7 +181,7 @@ void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_
         framework::CallEraseAndFree(s);
     }
     void* error = msvc6::GameOperatorNew(kSocketErrorBytes);
-    void* thrown = error != nullptr ? Lobby_CSocketError_Construct(static_cast<s3re::game::lobby::CSocketError*>(error), &message, code, 1) : nullptr;
+    void* thrown = error != nullptr ? Lobby_CSocketError_Construct(static_cast<s3re::game::lobby::CSocketError*>(error), &message, code) : nullptr;
     msvc6::ThrowObject(&thrown, throw_info::kCSocketError);
     S3RE_UNREACHABLE();  // _CxxThrowException never returns
 }

@@ -92,14 +92,14 @@ fileformats::CMapFile* GameSettings_MapFile(const GameSettings* self) {
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-std::uint32_t GetMemberDword8C(const GameConfig* self) {
-    return self->window_width;  // +0x8c
+std::uint32_t GameConfig::GetDisplayWidth() const {
+    return window_width;  // +0x8c
 }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-std::uint32_t GetMemberDword90(const GameConfig* self) {
-    return self->window_height;  // +0x90
+std::uint32_t GameConfig::GetDisplayHeight() const {
+    return window_height;  // +0x90
 }
 
 // 0x412350 and 0x412360 under the types of their other callers:
@@ -218,7 +218,7 @@ std::uint32_t GameConfig::SetByte5C(std::uint32_t value) {
     return bytes58[4];
 }
 
-// Purpose: Stores a flag of the game's configuration (the campaign flag GetMemberByte189 reads).
+// Purpose: Stores a flag of the game's configuration (the campaign flag GameConfig::GetByte189 reads).
 void GameConfig::SetByte189(std::uint32_t value) {
     unk189 = static_cast<std::uint8_t>(value);
 }
@@ -255,8 +255,8 @@ S3RE_METHOD(0x00412310, GameConfig::ScrollMode);
 S3RE_METHOD(0x00412320, GameConfig::ScrollSpeed);
 S3RE_METHOD(0x00412330, GameConfig::BuildHelp);
 S3RE_METHOD(0x00412370, GameConfig::ColorBits);
-S3RE_FUNCTION(0x00412350, GetMemberDword8C);
-S3RE_FUNCTION(0x00412360, GetMemberDword90);
+S3RE_METHOD(0x00412350, GameConfig::GetDisplayWidth);
+S3RE_METHOD(0x00412360, GameConfig::GetDisplayHeight);
 S3RE_METHOD(0x004120b0, GameConfig::SetDword28);
 S3RE_METHOD(0x004120c0, GameConfig::SetDword2C);
 S3RE_METHOD(0x004120d0, GameConfig::HasDirectDraw);

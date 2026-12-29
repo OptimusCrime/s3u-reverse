@@ -70,8 +70,7 @@ void* VectorAssign_5e00a0(s3re::watcom::VectorBase* self,
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self);  // game/net/lobby_client_objects.cpp
 s3re::game::lobby::CLobbyClientError* LobbyClient_CLobbyClientError_Construct(
-    s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code,
-    std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
+    s3re::game::lobby::CLobbyClientError* self, msvc6::String* text, std::uint32_t code);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -153,7 +152,7 @@ void ThrowNoServer(Cleanups& c, GetLobbyServerFrame* frame, const LobbyServerVec
         c.Pop();
         flags = flags | kTextBuilt;
         c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);
-        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, kErrorCode, kErrorFlag);
+        error = LobbyClient_CLobbyClientError_Construct(static_cast<lobby::CLobbyClientError*>(block), text, kErrorCode);
     }
     c.PopTo(base);
     c.PushIf(&msvc6::String::Destroy, text, &flags, kTextBuilt);
