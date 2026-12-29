@@ -20,7 +20,6 @@ namespace s3re::game::framework {
 // msvc6::ObjectBytes<X>. No copy assignment: C++ would leave the vtable word
 // out where a struct copy took it along.
 struct CObject {
-    S3RE_GAME_HEAP_OPERATORS
     CObject();                              // 0x610320
     CObject(const CObject& other);          // 0x610800
     CObject& operator=(const CObject&) = delete;

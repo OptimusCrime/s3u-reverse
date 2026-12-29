@@ -180,7 +180,7 @@ const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNu
 // two constructed temporaries.
 void MakeName(String* name, const char* text) {
     framework::MakeEmpty(name);
-    framework::AssignThroughConstructors(name, text);
+    *name = text;
 }
 
 bool ValueExists(framework::CRegistryKey* key, const String& name) {
@@ -248,7 +248,6 @@ char* DecodeSlot(String* s, std::uint32_t i) {
 void GameConfig::ReadSerial() {
     framework::CRegistryKey key;
     String raw;
-    framework::MakeEmpty(&raw);
     // An exception passing through to the caller destroys raw and the key
     // (the original's unwind map).
     S3RE_TRY {
@@ -274,7 +273,6 @@ void GameConfig::ReadSerial() {
                 *target = *source;
             }
             String serial;
-            framework::MakeEmpty(&serial);
             serial.String::AssignSubstr(&raw, 0, raw.len / kSerialCopies);
             this->serial = serial;
         }
@@ -383,7 +381,7 @@ void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
         if (ValueExists(key, g_seedValueName.get())) {
             framework::MakeEmpty(&name);
             nameLive = true;
-            framework::AssignThroughAssigns(&name, CStr(g_seedValueName.get()));
+            name = CStr(g_seedValueName.get());
             *seed = key->QueryDword(&name);
             nameLive = false;
         }
@@ -554,9 +552,7 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
             nameLive = true;
             // Through two temporaries: assign(text, n) (0x4021c0), then
             // string(that, 0, npos, al) (0x4078a0).
-            String fromText;
-            framework::MakeEmpty(&fromText);
-            fromText = text;
+            String fromText = text;
             name = fromText;
             *seed = key->QueryDword(&name);
             nameLive = false;
@@ -670,7 +666,7 @@ void StoreDword(framework::CRegistryKey* key, String* name, bool* nameLive, cons
         name->Default();
     }
     *nameLive = true;
-    framework::AssignThroughConstructors(name, CStr(valueName));
+    *name = CStr(valueName);
     key->SetDword(name, value);
     *nameLive = false;
     if (destroy) {

@@ -94,7 +94,6 @@ struct CSoundData : framework::CDirectSound {
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
     void SetVolume(std::int32_t volume);
 
-    CSoundData* Construct();
 
     msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,
                                                const msvc6::String* file);

@@ -70,7 +70,6 @@ void Assert(const GameText& expression, const GameText& file, std::uint32_t line
 
 }  // namespace
 
-s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self);
 std::uint32_t Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t DirectX_GetTimeout(std::uint32_t kind);
 
@@ -78,7 +77,7 @@ S3RE_METHOD(0x0060fe50, framework::CWindow::CWindow);
 S3RE_METHOD(0x006100a0, framework::CMainWindow::CMainWindow);
 S3RE_METHOD(0x005b8fc0, framework::CDirectXMainWindow::CDirectXMainWindow);
 S3RE_METHOD(0x005b5cf0, framework::CGameMainWindow::CGameMainWindow);
-S3RE_FUNCTION(0x0060c770, Win32_CSemaphore_Construct);
+S3RE_METHOD(0x0060c770, framework::CSemaphore::CSemaphore);
 S3RE_FUNCTION(0x0060df50, Win32_GetTimeout);
 S3RE_FUNCTION(0x005b8c10, DirectX_GetTimeout);
 S3RE_METHOD(0x0060d720, framework::CMessageQueue::OnIdle);
@@ -98,10 +97,6 @@ framework::CGameMainWindow::CGameMainWindow() {
 }
 
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
-s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* waitable) {
-    return ::new (waitable) framework::CSemaphore();
-}
-
 framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
 }
 

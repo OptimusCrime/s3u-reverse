@@ -111,14 +111,10 @@ constexpr std::uint32_t kLineGetMessage = 567;
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
-    String location;
-    framework::MakeEmpty(&location);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+    String location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
-    framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
-        Win32_ThrowWin32Error(
-            expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
-    });
+    Win32_ThrowWin32Error(
+        expression.c_str(), texts::kSynchronizeFile.c_str(), line, error, &location);
 }
 
 void ThrowMMError(const GameText& expression, std::uint32_t line, std::uint32_t code) {
@@ -150,23 +146,6 @@ S3RE_METHOD(0x0060d740, framework::CMessageQueue::ProcessMessage);
 
 namespace {
 
-// The event a multimedia timer sets, built with the game's operator new (the
-// block freed if CEvent's constructor throws, EH state 6), or null.
-framework::CEvent* NewEvent() {
-    void* const block = msvc6::Crt_OperatorNew(kEventSize);
-    framework::CEvent* event = nullptr;
-    if (block != nullptr) {
-        S3RE_TRY {
-            event = static_cast<framework::CEvent*>(block)->Construct();
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                msvc6::GameOperatorDelete(block);
-            }
-        } S3RE_END;
-    }
-    return event;
-}
-
 }  // namespace
 
 // (When a check throws, the CWin32Waitable built so far is destroyed, as in the
@@ -197,11 +176,7 @@ framework::CTimer::CTimer(std::uint32_t resolution_)
             ThrowMMError(texts::kErrorCheck, kLineBeginPeriod, result);
         }
     }
-    event = NewEvent();
-    if (event == nullptr) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(), kLineEvent);
-    }
+    event = new framework::CEvent();
 }
 
 framework::CTimer::~CTimer() noexcept(false) {

@@ -45,7 +45,6 @@
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 #include "tooling/wrapped.h"
 
 #include <cstddef>
@@ -114,19 +113,7 @@ bool CdPresent(const CMainMenu* menu) {
 }
 
 fileformats::CMapFile* NewMapFile() {
-    void* block = msvc6::Crt_OperatorNew(kMapFileBytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    fileformats::CMapFile* map = nullptr;
-    S3RE_TRY {
-        map = ::new (block) fileformats::CMapFile(0);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return map;
+    return new fileformats::CMapFile(0);
 }
 
 // map->Open(g_gameFolder + "\Map\" + "Tutorial\t1.map", 1).

@@ -47,32 +47,6 @@ constexpr std::uint32_t kLineBuffer = 14;
 constexpr std::uint32_t kLineEvent = 17;
 constexpr std::uint32_t kLineLock = 23;
 
-void ThrowIfNull(const void* p, const GameText& what, std::uint32_t line) {
-    if (p == nullptr) {
-        Win32_ThrowOutOfMemory(what, texts::kEventQueueFile, line);
-    }
-}
-
-// operator new + a constructor, the block freed when the constructor
-// throws (the unwind state of the original's new expression). The object
-// is what the constructor returns (EAX).
-template <typename Object, typename Result>
-Object* NewObject(std::uint32_t bytes, Result* (Object::*constructor)()) {
-    void* volatile block = msvc6::GameOperatorNew(bytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    Result* object = nullptr;
-    S3RE_TRY {
-        object = (static_cast<Object*>(block)->*constructor)();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return static_cast<Object*>(object);
-}
-
 }  // namespace
 
 // Purpose: Builds a message queue (the ring of command dwords between the
@@ -87,23 +61,18 @@ MessageQueue::MessageQueue(std::uint32_t capacity_)
       event(nullptr),
       lock(nullptr),
       peak(0) {
-    buffer = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(capacity_ * 4));
-    ThrowIfNull(buffer, texts::kLpaQueue, kLineBuffer);
-    event = NewObject(kEventBytes, &framework::CEvent::Construct);
-    ThrowIfNull(event, texts::kLpEvent, kLineEvent);
+    buffer = new std::uint32_t[capacity_];
+    event = new framework::CEvent();
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);
     lock = new framework::CCriticalSection();
-    ThrowIfNull(lock, texts::kLpCriticalSection, kLineLock);
 }
 
 MessageQueue::~MessageQueue() noexcept(false) {
     DebugLog(texts::kQueueMaxQueued, peak);
     delete lock;
-    if (event != nullptr) {
-        delete event;
-    }
-    msvc6::GameOperatorDelete(buffer);
+    delete event;
+    delete[] buffer;
 }
 
 S3RE_METHOD(0x00430780, MessageQueue::MessageQueue);

@@ -127,39 +127,11 @@ constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;      // DrawSprite's visible fraction (16.16)
 
 GameConfig* Config() { return &g_config.get(); }
-void OutOfMemory(const GameText& name, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(name.c_str(), texts::kNetdialogsFile.c_str(), line);
-}
-
-// operator new + a constructor; the block is freed when the constructor
-// throws (the original's EH states 0..2), null when operator new fails.
-template <typename Construct>
-void* NewObject(std::uint32_t size, Construct construct) {
-    void* const block = msvc6::GameOperatorNew(size);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    void* object = nullptr;
-    S3RE_TRY {
-        object = construct(block);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
-
 // 0x497f36..0x4980c7: the primary surface (cleared, its description read)
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    auto* const primary = static_cast<framework::CPrimarySurface*>(NewObject(kPrimaryBytes, [](void* block) {
-        return DirectX_CPrimarySurface_Construct(static_cast<framework::CPrimarySurface*>(block));
-    }));
+    auto* const primary = new framework::CPrimarySurface();
     self->primary = primary;
-    if (primary == nullptr) {
-        OutOfMemory(texts::kLpPrimary, kLinePrimary);
-    }
     primary->SetDirectDraw(self);
     DirectX_CPrimarySurface_Create(primary);
     self->CGameDrawer::SetPrimarySurface(primary);
@@ -171,13 +143,8 @@ void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
     primaryBase->Lock(0, desc, 0);
     ddraw::UnlockChecked(primary, desc->surface);
 
-    auto* const back = static_cast<framework::COffscreenSurface*>(NewObject(kOffscreenBytes, [](void* block) {
-        return ::new (block) framework::COffscreenSurface();
-    }));
+    auto* const back = new framework::COffscreenSurface();
     self->back = back;
-    if (back == nullptr) {
-        OutOfMemory(texts::kLpBack, kLineBack);
-    }
     back->SetDirectDraw(self);
     back->Create(desc->width, desc->height);
     self->CGameDrawer::AddSurface(back);
@@ -218,15 +185,11 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
 
 // 0x4982ed..0x4983ed: VERIFY(::GetCursorPos (&pCursor)) failed.
 [[noreturn]] void ThrowGetCursorPosFailed() {
-    String location;
-    framework::MakeEmpty(&location);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+    String location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
-    framework::DestroyedOnUnwind(&location, [&] {
-        Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(),
-                              texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
-                              &location);
-    });
+    Win32_ThrowWin32Error(texts::kVerifyGetCursorPosCursor.c_str(),
+                          texts::kNetdialogsFile.c_str(), kLineGetCursorPos, error,
+                          &location);
     S3RE_UNREACHABLE();
 }
 
@@ -269,12 +232,8 @@ bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 
 // 0x498169..0x4984fb: the software cursor's surface; false without one.
 bool CreateMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    auto* const mouse = static_cast<gfx::CMouseSurface*>(NewObject(
-        sizeof(gfx::CMouseSurface), [](void* block) { return ::new (block) gfx::CMouseSurface(); }));
+    auto* const mouse = new gfx::CMouseSurface();
     self->mouse_surface = mouse;
-    if (mouse == nullptr) {
-        OutOfMemory(texts::kLpMouse, kLineMouse);
-    }
     mouse->SetDirectDraw(self);
     if ((mouse->IsOverlaySupported() & 0xff) == 0) {
         DeleteMouseSurface(self);

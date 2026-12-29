@@ -114,14 +114,10 @@ void* WindowOf(framework::CWindowBase* self) {
 
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const char* expression, const char* file, std::uint32_t line) {
-    String location;
-    framework::MakeEmpty(&location);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+    String location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
-    framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
-        Win32_ThrowWin32Error(expression, file, line, error,
-                                                    &location);
-    });
+    Win32_ThrowWin32Error(expression, file, line, error,
+                                                &location);
 }
 
 // The VERIFY of a call that returns its success.

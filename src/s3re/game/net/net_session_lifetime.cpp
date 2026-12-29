@@ -35,6 +35,7 @@
 // are an uninitialized byte of the original's frame ([esp+0xf]); ours
 // stores 0. The byte is never read (MSVC 6 std::string's empty allocator).
 
+#include "game/framework/critical_section.h"
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/ui/game_settings_layout.h"
@@ -47,7 +48,6 @@
 #include "game/texts.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
 
@@ -102,8 +102,6 @@ S3RE_METHOD(0x00470170, net::NetSession::CloseSession);
 // session with the game's GUID, its player names and the sync table).
 net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
     ResetPlayerFields(this);
-    MakeEmpty(&long_name);
-    MakeEmpty(&short_name);
     ::new (sync_list.get()) SyncInfoDictionary(kSkipListProbability, kSkipListLevels);
     *sync_list->last.Value() = SyncInfo{};
 }
@@ -156,20 +154,12 @@ void CloseUnderLock(net::NetSession* self) {
 }  // namespace
 
 void net::NetSession::CloseSession() {
-    framework::CLock lock{};  // Win32::CLock (its critical section)
     framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(ReturnThis(&g_gameSettings.get()));
-    lock.Lock(settings);
+    const GameLock locked(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so
     // the settings' lock is released.
-    S3RE_TRY {
-        CloseUnderLock(this);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    CloseUnderLock(this);
 }
 
 }  // namespace s3re::game

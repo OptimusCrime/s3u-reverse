@@ -52,18 +52,14 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
-    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        Win32_ThrowWin32Error(
-            expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
-    });
+    Win32_ThrowWin32Error(
+        expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
 }
 
 // The second VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor.
 void AssignThroughAssignAndCopy(String* target, const char* text) {
-    String fromText;
-    framework::MakeEmpty(&fromText);
-    fromText = text;
+    String fromText = text;
     *target = fromText;
 }
 
@@ -88,9 +84,7 @@ void framework::CCDAudio::CreateCallbackWindow() {
     windowClass.name = texts::kCDAudioWindowClass.c_str();
     windowClass.small_icon = nullptr;
     if (AddSizedWindowClass(&windowClass) == 0) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         Throw(texts::kVerifyRegisterClassEx, kLineRegisterClass, &location);
     }
     window = NewWindow(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
@@ -98,7 +92,6 @@ void framework::CCDAudio::CreateCallbackWindow() {
                                                  nullptr, nullptr, instance, this);
     if (window == nullptr) {
         String location;
-        framework::MakeEmpty(&location);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         Throw(texts::kVerifyCDWindow, kLineCreateWindow, &location);
     }

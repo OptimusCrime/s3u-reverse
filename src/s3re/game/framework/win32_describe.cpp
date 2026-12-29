@@ -75,9 +75,7 @@ using msvc6::String;
 // *result = text (+ message): the shape of the five Describe functions and
 // COutOfMemory's.
 String* DescribeAs(const CException* self, String* result, const char* text, bool withMessage) {
-    String head;
-    framework::MakeEmpty(&head);
-    framework::AssignThroughAssigns(&head, text);
+    String head = text;
     if (!withMessage) {
         framework::MakeEmpty(result);
         *result = head;
@@ -141,19 +139,13 @@ String* Win32_CFileNotFound_Describe(framework::CFileNotFound* self, String* res
 }
 
 String* framework::CFileNotFound::Describe(String* result) {
-    String tail;
-    framework::MakeEmpty(&tail);
-    framework::AssignThroughConstructors(&tail, texts::kNotFound.c_str());
-    String head;
-    framework::MakeEmpty(&head);
-    framework::AssignThroughConstructors(&head, texts::kFileTextHead.c_str());
+    String tail = texts::kNotFound.c_str();
+    String head = texts::kFileTextHead.c_str();
     String withName, whole;
     msvc6::String_ConcatString(&withName, &head, &name);
     msvc6::String_ConcatString(&whole, &withName, &tail);
     framework::MakeEmpty(result);
     *result = whole;
-    framework::CallEraseAndFree(&whole);
-    framework::CallEraseAndFree(&withName);
     return result;
 }
 
@@ -161,18 +153,14 @@ String* framework::CFileNotFound::Describe(String* result) {
 // (keeps the file name for the report).
 framework::CFileNotFound::CFileNotFound(const char* fileName)
     : CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()) {
-    framework::MakeEmpty(&name);
     if (fileName != nullptr) {
-        String fromName;
-        framework::MakeEmpty(&fromName);
-        fromName = fileName;
+        String fromName = fileName;
         name = fromName;
     }
     framework::DropDescription(this, &Win32_CFileNotFound_Describe);
 }
 
 framework::CFileNotFound::~CFileNotFound() noexcept(false) {
-    framework::DestroyMember(&name);
 }
 
 }  // namespace s3re::game

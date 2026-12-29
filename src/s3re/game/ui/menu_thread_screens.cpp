@@ -210,46 +210,11 @@ void AssignChunkText(String* out, const char* text) {
 // (0x49567f).
 void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileformats::MapTextChunk* briefingChunk) {
     const auto* const extraChunk = static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefingExtra, 0));
-    const char* const briefingText = briefingChunk->text;
-    String briefing;
-    String extra;
+    const String briefing = briefingChunk->text;
+    const String extra = extraChunk != nullptr ? extraChunk->text : texts::kEmpty.c_str();
+    self->SetActualScreen(kStateBriefing, new CBriefingDialog(self->graphics, self, &briefing, &extra));
     if (extraChunk != nullptr) {
-        bool built = false;
-        void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
-        CBriefingDialog* dialog = nullptr;
-        if (block != nullptr) {
-            extra.Tidy(0);
-            AssignChunkText(&extra, extraChunk->text);
-            briefing.Tidy(0);
-            AssignChunkText(&briefing, briefingText);
-            built = true;
-            dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
-        }
-        self->SetActualScreen(kStateBriefing, dialog);
-        if (built) {
-            briefing.Erase(0, msvc6::detail::Npos());
-            briefing.Tidy(1);
-            // The first string's erase is out of line, its _Tidy inlined.
-            extra.Erase(0, msvc6::detail::Npos());
-            extra.TidyFree();
-        }
         map->ReleaseChunk(kChunkBriefingExtra, 0);
-        map->ReleaseChunk(kChunkBriefing, 0);
-        return;
-    }
-    bool built = false;
-    void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
-    CBriefingDialog* dialog = nullptr;
-    if (block != nullptr) {
-        extra.Tidy(0);
-        AssignChunkText(&extra, texts::kEmpty.c_str());
-        briefing.Tidy(0);
-        AssignChunkText(&briefing, briefingText);
-        built = true;
-        dialog = ConstructScreen<CBriefingDialog>(block, self->graphics, self, &briefing, &extra);
-    }
-    self->SetActualScreen(kStateBriefing, dialog);
-    if (built) {
     }
     map->ReleaseChunk(kChunkBriefing, 0);
 }
@@ -432,24 +397,9 @@ void PlayAmazonsIntro(CDrawThread* self) {
 void ShowLogon(CDrawThread* self) {
     self->unk144 = kNoMission;
     const std::uint32_t flag = g_config.get().Byte6C() & 0xff;
-    String password;
-    String login;
-    bool built = false;
-    CLogonDialog* dialog = nullptr;
-    void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CLogonDialog>));
-    if (block != nullptr) {
-        password.Tidy(0);
-        AssignChunkText(&password, texts::kEmpty.c_str());
-        login.Tidy(0);
-        AssignChunkText(&login, texts::kEmpty.c_str());
-        built = true;
-        dialog = ConstructScreen<CLogonDialog>(block, self->graphics, self, self->shared, flag, 0u,
-                                               static_cast<const String*>(&login),
-                                               static_cast<const String*>(&password), 0u);
-    }
-    self->SetActualScreen(kStateLogon, dialog);
-    if (built) {
-    }
+    const String none;
+    self->SetActualScreen(kStateLogon,
+                          new CLogonDialog(self->graphics, self, self->shared, flag, 0, &none, &none, 0));
 }
 
 // Codes 10 / 23: start the game when its CD is present.

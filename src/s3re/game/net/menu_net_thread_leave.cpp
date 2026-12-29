@@ -21,6 +21,7 @@
 //   CNetSession::CloseSession 0x470170 on +0x48; EndNetOperation(setRequest)
 //   0x4682a0. EAX: its.
 
+#include "game/framework/critical_section.h"
 #include "watcom/isv_slist.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -34,7 +35,6 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/ptr_vector.h"
 
 #include <cstddef>
@@ -99,32 +99,23 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
 
     // 0x461ce3: the shared state.
     {
-        framework::CLock lock{};  // Win32::CLock (one dword)
-        lock.Lock(this->shared->GetLock());
-        S3RE_TRY {
-            auto* const shared = this->shared;
-            shared->net_state = static_cast<std::int32_t>(state);
-            if ((setRequest & 0xff) != 0) {
-                shared->requested_state = static_cast<std::int32_t>(state);
-            }
-            shared->unk074 = 0;
-            local_player = nullptr;
-            shared->players->Plain()->Resize(0);
-            shared->players->length = 0;
-            shared->last_error = 0;
-            shared->status_text = kStatusLeft;
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-                lock.Unlock();
-            }
-        } S3RE_END;
-        lock.Unlock();
+        const GameLock locked(this->shared->GetLock());
+        auto* const shared = this->shared;
+        shared->net_state = static_cast<std::int32_t>(state);
+        if ((setRequest & 0xff) != 0) {
+            shared->requested_state = static_cast<std::int32_t>(state);
+        }
+        shared->unk074 = 0;
+        local_player = nullptr;
+        shared->players.Plain()->Resize(0);
+        shared->players.length = 0;
+        shared->last_error = 0;
+        shared->status_text = kStatusLeft;
     }
 
     // 0x461d5a: tell the lobby.
-    framework::CLock lock{};
-    lock.Lock(this->shared->GetLock());
-    S3RE_TRY {
+    {
+        const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
         if (shared->online != 0 &&
             shared->lobby_manager->GetState() == kManagerInGame) {
@@ -135,12 +126,7 @@ void menus::CNetThread::LeaveSession(std::uint32_t state,
             const lobby::Group none;
             shared->lobby_manager->ChangeState(kNoState, &none, &text);
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    }
     session->CloseSession();
     (this->shared)
         ->EndNetOperation(setRequest);

@@ -308,8 +308,8 @@ std::uint32_t RequestOpenConnectionBody(MenuSharedData* self, std::uint32_t prov
     S3RE_TRY {
         self->Lock();
         const std::uint32_t checked = WCValOrderedVector_CConnectionShortcut_IndexCheck(
-            shared.shortcuts->Plain(), static_cast<std::int32_t>(providerIndex));
-        if (IsTcpIp(shared.shortcuts->Elements() + checked)) {
+            shared.shortcuts.Plain(), static_cast<std::int32_t>(providerIndex));
+        if (IsTcpIp(shared.shortcuts.Elements() + checked)) {
             String name = *address;
             const framework::CConnectionShortcut* const made = DirectX_CTCPConnectionShortcut_Construct(&f.local.shortcut, name);
             state = 0;
@@ -319,8 +319,8 @@ std::uint32_t RequestOpenConnectionBody(MenuSharedData* self, std::uint32_t prov
             shared.text_bc = *address;
         } else {
             const std::uint32_t index =
-                ShortcutIndex(*shared.shortcuts->Plain(), static_cast<std::int32_t>(providerIndex));
-            shared.shortcut.Assign(shared.shortcuts->Elements() + index);
+                ShortcutIndex(*shared.shortcuts.Plain(), static_cast<std::int32_t>(providerIndex));
+            shared.shortcut.Assign(shared.shortcuts.Elements() + index);
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();

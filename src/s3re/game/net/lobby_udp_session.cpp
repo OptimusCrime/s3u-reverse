@@ -262,7 +262,6 @@ lobby::CUDPSession::~CUDPSession() noexcept(false) {
     senders.Resize(0);
     senders.length = 0;
     watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
-    framework::EraseAndFree(&local.host);
 }
 
 // Purpose: Opens the lobby's UDP socket on a port (0: any) and keeps the

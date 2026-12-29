@@ -76,7 +76,6 @@ namespace s3re::game {
 // framework/win32_errors.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* CEditControl_Construct(s3re::game::ui::CEditControl* self, PixelRect rect, msvc6::String text);
 
 namespace {
 
@@ -108,47 +107,6 @@ constexpr std::uint32_t kProgressLine = 0xf59;
 
 constexpr std::uint32_t kNone = 0xffffffffu;      // the constructors' "no image / colour" arguments
 constexpr std::uint32_t kTextButtonStyle = 0x20001;
-
-[[noreturn]] void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(expression, texts::kDialogFile.c_str(), line);
-    S3RE_UNREACHABLE();
-}
-
-// The constructor call on the block; if it throws, the caption (if any) is
-// destroyed and the block freed, as the original's unwind actions do.
-template <typename Control, typename Construct>
-Control* ConstructGuarded(Control* block, String* caption, Construct construct) {
-    Control* object = nullptr;
-    S3RE_TRY {
-        object = construct();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            if (caption != nullptr) {
-                DestroyCaption(caption);
-            }
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
-
-// The memory of a control.
-template <typename Control>
-Control* NewBlock(std::uint32_t size) {
-    return static_cast<Control*>(msvc6::GameOperatorNew(size));
-}
-
-// A static control (types 1, 5, 8; no unwind state): the object or the throw.
-template <typename Control, typename... Arguments>
-ui::CScreenElement* MakeStatic(std::uint32_t size, std::uint32_t line, const Arguments&... arguments) {
-    Control* const block = NewBlock<Control>(size);
-    ui::CScreenElement* const object = block == nullptr ? nullptr : ::new (static_cast<void*>(block)) Control(arguments...);
-    if (object == nullptr) {
-        ThrowOutOfMemory(texts::kLpCell.c_str(), line);
-    }
-    object->SetFlag1F(1);
-    return object;
-}
 
 // The tail of the edit field and the image button (shared in the original):
 // both are controls that tell the list view of a click.
@@ -185,111 +143,54 @@ void ui::CListView::CreateCell(std::uint32_t line, std::uint32_t column) {
     ui::CScreenElement* cell = nullptr;
     switch (ColumnChecked(this, column).type) {
     case kStaticTextColumn: {
-        auto* const block = NewBlock<ui::CStaticText>(kStaticTextBytes);
-        ui::CStaticText* text = nullptr;
-        if (block != nullptr) {
-            String caption;
-            MakeCaption(&caption);
-            const std::uint32_t font = ColumnChecked(this, column).image;
-            text = ConstructGuarded(block, &caption, [&] { return ::new (block) ui::CStaticText(&rect, &caption, font); });
-        }
-        if (text == nullptr) {
-            ThrowOutOfMemory(texts::kLpText.c_str(), kTextLine);
-        }
-        cell = text;
+        String caption;
+        MakeCaption(&caption);
+        cell = new ui::CStaticText(&rect, &caption, ColumnChecked(this, column).image);
         break;
     }
     case kStaticImageColumn:
-        cell = MakeStatic<ui::CStaticImage>(kStaticImageBytes, kImageLine, &rect, kNone);
+        cell = new ui::CStaticImage(&rect, kNone);
+        cell->SetFlag1F(1);
         break;
     case kEditColumn: {
-        void* const block = msvc6::GameOperatorNew(kEditBytes);
-        ui::CEditControl* edit = nullptr;
-        if (block != nullptr) {
-            struct EditArguments {
-                PixelRect rect;
-            } arguments{rect};
-            // The string argument and the call inside the block's unwind state.
-            S3RE_TRY {
-                String text(texts::kEmpty.c_str());
-                edit = CEditControl_Construct(static_cast<ui::CEditControl*>(block),
-                                              arguments.rect, text);
-            } S3RE_FINALLY {
-                if (S3RE_UNWINDING) {
-                    msvc6::GameOperatorDelete(block);
-                }
-            } S3RE_END;
-        }
-        if (edit == nullptr) {
-            ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
-        }
-        auto* const control = edit;
-        control->SetEnabled(1);
-        cell = FinishControl(this, control, control->change_functor, column);
+        const String text = texts::kEmpty.c_str();
+        auto* const edit = new ui::CEditControl(rect, &text);
+        edit->SetEnabled(1);
+        cell = FinishControl(this, edit, edit->change_functor, column);
         break;
     }
     case kImageButtonColumn: {
-        auto* const block = NewBlock<ui::CImageButton>(kImageButtonBytes);
-        ui::CImageButton* button = nullptr;
-        if (block != nullptr) {
-            const std::uint32_t image = ColumnOrdered(this, column).image;
-            button = ConstructGuarded(block, nullptr,
-                                      [&] { return ::new (block) ui::CImageButton(&rect, image, kNone, 0, 1, kNone); });
-        }
-        if (button == nullptr) {
-            ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
-        }
+        auto* const button = new ui::CImageButton(&rect, ColumnOrdered(this, column).image, kNone, 0, 1, kNone);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kTextImageButtonColumn: {
-        auto* const block = NewBlock<ui::CTextButton>(kTextButtonBytes);
-        ui::CTextButton* button = nullptr;
-        if (block != nullptr) {
-            String caption;
-            MakeCaption(&caption);
-            const std::uint32_t image = ColumnOrdered(this, column).image;
-            button = ConstructGuarded(block, &caption, [&] {
-                return ::new (block) ui::CTextButton(&rect, &caption, image, kTextButtonStyle);
-            });
-        }
-        if (button == nullptr) {
-            ThrowOutOfMemory(texts::kLpButton.c_str(), kTextButtonLine);
-        }
+        String caption;
+        MakeCaption(&caption);
+        auto* const button =
+            new ui::CTextButton(&rect, &caption, ColumnOrdered(this, column).image, kTextButtonStyle);
         cell = FinishControl(this, button, button->click_functor, column);
         break;
     }
     case kStaticFrameColumn:
-        cell = MakeStatic<ui::CStaticFrame>(kStaticFrameBytes, kFrameLine, &rect, kNone, kNone);
+        cell = new ui::CStaticFrame(&rect, kNone, kNone);
+        cell->SetFlag1F(1);
         break;
     case kUpDownColumn: {
-        auto* const block = NewBlock<CUpDown>(kUpDownBytes);
-        CUpDown* const upDown =
-            block == nullptr ? nullptr
-                             : ConstructGuarded(block, nullptr, [&] { return ::new (block) CUpDown(&rect, 0, 0); });
-        if (upDown == nullptr) {
-            ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
-        }
-        auto* const control = upDown;
-        control->listener = &cell_callback;
-        control->SetTooltipTextId(ColumnBare(this, column).tooltip_text);
-        cell = control->Element();
+        auto* const upDown = new CUpDown(&rect, 0, 0);
+        upDown->listener = &cell_callback;
+        upDown->SetTooltipTextId(ColumnBare(this, column).tooltip_text);
+        cell = upDown->Element();
         cell->SetFlag1F(1);
         break;
     }
-    case kProgressColumn: {
-        auto* const block = NewBlock<ui::CProgressBar>(kProgressBytes);
-        ui::CProgressBar* const bar =
-            block == nullptr ? nullptr : ConstructGuarded(block, nullptr, [&] { return ::new (block) ui::CProgressBar(&rect); });
-        cell = bar == nullptr ? nullptr : bar->Element();
-        if (cell == nullptr) {
-            ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);
-        }
+    case kProgressColumn:
+        cell = (new ui::CProgressBar(&rect))->Element();
         cell->SetFlag1F(1);
         break;
-    }
     case kColorIndexedFrameColumn:
-        cell = MakeStatic<ui::CStaticColorIndexedFrame>(kIndexedFrameBytes, kIndexedFrameLine, &rect, kNone, kNone, 0u);
+        cell = new ui::CStaticColorIndexedFrame(&rect, kNone, kNone, 0u);
+        cell->SetFlag1F(1);
         break;
     default:
         break;  // (no such type)

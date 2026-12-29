@@ -39,7 +39,6 @@ namespace s3re::game::ui {
 // generated methods; a direct call of this class's version is
 // element->CScreenElement::Invalidate().
 struct CScreenElement {
-    S3RE_GAME_HEAP_OPERATORS
     CScreenElement();                            // 0x415610: an empty rectangle
     CScreenElement(const PixelRect* place);                       // 0x415660: leaves flag1f as it was
     CScreenElement(const CScreenElement&) = delete;

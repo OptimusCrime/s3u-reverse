@@ -23,6 +23,7 @@
 // CreateLocalPlayer's string
 // arguments are compared without that byte.
 
+#include "game/framework/critical_section.h"
 #include "watcom/isv_slist.h"
 #include "game/framework/waitable_bag.h"
 #include "game/ui/game_settings_layout.h"
@@ -38,7 +39,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -110,16 +110,15 @@ void menus::CNetThread::EnterSession() {
     poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(this->shared->GetLock());
-    S3RE_TRY {
+    {
+        const GameLock locked(this->shared->GetLock());
         auto* const shared = this->shared;
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), 0);
-        shared->sessions->length = 0;
-        watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
+        watcom::RunningSessionVector_BareResize(shared->sessions.Plain(), 0);
+        shared->sessions.length = 0;
+        watcom::WCPtrSortedVector<framework::CPlayer>& pointers = shared->players;
         for (std::uint32_t i = 0; i < pointers.length; ++i) {
             framework::CPlayer* const object = pointers.At(i);
             delete object;
@@ -133,12 +132,7 @@ void menus::CNetThread::EnterSession() {
         shared->unk074 = local_player;
         shared->last_error = 0;
         shared->status_text = kStatusEntering;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 10
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    }
     this->shared->EndNetOperation(0);
 }
 

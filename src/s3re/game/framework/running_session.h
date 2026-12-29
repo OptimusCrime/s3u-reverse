@@ -29,7 +29,6 @@ struct CConnectionShortcut {
     CConnectionShortcut(const CConnectionShortcut& other);  // 0x5ba5f0
     CConnectionShortcut& operator=(const CConnectionShortcut&) = delete;  // Assign 0x5ba9c0
     virtual ~CConnectionShortcut() noexcept(false);         // slot 0 (0x5ba360); 0x5ba7b0
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)                    // +0x00
     Guid serviceProvider;            // +0x04 the service provider's GUID

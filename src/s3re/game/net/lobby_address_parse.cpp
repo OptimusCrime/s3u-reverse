@@ -79,7 +79,6 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 // either a dotted IPv4 address or a name resolved later).
 lobby::SocketAddress::SocketAddress(const String* text) {
     Lobby_CWinsockLoader_Construct(this);
-    MakeEmpty(&host);
     String hostText;
     WithStringLive(&host, [&] {  // state 0
         MakeEmpty(&hostText);
@@ -107,8 +106,7 @@ lobby::SocketAddress::SocketAddress(const String* text) {
             });
         });
         // State 10: the inline erase, _Tidy_free if it throws.
-        framework::UndoOnUnwind([&] { msvc6::detail::Erase(&hostText, 0, msvc6::detail::Npos()); },
-                                [&] { hostText.TidyFree(); });
+        msvc6::detail::Erase(&hostText, 0, msvc6::detail::Npos());
         hostText.Tidy(1);
     });
 }

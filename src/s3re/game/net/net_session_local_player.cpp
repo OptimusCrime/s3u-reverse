@@ -86,15 +86,7 @@ framework::CLocalPlayer* net::NetSession::CreateLocalPlayer(const s3re::msvc6::S
     dpname.shortName = short_text;
     dpname.longName = long_text;
     DebugLog(texts::kNetNames, short_text, long_text);
-    framework::CLocalPlayer* player = static_cast<framework::CLocalPlayer*>(msvc6::Crt_OperatorNew(kLocalPlayerBytes));
-    if (player != 0) {
-        player = static_cast<framework::CLocalPlayer *>(::new (player) framework::CGameLocalPlayer());
-    }
-    local_player = player;
-    if (player == 0) {
-        Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,
-                               kLineLocalPlayer);
-    }
+    local_player = new framework::CGameLocalPlayer();
     local_player->SetDirectPlay(
         this);
     const std::uint32_t size = playerdata.GetSize();

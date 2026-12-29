@@ -375,9 +375,7 @@ S3RE_FUNCTION(0x005c0bb0, DirectX_CPlayer_Construct);
 framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
     id = playerId;
     directPlay = nullptr;
-    framework::MakeEmpty(&name0c);
     name0c = playerName;
-    framework::MakeEmpty(&name1c);
     name1c = computerName;
     EraseAndFree(&playerName);
     EraseAndFree(&computerName);
@@ -398,8 +396,6 @@ framework::CPlayer::~CPlayer() noexcept(false) {
     if (id != 0) {
         DirectX_CPlayer_Clear(this);
     }
-    EraseAndFree(&name1c);
-    EraseAndFree(&name0c);
 }
 
 // Purpose: destructor of a network player record (clears a registered

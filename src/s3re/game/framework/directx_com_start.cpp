@@ -68,14 +68,10 @@ using CoInitializeExFn = std::int32_t (*)(void* reserved, std::uint32_t flags);
 std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
     void* const ole32 = LoadedLibrary(texts::kOle32.c_str());
     if (ole32 == nullptr) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            Win32_ThrowWin32Error(
-                texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
-        });
+        Win32_ThrowWin32Error(
+            texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
     }
     const auto coInitializeEx =
         framework::ProcedureAs<CoInitializeExFn>(FunctionInLibrary(ole32, texts::kCoInitializeEx.c_str()));

@@ -30,7 +30,6 @@ namespace s3re::msvc6 {
 
 // exception
 struct Exception {
-    S3RE_GAME_HEAP_OPERATORS
     explicit Exception(const char* const& text);  // 0x6215c3: a heap copy of the text
     Exception(const Exception& source);           // 0x621600
     Exception& operator=(const Exception&) = delete;

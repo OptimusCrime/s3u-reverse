@@ -263,22 +263,8 @@ void ApplyChosenMap(CGameSetupDialog* self) {
 }
 
 CMapSelectDialog* NewMapSelectDialog(CGameSetupDialog* self) {
-    CMapSelectDialog* const memory = static_cast<CMapSelectDialog*>(msvc6::Crt_OperatorNew(kMapSelectBytes));
-    if (memory == 0) {
-        return 0;
-    }
     const std::uint32_t singlePlayer = self->single_player == 0 ? 1u : 0u;
-    bool built = false;
-    CMapSelectDialog* dialog = 0;
-    S3RE_TRY {
-        dialog = ::new (memory) CMapSelectDialog(self->graphics, self->draw_thread, singlePlayer);
-        built = true;
-    } S3RE_FINALLY {
-        if (!built) {
-            msvc6::GameOperatorDelete(memory);
-        }
-    } S3RE_END;
-    return dialog;
+    return new CMapSelectDialog(self->graphics, self->draw_thread, singlePlayer);
 }
 
 }  // namespace

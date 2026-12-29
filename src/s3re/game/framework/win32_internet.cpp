@@ -168,17 +168,13 @@ std::uint32_t NotLoaded() {
 // The location is destroyed while the exception unwinds (its EH state in
 // the original, b2-part4).
 void Throw(const char* expression, std::uint32_t line, std::uint32_t error, const String* location) {
-    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        Win32_ThrowWin32Error(
-            expression, texts::kInternetFile.c_str(), line, error, location);
-    });
+    Win32_ThrowWin32Error(
+        expression, texts::kInternetFile.c_str(), line, error, location);
 }
 
 // A failed check: ThrowWin32Error(expression, line, GetLastError(), "").
 void ThrowLastError(const char* expression, std::uint32_t line) {
-    String location;
-    framework::MakeEmpty(&location);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+    String location = texts::kEmpty.c_str();
     const std::uint32_t error = LastSystemError();
     Throw(expression, line, error, &location);
 }
@@ -186,9 +182,7 @@ void ThrowLastError(const char* expression, std::uint32_t line) {
 // The server's answer as the location: _Tidy + assign(text, n), the copy
 // constructor (0x4078a0), assign(copy, 0, npos).
 void AssignAnswer(String* location, const char* text) {
-    String fromText;
-    framework::MakeEmpty(&fromText);
-    fromText = text;
+    String fromText = text;
     *location = fromText;
 }
 
@@ -207,7 +201,6 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
         return;  // not reached
     }
     String location;
-    framework::MakeEmpty(&location);
     AssignAnswer(&location, answer);
     Throw(where, line, answerCode ? code : kErrorInternetExtendedError, &location);
 }

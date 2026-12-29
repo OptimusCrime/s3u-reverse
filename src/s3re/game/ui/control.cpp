@@ -58,8 +58,7 @@ ui::CControl::CControl(PixelRect place) : CScreenElement(&place) {
     tooltip = nullptr;
     Milliseconds();  // (called twice; the first result is unused)
     last_move_time = Milliseconds();
-    framework::UndoOnUnwind([&] { SetRect(&place); },
-                            [&] { tooltip_text.Destroy(); });  // state 1
+    SetRect(&place);
 }
 
 // Closes the tooltip and frees its text.
@@ -67,7 +66,6 @@ ui::CControl::~CControl() noexcept(false) {
     if (tooltip != nullptr) {
         delete tooltip;  // its scalar deleting destructor
     }
-    tooltip_text.Destroy();
 }
 
 // Purpose: A control's periodic tick: opens the tooltip once the mouse has

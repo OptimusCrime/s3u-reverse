@@ -83,18 +83,14 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
-    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        Win32_ThrowWin32Error(
-            expression, texts::kMainWindowFile.c_str(), line, error, location);
-    });
+    Win32_ThrowWin32Error(
+        expression, texts::kMainWindowFile.c_str(), line, error, location);
 }
 
 // Line 144's location: _Tidy + assign(text, n), the copy constructor
 // (0x4078a0), assign, both temporaries freed.
 void AssignThroughAssignAndCopy(String* target, const char* text) {
-    String fromText;
-    framework::MakeEmpty(&fromText);
-    fromText = text;
+    String fromText = text;
     *target = fromText;
 }
 
@@ -112,9 +108,7 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
     if (mouse_surface == nullptr) {
         cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
         if (cursor == nullptr) {
-            String location;
-            framework::MakeEmpty(&location);
-            framework::AssignThroughConstructors(&location, texts::kEmpty.c_str());
+            String location = texts::kEmpty.c_str();
             ThrowCursorVerify(kLineArrow, &location);
         }
         SetPointerPicture(cursor);
@@ -124,7 +118,6 @@ void* CSiedlerMainWindow::OnDisplayChange(SystemWindow*, std::uint32_t bits,
             cursor = LoadPointerPicture(instance, resource);
             if (cursor == nullptr) {
                 String location;
-                framework::MakeEmpty(&location);
                 AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
                 ThrowCursorVerify(kLineGameCursor, &location);
             }
@@ -143,9 +136,7 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
     }
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughConstructors(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         ThrowCursorVerify(kLineSetArrow, &location);
     }
     SetPointerPicture(cursor);
@@ -166,7 +157,6 @@ void CSiedlerMainWindow::SetGameCursor(SystemWindow*, std::uint32_t id) {
         cursor_cache.BaseInsert(&pair);
         if (*framework::ValueOf(&cursor_cache, id) == nullptr) {
             String location;
-            framework::MakeEmpty(&location);
             AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
             ThrowCursorVerify(kLineCachedCursor, &location, texts::kVerifyLoadedCursor.c_str());
         }

@@ -54,7 +54,6 @@ namespace {
 
 using ServerTexts = watcom::WCValOrderedVector<String>;
 
-using lobby::LobbyClientArgs;
 
 void MakeEmpty(String* s) {
     s->Tidy(0);
@@ -62,8 +61,7 @@ void MakeEmpty(String* s) {
 
 }  // namespace
 
-lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, LobbyClientArgs args);
-S3RE_FUNCTION(0x005dc870, LobbyClient_CLobbyClient_Construct);
+S3RE_METHOD(0x005dc870, lobby::LobbyClient::LobbyClient);
 
 lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid* game)
     : session(nullptr) {
@@ -82,18 +80,7 @@ lobby::LobbyClient::LobbyClient(ServerTexts& serverTexts, const framework::Guid*
         const std::uint32_t length = indexServerAddresses.length;
         watcom::SocketAddressVector_InsertAt(indexServerAddresses.Plain(), length,
                                              &address);
-        if (indexServerAddresses.length > length && indexServerAddresses.data != nullptr) {
-        }
-        address.host.Erase(0, msvc6::detail::Npos());
-        address.host.Tidy(1);
     }
-}
-
-// Purpose: builds the lobby client: its address and server lists, the game's
-// GUID, and the lobby server addresses from "host:port" texts.
-lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(s3re::game::lobby::LobbyClient* self, LobbyClientArgs args) {
-    ::new (self) lobby::LobbyClient(args.servers, args.application);
-    return self;
 }
 
 }  // namespace s3re::game

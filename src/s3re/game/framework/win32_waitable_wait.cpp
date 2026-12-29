@@ -74,8 +74,7 @@ void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
         return;
     }
-    void* const memory = msvc6::Crt_OperatorNew(sizeof(CWaitableBag));
-    CWaitableBag* const bag = memory != nullptr ? ::new (memory) CWaitableBag : nullptr;
+    CWaitableBag* const bag = new CWaitableBag;
     self->bag = bag;
     if (bag == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpBag.c_str(),

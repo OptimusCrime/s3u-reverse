@@ -171,8 +171,6 @@ framework::COutOfMemory::COutOfMemory(const String* text)
     String withMessage, whole;
     msvc6::String_ConcatString(&withMessage, &head, &message);
     msvc6::String_ConcatString(&whole, &withMessage, &fullStop);
-    CallEraseAndFree(&whole);
-    CallEraseAndFree(&withMessage);
 }
 
 // The message the throwers build: text + ", file " + file + ", line " +
@@ -192,10 +190,6 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
     const char* number = msvc6::Crt_itoa(line, digits, kDecimal);
     msvc6::String_ConcatChars(&whole, &withLineText, number);
     *message = whole;
-    CallEraseAndFree(&whole);
-    CallEraseAndFree(&withLineText);
-    CallEraseAndFree(&withFile);
-    CallEraseAndFree(&withFileText);
 }
 
 S3RE_FUNCTION(0x00610960, Win32_ThrowOutOfMemory);

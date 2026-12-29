@@ -74,24 +74,6 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 
 using PendingVector = net::AnnounceVector;
 
-// operator new + CAnnounceType(packet, now, flags); the block deleted
-// when the constructor throws.
-net::CAnnounceType* NewPendingPacket(net::NetThread* thread, std::uint8_t* packet) {
-    net::CAnnounceType* const block = framework::AllocateObject<net::CAnnounceType>(kPendingPacketBytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    net::CAnnounceType* element = nullptr;
-    S3RE_TRY {
-        element = block->Construct(packet, thread->now, thread->player_active);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return element;
-}
-
 // The inlined insert of the sorted pointer vector.
 void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
     std::int32_t index = 0;
@@ -165,7 +147,7 @@ void net::NetThread::PlayEventsFromFile() {
         if (debug_log != 0) {
             DebugLog(texts::kNetEventQueued, ExecuteStepOf(packet));
         }
-        InsertSorted(pending, NewPendingPacket(this, packet));
+        InsertSorted(pending, new net::CAnnounceType(packet, now, player_active));
         Hooked_CNetThread_OnNetAnnounce(
             this, packet);
         step_changed = 1;

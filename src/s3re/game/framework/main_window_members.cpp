@@ -131,15 +131,11 @@ void CSiedlerMainWindow::Create(const String* title) {
 WindowClass* CSiedlerMainWindow::GetWindowClass(WindowClass* result) {
     cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (cursor == nullptr) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            Win32_ThrowWin32Error(
-                texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
-                &location);
-        });
+        Win32_ThrowWin32Error(
+            texts::kVerifyCursorNotNull.c_str(), texts::kMainWindowFile.c_str(), kLineWindowClassCursor, error,
+            &location);
     }
     WindowClass windowClass;
     const auto* base =

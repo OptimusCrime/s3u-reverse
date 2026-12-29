@@ -153,22 +153,14 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     const auto* const setup = MessageAs<GameSetupView>(message);
     // The map name: built in a temporary, copied through a second one.
     String name;
-    framework::UndoOnUnwind(  // state 0
-        [&] {
-            String text = setup->map_name;
-            framework::UndoOnUnwind(  // state 1
-                [&] {
-                    String copy;
-                    copy.String::AssignSubstr(&text, 0, kNone);
-                    framework::UndoOnUnwind(  // state 2
-                        [&] { name.String::AssignSubstr(&copy, 0, kNone); },
-                        [&] { copy.TidyFree(); });
-                    // 0x470fcd: text's buffer released (_Tidy(true) inlined).
-                    text.TidyFree();
-                },
-                [&] { text.TidyFree(); });
-        },
-        [&] { name.TidyFree(); });
+    {
+        String text = setup->map_name;
+        String copy;
+        copy.String::AssignSubstr(&text, 0, kNone);
+        name.String::AssignSubstr(&copy, 0, kNone);
+        // 0x470fcd: text's buffer released (_Tidy(true) inlined).
+        text.TidyFree();
+    }
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that
@@ -178,21 +170,16 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     std::memcpy(&flagsDword, message + kSetupFlags, 4);
     const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
     std::uint32_t accepted = 0;
-    framework::UndoOnUnwind(  // state 3
-        [&] {
-            accepted = g_gameSettings->RemoteSetup(
-                setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-                (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name,
-                setup->map_checksum, startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
-                setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
-                setup->game_guid, setup->saved_tick, setup->saved_seed,
-                static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
-                static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
-        },
-        [&] { name.Destroy(); });
+    accepted = g_gameSettings->RemoteSetup(
+        setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
+        (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name,
+        setup->map_checksum, startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
+        setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
+        setup->game_guid, setup->saved_tick, setup->saved_seed,
+        static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
+        static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
     // State 4: the inline destructor's erase, _Tidy_free if it throws.
-    framework::UndoOnUnwind([&] { name.Destroy(); },
-                            [&] { name.TidyFree(); });
+    name.Destroy();
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
             self->save_refused = 1;

@@ -344,10 +344,6 @@ void OrderSmallTower(const WrappedPos& pos) {
         return;
     }
     auto* const note = new DoBuildHouseNote(Value(BuildingType::SmallTower), x, y, kTowerNoteValue);
-    if (note == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kNotePtr.c_str(), texts::kCompGExpandSourceFile.c_str(),
-                                                     kNoteLine);
-    }
     g_aiPlayer.get()->AddNote(note, kRootNote, kNoRequester);
 }
 

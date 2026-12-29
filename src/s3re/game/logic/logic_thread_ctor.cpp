@@ -122,17 +122,7 @@ void ConstructRest(CLogicThread* self) {
     self->lobby_client = nullptr;
     self->game_status_sent = 0;
     self->desync_detected = 0;
-    void* const block = msvc6::GameOperatorNew(kTimerBytes);
-    framework::CTimer* timer = nullptr;
-    if (block != nullptr) {
-        S3RE_TRY {
-            timer = ::new (block) framework::CTimer(0);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                msvc6::GameOperatorDelete(block);
-            }
-        } S3RE_END;
-    }
+    framework::CTimer* const timer = new framework::CTimer(0);
     self->timer = timer;
     if (timer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),

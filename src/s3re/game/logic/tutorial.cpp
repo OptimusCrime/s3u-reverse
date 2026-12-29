@@ -246,9 +246,8 @@ void CLogicThread::AdvanceTutorialStep() {
     this->world->StartTutorialWait();
     const char* textChars = g_gfxData.get()->TextAddress(entry.text, kCurrentLanguage);
     String narrow;
-    framework::MakeEmpty(&narrow);
     if (textChars != nullptr) {
-        framework::AssignThroughAssigns(&narrow, textChars);
+        narrow = textChars;
     }
     WString wide;
     const WString* widened = NarrowToWideString(&wide, &narrow);

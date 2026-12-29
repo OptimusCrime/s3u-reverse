@@ -55,27 +55,6 @@ constexpr std::uint32_t kLineAddSender = 2508;
 
 using Senders = watcom::PointerVector<lobby::SocketAddress>;
 
-void FreeAndPass(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
-
-// operator new + the copy constructor (the block freed when it throws).
-lobby::SocketAddress* NewCopy(const lobby::SocketAddress* address) {
-    void* const block = msvc6::GameOperatorNew(kSocketAddressBytes);
-    if (block == nullptr) {
-        return 0;
-    }
-    lobby::SocketAddress* copy = 0;
-    S3RE_TRY {
-        copy = static_cast<lobby::SocketAddress*>(block)->Copy(address);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            FreeAndPass(block);
-        }
-    } S3RE_END;
-    return copy;
-}
-
 // The sorted insert of `entry` (WCPtrSortedVector::insert inlined).
 void Insert(Senders* senders, lobby::SocketAddress* entry) {
     std::int32_t index = 0;
@@ -126,12 +105,7 @@ s3re::game::lobby::SocketAddress* lobby::CUDPSession::AddSender(const lobby::Soc
     std::int32_t index = 0;
     const lobby::SocketAddress* const key = address;
     if (senders->length == 0 || senders->Find(&key, kFindExact, &index) == 0) {
-        lobby::SocketAddress* const copy = NewCopy(address);
-        if (copy == 0) {
-            Win32_ThrowOutOfMemory(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
-                                   kLineAddSender);
-        }
-        Insert(senders, copy);
+        Insert(senders, new lobby::SocketAddress(*address));
     }
     index = 0;
     if (senders->length == 0) {

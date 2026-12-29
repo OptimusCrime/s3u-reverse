@@ -203,18 +203,9 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     if (sound->effects.Plain()->BaseFind(&sound->effects.last) == nullptr) {
         const auto* const sample =
             AtFileOffset<SndSample>(sound->views[file], entry->variants[variant]);
-        CSoundEffect* effect = framework::AllocateObject<CSoundEffect>(kEffectSize);
-        if (effect != nullptr) {
-            effect = ::new (effect) framework::CSoundEffect();
-        }
-        if (effect == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpEffectBuffer,
-                                                 texts::kSoundDataFile, kLineNewEffect);
-        }
-        auto* soundFile = framework::AllocateObject<framework::CMemorySoundFile>(kSoundFileSize);
-        if (soundFile != nullptr) {
-            soundFile = ::new (soundFile) framework::CMemorySoundFile(sample->format, sample->data, sample->size - 0x16, sound->format);
-        }
+        auto* const effect = new framework::CSoundEffect();
+        auto* const soundFile =
+            new framework::CMemorySoundFile(sample->format, sample->data, sample->size - 0x16, sound->format);
         effect->Load(soundFile, 1);
         *sound->effects.ValueOf(key) = effect;
     }

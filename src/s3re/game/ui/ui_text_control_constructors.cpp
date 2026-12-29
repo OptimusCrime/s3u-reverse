@@ -216,16 +216,7 @@ constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 // Purpose: Builds a static control that shows an off-screen surface of its
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
-ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(place), surface(nullptr) {
-    if (void* const block = msvc6::GameOperatorNew(kOffscreenSurfaceBytes); block != nullptr) {
-        framework::COffscreenSurface* made = nullptr;
-        framework::UndoOnUnwind([&] { made = ::new (block) framework::COffscreenSurface(); },
-                                [&] { msvc6::GameOperatorDelete(block); });
-        surface = made;
-    }
-    if (surface == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
-    }
+ui::CStaticSurface::CStaticSurface(const PixelRect* place) : CStaticControl(place), surface(new framework::COffscreenSurface()) {
     framework::CDirectDraw* const directDraw = DialogDirectDraw();
     surface->SetDirectDraw(directDraw);
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
@@ -270,16 +261,11 @@ ui::CEditControl::CEditControl(PixelRect place, const String* startText)
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
 s3re::game::ui::CEditControl* CEditControl_Construct(ui::CEditControl* control, PixelRect rect, String text) {
-    framework::UndoOnUnwind([&] { ::new (static_cast<void*>(control)) ui::CEditControl(rect, &text); },
-                            [&] { text.Destroy(); });  // state 0
+    ::new (static_cast<void*>(control)) ui::CEditControl(rect, &text);
     // The argument's inlined destructor, in state 3 (a throwing operator
     // delete frees it once more through _Tidy_free; the control stays built).
-    framework::UndoOnUnwind(
-        [&] {
-            msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-            msvc6::detail::TidyFreeReturningEax(&text);
-        },
-        [&] { text.TidyFree(); });
+    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
+    msvc6::detail::TidyFreeReturningEax(&text);
     return control;
 }
 
@@ -298,19 +284,15 @@ ui::CTextView::CTextView(const PixelRect* place, std::uint32_t flags)
       max_lines(kNone),
       word_wrap(static_cast<std::uint8_t>(~flags & 1)) {
     EmptyString(text);
-    framework::UndoOnUnwind(
-        [&] {
-            format = word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
-            scroll_bar.scroll_functor = &scroll_callback;
-            line_height = GetLineHeight(kTextViewLineFont);
-            client.top = Plus(place->top, kTextInset);
-            client.bottom = Minus(place->bottom, kTextInset);
-            visible_lines = Minus(Minus(client.bottom, client.top), 1) / line_height;
-            scroll_bar.SetRange(first_line, line_count, visible_lines);
-            UpdateLayout();
-            scroll_bar.Element()->SetFlag1F(1);
-        },
-        [&] { text.Destroy(); });
+    format = word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
+    scroll_bar.scroll_functor = &scroll_callback;
+    line_height = GetLineHeight(kTextViewLineFont);
+    client.top = Plus(place->top, kTextInset);
+    client.bottom = Minus(place->bottom, kTextInset);
+    visible_lines = Minus(Minus(client.bottom, client.top), 1) / line_height;
+    scroll_bar.SetRange(first_line, line_count, visible_lines);
+    UpdateLayout();
+    scroll_bar.Element()->SetFlag1F(1);
 }
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),

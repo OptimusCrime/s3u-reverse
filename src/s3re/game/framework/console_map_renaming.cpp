@@ -92,7 +92,7 @@ void BuildNames(String* names, int* built) {
     for (int i = 0; i < kNamesBuiltByDefault; ++i) {
         names[i].Default();
         ++*built;
-        framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str());
+        names[i] = kMapNames[i]->c_str();
     }
     for (int i = kNamesBuiltByDefault; i < kNames; ++i) {
         names[i].FromChars(kMapNames[i]->c_str(), 0xffffffffu);

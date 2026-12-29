@@ -107,24 +107,6 @@ constexpr std::uint32_t kExecuteTypeBytes = sizeof(net::CExecuteType);  // 0xc
 constexpr std::uint32_t kAcknowledgeBytes = 8;
 constexpr std::uint32_t kPairBytes = sizeof(net::CAcknowledgeType);  // 8
 
-// CExecuteType's constructor, folded with LobbyClient::CStatusMessage's
-// (three dwords stored).
-net::CExecuteType* CExecuteType_Construct(net::CExecuteType* self, std::uint8_t* block, std::int32_t sender,
-                                          std::int32_t sequence) {
-    self->block = block;
-    self->sender = sender;
-    self->sequence = sequence;
-    return self;
-}
-
-// CAcknowledgeType's constructor, folded with the other pairs of dwords.
-net::CAcknowledgeType* CAcknowledgeType_Construct(net::CAcknowledgeType* self, std::uint8_t* block,
-                                                  std::uint32_t step) {
-    self->block = block;
-    self->step = step;
-    return self;
-}
-
 constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
 constexpr std::uint32_t kCommandHeader = 4;      // the logic's command block's payload starts here
 constexpr std::uint8_t kCommandMessage = 1;      // the command block's type byte
@@ -148,26 +130,6 @@ constexpr std::size_t kPacketStep = 6;  // unaligned dword
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
     Win32_ThrowOutOfMemory(what.c_str(), texts::kNetCppFile.c_str(), line);
     S3RE_UNREACHABLE();
-}
-
-// operator new(bytes) and `construct` (a constructor call on the block,
-// whose EAX is the object); the block is deleted when the constructor
-// throws. Null when operator new fails.
-template <class T, class Construct>
-T* NewObject(std::uint32_t bytes, Construct construct) {
-    void* const block = msvc6::GameOperatorNew(bytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    T* object = nullptr;
-    S3RE_TRY {
-        object = construct(block);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
 }
 
 // 0x46ccc9..0x46cd16: the entry at `index` taken out of the vector.
@@ -234,12 +196,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
 // 1. Our own announce came back: its sent request is answered. Returns
 // whether none was found (`missed`).
 bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uint8_t* packet) {
-    net::CRequestType* const request = NewObject<net::CRequestType>(kRequestTypeBytes, [packet](void* block) {
-        return ::new (block) net::CRequestType(packet[kPacketSender], packet[kPacketSequence]);
-    });
-    if (request == nullptr) {
-        ThrowOutOfMemory(texts::kNetLpReq, kLineRequest);
-    }
+    net::CRequestType* const request = new net::CRequestType(packet[kPacketSender], packet[kPacketSequence]);
     net::CRequestType* entry = nullptr;
     std::int32_t index = 0;
     if (view->outgoing.length > 0) {
@@ -301,13 +258,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
     }
 
     std::uint8_t* const command = NewCommandBlock(packet);
-    net::CExecuteType* message = NewObject<net::CExecuteType>(kExecuteTypeBytes, [command, packet](void* block) {
-        return CExecuteType_Construct(static_cast<net::CExecuteType*>(block), command,
-                                      packet[kPacketSender], packet[kPacketSequence]);
-    });
-    if (message == nullptr) {
-        ThrowOutOfMemory(texts::kNetTemp1, kLineMessage);
-    }
+    auto* const message = new net::CExecuteType{command, packet[kPacketSender], packet[kPacketSequence]};
 
     net::ExecuteTypes* list = StepList(view, ExecuteStepOf(packet));
     std::int32_t index = 0;
@@ -362,13 +313,7 @@ std::uint32_t CNetThread_OnNetAnnounce(net::NetThread* self, const std::uint8_t*
         return msvc6::GameOperatorDelete(acknowledge);
     }
     const std::uint32_t step = ExecuteStepOf(packet);
-    net::CAcknowledgeType* const pair = NewObject<net::CAcknowledgeType>(kPairBytes, [acknowledge, step](void* block) {
-        return CAcknowledgeType_Construct(static_cast<net::CAcknowledgeType*>(block),
-                                          acknowledge, step);
-    });
-    if (pair == nullptr) {
-        ThrowOutOfMemory(texts::kNetTemp2, kLinePair);
-    }
+    auto* const pair = new net::CAcknowledgeType{acknowledge, step};
     auto at = static_cast<std::int32_t>(view->acknowledge_vector.length);
     if (at < 0) {
         watcom::ErrorHook(&view->acknowledge_vector);

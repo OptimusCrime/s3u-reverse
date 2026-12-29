@@ -199,23 +199,15 @@ namespace {
 template <class Exception>
 String* DescribeResultException(const Exception* exception, String* result, const char* head,
                                 ErrorCodeToStringFn errorCodeToString) {
-    String at;
-    MakeEmpty(&at);
-    framework::AssignThroughConstructors(&at, texts::kDIOccuredAt.c_str());
+    String at = texts::kDIOccuredAt.c_str();
     String code;
     ErrorCodeToString(&code, exception->result, errorCodeToString);
-    String headText;
-    MakeEmpty(&headText);
-    framework::AssignThroughConstructors(&headText, head);
+    String headText = head;
     String withCode, withAt, whole;
     msvc6::String_ConcatString(&withCode, &headText, &code);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, exception->where);
     result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
-    String* const destroyed[] = {&whole, &withAt, &withCode, &headText, &code, &at};
-    for (String* s : destroyed) {
-        CallEraseAndFree(s);
-    }
     return result;
 }
 
@@ -286,20 +278,15 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
         }
         MakeEmpty(result);
         if (entry.text != nullptr) {
-            String fromText;
-            MakeEmpty(&fromText);
-            fromText = entry.text;
+            String fromText = entry.text;
             *result = fromText;
         }
         return result;
     }
     String unknown;
-    MakeEmpty(&unknown);
     {
         const char* const text = texts::kDIUnknownErrorCode.c_str();
-        String fromText;
-        MakeEmpty(&fromText);
-        fromText = text;
+        String fromText = text;
         unknown = fromText;
     }
     char digits[kItoaBufferBytes];
@@ -495,16 +482,7 @@ S3RE_METHOD(0x005ba0d0, framework::CDIMouse::CDIMouse);
 
 // Purpose: constructor of the DirectInput mouse: the device and the event
 // DirectInput signals for new mouse input.
-framework::CDIMouse::CDIMouse() : event(nullptr) {
-    framework::CEvent* newEvent = framework::AllocateObject<framework::CEvent>(kEventBytes);
-    if (newEvent != nullptr) {
-        newEvent = newEvent->Construct();
-    }
-    event = newEvent;
-    if (event == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpEvent.c_str(),
-                                           texts::kDInputCpp.c_str(), kEventLine);
-    }
+framework::CDIMouse::CDIMouse() : event(new framework::CEvent()) {
     event->Create(0, 0, 0, 0);
     Set(event->GetHandle(), 0);
 }

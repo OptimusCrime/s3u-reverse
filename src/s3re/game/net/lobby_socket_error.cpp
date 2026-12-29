@@ -109,12 +109,8 @@ String* Lobby_CSocketError_Describe(lobby::CSocketError* self, String* result) {
 }
 
 String* lobby::CSocketError::Describe(String* result) {
-    String at;
-    framework::MakeEmpty(&at);
-    framework::AssignThroughConstructors(&at, texts::kSpaceAt.c_str());
-    String head;
-    framework::MakeEmpty(&head);
-    framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str());
+    String at = texts::kSpaceAt.c_str();
+    String head = texts::kWinsockError.c_str();
     char digits[16];
     const char* number = msvc6::Crt_ultoa(static_cast<std::uint32_t>(code), digits, kDecimal);
     String withCode, withAt, whole;
@@ -133,9 +129,8 @@ String* lobby::CSocketError::Describe(String* result) {
 void Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                             std::int32_t code) {
     String message;
-    framework::MakeEmpty(&message);
     if (condition != nullptr) {
-        framework::AssignThroughConstructors(&message, condition);
+        message = condition;
     }
     char digits[16];
     String withFile, withName, withLine, whole;

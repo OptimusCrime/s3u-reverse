@@ -157,7 +157,7 @@ void UndoOnUnwind(Body body, Undo undo) {
 
 // erase(0, npos) (_Tidy_free on unwinding), then _Tidy(true).
 void EraseAndFree(String* s) {
-    UndoOnUnwind([&] { s->Erase(0u, msvc6::detail::Npos()); }, [&] { TidyFree(s); });
+    s->Erase(0u, msvc6::detail::Npos());
     s->Tidy(1u);
 }
 
@@ -176,18 +176,10 @@ void AssignText(String* target, const char* text) {
     String whole;
     String part;
     whole.FromText(text);
-    UndoOnUnwind(
-        [&] {
-            part.FromSubstr(&whole, 0u, kAll);
-            UndoOnUnwind(
-                [&] {
-                    *target = part;
-                    part.Tidy(1u);
-                    whole.Tidy(1u);
-                },
-                [&] { TidyFree(&part); });
-        },
-        [&] { TidyFree(&whole); });
+    part.FromSubstr(&whole, 0u, kAll);
+    *target = part;
+    part.Tidy(1u);
+    whole.Tidy(1u);
 }
 
 // A string default constructed and given `text` (_Tidy_free'd while that
@@ -195,13 +187,9 @@ void AssignText(String* target, const char* text) {
 template <typename Use>
 void WithTextString(String* s, const char* text, Use use) {
     s->Default();
-    UndoOnUnwind(
-        [&] {
-            if (text != nullptr) {
-                AssignText(s, text);
-            }
-        },
-        [&] { TidyFree(s); });
+    if (text != nullptr) {
+        AssignText(s, text);
+    }
     UndoOnUnwind(use, [&] { Destroy(s); });
 }
 
@@ -338,11 +326,7 @@ void Body(CMapSelectDialog* self, Locals& l) {
     watcom::StringVectorOf(&self->shown_names)->Clear();
     if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
         String empty(texts::kEmpty.c_str());
-        UndoOnUnwind(
-            [&] {
-                self->map_name = empty;
-            },
-            [&] { TidyFree(&empty); });  // EH state 14
+        self->map_name = empty;
         FindFiles(l);
         if (static_cast<std::uint32_t>(self->map_type) != kTypeSavedMulti) {
             AddMaps(self, l);

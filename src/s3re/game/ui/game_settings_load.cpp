@@ -346,9 +346,8 @@ S3RE_METHOD(0x004318d0, GameSettings::IsMultiplayer);
 std::uint32_t GameSettings::LoadSaveGame(const msvc6::String* path,
                                          std::uint32_t multiplayer) {
     is_savegame = 1;
-    void* block = msvc6::GameOperatorNew(kMapFileSize);
     CMapFile* file =
-        block != nullptr ? ::new (block) fileformats::CMapFile(0) : nullptr;
+        new fileformats::CMapFile(0);
     map_file = file;
     if (file == nullptr) {
         using ThrowFn = void (*)(const char* text, const char* file, std::uint32_t line);

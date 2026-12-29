@@ -54,7 +54,6 @@ struct ChunkHeader;  // below
 // virtual class (docs/virtual_classes_plan.md). Its vtable has one slot,
 // the deleting destructor 0x4a5b20 (re/classes.json).
 struct CMapFile {
-    S3RE_GAME_HEAP_OPERATORS
     explicit CMapFile(std::uint32_t rethrow);  // 0x4a5a70
     virtual ~CMapFile() noexcept(false);       // 0x4a5b50; slot 0: 0x4a5b20
 

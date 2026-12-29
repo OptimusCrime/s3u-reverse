@@ -55,9 +55,3 @@ ObjectBytes<T> BytesOf(const T& object) {
 
 }  // namespace s3re::msvc6
 
-#define S3RE_GAME_HEAP_OPERATORS                                                              \
-    static void* operator new(std::size_t size) noexcept {                                    \
-        return ::s3re::msvc6::GameOperatorNew(static_cast<std::uint32_t>(size));              \
-    }                                                                                         \
-    static void operator delete(void* block) noexcept { ::s3re::msvc6::GameOperatorDelete(block); }
-

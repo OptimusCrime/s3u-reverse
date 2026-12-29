@@ -231,9 +231,6 @@ std::uint32_t DoBuildHouseAgent::TakeNote(BlackBoardNote* order) {
     auto* const note = static_cast<DoBuildHouseNote*>(order);
     MarkTaken(this, note);
     auto* const request = new HouseRequestNote(note->building_type, note->x, note->y, note->value22);
-    if (request == nullptr) {
-        ThrowOutOfMemory(texts::kBuildHouseSourceFile, kBuildHouseNewLine);
-    }
     const std::uint32_t added = AddNoteUnder(request, note, this);
     return (added & 0xffff0000u) | kSucceeded;
 }
@@ -245,14 +242,8 @@ std::uint32_t HouseRequestAgent::TakeNote(BlackBoardNote* houseRequest) {
     auto* const note = static_cast<HouseRequestNote*>(houseRequest);
     MarkTaken(this, note);
     auto* const ground = new HouseGroundRequestNote(note->building_type, note->x, note->y, note->value22);
-    if (ground == nullptr) {
-        ThrowOutOfMemory(texts::kHouseRequestSourceFile, kGroundRequestNewLine);
-    }
     AddNoteUnder(ground, note, this);
     auto* const ware = new LocalWareRequestNote(note->building_type, note->x, note->y);
-    if (ware == nullptr) {
-        ThrowOutOfMemory(texts::kHouseRequestSourceFile, kWareRequestNewLine);
-    }
     const std::uint32_t added = AddNoteUnder(ware, note, this);
     return (added & 0xffff0000u) | kSucceeded;
 }

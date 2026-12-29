@@ -36,6 +36,7 @@
 // temporaries (7..9 _Tidy_free; 10 ~string when built; 11 _Tidy_free while
 // erased).
 
+#include "game/framework/critical_section.h"
 #include "game/framework/running_session.h"
 #include "game/net/session_lists.h"
 #include "game/call.h"
@@ -171,12 +172,12 @@ void PulseNetThread(MenuSharedData& shared) {
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
-    const framework::CConnectionShortcut& chosen = ShortcutAt(*shared.shortcuts, static_cast<std::uint32_t>(index));
+    const framework::CConnectionShortcut& chosen = ShortcutAt(shared.shortcuts, static_cast<std::uint32_t>(index));
     if (shared.shortcut.SameConnection(&chosen)) {
         return;
     }
-    const std::uint32_t element = ShortcutIndex(*shared.shortcuts->Plain(), index);
-    ShowAddressControls(self, IsTcpIp((*shared.shortcuts)[element]));
+    const std::uint32_t element = ShortcutIndex(*shared.shortcuts.Plain(), index);
+    ShowAddressControls(self, IsTcpIp((shared.shortcuts)[element]));
     ResetCurrentShortcut(shared);
     shared.requested_state = kRequestedState;
     PulseNetThread(shared);
@@ -195,16 +196,8 @@ void CConnectionDialog::OnProviderSelected(ui::CScreenElement*/*sender*/, std::i
         ui::message::ShowTextMessage(graphics, draw_thread, kTextBusy, kAnyRace, form);
         return;
     }
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(shared->GetLock());
-    S3RE_TRY {
-        SelectProvider(this, index);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(shared->GetLock());
+    SelectProvider(this, index);
 }
 
 S3RE_METHOD(0x0047db90, CConnectionDialog::OnProviderSelected);

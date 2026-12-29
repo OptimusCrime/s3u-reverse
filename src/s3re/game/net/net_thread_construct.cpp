@@ -125,15 +125,7 @@ net::NetThread::NetThread()
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        net::CEventFile* file = static_cast<net::CEventFile*>(msvc6::Crt_OperatorNew(kEventFileBytes));
-        if (file != 0) {
-            file = ::new (file) net::CEventFile();
-        }
-        event_file = file;
-        if (file == 0) {
-            Win32_ThrowOutOfMemory(texts::kLpEventFile, texts::kNetCppFile,
-                                   kLineEventFile);
-        }
+        event_file = new net::CEventFile();
     }
     ping = kSlot37cInitial;
     for (std::uint32_t player = 0; player < net::kNetPlayers; ++player) {

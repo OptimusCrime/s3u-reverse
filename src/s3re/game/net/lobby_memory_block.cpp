@@ -268,7 +268,6 @@ void framework::CLMGeneric::Destroy() {
 }
 
 framework::CLMGeneric::~CLMGeneric() noexcept(false) {
-    block.Destroy();
 }
 
 }  // namespace s3re::game

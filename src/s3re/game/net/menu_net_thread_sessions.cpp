@@ -176,7 +176,7 @@ void ResetSelectedSession(MenuSharedData* shared, CRunningSession* fresh) {
 
 // The player vector (+0x50) emptied: entries deleted, block freed.
 void ClearPlayers(MenuSharedData* shared) {
-    PlayerVector* const players = shared->players.get();
+    PlayerVector* const players = &shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
         framework::CPlayer* const entry = players->At(i);
         delete entry;
@@ -218,7 +218,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
         SharedLock lock(thread);
         MenuSharedData* const shared = thread->shared;
         ClearPlayers(shared);
-        PlayerVector* const target = shared->players.get();
+        PlayerVector* const target = &shared->players;
         if (target != &players) {
             if (target->Plain()->Resize(0) != 0 && target->length > 0) {
                 target->length = 0;
@@ -267,7 +267,7 @@ void menus::CNetThread::RefreshSessionLists() {
             (thread->shared)
                 ->SetNetError(static_cast<std::uint32_t>(hr));
         }
-        SessionVector* const sessions = thread->shared->sessions.get();
+        SessionVector* const sessions = &thread->shared->sessions;
         if (sessions != &list) {
             RunningSessionVector_Resize(sessions->Plain(), 0);
             RunningSessionVector_Assign(sessions->Plain(), list.Plain());
@@ -281,8 +281,8 @@ void menus::CNetThread::RefreshSessionLists() {
             if (state == static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
                 std::int32_t index = 0;
                 bool found = false;
-                if (shared->sessions->length != 0) {
-                    found = shared->sessions->Find(&shared->session, watcom::FindMode::First, &index) != 0;
+                if (shared->sessions.length != 0) {
+                    found = shared->sessions.Find(&shared->session, watcom::FindMode::First, &index) != 0;
                 }
                 if (found) {
                     selected = true;
@@ -297,7 +297,7 @@ void menus::CNetThread::RefreshSessionLists() {
                 PlayerVector result(0, 0);  // (the callee builds its list in it)
                 const auto* const players =
                     static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result.Plain(), 0));
-                auto* const target = shared->players->Plain();
+                auto* const target = shared->players.Plain();
                 if (target != players) {
                     target->ResizeClampLength(0);
                     target->Assign(players);

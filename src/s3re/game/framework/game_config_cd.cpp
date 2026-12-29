@@ -113,9 +113,9 @@ String* GameConfig_FindCDDrive(String* result, const String* file) {
     }
     framework::MakeEmpty(result);
     if (found) {
-        framework::AssignThroughConstructors(result, root);
+        *result = root;
     } else {
-        framework::AssignThroughAssigns(result, texts::kEmpty.c_str());
+        *result = texts::kEmpty.c_str();
     }
     return result;
 }
@@ -284,9 +284,7 @@ S3RE_METHOD(0x004131d0, GameConfig::FindCD);
 // prompt use it).
 std::uint32_t GameConfig::FindCD(std::int32_t* which) {
     String file;
-    framework::MakeEmpty(&file);
     String secondFile;
-    framework::MakeEmpty(&secondFile);
     String root;
 
     const std::int32_t value = *which;

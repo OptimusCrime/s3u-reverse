@@ -21,7 +21,6 @@
 #include "game/ui/ui_control_fields.h"
 #include "registration.h"
 #include "msvc6/game_heap.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,25 +46,6 @@ void ThrowOutOfMemory(const char* expression, std::uint32_t line) {
     Win32_ThrowOutOfMemory(expression, texts::kDialogFile.c_str(), line);
 }
 
-// operator new(size) and `construct` run on the block (none: null); the
-// block is freed if the constructor throws.
-template <typename Object, typename Construct>
-Object* NewObject(std::uint32_t size, Construct construct) {
-    void* const block = msvc6::GameOperatorNew(size);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    Object* object = nullptr;
-    S3RE_TRY {
-        object = construct(static_cast<Object*>(block));
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
-
 }  // namespace
 
 // Purpose: Constructs a list view column and its header text.
@@ -80,12 +60,7 @@ ListColumn* CListView_CColumn_CColumn(ListColumn* self, std::uint32_t index, con
     self->click_listener = nullptr;
     self->header = nullptr;
     const PixelRect rect{0, 0, kHeaderSize, kHeaderSize};
-    self->header = NewObject<ui::CStaticText>(kStaticTextBytes, [&](ui::CStaticText* header) {
-        return ::new (header) ui::CStaticText(&rect, text, kHeaderFont);
-    });
-    if (self->header == nullptr) {
-        ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
-    }
+    self->header = new ui::CStaticText(&rect, text, kHeaderFont);
     self->header->SetFlag1F(1);
     return self;
 }
@@ -99,11 +74,7 @@ ListLine* CListView_CLine_CLine(ListLine* self, std::uint32_t index, std::uint32
     self->hidden = static_cast<std::uint8_t>(hidden);
     self->cells = nullptr;
     const PixelRect rect{0, 0, 0, 0};
-    self->cells = NewObject<ui::CScreenGroup>(kScreenGroupBytes,
-                                              [&](ui::CScreenGroup* cells) { return ::new (cells) ui::CScreenGroup(&rect); });
-    if (self->cells == nullptr) {
-        ThrowOutOfMemory(texts::kLpGroup.c_str(), kGroupLine);
-    }
+    self->cells = new ui::CScreenGroup(&rect);
     self->cells->Element()->SetFlag1F(1);
     return self;
 }

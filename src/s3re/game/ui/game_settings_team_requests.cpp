@@ -254,12 +254,8 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         // No free slot: the player waits in the team.
         alignas(void*) DirkPlayer waiting;
         waiting.Construct();
-        framework::UndoOnUnwind(  // state 6
-            [&] {
-                waiting.TakePlayer(Setup(player));
-                Team(request)->AddWaitingPlayer(&waiting);
-            },
-            [&] { waiting.Destruct(); });
+        waiting.TakePlayer(Setup(player));
+        Team(request)->AddWaitingPlayer(&waiting);
         waiting.Destruct();
     }
     ++changes_;
@@ -329,18 +325,14 @@ void Resolver::PlaceWaitingPlayers() {
 void Resolver::Run() {
     alignas(void*) DirkPlayer unused;
     unused.Construct();
-    framework::UndoOnUnwind(  // state 4
-        [&] {
-            WalkTeamIds();
-            CollectRequests();
-            SortByStamp();
-            MovePlayers();
-            PlaceWaitingPlayers();
-            if (changes_ != 0) {
-                self_->RequestSlotInfos();
-            }
-        },
-        [&] { unused.Destruct(); });
+    WalkTeamIds();
+    CollectRequests();
+    SortByStamp();
+    MovePlayers();
+    PlaceWaitingPlayers();
+    if (changes_ != 0) {
+        self_->RequestSlotInfos();
+    }
     unused.Destruct();
 }
 

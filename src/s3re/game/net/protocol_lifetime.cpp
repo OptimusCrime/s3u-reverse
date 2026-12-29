@@ -131,9 +131,6 @@ std::uint32_t LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self,
                                             std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_Construct(s3re::game::lobby_protocol::PlayerProtocol* self, lobby::CLMMessageHandler* connection,
-                                                         s3re::game::lobby::SocketAddress* localAddress, s3re::game::lobby::SocketAddress* key,
-                                                         std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
 void Win32_ThrowOutOfMemory(const char* text, const char* file,
                             std::int32_t line);  // game/framework/win32_errors.cpp
 lobby_protocol::ProtocolRecord* Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self);          // game/net/protocol_messages.cpp
@@ -179,54 +176,17 @@ std::uint32_t StampTwice() {
     return Now();
 }
 
-// The CPlayerProtocol constructor on the new block; if it throws, the block
-// is freed while the exception unwinds (the originals' EH state 0, unwind
-// funclets 0x651800 / 0x651820: operator delete), after the constructor's
-// own frames.
-lobby_protocol::PlayerProtocol* ConstructProtocol(lobby_protocol::PlayerProtocol* block, lobby::CLMMessageHandler* a, lobby::SocketAddress* b, lobby::SocketAddress* key, std::uint32_t c) {
-    lobby_protocol::PlayerProtocol* protocol = 0;
-    bool constructed = false;
-    S3RE_TRY {
-        protocol =
-            Lobby_CPlayerProtocol_Construct(block, a, b, key, c);
-        constructed = true;
-    } S3RE_FINALLY {
-        if (!constructed) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return protocol;
-}
-
 // The block of a player's CPlayerProtocol, made on first use (CPlayerIndex
 // open / answer).
 void EnsureProtocol(PlayerIndex* self, lobby::CLMMessageHandler* a, lobby::SocketAddress* b, std::uint32_t c,
-                    std::int32_t checkLine) {
+                    std::int32_t /*checkLine*/) {
     if (self->protocol != 0) {
         return;
     }
-    void* const block = msvc6::GameOperatorNew(kPlayerProtocolSize);
-    lobby_protocol::PlayerProtocol* protocol = 0;
-    if (block != nullptr) {
-        protocol = ConstructProtocol(static_cast<PlayerProtocol*>(block), a, b, self->key, c);
-    }
-    self->protocol = protocol;
-    if (protocol == 0) {
-        Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
-                               texts::kProtocolFile.c_str(), checkLine);
-    }
+    self->protocol = new PlayerProtocol(a, b, self->key, c);
 }
 
 }  // namespace
-
-// Purpose: builds a lobby player's protocol state (the message queues,
-// acknowledgement lists and timers of one connection).
-s3re::game::lobby_protocol::PlayerProtocol* Lobby_CPlayerProtocol_Construct(PlayerProtocol* p, lobby::CLMMessageHandler* connection,
-                                                         s3re::game::lobby::SocketAddress* localAddress, s3re::game::lobby::SocketAddress* key,
-                                                         std::uint32_t arg250) {
-    ::new (p) PlayerProtocol(connection, localAddress, key, arg250);
-    return p;
-}
 
 lobby_protocol::ProtocolRecord::ProtocolRecord() {
     Lobby_ResetRecord_603ef0(this);
@@ -370,7 +330,7 @@ void lobby_protocol::PlayerProtocol::CheckIdle() {
     }
 }
 
-S3RE_FUNCTION(0x00603f20, Lobby_CPlayerProtocol_Construct);
+S3RE_METHOD(0x00603f20, lobby_protocol::PlayerProtocol::PlayerProtocol);
 S3RE_FUNCTION(0x00606970, Lobby_CPlayerIndex_Open);
 S3RE_FUNCTION(0x00606a10, Lobby_CPlayerIndex_Answer);
 S3RE_METHOD(0x00606ef0, lobby_protocol::LobbyProtocol::~LobbyProtocol);

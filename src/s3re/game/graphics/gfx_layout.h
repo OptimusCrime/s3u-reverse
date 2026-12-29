@@ -123,7 +123,6 @@ struct CGraphicsData : framework::CObject {
     void SetLanguage(std::uint32_t language);
     GfxDword* ShadowAnimationPointer(GfxDword* out, std::uint32_t id);
 
-    CGraphicsData* Construct();
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
 
     msvc6::String* FindDirectoryContainingFile(msvc6::String* result, watcom::StringVector* folders,

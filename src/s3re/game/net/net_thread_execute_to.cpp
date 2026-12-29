@@ -61,12 +61,7 @@ constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
-    auto* const block = static_cast<net::CRequestType*>(msvc6::GameOperatorNew(kRequestBytes));
-    net::CRequestType* const key = block == nullptr ? nullptr : ::new (block) net::CRequestType(entry->block[4], entry->block[5]);
-    if (key == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kReq.c_str(), texts::kNetCppFile.c_str(),
-                               kLineRequest);
-    }
+    auto* const key = new net::CRequestType(entry->block[4], entry->block[5]);
     bool dropped = false;
     net::RequestVector& requests = view->requests_sorted;
     std::int32_t pos = 0;

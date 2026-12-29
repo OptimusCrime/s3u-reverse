@@ -94,25 +94,6 @@ using gfx::CDrawThread;
 
 void LogNoDrawData() { DebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
-// 0x42c6e1: the constructor call; the block is freed when it throws.
-void* ConstructDrawer(void* block, CDrawThread* thread) {
-    // (the original pushes ECX after `mov cl, [esi+0x70]`: its upper bytes
-    // are what operator new left in ECX; the constructor reads the byte only)
-    const std::uint32_t lobby = thread->lobby;
-    bool constructed = false;
-    void* drawer = nullptr;
-    S3RE_TRY {
-        drawer = ::new (block) CDrawer(thread, thread->drawer_arg,
-            static_cast<std::uint32_t>(lobby));
-        constructed = true;
-    } S3RE_FINALLY {
-        if (!constructed) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return drawer;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0042c2d0, gfx::CDrawThread::CDrawThread);
@@ -162,12 +143,7 @@ void gfx::CDrawThread::OnExit() {
 }
 
 framework::CGameDrawer* gfx::CDrawThread::CreateDrawer() {
-    void* const block = msvc6::GameOperatorNew(kDrawerSize);
-    if (block == nullptr) {
-        drawer = nullptr;
-        return nullptr;
-    }
-    drawer = static_cast<framework::CGameDrawer*>(ConstructDrawer(block, this));
+    drawer = new CDrawer(this, drawer_arg, lobby);
     return drawer;
 }
 

@@ -51,7 +51,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
-    S3RE_GAME_HEAP_OPERATORS
     CCriticalSection();   // 0x60d650
     ~CCriticalSection();  // 0x60d660
     CCriticalSection(const CCriticalSection&) = delete;
@@ -91,7 +90,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CWaitable) == 4);
 // Win32::CWin32Waitable (an object a thread can wait for): a CWaitable
 // and, at +4 with a vtable of its own, the CWin32Handle waited for.
 struct CWin32Waitable : CWaitable, CWin32Handle {
-    S3RE_GAME_HEAP_OPERATORS
     CWin32Waitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
     ~CWin32Waitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
     std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
@@ -125,7 +123,6 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
 // original has the constructor inlined everywhere.
 template <typename T>
 struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
-    S3RE_GAME_HEAP_OPERATORS
     CWin32WaitableBag();
     ~CWin32WaitableBag() noexcept(false) override;  // 0x463020, 0x5b8460; slot 0: 0x4639a0, 0x5b8440
 };
@@ -163,7 +160,6 @@ struct CEvent : CWin32Waitable {
     std::uint32_t Reset();
     std::uint32_t Set();
 
-    CEvent* Construct();
 
     // <generated methods: python tools/class_methods.py gen>
     // </generated methods>
@@ -239,7 +235,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CMessageQueue) == 8);
 // The CThread and the CMessageQueue are virtual bases (msvc6/virtual_base.h):
 // a class that is both this and a CApplication has one of each.
 struct CMessagedThread : virtual CThread, virtual CMessageQueue {
-    S3RE_GAME_HEAP_OPERATORS  // (both bases have them)
     CMessagedThread(std::uint32_t a, std::uint32_t b);  // 0x60f290 (a, b: the CThread's, when the object is just this)
     virtual ~CMessagedThread() noexcept(false);         // 0x60f340; slot 0: 0x610210
     std::uint32_t IsMessagedThread() override;          // slot 3: 0x466200

@@ -62,7 +62,6 @@ struct PlayerProtocol {
     PlayerProtocol(const PlayerProtocol& other);               // (inlined in CPlayerIndex's copies)
     PlayerProtocol& operator=(const PlayerProtocol&) = delete;
     virtual ~PlayerProtocol() noexcept(false);                 // slot 0 (0x603f00); 0x604120
-    S3RE_GAME_HEAP_OPERATORS
     // (the vptr)                        // +0x000
     MessageVector sendQueue;             // +0x004 (length at +0x18)
     MessageBlockDict sentBlocks;         // +0x020 sent, not acknowledged
@@ -154,7 +153,6 @@ struct PlayerIndex {
     PlayerIndex(const PlayerIndex& other);               // 0x606630 (clones the protocol)
     PlayerIndex& operator=(const PlayerIndex&) = delete;  // Assign 0x606ae0
     virtual ~PlayerIndex() noexcept(false);              // slot 0 (0x606610); 0x606950
-    S3RE_GAME_HEAP_OPERATORS
     // (the vptr)            // +0
     lobby::SocketAddress* key;  // +4 the player's address (a sender of the UDP session); the order is by pointer
     PlayerProtocol* protocol;  // +8 the player's CPlayerProtocol (owned)

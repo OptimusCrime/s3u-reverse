@@ -279,30 +279,20 @@ void AppendFolder(StringVector* folders, const String* folder) {
 
 }  // namespace
 
-S3RE_METHOD(0x005f67c0, gfx::CGraphicsData::Construct);
+S3RE_METHOD(0x005f67c0, gfx::CGraphicsData::CGraphicsData);
 
 gfx::CGraphicsData::CGraphicsData() {
     msvc6::detail::Clear(&name);
     languageCount = 0;
     language = 0;
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-        auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
-        framework::CFileMapping* mapping = nullptr;
-        if (block != nullptr) {
-            mapping = ::new (block) framework::CFileMapping();
-        }
+        framework::CFileMapping* const mapping = new framework::CFileMapping();
         mappings[group] = mapping;
         if (mapping == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kGraphicsDataFile, kLineNewMapping);
         }
         views[group] = nullptr;
     }
-}
-
-// Purpose: constructor of the graphics data (one mapping object per
-// graphics file group, nothing loaded yet).
-s3re::game::gfx::CGraphicsData* gfx::CGraphicsData::Construct() {
-    return ::new (this) CGraphicsData();
 }
 
 S3RE_METHOD(0x005f68b0, gfx::CGraphicsData::~CGraphicsData);
@@ -319,7 +309,6 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
             delete mapping;
         }
     }
-    name.Destroy();
 }
 
 S3RE_METHOD(0x005f6a10, gfx::CGraphicsData::FindDirectoryContainingFile);
@@ -495,14 +484,7 @@ void gfx::CGraphicsData::Open(const void* format, const String* basePath,
         if ((msvc6::String_NotEqualText(&names[group], texts::kEmpty) & 0xff) == 0) {
             continue;
         }
-        auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
-        framework::CFile* fileObject = nullptr;
-        if (block != nullptr) {
-            fileObject = ::new (block) framework::CFile();
-        }
-        if (fileObject == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpFile, texts::kGraphicsDataFile, kLineNewFile);
-        }
+        framework::CFile* const fileObject = new framework::CFile();
         GroupFileName(&file, &names[group], &formatName);
         String path;
         msvc6::String_ConcatString(&path, &gfx->name, &file);

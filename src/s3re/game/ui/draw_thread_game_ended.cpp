@@ -361,14 +361,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
                                           .GetLobbyLogin(&frame.login, &frame.password, &extra));
         if (online != 0) {
             // 0x496219: back to the lobby logon.
-            auto* const block = static_cast<CLogonDialog*>(msvc6::Crt_OperatorNew(kLogonDialogBytes));
-            frame.allocation = block;
-            state = 3;
-            CLogonDialog* dialog = nullptr;
-            if (block != nullptr) {
-                dialog = ::new (block) CLogonDialog(graphics, this, shared, static_cast<std::uint8_t>(0), static_cast<std::uint8_t>((static_cast<std::uint32_t>(online))), &frame.login, &frame.password, static_cast<std::uint32_t>(extra));
-            }
-            state = 2;
+            auto* const dialog = new CLogonDialog(graphics, this, shared, static_cast<std::uint8_t>(0), static_cast<std::uint8_t>((static_cast<std::uint32_t>(online))), &frame.login, &frame.password, static_cast<std::uint32_t>(extra));
             SetActualScreen(kStateLogon, dialog);
         } else if (menuState != kStateCampaignGame) {
             SetActualScreen(kStateNotCampaign, 0);
@@ -377,15 +370,7 @@ std::uint32_t menus::CDrawThread::OnGameEnded(std::uint32_t, std::uint32_t,
             if (mission == kNoMission || mission == kMissionSpecialB || mission == kMissionSpecialA) {
                 // 0x496b3e: the main menu.
                 unk144 = kNoMission;
-                auto* const block = static_cast<CMainMenu*>(msvc6::Crt_OperatorNew(kMainMenuBytes));
-                frame.allocation = block;
-                state = 4;
-                CMainMenu* menu = nullptr;
-                if (block != nullptr) {
-                    menu = ::new (block) CMainMenu(graphics, this);
-                }
-                state = 2;
-                SetActualScreen(kStateMainMenu, menu);
+                SetActualScreen(kStateMainMenu, new CMainMenu(graphics, this));
             } else {
                 ContinueCampaign(this, frame, state);
             }

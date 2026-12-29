@@ -96,37 +96,6 @@ constexpr std::uint32_t kStatusDialogLine = 323;
 constexpr std::uint32_t kModalOk = 2;
 constexpr std::uint32_t kModalCancel = 1;
 
-void ThrowOutOfMemory(const char* name, std::uint32_t line) {
-    Win32_ThrowOutOfMemory(name, texts::kLobbyDialogsFile.c_str(), line);
-}
-
-template <typename Dialog, typename... Args>
-Dialog* ConstructDialog(void* memory, Args... args) {
-    Dialog* dialog = nullptr;
-    S3RE_TRY {
-        dialog = ::new (memory) Dialog(args...);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(memory);
-        }
-    } S3RE_END;
-    return dialog;
-}
-
-// operator new (the dialog with its virtual base) and the constructor; the
-// memory is freed again when the constructor throws (the original's unwind
-// states 7 / 8).
-template <typename Dialog, typename... Args>
-Dialog* NewDialog(Args... args) {
-    void* memory = msvc6::GameOperatorNew(sizeof(ui::WithElement<Dialog>));
-    if (memory == nullptr) {
-        return nullptr;
-    }
-    return ConstructDialog<Dialog>(memory, args...);
-}
-static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CCreatePlayerDialog>) == kCreatePlayerDialogBytes);
-static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonStatusDialog>) == kLogonStatusDialogBytes);
-
 // target = edit's text (0x418a10), the temporary freed with `erase`
 // (the name: erase 0x407b10 and _Tidy) or destroyed inline.
 void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
@@ -154,10 +123,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     // stack slot.
     const bool newPlayer = sender == d->log_on_button.Element();
     if (newPlayer) {
-        auto* const dialog = NewDialog<CCreatePlayerDialog>(d->graphics, d->draw_thread);
-        if (dialog == nullptr) {
-            ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
-        }
+        auto* const dialog = new CCreatePlayerDialog(d->graphics, d->draw_thread);
         dialog->SetNameText(&d->name);
         if (d->draw_thread->RunModalDialog(dialog) != kModalOk) {
             return;
@@ -166,15 +132,10 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
-    auto* const dialog = NewDialog<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
+    auto* const dialog = new CLogonStatusDialog(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
                                                        newPlayer ? 1u : 0u, remember);
-    if (dialog == nullptr) {
-        ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
-    }
     const std::uint32_t result = d->draw_thread->RunModalDialog(dialog);
-    if (dialog != nullptr) {
-        delete dialog->Element();
-    }
+    delete dialog->Element();
     if (result == kModalOk) {
         g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);
     } else if (result == kModalCancel) {
@@ -190,11 +151,7 @@ void LogOnBody(CLogonDialog* d, String* serial, const ui::CScreenElement* sender
 // first, then shows the logon status dialog and remembers the login.
 void CLogonDialog::LogOn(ui::CScreenElement* sender) {
     String serial;
-    framework::MakeEmpty(&serial);
-    S3RE_TRY {
-        LogOnBody(this, &serial, sender);
-    } S3RE_FINALLY {
-    } S3RE_END;
+    LogOnBody(this, &serial, sender);
 }
 
 S3RE_METHOD(0x0043a130, CLogonDialog::LogOn);

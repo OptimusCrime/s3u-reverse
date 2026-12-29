@@ -117,7 +117,7 @@ void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) 
 }
 // The bytes of the message that starts at dword `at` of the buffer.
 std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
-    return &thread->messageBytes[at * 4];
+    return reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
 }
 std::uint32_t QueueCount(const BounceThread* thread) {
     return static_cast<std::uint32_t>(thread->to_net_queue->count);
@@ -211,17 +211,11 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
 
 }  // namespace
 
-s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self);
-
-S3RE_FUNCTION(0x0046f4e0, CNetBounceThread_Construct);
+S3RE_METHOD(0x0046f4e0, net::BounceThread::BounceThread);
 S3RE_METHOD(0x0046f6f0, net::BounceThread::Step);
 
 // Purpose: Builds the single-player network thread and opens the event file
 // of the -record / -play options.
-s3re::game::net::BounceThread* CNetBounceThread_Construct(BounceThread* thread) {
-    return ::new (thread) BounceThread;
-}
-
 net::BounceThread::BounceThread() {
     event_file = 0;
     netmon = g_optionNetMon.get();
@@ -235,12 +229,7 @@ net::BounceThread::BounceThread() {
     recording = g_optionRecord.get();
     playing = g_optionPlay.get();
     if (recording != 0 || playing != 0) {
-        net::CEventFile* const block = static_cast<net::CEventFile*>(msvc6::GameOperatorNew(kEventFileBytes));
-        event_file = block != 0 ? ::new (block) net::CEventFile() : 0;
-        if (event_file == 0) {
-            Win32_ThrowOutOfMemory(texts::kLpEventFile.c_str(),
-                                   texts::kNetCppFile.c_str(), kEventFileLine);
-        }
+        event_file = new net::CEventFile();
     }
     if (recording != 0) {
         event_file

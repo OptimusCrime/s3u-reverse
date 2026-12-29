@@ -99,22 +99,6 @@ constexpr std::uint32_t kCommandOtherwise = 1;
 namespace callee {
 }  // namespace callee
 
-void FreeAndPass(void* block) {
-    msvc6::GameOperatorDelete(block);
-}
-
-CDownloadDialog* ConstructDownloadDialog(CDownloadDialog* block, CLogonStatusDialog* self) {
-    CDownloadDialog* dialog = nullptr;
-    S3RE_TRY {
-        dialog = ::new (block) CDownloadDialog(self->graphics, self->draw_thread, self->shared);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            FreeAndPass(block);
-        }
-    } S3RE_END;
-    return dialog;
-}
-
 // result = the edit control's text (a local copy, assigned, destroyed).
 void CopyEditText(ui::CEditControl& edit, String* result) {
     String text;
@@ -134,7 +118,6 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
         graphics
                                           ->TextAddress(logon_status::kClosedTextId, 0xffffffffu);
     String argument;
-    msvc6::detail::Clear(&argument);
     if (text != nullptr) {
         argument = text;
     }
@@ -146,13 +129,7 @@ std::uint32_t CLogonStatusDialog::Close(std::uint32_t command) {
 // Purpose: Shows the download dialog (probably an update offered by the
 // lobby) modally, then ends the status dialog with its outcome.
 void CLogonStatusDialog::RunDownloadDialog() {
-    auto* const block = static_cast<CDownloadDialog*>(
-        msvc6::Crt_OperatorNew(logon_status::kDownloadDialogBytes));
-    CDownloadDialog* const dialog = block != nullptr ? ConstructDownloadDialog(block, this) : nullptr;
-    if (dialog == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpDialog, texts::kLobbyDialogsFile,
-                               logon_status::kOutOfMemoryLine);
-    }
+    auto* const dialog = new CDownloadDialog(graphics, draw_thread, shared);
     const std::uint32_t result =
         draw_thread->RunModalDialog(dialog);
     Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2
@@ -175,7 +152,6 @@ std::uint32_t CCreatePlayerDialog::GetTexts(String* name, String* password) {
 // (probably after the lobby server rejected it).
 void Lobby_ClearSerial(CLogonStatusDialog*) {
     String serial;
-    msvc6::detail::Clear(&serial);
     g_config->SetSerial(&serial);
 }
 

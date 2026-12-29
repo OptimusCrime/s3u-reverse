@@ -32,9 +32,6 @@ namespace {
 template <typename Agent>
 BlackBoardAgent* NewAgent(std::int32_t line) {
     auto* const agent = new Agent;
-    if (agent == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kAgentPtr.c_str(), texts::kCompGlobsSourceFile.c_str(), line);
-    }
     return agent;
 }
 

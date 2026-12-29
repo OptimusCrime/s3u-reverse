@@ -88,9 +88,7 @@ T Read(const std::uint8_t* p, std::uint32_t offset) {
 // through _Tidy + assign(text, n) and the copy constructor (0x4078a0).
 void MakeLocation(String* location) {
     framework::MakeEmpty(location);
-    String fromText;
-    framework::MakeEmpty(&fromText);
-    fromText = texts::kEmpty.c_str();
+    String fromText = texts::kEmpty.c_str();
     *location = fromText;
 }
 
@@ -134,10 +132,8 @@ std::uint32_t Win32_DetachModule(void* module, std::uint32_t flags) {
         String location;
         MakeLocation(&location);
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            Win32_ThrowWin32Error(
-                texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
-        });
+        Win32_ThrowWin32Error(
+            texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
     }
     const std::uint32_t driveBit = DriveBit(root, flags);
     if ((flags & driveBit) == 0) {

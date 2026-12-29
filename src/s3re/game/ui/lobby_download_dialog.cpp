@@ -188,19 +188,8 @@ const char* CStr(const String* s) { return s->ptr != nullptr ? s->ptr : g_string
 // The thread that downloads the patch files (operator new; the block is
 // freed when the constructor throws). Null without memory.
 menus::CFTPThread* NewDownloadThread(MenuSharedData* shared) {
-    void* const block = msvc6::GameOperatorNew(dld::kFtpThreadBytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    menus::CFTPThread* thread = nullptr;
-    framework::UndoOnUnwind(
-        [&] {
-            const String* const server = StringAt(shared->patch_servers.Plain(), 0, Resize::Inline);
-            thread = ::new (block) menus::CFTPThread(server, shared->patch_files.Plain(),
-                                                                            shared->patch_versions.Plain(), 0);
-        },
-        [&] { msvc6::GameOperatorDelete(block); });
-    return thread;
+    const String* const server = StringAt(shared->patch_servers.Plain(), 0, Resize::Inline);
+    return new menus::CFTPThread(server, shared->patch_files.Plain(), shared->patch_versions.Plain(), 0);
 }
 
 // 0x43cc1f..0x43cf77: under the shared data's lock: the log lines and the
@@ -216,10 +205,6 @@ void StartDownloadLocked(CDownloadDialog* dialog) {
                      CStr(StringAt(shared->patch_files.Plain(), static_cast<std::int32_t>(i), Resize::Call40a580)));
     }
     dialog->thread = NewDownloadThread(shared);
-    if (dialog->thread == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpFtp, texts::kLobbyDialogsFile,
-                               dld::kOutOfMemoryLine);
-    }
     dialog->thread->Start(framework::AppThread());
 }
 

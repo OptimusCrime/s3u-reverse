@@ -114,7 +114,6 @@
 #include "msvc6/game_heap.h"
 #include "game/framework/game_new.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -290,18 +289,8 @@ void menus::CDrawThread::OnExit() {
 
 // Purpose: Creates the menus' drawer.
 framework::CGameDrawer* menus::CDrawThread::CreateDrawer() {
-    menus::CDrawer* const block = framework::AllocateObject<menus::CDrawer>(kDrawerBytes);
-    menus::CDrawer* drawer = nullptr;
-    if (block != nullptr) {
-        S3RE_TRY {
-            drawer = ::new (block) menus::CDrawer(direct_draw,
+    menus::CDrawer* const drawer = new menus::CDrawer(direct_draw,
                                       graphics, sound);
-        } S3RE_FINALLY {
-            if (S3RE_UNWINDING) {
-                msvc6::GameOperatorDelete(block);
-            }
-        } S3RE_END;
-    }
     this->drawer = drawer;
     return drawer;
 }
@@ -510,15 +499,8 @@ std::uint32_t menus::CDrawThread::OnGameSetupResult(std::uint32_t,
                                                     std::uint32_t) {
     if (code == kResultNext) {
         // operator new first; IsMultiplayer is asked only for the constructor.
-        void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CGameLaunchDialog>));
-        CGameLaunchDialog* dialog = nullptr;
-        if (block != nullptr) {
-            // sete al: the upper bytes of the flag argument are IsMultiplayer's.
-            const std::uint32_t multiplayer = g_gameSettings.get().IsMultiplayer();
-            const std::uint32_t single = (multiplayer & 0xffffff00u) | ((multiplayer & 0xff) == 0 ? 1u : 0u);
-            dialog = ConstructScreen<CGameLaunchDialog>(block, graphics, this, shared, single);
-        }
-        SetActualScreen(kStateGameLaunch, dialog);
+        const std::uint32_t single = (g_gameSettings->IsMultiplayer() & 0xff) == 0 ? 1 : 0;
+        SetActualScreen(kStateGameLaunch, new CGameLaunchDialog(graphics, this, shared, single));
         return 1;
     }
     if (code != kResultBack) {

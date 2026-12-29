@@ -363,13 +363,6 @@ void net::NetThread::ReportBadPacket(std::uint32_t index) {
 // Purpose: Fills the ping-information message (each player's step and the
 // time since its last packet) for the other players.
 void net::NetThread::FillPingInfo(net::PingInfoMessage* message) {
-    // An unused local Watcom vector of 10 ints: only its allocation is left
-    // (its vtables on the stack are not stored).
-    struct {
-        std::uint32_t vtable;
-        std::uint32_t unk04;
-        void* data;
-    } unused{0, 0, msvc6::GameOperatorNew(kPingVectorBytes)};
     std::memset(message, 0, kPingInfoBytes);
     message->header[0] = kMessagePingInfo;
     message->header[1] = is_host;
@@ -395,11 +388,6 @@ void net::NetThread::FillPingInfo(net::PingInfoMessage* message) {
         }
         put(&message->host, average_ping[player], now - player_times[player]);
     }
-    if (unused.data == nullptr) {
-        return;
-    }
-    watcom::ErrorHook(&unused);
-    msvc6::GameOperatorDelete(unused.data);
 }
 
 S3RE_METHOD(0x0046ac80, net::NetThread::ProcessLogicMessages);

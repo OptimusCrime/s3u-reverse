@@ -332,10 +332,6 @@ void OpenDirectSound(CSoundData* sound, WindowHandle window) {
     }
     const bool setFormat = TryPriorityLevel(sound, window);
     sound->primary = new framework::CPrimaryBuffer();
-    if (sound->primary == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpPrimary, texts::kSoundDataFile,
-                                             kLineNewPrimary);
-    }
     sound->primary->Create();
     if (setFormat) {
         TrySetPrimaryFormat(sound);
@@ -389,13 +385,7 @@ void AppendJoinedFolder(StringVector* folders, const String* basePath, const cha
 
 }  // namespace
 
-S3RE_METHOD(0x005fdb60, sound::CSoundData::Construct);
-
-// Purpose: constructor of the sound data (the DirectSound object, one
-// mapping object per SND file, nothing loaded yet).
-s3re::game::sound::CSoundData* sound::CSoundData::Construct() {
-    return ::new (this) CSoundData();
-}
+S3RE_METHOD(0x005fdb60, sound::CSoundData::CSoundData);
 
 sound::CSoundData::CSoundData()
     : enabled(0),
@@ -407,11 +397,7 @@ sound::CSoundData::CSoundData()
     unk148 = kNoValue;
     for (std::size_t file = 0; file < sound::kFiles; ++file) {
         fileSizes[file] = 0;
-        auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
-        framework::CFileMapping* mapping = nullptr;
-        if (block != nullptr) {
-            mapping = ::new (block) framework::CFileMapping();
-        }
+        framework::CFileMapping* const mapping = new framework::CFileMapping();
         mappings[file] = mapping;
         if (mapping == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLpMapping, texts::kSoundDataFile,
@@ -670,15 +656,7 @@ void sound::CSoundData::Open(WindowHandle window, const String* basePath,
         if (names[index].CompareText(texts::kEmpty) == 0) {
             continue;  // (never: both names are set)
         }
-        auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
-        framework::CFile* fileObject = nullptr;
-        if (block != nullptr) {
-            fileObject = ::new (block) framework::CFile();
-        }
-        if (fileObject == nullptr) {
-            Win32_ThrowOutOfMemory(texts::kLpFile, texts::kSoundDataFile,
-                                                 kLineNewFile);
-        }
+        framework::CFile* const fileObject = new framework::CFile();
         SndFileName(&file, &names[index]);
         String path;
         msvc6::String_ConcatString(&path, &sound->folder, &file);

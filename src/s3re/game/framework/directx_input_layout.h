@@ -55,7 +55,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CDirectInputErrorHandler) == 4);
 // IDirectInput while Create runs and the IDirectInputDevice (DirectInput 3,
 // direct_input.h).
 struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
-    S3RE_GAME_HEAP_OPERATORS
     CDirectInputDevice();                            // 0x5b9d80
     ~CDirectInputDevice() noexcept(false) override;  // 0x5b9e40; slot 0: 0x5b9e00 (the handle part's: 0x5ba2e0)
 

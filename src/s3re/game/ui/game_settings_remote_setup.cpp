@@ -159,7 +159,7 @@ void WithStringLive(String* s, Body body) {
 // The out-of-line destruction of a local string: erase(0, npos), _Tidy(1);
 // _Tidy_free if the erase throws (states 10, 11, 12, 13, 15).
 void FreeByErase(String* s) {
-    framework::UndoOnUnwind([&] { s->Erase(0, Npos()); }, [&] { TidyFreeOnUnwind(s); });
+    s->Erase(0, Npos());
     s->Tidy(1);
 }
 
@@ -183,7 +183,7 @@ void InlineErase(String* s) {
 // The inlined erase, then _Tidy(1); _Tidy_free if the erase throws (states
 // 18, 19).
 void FreeByInlineErase(String* s) {
-    framework::UndoOnUnwind([&] { InlineErase(s); }, [&] { TidyFreeOnUnwind(s); });
+    InlineErase(s);
     s->Tidy(1);
 }
 
@@ -193,22 +193,12 @@ bool OpenSavegame(GameSettings* self) {
     char* guidText = nullptr;
     TextOfUniqueNumber(&self->game_guid, &guidText);
     String folder;  // "Save\Multi\"
-    framework::UndoOnUnwind(  // state 3
-        [&] {
-            String constant;
-            constant.AssignChars(texts::kSaveMultiPath.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
-            framework::UndoOnUnwind(  // state 4
-                [&] {
-                    String copy = constant;
-                    framework::UndoOnUnwind(  // state 5
-                        [&] {
-                            folder = copy;
-                        },
-                        [&] { TidyFreeOnUnwind(&copy); });
-                },
-                [&] { TidyFreeOnUnwind(&constant); });
-        },
-        [&] { TidyFreeOnUnwind(&folder); });
+    {
+        String constant;
+        constant.AssignChars(texts::kSaveMultiPath.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
+        String copy = constant;
+        folder = copy;
+    }
     WithStringLive(&folder, [&] {  // state 6
         String base;
         msvc6::Join(&base, &g_gameFolder.get(), &folder);
@@ -307,9 +297,7 @@ bool IsRandomMapName(GameSettings* self) {
     WithStringLive(&random, [&] {  // state 14
         equal = self->map_name.CompareChars(0, self->map_name.len, text, random.len) == 0;
     });
-    framework::UndoOnUnwind(
-        [&] { random.Erase(0, Npos()); },  // state 15
-        [&] { TidyFreeOnUnwind(&random); });
+    random.Erase(0, Npos());
     // The inlined _Tidy(1): the buffer's reference count byte (before the
     // text) counted down, the buffer freed at 0 or 255.
     return equal;
@@ -357,20 +345,7 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
             DebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
             // Step 2.
-            void* block = msvc6::GameOperatorNew(kMapFileSize);
-            CMapFile* file = nullptr;
-            if (block != nullptr) {
-                framework::UndoOnUnwind(  // state 2
-                    [&] {
-                        file = ::new (block) fileformats::CMapFile(0);
-                    },
-                    [&] { msvc6::GameOperatorDelete(block); });
-            }
-            map_file = file;
-            if (file == nullptr) {
-                Win32_ThrowOutOfMemory(
-                    texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
-            }
+            map_file = new fileformats::CMapFile(0);
 
             // Step 3.
             bool failed = false;
@@ -387,13 +362,9 @@ std::uint8_t GameSettings::RemoteSetup(std::uint32_t playerCount, std::uint32_t 
                 alignas(void*) DirkPlayer setup;
                 DirkPlayer* const constructed =
                     setup.Construct();  // (EAX = the setup)
-                framework::UndoOnUnwind(                                // state 20
-                    [&] {
-                        PlayerVector_InsertAt(
-                            player_setups.get(),
-                            static_cast<std::int32_t>(player_setups->length), constructed);
-                    },
-                    [&] { setup.Destruct(); });
+                PlayerVector_InsertAt(
+                    player_setups.get(),
+                    static_cast<std::int32_t>(player_setups->length), constructed);
                 setup.Destruct();
             }
 

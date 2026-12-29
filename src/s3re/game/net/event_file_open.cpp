@@ -68,10 +68,8 @@ using framework::GameFile;
 void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
     msvc6::String joined;
     msvc6::Join(&joined, &g_gameFolder.get(), path);
-    framework::UndoOnUnwind([&] { file->stream.Open(msvc6::detail::CStr(&joined), GameFile::Mode::kRead, false); },
-                            [&] { joined.Destroy(); });
-    framework::UndoOnUnwind([&] { msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos()); },
-                            [&] { joined.TidyFree(); });
+    file->stream.Open(msvc6::detail::CStr(&joined), GameFile::Mode::kRead, false);
+    msvc6::detail::Erase(&joined, 0, msvc6::detail::Npos());
 }
 
 // 0x49dc56..0x49dca0

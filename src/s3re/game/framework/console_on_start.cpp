@@ -122,7 +122,7 @@ void DestroyOnUnwind(String* s) { s->Destroy(); }
 // EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
 // the string freed with _Tidy_free if the erase throws.
 void EraseAndFreeUnwinding(String* s) {
-    framework::UndoOnUnwind([&] { s->Erase(0u, msvc6::detail::Npos()); }, [&] { TidyFreeOnUnwind(s); });
+    s->Erase(0u, msvc6::detail::Npos());
     s->Tidy(1u);
 }
 
@@ -134,15 +134,9 @@ void AssignUnwinding(String* target, const char* text) {
     String fromText;
     String copy;
     fromText.FromText(text);
-    framework::UndoOnUnwind(
-        [&] {
-            copy.FromSubstr(&fromText, 0, kWhole);
-            framework::UndoOnUnwind(
-                [&] { *target = copy; },
-                [&] { TidyFreeOnUnwind(&copy); });
-            copy.Tidy(1);
-        },
-        [&] { TidyFreeOnUnwind(&fromText); });
+    copy.FromSubstr(&fromText, 0, kWhole);
+    *target = copy;
+    copy.Tidy(1);
 }
 
 // 1.-3. (0x40b40f..0x40b4ac)
@@ -154,21 +148,7 @@ void CreateSynchronization(CConsoleThread* thread) {
     Win32_CMutex_Create(&thread->mutex_c0, nullptr, 1u,
                         msvc6::detail::CStr(&g_appMutexName.get()));
 
-    void* block = msvc6::Crt_OperatorNew(kEventBytes);
-    framework::CEvent* event = nullptr;
-    if (block != nullptr) {
-        // State 0: the block freed if the constructor throws.
-        framework::UndoOnUnwind(
-            [&] {
-                event = static_cast<framework::CEvent*>(block)->Construct();
-            },
-            [&] { msvc6::GameOperatorDelete(block); });
-    }
-    g_mouseTypeChanged = event;
-    if (event == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMouseTypeChanged.c_str(),
-                                           texts::kConsoleInitFile.c_str(), kEventLine);
-    }
+    g_mouseTypeChanged = new framework::CEvent();
     g_mouseTypeChanged.get()->Create(0u, 0u, 0u, 0u);
 }
 
@@ -180,22 +160,13 @@ void SetGameFolder() {
     const std::uint8_t* const text = msvc6::MultibyteText(path);
     const std::uint8_t* const lastBackslash = msvc6::HostCrt_Mbsrchr(text, '\\');
     String program;
-    framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
-                            [&] { TidyFreeOnUnwind(&program); });
+    AssignUnwinding(&program, path);
     // (last - path) + 1, wrapping as the original's pointer arithmetic does.
     const std::uint32_t folderLength = static_cast<std::uint32_t>(lastBackslash - text) + 1;
     String folder;
-    framework::UndoOnUnwind(  // state 4
-        [&] {
-            folder.FromSubstr(&program, 0u, folderLength);
-            framework::UndoOnUnwind(  // state 5
-                [&] {
-                    g_gameFolder.get() = folder;
-                },
-                [&] { DestroyOnUnwind(&folder); });
-            EraseAndFreeUnwinding(&folder);  // state 6
-        },
-        [&] { DestroyOnUnwind(&program); });
+    folder.FromSubstr(&program, 0u, folderLength);
+    g_gameFolder.get() = folder;
+    EraseAndFreeUnwinding(&folder);  // state 6
     EraseAndFreeUnwinding(&program);  // state 7
 }
 
@@ -205,14 +176,9 @@ void ParseCommandLines(CConsoleThread* thread) {
     const char* commandLine = thread->commandLine;
     String line;
     if (commandLine != nullptr) {
-        framework::UndoOnUnwind([&] { AssignUnwinding(&line, commandLine); },  // state 8
-                                [&] { TidyFreeOnUnwind(&line); });
+        AssignUnwinding(&line, commandLine);
     }
-    framework::UndoOnUnwind(
-        [&] {
-            g_config.get().ParseCommandLine(&line);
-        },  // state 11
-        [&] { DestroyOnUnwind(&line); });
+    g_config.get().ParseCommandLine(&line);
     EraseAndFreeUnwinding(&line);  // state 12
 }
 
@@ -224,33 +190,18 @@ void BuildTestRunText() {
     const auto* text = msvc6::HostCrt_Asctime(calendar);
     String date;
     if (text != nullptr) {
-        framework::UndoOnUnwind([&] { AssignUnwinding(&date, text); },  // state 13
-                                [&] { TidyFreeOnUnwind(&date); });
+        AssignUnwinding(&date, text);
     }
     String day;
     String prefix;
     String message;
-    framework::UndoOnUnwind(  // state 16
-        [&] {
-            day.FromSubstr(&date, 0u, kDateCharacters);
-            framework::UndoOnUnwind(  // state 17
-                [&] {
-                    MakeEmpty(&prefix);
-                    framework::UndoOnUnwind(  // state 18
-                        [&] { AssignUnwinding(&prefix, texts::kTestRunOn.c_str()); },
-                        [&] { TidyFreeOnUnwind(&prefix); });
-                    framework::UndoOnUnwind(  // state 21
-                        [&] {
-                            msvc6::Join(&message, &prefix, &day);
-                            EraseAndFreeUnwinding(&message);  // state 22
-                        },
-                        [&] { DestroyOnUnwind(&prefix); });
-                    EraseAndFreeUnwinding(&prefix);  // state 23
-                },
-                [&] { DestroyOnUnwind(&day); });
-            EraseAndFreeUnwinding(&day);  // state 24
-        },
-        [&] { DestroyOnUnwind(&date); });
+    day.FromSubstr(&date, 0u, kDateCharacters);
+    MakeEmpty(&prefix);
+    AssignUnwinding(&prefix, texts::kTestRunOn.c_str());
+    msvc6::Join(&message, &prefix, &day);
+    EraseAndFreeUnwinding(&message);  // state 22
+    EraseAndFreeUnwinding(&prefix);  // state 23
+    EraseAndFreeUnwinding(&day);  // state 24
 }
 
 // 8. (0x40b92f..0x40b9b5)

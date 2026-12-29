@@ -229,9 +229,9 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr) {
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-    watcom::RunningSessionVector_BareResize(shared->sessions->Plain(), 0);
-    shared->sessions->length = 0;
-    watcom::WCPtrSortedVector<framework::CPlayer>* const players = thread->shared->players.get();
+    watcom::RunningSessionVector_BareResize(shared->sessions.Plain(), 0);
+    shared->sessions.length = 0;
+    watcom::WCPtrSortedVector<framework::CPlayer>* const players = &thread->shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
         framework::CPlayer* const entry = players->At(i);
         delete entry;

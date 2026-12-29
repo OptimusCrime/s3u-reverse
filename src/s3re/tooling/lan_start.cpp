@@ -216,7 +216,7 @@ std::string EnvironmentText(const char* name) {
 
 // Index of the DirectPlay TCP/IP provider in the shared data's list, or -1.
 int FindTcpIpProvider(game::MenuSharedData* shared) {
-    const watcom::VectorBase& providers = *shared->shortcuts->Plain();
+    const watcom::VectorBase& providers = *shared->shortcuts.Plain();
     auto* const shortcuts = static_cast<game::framework::CConnectionShortcut*>(providers.data);
     for (std::uint32_t i = 0; i < providers.length; ++i) {
         if (std::memcmp(shortcuts[i].GetServiceProvider(), game::g_dpspGuidTcpip.get(), 16) == 0) {
@@ -669,7 +669,7 @@ bool Busy(const game::MenuSharedData* shared) {
 }
 
 std::uint32_t SessionCount(const game::MenuSharedData* shared) {
-    return shared->sessions->Plain()->length;
+    return shared->sessions.Plain()->length;
 }
 
 void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
@@ -699,7 +699,7 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
 void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
     game::MenuSharedData* const shared = dialog->shared;
     s.shared = shared;
-    const std::uint32_t providers = shared->shortcuts->Plain()->length;
+    const std::uint32_t providers = shared->shortcuts.Plain()->length;
     const std::uint32_t sessions = SessionCount(shared);
     const bool busy = Busy(shared);
     switch (s.step) {

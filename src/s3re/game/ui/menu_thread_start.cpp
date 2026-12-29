@@ -64,7 +64,6 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -135,25 +134,6 @@ enum MenuState : std::uint32_t {
     kStateLoadGame = 18,
     kStateStartupMap = 0x14,  // Update 0x493880 starts the `-map` map
 };
-
-// operator new + a constructor; the block is freed when the constructor
-// throws (the original's unwind action), 0 when operator new fails.
-template <typename T, typename Construct>
-T* NewObject(std::uint32_t size, Construct construct) {
-    T* const block = framework::AllocateObject<T>(size);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    T* object = nullptr;
-    S3RE_TRY {
-        object = construct(block);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
 
 void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
     if (!there) {
@@ -230,10 +210,10 @@ void AddWaitables(CDrawThread* thread) {
 void menus::CDrawThread::OnStart() {
     msvc6::Crt_srand(msvc6::HostCrt_Time(nullptr));
     this->graphics =
-        NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
+        new gfx::CGraphicsData();
     VerifyThere(this->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
     this->sound =
-        NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
+        new sound::CSoundData();
     VerifyThere(this->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
     DirectX_CGameDrawThread_OnStart(this);
     gfx::CGraphicsData* const graphics = this->graphics;

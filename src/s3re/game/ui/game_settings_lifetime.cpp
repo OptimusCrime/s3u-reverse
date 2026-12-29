@@ -85,9 +85,7 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 // target = std::string(text) through a temporary (the compiler's inlined
 // constructor: _Tidy(false), assign(text, n)), then assign(temp, 0, npos).
 void AssignText(msvc6::String* target, const char* text) {
-    msvc6::String temp;
-    framework::MakeEmpty(&temp);
-    temp = text;
+    msvc6::String temp = text;
     *target = temp;
 }
 

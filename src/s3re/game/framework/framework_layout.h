@@ -149,7 +149,6 @@ struct CRegistryKey {
     CRegistryKey(const CRegistryKey& other);       // 0x616460: its own handle to the same key
     virtual ~CRegistryKey() noexcept(false);       // slot 0 (0x616440); 0x616490: closes the key
     CRegistryKey& operator=(const CRegistryKey&) = delete;  // (Assign, 0x618260)
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
     RegistryKeyHandle key;              // +0x04 the HKEY (null: none open)
@@ -196,7 +195,6 @@ struct CRegistryValueInfo {
     CRegistryValueInfo(const CRegistryValueInfo&) = delete;
     CRegistryValueInfo& operator=(const CRegistryValueInfo&) = delete;
     virtual ~CRegistryValueInfo() noexcept(false);  // slot 0 (0x616300); 0x616320
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
     msvc6::String name;    // +0x04
@@ -487,7 +485,6 @@ struct CDirectSound {
     virtual std::uint32_t RestoreIfActive();       // slot 1 (0x5c1dc0)
     virtual void ReleaseBuffers();                 // slot 2 (0x59f200: empty)
     virtual std::uint32_t Restore();               // slot 3 (0x59f200: empty)
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
     DirectSound* sound;    // +0x04 (null until Connect)
@@ -515,7 +512,6 @@ struct CDirectSoundBuffer {
     virtual std::uint32_t Release();                                  // slot 1 (0x5c2030)
     virtual std::uint32_t DSRestore();                                // slot 2 (0x5c2100)
     virtual std::uint32_t RestoreAll();                               // slot 3 (0x5c20f0)
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)               // +0x00
     DirectSoundBuffer* buffer;  // +0x04 (null until created)
@@ -592,7 +588,6 @@ struct CDirectPlay {
     CDirectPlay(const CDirectPlay&) = delete;
     CDirectPlay& operator=(const CDirectPlay&) = delete;
     virtual ~CDirectPlay() noexcept(false);  // slot 0 (0x5c0720); 0x5c0740
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
     DirectPlay4* play;     // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
@@ -642,7 +637,6 @@ struct CPlayer {
     virtual ~CPlayer() noexcept(false);               // slot 0 (0x5c0b90); 0x5c0d20
     virtual std::uint32_t Clear();                    // slot 1: 0x5c0ef0
     virtual std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags);  // slot 2: 0x5c0f30
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)             // +0x00
     CDirectPlay* directPlay;  // +0x04 the session's DirectPlay object
@@ -707,7 +701,6 @@ struct CMemoryBlock {
     CMemoryBlock(const CMemoryBlock& other);          // 0x600e40
     CMemoryBlock& operator=(const CMemoryBlock& other) { return *Assign(&other); }  // Assign 0x600e80
     virtual ~CMemoryBlock() noexcept(false);          // slot 0 (0x600e20); 0x600e70
-    S3RE_GAME_HEAP_OPERATORS
     // (the vptr)            // +0x00
     std::uint8_t* data;      // +0x04 (operator new)
     std::uint32_t reserved;  // +0x08 the size last reserved (not rounded)
@@ -742,7 +735,6 @@ struct CLMGeneric {
     CLMGeneric(const CLMGeneric& other);              // 0x6045a0
     CLMGeneric& operator=(const CLMGeneric&) = delete;  // (inlined: the block's Assign)
     virtual ~CLMGeneric() noexcept(false);            // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
-    S3RE_GAME_HEAP_OPERATORS
     // (the vptr)                             // +0x00
     CMemoryBlock block;  // +0x04
 
@@ -782,7 +774,6 @@ struct CLMMessageBlock {
     CLMMessageBlock(const CLMMessageBlock& other);     // 0x601470
     CLMMessageBlock& operator=(const CLMMessageBlock& other) { return *Assign(&other); }
     virtual ~CLMMessageBlock() noexcept(false);        // slot 0 (0x6013e0); 0x6014b0
-    S3RE_GAME_HEAP_OPERATORS
     // (the vptr)              // +0x00
     CMemoryBlock block;  // +0x04
     lobby::SocketAddress* key; // +0x14 the address it goes to or came from (CUDPSession::SendTo's `to`)

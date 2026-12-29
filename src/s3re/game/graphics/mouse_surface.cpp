@@ -17,6 +17,7 @@
 //   +0x8c zeroed with dwSize 0x38 (and its +0xb4 / +0xb8 zeroed once more).
 //   EAX = ~CLock's.
 
+#include "game/framework/critical_section.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/framework/surface_access.h"
 #include "game/call.h"
@@ -64,30 +65,22 @@ S3RE_METHOD(0x00469310, gfx::CMouseSurface::Clear);
 // Purpose: blanks the cursor surface (all pixels 0) before a new cursor
 // image is drawn into it.
 void gfx::CMouseSurface::Clear() {
-    framework::CLock lock{};  // the scoped Win32::CLock
-    lock.Lock(&this->lock);
-    S3RE_TRY {
-        SurfaceDesc desc{};
-        desc.size = sizeof(SurfaceDesc);
-        ddraw::GetSurfaceDescChecked(this, &desc);
-        Lock(nullptr, &desc, 0);
-        auto* row = static_cast<std::uint16_t*>(desc.surface);
-        for (std::uint32_t y = 0; y < desc.height; ++y) {
-            for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
-                row[x] = 0;
-            }
-            row += static_cast<std::uint32_t>(desc.pitch) >> 1;
+    const GameLock locked(&this->lock);
+    SurfaceDesc desc{};
+    desc.size = sizeof(SurfaceDesc);
+    ddraw::GetSurfaceDescChecked(this, &desc);
+    Lock(nullptr, &desc, 0);
+    auto* row = static_cast<std::uint16_t*>(desc.surface);
+    for (std::uint32_t y = 0; y < desc.height; ++y) {
+        for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
+            row[x] = 0;
         }
-        ddraw::UnlockChecked(this, desc.surface);
-        // (The original zeroes src_key, +0xb4, a second time after setting the size.)
-        std::memset(&overlay_fx, 0, sizeof(overlay_fx));
-        overlay_fx.size = sizeof(overlay_fx);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+        row += static_cast<std::uint32_t>(desc.pitch) >> 1;
+    }
+    ddraw::UnlockChecked(this, desc.surface);
+    // (The original zeroes src_key, +0xb4, a second time after setting the size.)
+    std::memset(&overlay_fx, 0, sizeof(overlay_fx));
+    overlay_fx.size = sizeof(overlay_fx);
 }
 
 // ---------------------------------------------------------------------------

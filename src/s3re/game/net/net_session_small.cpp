@@ -275,10 +275,8 @@ framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const 
 framework::CPlayer* CNetSession_CreateRemotePlayer(net::NetSession* self, std::uint32_t id,
                                                    const framework::DirectPlayName* data) {
     DebugLog(texts::kNetCreateRemotePlayer, id);
-    void* const block = msvc6::GameOperatorNew(kRemotePlayerBytes);
     framework::CPlayer* const player =
-        block != nullptr ? ::new (block) framework::CGameRemotePlayer(id, data)
-                         : nullptr;
+        new framework::CGameRemotePlayer(id, data);
     if (player == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpPlayer, texts::kNetCppFile,
                                kLineRemotePlayer);

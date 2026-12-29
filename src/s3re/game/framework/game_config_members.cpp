@@ -123,7 +123,7 @@ GameConfig* GameConfig::Construct() {
     cd_copies[2] = 0xfffffffeu;
     cd_copies[3] = 0x1c;
     framework::MakeEmpty(&font_name);
-    framework::AssignThroughConstructors(&font_name, texts::kMsSansSerif.c_str());
+    font_name = texts::kMsSansSerif.c_str();
     font_size = 15;
     banner_ids[0] = 0;
     banner_ids[1] = 0;

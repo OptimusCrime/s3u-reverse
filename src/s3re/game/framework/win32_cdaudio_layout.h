@@ -15,7 +15,6 @@ struct CCDAudio {
     CCDAudio(const CCDAudio&) = delete;
     CCDAudio& operator=(const CCDAudio&) = delete;
     virtual ~CCDAudio() noexcept(false);  // slot 0 (0x6154e0); 0x615500
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)            // +0x00
     void* instance;          // +0x04 HINSTANCE (Init)

@@ -40,7 +40,6 @@ struct CLobbyManager {
     CLobbyManager(const CLobbyManager&) = delete;
     CLobbyManager& operator=(const CLobbyManager&) = delete;
     virtual ~CLobbyManager() noexcept(false);  // 0x450c10
-    S3RE_GAME_HEAP_OPERATORS
 
     lobby::LobbyClient* client;
     std::uint32_t suspended = 0;  // nonzero: no state changes

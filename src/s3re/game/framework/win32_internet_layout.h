@@ -22,7 +22,6 @@ struct CInternetHandle : CWininetLoader {
     CInternetHandle& operator=(const CInternetHandle&) = delete;  // (Assign)
     virtual ~CInternetHandle() noexcept(false);             // slot 0 (0x618540); 0x618560
     virtual std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length);  // slot 1 (0x618a20)
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)              // +0x00
     void* handle;              // +0x04 HINTERNET (the empty CWininetLoader base shares the address)

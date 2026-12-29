@@ -182,8 +182,7 @@ void ThrowOutOfMemory(const char* what, std::uint32_t line) {
 // framework::EraseAndFree with the erase's EH state (states 6, 7, 9): the
 // string freed with _Tidy_free (0x401d20) if the erase throws.
 void EraseAndFreeUnwinding(String* s) {
-    framework::UndoOnUnwind([&] { msvc6::detail::Erase(s, 0, msvc6::detail::Npos()); },
-                            [&] { s->TidyFree(); });
+    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
     s->Tidy(1);
 }
 
@@ -192,16 +191,6 @@ void EraseAndFreeUnwinding(String* s) {
 template <typename Body>
 void WithStringLive(String* s, Body body) {
     framework::UndoOnUnwind(body, [&] { s->Destroy(); });
-}
-
-// `construct(block)` on a new'd block (not null), the block freed with
-// operator delete while an exception from the constructor unwinds (states
-// 1, 2, 10).
-template <typename Construct>
-auto ConstructOrFree(void* block, Construct construct) {
-    decltype(construct()) result = nullptr;
-    framework::UndoOnUnwind([&] { result = construct(); }, [&] { msvc6::GameOperatorDelete(block); });
-    return result;
 }
 
 Player& PlayerOf(CGameData* world, std::uint32_t i) {
@@ -240,20 +229,9 @@ void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
 // "first computer" = the world's flag15394b0 not set yet); null: out of
 // memory at `line`. The flag is set afterwards.
 ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::uint32_t line) {
-    void* block = msvc6::GameOperatorNew(kComputerPlayerBytes);
-    ai::ComputerPlayer* computer = nullptr;
-    if (block != nullptr) {
-        CGameData* world = self->world;
-        const std::uint32_t first = world->flag15394b0 == 0 ? 1 : 0;
-        computer = ConstructOrFree(block, [&] {
-            return ::new (block) ai::ComputerPlayer(world, self->toNet, i,
-                                                                      static_cast<std::uint32_t>(first));
-        });
-    }
+    CGameData* const world = self->world;
+    auto* const computer = new ai::ComputerPlayer(world, self->toNet, i, world->flag15394b0 == 0 ? 1 : 0);
     self->computer_players[i] = computer;
-    if (computer == nullptr) {
-        ThrowOutOfMemory(texts::kLpComputer.c_str(), line);
-    }
     return computer;
 }
 
@@ -297,15 +275,7 @@ void ResetGameState(CLogicThread* self) {
 
 // 2. 0x53cb31..0x53cb7f.
 void CreateWorld(CLogicThread* self) {
-    void* block = msvc6::GameOperatorNew(kGameDataBytes);
-    CGameData* world = nullptr;
-    if (block != nullptr) {
-        world = ConstructOrFree(block, [&] { return ::new (block) CGameData(); });
-    }
-    self->world = world;
-    if (world == nullptr) {
-        ThrowOutOfMemory(texts::kLpGameData.c_str(), kGameDataCheckLine);
-    }
+    self->world = new CGameData();
 }
 
 // 3a. 0x53cba1..0x53cdf4: a savegame.
@@ -566,36 +536,34 @@ S3RE_METHOD(0x0053c9e0, CLogicThread::OnStart);
 void CLogicThread::OnStart() {
     DirkPlayer setup;
     setup.Construct();
-    framework::UndoOnUnwind(  // state 0
-        [&] {
-            ResetGameState(this);
-            std::uint32_t slotToPlayer[kStartSlots];
-            for (std::uint32_t& player : slotToPlayer) {
-                player = kNoSlot;
-            }
-            CreateWorld(this);
-            fileformats::CMapFile* mapFile = Settings()->GetMapFile();
-            if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
-                StartFromSavegame(this, &setup);
-            } else {
-                StartFromMap(this, &setup, mapFile, slotToPlayer);
-            }
-            LogGameSetup(this);
-            StartTimers(this);
-            CheckCd(this);
-            if (static_cast<std::uint8_t>(g_config.get().Byte5F()) != 0) {
-                StartMusic(kAllPlaylists);
-            } else {
-                CGameData* world = this->world;
-                StartMusic(Value(world->players[world->local_player].race));
-            }
-            if (g_worldUpdateDisabled != 0) {
-                RevealWholeMap(this);
-            }
-            SendGameStatusToLobby(1);
-            DebugLog(texts::kLogicInitDone);
-        },
-        [&] { setup.Destruct(); });
+    {
+        ResetGameState(this);
+        std::uint32_t slotToPlayer[kStartSlots];
+        for (std::uint32_t& player : slotToPlayer) {
+            player = kNoSlot;
+        }
+        CreateWorld(this);
+        fileformats::CMapFile* mapFile = Settings()->GetMapFile();
+        if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
+            StartFromSavegame(this, &setup);
+        } else {
+            StartFromMap(this, &setup, mapFile, slotToPlayer);
+        }
+        LogGameSetup(this);
+        StartTimers(this);
+        CheckCd(this);
+        if (static_cast<std::uint8_t>(g_config.get().Byte5F()) != 0) {
+            StartMusic(kAllPlaylists);
+        } else {
+            CGameData* world = this->world;
+            StartMusic(Value(world->players[world->local_player].race));
+        }
+        if (g_worldUpdateDisabled != 0) {
+            RevealWholeMap(this);
+        }
+        SendGameStatusToLobby(1);
+        DebugLog(texts::kLogicInitDone);
+    }
     setup.Destruct();
 }
 

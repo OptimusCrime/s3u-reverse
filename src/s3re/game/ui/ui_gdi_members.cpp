@@ -276,14 +276,7 @@ void ui::CControl::ShowTooltip() {
     }
     const PixelRect box{x, y, x + width, y + size.height};
 
-    void* block = msvc6::Crt_OperatorNew(kStaticTextBytes);
-    tooltip = block != nullptr
-                        ? ::new (block) ui::CStaticText(&box, &tooltip_text, kTooltipTextFont)
-                        : nullptr;
-    if (tooltip == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kTooltipExpression, texts::kDialogFile,
-                               kTooltipLine);
-    }
+    tooltip = new ui::CStaticText(&box, &tooltip_text, kTooltipTextFont);
     tooltip->SetFontType(kTooltipStyle);
     auto* const root = Element()->GetScreen();
     root->AddChild(tooltip);

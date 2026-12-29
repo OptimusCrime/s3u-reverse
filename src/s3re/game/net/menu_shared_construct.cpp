@@ -1,136 +1,45 @@
-// CMenuSharedData::CMenuSharedData (0x00466dd0; Dirk\MenuShared.cpp;
-// b3-part4). thiscall (lobbyClient, lobbyManager) ret 8, EAX = this
-// (layout: game/net/menu_shared_layout.h). CConsoleThread::EnterMenus
-// 0x405450 calls it on its new(0x2dc).
-//
-// - +0x0..+0xc = 0, the request being processed +0x10 = -1, busy +0x14 = 0;
-// - the vectors: +0x18 (WCBareVectorBase 0x4683b0(10), length 0, step 5,
-//   vtable 0x6574d0), +0x34 (0x462cf0(10, 5), vtable 0x657384), +0x50
-//   (0x468330(10, 5), vtable 0x6573bc);
-// - +0x6c = 0, +0x70 = 0 (byte), +0x74 = 0, status text +0x78 = 0x90010;
-// - the connection shortcut +0x7c (CConnectionShortcut 0x5ba300);
-// - the strings +0xbc, then the session description +0xcc (0x5bb040), then
-//   the strings +0x12c, +0x13c, +0x14c: each gets as allocator byte the low
-//   byte of the lobbyClient argument (the stack slot the compiler reuses for
-//   the empty allocator) and _Tidy(false) 0x402170;
-// - online / unlinked (+0x15c / +0x15d) = 0, +0x164 = lobbyManager, +0x160
-//   = lobbyClient; the lobby group +0x168 (LobbyClient::CGroup 0x5da750);
-// - the vectors +0x284 and +0x2a0 (0x428c10(10), length 0, step 5, vtables
-//   0x656d04 / 0x655440) and +0x2bc (0x44ce10(10, 5), vtable 0x656d44);
-// - the two events: new(0x14) and Win32::CEvent 0x60c510 (null when new
-//   fails) into +0x0 / +0x4; null: Win32::ThrowOutOfMemory 0x610960
-//   ("lpNetToEvent" line 27 / "lpNetFromEvent" line 31, MenuShared.cpp);
-//   then CEvent::Create 0x60c530(0, 0, 0, 0);
-// - with a lobby client whose IsConnected 0x5dd3a0 (AL) is set: the lobby
-//   manager +0x164 gets CLobbyManager::Start 0x450e60(&player name +0x13c,
-//   GameConfig::Dword28 0x4120a0 (g_config, no argument), 0) (ret 0xc; the
-//   original pushes the 0 before calling Dword28), online = 1, and the
-//   lobby group is reset 0x5dadf0.
-// The EH states only unwind on an exception (out of memory); ours has no
-// unwinding (known difference, as the other constructors).
+// CMenuSharedData's constructor and destructor (Dirk\MenuShared.cpp).
 
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
-#include "game/framework/netsession_layout.h"
-#include "game/net/lobby_client_layout.h"
-#include "game/ui/lobby_manager_layout.h"
-#include "msvc6/string.h"
-#include "game/call.h"
 #include "game/globals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/net/menu_shared_layout.h"
-#include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "registration.h"
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-// Our replacements called here.
-// The functions called here.
-namespace s3re::game {
-void Win32_ThrowOutOfMemory(const char* text, const char* file,
-                            std::int32_t line);  // game/framework/win32_errors.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
-namespace {
+S3RE_METHOD(0x00466dd0, MenuSharedData::MenuSharedData);
+S3RE_METHOD(0x00467070, MenuSharedData::~MenuSharedData);
 
-
-constexpr std::uint32_t kStatusTextNone = 0x90010;  // raw-ok: a text id, not an offset
-constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::int32_t kLineNetToEvent = 27;
-constexpr std::int32_t kLineNetFromEvent = 31;
-constexpr std::int32_t kNoRequestProcessed = -1;
-
-void ConstructString(msvc6::String* s) {
-    s->Tidy(0u);
-}
-
-// new(0x14) and the constructor; null when new fails.
-framework::CEvent* NewEvent() {
-    auto* const block = static_cast<framework::CEvent*>(msvc6::Crt_OperatorNew(kEventBytes));
-    return block != nullptr ? block->Construct() : nullptr;
-}
-
-void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t line) {
-    if (event == 0) {
-        Win32_ThrowOutOfMemory(name, texts::kMenuSharedSourceFile.c_str(), line);
-    }
-    event->Create(0u, 0u, 0u, 0u);
-}
-
-}  // namespace
-
-S3RE_METHOD(0x00466dd0, MenuSharedData::Construct);
-
-// Purpose: builds the data the menus share with the menu net thread: empty
-// lists and strings, the two thread events, and (when the game was started
-// from the lobby) the logon to the lobby game.
-MenuSharedData* MenuSharedData::Construct(s3re::game::lobby::LobbyClient* lobbyClient,
-                                          s3re::game::CLobbyManager* lobbyManager) {
-    net_to_event = nullptr;
-    net_from_event = nullptr;
-    net_state = 0;
-    requested_state = 0;
-    processing_request = kNoRequestProcessed;
-    busy = 0;
-    ::new (shortcuts.get()) watcom::WCValOrderedVector<framework::CConnectionShortcut>();
-    ::new (sessions.get()) watcom::WCValSortedVector<framework::CRunningSession>();
-    ::new (players.get()) watcom::WCPtrSortedVector<framework::CPlayer>();
-    last_error = 0;
-    error_flag = 0;
-    unk074 = 0;
-    status_text = kStatusTextNone;
-    ::new (&shortcut) framework::CConnectionShortcut();
-
-    ConstructString(&text_bc);
-    session.ConstructEmpty();
-    ConstructString(&game_name);
-    ConstructString(&player_name);
-    ConstructString(&password);
-    online = 0;
-    unlinked = 0;
-    lobby_manager = lobbyManager;
-    lobby_client = lobbyClient;
-    ::new (&lobby_group) lobby::Group();
-    ::new (&patch_servers) decltype(patch_servers)();
-    ::new (&patch_files) decltype(patch_files)();
-    ::new (&patch_versions) decltype(patch_versions)();
-
-    net_to_event = NewEvent();
-    CheckAndCreate(net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
-    net_from_event = NewEvent();
-    CheckAndCreate(net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
-
-    if (lobby_client != nullptr &&
-        static_cast<std::uint8_t>(lobby_client->IsLoggedIn()) != 0) {
-        const std::uint32_t value = g_config.get().Dword28();
-        lobby_manager->Start(&player_name, value, false);
+// Purpose: builds the state the menu dialogs share with the menus' network
+// thread; when the player is logged in to the lobby already (after a lobby
+// game), the lobby is shown again.
+MenuSharedData::MenuSharedData(lobby::LobbyClient* lobbyClient, CLobbyManager* lobbyManager)
+    : lobby_client(lobbyClient), lobby_manager(lobbyManager) {
+    net_to_event = new framework::CEvent();
+    net_to_event->Create(0, 0, 0, 0);
+    net_from_event = new framework::CEvent();
+    net_from_event->Create(0, 0, 0, 0);
+    if (lobby_client != nullptr && (lobby_client->IsLoggedIn() & 0xff) != 0) {
+        lobby_manager->Start(&player_name, g_config->Dword28(), false);
         online = 1;
         lobby_group.Clear();
     }
-    return this;
+}
+
+// Purpose: logs off from the lobby (unless the game was left another way)
+// and frees the shared state when the menus are left.
+MenuSharedData::~MenuSharedData() noexcept(false) {
+    const GameLock locked(GetLock());
+    if (online != 0 && unlinked == 0) {
+        DisconnectFromLobby();
+    }
+    delete net_to_event;
+    delete net_from_event;
 }
 
 }  // namespace s3re::game

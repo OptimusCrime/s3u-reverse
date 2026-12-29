@@ -58,6 +58,7 @@
 // locals; ours doesn't (their buffers stay allocated): only on the way to a
 // fatal error.
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/framework/exception_strings.h"
@@ -78,7 +79,6 @@
 #include "system/program.h"
 #include "system/threads.h"
 #include "game/framework/running_session.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -190,30 +190,22 @@ void ReceiveSetupMessages(menus::CNetThread& thread) {
 
 // 0x45f61e..0x45f703: the shared state copied under the lock.
 Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
-    framework::CLock lock{};
-    lock.Lock(thread.shared->GetLock());
+    const GameLock locked(thread.shared->GetLock());
     Snapshot s{};
-    S3RE_TRY {
-        MenuSharedData& shared = (*thread.shared);
-        s.state = shared.net_state;
-        s.requested = shared.requested_state;
-        l.shortcut->Assign(&shared.shortcut);
-        l.session.desc = shared.session.desc;
-        l.session.name = shared.session.name;
-        s.error_flag = shared.error_flag;
-        s.online = shared.online;
-        l.game_name = shared.game_name;
-        l.player_name = shared.player_name;
-        l.password = shared.password;
-        if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
-            shared.status_text = kStatusConnected;
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 5
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    MenuSharedData& shared = (*thread.shared);
+    s.state = shared.net_state;
+    s.requested = shared.requested_state;
+    l.shortcut->Assign(&shared.shortcut);
+    l.session.desc = shared.session.desc;
+    l.session.name = shared.session.name;
+    s.error_flag = shared.error_flag;
+    s.online = shared.online;
+    l.game_name = shared.game_name;
+    l.player_name = shared.player_name;
+    l.password = shared.password;
+    if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
+        shared.status_text = kStatusConnected;
+    }
     return s;
 }
 
@@ -313,9 +305,7 @@ void PulseMenus(menus::CNetThread& thread) {
     String location;
     if (PulseSignal(event->handle) == 0) {
         MakeEmpty(&location);
-        String text;
-        MakeEmpty(&text);
-        text = texts::kEmpty.c_str();
+        String text = texts::kEmpty.c_str();
         location = text;
         built = true;
         const std::uint32_t error = LastSystemError();
@@ -328,21 +318,15 @@ void PulseMenus(menus::CNetThread& thread) {
 
 // 0x45fbfb..0x45fc7c: the lobby, the session's keep-alive and typed keys.
 void UpdateSession(menus::CNetThread& thread) {
-    framework::CLock lock{};
-    lock.Lock(thread.shared->GetLock());
-    S3RE_TRY {
+    {
+        const GameLock locked(thread.shared->GetLock());
         const MenuSharedData& shared = (*thread.shared);
         if (shared.online != 0 &&
             static_cast<std::uint8_t>(shared.lobby_client->IsLoggedIn()) !=
                 0) {
             thread.shared->lobby_manager->Update();
         }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 17
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    }
     thread.PollSession();
     thread.SendTypedKeys();
     if (thread.shared->net_state == static_cast<std::int32_t>(MenuNetState::kCreate)) {

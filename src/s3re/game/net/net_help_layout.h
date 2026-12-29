@@ -13,7 +13,6 @@ namespace s3re::game::net {
 // C++ virtual class (docs/virtual_classes_plan.md): its vtable 0x658570
 // has one slot, the deleting destructor 0x49d790 (re/classes.json).
 struct CRequestType {
-    S3RE_GAME_HEAP_OPERATORS
     CRequestType(std::uint8_t* packet, std::uint32_t value);  // 0x49d760
     CRequestType(std::uint32_t a, std::uint32_t b);           // 0x49d7b0, a key without a packet
     virtual ~CRequestType() noexcept(false);                  // 0x49d7d0; slot 0: 0x49d790
@@ -79,7 +78,7 @@ struct CAnnounceType {
     std::uint32_t sent_time;         // +0x2c
 
     std::uint32_t Acknowledge(std::uint32_t player);
-    CAnnounceType* Construct(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
+    CAnnounceType(std::uint8_t* data, std::uint32_t time, const std::uint8_t* present);
     void CountResend(std::uint32_t player);
     std::uint32_t Equal(CAnnounceType* other);
     void FreeData();

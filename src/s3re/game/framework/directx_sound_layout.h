@@ -30,7 +30,6 @@ struct CSoundFile {
     virtual void Close() = 0;                                                          // slot 2
     virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;              // slot 3
     virtual void* Read(std::uint32_t count, void* dest) = 0;                           // slot 4
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
     msvc6::String name;    // +0x04
@@ -83,7 +82,6 @@ struct CSoundEffect {
     CSoundEffect& operator=(const CSoundEffect&) = delete;
     ~CSoundEffect() noexcept(false);               // 0x5c2b00 (not virtual)
     virtual void Unload();                         // slot 0 (0x5c2ce0)
-    S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)                 // +0x00
     EffectBufferDict duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)

@@ -67,8 +67,7 @@ void TidyFreeOnUnwind(String* s) {
 // Erase and free, the string freed with _Tidy_free if the erase throws
 // (states 8, 9, 10).
 void EraseAndFree(String* s) {
-    framework::UndoOnUnwind([&] { s->Erase(0, msvc6::detail::Npos()); },
-                            [&] { TidyFreeOnUnwind(s); });
+    s->Erase(0, msvc6::detail::Npos());
     s->Tidy(1);
 }
 
@@ -84,57 +83,37 @@ void SetAddressText(SocketAddress* a, String* text) {
         return;
     }
     String dottedText = dotted;  // (still state 1)
-    framework::UndoOnUnwind(  // state 2
-        [&] { *text = dottedText; },
-        [&] { TidyFreeOnUnwind(&dottedText); });
+    *text = dottedText;
 }
 
 // ":" and the port appended to the text (inside state 1).
 void AppendPort(SocketAddress* a, String* text) {
     String colon;
-    framework::UndoOnUnwind(  // state 3
-        [&] {
-            String literal(texts::kColon.c_str());
-            framework::UndoOnUnwind(  // state 4
-                [&] {
-                    String copy = literal;
-                    framework::UndoOnUnwind(  // state 5
-                        [&] { colon = copy; },
-                        [&] { TidyFreeOnUnwind(&copy); });
-                },
-                [&] { TidyFreeOnUnwind(&literal); });
-        },
-        [&] { TidyFreeOnUnwind(&colon); });
+    {
+        String literal(texts::kColon.c_str());
+        String copy = literal;
+        colon = copy;
+    }
 
-    framework::UndoOnUnwind(  // state 6
-        [&] {
-            char digits[20];
-            const char* const port =
-                msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
-            String joined;
-            msvc6::String_ConcatChars(&joined, &colon, port);
-            framework::UndoOnUnwind(  // state 7
-                [&] { text->AppendSubstr(&joined, 0, msvc6::detail::Npos()); },
-                [&] { DestroyOnUnwind(&joined); });
-        },
-        [&] { DestroyOnUnwind(&colon); });
+    char digits[20];
+    const char* const port =
+        msvc6::Crt_ltoa(Lobby_Winsock_ntohs(a->port) & 0xFFFFu, digits, kRadix);
+    String joined;
+    msvc6::String_ConcatChars(&joined, &colon, port);
+    text->AppendSubstr(&joined, 0, msvc6::detail::Npos());
 }
 
 String* BuildText(SocketAddress* a, String* result, std::uint32_t withPort, String* text) {
     MakeEmpty(text);
-    framework::UndoOnUnwind(  // state 1
-        [&] {
-            a->Resolve();
-            SetAddressText(a, text);
-            if (static_cast<std::uint8_t>(withPort) != 0) {
-                AppendPort(a, text);
-            }
-            result->Tidy(0);
-            *result = *text;
-        },
-        [&] { DestroyOnUnwind(text); });
+    a->Resolve();
+    SetAddressText(a, text);
+    if (static_cast<std::uint8_t>(withPort) != 0) {
+        AppendPort(a, text);
+    }
+    result->Tidy(0);
+    *result = *text;
     // State 0 (the result, now built, destroyed) around state 10.
-    framework::UndoOnUnwind([&] { EraseAndFree(text); }, [&] { DestroyOnUnwind(result); });
+    EraseAndFree(text);
     return result;
 }
 

@@ -18,7 +18,9 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <new>
 
 namespace s3re::msvc6 {
 
@@ -68,3 +70,14 @@ std::uint32_t Crt_OperatorDelete(void* block) {
 }
 
 }  // namespace s3re::msvc6
+
+// The game's objects are made with new and freed with delete, and both use
+// the game's heap, whose blocks start out zeroed.
+void* operator new(std::size_t size) {
+    if (void* const block = s3re::msvc6::GameOperatorNew(static_cast<std::uint32_t>(size))) {
+        return block;
+    }
+    throw std::bad_alloc();
+}
+void operator delete(void* block) noexcept { s3re::msvc6::GameOperatorDelete(block); }
+void operator delete(void* block, std::size_t) noexcept { s3re::msvc6::GameOperatorDelete(block); }

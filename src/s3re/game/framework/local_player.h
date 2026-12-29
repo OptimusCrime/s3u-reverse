@@ -15,7 +15,6 @@ namespace s3re::game::framework {
 // DirectX::CLocalPlayer: a player and, at +0x2c, the object a thread waits
 // for until a message came (its handle is the message event's).
 struct CLocalPlayer : CPlayer, CWin32Waitable {
-    S3RE_GAME_HEAP_OPERATORS
     CLocalPlayer();                            // 0x5c1140
     ~CLocalPlayer() noexcept(false) override;  // 0x5c1220; slot 0: 0x5c1200 (the handle part's: 0x5c15b0)
     std::uint32_t Clear() override;            // slot 1: 0x5c1350

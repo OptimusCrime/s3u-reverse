@@ -520,7 +520,6 @@ void CloseUnwinding(CGameNetSession* session) {
 // Purpose: destructor of the session (closes it, frees the lists).
 framework::CGameNetSession::~CGameNetSession() noexcept(false) {
     CloseUnwinding(this);
-    shortcut.Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex);
 }

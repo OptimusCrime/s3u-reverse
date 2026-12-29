@@ -154,9 +154,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception) {
     case kKindUnknown: {
         const char* const text = kind == kKindOutOfMemory ? texts::kNoMemoryForExceptionHandling.c_str()
                                                           : texts::kUnknownExceptionShouldnt.c_str();
-        String temporary;
-        framework::MakeEmpty(&temporary);
-        temporary = text;
+        String temporary = text;
         *message = temporary;
         break;
     }
@@ -180,7 +178,6 @@ S3RE_FUNCTION(0x0060f010, Win32_CApplication_HandleUnhandledException);
 // game.
 void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exception) {
     String message;
-    framework::MakeEmpty(&message);
     if (kind == kKindException || kind == kKindStructured) {
         BuildUnusedLogLine(exception);
     } else {
@@ -207,7 +204,6 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
                                                  void* exception) {
     String message;
-    framework::MakeEmpty(&message);
     DebugLog(texts::kApplicationTerminating);
     DescribeForReport(&message, kind, exception);
     ShowErrorBox(TextOf(&message));

@@ -33,6 +33,7 @@
 //   lobbyclient.cpp, 2730). Then its SetVector60 (0x5c5040) with +8. EAX:
 //   SetVector60's (no caller reads it).
 
+#include "game/framework/critical_section.h"
 #include "game/framework/virtuals.h"
 #include "game/net/socket_address.h"
 #include "game/call.h"
@@ -45,7 +46,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
@@ -80,19 +80,7 @@ constexpr std::uint32_t kNewSessionLine = 2730;
 
 // new CLobbySession, freed when its constructor throws.
 lobby::LobbySession* AllocateSession() {
-    auto* const block = static_cast<lobby::LobbySession*>(msvc6::GameOperatorNew(kSessionBytes));
-    if (block == nullptr) {
-        return nullptr;
-    }
-    lobby::LobbySession* session = nullptr;
-    S3RE_TRY {
-        session = ::new (block) lobby::LobbySession();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return session;
+    return new lobby::LobbySession();
 }
 
 }  // namespace
@@ -110,20 +98,12 @@ S3RE_METHOD(0x005cba60, lobby::LobbySession::AdjustConnectionTimeout);
 // manager sets 60 seconds or 10 minutes), unless the connection is lost (CLobbyClient::Forward_5cba60 0x5dd730).
 void lobby::LobbySession::AdjustConnectionTimeout(std::uint32_t timeout) {
     LobbySession* const session = this;
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(session->lock);
-    S3RE_TRY {
-        if (static_cast<std::uint8_t>(
-                IsConnectionLost()) == 0) {
-            session->connection->AdjustPlayerTimeout(session->server,
-                timeout);
-        }
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(session->lock);
+    if (static_cast<std::uint8_t>(
+            IsConnectionLost()) == 0) {
+        session->connection->AdjustPlayerTimeout(session->server,
+            timeout);
+    }
 }
 
 S3RE_METHOD(0x005dc460, lobby::ChatMessage::Equal);

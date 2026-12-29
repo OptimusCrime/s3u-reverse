@@ -317,9 +317,7 @@ std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDra
                                            texts::kGamebaseFile.c_str(), kLineDrawThread);
     }
     if (app->ownsWindow != 0) {
-        msvc6::String title;
-        framework::MakeEmpty(&title);
-        framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str());
+        msvc6::String title = texts::kGameWindowTitle.c_str();
         app->mainWindow->Create(&title);
     }
     app->mainWindow->Show();

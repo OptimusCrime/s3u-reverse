@@ -48,7 +48,6 @@ static_assert(sizeof(CAddress) == sizeof(void*));
 // itself. Code that builds one explicitly through the hooked functions holds
 // msvc6::ObjectBytes<SocketAddress>.
 struct SocketAddress : CAddress, CWinsockLoader {
-    S3RE_GAME_HEAP_OPERATORS
     SocketAddress() : SocketAddress(0, 0) {}
     SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
     explicit SocketAddress(const void* sockaddr);              // 0x5ecd00

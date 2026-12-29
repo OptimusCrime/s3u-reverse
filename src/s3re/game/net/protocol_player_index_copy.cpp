@@ -83,22 +83,6 @@ void AssignIds(watcom::VectorBase* to, const watcom::VectorBase* from) {
     watcom::IntVectorOf(to)->Assign(from);
 }
 
-// A copy of a player's protocol state in a new block (null: no memory).
-PlayerProtocol* CloneProtocol(const PlayerProtocol* from) {
-    void* const block = msvc6::GameOperatorNew(kProtocolSize);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    S3RE_TRY {
-        ::new (block) PlayerProtocol(*from);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return static_cast<PlayerProtocol*>(block);
-}
-
 }  // namespace
 
 // The copy constructor (the original's is inlined in both functions below).
@@ -137,11 +121,7 @@ lobby_protocol::PlayerIndex::PlayerIndex(const PlayerIndex& other) {
     if (other.protocol == nullptr) {
         return;
     }
-    protocol = CloneProtocol(other.protocol);
-    if (protocol == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
-                               texts::kProtocolFile.c_str(), kLineProtocol);
-    }
+    protocol = new PlayerProtocol(*other.protocol);
 }
 
 // Purpose: Assigns an entry of the lobby protocol's player index: frees the
@@ -153,11 +133,7 @@ s3re::game::lobby_protocol::PlayerIndex* lobby_protocol::PlayerIndex::Assign(con
     if (other->protocol == 0) {
         return this;
     }
-    protocol = CloneProtocol(other->protocol);
-    if (protocol == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpProtocol.c_str(),
-                               texts::kProtocolFile.c_str(), kLineAssignProtocol);
-    }
+    protocol = new PlayerProtocol(*other->protocol);
     return this;
 }
 

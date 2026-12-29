@@ -163,7 +163,6 @@ S3RE_METHOD(0x00613220, framework::CHResult::CHResult);
 // error code as an HRESULT, for the game's error report).
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
     : CRunTimeError(text), code(code_) {
-    framework::MakeEmpty(&location);
     location = *place;
     framework::DropDescription(this, &Win32_CHResult_Describe);
 }
@@ -182,9 +181,7 @@ void TrimmedByConstructors(String* described, const char* text, std::uint32_t tr
 
 // The same in the other branch (0x6136ce..0x613765): _Tidy + assign(text, n).
 void TrimmedByAssign(String* described, const char* text, std::uint32_t trimmed) {
-    String chars;
-    framework::MakeEmpty(&chars);
-    chars = text;
+    String chars = text;
     String copy;
     copy.FromSubstr(&chars, 0, trimmed);
     *described = copy;
@@ -214,7 +211,6 @@ String* framework::CHResult::Describe(String* result) {
         } else {
             const char* const at = msvc6::detail::CStr(&message);
             String described;
-            framework::MakeEmpty(&described);
             if (systemText != nullptr) {
                 TrimmedByConstructors(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
             }
@@ -225,7 +221,6 @@ String* framework::CHResult::Describe(String* result) {
         FormatSystemMessage(code, &systemText);  // result not checked
         const char* const at = msvc6::detail::CStr(&message);
         String described;
-        framework::MakeEmpty(&described);
         if (systemText != nullptr) {
             TrimmedByAssign(&described, systemText, msvc6::detail::Length(systemText) - kLineEndLength);
         }
@@ -233,12 +228,11 @@ String* framework::CHResult::Describe(String* result) {
         FreeSystemMemory(systemText);
     }
     framework::MakeEmpty(result);
-    framework::AssignThroughAssigns(result, buffer);
+    *result = buffer;
     return result;
 }
 
 framework::CHResult::~CHResult() noexcept(false) {
-    framework::DestroyMember(&location);
 }
 
 namespace {
@@ -315,22 +309,14 @@ String* Win32_CMMException_Describe(framework::CMMException* self, String* resul
 }
 
 String* framework::CMMException::Describe(String* result) {
-    String at;
-    framework::MakeEmpty(&at);
-    framework::AssignThroughConstructors(&at, texts::kSpaceAt.c_str());
-    String head;
-    framework::MakeEmpty(&head);
-    framework::AssignThroughConstructors(&head, texts::kMultimediaError.c_str());
+    String at = texts::kSpaceAt.c_str();
+    String head = texts::kMultimediaError.c_str();
     char digits[16];
     String withNumber, withAt, whole;
     msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
     msvc6::String_ConcatString(&whole, &withAt, &message);
     result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
-    String* const destroyed[] = {&whole, &withAt, &withNumber, &head, &at};
-    for (String* s : destroyed) {
-        framework::CallEraseAndFree(s);
-    }
     return result;
 }
 
@@ -367,9 +353,7 @@ String* framework::CMCIException::Describe(String* result) {
     mciText[0] = static_cast<char>(start & 0xFF);
     mciText[1] = static_cast<char>(start >> 8);
     PlayerErrorText(code, mciText, kMciTextBytes);  // result not checked
-    String closeAt;
-    framework::MakeEmpty(&closeAt);
-    framework::AssignThroughConstructors(&closeAt, texts::kCloseParenthesisAt.c_str());
+    String closeAt = texts::kCloseParenthesisAt.c_str();
     String open;
     framework::ConstructFromText(&open, texts::kOpenParenthesis.c_str());
     String head;
@@ -395,21 +379,20 @@ S3RE_FUNCTION(0x006114f0, Win32_ThrowMCIError);
 // Purpose: throws CMCIException for a failed MCI command of the CD music.
 void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
     String message;                    // destroyed while the exception unwinds
-    framework::MakeEmpty(&message);
     if (text != nullptr) {
-        framework::AssignThroughConstructors(&message, text);
+        message = text;
     }
     char digits[16];
     const char* const number = msvc6::Crt_itoa(line, digits, kDecimal);
     String lineNumber, lineText, fileName, fileText;
     lineNumber.Default();
     if (number != nullptr) {
-        framework::AssignThroughConstructors(&lineNumber, number);
+        lineNumber = number;
     }
     framework::ConstructFromText(&lineText, texts::kCommaLine.c_str());
     fileName.Default();
     if (file != nullptr) {
-        framework::AssignThroughConstructors(&fileName, file);
+        fileName = file;
     }
     framework::ConstructFromText(&fileText, texts::kCommaFile.c_str());
     String withFileText, withFile, withLineText, whole;
@@ -433,7 +416,6 @@ void Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, 
 // ---------------------------------------------------------------------------
 
 framework::CException::~CException() noexcept(false) {
-    framework::DestroyMember(&message);
 }
 
 S3RE_METHOD(0x0060e490, CStructuredException::~CStructuredException);

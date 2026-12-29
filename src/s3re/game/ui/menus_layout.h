@@ -27,7 +27,6 @@ namespace s3re::game::menus {
 // CScreen's virtual base CScreenElement at +0x150, where the vtable
 // 0x6583d8 is stored). Update 0x493880 runs the menu state machine.
 struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
-    S3RE_GAME_HEAP_OPERATORS
     CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw* directDraw, MenuSharedData* sharedData,
                 std::uint32_t startInSetup, std::uint32_t firstState);  // 0x492f50
     ~CDrawThread() noexcept(false) override;   // 0x493140; the handle part's slot 0: 0x493110

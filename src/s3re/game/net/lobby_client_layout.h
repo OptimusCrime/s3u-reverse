@@ -82,7 +82,6 @@ static_assert(sizeof(void*) != 4 || (sizeof(StatusMessageLink) == 0x10 && offset
 // class (docs/virtual_classes_plan.md); its bodies are in
 // lobby_client_objects.cpp and lobby_player_records.cpp.
 struct Player {
-    S3RE_GAME_HEAP_OPERATORS
     Player();                          // 0x5d9e20
     explicit Player(std::uint32_t id);  // 0x5d9ec0
     // 0x5d9f40; `address` is the by-value argument's slot, which the
@@ -170,17 +169,9 @@ struct GameVersion {
     std::uint32_t build;
 };
 
-// The stack arguments of the lobby client's constructor (0x5dc870).
-struct LobbyClientArgs {
-    TextVector servers{0, 5};
-    const framework::Guid* application;
-};
-static_assert(sizeof(void*) != 4 || sizeof(LobbyClientArgs) == 0x20);
-
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
 struct Group {
-    S3RE_GAME_HEAP_OPERATORS
     Group();  // 0x5da750
     // 0x5da8a0: from the server's data
     Group(std::uint32_t id, std::uint32_t unk28, const msvc6::String* name, const msvc6::String* text,
@@ -250,7 +241,6 @@ static_assert(sizeof(void*) != 4 || offsetof(Group, images) == 0x100);
 // virtual class (docs/virtual_classes_plan.md); its bodies are in
 // lobby_chat_message.cpp.
 struct ChatMessage {
-    S3RE_GAME_HEAP_OPERATORS
     ChatMessage() = default;  // 0x5dc1e0
     ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const msvc6::String* text, std::uint32_t unk1c);  // 0x5dc210
     ChatMessage(const ChatMessage& other) = default;
@@ -281,7 +271,6 @@ static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 // partner and three fields. A real C++ virtual class
 // (docs/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
 struct PrivateChat {
-    S3RE_GAME_HEAP_OPERATORS
     PrivateChat() = default;                // 0x5dc4e0
     PrivateChat(const Group* group, const Player* partner, SocketAddress* address, std::uint8_t flag175);  // 0x5dc570
     explicit PrivateChat(std::uint32_t id);  // 0x5dc5f0
@@ -393,7 +382,6 @@ struct LobbySession;
 // socket (vtable 0x65d0c4), +0x48 the message handler (vtable 0x65d01c),
 // whose slots below are in lobby_session_slots.cpp.
 struct LobbySession : CUDPSession, CLMMessageHandler {
-    S3RE_GAME_HEAP_OPERATORS
     explicit LobbySession();  // 0x5c4930
     ~LobbySession() noexcept(false) override;           // 0x5c4d30; slot 1 of +0x00: 0x5c4d10
 

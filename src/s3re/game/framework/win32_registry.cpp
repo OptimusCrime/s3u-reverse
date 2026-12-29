@@ -146,14 +146,10 @@ constexpr std::uint32_t kLineValueData = 312;   // QueryString's buffer
 
 // The check failed: ThrowWin32Error with the registry call's result.
 void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
-    String location;
-    framework::MakeEmpty(&location);
-    framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
-    framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-        Win32_ThrowWin32Error(
-            texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line, static_cast<std::uint32_t>(result),
-            &location);
-    });
+    String location = texts::kEmpty.c_str();
+    Win32_ThrowWin32Error(
+        texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(), line, static_cast<std::uint32_t>(result),
+        &location);
 }
 
 // The check of a call that must succeed; EAX of the members is the result.
@@ -192,9 +188,7 @@ char* NewBuffer(std::uint32_t size, const GameText& name, std::uint32_t line) {
 // `target` = string(text) through a temporary: _Tidy + assign(text, n),
 // then target.assign(temporary, 0, npos), the temporary freed.
 void AssignThroughTemporary(String* target, const char* text) {
-    String temporary;
-    framework::MakeEmpty(&temporary);
-    temporary = text;
+    String temporary = text;
     *target = temporary;
 }
 
@@ -423,7 +417,6 @@ s3re::msvc6::String* framework::CRegistryKey::QueryString(s3re::msvc6::String* r
                                                         const s3re::msvc6::String* name) {
     const auto* key = name;
     String text;
-    framework::MakeEmpty(&text);
     std::uint32_t size = 0;
     std::uint32_t type;  // not read
     QueryValue(CStrOf(key), &type, nullptr, &size);
@@ -474,7 +467,6 @@ S3RE_METHOD(0x00617350, framework::CRegistryKey::GetValueInfo);
 s3re::game::framework::CRegistryValueInfo* framework::CRegistryKey::GetValueInfo(s3re::game::framework::CRegistryValueInfo* result,
                                                          std::uint32_t index) {
     String text;
-    framework::MakeEmpty(&text);
     std::uint32_t longest = 0;
     QueryInfo(nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, &longest, nullptr, nullptr, nullptr);
     std::uint32_t length = longest + 1;
@@ -502,7 +494,6 @@ void Win32_CRegistryValueInfo_Destroy(framework::CRegistryValueInfo* info) {
 }
 
 framework::CRegistryValueInfo::~CRegistryValueInfo() noexcept(false) {
-    framework::EraseAndFree(&name);
 }
 
 }  // namespace s3re::game

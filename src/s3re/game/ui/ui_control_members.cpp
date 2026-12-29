@@ -327,7 +327,6 @@ std::uint32_t CUpDown::OnResized(const PixelRect* rect, const std::int32_t* /*de
 
 // Releases the text; ~CControl follows.
 ui::CEditControl::~CEditControl() noexcept(false) {
-    text.TidyFree();
 }
 
 // Purpose: Draws a list view: its frame, header, border and the visible

@@ -127,9 +127,6 @@ struct NumberText {
 // 0x4808d0: the map file; the ASSERT "lpMap".
 fileformats::CMapFile* NewMapFile() {
     auto* const map = new fileformats::CMapFile(0);
-    if (map == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(), kLineNewMap);
-    }
     return map;
 }
 

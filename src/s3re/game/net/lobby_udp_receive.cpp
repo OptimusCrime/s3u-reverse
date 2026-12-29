@@ -126,11 +126,7 @@ std::uint32_t lobby::CUDPSession::Receive(char* buffer, std::uint32_t length,
     }
     Senders* const senders = &this->senders;
     if (!IsKnownSender(senders, from)) {
-        void* const block = msvc6::GameOperatorNew(sizeof(SocketAddress));
-        SocketAddress* address = nullptr;
-        if (block != nullptr) {
-            address = ::new (block) lobby::SocketAddress(from);
-        }
+        SocketAddress* const address = new lobby::SocketAddress(from);
         *lplpFrom = address;
         if (address == nullptr) {
             Win32_ThrowOutOfMemory(texts::kLplpFrom, texts::kLobbyFile,

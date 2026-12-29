@@ -219,19 +219,7 @@ using IntVector = watcom::WCValOrderedVector<int>;
 int& At(IntVector& vector, std::uint32_t index) { return vector[vector.Plain()->Index(index)]; }
 
 fileformats::CMapFile* NewMapFile() {
-    void* const block = msvc6::GameOperatorNew(kMapFileBytes);
-    if (block == nullptr) {
-        return 0;
-    }
-    fileformats::CMapFile* file = 0;
-    S3RE_TRY {
-        file = ::new (block) fileformats::CMapFile(0);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return file;
+    return new fileformats::CMapFile(0);
 }
 
 // 0x4938ee..0x493bfb with the vectors built.

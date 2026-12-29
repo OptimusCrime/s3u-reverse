@@ -307,7 +307,7 @@ void AddPanelFont(CDrawer* drawer, std::int32_t font, const char* text, std::int
     } else {
         face.Tidy(0);
     }
-    AssignThroughConstructors(&face, text);
+    face = text;
     (drawer->text_surface)->AddFont(font, &face, height, 0, 0);
 }
 

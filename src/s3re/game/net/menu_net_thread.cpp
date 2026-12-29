@@ -61,6 +61,7 @@
 // throwing constructor leaves (operator new blocks, the parts built so far);
 // ours don't. Only on the way to a fatal error.
 
+#include "game/framework/critical_section.h"
 #include "game/framework/win32_internet_layout.h"
 #include "system/clock.h"
 #include "watcom/isv_slist.h"
@@ -82,7 +83,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/framework/running_session.h"
-#include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
 #include <cstddef>
@@ -150,14 +150,12 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     game_name.ptr = nullptr;
     game_name.len = 0;
     game_name.res = 0;
-    framework::MakeEmpty(&password);
     in_session = flagByte;
     poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
     poll_time = Now();
-    framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
-        block != nullptr ? ::new (block) framework::CTimer(0) : nullptr;
+        new framework::CTimer(0);
     this->timer = timer;
     if (timer == nullptr) {
         Win32_ThrowOutOfMemory(texts::kLpTimer, texts::kMenuNetThreadFile,
@@ -169,9 +167,6 @@ menus::CNetThread::~CNetThread() noexcept(false) {
     if (timer != nullptr) {
         delete timer;
     }
-    framework::EraseAndFree(&password);
-    framework::EraseAndFree(&game_name);
-    framework::EraseAndFree(&chosen.name);
     // (this copy of the bag's destructor takes the waitables out through the
     // out-of-line 0x462ff0; the rest of it finds the list empty)
     framework::CWaitableBag* const bag = waits.get();
@@ -185,17 +180,11 @@ void menus::CNetThread::OnStart() {
     DirectX_CGameThread_OnStart(this);
     Win32_CTimer_Create(timer, 0, 0, 0);
     Win32_CTimer_StartPeriodic(timer, kTimerPeriodMs);
-    framework::CLock lock{};  // a Win32::CLock on the stack
-    lock.Lock(shared->GetLock());
-    S3RE_TRY {
+    {
+        const GameLock locked(shared->GetLock());
         framework::AppendWaitable(waits.get(), shared->net_to_event);
         framework::AppendWaitable(waits.get(), timer);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    }
     if (in_session != 0) {
         EnterSession();
     }

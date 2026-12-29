@@ -34,6 +34,7 @@
 // Unwinding (funcinfos 0x677d48 / 0x677f88): the lock, each live string by
 // ~string 0x401b60, _Tidy_free 0x401d20 while one is built or erased.
 
+#include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -47,7 +48,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -173,16 +173,8 @@ void CConnectionDialog::OnNewGame(ui::CScreenElement*) {
         ShowText(this, kTextNoName, kAnyRace, form);
         return;
     }
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(shared->GetLock());
-    S3RE_TRY {
-        StartNewGame(this);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(shared->GetLock());
+    StartNewGame(this);
 }
 
 }  // namespace s3re::game

@@ -166,12 +166,7 @@ S3RE_METHOD(0x00616430, framework::CRegistryKey::CRegistryKey);
 // Purpose: Constructor of the registry key wrapper (no key open yet).
 framework::CRegistryKey::CRegistryKey() : key(nullptr) {}
 
-S3RE_METHOD(0x0060c510, framework::CEvent::Construct);
-
-// Purpose: Constructor of the Windows event wrapper (no event yet).
-s3re::game::framework::CEvent* framework::CEvent::Construct() {
-    return ::new (this) framework::CEvent();
-}
+S3RE_METHOD(0x0060c510, framework::CEvent::CEvent);
 
 framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
 }

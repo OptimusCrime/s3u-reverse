@@ -62,27 +62,6 @@ constexpr std::uint32_t kGraphicsLine = 204;        // Draw.cpp, the lpGraphicsD
 constexpr std::uint32_t kSoundLine = 207;           // Draw.cpp, the lpSoundData check
 constexpr std::int32_t kNoCursor = -1;
 
-// operator new, then the constructor on the block (null stays null);
-// the block is freed when the constructor throws (unwind states 1 / 2).
-template <typename T>
-T* NewConstructed(T* (T::*constructor)()) {
-    void* const block = msvc6::GameOperatorNew(sizeof(T));
-    if (block == nullptr) {
-        return nullptr;
-    }
-    bool constructed = false;
-    T* object = nullptr;
-    S3RE_TRY {
-        object = (static_cast<T*>(block)->*constructor)();
-        constructed = true;
-    } S3RE_FINALLY {
-        if (!constructed) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
-
 }  // namespace
 
 S3RE_METHOD(0x0042c820, CDrawer::CDrawer);
@@ -119,28 +98,16 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
     text_surface = nullptr;
     flip_callback = nullptr;
     landscape_blit = nullptr;
-    graphics = NewConstructed(&gfx::CGraphicsData::Construct);
-    if (graphics == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kGraphicsDataNotNull, texts::kDrawFile,
-                                  kGraphicsLine);
-    }
-    sound = NewConstructed(&sound::CSoundData::Construct);
-    if (sound == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kSoundDataNotNull, texts::kDrawFile,
-                                  kSoundLine);
-    }
+    graphics = new gfx::CGraphicsData();
+    sound = new sound::CSoundData();
     ApplyScreenLayout();
 }
 
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
 CDrawer::~CDrawer() noexcept(false) {
-    if (sound != nullptr) {
-        framework::DestructorOf(sound).DeletingDestructor(1);
-    }
-    if (graphics != nullptr) {
-        framework::DestructorOf(graphics).DeletingDestructor(1);
-    }
+    delete sound;
+    delete graphics;
 }
 
 }  // namespace s3re::game

@@ -209,18 +209,10 @@ void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
     if (run.world()->objectives_enabled != 0) {
         return;
     }
-    void* block = msvc6::Crt_OperatorNew(kComputerPlayerBytes);
-    ai::ComputerPlayer* computer = nullptr;
-    if (block != nullptr) {
-        world = run.world();
-        const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
-        computer = ::new (block) ai::ComputerPlayer(world, run.thread->toNet, player, firstComputer);
-    }
-    run.thread->computer_players[player] = computer;
+    world = run.world();
+    run.thread->computer_players[player] =
+        new ai::ComputerPlayer(world, run.thread->toNet, player, world->flag15394b0 == 0 ? 1 : 0);
     DebugLog(texts::kNewComputer, player, g_gameTick.get());
-    if (run.thread->computer_players[player] == nullptr) {
-        game::Win32_ThrowOutOfMemory(texts::kComputerAssert, texts::kLogicHandleNetFile, assertLine);
-    }
     run.world()->flag15394b0 = 1;
 }
 

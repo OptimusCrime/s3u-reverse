@@ -86,7 +86,6 @@ CUpDown::~CUpDown() noexcept(false) {
 }
 
 ui::CTextView::~CTextView() noexcept(false) {
-    text.Destroy();
 }
 
 }  // namespace s3re::game

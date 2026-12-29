@@ -122,9 +122,7 @@ S3RE_FUNCTION(0x0061b6e0, Win32_ChecksumModuleCode);
 std::uint64_t Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
     if (module == nullptr) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg, &location);
         return checksum;

@@ -20,6 +20,7 @@
 //   freed (operator delete 0x61e4ef). EAX: operator delete's, or 0 without
 //   a block.
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -30,7 +31,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
@@ -80,21 +80,13 @@ const watcom::VectorBase* ConfigServers() {
 
 // The part under the shared data's lock.
 void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(self->GetLock());
-    S3RE_TRY {
-        AssignLocal(servers, ConfigServers());
-        self->lobby_client->NewSession();
-        const std::uint32_t value = g_config.get().Dword28();
-        self->lobby_manager->Start(&self->player_name, value, true);
-        self->online = 1;
-        self->lobby_group.Clear();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 2
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(self->GetLock());
+    AssignLocal(servers, ConfigServers());
+    self->lobby_client->NewSession();
+    const std::uint32_t value = g_config.get().Dword28();
+    self->lobby_manager->Start(&self->player_name, value, true);
+    self->online = 1;
+    self->lobby_group.Clear();
 }
 
 }  // namespace

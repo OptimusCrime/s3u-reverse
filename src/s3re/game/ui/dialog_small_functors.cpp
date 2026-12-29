@@ -57,6 +57,7 @@
 //   bool as `sete dl` with the rest of EDX left from Flag54; SetFlag54 reads
 //   the low byte only.
 
+#include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -209,23 +210,15 @@ void CLobbyDialog::OnClosePrivateChat(s3re::game::ui::CScreenElement* sender) {
     if (partner == kNoPartner) {
         return;
     }
-    framework::CLock lock{};  // the local Win32::CLock (one pointer)
-    lock.Lock(shared->GetLock());
+    const GameLock locked(shared->GetLock());
+    lobby::PrivateChat chat;
+    lobby::PrivateChat* const chatAddress = &chat;
+    ::new (chatAddress) lobby::PrivateChat(partner);
     S3RE_TRY {
-        lobby::PrivateChat chat;
-        lobby::PrivateChat* const chatAddress = &chat;
-        ::new (chatAddress) lobby::PrivateChat(partner);
-        S3RE_TRY {
-            shared->lobby_client->ClosePrivateChat(chatAddress);
-        } S3RE_FINALLY {
-            chatAddress->Destroy();
-        } S3RE_END;
+        shared->lobby_client->ClosePrivateChat(chatAddress);
     } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
+        chatAddress->Destroy();
     } S3RE_END;
-    lock.Unlock();
 }
 
 // Purpose: The map choice's Cancel button: keeps the map chosen before.

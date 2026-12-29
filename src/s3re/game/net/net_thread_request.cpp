@@ -97,13 +97,8 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     }
     const std::int32_t payload = static_cast<std::int32_t>(bytes[2]) - static_cast<std::int32_t>(kAnnounceHeader);
     std::memcpy(bytes + kAnnounceHeader, message + kRequestPayload, static_cast<std::size_t>(payload));
-    net::CAnnounceType* const block = framework::AllocateObject<net::CAnnounceType>(kPendingBytes);
-    net::CAnnounceType* pending = nullptr;
-    if (block != nullptr) {
-        pending = block->Construct(bytes, self->now, self->player_active);
-    }
     std::int32_t pos = 0;
-    void* const value = pending;
+    void* const value = new net::CAnnounceType(bytes, self->now, self->player_active);
     net::AnnounceVector* const announces = &view->pending;
     if (announces->length != 0) {
         announces->Find(&value, kModeInsert, &pos);

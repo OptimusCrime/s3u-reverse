@@ -60,6 +60,7 @@
 // throws, the original's EH frames destroy the local vectors; ours don't
 // (their blocks stay allocated). Only on fatal-error paths.
 
+#include "game/framework/critical_section.h"
 #include "game/net/ftp_thread_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -74,7 +75,6 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/framework/running_session.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -167,26 +167,18 @@ S3RE_METHOD(0x004653f0, menus::CFTPThread::ResponseText);
 // providers) for the multiplayer menu and stores it in the shared menu data.
 void menus::CNetThread::RefreshConnectionShortcuts() {
     const menus::CNetThread* const thread = this;
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(thread->shared->GetLock());
-    S3RE_TRY {
-        thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-        msvc6::ObjectBytes<ShortcutVector> list;  // built by the callee
-        const auto* const from =
-            watcom::VectorOf<ShortcutVector>(thread->session->GetUsableConnections(list->Plain()));
-        ShortcutVector* const to = thread->shared->shortcuts.get();
-        if (to != from) {
-            AssignShortcuts(to, from);
-        }
-        watcom::DestroyInPlace(list.get());  // 0x46023d..0x46029b
-        thread->shared->last_error = 0;
-        thread->shared->status_text = kStatusConnectionsRefreshed;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(thread->shared->GetLock());
+    thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+    msvc6::ObjectBytes<ShortcutVector> list;  // built by the callee
+    const auto* const from =
+        watcom::VectorOf<ShortcutVector>(thread->session->GetUsableConnections(list->Plain()));
+    ShortcutVector* const to = &thread->shared->shortcuts;
+    if (to != from) {
+        AssignShortcuts(to, from);
+    }
+    watcom::DestroyInPlace(list.get());  // 0x46023d..0x46029b
+    thread->shared->last_error = 0;
+    thread->shared->status_text = kStatusConnectionsRefreshed;
 }
 
 // Purpose: While joining or hosting a network game, sends the keys the
@@ -227,30 +219,22 @@ void menus::CNetThread::SendTypedKeys() {
 // when a connection or session is closed or fails).
 void menus::CNetThread::ResetSessions(std::uint32_t state) {
     const menus::CNetThread* const thread = this;
-    framework::CLock lock{};
-    lock.Lock(thread->shared->GetLock());
-    S3RE_TRY {
-        thread->shared->net_state = static_cast<std::int32_t>(state);
-        watcom::RunningSessionVector_BareResize(
-            thread->shared->sessions->Plain(), 0);
-        thread->shared->sessions->length = 0;
-        ClearPointers(thread->shared->players.get());
-        thread->shared->unk074 = 0;
-        thread->shared->last_error = 0;
-        thread->shared->status_text = kStatusSessionsReset;
-        framework::CRunningSession empty{};  // the bytes the constructor leaves alone: 0 (see the header)
-        empty.ConstructEmpty();
-        MenuSharedData* const shared = thread->shared;
-        shared->session.desc = empty.desc;
-        shared->session.name = empty.name;
-        // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
-        // without a buffer, so only its fields are zeroed (a local).
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 0
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(thread->shared->GetLock());
+    thread->shared->net_state = static_cast<std::int32_t>(state);
+    watcom::RunningSessionVector_BareResize(
+        thread->shared->sessions.Plain(), 0);
+    thread->shared->sessions.length = 0;
+    ClearPointers(&thread->shared->players);
+    thread->shared->unk074 = 0;
+    thread->shared->last_error = 0;
+    thread->shared->status_text = kStatusSessionsReset;
+    framework::CRunningSession empty{};  // the bytes the constructor leaves alone: 0 (see the header)
+    empty.ConstructEmpty();
+    MenuSharedData* const shared = thread->shared;
+    shared->session.desc = empty.desc;
+    shared->session.name = empty.name;
+    // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
+    // without a buffer, so only its fields are zeroed (a local).
 }
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last

@@ -300,7 +300,7 @@ std::uint32_t CExecuteType_Destroy(net::OwnedBlock* self) {
 
 // Purpose: Starts tracking a sent packet: players not in the game count as
 // having acknowledged it.
-s3re::game::net::CAnnounceType* net::CAnnounceType::Construct(std::uint8_t* data,
+net::CAnnounceType::CAnnounceType(std::uint8_t* data,
                                                     std::uint32_t time, const std::uint8_t* present) {
     CAnnounceType* const packet = this;
     packet->data = data;
@@ -309,7 +309,6 @@ s3re::game::net::CAnnounceType* net::CAnnounceType::Construct(std::uint8_t* data
         packet->acknowledged[i] = present[i] != 0 ? 0 : 1;
     }
     std::memset(packet->resends, 0, sizeof(packet->resends));
-    return this;
 }
 
 // Purpose: Frees the tracked packet's data.
@@ -390,7 +389,7 @@ S3RE_METHOD(0x0049d990, net::CExecuteType::Equal);
 S3RE_METHOD(0x0049d9c0, net::CExecuteType::Less);
 S3RE_FUNCTION(0x0049d9f0, CAcknowledgeType_Equal);
 S3RE_FUNCTION(0x0049d980, CExecuteType_Destroy);
-S3RE_METHOD(0x0049d820, net::CAnnounceType::Construct);
+S3RE_METHOD(0x0049d820, net::CAnnounceType::CAnnounceType);
 S3RE_METHOD(0x0049d870, net::CAnnounceType::FreeData);
 S3RE_METHOD(0x0049d890, net::CAnnounceType::Acknowledge);
 S3RE_METHOD(0x0049d8c0, net::CAnnounceType::IsAcknowledged);

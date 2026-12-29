@@ -170,25 +170,6 @@ void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
     Win32_ThrowOutOfMemory(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
-// new(size) T and a constructor; a constructor that throws frees the block
-// (the original's unwind action); null when operator new fails.
-template <typename T, typename Construct>
-T* NewObject(std::uint32_t size, Construct construct) {
-    T* const block = framework::AllocateObject<T>(size);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    T* result = nullptr;
-    S3RE_TRY {
-        result = construct(block);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return result;
-}
-
 // 0x404b8f..0x404bed and 0x405330..0x405358: the DirectX check.
 [[noreturn]] void FailWithoutDirectX() {
     DebugLog(texts::kNoDirectX3);
@@ -217,19 +198,12 @@ void CreateConsoleQueue(CConsoleThread* self) {
     if (self->console_queue != 0) {
         return;
     }
-    self->console_queue = NewObject<MessageQueue>(kConsoleQueueBytes, [](MessageQueue* block) {
-        return ::new (block) MessageQueue(kConsoleQueueSize);
-    });
-    if (self->console_queue == 0) {
-        ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
-    }
+    self->console_queue = new MessageQueue(kConsoleQueueSize);
 }
 
 // 0x404c9c..0x404db8: the window's slot 1 with the title "S3".
 void CreateWindowWithTitle(CConsoleThread* self) {
-    String title;
-    framework::MakeEmpty(&title);
-    framework::AssignThroughAssigns(&title, texts::kMainWindowTitle);
+    const String title = texts::kMainWindowTitle.c_str();
     self->main_window->Create(&title);
 }
 
@@ -239,12 +213,7 @@ void CreateMainWindowBody(CConsoleThread* self) {
         return;
     }
     self->main_window =
-        NewObject<CSiedlerMainWindow>(kMainWindowBytes, [self](CSiedlerMainWindow* block) {
-            return ::new (block) CSiedlerMainWindow(self, self->console_queue);
-        });
-    if (self->main_window == 0) {
-        ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
-    }
+        new CSiedlerMainWindow(self, self->console_queue);
     CreateWindowWithTitle(self);
     void* const cdArgument = self->instance;
     const WindowHandle window = self->main_window->GetHandle();
@@ -262,11 +231,7 @@ void CreateDirectDraw(CConsoleThread* self) {
     if (self->direct_draw != 0) {
         return;
     }
-    self->direct_draw = NewObject<framework::CDirectDraw>(
-        kDirectDrawBytes, [](framework::CDirectDraw* block) { return ::new (block) framework::CDirectDraw(nullptr); });
-    if (self->direct_draw == 0) {
-        ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
-    }
+    self->direct_draw = new framework::CDirectDraw(nullptr);
     self->direct_draw->Connect(nullptr);
     const WindowHandle window = self->main_window->GetHandle();
     const auto directDraw = [self] {
@@ -296,10 +261,7 @@ void CreateMouse(CConsoleThread* self) {
     }
     framework::DirectInputNumber bufferSize{{sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0, framework::kPropertyOfWholeDevice}, kMouseBufferEvents};
     self->mouse =
-        NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return ::new (block) framework::CDIMouse(); });
-    if (self->mouse == 0) {
-        ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
-    }
+        new framework::CDIMouse();
     self->mouse->Initialize();
     const WindowHandle window = self->main_window->GetHandle();
     self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
@@ -323,17 +285,8 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
 
 }  // namespace
 
-lobby::LobbyClient* LobbyClient_CLobbyClient_Construct(lobby::LobbyClient* self,
-                                                       lobby::LobbyClientArgs args);  // net/lobby_client_construct.cpp
 
 namespace {
-
-lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
-    lobby::LobbyClientArgs args;  // (the callee destroys the list)
-    watcom::StringVector_CopyConstruct(args.servers.Plain(), list);
-    args.application = &g_applicationGuid.get();
-    return LobbyClient_CLobbyClient_Construct(block, args);
-}
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(CConsoleThread* self) {
@@ -341,28 +294,17 @@ void CreateLobby(CConsoleThread* self) {
     VectorBase* const list = servers.Plain();
     AssignServerList(list, ConfigAddress()->Object3C());
     if (self->lobby == nullptr) {
-        self->lobby = NewObject<lobby::LobbyClient>(
-            kLobbyBytes, [list](lobby::LobbyClient* block) { return ConstructLobby(block, list); });
-        if (self->lobby == nullptr) {
-            ThrowOutOfMemory(texts::kLpLobby, kLineLobby);
-        }
+        self->lobby = new lobby::LobbyClient(servers, &g_applicationGuid.get());
     }
     if (self->lobby_manager == 0) {
-        self->lobby_manager = NewObject<CLobbyManager>(
-            kLobbyManagerBytes, [self](CLobbyManager* block) { return ::new (block) CLobbyManager(self->lobby); });
-        if (self->lobby_manager == 0) {
-            ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
-        }
+        self->lobby_manager = new CLobbyManager(self->lobby);
     }
 }
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(CConsoleThread* self) {
     self->net_session =
-        NewObject<net::NetSession>(kNetSessionBytes, [](net::NetSession* block) { return ::new (block) net::NetSession(); });
-    if (self->net_session == 0) {
-        ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
-    }
+        new net::NetSession();
     self->net_session->Startup();
     const auto connected = static_cast<std::uint8_t>(
         self->net_session->IsLobbyConnected());

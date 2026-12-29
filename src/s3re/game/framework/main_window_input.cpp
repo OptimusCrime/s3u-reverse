@@ -183,14 +183,10 @@ void PushScreenPoint(const CSiedlerMainWindow* self, std::uint8_t type, SystemWi
     message.type = type;
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         const std::uint32_t error = LastSystemError();
-        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            Win32_ThrowWin32Error(
-                texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
-        });
+        Win32_ThrowWin32Error(
+            texts::kVerifyClientToScreen.c_str(), texts::kMainWindowFile.c_str(), line, error, &location);
     }
     message.x = static_cast<std::int16_t>(point.x);
     message.y = static_cast<std::int16_t>(point.y);
@@ -212,18 +208,14 @@ void ThrowVerify(const GameText& expression, std::uint32_t line, const String* l
     const std::uint32_t error = LastSystemError();
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
-    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        Win32_ThrowWin32Error(
-            expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
-    });
+    Win32_ThrowWin32Error(
+        expression.c_str(), texts::kMainWindowFile.c_str(), line, error, location);
 }
 
 // The ClipCursor VERIFY's location: string(text) through _Tidy + assign(text,
 // n) and the copy constructor (0x4078a0).
 void AssignThroughAssignAndCopy(String* target, const char* text) {
-    String fromText;
-    framework::MakeEmpty(&fromText);
-    fromText = text;
+    String fromText = text;
     *target = fromText;
 }
 
@@ -419,9 +411,7 @@ void CSiedlerMainWindow::OnMouseMove(SystemWindow* hwnd, std::uint32_t x,
                                      std::uint32_t y, std::uint32_t) {
     PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (PointOnScreen(hwnd, &point) == 0) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyClientToScreen, kLineMouseMove, &location);
     }
     if (mouse_surface != nullptr) {
@@ -445,15 +435,12 @@ void CSiedlerMainWindow::ClipCursorToPoint() {
     unk30 = 1;
     PixelPoint point;
     if (PointerPlace(&point) == 0) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyGetCursorPos, kLineGetCursorPos, &location);
     }
     const PixelRect rect{point.x, point.y, point.x + 1, point.y + 1};
     if (KeepPointerInside(&rect) == 0) {
         String location;
-        framework::MakeEmpty(&location);
         AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str());
         ThrowVerify(texts::kVerifyClipCursor, kLineClipCursor, &location);
     }
@@ -468,9 +455,7 @@ void CSiedlerMainWindow::ReleaseCursorClip() {
         return;
     }
     if (KeepPointerInside(nullptr) == 0) {
-        String location;
-        framework::MakeEmpty(&location);
-        framework::AssignThroughAssigns(&location, texts::kEmpty.c_str());
+        String location = texts::kEmpty.c_str();
         ThrowVerify(texts::kVerifyUnclipCursor, kLineUnclipCursor, &location);
     }
     unk30 = 0;

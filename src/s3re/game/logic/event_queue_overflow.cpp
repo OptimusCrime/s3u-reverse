@@ -63,9 +63,7 @@ CEventQueueOverflow::CEventQueueOverflow(const String* text)
 // report.
 String* CEventQueueOverflow::Describe(String* result) {
     // deliberate: the low byte of `result` (see the header)
-    String head;
-    framework::MakeEmpty(&head);
-    framework::AssignThroughAssigns(&head, texts::kEventQueueOverflowAt.c_str());
+    String head = texts::kEventQueueOverflowAt.c_str();
     String whole;
     msvc6::String_ConcatString(&whole, &head, &message);
     framework::MakeEmpty(result);

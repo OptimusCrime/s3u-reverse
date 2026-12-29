@@ -122,11 +122,9 @@ std::uint32_t CLogicThread::CommitMultiplayerSave() {
 std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     // 0x50b3d8..0x50b49f: the GUID text (unused), in a string built in place.
     String guidText;
-    MakeEmpty(&guidText);
     char* rpcText = FormatGameGuid();
     if (rpcText != nullptr) {
         String copy;  // assign(text, n) 0x4021c0, then assign(copy, 0, npos), _Tidy(true)
-        MakeEmpty(&copy);
         copy = rpcText;
         guidText = copy;
     } else {
@@ -135,9 +133,7 @@ std::uint32_t CLogicThread::DiscardMultiplayerTempSave() {
     FreeUniqueNumberText(&rpcText);
 
     // 0x50b49f..0x50b5de: DeleteFileA(g_gameFolder + "Save\" + "Multi\temp.mps").
-    String tempName;
-    MakeEmpty(&tempName);
-    AssignThroughConstructors(&tempName, texts::kMultiplayerSaveName.c_str());
+    String tempName = texts::kMultiplayerSaveName.c_str();
     String folder;
     String path;
     SavePath(&folder, &path, &tempName);

@@ -80,12 +80,6 @@ constexpr std::uint32_t kRgb = 0x40;  // DDPF_RGB
 constexpr std::uint32_t kStartupMap = 0x14;  // the menu thread's state with a `-map` startup map
 constexpr int kExitNoGame = 4;
 
-// The objects live until the program ends.
-template <typename T, typename... Args>
-T* NewInGameHeap(std::size_t bytes, Args&&... args) {
-    return ::new (msvc6::GameOperatorNew(static_cast<std::uint32_t>(bytes))) T(std::forward<Args>(args)...);
-}
-
 msvc6::String* GameString(msvc6::String* s, const std::string& text) {
     s->Tidy(0);
     s->AssignChars(text.c_str(), static_cast<std::uint32_t>(text.size()));
@@ -129,15 +123,15 @@ void OpenGraphicsData() {
     format.red_mask = 0xf800;
     format.green_mask = 0x07e0;
     format.blue_mask = 0x001f;
-    auto* const graphics = NewInGameHeap<gfx::CGraphicsData>(sizeof(gfx::CGraphicsData));
+    auto* const graphics = new gfx::CGraphicsData();
     graphics->Open(&format, &g_gameFolder.get(), g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     g_gfxData = graphics;
     graphics->SetLanguage(0);
-    g_soundData = NewInGameHeap<sound::CSoundData>(sizeof(sound::CSoundData));
+    g_soundData = new sound::CSoundData();
 }
 
 framework::CEvent* NewEvent(std::uint32_t signalled) {
-    auto* const event = static_cast<framework::CEvent*>(msvc6::GameOperatorNew(sizeof(framework::CEvent)))->Construct();
+    auto* const event = new framework::CEvent();
     event->Create(0, 0, signalled, 0);
     return event;
 }
@@ -154,10 +148,8 @@ bool ChooseGame(const char* commandLine) {
     }
     msvc6::String line;
     g_config->ParseCommandLine(GameString(&line, commandLine));
-    auto* const menu =
-        static_cast<menus::CDrawThread*>(msvc6::GameOperatorNew(sizeof(menus::CDrawThread)));
-    auto* const events = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kConsoleQueueDwords);
-    ::new (menu) game::menus::CDrawThread(events, nullptr, nullptr, 0, kStartupMap);
+    auto* const events = new MessageQueue(kConsoleQueueDwords);
+    auto* const menu = new game::menus::CDrawThread(events, nullptr, nullptr, 0, kStartupMap);
     const bool started = StartGameFromStartMap(menu);
     S3RE_LOG("simulate: new game (%s): %s", commandLine, started ? "set up" : "refused (the game's CD?)");
     return started;
@@ -175,19 +167,19 @@ int RunSimulation(void* instance, char* commandLine) {
         return kExitNoGame;
     }
 
-    auto* const uiEvents = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kConsoleQueueDwords);
-    auto* const toNet = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kNetQueueDwords);
-    auto* const fromNet = NewInGameHeap<MessageQueue>(sizeof(MessageQueue), kNetQueueDwords);
-    auto* const lock = ::new (msvc6::GameOperatorNew(sizeof(framework::CSemaphore))) framework::CSemaphore;
+    auto* const uiEvents = new MessageQueue(kConsoleQueueDwords);
+    auto* const toNet = new MessageQueue(kNetQueueDwords);
+    auto* const fromNet = new MessageQueue(kNetQueueDwords);
+    auto* const lock = new framework::CSemaphore;
     Win32_CSemaphore_Create(lock, nullptr, 1, 1, nullptr);
     g_graphicsDataLock = lock;
     DrawDataView* drawData = nullptr;
 
-    auto* const echo = NewInGameHeap<net::BounceThread>(sizeof(net::BounceThread) + kBounceMessageBytes);
+    auto* const echo = new net::BounceThread();
     CNetThreadBase_SetConnections(echo, nullptr, toNet, fromNet, 1);
 
     auto* const drawRequest = NewEvent(1);
-    auto* const logic = NewInGameHeap<CLogicThread>(sizeof(CLogicThread));
+    auto* const logic = new CLogicThread();
     logic->Setup(uiEvents, toNet, fromNet, g_gameSettings->LocalPlayerId() & 0xff, &drawData, NewEvent(0), drawRequest,
                  1, nullptr, nullptr);
     // This thread is the logic thread (OnStart sets its priority).

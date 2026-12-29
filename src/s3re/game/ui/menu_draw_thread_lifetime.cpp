@@ -108,14 +108,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
       unk144(g_campaignMission.get() - 1),
       unk148(0) {
     wait_inactive = 1;
-    timer = framework::AllocateObject<framework::CTimer>(kTimerBytes);
-    if (timer != nullptr) {
-        timer = ::new (timer) framework::CTimer(0);
-    }
-    if (timer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpTimer.c_str(), texts::kNetdialogsFile.c_str(),
-                               kLineTimer);
-    }
+    timer = new framework::CTimer(0);
     if (unk110 != 0) {
         menuState = kStateSetup;
     }

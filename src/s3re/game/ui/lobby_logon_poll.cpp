@@ -23,6 +23,7 @@
 // Unwinding (funcinfo 0x66f910): the message as in the kit, the lock, the
 // text (~string 0x401b60 while live, _Tidy_free 0x401d20 while erased).
 
+#include "game/framework/critical_section.h"
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
@@ -36,7 +37,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "registration.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -92,16 +92,8 @@ void LogOnNow(CLogonDialog* self) {
         self->LogOn(element);
         return;
     }
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
-    S3RE_TRY {
-        StoreName(self);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(self->shared->GetLock());
+    StoreName(self);
 }
 
 }  // namespace

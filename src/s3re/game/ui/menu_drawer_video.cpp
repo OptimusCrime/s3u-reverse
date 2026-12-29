@@ -105,20 +105,16 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 // 0x498aec..0x498bc5: VERIFY(::ClientToScreen (hMainWindow, &p)) failed.
 [[noreturn]] void ThrowClientToScreenFailed() {
     String location;
-    framework::MakeEmpty(&location);
     {
         String fromText;
-        framework::MakeEmpty(&fromText);
         const char* const text = texts::kEmpty.c_str();
         fromText = text;
         location = fromText;
     }
     const std::uint32_t error = LastSystemError();
-    framework::DestroyedOnUnwind(&location, [&] {
-        Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(),
-                              texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
-                              &location);
-    });
+    Win32_ThrowWin32Error(texts::kVerifyClientToScreenMain.c_str(),
+                          texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
+                          &location);
     S3RE_UNREACHABLE();
 }
 
@@ -143,7 +139,7 @@ void PlaceVideoWindow(CDrawer* self, const char* answer) {
 // window is notified when it ends (then StopVideo runs).
 std::uint32_t menus::CDrawer::PlayVideo(const String* file) {
     AliasString alias;
-    framework::AssignThroughConstructors(&alias.text, texts::kVideoAlias.c_str());
+    alias.text = texts::kVideoAlias.c_str();
     ReleaseSurfaces(kKeepGraphics);
     SendToWindow(WindowOf(this), kMessageVideoStarts, 0, 0);
     SetCursor(kHiddenCursor);

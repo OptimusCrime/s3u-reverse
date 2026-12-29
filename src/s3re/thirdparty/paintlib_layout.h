@@ -20,7 +20,6 @@ struct CDataSource;
 // members. CBmp is abstract: C++ builds it only as CAnyBmp's base; its
 // hooked constructor CBmp_Construct stores the original's vtable only.
 struct CBmp {
-    S3RE_GAME_HEAP_OPERATORS
 
     CBmp();                                           // 0x5a4ce0
     virtual ~CBmp() noexcept(false);                  // 0x5a4d10; slot 0: 0x5a4cf0
@@ -68,7 +67,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CAnyBmp) == 0x20);
 // shared NoOp 0x59f200). Bodies: paintlib.cpp, paintlib2.cpp,
 // paintlib_make_bmp.cpp and paintlib_decode.cpp.
 struct CPicDecoder {
-    S3RE_GAME_HEAP_OPERATORS
 
     CPicDecoder();                                    // 0x5a4980
     virtual ~CPicDecoder() noexcept(false);           // 0x5a49d0; slot 0: 0x5a4990
@@ -104,7 +102,6 @@ static_assert(sizeof(void*) != 4 || sizeof(CPNGDecoder) == 0x18);
 // object holds msvc6::ObjectBytes<CTextException> and the hooked
 // constructors (the thrown object is destroyed through the throw info).
 struct CTextException {
-    S3RE_GAME_HEAP_OPERATORS
 
     CTextException(std::int32_t code, const char* text);  // 0x5a4230
     CTextException(const CTextException& other);          // 0x5a42c0
@@ -127,7 +124,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CTextException, text) == 0x08);
 // paintlib2.cpp, whose hooked functions (CDataSource_Construct, ...) call
 // these members.
 struct CDataSource {
-    S3RE_GAME_HEAP_OPERATORS
 
     CDataSource();                                    // 0x5b03f0
     virtual ~CDataSource() noexcept(false);           // 0x5b0460; slot 0: 0x5b0410

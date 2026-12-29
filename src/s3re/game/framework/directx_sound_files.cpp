@@ -183,7 +183,6 @@ framework::CSoundFile::CSoundFile(const String* fileName) {
 }
 
 framework::CSoundFile::~CSoundFile() noexcept(false) {
-    game::EraseAndFree(&name);
 }
 
 S3RE_METHOD(0x005c24e0, framework::CMemorySoundFile::CMemorySoundFile);
@@ -266,9 +265,9 @@ String* DirectX_CDirectSoundException_Describe(framework::CDirectSoundException*
 
 String* framework::CDirectSoundException::Describe(String* result) {
     String at;
-    game::AssignThroughConstructors(&at, texts::kOcurredAt.c_str());
+    at = texts::kOcurredAt.c_str();
     String head;
-    game::AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
+    head = texts::kDirectSoundError.c_str();
 
     const char* const name = DirectX_DSErrorText(static_cast<std::int32_t>(this->result));
     String withName, withAt, whole;
@@ -276,10 +275,6 @@ String* framework::CDirectSoundException::Describe(String* result) {
     msvc6::String_ConcatString(&withAt, &withName, &at);
     msvc6::String_ConcatChars2(&whole, &withAt, where);
     result->FromSubstr(&whole, 0, 0xFFFFFFFFu);
-    String* const destroyed[] = {&whole, &withAt, &withName, &head, &at};
-    for (String* s : destroyed) {
-        CallEraseAndFree(s);
-    }
     return result;
 }
 

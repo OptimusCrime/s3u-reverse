@@ -76,7 +76,6 @@ S3RE_METHOD(0x0041c580, ui::CStaticText::~CStaticText);
 // Purpose: Destructor of a text label: releases its text, then destroys
 // the element part.
 ui::CStaticText::~CStaticText() noexcept(false) {
-    text.Destroy();
 }
 
 S3RE_METHOD(0x0041c3e0, ui::CStaticText::CStaticText);
@@ -99,8 +98,7 @@ ui::CStaticText::CStaticText(const PixelRect* place, std::uint32_t textId, std::
     format = font != 0 ? font : kDefaultFormat;
     font_type = kDefaultFontType;
     flag1f = 1;
-    framework::UndoOnUnwind([&] { text.AssignTextOrEmpty(TextById(textId)); },
-                            [&] { text.Destroy(); });  // state 1
+    text.AssignTextOrEmpty(TextById(textId));
 }
 
 S3RE_METHOD(0x0041c680, ui::CStaticText::CStaticText);

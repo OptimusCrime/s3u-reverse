@@ -68,34 +68,6 @@ constexpr std::uint32_t kTimeoutStart = 0;        // GetTimeout's kind for the t
 constexpr std::uint32_t kDetachAll = 0x1f1f;      // DetachModule's flags
 constexpr std::uint32_t kDetachSome = 0x1f09;
 
-// new T: operator new, then the constructor (null stays null).
-template <typename T, typename Construct>
-T* NewObject(std::uint32_t bytes, Construct construct) {
-    T* const block = framework::AllocateObject<T>(bytes);
-    return block != nullptr ? construct(block) : nullptr;
-}
-
-// new T whose constructor may throw: the memory is freed on the unwind
-// (the original's EH state while the constructor runs).
-template <typename T, typename Construct>
-T* NewObjectFreedOnUnwind(std::uint32_t bytes, Construct construct) {
-    T* const block = framework::AllocateObject<T>(bytes);
-    if (block == nullptr) {
-        return nullptr;
-    }
-    T* object = nullptr;
-    S3RE_TRY {
-        object = construct(block);
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return object;
-}
-
-framework::CEvent* ConstructEvent(framework::CEvent* block) { return block->Construct(); }
-
 }  // namespace
 
 void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uint32_t all);
@@ -109,15 +81,6 @@ namespace {
 void CreateEventAndSection(framework::CGameThread* thread) {
     thread->event->Create(0, 1, 1, 0);
     thread->section = new framework::CCriticalSection();
-    if (thread->section == nullptr) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(), kLineSignalGuard);
-    }
-}
-
-// The thread's event, or null.
-framework::CEvent* NewSignalEvent() {
-    return NewObjectFreedOnUnwind<framework::CEvent>(kEventBytes, &ConstructEvent);
 }
 
 // CGameThread as its hooked constructor builds it: with the class's own
@@ -139,11 +102,7 @@ framework::CGameThread::CGameThread()
       section(nullptr),
       stop_result(0),
       com_count(0) {
-    event = NewSignalEvent();
-    if (event == nullptr) {
-        Win32_ThrowOutOfMemory(
-            texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
-    }
+    event = new framework::CEvent();
     try {
         CreateEventAndSection(this);
     } catch (...) {  // 0x5b6053
@@ -156,8 +115,7 @@ framework::CGameThread::CGameThread()
 // new thread has created it (so that messages can be posted to it at once).
 std::uint32_t framework::CMessagedThread::Start(void* parent) {
     auto* const thread = this;
-    thread->startedEvent =
-        NewObject<framework::CEvent>(kEventBytes, &ConstructEvent);
+    thread->startedEvent = new framework::CEvent();
     thread->startedEvent->Create(0, 0, 0, 0);
     framework::CThread* const threadPart =
         thread;
@@ -173,9 +131,7 @@ void Win32_CApplication_DetachFromMedium(framework::CApplication* self, std::uin
     const auto result = static_cast<std::int32_t>(Win32_DetachModule(
         self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
-        String message;
-        framework::MakeEmpty(&message);
-        framework::AssignThroughAssigns(&message, texts::kEmpty.c_str());
+        String message = texts::kEmpty.c_str();
         Win32_ThrowHResult(
             texts::kErrorCheck.c_str(), texts::kClassesFile.c_str(), kLineDetach, result, &message);
     }

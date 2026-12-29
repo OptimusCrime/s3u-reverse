@@ -32,6 +32,7 @@
 // original's EH frame destroys the argument; ours doesn't (its string's
 // block stays allocated).
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
@@ -42,7 +43,6 @@
 #include "registration.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/try_finally.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -85,7 +85,7 @@ void FreeVectorBlock(watcom::VectorBase& v) {
 // The session list: each entry destroyed by `destroy`, then the block.
 template <typename Destroy>
 void ClearSessions(MenuSharedData* shared, Destroy destroy) {
-    watcom::WCValSortedVector<framework::CRunningSession>& sessions = *shared->sessions;
+    watcom::WCValSortedVector<framework::CRunningSession>& sessions = shared->sessions;
     const std::int32_t filled = sessions.filled >= 0 ? 0 : sessions.filled;
     for (std::int32_t i = 0; i < sessions.filled; ++i) {
         destroy(sessions.Elements() + i);
@@ -99,7 +99,7 @@ void ClearSessions(MenuSharedData* shared, Destroy destroy) {
 
 // The pointer vector +0x50: each non-null pointer deleted (slot 0 with 1).
 void ClearPointers(MenuSharedData* shared) {
-    watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
+    watcom::WCPtrSortedVector<framework::CPlayer>& pointers = shared->players;
     for (std::uint32_t i = 0; i < pointers.length; ++i) {
         framework::CPlayer* const object = pointers.At(i);
         delete object;
@@ -121,21 +121,15 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, msvc6::ObjectBytes<f
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
     thread->session->Connect(shortcut.get());
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(thread->shared->GetLock());
-    S3RE_TRY {
+    {
+        const GameLock locked(thread->shared->GetLock());
         MenuSharedData* const shared = thread->shared;
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         ClearSessions(shared, [](framework::CRunningSession* entry) { entry->name.Destroy(); });
         ClearPointers(shared);
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusConnectionOpen;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    }
     thread->shared->EndNetOperation(0);
     shortcut->Destroy();
 }
@@ -143,9 +137,8 @@ void MenuCNetThread_OpenConnection(menus::CNetThread* self, msvc6::ObjectBytes<f
 // Purpose: Remembers the session the player chose in the multiplayer menu's
 // list and forgets the list.
 void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSession session) {
-    framework::CLock lock{};
-    lock.Lock(self->shared->GetLock());
-    S3RE_TRY {
+    {
+        const GameLock locked(self->shared->GetLock());
         self->chosen.desc = session.desc;
         self->chosen.name = session.name;
         MenuSharedData* const shared = self->shared;
@@ -156,12 +149,7 @@ void MenuCNetThread_SelectSession(menus::CNetThread* self, framework::CRunningSe
         ClearPointers(shared);
         self->shared->last_error = 0;
         self->shared->status_text = kStatusSessionSelected;
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {  // ~CLock on the unwind, as the original's EH state 1
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    }
     // 0x460547..0x4605cb: the argument's string destroyed (inlined ~string).
     msvc6::String& name = session.name;
     (&name)->Split();

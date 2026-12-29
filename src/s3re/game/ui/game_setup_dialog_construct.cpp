@@ -108,10 +108,6 @@ void AppendGameSuffix(msvc6::String* name) {
 // 0x4851f9: the map file; the ASSERT "lpMapFile".
 void MakeMapFile(CGameSetupDialog* dialog) {
     dialog->map_file = new fileformats::CMapFile(0);
-    if (dialog->map_file == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpMapFile.c_str(), texts::kNetdialogsFile.c_str(),
-                               kLineNewMapFile);
-    }
 }
 
 // One drop-down list's entries, by text id (0x485353 and on). `items` was

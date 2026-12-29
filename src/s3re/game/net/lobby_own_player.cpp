@@ -38,9 +38,6 @@ void CheckNoPlayerYet(const LobbySession* session, const lobby::SocketAddress* s
 void SetOwnPlayer(LobbySession* session, std::uint32_t id, std::uint32_t clan, const String& text, const Lines& lines) {
     const String noName;
     session->ownPlayer = new lobby::Player(id, clan, &noName, &text, session->local, 0);
-    if (session->ownPlayer == nullptr) {
-        Win32_ThrowOutOfMemory(texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), lines.outOfMemory);
-    }
 }
 
 }  // namespace

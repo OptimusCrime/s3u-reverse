@@ -64,7 +64,6 @@
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "msvc6/format.h"
-#include "msvc6/try_finally.h"
 #include "system/compiler.h"
 
 #include <cstddef>
@@ -269,19 +268,7 @@ void Trace(const char* text, std::int32_t minimum) {
 // new CFileSource (0x5a4a81..0x5a4aa4): the block is deleted when the
 // constructor throws (the original's EH state 1); null without memory.
 CFileSource* NewFileSource() {
-    auto* const block = static_cast<CFileSource*>(msvc6::GameOperatorNew(sizeof(CFileSource)));
-    if (block == nullptr) {
-        return nullptr;
-    }
-    CFileSource* source = nullptr;
-    S3RE_TRY {
-        source = ::new (block) CFileSource();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            msvc6::GameOperatorDelete(block);
-        }
-    } S3RE_END;
-    return source;
+    return new CFileSource();
 }
 
 // "Opening %s failed" (0x5a4abe..0x5a4b43): traced, then thrown.

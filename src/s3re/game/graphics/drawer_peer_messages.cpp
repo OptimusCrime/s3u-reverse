@@ -103,7 +103,7 @@ void ShowCopy(CDrawer* self, void* surface, const String* message) {
 void TextLine(String* line, const char* text) {
     line->Default();
     if (text != nullptr) {
-        framework::AssignThroughConstructors(line, text);
+        *line = text;
     }
 }
 

@@ -177,11 +177,9 @@ void Win32_ThrowOutOfMemory(const char* text, const char* file,
 std::uint32_t DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self,
                                          s3re::game::framework::CGameThread* thread);            // framework/directx_game_app.cpp
 std::uint32_t DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self);  // framework/directx_game_app.cpp
-s3re::game::framework::CSemaphore* Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self);          // framework/win32_app_members.cpp
 void* Win32_CSemaphore_Create(framework::CWin32Waitable* self, SecurityAttributes* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
-s3re::game::net::BounceThread* CNetBounceThread_Construct(s3re::game::net::BounceThread* self);  // net/net_bounce_thread.cpp
 void DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self);  // framework/directx_game_app.cpp
 void Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, std::uint32_t kind,
                                                  void* exception);  // framework/win32_unhandled.cpp
@@ -342,10 +340,7 @@ void CConsoleThread::LeaveGame() {
 // Purpose: Tears down the menus when the console thread leaves them.
 void CConsoleThread::LeaveMenus() {
     DirectX_CGameAppDraw_Shutdown(this);
-    if (menu_shared != nullptr) {
-        menu_shared->Destroy();
-        msvc6::GameOperatorDelete(menu_shared);
-    }
+    delete menu_shared;
     menu_shared = nullptr;
 }
 
@@ -366,22 +361,6 @@ void ThrowOutOfMemory(const GameText& name, std::int32_t line) {
     Win32_ThrowOutOfMemory(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
-// `new T(...)` of EnterMenus: a block of `bytes`, constructed by
-// `construct(block)` unless the allocation failed (null then); while an
-// exception from the constructor unwinds, the block is freed again (EH
-// states 0 / 1 / 2 of 0x405450, map 0x62f3c1).
-template <typename T, typename Construct>
-auto NewConstructed(std::uint32_t bytes, Construct construct) -> decltype(construct(static_cast<T*>(nullptr))) {
-    T* const block = framework::AllocateObject<T>(bytes);
-    decltype(construct(block)) result = nullptr;
-    if (block == nullptr) {
-        return result;
-    }
-    framework::UndoOnUnwind([&] { result = construct(block); },
-                            [&] { msvc6::GameOperatorDelete(block); });
-    return result;
-}
-
 }  // namespace
 
 // Purpose: Builds the menus when the console thread enters them: the menus'
@@ -391,24 +370,10 @@ void CConsoleThread::EnterMenus(std::uint32_t flag) {
     if (network_b2 != 0 && (flag & 0xff) != 0) {
         net_session->ReadConnectionSettings();
     }
-    menu_shared = NewConstructed<MenuSharedData>(
-        kMenuSharedBytes, [&](MenuSharedData* block) { return block->Construct(lobby, lobby_manager); });
-    if (menu_shared == nullptr) {
-        ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
-    }
-    menu_draw_thread = NewConstructed<menus::CDrawThread>(kMenuDrawBytes, [&](menus::CDrawThread* block) {
-        return ::new (block) menus::CDrawThread(console_queue, direct_draw, menu_shared, flag, value_bc);
-    });
-    if (menu_draw_thread == nullptr) {
-        ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
-    }
+    menu_shared = new MenuSharedData(lobby, lobby_manager);
+    menu_draw_thread = new menus::CDrawThread(console_queue, direct_draw, menu_shared, flag, value_bc);
     if (network_b2 != 0) {
-        menu_net = NewConstructed<menus::CNetThread>(kMenuNetBytes, [&](menus::CNetThread* block) {
-            return ::new (block) menus::CNetThread(net_session, menu_shared, flag);
-        });
-        if (menu_net == nullptr) {
-            ThrowOutOfMemory(texts::kLpMenuNetThread, kMenuNetLine);
-        }
+        menu_net = new menus::CNetThread(net_session, menu_shared, flag);
         menu_net->Start();
         DirectX_CGameApp_AddThread(this, menu_net);
     }
@@ -439,13 +404,6 @@ constexpr std::int32_t kNetThreadLine = 0x20e;
 constexpr std::int32_t kDrawThreadLine = 0x214;
 constexpr std::int32_t kLogicThreadLine = 0x21a;
 
-// A block from operator new for a T, constructed by `construct` unless null.
-template <typename T, typename Construct>
-auto NewObject(std::uint32_t bytes, Construct construct) -> decltype(construct(static_cast<T*>(nullptr))) {
-    T* const block = framework::AllocateObject<T>(bytes);
-    return block != nullptr ? construct(block) : nullptr;
-}
-
 void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
     thread->Start();
     DirectX_CGameApp_AddThread(self, thread);
@@ -459,51 +417,29 @@ void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
 void CConsoleThread::EnterGame() {
     steps_b4 = 1;
     ++step_key_b8;
-    const auto makeQueue = [](MessageQueue* block) {
-        return ::new (block) MessageQueue(kQueueSize);
-    };
-    object4c = NewObject<MessageQueue>(kQueueBytes, makeQueue);
-    MessageQueue* const fromQueueBlock = framework::AllocateObject<MessageQueue>(kQueueBytes);
-    object50 = fromQueueBlock != nullptr ? makeQueue(fromQueueBlock) : nullptr;
-    if (object4c == nullptr) {
-        ThrowOutOfMemory(texts::kLpNetToQueue, kToQueueLine);
-    }
-    if (object50 == nullptr) {
-        ThrowOutOfMemory(texts::kLpNetFromQueue, kFromQueueLine);
-    }
+    object4c = new MessageQueue(kQueueSize);
+    object50 = new MessageQueue(kQueueSize);
     event78.Create(0, 0, 1, 0);
     event64.Create(0, 0, 0, 0);
     const std::uint32_t localPlayer =
         g_gameSettings.get().LocalPlayerId() & 0xff;
     framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
-    graphicsLock = NewObject<framework::CSemaphore>(kSemaphoreBytes, [](framework::CSemaphore* block) {
-        return Win32_CSemaphore_Construct(block);
-    });
-    if (graphicsLock == nullptr) {
-        ThrowOutOfMemory(texts::kGraphicsDataLockName, kGraphicsLockLine);
-    }
+    graphicsLock = new framework::CSemaphore();
     Win32_CSemaphore_Create(graphicsLock, 0, 0, 1, nullptr);
     const bool multiplayer = (g_gameSettings.get().IsMultiplayer() & 0xff) != 0;
     // Both threads are CNetThreadBase.
     net::NetThreadBase* netThread = nullptr;
     if (multiplayer) {
-        netThread = NewObject<net::NetThread>(kNetThreadBytes, [](net::NetThread* block) {
-            return ::new (block) net::NetThread;
-        });
+        netThread = new net::NetThread;
     } else {
-        netThread = NewObject<net::BounceThread>(kBounceThreadBytes, [](net::BounceThread* block) {
-            return CNetBounceThread_Construct(block);
-        });
+        netThread = new net::BounceThread;
     }
     net_thread = netThread;
-    if (net_thread == nullptr) {
-        ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
-    }
     CNetThreadBase_SetConnections(netThread, net_session, object4c,
                                   object50, step_key_b8);
     StartAndAdd(this, net_thread);
     draw_thread =
-        NewObject<gfx::CDrawThread>(kDrawThreadBytes, [](gfx::CDrawThread* block) { return ::new (block) gfx::CDrawThread; });
+        new gfx::CDrawThread;
     if (draw_thread == nullptr) {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
@@ -513,12 +449,7 @@ void CConsoleThread::EnterGame() {
     draw_thread->Setup(&object60, &event64, &event78, direct_draw, g_drawSetupByte.get(),
                        step_key_b8, static_cast<std::uint32_t>(lobby ? 1 : 0));
     DirectX_CGameAppDraw_Initialize(this);
-    logic_90 = NewObject<CLogicThread>(kLogicThreadBytes, [](CLogicThread* block) {
-        return ::new (block) CLogicThread;
-    });
-    if (logic_90 == nullptr) {
-        ThrowOutOfMemory(texts::kLpLogicThread, kLogicThreadLine);
-    }
+    logic_90 = new CLogicThread;
     const std::uint32_t localPlayerSlot = static_cast<std::uint8_t>(localPlayer);
     logic_90->Setup(console_queue, object4c, object50, localPlayerSlot, &object60,
                     &event64, &event78, step_key_b8, this->lobby, lobby_manager);

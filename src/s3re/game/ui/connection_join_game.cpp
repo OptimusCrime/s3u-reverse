@@ -38,6 +38,7 @@
 // 0x401d20 while built or erased, the messages as the kit does, the locks
 // (~CLock 0x60da20). The session's name _Tidy_free while erased (37).
 
+#include "game/framework/critical_section.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -130,16 +131,8 @@ void WithName(CConnectionDialog* self, F&& body) {
 // `body` under the shared data's lock.
 template <typename F>
 void Locked(CConnectionDialog* self, F&& body) {
-    framework::CLock lock{};  // a Win32::CLock
-    lock.Lock(self->shared->GetLock());
-    S3RE_TRY {
-        body();
-    } S3RE_FINALLY {
-        if (S3RE_UNWINDING) {
-            lock.Unlock();
-        }
-    } S3RE_END;
-    lock.Unlock();
+    const GameLock locked(self->shared->GetLock());
+    body();
 }
 
 bool AmazonsGame(const CRunningSession& session) { return (session.desc.options & kFlagAmazons) != 0; }

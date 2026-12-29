@@ -105,12 +105,8 @@ void AssignText(String* target, const char* text) {
 void ReadDate(char* buffer, const SaveHeaderChunk* header, String* date) {
     const msvc6::Msvc6Tm* const time = msvc6::HostCrt_Localtime(&header->save_time);
     msvc6::Crt_strftime(buffer, kTextBuffer, texts::kDateFormat.c_str(), time);
-    String text;
-    MakeEmpty(&text);
-    AssignThroughConstructors(&text, buffer);
-    String forLength;
-    MakeEmpty(&forLength);
-    AssignThroughConstructors(&forLength, buffer);
+    String text = buffer;
+    String forLength = buffer;
     String cut;
     cut.FromSubstr(&text, 0, forLength.len - kSecondsCharacters);
     *date = cut;
@@ -171,11 +167,9 @@ std::uint32_t CLogicThread::ReadSaveSlotInfo(std::int32_t slot,
     // 0x50b70a..0x50b8b7: the slot's file name; open it.
     char buffer[kTextBuffer];
     String name;
-    MakeEmpty(&name);
     msvc6::Sprintf(buffer, texts::kSlotSaveName.c_str(), slot);
     {
         String text;  // assign(text, n) 0x4021c0, then name.assign(text, 0, npos), _Tidy(true)
-        MakeEmpty(&text);
         text = buffer;
         name = text;
     }

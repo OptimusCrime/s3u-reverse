@@ -211,9 +211,7 @@ CMapFile::~CMapFile() noexcept(false) {
         Close();
     }
     watcom::DestroyInPlace(references.get());  // 0x4a5b8d..0x4a5bb7
-    watcom::DestroyInPlace(chunks.get());      // 0x4a5bbd..0x4a5be4
-    path.Destroy();
-    stream.file->Destroy();
+    watcom::DestroyInPlace(chunks.get());    stream.file->Destroy();
 }
 
 }  // namespace fileformats

@@ -140,7 +140,7 @@ bool ReadDword(framework::CRegistryKey* key, const String& valueName, NameStart 
     const char* text = CStr(valueName);
     String name;
     StartName(&name, start);
-    framework::AssignThroughConstructors(&name, text);
+    name = text;
     *value = key->QueryDword(&name);
     return true;
 }
@@ -153,7 +153,7 @@ void ReadString(framework::CRegistryKey* key, const String& valueName, NameStart
     const char* text = CStr(valueName);
     String name;
     StartName(&name, start);
-    framework::AssignThroughConstructors(&name, text);
+    name = text;
     String value;
     const auto* read = 
         key->QueryString(&value, &name);

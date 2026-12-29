@@ -98,7 +98,6 @@ constexpr std::uint16_t kNoteActive = 0x0004;      // in ComputerPlayer::active_
 
 #pragma pack(push, 1)
 struct BlackBoardNote {
-    S3RE_GAME_HEAP_OPERATORS
     BlackBoardNote();                             // 0x5801b0
     virtual ~BlackBoardNote() noexcept(false);    // 0x565590; slot 0: 0x5655a0, the derived classes' 0x56f6b0
     virtual void DeleteThis();                    // slot 1: 0x56faf0
@@ -196,7 +195,6 @@ constexpr std::uint16_t kNoAgent = 0xffff;
 // upper half of EAX return it as a dword; the callers use AX.
 #pragma pack(push, 1)
 struct BlackBoardAgent {
-    S3RE_GAME_HEAP_OPERATORS
     BlackBoardAgent();                                              // inlined in AI::CreateAgent 0x56f6d0
     virtual ~BlackBoardAgent() noexcept(false);                     // 0x56fac0; slot 0: 0x56faa0, the derived classes' 0x56fad0
     virtual void DeleteThis();                                      // slot 1: 0x56faf0
