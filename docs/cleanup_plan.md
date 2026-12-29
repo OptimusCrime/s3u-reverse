@@ -73,8 +73,8 @@ function-level comparison finds them fastest. What doesn't touch the evidence ca
 
 ## Decided by the user (2026-12-28)
 
-- **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. Until the evidence is frozen and the user's
-  first long game on the Mac is over, it stays: what that game finds is found fastest by comparing functions.
+- **The 32-bit build is given up with step 5.** Nothing but the comparison needs it. It was to stay until the user's first long game on the
+  Mac is over; on 2026-12-29 the user asked for the merge before it. The tag `last-32bit` still builds it, should that game find something to compare.
 - **Enhancements are a switch in the one program, off by default**, not a second build (`docs/enhancements_plan.md`).
 - Which protocol direct network games use by default is decided later (`docs/original_network_plan.md`, stage 7).
 
